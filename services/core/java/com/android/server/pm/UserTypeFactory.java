@@ -29,6 +29,7 @@ import static android.content.pm.UserInfo.FLAG_RESTRICTED;
 import static android.content.pm.UserInfo.FLAG_SYSTEM;
 import static android.os.UserManager.USER_TYPE_FULL_DEMO;
 import static android.os.UserManager.USER_TYPE_FULL_GUEST;
+import static android.os.UserManager.USER_TYPE_FULL_KIOSK;
 import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
 import static android.os.UserManager.USER_TYPE_FULL_SECONDARY;
 import static android.os.UserManager.USER_TYPE_FULL_SYSTEM;
@@ -118,6 +119,9 @@ public final class UserTypeFactory {
         builders.put(USER_TYPE_FULL_GUEST, getDefaultTypeFullGuest());
         builders.put(USER_TYPE_FULL_DEMO, getDefaultTypeFullDemo());
         builders.put(USER_TYPE_FULL_RESTRICTED, getDefaultTypeFullRestricted());
+        if (android.multiuser.Flags.kioskUser()) {
+            builders.put(USER_TYPE_FULL_KIOSK, getDefaultTypeFullKiosk());
+        }
         builders.put(USER_TYPE_SYSTEM_HEADLESS, getDefaultTypeSystemHeadless());
         builders.put(USER_TYPE_PROFILE_CLONE, getDefaultTypeProfileClone());
         builders.put(USER_TYPE_PROFILE_COMMUNAL, getDefaultTypeProfileCommunal());
@@ -393,7 +397,8 @@ public final class UserTypeFactory {
                 .setName(USER_TYPE_FULL_SECONDARY)
                 .setBaseType(FLAG_FULL)
                 .setMaxAllowed(getDefaultMaxAllowedForSwitchableTypes())
-                .setDefaultRestrictions(getDefaultSecondaryUserRestrictions());
+                .setDefaultRestrictions(getDefaultSecondaryUserRestrictions())
+                .setIsSubjectToSwitchableUserMax(true);
     }
 
     /**
@@ -410,7 +415,8 @@ public final class UserTypeFactory {
                 .setDefaultUserInfoPropertyFlags(flags)
                 .setEnabled(getMaxSwitchableUsers() > 1 ? 1 : 0)
                 .setMaxAllowed(1)
-                .setDefaultRestrictions(getDefaultGuestUserRestrictions());
+                .setDefaultRestrictions(getDefaultGuestUserRestrictions())
+                .setIsSubjectToSwitchableUserMax(false);
     }
 
     /**
@@ -422,7 +428,22 @@ public final class UserTypeFactory {
                 .setBaseType(FLAG_FULL)
                 .setDefaultUserInfoPropertyFlags(FLAG_DEMO)
                 .setMaxAllowed(3)
-                .setDefaultRestrictions(null);
+                .setDefaultRestrictions(null)
+                .setIsSubjectToSwitchableUserMax(false);
+    }
+
+    /**
+     * Returns the Builder for the default {@link UserManager#USER_TYPE_FULL_KIOSK} configuration.
+     */
+    private static UserTypeDetails.Builder getDefaultTypeFullKiosk() {
+        return new UserTypeDetails.Builder()
+                .setName(USER_TYPE_FULL_KIOSK)
+                .setBaseType(FLAG_FULL)
+                .setMaxAllowed(1)
+                .setIsSubjectToSwitchableUserMax(false)
+                .setDefaultRestrictions(getDefaultKioskUserRestrictions())
+                .setDefaultUserProperties(new UserProperties.Builder()
+                        .setItemsRestrictedOnHomeScreen(true));
     }
 
     /**
@@ -439,7 +460,8 @@ public final class UserTypeFactory {
                 .setMaxAllowed(getDefaultMaxAllowedForSwitchableTypes())
                 .setProfileParentRequired(false) // they have a "parent", but not a profile parent
                 // NB: UserManagerService.createRestrictedProfile() applies hardcoded restrictions.
-                .setDefaultRestrictions(null);
+                .setDefaultRestrictions(null)
+                .setIsSubjectToSwitchableUserMax(true);
     }
 
     /**
@@ -451,7 +473,8 @@ public final class UserTypeFactory {
                 .setBaseType(FLAG_SYSTEM | FLAG_FULL)
                 .setDefaultUserInfoPropertyFlags(FLAG_PRIMARY | FLAG_ADMIN | FLAG_MAIN)
                 .setMaxAllowed(1)
-                .setDefaultRestrictions(getDefaultSystemUserRestrictions());
+                .setDefaultRestrictions(getDefaultSystemUserRestrictions())
+                .setIsSubjectToSwitchableUserMax(true);
     }
 
     /**
@@ -533,6 +556,18 @@ public final class UserTypeFactory {
         }
         restrictions.putBoolean(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, true);
         restrictions.putBoolean(UserManager.DISALLOW_CONFIG_CREDENTIALS, true);
+        return restrictions;
+    }
+
+    private static Bundle getDefaultKioskUserRestrictions() {
+        final Bundle restrictions = new Bundle();
+        restrictions.putBoolean(UserManager.DISALLOW_MODIFY_ACCOUNTS, true);
+        restrictions.putBoolean(UserManager.DISALLOW_OUTGOING_CALLS, true);
+        restrictions.putBoolean(UserManager.DISALLOW_SMS, true);
+        restrictions.putBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED, true);
+        restrictions.putBoolean(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, true);
+        restrictions.putBoolean(UserManager.DISALLOW_CONFIG_CREDENTIALS, true);
+        restrictions.putBoolean(UserManager.DISALLOW_BLUETOOTH_SHARING, true);
         return restrictions;
     }
 

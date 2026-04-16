@@ -4469,7 +4469,7 @@ public class UserManagerService extends IUserManager.Stub {
      */
     private boolean isUserTypeSubjectToSwitchableUserMaximum(UserTypeDetails userTypeDetails) {
         return userTypeDetails.supportsSwitchTo()
-                && !userTypeDetails.isGuest() && !userTypeDetails.isDemo();
+                && userTypeDetails.isSubjectToSwitchableUserMax();
     }
 
     /** @see #isUserTypeSubjectToSwitchableUserMaximum(UserTypeDetails) */

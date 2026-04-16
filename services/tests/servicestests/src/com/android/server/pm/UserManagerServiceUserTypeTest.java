@@ -24,6 +24,12 @@ import static android.content.pm.UserInfo.FLAG_MANAGED_PROFILE;
 import static android.content.pm.UserInfo.FLAG_PROFILE;
 import static android.content.pm.UserInfo.FLAG_RESTRICTED;
 import static android.content.pm.UserInfo.FLAG_SYSTEM;
+import static android.os.UserManager.USER_TYPE_FULL_DEMO;
+import static android.os.UserManager.USER_TYPE_FULL_GUEST;
+import static android.os.UserManager.USER_TYPE_FULL_KIOSK;
+import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
+import static android.os.UserManager.USER_TYPE_FULL_SECONDARY;
+import static android.os.UserManager.USER_TYPE_FULL_SYSTEM;
 import static android.os.UserManager.USER_TYPE_SYSTEM_HEADLESS;
 
 import static org.junit.Assert.assertNotNull;
@@ -125,6 +131,46 @@ public class UserManagerServiceUserTypeTest {
         expect.withMessage("getActivitiesAllowlistMode()").that(type.getActivitiesAllowlistMode())
                 .isEqualTo(Resources.getSystem().getInteger(
                         com.android.internal.R.integer.config_hsuActivitiesAllowlistMode));
+    }
+
+    /**
+     * Tests the basic configuration of the full kiosk user type.
+     *
+     * <p>Note that user types can be customized, so in general, the same defaults may not be
+     * correct on all devices. But we test here values that are expected to be universal for this
+     * user type. It may need to be revised over time if new devices need to use this user type
+     * differently.
+     */
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_KIOSK_USER)
+    public void testUserTypeBuilder_fullKiosk() {
+        UserTypeDetails type = UserTypeFactory.getUserTypes().get(USER_TYPE_FULL_KIOSK);
+
+        expect.withMessage("getName()").that(type.getName()).isEqualTo(USER_TYPE_FULL_KIOSK);
+        expect.withMessage("isFull()").that(type.isFull()).isTrue();
+        expect.withMessage("isSubjectToSwitchableUserMax()")
+                .that(type.isSubjectToSwitchableUserMax()).isFalse();
+
+        final Bundle restrictions = type.getDefaultRestrictions();
+        expect.withMessage("DISALLOW_MODIFY_ACCOUNTS")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_MODIFY_ACCOUNTS)).isTrue();
+        expect.withMessage("DISALLOW_OUTGOING_CALLS")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_OUTGOING_CALLS)).isTrue();
+        expect.withMessage("DISALLOW_SMS")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_SMS)).isTrue();
+        expect.withMessage("DISALLOW_CONFIG_WIFI_SHARED")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED)).isTrue();
+        expect.withMessage("DISALLOW_INSTALL_UNKNOWN_SOURCES")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES))
+                .isTrue();
+        expect.withMessage("DISALLOW_CONFIG_CREDENTIALS")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_CONFIG_CREDENTIALS)).isTrue();
+        expect.withMessage("DISALLOW_BLUETOOTH_SHARING")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_BLUETOOTH_SHARING)).isTrue();
+
+        expect.withMessage("areItemsRestrictedOnHomeScreen()")
+                .that(type.getDefaultUserPropertiesReference().areItemsRestrictedOnHomeScreen())
+                .isTrue();
     }
 
     @Test
@@ -365,6 +411,8 @@ public class UserManagerServiceUserTypeTest {
         expect.withMessage("hasBadge()").that(type.hasBadge()).isFalse();
         expect.withMessage("getActivitiesAllowlist()")
                 .that(type.getActivitiesAllowlist()).isEqualTo(Resources.ID_NULL);
+        expect.withMessage("isSubjectToSwitchableUserMax()")
+                .that(type.isSubjectToSwitchableUserMax()).isFalse();
     }
 
     @Test
@@ -400,6 +448,32 @@ public class UserManagerServiceUserTypeTest {
                         .setIconBadge(1)
                         .setBadgeColors(2)
                         .createUserTypeDetails());
+    }
+
+    @Test
+    public void testIsSubjectToSwitchableUserMax() {
+        ArrayMap<String, UserTypeDetails> userTypes = UserTypeFactory.getUserTypes();
+
+        expect.withMessage("GUEST")
+                .that(userTypes.get(USER_TYPE_FULL_GUEST).isSubjectToSwitchableUserMax())
+                .isFalse();
+        expect.withMessage("DEMO")
+                .that(userTypes.get(USER_TYPE_FULL_DEMO).isSubjectToSwitchableUserMax())
+                .isFalse();
+        expect.withMessage("SECONDARY")
+                .that(userTypes.get(USER_TYPE_FULL_SECONDARY).isSubjectToSwitchableUserMax())
+                .isTrue();
+        expect.withMessage("SYSTEM")
+                .that(userTypes.get(USER_TYPE_FULL_SYSTEM).isSubjectToSwitchableUserMax())
+                .isTrue();
+        expect.withMessage("RESTRICTED")
+                .that(userTypes.get(USER_TYPE_FULL_RESTRICTED).isSubjectToSwitchableUserMax())
+                .isTrue();
+        if (android.multiuser.Flags.kioskUser()) {
+            expect.withMessage("KIOSK")
+                    .that(userTypes.get(USER_TYPE_FULL_KIOSK).isSubjectToSwitchableUserMax())
+                    .isFalse();
+        }
     }
 
     @Test
