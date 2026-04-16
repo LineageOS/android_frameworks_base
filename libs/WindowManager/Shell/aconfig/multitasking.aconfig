@@ -263,15 +263,6 @@ flag {
     }
 }
 
-flag {
-    name: "update_bubble_bar_taskbar_intersection"
-    namespace: "multitasking"
-    description: "Update the logic to determine if the expanded  bubble bar will intersect the persistent taskbar"
-    bug: "478462570"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
 flag {
     name: "fix_adjust_accessibility_actions_for_stack_view_state"
