@@ -26,6 +26,7 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.BucketPriorityQueue;
 import android.util.Slog;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import com.android.server.am.psc.ProcessGraph.GraphEdge;
 import com.android.server.am.psc.ProcessGraph.GraphNode;
@@ -204,9 +205,51 @@ final class ProcStateController {
         }
         // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isProcessNotRunning)
 
-        // TODO: b/479360024 - Implement the method.
+        // Evaluate all the policies and return the minimum result.
+        // TODO: b/479360024 - Implement other policies.
+        int result = evaluateTopPolicy(edge, globalArgs);
+        result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
+        return result;
+    }
+
+    /**
+     * Evaluates the {@link ProcessState} for the top app policy, which checks if the target
+     * process is the current top application.
+     *
+     * @param edge The process edge being evaluated.
+     * @param globalArgs The global arguments containing the current top app and process state.
+     * @return The process state corresponding to the top application, or {@link #MAX_PROCESS_STATE}
+     *         if the target is not the top application.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateTopPolicy)
+    static @ProcessState int evaluateTopPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        if (edge.getTarget() == globalArgs.getTopAppNode()) {
+            return globalArgs.getProcessStateCurTop();
+        }
         return MAX_PROCESS_STATE;
     }
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopState|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopSleepingState)
+
+    /**
+     * Evaluates the {@link ProcessState} for a process that is running a remote animation.
+     *
+     * <p>Processes running remote animations are prioritized and typically assigned a top-level
+     * process state to ensure smooth performance during transitions.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateRunningRemoteAnimationPolicy)
+    static @ProcessState int evaluateRunningRemoteAnimationPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        if (edge.getTarget().isRunningRemoteAnimation()) {
+            return globalArgs.getProcessStateCurTop();
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isRunningRemoteAnimation)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to
