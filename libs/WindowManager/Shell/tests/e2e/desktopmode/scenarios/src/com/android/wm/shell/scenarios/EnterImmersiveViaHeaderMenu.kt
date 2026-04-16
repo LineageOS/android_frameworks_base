@@ -17,6 +17,7 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
+import android.platform.test.annotations.DisableFlags
 import android.tools.Rotation
 import android.tools.traces.ConditionsFactory
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -24,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.ImmersiveAppHelper
+import com.android.window.flags.Flags
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -31,6 +33,7 @@ import org.junit.Ignore
 import org.junit.Test
 
 @Ignore("Test Base Class")
+@DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
 abstract class EnterImmersiveViaHeaderMenu(val rotation: Rotation = Rotation.ROTATION_0) :
     TestScenarioBase(rotation) {
 
