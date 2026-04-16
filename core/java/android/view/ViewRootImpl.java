@@ -3770,6 +3770,19 @@ public final class ViewRootImpl implements ViewParent,
         return mLastWindowInsets;
     }
 
+    public void dispatchWindowInsetsAnimationPrepare(@NonNull WindowInsetsAnimation animation,
+            boolean isUserAnimation, boolean isResizeAnimation, boolean hasAnimationCallback) {
+        if (mView == null) {
+            return;
+        }
+        mWindowInsetsAnimationCount++;
+        if (com.android.window.flags.Flags.syncedInsetsAnimation()
+                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback) {
+            return;
+        }
+        mView.dispatchWindowInsetsAnimationPrepare(animation);
+    }
+
     @Nullable
     public WindowInsetsAnimation.Bounds dispatchWindowInsetsAnimationStart(
             @NonNull WindowInsetsAnimation animation,
@@ -3779,7 +3792,6 @@ public final class ViewRootImpl implements ViewParent,
             return null;
         }
         if (InsetsController.DEBUG) Log.d(mTag, "windowInsetsAnimation started");
-        mWindowInsetsAnimationCount++;
         final boolean isSyncedAnimation = com.android.window.flags.Flags.syncedInsetsAnimation()
                 && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback;
         if (isSyncedAnimation) {

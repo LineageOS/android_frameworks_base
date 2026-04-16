@@ -565,6 +565,36 @@ public class InsetsControllerTest {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testCancellation_beforeStart() throws Exception {
+        mViewRoot.setUsesSyncedInsetsAnimationByDefault(true);
+        mController.onControlsChanged(createSingletonControl(ID_STATUS_BAR, statusBars()));
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            assertTrue("dispatchesApplyInsetsDuringAnimationProgress should be true initially",
+                    mViewRoot.dispatchesApplyInsetsDuringAnimationProgress());
+
+            WindowInsetsAnimationControlListener mockListener =
+                    mock(WindowInsetsAnimationControlListener.class);
+            CancellationSignal cancellationSignal = new CancellationSignal();
+            mController.controlWindowInsetsAnimation(
+                    statusBars(), 0 /* durationMs */,
+                    new LinearInterpolator(), cancellationSignal, mockListener);
+
+            // Cancel before predraw (which triggers Start)
+            cancellationSignal.cancel();
+
+            verify(mockListener).onCancelled(any());
+        });
+        waitUntilNextFrame();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            assertTrue("dispatchesApplyInsetsDuringAnimationProgress should be true",
+                    mViewRoot.dispatchesApplyInsetsDuringAnimationProgress());
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    @Test
     public void testControlWindowInsetsAnimation_ime_createsStatsToken() {
         // Arrange
         prepareControls();
