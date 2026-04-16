@@ -641,13 +641,16 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
     }
 
     private fun dragAppWindowToTopDragZone(wmHelper: WindowManagerStateHelper, device: UiDevice) {
+        val windowRect = wmHelper.getWindowRegion(innerHelper).bounds
         val task = wmHelper.currentState.wmState.getTaskForActivity(innerHelper)
             ?: error("Unable to find task for $innerHelper")
-        val displayRect = getDisplayRect(wmHelper)
-
         val startX = task.bounds.centerX()
+
+        val displayRect = getDisplayRect(wmHelper)
         val endX = displayRect.centerX()
-        val startY = task.bounds.top
+
+        // Use windowRect.top to avoid touching outside of the task bounds.
+        val startY = windowRect.top
         val endY = 0 // top of the screen
 
         // drag the app window to top drag zone
