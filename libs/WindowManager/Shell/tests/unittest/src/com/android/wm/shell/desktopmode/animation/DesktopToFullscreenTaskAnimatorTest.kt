@@ -69,7 +69,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
             )
         animator =
             DesktopToFullscreenTaskAnimator(
-                mContext,
+                DesktopModeAnimationConfig(mContext),
                 { updateTransaction },
                 onTaskResizeAnimationListener,
             )

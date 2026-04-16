@@ -42,6 +42,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.RunOnTransitStart
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.multidesks.DesksController
@@ -103,7 +104,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
         handler =
             DesktopFullscreenRequestHandler(
                 shellInit,
-                mContext,
+                DesktopModeAnimationConfig(mContext),
                 desktopUserRepositories,
                 desksOrganizer,
                 desksController,

@@ -41,6 +41,7 @@ import com.android.internal.jank.Cuj;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.util.LatencyTracker;
 import com.android.wm.shell.common.DisplayController;
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
 import com.android.wm.shell.desktopmode.animation.DesktopToFullscreenTaskAnimator;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
@@ -74,16 +75,18 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
     private Point mPosition;
     private @Nullable OnTaskResizeAnimationListener mOnTaskResizeAnimationListener;
     private final DisplayController mDisplayController;
+    private final DesktopModeAnimationConfig mAnimationConfig;
 
     public ExitDesktopTaskTransitionHandler(
             Transitions transitions,
             Context context,
             InteractionJankMonitor interactionJankMonitor,
             @ShellMainThread Handler handler,
-            DisplayController displayController
+            DisplayController displayController,
+            DesktopModeAnimationConfig animationConfig
     ) {
         this(transitions, SurfaceControl.Transaction::new, context, interactionJankMonitor,
-                handler, displayController);
+                handler, displayController, animationConfig);
     }
 
     private ExitDesktopTaskTransitionHandler(
@@ -92,7 +95,8 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
             Context context,
             InteractionJankMonitor interactionJankMonitor,
             @ShellMainThread Handler handler,
-            DisplayController displayController) {
+            DisplayController displayController,
+            DesktopModeAnimationConfig animationConfig) {
         mTransitions = transitions;
         mTransactionSupplier = supplier;
         mContext = context;
@@ -100,6 +104,7 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
         mLatencyTracker = LatencyTracker.getInstance(mContext);
         mHandler = handler;
         mDisplayController = displayController;
+        mAnimationConfig = animationConfig;
     }
 
     /** Sets a listener to invoke on animation changes during exit. */
@@ -176,13 +181,7 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
             // This Transition animates a task to fullscreen after being dragged to status bar
             mInteractionJankMonitor
                     .begin(change.getLeash(), mContext, mHandler, Cuj.CUJ_DESKTOP_MODE_EXIT_MODE);
-            // Use the display-specific context if available to get the correct resources
-            // and metrics for the target display. Fallback to the default context if not.
-            Context displayContext = mDisplayController.getDisplayContext(taskInfo.displayId);
-            if (displayContext == null) {
-                displayContext = mContext;
-            }
-            new DesktopToFullscreenTaskAnimator(displayContext, mTransactionSupplier::get,
+            new DesktopToFullscreenTaskAnimator(mAnimationConfig, mTransactionSupplier::get,
                     mOnTaskResizeAnimationListener)
                     .animate(
                             /* change = */ change,

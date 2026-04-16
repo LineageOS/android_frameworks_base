@@ -141,6 +141,7 @@ import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
 import com.android.wm.shell.desktopmode.VisualIndicatorUpdateScheduler;
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository;
 import com.android.wm.shell.desktopmode.WindowDragTransitionHandler;
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
 import com.android.wm.shell.desktopmode.api.DesktopMode;
 import com.android.wm.shell.desktopmode.api.impl.DesktopModeAidlProvider;
 import com.android.wm.shell.desktopmode.api.impl.DesktopModeImpl;
@@ -1547,18 +1548,21 @@ public abstract class WMShellModule {
             Context context,
             Optional<DesktopTasksLimiter> desktopTasksLimiter,
             InteractionJankMonitor interactionJankMonitor,
-            LatencyTracker latencyTracker) {
+            LatencyTracker latencyTracker,
+            DesktopModeAnimationConfig animationConfig) {
         return new EnterDesktopTaskTransitionHandler(
-                transitions, context, interactionJankMonitor, latencyTracker);
+                transitions, context, interactionJankMonitor, latencyTracker, animationConfig);
     }
 
     @WMSingleton
     @Provides
     static ToggleResizeDesktopTaskTransitionHandler provideToggleResizeDesktopTaskTransitionHandler(
-            Context context, Transitions transitions, InteractionJankMonitor interactionJankMonitor,
+            DesktopModeAnimationConfig animationConfig, Transitions transitions,
+            InteractionJankMonitor interactionJankMonitor,
             Optional<DesktopTasksTransitionObserver> desktopTasksTransitionObserver) {
-        return new ToggleResizeDesktopTaskTransitionHandler(context, transitions,
-                interactionJankMonitor, desktopTasksTransitionObserver);
+        return new ToggleResizeDesktopTaskTransitionHandler(animationConfig, transitions,
+                interactionJankMonitor,
+                desktopTasksTransitionObserver);
     }
 
     @WMSingleton
@@ -1568,9 +1572,11 @@ public abstract class WMShellModule {
             Context context,
             InteractionJankMonitor interactionJankMonitor,
             @ShellMainThread Handler handler,
-            DisplayController displayController) {
+            DisplayController displayController,
+            DesktopModeAnimationConfig animationConfig) {
         return new ExitDesktopTaskTransitionHandler(
-                transitions, context, interactionJankMonitor, handler, displayController);
+                transitions, context, interactionJankMonitor, handler, displayController,
+                animationConfig);
     }
 
     @WMSingleton
@@ -1753,7 +1759,7 @@ public abstract class WMShellModule {
     @Provides
     static DesktopFullscreenRequestHandler provideDesktopFullscreenRequestHandler(
             ShellInit shellInit,
-            Context context,
+            DesktopModeAnimationConfig animationConfig,
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             @DynamicOverride DesksOrganizer desksOrganizer,
             DesksController desksController,
@@ -1761,7 +1767,7 @@ public abstract class WMShellModule {
             DisplayController displayController,
             Optional<ClientFullscreenRequestController> clientFullscreenRequestController
     ) {
-        return new DesktopFullscreenRequestHandler(shellInit, context,
+        return new DesktopFullscreenRequestHandler(shellInit, animationConfig,
                 desktopUserRepositories, desksOrganizer, desksController,
                 desktopWallpaperActivityTokenProvider, displayController,
                 clientFullscreenRequestController);

@@ -55,6 +55,7 @@ import com.android.wm.shell.desktopmode.DesktopMixedTransitionHandler.PendingMix
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.compatui.SystemModalsTransitionHandler
@@ -950,7 +951,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     ) :
         DesktopFullscreenRequestHandler(
             shellInit,
-            context,
+            DesktopModeAnimationConfig(context),
             desktopUserRepositories,
             desksOrganizer,
             desksController,

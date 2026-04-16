@@ -39,8 +39,8 @@ import androidx.annotation.Nullable;
 
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.util.LatencyTracker;
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
 import com.android.wm.shell.desktopmode.animation.EnterDesktopTaskAnimator;
-import com.android.wm.shell.shared.R;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener;
@@ -65,18 +65,18 @@ public class EnterDesktopTaskTransitionHandler implements Transitions.Transition
     private final List<IBinder> mPendingTransitionTokens = new ArrayList<>();
     private final InteractionJankMonitor mInteractionJankMonitor;
     private final LatencyTracker mLatencyTracker;
+    private final DesktopModeAnimationConfig mAnimationConfig;
 
     private OnTaskResizeAnimationListener mOnTaskResizeAnimationListener;
-
-    private int mToDesktopAnimationDurationMs;
 
     public EnterDesktopTaskTransitionHandler(
             Transitions transitions,
             Context context,
             InteractionJankMonitor interactionJankMonitor,
-            LatencyTracker latencyTracker) {
+            LatencyTracker latencyTracker,
+            DesktopModeAnimationConfig animationConfig) {
         this(transitions, context, interactionJankMonitor, latencyTracker,
-                SurfaceControl.Transaction::new);
+                SurfaceControl.Transaction::new, animationConfig);
     }
 
     public EnterDesktopTaskTransitionHandler(
@@ -84,14 +84,14 @@ public class EnterDesktopTaskTransitionHandler implements Transitions.Transition
             Context context,
             InteractionJankMonitor interactionJankMonitor,
             LatencyTracker latencyTracker,
-            Supplier<SurfaceControl.Transaction> supplier) {
+            Supplier<SurfaceControl.Transaction> supplier,
+            DesktopModeAnimationConfig animationConfig) {
         mContext = context;
         mTransitions = transitions;
         mInteractionJankMonitor = interactionJankMonitor;
         mLatencyTracker = latencyTracker;
         mTransactionSupplier = supplier;
-        mToDesktopAnimationDurationMs =
-                mContext.getResources().getInteger(R.integer.to_desktop_animation_duration_ms);
+        mAnimationConfig = animationConfig;
     }
 
     void setOnTaskResizeAnimationListener(OnTaskResizeAnimationListener listener) {
@@ -177,7 +177,7 @@ public class EnterDesktopTaskTransitionHandler implements Transitions.Transition
             Slog.e(TAG, "onTaskResizeAnimationListener is not available for this transition");
             return false;
         }
-        new EnterDesktopTaskAnimator(mContext, mTransactionSupplier::get,
+        new EnterDesktopTaskAnimator(mAnimationConfig, mTransactionSupplier::get,
                 mOnTaskResizeAnimationListener)
                 .animate(
                         /* change= */change,

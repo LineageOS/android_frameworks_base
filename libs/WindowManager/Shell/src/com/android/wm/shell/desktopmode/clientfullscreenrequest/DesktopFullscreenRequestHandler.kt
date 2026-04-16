@@ -19,7 +19,6 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_SUPPORTED
 import android.app.WindowConfiguration
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
-import android.content.Context
 import android.os.IBinder
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
@@ -39,6 +38,7 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterRe
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.animation.DesktopToFullscreenTaskAnimator
 import com.android.wm.shell.desktopmode.animation.EnterDesktopTaskAnimator
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -65,7 +65,7 @@ import kotlinx.coroutines.runBlocking
  */
 open class DesktopFullscreenRequestHandler(
     shellInit: ShellInit,
-    private val context: Context,
+    private val animationConfig: DesktopModeAnimationConfig,
     private val desktopUserRepositories: DesktopUserRepositories,
     private val desksOrganizer: DesksOrganizer,
     private val desksController: DesksController,
@@ -77,7 +77,7 @@ open class DesktopFullscreenRequestHandler(
 
     constructor(
         shellInit: ShellInit,
-        context: Context,
+        animationConfig: DesktopModeAnimationConfig,
         desktopUserRepositories: DesktopUserRepositories,
         desksOrganizer: DesksOrganizer,
         desksController: DesksController,
@@ -86,7 +86,7 @@ open class DesktopFullscreenRequestHandler(
         clientFullscreenRequestController: Optional<ClientFullscreenRequestController>,
     ) : this(
         shellInit = shellInit,
-        context = context,
+        animationConfig = animationConfig,
         desktopUserRepositories = desktopUserRepositories,
         desksOrganizer = desksOrganizer,
         desksController = desksController,
@@ -398,7 +398,11 @@ open class DesktopFullscreenRequestHandler(
             requireNotNull(info.changes.firstOrNull { c -> c.taskInfo?.taskId == taskId }) {
                 "The task moving to fullscreen must exist in the transition"
             }
-        DesktopToFullscreenTaskAnimator(context, transactionSupplier, onTaskResizeAnimationListener)
+        DesktopToFullscreenTaskAnimator(
+                animationConfig,
+                transactionSupplier,
+                onTaskResizeAnimationListener,
+            )
             .animate(
                 change = change,
                 startTransaction = startTransaction,
@@ -483,7 +487,11 @@ open class DesktopFullscreenRequestHandler(
             requireNotNull(changeToAnimate) {
                 "The task moving to desktop must exist in the transition"
             }
-        EnterDesktopTaskAnimator(context, transactionSupplier, onTaskResizeAnimationListener)
+        EnterDesktopTaskAnimator(
+                animationConfig,
+                transactionSupplier,
+                onTaskResizeAnimationListener,
+            )
             .animate(
                 change = change,
                 startTransaction = startTransaction,

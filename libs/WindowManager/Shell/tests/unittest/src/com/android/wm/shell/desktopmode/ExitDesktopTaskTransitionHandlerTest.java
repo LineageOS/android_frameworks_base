@@ -25,7 +25,6 @@ import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSI
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.animation.AnimatorTestRule;
@@ -52,6 +51,7 @@ import com.android.internal.jank.InteractionJankMonitor;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.transition.Transitions;
 
@@ -115,7 +115,8 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
                 .thenReturn(getContext().getResources().getDisplayMetrics());
 
         mExitDesktopTaskTransitionHandler = new ExitDesktopTaskTransitionHandler(mTransitions,
-                mContext, mInteractionJankMonitor, mHandler, mDisplayController);
+                mContext, mInteractionJankMonitor, mHandler, mDisplayController,
+                new DesktopModeAnimationConfig(mContext));
         mPoint = new Point(0, 0);
     }
 
@@ -141,46 +142,6 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
                 ExitDesktopTaskTransitionHandler.FULLSCREEN_ANIMATION_DURATION);
 
         assertTrue(animated);
-    }
-
-    @Test
-    public void exitDesktop_usesCorrectDisplay() {
-        final int displayId = 2;
-        doReturn(mContext).when(mDisplayController).getDisplayContext(displayId);
-        WindowContainerTransaction wct = new WindowContainerTransaction();
-        doReturn(mToken).when(mTransitions)
-                .startTransition(TRANSITION_TYPE, wct, mExitDesktopTaskTransitionHandler);
-        mExitDesktopTaskTransitionHandler.startTransition(DesktopModeTransitionSource.UNKNOWN,
-                wct, mPoint, null);
-        TransitionInfo.Change change =
-                createChange(WindowManager.TRANSIT_CHANGE, displayId);
-        TransitionInfo info = createTransitionInfo(TRANSITION_TYPE, change);
-
-        mExitDesktopTaskTransitionHandler.startAnimation(mToken, info,
-                new SurfaceControl.Transaction(), new SurfaceControl.Transaction(),
-                mTransitionFinishCallback);
-
-        verify(mDisplayController).getDisplayContext(displayId);
-    }
-
-    @Test
-    public void exitDesktop_nullDisplayContext_fallbacksToDefaultContext() {
-        final int displayId = 2;
-        doReturn(null).when(mDisplayController).getDisplayContext(displayId);
-        WindowContainerTransaction wct = new WindowContainerTransaction();
-        doReturn(mToken).when(mTransitions)
-                .startTransition(TRANSITION_TYPE, wct, mExitDesktopTaskTransitionHandler);
-        mExitDesktopTaskTransitionHandler.startTransition(DesktopModeTransitionSource.UNKNOWN,
-                wct, mPoint, null);
-        TransitionInfo.Change change =
-                createChange(WindowManager.TRANSIT_CHANGE, displayId);
-        TransitionInfo info = createTransitionInfo(TRANSITION_TYPE, change);
-
-        mExitDesktopTaskTransitionHandler.startAnimation(mToken, info,
-                new SurfaceControl.Transaction(), new SurfaceControl.Transaction(),
-                mTransitionFinishCallback);
-
-        verify(mDisplayController).getDisplayContext(displayId);
     }
 
     private TransitionInfo.Change createChange(
