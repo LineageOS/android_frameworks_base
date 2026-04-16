@@ -121,16 +121,6 @@ flag {
 }
 
 flag {
-  name: "notification_animated_action_content_description"
-  namespace: "systemui"
-  description: "This flag enables the customized content description for animated actions and replies."
-  bug: "412288906"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "modes_auto_reply_message"
   namespace: "systemui"
   description: "When enabled, auto reply messages for a specific mode when it is turned on."

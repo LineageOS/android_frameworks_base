@@ -15,7 +15,6 @@
 package com.android.systemui.statusbar.policy;
 
 import static android.app.Flags.FLAG_ENABLE_ACTION_ATTRIBUTION;
-import static android.app.Flags.FLAG_NOTIFICATION_ANIMATED_ACTION_CONTENT_DESCRIPTION;
 import static android.view.View.MeasureSpec;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
@@ -1657,7 +1656,6 @@ public class SmartReplyViewTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_ANIMATED_ACTION_CONTENT_DESCRIPTION)
     public void testInflateReplyButton_contentDescriptionSetForAnimatedReply() {
         String contentDescription = "content description";
         CharSequence animatedReplyChoice = addAnnotationToChoiceWithContentDescription(
@@ -1679,7 +1677,6 @@ public class SmartReplyViewTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_ANIMATED_ACTION_CONTENT_DESCRIPTION)
     public void testInflateActionButton_contentDescriptionSetForAnimatedReply() {
         String contentDescription = "content description";
         List<Notification.Action> actions = List.of(
