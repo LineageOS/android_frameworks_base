@@ -113,6 +113,10 @@ constructor(
         return desiredWidth.coerceAtMost(screenWidth)
     }
 
+    override fun shouldStashTaskbar(dialog: SystemUIDialog): Boolean {
+        return false
+    }
+
     @MainThread
     override fun show() {
         Assert.isMainThread()
