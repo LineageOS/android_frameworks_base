@@ -35,6 +35,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.statusbar.pipeline.shared.StatusBarShowIconsInSecureCamera
 import javax.inject.Inject
 import javax.inject.Provider
@@ -110,7 +111,7 @@ constructor(
             .stateIn(bgDisplayScope, SharingStarted.WhileSubscribed(), initialValue = false)
 
     private val isShadeVisibleOnAnyDisplay: StateFlow<Boolean> =
-        if (SceneContainerFlag.isEnabled) {
+        if (DualShadeFlag.isEnabled) {
             shadeInteractor.isAnyExpanded
         } else {
             isShadeExpandedEnough
