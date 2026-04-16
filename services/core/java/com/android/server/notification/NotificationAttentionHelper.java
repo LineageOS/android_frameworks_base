@@ -32,6 +32,7 @@ import static android.service.notification.NotificationListenerService.HINT_HOST
 import static com.android.server.notification.Flags.favoritesIncomingCallLights;
 
 import android.Manifest.permission;
+import android.annotation.ColorInt;
 import android.annotation.IntDef;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
@@ -62,6 +63,7 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.VibrationEffect;
+import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.telecom.TelecomManager;
 import android.telephony.PhoneStateListener;
@@ -72,6 +74,8 @@ import android.util.Pair;
 import android.util.Slog;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
+
+import androidx.annotation.Nullable;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
@@ -221,6 +225,8 @@ public final class NotificationAttentionHelper {
 
     private boolean mFavoritesIncomingCallLightsEnabled;
     private boolean mFavoritesIncomingCallLightsForWorkEnabled;
+    private final Map<String, /* @ColorInt */ Integer> mPriorityNotificationMapContactToLightColor;
+    private final @ColorInt int mPriorityNotificationDefaultLightColor;
 
     private final PolitenessStrategy mStrategy;
     private int mCurrentWorkProfileId = UserHandle.USER_NULL;
@@ -279,6 +285,28 @@ public final class NotificationAttentionHelper {
             mStrategy = createPolitenessStrategy();
         } else {
             mStrategy = null;
+        }
+
+        mPriorityNotificationMapContactToLightColor = new HashMap<>();
+        if (android.app.Flags.enableIncomingCallLightColors()) {
+            String[] colorMap = resources.getStringArray(
+                    com.android.internal.R.array.config_notificationPriorityLightColorsMap);
+            for (String entry : colorMap) {
+                String[] parts = entry.split(",");
+                if (parts.length == 2) {
+                    try {
+                        mPriorityNotificationMapContactToLightColor.put(parts[0],
+                                Color.parseColor(parts[1]));
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Invalid entry in config_notificationPriorityLightColorsMap: "
+                                + entry, e);
+                    }
+                }
+            }
+            mPriorityNotificationDefaultLightColor = resources.getColor(
+                    com.android.internal.R.color.config_notificationPriorityLightColorDefault);
+        } else {
+            mPriorityNotificationDefaultLightColor = Color.WHITE;
         }
 
         mSettingsObserver = new SettingsObserver();
@@ -624,7 +652,7 @@ public final class NotificationAttentionHelper {
         if (canShowPriorityNotificationLight
                 && !wasPriorityNotificationLight) {
             mPriorityNotificationLightKey = key;
-            startPriorityNotificationLight();
+            startPriorityNotificationLight(record);
         }
 
         if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
@@ -1063,7 +1091,7 @@ public final class NotificationAttentionHelper {
         // So Light can be shown even if notification is silentUpdate at this stage.
         if (canShowPriorityNotificationLight && !wasPriorityNotificationLight) {
             mPriorityNotificationLightKey = key;
-            startPriorityNotificationLight();
+            startPriorityNotificationLight(record);
         }
 
         if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
@@ -1128,10 +1156,40 @@ public final class NotificationAttentionHelper {
         }
     }
 
-    private void startPriorityNotificationLight() {
+    private void startPriorityNotificationLight(NotificationRecord record) {
+        if (android.app.Flags.enableIncomingCallLightColors()) {
+            Integer lightColor = contactColorToLightColor(record.getContactColor());
+            if (lightColor != null) {
+                startPriorityNotificationLight(lightColor);
+            }
+        } else {
+            startPriorityNotificationLight(Color.WHITE);
+        }
+    }
+
+    /**
+     * Maps a {@link ContactsContract.ContactColor} enum to actual light color. Returns the color
+     * to supply to {@link LogicalLight}, or {@code null} to indicate the light should not flash.
+     *
+     * @param contactColor value from {@link ContactsContract.Contacts#COLOR}. If
+     * {@code null}, a default light color will be used.
+     */
+    private @Nullable @ColorInt Integer contactColorToLightColor(
+            @Nullable @ContactsContract.ContactColor String contactColor) {
+        if (contactColor == null) {
+            return mPriorityNotificationDefaultLightColor;
+        }
+        if (ContactsContract.COLOR_NONE.equals(contactColor)) {
+            return null;
+        }
+        return mPriorityNotificationMapContactToLightColor.getOrDefault(contactColor,
+                mPriorityNotificationDefaultLightColor);
+    }
+
+    private void startPriorityNotificationLight(@ColorInt int color) {
         if (mPriorityNotificationLight != null) {
             mPriorityNotificationLight.setFlashing(
-                    Color.WHITE, LogicalLight.LIGHT_FLASH_TIMED, 500, 2000);
+                    color, LogicalLight.LIGHT_FLASH_TIMED, 500, 2000);
             if (DEBUG) {
                 Slog.d(TAG, "START. startPriorityNotificationLight");
             }

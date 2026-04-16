@@ -97,6 +97,7 @@ import android.os.Vibrator;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
@@ -3426,16 +3427,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testBuzzBeepBlinkLocked_incomingCall_favorite() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
-
+        setupForFancyLights();
         NotificationRecord r = getIncomingCallRecord(mId, true);
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -3446,18 +3438,65 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_customColor() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_RED);
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight)
+                .setFlashing(eq(Color.RED), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_defaultColor() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        // No call to r.setContactColor();
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight)
+                .setFlashing(eq(Color.WHITE), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_invalidColorUsesDefault() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor("a fake color");
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight)
+                .setFlashing(eq(Color.WHITE), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_noColor() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_NONE);
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testBuzzBeepBlinkLocked_incomingCall_notFavorite() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
-
+        setupForFancyLights();
         NotificationRecord r = getIncomingCallRecord(mId, false);
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -3469,16 +3508,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testEvaluateLateCallLightLocked_incomingCall_favorite_screenOff() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
-
+        setupForFancyLights();
         NotificationRecord r = getIncomingCallRecord(mId, true);
 
         mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
@@ -3491,16 +3521,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testEvaluateLateCallLightLocked_incomingCall_notFavorite() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
-
+        setupForFancyLights();
         NotificationRecord r = getIncomingCallRecord(mId, false);
 
         mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
@@ -3554,16 +3575,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testEvaluateLateCallLightLocked_stopLight() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
-
+        setupForFancyLights();
         NotificationRecord r = getIncomingCallRecord(mId, true);
 
         // Start light
@@ -3579,19 +3591,10 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verify(mPriorityNotificationLight, atLeastOnce()).turnOff();
     }
 
-
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testCallLight_UpdateToScreeningCallCancelsLight() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
+        setupForFancyLights();
 
         // 1. Initial valid call notification
         NotificationRecord r = getIncomingCallRecord(mId, true);
@@ -3612,15 +3615,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testCallLight_UpdateToIncomingCallDoesNotRestartLight() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
+        setupForFancyLights();
 
         // 1. Initial valid call notification
         NotificationRecord r = getIncomingCallRecord(mId, true);
@@ -3643,15 +3638,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testCallLight_MissedCallCancelsLight() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
+        setupForFancyLights();
 
         // 1. Initial valid call notification
         NotificationRecord r = getIncomingCallRecord(mId, true);
@@ -3674,15 +3661,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testBuzzBeepBlinkLocked_silentUpdate_lightStateDoesNotChange() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
+        setupForFancyLights();
 
         // First, start lights
         NotificationRecord r1 = getIncomingCallRecord(mId, true);
@@ -3708,15 +3687,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testBuzzBeepBlinkLocked_silentUpdate_conditionChanged_lightsTurnOff() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
+        setupForFancyLights();
 
         // First, start lights
         NotificationRecord r1 = getIncomingCallRecord(mId, true);
@@ -3741,15 +3712,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testEvaluateLateCallLightLocked_contactAffinityChanged_silentUpdate_startsLights() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
+        setupForFancyLights();
 
         // First, normal notification, not favorite, no lights
         NotificationRecord r1 = getIncomingCallRecord(mId, false);
@@ -3775,15 +3738,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testEvaluateLateCallLightLocked_silentUpdate_conditionChanged_lightsTurnOff() {
-        Settings.Secure.putInt(
-                getContext().getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
-                1);
-
-        initAttentionHelper(mTestFlagResolver);
-
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setUserPresent(false);
+        setupForFancyLights();
 
         // First, start lights
         NotificationRecord r1 = getIncomingCallRecord(mId, true);
@@ -3803,6 +3758,30 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // Light should turn off
         verify(mPriorityNotificationLight, times(1)).turnOff();
+    }
+
+    private void setupForFancyLights() {
+        if (android.app.Flags.enableIncomingCallLightColors()) {
+            // Use fixed colors so that the test is deterministic even if an overlay tweaks them.
+            mContext.getOrCreateTestableResources().addOverride(
+                    com.android.internal.R.array.config_notificationPriorityLightColorsMap,
+                    new String[]{
+                            ContactsContract.COLOR_RED + "," + "#ff0000",
+                            ContactsContract.COLOR_GREEN + "," + "#00ff00",
+                            ContactsContract.COLOR_BLUE + "," + "#0000ff"
+                    });
+            mContext.getOrCreateTestableResources().addOverride(
+                    com.android.internal.R.color.config_notificationPriorityLightColorDefault,
+                    Color.WHITE);
+        }
+
+        Settings.Secure.putInt(
+                getContext().getContentResolver(),
+                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                1);
+        initAttentionHelper(mTestFlagResolver);
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
     }
 
     static class VibrateRepeatMatcher implements ArgumentMatcher<VibrationEffect> {

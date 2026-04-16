@@ -75,6 +75,7 @@ import android.os.PowerManager;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.VibrationEffect;
+import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.service.notification.Adjustment;
 import android.service.notification.NotificationListenerService;
@@ -184,6 +185,7 @@ public final class NotificationRecord {
     // These members are used by NotificationSignalExtractors
     // to communicate with the ranking module.
     private float mContactAffinity;
+    private @Nullable @ContactsContract.ContactColor String mContactColor;
 
     // is this notification currently being intercepted by Zen Mode?
     private boolean mIntercept;
@@ -591,6 +593,7 @@ public final class NotificationRecord {
     // copy any notes that the ranking system may have made before the update
     public void copyRankingInformation(NotificationRecord previous) {
         mContactAffinity = previous.mContactAffinity;
+        mContactColor = previous.mContactColor;
         mPackagePriority = previous.mPackagePriority;
         mPackageVisibility = previous.mPackageVisibility;
         mIntercept = previous.mIntercept;
@@ -681,6 +684,7 @@ public final class NotificationRecord {
         dumpNotification(pw, prefix + prefix, notification.publicVersion, redact);
         pw.println(prefix + "stats=" + stats.toString());
         pw.println(prefix + "mContactAffinity=" + mContactAffinity);
+        pw.println(prefix + "mContactColor=" + mContactColor);
         pw.println(prefix + "mPackagePriority=" + mPackagePriority);
         pw.println(prefix + "mPackageVisibility=" + mPackageVisibility);
         pw.println(prefix + "mSystemImportance="
@@ -1200,6 +1204,14 @@ public final class NotificationRecord {
 
     public float getContactAffinity() {
         return mContactAffinity;
+    }
+
+    public void setContactColor(@Nullable @ContactsContract.ContactColor String color) {
+        mContactColor = color;
+    }
+
+    public @Nullable @ContactsContract.ContactColor String getContactColor() {
+        return mContactColor;
     }
 
     public void setPackagePriority(int packagePriority) {

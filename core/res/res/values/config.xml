@@ -23,7 +23,8 @@
      NOTE: The naming convention is "config_camelCaseValue". Some legacy
      entries do not follow the convention, but all new entries should. -->
 
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Do not translate. Defines the slots for the right-hand side icons.  That is to say, the
          icons in the status bar that are not notifications. -->
     <string-array name="config_statusBarIcons">
@@ -1503,6 +1504,28 @@
     ConversationStyle notifications for performance reasons, and that line count is also
     capped by vertical space available. It is only enabled when the value is positive int.-->
     <integer name="config_notificationLongTextMaxLineCount">10</integer>
+
+    <!-- For priority notification lights, map of "contact color name" to actual color supplied to
+    the LogicalLight. Each entry is a "key,value" string where the left part is one of the
+    ContactsContract.ContactColor COLOR_x constant values, and the right part is the actual
+    @ColorInt value to use. This color will be parsed with Color.parseColor(), so it should use
+    that format. Invalid entries will be discarded. For color names not found in the key set,
+    config_notificationPriorityLightColorDefault will be used (except for COLOR_NONE, for which
+    NO light will be used). -->
+    <string-array android:featureFlag="android.app.enable_incoming_call_light_colors"
+        name="config_notificationPriorityLightColorsMap" translatable="false" >
+        <item>white,#FFFFFF</item>
+        <item>red,#FF0000</item>
+        <item>blue,#0000FF</item>
+        <item>green,#00FF00</item>
+        <item>cyan,#00FFFF</item>
+        <item>pink,#FFC0CB</item>
+        <item>purple,#800080</item>
+        <item>yellow,#FFFF00</item>
+    </string-array>
+
+    <!-- Default color for priority notification lights. -->
+    <color name="config_notificationPriorityLightColorDefault">#ffffff</color>
 
     <!-- Allow the menu hard key to be disabled in LockScreen on some devices -->
     <bool name="config_disableMenuKeyInLockScreen">false</bool>
