@@ -277,10 +277,32 @@ public final class PolicyIdentifier<T> {
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                                             unaffiliatedFullUserProfileOwner = DISALLOWED)),
-            resolutionMechanism = @StringResolutionMechanism(custom = true),
-            maxLength = 10)
+            maxLength = 10,
+            resolutionMechanism = @StringResolutionMechanism(custom = true))
     public static final PolicyIdentifier<String> STRING_POLICY_WITH_MAX_LENGTH =
             new PolicyIdentifier<>("STRING_POLICY_WITH_MAX_LENGTH");
+
+    /** Test policy verifying a string policy with pure whitespace allowed. */
+    @StringPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {
+                                1 // POLICY_SCOPE_USER
+                            },
+                            affectedResource = 1, // RESOURCE_DEVICE_WIDE
+                            // requiredPermission and requiredCrossUserPermission using the default
+                            // values.
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice =
+                                                    DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+            pureWhitespaceAllowed = true,
+            resolutionMechanism = @StringResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED =
+            new PolicyIdentifier<>("SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED");
 
     /** Test policy 5 */
     @ListOfStringPolicyDefinition(
@@ -353,6 +375,31 @@ public final class PolicyIdentifier<T> {
             resolutionMechanism = @ListResolutionMechanism(union = true))
     public static final PolicyIdentifier<List<String>> STRING_LIST_POLICY_WITH_MAX_LENGTH =
             new PolicyIdentifier<>("STRING_LIST_POLICY_WITH_MAX_LENGTH");
+
+    /** Test policy verifying a string list policy with pure whitespace allowed. */
+    @ListOfStringPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {
+                                1 // POLICY_SCOPE_USER
+                            },
+                            affectedResource = 1, // RESOURCE_DEVICE_WIDE
+                            // requiredPermission and requiredCrossUserPermission
+                            // using the default
+                            // values.
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice =
+                                                    DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+            emptyStringAllowed = true,
+            pureWhitespaceAllowed = true,
+            resolutionMechanism = @ListResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<List<String>>
+            STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED =
+                    new PolicyIdentifier<>("STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED");
 
     /** Test policy for Package */
     @PackagePolicyDefinition(

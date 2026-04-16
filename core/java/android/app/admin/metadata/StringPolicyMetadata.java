@@ -19,6 +19,7 @@ package android.app.admin.metadata;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.PolicyIdentifier;
+
 import java.util.Set;
 
 /**
@@ -29,6 +30,7 @@ import java.util.Set;
 public class StringPolicyMetadata extends PolicyMetadata<String> {
     private final boolean mEmptyStringAllowed;
     private final boolean mUnprintableCharactersAllowed;
+    private final boolean mPureWhitespaceAllowed;
     private final int mMaxLength;
 
     public StringPolicyMetadata(
@@ -41,6 +43,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
             @Nullable ResolutionMechanismMetadata<String> resolutionMechanism,
             boolean emptyStringAllowed,
             boolean unprintableCharactersAllowed,
+            boolean pureWhitespaceAllowed,
             int maxLength) {
         super(
                 id,
@@ -53,6 +56,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
 
         mEmptyStringAllowed = emptyStringAllowed;
         mUnprintableCharactersAllowed = unprintableCharactersAllowed;
+        mPureWhitespaceAllowed = pureWhitespaceAllowed;
         mMaxLength = maxLength;
     }
 
@@ -62,6 +66,10 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
 
     public boolean isUnprintableCharactersAllowed() {
         return mUnprintableCharactersAllowed;
+    }
+
+    public boolean isPureWhitespaceAllowed() {
+        return mPureWhitespaceAllowed;
     }
 
     public int getMaxLength() {

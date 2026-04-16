@@ -60,6 +60,44 @@ class ListOfStringGeneratorTest {
                           /* resolutionMechanism= */ null,
                           /* emptyStringAllowed= */ false,
                           /* unprintableCharactersAllowed= */ false,
+                          /* pureWhitespaceAllowed= */ false,
+                          /* maxLength= */ Integer.MAX_VALUE
+                      ),
+                      /* resolutionMechanism= */ null,
+                      /* emptyListAllowed= */ false
+                  ));
+                """,
+        )
+    }
+
+    @Test
+    fun test_pureWhitespaceAllowed_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                listOfStringTestPolicy("test.package.MY_TEST_STRING_LIST_POLICY").apply {
+                    typeSpecificMetadataBuilder.listMetadataBuilder.stringMetadataBuilder
+                        .pureWhitespaceAllowed = true
+                }
+            )
+
+        javaFile.assertContainsPolicy(
+            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.String"),
+            staticImports = listOf("test.package.MY_TEST_STRING_LIST_POLICY"),
+            code =
+                """
+                  policies.add(new ListPolicyMetadata<String>(
+                      /* id= */ MY_TEST_STRING_LIST_POLICY,
+                      /* elementMetadata= */ new StringPolicyMetadata(
+                          /* id= */ new PolicyIdentifier<String>(MY_TEST_STRING_LIST_POLICY.getId() + "#elements"),
+                          /* allowedScopes= */ Set.of(),
+                          /* affectedResource= */ 0,
+                          /* requiredPermission= */ null,
+                          /* requiredCrossUserPermission= */ null,
+                          /* allowedDpcTypes= */ Set.of(),
+                          /* resolutionMechanism= */ null,
+                          /* emptyStringAllowed= */ false,
+                          /* unprintableCharactersAllowed= */ false,
+                          /* pureWhitespaceAllowed= */ true,
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ null,
@@ -106,6 +144,7 @@ class ListOfStringGeneratorTest {
                           /* resolutionMechanism= */ null,
                           /* emptyStringAllowed= */ false,
                           /* unprintableCharactersAllowed= */ false,
+                          /* pureWhitespaceAllowed= */ false,
                           /* maxLength= */ 10
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
@@ -142,6 +181,7 @@ class ListOfStringGeneratorTest {
                           /* resolutionMechanism= */ null,
                           /* emptyStringAllowed= */ false,
                           /* unprintableCharactersAllowed= */ false,
+                          /* pureWhitespaceAllowed= */ false,
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),

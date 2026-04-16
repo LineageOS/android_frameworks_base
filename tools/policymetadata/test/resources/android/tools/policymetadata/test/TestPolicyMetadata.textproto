@@ -478,6 +478,7 @@ policy_metadata {
     string_metadata {
       empty_string_allowed: false
       unprintable_characters_allowed: true
+      pure_whitespace_allowed: false
       resolution_mechanism {
         custom: true
       }
@@ -502,6 +503,7 @@ policy_metadata {
       string_metadata {
         empty_string_allowed: true
         unprintable_characters_allowed: false
+        pure_whitespace_allowed: false
         resolution_mechanism {
           custom: true
         }
@@ -527,6 +529,7 @@ policy_metadata {
   documentation: "Test policy with max length. "
   type_specific_metadata {
     string_metadata {
+      pure_whitespace_allowed: false
       max_length: 10
     }
   }

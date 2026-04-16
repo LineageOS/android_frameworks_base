@@ -49,6 +49,14 @@ public @interface ListOfStringPolicyDefinition {
      */
     boolean unprintableCharactersAllowed() default false;
 
+    /**
+     * By default a string that only contains whitespace characters is not allowed as a policy
+     * value. A string is considered to be pure whitespace if it's not empty and {@link
+     * java.lang.String#isBlank()} returns true. Set this to true if pure whitespace strings should
+     * be allowed.
+     */
+    boolean pureWhitespaceAllowed() default false;
+
     /** Indicates the conflict resolution mechanism used by this policy. */
     ListResolutionMechanism resolutionMechanism();
 

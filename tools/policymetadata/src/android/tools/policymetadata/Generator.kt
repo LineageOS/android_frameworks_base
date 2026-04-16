@@ -397,6 +397,27 @@ object Generator {
             }
     }
 
+    private val stringPolicyMetadataType = ClassName.get(METADATA_PACKAGE, "StringPolicyMetadata")
+
+    private fun CodeBlock.Builder.addStringMetadataInformation(
+        stringMetadata: StringPolicyMetadata
+    ): CodeBlock.Builder {
+        add("/* emptyStringAllowed= */ \$L,\n", stringMetadata.emptyStringAllowed)
+        add(
+            "/* unprintableCharactersAllowed= */ \$L,\n",
+            stringMetadata.unprintableCharactersAllowed,
+        )
+        add("/* pureWhitespaceAllowed= */ \$L,\n", stringMetadata.pureWhitespaceAllowed)
+        val maxLength =
+            if (stringMetadata.hasMaxLength()) {
+                CodeBlock.of("\$L", stringMetadata.maxLength)
+            } else {
+                CodeBlock.of("Integer.MAX_VALUE")
+            }
+        add("/* maxLength= */ \$L\n", maxLength)
+        return this
+    }
+
     // Returns a CodeBlock containing `new StringPolicyMetadata(<policy-id>, ....)` .
     private fun generateStringPolicyMetadata(
         policy: PolicyMetadata,
@@ -419,18 +440,10 @@ object Generator {
                 .addPolicyArguments(policy, policyId)
                 .add(",\n")
                 .add("/* resolutionMechanism= */ \$L,\n", generateResolutionMechanism())
-                .addStringMetadataInformation()
+                .addStringMetadataInformation(metadata)
                 .unindent()
                 .add(")")
                 .build()
-
-        private fun CodeBlock.Builder.addStringMetadataInformation() =
-            this.add("/* emptyStringAllowed= */ \$L,\n", metadata.emptyStringAllowed)
-                .add(
-                    "/* unprintableCharactersAllowed= */ \$L,\n",
-                    metadata.unprintableCharactersAllowed,
-                )
-                .add("/* maxLength= */ \$L\n", generateMaxLength())
 
         private fun generateResolutionMechanism(): CodeBlock =
             when (metadata.resolutionMechanism.mechanismCase) {
@@ -438,13 +451,6 @@ object Generator {
                 StringResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
                 StringResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
                     CodeBlock.of("new \$T()", notCoexistableType)
-            }
-
-        private fun generateMaxLength() =
-            if (metadata.hasMaxLength()) {
-                CodeBlock.of("\$L", metadata.maxLength)
-            } else {
-                CodeBlock.of("Integer.MAX_VALUE")
             }
     }
 

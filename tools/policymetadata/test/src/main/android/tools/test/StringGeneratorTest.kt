@@ -56,6 +56,37 @@ class StringGeneratorTest {
                       /* resolutionMechanism= */ null,
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ false,
+                      /* maxLength= */ Integer.MAX_VALUE
+                  ));
+                """,
+        )
+    }
+
+    @Test
+    fun test_pureWhitespaceAllowed_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                stringTestPolicy("test.package.MY_TEST_STRING_POLICY").apply {
+                    typeSpecificMetadataBuilder.stringMetadataBuilder.pureWhitespaceAllowed = true
+                }
+            )
+
+        javaFile.assertContainsPolicy(
+            staticImports = listOf("test.package.MY_TEST_STRING_POLICY"),
+            code =
+                """
+                  policies.add(new StringPolicyMetadata(
+                      /* id= */ MY_TEST_STRING_POLICY,
+                      /* allowedScopes= */ Set.of(),
+                      /* affectedResource= */ 0,
+                      /* requiredPermission= */ null,
+                      /* requiredCrossUserPermission= */ null,
+                      /* allowedDpcTypes= */ Set.of(),
+                      /* resolutionMechanism= */ null,
+                      /* emptyStringAllowed= */ false,
+                      /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ true,
                       /* maxLength= */ Integer.MAX_VALUE
                   ));
                 """,
@@ -86,6 +117,7 @@ class StringGeneratorTest {
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.NotCoexistable(),
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ false,
                       /* maxLength= */ Integer.MAX_VALUE
                   ));
                 """,
@@ -115,6 +147,7 @@ class StringGeneratorTest {
                         /* resolutionMechanism= */ null,
                         /* emptyStringAllowed= */ false,
                         /* unprintableCharactersAllowed= */ false,
+                        /* pureWhitespaceAllowed= */ false,
                         /* maxLength= */ 10
                     ));
                 """,
