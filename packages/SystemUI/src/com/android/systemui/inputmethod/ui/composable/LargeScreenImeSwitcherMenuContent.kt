@@ -126,7 +126,7 @@ private fun Header(settingsButtonAction: (() -> Unit)?) {
             text = title,
             modifier = Modifier.align(Alignment.CenterVertically),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
         )
         val endContentModifier = Modifier.size(MenuDimensions.HeaderButtonSize)

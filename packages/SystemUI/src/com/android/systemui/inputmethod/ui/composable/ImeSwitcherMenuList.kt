@@ -195,7 +195,7 @@ private fun ImeSwitcherMenuListItem(
                 val text = if (item.subtypeName.isNullOrEmpty()) item.imeName else item.subtypeName
                 Text(
                     text = text.toString(),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
                     color = selectedColor,
                     maxLines = 1,
                     modifier = if (isSelected) Modifier.basicMarquee(iterations = 1) else Modifier,
@@ -204,7 +204,7 @@ private fun ImeSwitcherMenuListItem(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = item.layoutName.toString().uppercase(),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         modifier =
@@ -254,7 +254,7 @@ private fun SubtypeIconOrShortLabel(
             ) {
                 Text(
                     text = item.subtypeShortLabel.toString(),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.labelSmallEmphasized,
                     color = color,
                     textAlign = TextAlign.Center,
                 )
@@ -290,7 +290,7 @@ private fun ImeSwitcherMenuListItemNew(
             Text(
                 text = item.imeName.toString(),
                 color = MaterialTheme.colorScheme.secondary,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmallEmphasized,
                 modifier = Modifier.fillMaxWidth().padding(specs.titleRowPadding),
             )
         } else if (item.hasDivider) {
