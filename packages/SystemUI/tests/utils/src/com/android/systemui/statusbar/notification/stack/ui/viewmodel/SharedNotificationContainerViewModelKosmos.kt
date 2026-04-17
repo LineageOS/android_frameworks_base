@@ -62,6 +62,7 @@ import com.android.systemui.keyguard.ui.viewmodel.toLockscreenEndStateTransition
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.media.controls.domain.pipeline.legacyMediaDataManagerImpl
 import com.android.systemui.notifications.ui.notificationPlaceholderStateStorage
@@ -82,6 +83,7 @@ val Kosmos.sharedNotificationContainerViewModel by Fixture {
         interactor = sharedNotificationContainerInteractor,
         dumpManager = dumpManager,
         applicationScope = applicationCoroutineScope,
+        backgroundDispatcher = testDispatcher,
         context = applicationContext,
         configurationInteractor = configurationInteractor,
         communalInteractor = communalInteractor,

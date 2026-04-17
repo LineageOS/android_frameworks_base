@@ -35,6 +35,7 @@ import com.android.systemui.communal.domain.interactor.CommunalInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -127,6 +128,7 @@ import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteracto
 import dagger.Lazy
 import javax.inject.Inject
 import kotlin.math.round
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
@@ -151,6 +153,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 
 /** View-model for the shared notification container, used by both the shade and keyguard spaces. */
 @SuppressLint("FlowExposedFromViewModel") // because all flows from this class are bound to a Views
@@ -162,6 +165,7 @@ constructor(
     private val interactor: SharedNotificationContainerInteractor,
     dumpManager: DumpManager,
     @Application applicationScope: CoroutineScope,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
     @ShadeDisplayAware private val context: Context,
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
     communalInteractor: CommunalInteractor,
@@ -307,24 +311,27 @@ constructor(
                                 }
                             )
 
-                        val (insetStart, insetEnd) =
-                            if (shadeMode is Dual && !isFullWidthShade) {
-                                // No need to add insets in the "floating" shade design, since
-                                // they are already applied to the shade panel (container).
-                                0 to 0
-                            } else {
-                                val isRtl =
-                                    configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-                                // All inset types combined, except the IME.
-                                with(getInsetsOf(context, defaultVisible())) {
-                                    if (isRtl) right to left else left to right
-                                }
-                            }
-
                         val (marginStart, marginEnd) =
                             if (shadeMode is Single) {
                                 marginHorizontal to marginHorizontal
                             } else {
+                                val (insetStart, insetEnd) =
+                                    if (shadeMode is Dual && !isFullWidthShade) {
+                                        // No need to add insets in the "floating" shade design;
+                                        // they are already applied to the shade panel (container).
+                                        0 to 0
+                                    } else {
+                                        val isRtl =
+                                            configuration.layoutDirection ==
+                                                View.LAYOUT_DIRECTION_RTL
+                                        val insets =
+                                            withContext(backgroundDispatcher) {
+                                                // All inset types combined, except the IME.
+                                                getInsetsOf(context, defaultVisible())
+                                            }
+                                        with(insets) { if (isRtl) right to left else left to right }
+                                    }
+
                                 when (horizontalAlignment) {
                                     Alignment.Start ->
                                         marginHorizontal.coerceAtLeast(insetStart) to 0
