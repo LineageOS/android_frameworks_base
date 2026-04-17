@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,7 +65,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -85,7 +83,6 @@ private object Dimensions {
     val ContainerCornerRadiusTop = 26.dp
     val ContainerCornerRadiusBottom = 4.dp
     val ContainerPadding = 16.dp
-    val ContainerSpacerHeight = 24.dp
 
     val IconSize = 24.dp
     val IconSpacing = 8.dp
@@ -163,7 +160,7 @@ fun DreamSelectionDialog(
 
         val selectedUiDreamInfo = dreamInfos.firstOrNull { it.active }
 
-        Column(
+        Box(
             modifier =
                 Modifier.fillMaxWidth()
                     .clip(
@@ -188,24 +185,6 @@ fun DreamSelectionDialog(
                 onSettingsClicked = onSettingsClicked,
                 onUserInteraction = onUserInteraction,
             )
-
-            Spacer(modifier = Modifier.height(Dimensions.ContainerSpacerHeight))
-
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-                        hideFromAccessibility()
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_palette),
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimensions.IconSize),
-                )
-                Spacer(modifier = Modifier.width(Dimensions.IconSpacing))
-                Text(stringResource(R.string.dream_switcher_choose_screensaver))
-            }
         }
 
         Box(modifier = Modifier.defaultMinSize(minHeight = Dimensions.ActionRowMinHeight)) {
