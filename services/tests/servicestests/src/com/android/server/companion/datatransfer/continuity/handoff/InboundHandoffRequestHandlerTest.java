@@ -26,6 +26,7 @@ import static android.companion.datatransfer.continuity.TaskContinuityManager.HA
 import static android.companion.datatransfer.continuity.TaskContinuityManager.HANDOFF_REQUEST_RESULT_FAILURE_TASK_NOT_FOUND;
 import static android.companion.datatransfer.continuity.TaskContinuityManager.HANDOFF_REQUEST_RESULT_FAILURE_TIMEOUT;
 import static android.companion.datatransfer.continuity.TaskContinuityManager.HANDOFF_REQUEST_RESULT_SUCCESS;
+
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -35,14 +36,16 @@ import static org.mockito.Mockito.verify;
 import android.app.HandoffActivityData;
 import android.content.ComponentName;
 import android.platform.test.annotations.Presubmit;
+
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffActivityDataMessage;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import java.util.List;
+
 import org.junit.Before;
 import org.junit.Test;
+
+import java.util.List;
 
 @Presubmit
 public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
@@ -56,13 +59,23 @@ public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
     }
 
     @Test
+    public void pushTaskToAssociation_requestsHandoffData() {
+        int associationId = 1;
+        int taskId = 2;
+
+        mInboundHandoffRequestHandler.pushTaskToAssociation(associationId, taskId);
+
+        verify(mMockActivityTaskManagerInternal, times(1))
+                .requestHandoffTaskData(eq(taskId), eq(mInboundHandoffRequestHandler));
+    }
+
+    @Test
     public void onHandoffTaskDataRequestSucceeded_sendsSuccessMessage() {
         int associationId = 1;
         int taskId = 2;
 
         // Setup a pending request
-        mInboundHandoffRequestHandler.onHandoffRequestMessageReceived(
-                associationId, new HandoffRequestMessage(taskId));
+        mInboundHandoffRequestHandler.pushTaskToAssociation(associationId, taskId);
         verify(mMockActivityTaskManagerInternal, times(1))
                 .requestHandoffTaskData(eq(taskId), eq(mInboundHandoffRequestHandler));
 
@@ -94,10 +107,8 @@ public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
         int taskId = 3;
 
         // Setup pending requests from two associations for the same task
-        mInboundHandoffRequestHandler.onHandoffRequestMessageReceived(
-                firstAssociationId, new HandoffRequestMessage(taskId));
-        mInboundHandoffRequestHandler.onHandoffRequestMessageReceived(
-                secondAssociationId, new HandoffRequestMessage(taskId));
+        mInboundHandoffRequestHandler.pushTaskToAssociation(firstAssociationId, taskId);
+        mInboundHandoffRequestHandler.pushTaskToAssociation(secondAssociationId, taskId);
         // requestHandoffTaskData should be called each time a request is received.
         verify(mMockActivityTaskManagerInternal, times(2))
                 .requestHandoffTaskData(eq(taskId), any());
@@ -169,8 +180,7 @@ public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
         int taskId = 1;
 
         // Setup a pending request
-        mInboundHandoffRequestHandler.onHandoffRequestMessageReceived(
-                associationId, new HandoffRequestMessage(taskId));
+        mInboundHandoffRequestHandler.pushTaskToAssociation(associationId, taskId);
         verify(mMockActivityTaskManagerInternal, times(1))
                 .requestHandoffTaskData(eq(taskId), any());
 

@@ -136,8 +136,19 @@ public class HandoffController extends FeatureController {
             int associationId, @NonNull HandoffRequestMessage handoffRequestMessage) {
         Slog.v(getTag(), "Handoff request message received from association " + associationId);
         getInboundHandoffRequestHandler()
-                .onHandoffRequestMessageReceived(
-                        associationId, Objects.requireNonNull(handoffRequestMessage));
+                .pushTaskToAssociation(
+                        associationId, Objects.requireNonNull(handoffRequestMessage).taskId());
+    }
+
+    /**
+     * Pushes a task to an association.
+     *
+     * @param associationId The association ID to push the task to.
+     * @param taskId The task ID to push to the association.
+     */
+    public void pushTaskToAssociation(int associationId, int taskId) {
+        Slog.v(getTag(), "Pushing task " + taskId + " to association " + associationId);
+        getInboundHandoffRequestHandler().pushTaskToAssociation(associationId, taskId);
     }
 
     @Override

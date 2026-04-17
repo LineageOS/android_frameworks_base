@@ -29,13 +29,14 @@ import android.app.IHandoffTaskDataReceiver;
 import android.os.Binder;
 import android.util.ArrayMap;
 import android.util.Slog;
+
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffActivityDataMessage;
-import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -51,10 +52,8 @@ public class InboundHandoffRequestHandler extends IHandoffTaskDataReceiver.Stub 
     // Map of task id to list of association ids that have a pending handoff request for that task.
     private final ArrayMap<Integer, List<Integer>> mPendingHandoffRequests = new ArrayMap<>(0);
     private final TaskContinuityMessenger mTaskContinuityMessenger;
-    private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
 
     public InboundHandoffRequestHandler(@NonNull TaskContinuityMessenger taskContinuityMessenger) {
-        mActivityTaskManagerInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
         mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
     }
 
@@ -93,23 +92,21 @@ public class InboundHandoffRequestHandler extends IHandoffTaskDataReceiver.Stub 
         }
     }
 
-    public void onHandoffRequestMessageReceived(
-            int associationId, HandoffRequestMessage handoffRequestMessage) {
-
+    public void pushTaskToAssociation(int associationId, int taskId) {
         synchronized (mPendingHandoffRequests) {
-            if (mPendingHandoffRequests.containsKey(handoffRequestMessage.taskId())) {
+            if (mPendingHandoffRequests.containsKey(taskId)) {
                 // Add this request to the list of pending requests for this task.
-                mPendingHandoffRequests.get(handoffRequestMessage.taskId()).add(associationId);
+                mPendingHandoffRequests.get(taskId).add(associationId);
             } else {
                 // Track this as a new request.
                 List<Integer> associationIds = new ArrayList<>();
                 associationIds.add(associationId);
-                mPendingHandoffRequests.put(handoffRequestMessage.taskId(), associationIds);
+                mPendingHandoffRequests.put(taskId, associationIds);
             }
 
-            Slog.i(TAG, "Requesting handoff data for task " + handoffRequestMessage.taskId());
-            mActivityTaskManagerInternal.requestHandoffTaskData(
-                    handoffRequestMessage.taskId(), this);
+            Slog.i(TAG, "Requesting handoff data for task " + taskId);
+            LocalServices.getService(ActivityTaskManagerInternal.class)
+                    .requestHandoffTaskData(taskId, this);
         }
     }
 
