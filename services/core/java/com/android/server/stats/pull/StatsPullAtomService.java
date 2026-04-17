@@ -1769,20 +1769,16 @@ public class StatsPullAtomService extends SystemService {
         }
 
         // Use 0 for flags to avoid redundant polling, as forceUpdate() is already called above.
-        final android.app.usage.NetworkStats queryNonTaggedStats =
-                android.net.platform.flags.Flags.useNetstatsPerQueryFlags()
-                ? getNetworkStatsManager().querySummary(template, startTime, endTime, 0)
-                : getNetworkStatsManager().querySummary(template, startTime, endTime);
+        final android.app.usage.NetworkStats queryNonTaggedStats = getNetworkStatsManager()
+                .querySummary(template, startTime, endTime, 0);
 
         final NetworkStats nonTaggedStats =
                 fromPublicNetworkStats(queryNonTaggedStats);
         queryNonTaggedStats.close();
         if (!includeTags) return nonTaggedStats;
 
-        final android.app.usage.NetworkStats queryTaggedStats =
-                android.net.platform.flags.Flags.useNetstatsPerQueryFlags()
-                ? getNetworkStatsManager().queryTaggedSummary(template, startTime, endTime, 0)
-                : getNetworkStatsManager().queryTaggedSummary(template, startTime, endTime);
+        final android.app.usage.NetworkStats queryTaggedStats = getNetworkStatsManager()
+                .queryTaggedSummary(template, startTime, endTime, 0);
         final NetworkStats taggedStats =
                 fromPublicNetworkStats(queryTaggedStats);
         queryTaggedStats.close();
