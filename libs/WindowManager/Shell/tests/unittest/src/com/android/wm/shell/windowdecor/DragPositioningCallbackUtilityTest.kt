@@ -605,7 +605,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun taskMinWidthHeightUndefined_changeBoundsInDesktopModeLessThanMin_shouldNotChangeBounds() {
         initializeTaskInfo(taskMinWidth = -1, taskMinHeight = -1)
         val startingPoint =
@@ -635,7 +634,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun testMinHeight_initialHeightLessThanMin_increasingHeight_resizeAllowed() {
         val startingPoint =
             PointF(
@@ -670,7 +668,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun testMinWidth_initialWidthLessThanMin_increasingBounds_resizeAllowed() {
         val startingPoint =
             PointF(BELOW_MIN_WIDTH_BOUNDS.right.toFloat(), BELOW_MIN_WIDTH_BOUNDS.bottom.toFloat())
@@ -702,7 +699,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun taskMinWidthHeightUndefined_changeBoundsInDesktopModeAllowedSize_shouldChangeBounds() {
         initializeTaskInfo(taskMinWidth = -1, taskMinHeight = -1)
         val startingPoint =
@@ -790,38 +786,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
-    fun testChangeBounds_windowSizeExceedsStableBounds_shouldBeAllowedToChangeBounds() {
-        val startingPoint =
-            PointF(
-                OFF_CENTER_STARTING_BOUNDS.right.toFloat(),
-                OFF_CENTER_STARTING_BOUNDS.bottom.toFloat(),
-            )
-        val repositionTaskBounds = Rect(OFF_CENTER_STARTING_BOUNDS)
-        // Increase height and width by STABLE_BOUNDS. Subtract by 5px so that it doesn't reach
-        // the disallowed drag area.
-        val offset = 5
-        val newX = STABLE_BOUNDS.right.toFloat() - offset
-        val newY = STABLE_BOUNDS.bottom.toFloat() - offset
-        val delta = DragPositioningCallbackUtility.calculateDelta(newX, newY, startingPoint)
-
-        DragPositioningCallbackUtility.changeBounds(
-            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
-            repositionTaskBounds,
-            OFF_CENTER_STARTING_BOUNDS,
-            STABLE_BOUNDS,
-            delta,
-            mockDisplayController,
-            mockWindowDecoration,
-            /* canEnterDesktopMode= */ false,
-            changeBoundsResult,
-        )
-        assertThat(repositionTaskBounds.width()).isGreaterThan(STABLE_BOUNDS.right)
-        assertThat(repositionTaskBounds.height()).isGreaterThan(STABLE_BOUNDS.bottom)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun testChangeBoundsInDesktopMode_windowSizeExceedsStableBounds_shouldBeLimitedToDisplaySize() {
         val startingPoint =
             PointF(
@@ -852,7 +816,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun testMaxHeight_initialHeightMoreThanMax_decreasingHeight_resizeAllowed() {
         mockWindowDecoration.taskInfo.isResizeable = false
         val startingPoint =
@@ -888,7 +851,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun testMaxHeight_initialWidthMoreThanMax_decreasingBounds_resizeAllowed() {
         val startingPoint =
             PointF(EXCEEDS_MAX_WIDTH_BOUNDS.left.toFloat(), EXCEEDS_MAX_WIDTH_BOUNDS.top.toFloat())
@@ -1097,7 +1059,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun isViolatingWidthConstraints_widthMoreThanMax_increasing_returnsTrue() {
         val startingWidth = STABLE_BOUNDS.width() + 10
         val repositionedWidth = STABLE_BOUNDS.width() + 20
@@ -1116,7 +1077,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun isViolatingWidthConstraints_widthMoreThanMax_decreasing_returnsFalse() {
         val startingWidth = STABLE_BOUNDS.width() + 20
         val repositionedWidth = STABLE_BOUNDS.width() + 10
@@ -1171,7 +1131,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun isViolatingHeightConstraints_heightMoreThanMax_increasing_returnsTrue() {
         val startingHeight = STABLE_BOUNDS.height() + 10
         val repositionedHeight = STABLE_BOUNDS.height() + 20
@@ -1190,7 +1149,6 @@ class DragPositioningCallbackUtilityTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS)
     fun isViolatingHeightConstraints_heightMoreThanMax_decreasing_returnsFalse() {
         val startingHeight = STABLE_BOUNDS.height() + 20
         val repositionedHeight = STABLE_BOUNDS.height() + 10

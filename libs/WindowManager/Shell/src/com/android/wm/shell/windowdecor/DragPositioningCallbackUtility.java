@@ -43,7 +43,6 @@ import android.graphics.Rect;
 import android.util.DisplayMetrics;
 import android.view.MotionEvent;
 import android.view.SurfaceControl;
-import android.window.DesktopModeFlags;
 
 import com.android.window.flags.Flags;
 import com.android.wm.shell.R;
@@ -279,7 +278,7 @@ public class DragPositioningCallbackUtility {
         }
         // Check if width is more than the maximum resize bounds on desktop windowing mode.
         // Only allow width to be decreased if it already exceeds maximum.
-        return isSizeConstraintForDesktopModeEnabled(canEnterDesktopMode)
+        return canEnterDesktopMode
                 && repositionedWidth > maxResizeBounds.width() && isSizeIncreasing;
     }
 
@@ -305,8 +304,8 @@ public class DragPositioningCallbackUtility {
         }
         // Check if height is more than the maximum resize bounds on desktop windowing mode.
         // Only allow height to be decreased if it already exceeds maximum.
-        return isSizeConstraintForDesktopModeEnabled(canEnterDesktopMode)
-                && repositionedHeight > maxResizeBounds.height() && isSizeIncreasing;
+        return canEnterDesktopMode && repositionedHeight > maxResizeBounds.height()
+                && isSizeIncreasing;
     }
 
     /**
@@ -352,7 +351,7 @@ public class DragPositioningCallbackUtility {
 
     private static float getDefaultMinWidth(DisplayController displayController,
             WindowDecorationWrapper windowDecoration, boolean canEnterDesktopMode) {
-        if (isSizeConstraintForDesktopModeEnabled(canEnterDesktopMode)) {
+        if (canEnterDesktopMode) {
             return WindowDecoration.loadDimensionPixelSize(
                     windowDecoration.getDecorWindowContext().getResources(),
                     R.dimen.desktop_mode_minimum_window_width);
@@ -362,7 +361,7 @@ public class DragPositioningCallbackUtility {
 
     private static float getDefaultMinHeight(DisplayController displayController,
             WindowDecorationWrapper windowDecoration, boolean canEnterDesktopMode) {
-        if (isSizeConstraintForDesktopModeEnabled(canEnterDesktopMode)) {
+        if (canEnterDesktopMode) {
             return WindowDecoration.loadDimensionPixelSize(
                     windowDecoration.getDecorWindowContext().getResources(),
                     R.dimen.desktop_mode_minimum_window_height);
@@ -375,11 +374,6 @@ public class DragPositioningCallbackUtility {
         float density = displayController.getDisplayLayout(windowDecoration.getTaskInfo().displayId)
                 .densityDpi() * DisplayMetrics.DENSITY_DEFAULT_SCALE;
         return windowDecoration.getTaskInfo().defaultMinSize * density;
-    }
-
-    private static boolean isSizeConstraintForDesktopModeEnabled(boolean canEnterDesktopMode) {
-        return canEnterDesktopMode
-                && DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_SIZE_CONSTRAINTS.isTrue();
     }
 
     public interface DragEventListener {
