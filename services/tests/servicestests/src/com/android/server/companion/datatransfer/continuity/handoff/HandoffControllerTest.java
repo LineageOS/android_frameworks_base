@@ -24,21 +24,24 @@ import static org.mockito.Mockito.when;
 import android.companion.AssociationInfo;
 import android.companion.datatransfer.continuity.TaskContinuityManager;
 import android.platform.test.annotations.Presubmit;
+
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.FakeRemoteTaskListener;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
-import com.android.server.companion.datatransfer.continuity.tasks.FakeRemoteTaskListener;
-import com.android.server.companion.datatransfer.continuity.tasks.RemoteTaskFactory;
-import com.android.server.companion.datatransfer.continuity.tasks.TaskBroadcaster;
-import java.util.List;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
 import org.mockito.verification.VerificationMode;
+
+import java.util.List;
 
 @Presubmit
 public class HandoffControllerTest extends TaskContinuityTest {

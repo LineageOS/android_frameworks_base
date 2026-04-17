@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.tasks;
+package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -22,7 +22,9 @@ import android.companion.datatransfer.continuity.RemoteTask;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.util.Slog;
+
 import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskInfo;
+
 import java.util.Objects;
 
 public class RemoteTaskFactory {

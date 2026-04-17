@@ -14,17 +14,20 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.tasks;
+package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.Mockito.when;
 
 import android.companion.datatransfer.continuity.RemoteTask;
 import android.content.pm.ActivityInfo;
 import android.platform.test.annotations.Presubmit;
+
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskInfo;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;

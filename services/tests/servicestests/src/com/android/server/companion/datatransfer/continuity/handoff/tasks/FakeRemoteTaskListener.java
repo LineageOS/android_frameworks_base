@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.tasks;
+package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import android.companion.datatransfer.continuity.IRemoteTaskListener;
 import android.companion.datatransfer.continuity.RemoteTask;
+
 import java.util.ArrayList;
 import java.util.List;
 
