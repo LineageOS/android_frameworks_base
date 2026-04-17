@@ -420,3 +420,13 @@ flag {
        purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_hidden_api_sampling_rate"
+    namespace: "system_performance"
+    description: "Guard hidden API sampling rate updates to only occur when the specific properties change."
+    bug: "489877864"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
