@@ -1902,8 +1902,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 } break;
                 case DISPATCH_PROCESSES_CHANGED_UI_MSG: {
                     mProcessList.dispatchProcessesChanged();
-                    break;
-                }
+                } break;
                 case DISPATCH_PROCESS_DIED_UI_MSG: {
                     if (false) { // DO NOT SUBMIT WITH TRUE
                         maybeTriggerWatchdog();
@@ -1911,8 +1910,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     final int pid = msg.arg1;
                     final int uid = msg.arg2;
                     mProcessList.dispatchProcessDied(pid, uid);
-                    break;
-                }
+                } break;
                 case DISPATCH_OOM_ADJ_OBSERVER_MSG: {
                     dispatchOomAdjObserver((String) msg.obj);
                 } break;
@@ -2046,16 +2044,14 @@ public class ActivityManagerService extends IActivityManager.Stub
                         }
                     };
                     thread.start();
-                    break;
-                }
+                } break;
                 case UPDATE_TIME_PREFERENCE_MSG: {
                     // The user's time format preference might have changed.
                     // For convenience we re-use the Intent extra values.
                     synchronized (mProcLock) {
                         mProcessList.updateAllTimePrefsLOSP(msg.arg1);
                     }
-                    break;
-                }
+                } break;
                 case NOTIFY_CLEARTEXT_NETWORK_MSG: {
                     final int uid = msg.arg1;
                     final byte[] firstPacket = (byte[]) msg.obj;
