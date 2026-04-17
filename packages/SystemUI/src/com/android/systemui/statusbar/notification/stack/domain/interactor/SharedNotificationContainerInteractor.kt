@@ -26,7 +26,6 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.LargeScreenHeaderHelper
 import com.android.systemui.shade.ShadeDisplayAware
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
 import com.android.systemui.statusbar.policy.SplitShadeStateController
 import dagger.Lazy
 import javax.inject.Inject
@@ -72,14 +71,10 @@ constructor(
 
     /** An internal modification was made to notifications */
     val notificationStackChanged =
-        if (NotificationMinimalism.isEnabled) {
-            notificationStackChangedDebounced.debounce(20L).combine(
-                notificationStackChangedInstant
-            ) { i, j ->
-                i + j
-            }
-        } else {
-            notificationStackChangedDebounced.debounce(20L)
+        notificationStackChangedDebounced.debounce(20L).combine(notificationStackChangedInstant) {
+            i,
+            j ->
+            i + j
         }
 
     /* Warning: Even though the value it emits only contains the split shade status, this flow must
@@ -149,7 +144,6 @@ constructor(
      * trigger updates eventually.
      */
     fun notificationsInStackChangedInstant() {
-        if (!NotificationMinimalism.isEnabled) return
         notificationStackChangedInstant.value += 1
     }
 

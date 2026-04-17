@@ -38,7 +38,6 @@ import com.android.systemui.statusbar.SysuiStatusBarStateController
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
 import com.android.systemui.statusbar.policy.SplitShadeStateController
 import com.android.systemui.util.Compile
 import com.android.systemui.util.children
@@ -89,7 +88,7 @@ constructor(
 
     /** Whether we allow keyguard to show less important notifications above the shelf. */
     private val limitLockScreenToOneImportant
-        get() = NotificationMinimalism.isEnabled && minimalismSettingEnabled
+        get() = minimalismSettingEnabled
 
     /** Minimum space between two notifications, see [calculateGapAndDividerHeight]. */
     private var dividerHeight by notNull<Float>()
@@ -105,9 +104,7 @@ constructor(
 
     init {
         updateResources()
-        if (NotificationMinimalism.isEnabled) {
-            scope.launch { trackLockScreenNotificationMinimalismSettingChanges() }
-        }
+        scope.launch { trackLockScreenNotificationMinimalismSettingChanges() }
     }
 
     private fun allowedByPolicy(stackHeight: StackHeight): Boolean =
@@ -367,7 +364,6 @@ constructor(
     )
 
     private suspend fun trackLockScreenNotificationMinimalismSettingChanges() {
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return
         seenNotificationsInteractor.isLockScreenNotificationMinimalismEnabled().collectLatest {
             if (it != minimalismSettingEnabled) {
                 minimalismSettingEnabled = it
@@ -454,7 +450,7 @@ constructor(
     fun updateResources() {
         maxKeyguardNotifications =
             infiniteIfNegative(resources.getInteger(R.integer.keyguard_max_notification_count))
-        maxNotificationsExcludesMedia = NotificationMinimalism.isEnabled
+        maxNotificationsExcludesMedia = true
 
         dividerHeight =
             max(1f, resources.getDimensionPixelSize(R.dimen.notification_divider_height).toFloat())
