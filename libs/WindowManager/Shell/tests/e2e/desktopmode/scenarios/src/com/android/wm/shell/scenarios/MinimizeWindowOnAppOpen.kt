@@ -124,6 +124,5 @@ abstract class MinimizeWindowOnAppOpen : TestScenarioBase() {
         browserAppHelper.exit(wmHelper)
         mailAppDesktopHelper.exit(wmHelper)
         testAppDesktopHelper.exit(wmHelper)
-        tapl.goHome()
     }
 }
