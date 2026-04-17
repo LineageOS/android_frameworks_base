@@ -31,17 +31,6 @@ flag {
     bug: "285426179"
 }
 
-
-flag {
-    name: "upgrade_user_summary_behaviour"
-    namespace: "multiuser"
-    description: "Make \"Not set up\" status reflect whether SUW has been completed instead of started."
-    bug: "463339398"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
 flag {
     name: "enable_biometrics_to_unlock_private_space"
     is_exported: true
@@ -159,7 +148,6 @@ flag {
     description: "Add permission to access API hidden users data via system APIs"
     bug: "321988638"
 }
-
 
 flag {
     name: "stop_previous_user_apps"
