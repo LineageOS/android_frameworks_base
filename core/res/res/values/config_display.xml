@@ -42,4 +42,11 @@
     <!-- Whether async sensor readings are enabled for DisplayBrightnessReporter -->
     <bool name="config_displayBrightnessAsyncSensorReadingEnabled">false</bool>
 
+    <!-- Global default late work duration in nanoseconds. -1 means unset. -->
+    <integer name="config_globalDefaultLateWorkDuration">-1</integer>
+    <!-- Global default early work duration in nanoseconds. -1 means unset. -->
+    <integer name="config_globalDefaultEarlyWorkDuration">-1</integer>
+    <!-- Global default app work duration in nanoseconds. -1 means unset. -->
+    <integer name="config_globalDefaultAppWorkDuration">-1</integer>
+
 </resources>

@@ -312,6 +312,13 @@ flag {
 }
 
 flag {
+    name: "enable_global_default_work_durations"
+    namespace: "display_manager"
+    description: "Enable global default work durations in config_display.xml"
+    bug: "496336229"
+}
+
+flag {
     name: "frame_rate_mapping_api"
     namespace: "core_graphics"
     description: "Adds new api to query the frame rate / velocity mapping values"
