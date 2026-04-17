@@ -348,13 +348,11 @@ public class BrightnessClamperController {
             if (applyBrightnessClampingForModes()) {
                 modifiers.add(new ExternalBrightnessModifier(handler, listener));
             }
-            if (flags.isPowerThrottlingClamperEnabled()) {
-                // Check if power-throttling config is present.
-                PowerThrottlingConfigData configData = data.getPowerThrottlingConfigData();
-                if (configData != null) {
-                    modifiers.add(new BrightnessPowerModifier(handler, listener,
-                            data, currentBrightness));
-                }
+            // Check if power-throttling config is present.
+            PowerThrottlingConfigData configData = data.getPowerThrottlingConfigData();
+            if (configData != null) {
+                modifiers.add(new BrightnessPowerModifier(handler, listener,
+                        data, currentBrightness));
             }
 
             modifiers.add(new DisplayDimModifier(data.mDisplayId, context));
