@@ -61,37 +61,38 @@ fun transition(
     replacedTransition: Transition? = null,
 ): TestReplaceOverlayTransition {
     return object : TestReplaceOverlayTransition(from, to, replacedTransition) {
-        override val effectivelyShownOverlay: OverlayKey
-            get() = effectivelyShownOverlay()
+            override val effectivelyShownOverlay: OverlayKey
+                get() = effectivelyShownOverlay()
 
-        override val progress: Float
-            get() = progress()
+            override val progress: Float
+                get() = progress()
 
-        override val progressVelocity: Float
-            get() = progressVelocity()
+            override val progressVelocity: Float
+                get() = progressVelocity()
 
-        override val previewProgress: Float
-            get() = previewProgress()
+            override val previewProgress: Float
+                get() = previewProgress()
 
-        override val previewProgressVelocity: Float
-            get() = previewProgressVelocity()
+            override val previewProgressVelocity: Float
+                get() = previewProgressVelocity()
 
-        override val isInPreviewStage: Boolean
-            get() = isInPreviewStage()
+            override val isInPreviewStage: Boolean
+                get() = isInPreviewStage()
 
-        override val isInitiatedByUserInput: Boolean = isInitiatedByUserInput
-        override val isUserInputOngoing: Boolean = isUserInputOngoing
+            override val isInitiatedByUserInput: Boolean = isInitiatedByUserInput
+            override val isUserInputOngoing: Boolean = isUserInputOngoing
 
-        override fun freezeAndAnimateToCurrentState() {
-            if (onFreezeAndAnimate != null) {
-                onFreezeAndAnimate(this)
-            } else {
-                finish()
+            override fun freezeAndAnimateToCurrentState() {
+                if (onFreezeAndAnimate != null) {
+                    onFreezeAndAnimate(this)
+                } else {
+                    finish()
+                }
+            }
+
+            override fun interruptionProgress(layoutImpl: SceneTransitionLayoutImpl): Float {
+                return interruptionProgress()
             }
         }
-
-        override fun interruptionProgress(layoutImpl: SceneTransitionLayoutImpl): Float {
-            return interruptionProgress()
-        }
-    }
+        .prepared()
 }
