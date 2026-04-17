@@ -873,6 +873,9 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         if (decoration == null) {
             return;
         }
+        if (mPinnedLayerController != null && mPinnedLayerController.isPinned(taskId)) {
+            return;
+        }
         final ToggleTaskSizeInteraction interaction =
                 createToggleSizeInteraction(decoration, source, inputMethod);
         if (interaction == null) {
