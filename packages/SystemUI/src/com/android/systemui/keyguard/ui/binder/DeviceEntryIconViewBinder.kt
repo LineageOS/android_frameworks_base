@@ -314,16 +314,21 @@ object DeviceEntryIconViewBinder {
                                 val needsToRefresh =
                                     blurDrawableAlpha > 0 && bgView.background?.alpha == 0
                                 bgView.background?.alpha = (255 * blurDrawableAlpha).toInt()
-                                // An hack for BackgroundBlurDrawable to retrieve the view position
-                                // and triggers its internal position update listener to get
-                                // the render node bounds to send to SF. Without this,
-                                // the position update listener stops listening when alpha is set
-                                // to 0. Without any redraw that position update is involved
-                                // (view.invalidate() doesn't work), the bounds don't get updated.
                                 if (needsToRefresh) {
-                                    val blurDrawable = bgView.background
-                                    bgView.background = null
-                                    bgView.background = blurDrawable
+                                    // Force setting bounds so that BackgroundBlurDrawable to
+                                    // retrieve the view position and triggers its internal
+                                    // position update listener to get the render node bounds
+                                    // to send to SF. Without this, the position update
+                                    // listener stops listening when alpha is set to 0.
+                                    // Without any redraw that involves a position update,
+                                    // (view.invalidate() doesn't work), the internal bounds
+                                    // don't get updated.
+                                    bgView.background?.setBounds(
+                                        0,
+                                        0,
+                                        bgView.width,
+                                        bgView.height,
+                                    )
                                 }
                             }
                         }
