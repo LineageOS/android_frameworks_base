@@ -19,7 +19,6 @@ package com.android.systemui.communal.domain.suppression.dagger
 import android.os.UserHandle
 import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.communal.data.model.SuppressionReason
-import com.android.systemui.communal.domain.interactor.CarProjectionInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.communal.domain.suppression.mapToReasonIfNotAllowed
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -42,18 +41,6 @@ interface CommunalSuppressionModule {
     @Multibinds fun suppressorSet(): Set<Flow<SuppressionReason?>>
 
     companion object {
-        @Provides
-        @IntoSet
-        fun provideCarProjectionSuppressor(
-            interactor: CarProjectionInteractor
-        ): Flow<SuppressionReason?> {
-            if (!glanceableHubV2()) {
-                return flowOf(null)
-            }
-            return not(interactor.projectionActive)
-                .mapToReasonIfNotAllowed(SuppressionReason.ReasonCarProjection)
-        }
-
         @Provides
         @IntoSet
         fun provideDevicePolicySuppressor(

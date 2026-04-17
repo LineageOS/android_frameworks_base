@@ -43,8 +43,6 @@ import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.camera.CameraSensorPrivacyModule;
 import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.classifier.FalsingModule;
-import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
-import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor;
 import com.android.systemui.communal.ui.viewmodel.CommunalTransitionViewModel;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Application;
@@ -193,8 +191,6 @@ public interface KeyguardModule {
             SelectedUserInteractor selectedUserInteractor,
             KeyguardInteractor keyguardInteractor,
             KeyguardTransitionBootInteractor transitionBootInteractor,
-            Lazy<CommunalSceneInteractor> communalSceneInteractor,
-            Lazy<CommunalSettingsInteractor> communalSettingsInteractor,
             WindowManagerOcclusionManager windowManagerOcclusionManager,
             Optional<UiLatencyStatsManager> uiLatencyStatsManager,
             Lazy<SceneInteractor> sceneInteractor) {
@@ -248,8 +244,6 @@ public interface KeyguardModule {
                 selectedUserInteractor,
                 keyguardInteractor,
                 transitionBootInteractor,
-                communalSceneInteractor,
-                communalSettingsInteractor,
                 windowManagerOcclusionManager,
                 uiLatencyStatsManager,
                 sceneInteractor);

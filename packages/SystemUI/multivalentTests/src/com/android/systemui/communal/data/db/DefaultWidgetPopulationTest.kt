@@ -29,7 +29,6 @@ import com.android.systemui.Flags.FLAG_COMMUNAL_WIDGET_POPULATION_OPTIMIZATION
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.communal.data.db.DefaultWidgetPopulation.SkipReason.RESTORED_FROM_BACKUP
 import com.android.systemui.communal.data.model.CommunalWidgetId
-import com.android.systemui.communal.data.model.FEATURE_ENABLED
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.communalSettingsRepository
 import com.android.systemui.communal.shared.model.SpanValue
@@ -154,7 +153,7 @@ class DefaultWidgetPopulationTest : SysuiTestCase() {
     fun testPopulateDefaultWidgetsWhenDisabled() =
         kosmos.runTest {
             communalSettingsRepository.setSuppressionReasons(
-                listOf(SuppressionReason.ReasonUnknown(FEATURE_ENABLED))
+                listOf(SuppressionReason.ReasonUnknown)
             )
 
             // Database created
@@ -297,7 +296,7 @@ class DefaultWidgetPopulationTest : SysuiTestCase() {
     fun testPopulateDefaultWidgetsWhenFlagDisabled() =
         kosmos.runTest {
             communalSettingsRepository.setSuppressionReasons(
-                listOf(SuppressionReason.ReasonUnknown(FEATURE_ENABLED))
+                listOf(SuppressionReason.ReasonUnknown)
             )
 
             // Database created

@@ -38,7 +38,6 @@ import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepositor
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.communal.data.model.CommunalSmartspaceTimer
-import com.android.systemui.communal.data.model.FEATURE_MANUAL_OPEN
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.fakeCommunalMediaRepository
 import com.android.systemui.communal.data.repository.fakeCommunalSceneRepository
@@ -1038,7 +1037,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             setCommunalV2ConfigEnabled(true)
             // Suppress manual opening
             communalSettingsInteractor.setSuppressionReasons(
-                listOf(SuppressionReason.ReasonUnknown(FEATURE_MANUAL_OPEN))
+                listOf(SuppressionReason.ReasonUnknown)
             )
             // Shade not expanded
             shadeTestUtil.setLockscreenShadeExpansion(0f)

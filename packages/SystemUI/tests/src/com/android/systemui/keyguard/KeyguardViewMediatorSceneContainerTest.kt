@@ -38,8 +38,6 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.classifier.falsingCollector
-import com.android.systemui.communal.domain.interactor.communalSceneInteractor
-import com.android.systemui.communal.domain.interactor.communalSettingsInteractor
 import com.android.systemui.communal.ui.viewmodel.communalTransitionViewModel
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.dreams.DreamOverlayStateController
@@ -170,8 +168,6 @@ class KeyguardViewMediatorSceneContainerTest : SysuiTestCase() {
         selectedUserInteractor,
         keyguardInteractor,
         keyguardTransitionBootInteractor,
-        { communalSceneInteractor },
-        { communalSettingsInteractor },
         mock<WindowManagerOcclusionManager>(),
         Optional.empty(),
         { kosmos.sceneInteractor },

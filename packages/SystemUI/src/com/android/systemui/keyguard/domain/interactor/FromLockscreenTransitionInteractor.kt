@@ -20,9 +20,6 @@ import android.animation.ValueAnimator
 import android.util.MathUtils
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
-import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
-import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -66,8 +63,6 @@ constructor(
     keyguardInteractor: KeyguardInteractor,
     private val shadeRepository: ShadeRepository,
     powerInteractor: PowerInteractor,
-    private val communalSettingsInteractor: CommunalSettingsInteractor,
-    private val communalSceneInteractor: CommunalSceneInteractor,
     private val swipeToDismissInteractor: SwipeToDismissInteractor,
     keyguardOcclusionInteractor: KeyguardOcclusionInteractor,
 ) :
@@ -90,9 +85,6 @@ constructor(
         listenForLockscreenToPrimaryBouncerDragging()
         listenForLockscreenToAlternateBouncer()
         listenForLockscreenTransitionToCamera()
-        if (communalSettingsInteractor.isV2FlagEnabled()) {
-            listenForLockscreenToGlanceableHubV2()
-        }
     }
 
     /**
@@ -330,19 +322,6 @@ constructor(
                     }
                 }
             )
-        }
-    }
-
-    private fun listenForLockscreenToGlanceableHubV2() {
-        scope.launch {
-            communalSettingsInteractor.autoOpenEnabled
-                .filterRelevantKeyguardStateAnd { shouldShow -> shouldShow }
-                .collect {
-                    communalSceneInteractor.changeScene(
-                        newScene = CommunalScenes.Communal,
-                        loggingReason = "lockscreen to communal",
-                    )
-                }
         }
     }
 

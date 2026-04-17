@@ -16,48 +16,23 @@
 
 package com.android.systemui.communal.data.model
 
-sealed interface SuppressionReason {
-    @CommunalFeature val suppressedFeatures: Int
-
-    /** Whether this reason suppresses a particular feature. */
-    fun isSuppressed(@CommunalFeature feature: Int): Boolean {
-        return (suppressedFeatures and feature) != 0
-    }
-
-    /** Suppress hub automatically opening due to Android Auto projection */
-    data object ReasonCarProjection : SuppressionReason {
-        override val suppressedFeatures: Int = FEATURE_AUTO_OPEN
-    }
-
-    /** Suppress hub due to the "When to dream" conditions not being met */
-    data class ReasonWhenToAutoShow(override val suppressedFeatures: Int) : SuppressionReason
-
+enum class SuppressionReason {
     /** Suppress hub due to device policy */
-    data object ReasonDevicePolicy : SuppressionReason {
-        override val suppressedFeatures: Int = FEATURE_ALL
-    }
+    ReasonDevicePolicy,
 
     /** Suppress hub due to the user disabling the setting */
-    data object ReasonSettingDisabled : SuppressionReason {
-        override val suppressedFeatures: Int = FEATURE_ALL
-    }
+    ReasonSettingDisabled,
 
     /** Suppress hub due to the user being locked */
-    data object ReasonUserLocked : SuppressionReason {
-        override val suppressedFeatures: Int = FEATURE_ALL
-    }
+    ReasonUserLocked,
 
     /** Suppress hub due the a secondary user being active */
-    data object ReasonSecondaryUser : SuppressionReason {
-        override val suppressedFeatures: Int = FEATURE_ALL
-    }
+    ReasonSecondaryUser,
 
     /** Suppress hub due to the flag being disabled */
-    data object ReasonFlagDisabled : SuppressionReason {
-        override val suppressedFeatures: Int = FEATURE_ALL
-    }
+    ReasonFlagDisabled,
 
     /** Suppress hub due to an unknown reason, used as initial state and in tests */
-    data class ReasonUnknown(override val suppressedFeatures: Int = FEATURE_ALL) :
-        SuppressionReason
+    ReasonUnknown
 }
+

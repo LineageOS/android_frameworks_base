@@ -1891,8 +1891,6 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
                 mSelectedUserInteractor,
                 mKeyguardInteractor,
                 mKeyguardTransitionBootInteractor,
-                mKosmos::getCommunalSceneInteractor,
-                mKosmos::getCommunalSettingsInteractor,
                 mock(WindowManagerOcclusionManager.class),
                 Optional.of(mUiLatencyStatsManager),
                 () -> mock(SceneInteractor.class)) {

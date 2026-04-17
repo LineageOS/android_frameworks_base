@@ -457,7 +457,7 @@ constructor(
     val swipeToHubEnabled: Flow<Boolean> by lazy {
         val inAllowedDeviceState =
             if (v2FlagEnabled()) {
-                communalSettingsInteractor.manualOpenEnabled
+                communalSettingsInteractor.isCommunalEnabled
             } else {
                 MutableStateFlow(swipeToHub)
             }

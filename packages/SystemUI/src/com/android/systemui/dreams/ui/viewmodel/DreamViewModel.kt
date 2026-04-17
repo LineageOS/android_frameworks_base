@@ -68,12 +68,10 @@ constructor(
 
     fun startTransitionFromDream() {
         val showGlanceableHub =
-            if (communalSettingsInteractor.isV2FlagEnabled()) {
-                communalSettingsInteractor.autoOpenEnabled.value
-            } else {
+            !communalSettingsInteractor.isV2FlagEnabled() &&
                 communalInteractor.isCommunalEnabled.value &&
-                    !keyguardUpdateMonitor.isEncryptedOrLockdown(userTracker.userId)
-            }
+                !keyguardUpdateMonitor.isEncryptedOrLockdown(userTracker.userId)
+
         fromDreamingTransitionInteractor.startTransitionFromDream(
             showGlanceableHub && !glanceableHubAllowKeyguardWhenDreaming()
         )

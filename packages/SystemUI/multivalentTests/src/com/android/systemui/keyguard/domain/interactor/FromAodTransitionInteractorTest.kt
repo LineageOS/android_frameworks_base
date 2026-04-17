@@ -21,15 +21,10 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.Flags.FLAG_WAKEFULNESS_FOR_ANIMATIONS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.FakeKeyguardBouncerRepository
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
-import com.android.systemui.communal.data.repository.fakeCommunalSceneRepository
-import com.android.systemui.communal.domain.interactor.communalSceneInteractor
-import com.android.systemui.communal.domain.interactor.setCommunalV2Available
-import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
@@ -246,69 +241,6 @@ class FromAodTransitionInteractorTest(flags: FlagsParameterization) : SysuiTestC
 
             assertThat(transitionRepository)
                 .startedTransition(from = KeyguardState.AOD, to = KeyguardState.LOCKSCREEN)
-        }
-
-    @Test
-    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    @DisableSceneContainer
-    fun testTransitionToGlanceableHub_onWakeUpFromAod() =
-        kosmos.runTest {
-            setCommunalV2Available(true)
-
-            val currentScene by collectLastValue(communalSceneInteractor.currentScene)
-            fakeCommunalSceneRepository.changeScene(CommunalScenes.Blank)
-
-            // Communal is not showing
-            Truth.assertThat(currentScene).isEqualTo(CommunalScenes.Blank)
-
-            powerInteractor.setAwakeForTest()
-            testScope.advanceTimeBy(100) // account for debouncing
-
-            Truth.assertThat(currentScene).isEqualTo(CommunalScenes.Communal)
-            assertThat(transitionRepository).noTransitionsStarted()
-        }
-
-    @Test
-    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    @DisableSceneContainer
-    fun testDoNotTransitionToGlanceableHub_onWakeUpFromAodDueToMotion() =
-        kosmos.runTest {
-            setCommunalV2Available(true)
-
-            val currentScene by collectLastValue(communalSceneInteractor.currentScene)
-            fakeCommunalSceneRepository.changeScene(CommunalScenes.Blank)
-
-            // Communal is not showing
-            Truth.assertThat(currentScene).isEqualTo(CommunalScenes.Blank)
-
-            powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_LIFT)
-            testScope.advanceTimeBy(100) // account for debouncing
-
-            Truth.assertThat(currentScene).isEqualTo(CommunalScenes.Blank)
-            assertThat(transitionRepository)
-                .startedTransition(from = KeyguardState.AOD, to = KeyguardState.LOCKSCREEN)
-        }
-
-    @Test
-    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    @DisableSceneContainer
-    fun testTransitionToOccluded_onWakeUpFromAod_whenGlanceableHubEnabled() =
-        kosmos.runTest {
-            setCommunalV2Available(true)
-            fakeKeyguardRepository.setKeyguardOccluded(true)
-
-            val currentScene by collectLastValue(communalSceneInteractor.currentScene)
-            fakeCommunalSceneRepository.changeScene(CommunalScenes.Blank)
-
-            // Communal is not showing
-            Truth.assertThat(currentScene).isEqualTo(CommunalScenes.Blank)
-
-            powerInteractor.setAwakeForTest()
-            advanceTimeBy(100.milliseconds) // account for debouncing
-
-            Truth.assertThat(currentScene).isEqualTo(CommunalScenes.Blank)
-            assertThat(transitionRepository)
-                .startedTransition(from = KeyguardState.AOD, to = KeyguardState.OCCLUDED)
         }
 
     /** Regression test for b/348583197. */

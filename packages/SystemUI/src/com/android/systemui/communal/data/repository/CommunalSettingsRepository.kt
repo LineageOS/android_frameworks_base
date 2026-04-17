@@ -26,8 +26,6 @@ import android.provider.Settings
 import com.android.systemui.Flags.communalHub
 import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.broadcast.BroadcastDispatcher
-import com.android.systemui.communal.data.model.CommunalFeature
-import com.android.systemui.communal.data.model.FEATURE_ALL
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.CommunalSettingsRepositoryModule.Companion.DEFAULT_BACKGROUND_TYPE
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
@@ -48,7 +46,7 @@ import kotlinx.coroutines.flow.map
 
 interface CommunalSettingsRepository {
     /** Whether a particular feature is enabled */
-    fun isEnabled(@CommunalFeature feature: Int): Flow<Boolean>
+    val isEnabled: Flow<Boolean>
 
     /**
      * Suppresses the hub with the given reasons. If there are no reasons, the hub will not be
@@ -122,11 +120,11 @@ constructor(
     private val _suppressionReasons =
         MutableStateFlow<List<SuppressionReason>>(
             // Suppress hub by default until we get an initial update.
-            listOf(SuppressionReason.ReasonUnknown(FEATURE_ALL))
+            listOf(SuppressionReason.ReasonUnknown)
         )
 
-    override fun isEnabled(@CommunalFeature feature: Int): Flow<Boolean> =
-        _suppressionReasons.map { reasons -> reasons.none { it.isSuppressed(feature) } }
+    override val isEnabled: Flow<Boolean> get() =
+        _suppressionReasons.map { it.isEmpty() }
 
     override fun setSuppressionReasons(reasons: List<SuppressionReason>) {
         _suppressionReasons.value = reasons
