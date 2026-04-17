@@ -19,6 +19,7 @@ package android.telephony;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
@@ -405,10 +406,17 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
     /** @hide */
     @Override
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
+        updateLevel(cc, ss, false);
+    }
+
+    /** @hide */
+    @Override
+    public void updateLevel(@Nullable PersistableBundle cc, @Nullable ServiceState ss,
+            boolean isInNtnCarrierRoamingMode) {
         if (cc == null) {
             mParametersUseForLevel = USE_SSRSRP;
         } else {
-            if (ss != null && ss.isUsingNonTerrestrialNetwork()) {
+            if (isInNtnCarrierRoamingMode) {
                 if (VDBG) Rlog.i(TAG, "updateLevel: from NTN NR");
                 mParametersUseForLevel = cc.getInt(
                         CarrierConfigManager.KEY_PARAMETERS_USE_FOR_NTN_5G_NR_SIGNAL_BAR_INT,

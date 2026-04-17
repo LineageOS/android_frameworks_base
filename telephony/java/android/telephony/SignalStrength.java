@@ -205,6 +205,12 @@ public class SignalStrength implements Parcelable {
 
     /** @hide */
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
+        updateLevel(cc, ss, false);
+    }
+
+    /** @hide */
+    public void updateLevel(PersistableBundle cc, ServiceState ss,
+            boolean isInNtnCarrierRoamingMode) {
         if (cc != null) {
             mLteAsPrimaryInNrNsa = cc.getBoolean(
                     CarrierConfigManager.KEY_SIGNAL_STRENGTH_NR_NSA_USE_LTE_AS_PRIMARY_BOOL, true);
@@ -213,8 +219,8 @@ public class SignalStrength implements Parcelable {
         mGsm.updateLevel(cc, ss);
         mWcdma.updateLevel(cc, ss);
         mTdscdma.updateLevel(cc, ss);
-        mLte.updateLevel(cc, ss);
-        mNr.updateLevel(cc, ss);
+        mLte.updateLevel(cc, ss, isInNtnCarrierRoamingMode);
+        mNr.updateLevel(cc, ss, isInNtnCarrierRoamingMode);
     }
 
     /**

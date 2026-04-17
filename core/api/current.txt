@@ -45778,9 +45778,17 @@ package android.telephony {
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_26q2_apis") public static final String KEY_NTN_5G_NR_SSRSRP_THRESHOLDS_INT_ARRAY = "ntn_5g_nr_ssrsrp_thresholds_int_array";
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_26q2_apis") public static final String KEY_NTN_5G_NR_SSRSRQ_THRESHOLDS_INT_ARRAY = "ntn_5g_nr_ssrsrq_thresholds_int_array";
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_26q2_apis") public static final String KEY_NTN_5G_NR_SSSINR_THRESHOLDS_INT_ARRAY = "ntn_5g_nr_sssinr_thresholds_int_array";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_signal_hysteresis_thresholds") public static final String KEY_NTN_EUTRAN_RSRP_HYSTERESIS_DB_INT = "ntn_eutran_rsrp_hysteresis_db_int";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_signal_hysteresis_thresholds") public static final String KEY_NTN_EUTRAN_RSRQ_HYSTERESIS_DB_INT = "ntn_eutran_rsrq_hysteresis_db_int";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_signal_hysteresis_thresholds") public static final String KEY_NTN_EUTRAN_RSSNR_HYSTERESIS_DB_INT = "ntn_eutran_rssnr_hysteresis_db_int";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_signal_hysteresis_thresholds") public static final String KEY_NTN_EUTRAN_SIGNAL_REPORTING_HYSTERESIS_MS_INT = "ntn_eutran_signal_reporting_hysteresis_ms_int";
     field public static final String KEY_NTN_LTE_RSRP_THRESHOLDS_INT_ARRAY = "ntn_lte_rsrp_thresholds_int_array";
     field public static final String KEY_NTN_LTE_RSRQ_THRESHOLDS_INT_ARRAY = "ntn_lte_rsrq_thresholds_int_array";
     field public static final String KEY_NTN_LTE_RSSNR_THRESHOLDS_INT_ARRAY = "ntn_lte_rssnr_thresholds_int_array";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_signal_hysteresis_thresholds") public static final String KEY_NTN_NGRAN_SIGNAL_REPORTING_HYSTERESIS_MS_INT = "ntn_ngran_signal_reporting_hysteresis_ms_int";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_signal_hysteresis_thresholds") public static final String KEY_NTN_NGRAN_SSRSRP_HYSTERESIS_DB_INT = "ntn_ngran_ssrsrp_hysteresis_db_int";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_signal_hysteresis_thresholds") public static final String KEY_NTN_NGRAN_SSRSRQ_HYSTERESIS_DB_INT = "ntn_ngran_ssrsrq_hysteresis_db_int";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_signal_hysteresis_thresholds") public static final String KEY_NTN_NGRAN_SSSINR_HYSTERESIS_DB_INT = "ntn_ngran_sssinr_hysteresis_db_int";
     field public static final String KEY_ONLY_AUTO_SELECT_IN_HOME_NETWORK_BOOL = "only_auto_select_in_home_network";
     field public static final String KEY_ONLY_SINGLE_DC_ALLOWED_INT_ARRAY = "only_single_dc_allowed_int_array";
     field public static final String KEY_OPERATOR_SELECTION_EXPAND_BOOL = "operator_selection_expand_bool";
