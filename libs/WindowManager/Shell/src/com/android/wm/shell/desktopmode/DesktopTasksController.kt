@@ -2355,9 +2355,11 @@ class DesktopTasksController(
         } else {
             moveTaskToFront(task, remoteTransition, unminimizeReason)
         }
-        if (!Flags.updateDesktopScrimWhenMoveTaskToFrontBugfix()
-            || Flags.updateDesktopScrimOnDesktopTaskLaunch()
-            || task == null ) {
+        if (
+            !Flags.updateDesktopScrimWhenMoveTaskToFrontBugfix() ||
+                Flags.updateDesktopScrimOnDesktopTaskLaunch() ||
+                task == null
+        ) {
             return
         }
         desktopScrimController.updateDesktopScrimIfNeeded(task.displayId, userId)
@@ -4270,6 +4272,17 @@ class DesktopTasksController(
         val repository = userRepositories.getProfile(task.userId)
         val activeDeskId = repository.getActiveDeskId(task.displayId) ?: return null
         val wct = WindowContainerTransaction()
+
+        // Home task might be using a previously active desktop tasks taskId for the firs time it's
+        // being launched. Let's clean the stale state if that's the case.
+        if (repository.isActiveTask(task.taskId)) {
+            logE(
+                "DesktopTasksController: home task is marked " +
+                    "as active task in repo, removing it now."
+            )
+            repository.removeTask(task.taskId)
+        }
+
         // TODO: b/393978539 - desktop-first displays may need to keep the desk active.
         // TODO: b/415381304 - pass in the correct |userId| to |performDesktopExitCleanUp| to
         //  ensure desk deactivation updates are applied to the right repository.

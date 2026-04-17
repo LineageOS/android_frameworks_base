@@ -8415,6 +8415,18 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun handleRequest_homeTask_activeTask_removesFromRepo() {
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = 0)
+        val home = createHomeTask(DEFAULT_DISPLAY, userId = taskRepository.userId)
+        taskRepository.addTaskToDesk(DEFAULT_DISPLAY, deskId = 0, home.taskId, false, null)
+
+        val transition = Binder()
+        controller.handleRequest(transition, createTransition(home))
+
+        assertThat(taskRepository.isActiveTask(home.taskId)).isFalse()
+    }
+
+    @Test
     fun shouldPlayDesktopAnimation_notShowingDesktop_doesNotPlay() {
         taskRepository.setDeskInactive(deskId = 0)
         val triggerTask = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
