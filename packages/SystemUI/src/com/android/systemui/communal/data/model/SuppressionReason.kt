@@ -19,11 +19,6 @@ package com.android.systemui.communal.data.model
 sealed interface SuppressionReason {
     val isSuppressed: Boolean
 
-    /** Suppress hub automatically opening due to Android Auto projection */
-    data object ReasonCarProjection : SuppressionReason {
-        override val isSuppressed: Boolean = false
-    }
-
     /** Suppress hub due to device policy */
     data object ReasonDevicePolicy : SuppressionReason {
         override val isSuppressed: Boolean = true
