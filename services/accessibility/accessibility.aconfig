@@ -3,6 +3,16 @@ container: "system"
 
 # NOTE: Keep alphabetized to help limit merge conflicts from multiple simultaneous editors.
 flag {
+    name: "always_disable_magnification_on_drag_end"
+    namespace: "accessibility"
+    description: "Always disable magnification upon releasing a temporary zoom drag."
+    bug: "503466295"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "bold_text_retained_from_suw_after_restore"
     namespace: "accessibility"
     description: "Restoring won't overwrite bold text if the user enabled it during SUW."

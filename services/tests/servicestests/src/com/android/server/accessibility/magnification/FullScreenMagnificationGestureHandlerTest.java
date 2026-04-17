@@ -453,6 +453,7 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ALWAYS_DISABLE_MAGNIFICATION_ON_DRAG_END)
     public void testRelease_zoomedWithPersistedScaleTmpAndAlwaysOnEnabled_shouldInActivated() {
         mFullScreenMagnificationController.setAlwaysOnMagnificationEnabled(true);
         goFromStateIdleTo(STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
@@ -462,6 +463,16 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertTrue(!isZoomed());
 
         returnToNormalFrom(STATE_ACTIVATED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALWAYS_DISABLE_MAGNIFICATION_ON_DRAG_END)
+    public void testRelease_zoomedWithPersistedScaleTmp_alwaysOnEnabled_shouldBeInIdle() {
+        mFullScreenMagnificationController.setAlwaysOnMagnificationEnabled(true);
+        goFromStateIdleTo(STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
+        send(upEvent());
+
+        assertIn(STATE_IDLE);
     }
 
     @Test
@@ -684,9 +695,21 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertZoomsImmediatelyOnSwipeFrom(STATE_2TAPS, STATE_NON_ACTIVATED_ZOOMED_TMP);
         assertZoomsImmediatelyOnSwipeFrom(STATE_ACTIVATED_2TAPS, STATE_ZOOMED_FURTHER_TMP);
         assertZoomsImmediatelyOnSwipeFrom(STATE_SHORTCUT_TRIGGERED,
-                STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
+                STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP, () -> {
+                    final boolean alwaysOnEnabled =
+                            mFullScreenMagnificationController.isAlwaysOnMagnificationEnabled();
+                    if (!Flags.alwaysDisableMagnificationOnDragEnd() && alwaysOnEnabled) {
+                        assertThat(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd)
+                                .isAtLeast(1.0f);
+                    } else {
+                        assertThat(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd)
+                                .isNaN();
+                    }
+                });
         assertZoomsImmediatelyOnSwipeFrom(STATE_ZOOMED_OUT_FROM_SERVICE_2TAPS,
-                STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
+                STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP, () -> assertThat(
+                        mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd)
+                        .isAtLeast(1.0f));
     }
 
     @Test
@@ -699,6 +722,20 @@ public class FullScreenMagnificationGestureHandlerTest {
         swipeAndHold();
 
         verify(mMockCallback).onTemporaryModeStart(mMgh.mDisplayId, mMgh.getMode());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALWAYS_DISABLE_MAGNIFICATION_ON_DRAG_END)
+    public void testTripleTapAndHold_isActivated_release_isStillActivated() {
+        goFromStateIdleTo(STATE_ACTIVATED);
+
+        tap();
+        tap();
+        swipeAndHold();
+
+        send(upEvent());
+
+        assertIn(STATE_ACTIVATED);
     }
 
     @Test
@@ -1825,9 +1862,17 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     private void assertZoomsImmediatelyOnSwipeFrom(int fromState, int toState) {
+        assertZoomsImmediatelyOnSwipeFrom(fromState, toState, null);
+    }
+
+    private void assertZoomsImmediatelyOnSwipeFrom(int fromState, int toState,
+            Runnable extraAssertionBeforeReturnToIdle) {
         goFromStateIdleTo(fromState);
         swipeAndHold();
         assertIn(toState);
+        if (extraAssertionBeforeReturnToIdle != null) {
+            extraAssertionBeforeReturnToIdle.run();
+        }
         returnToNormalFrom(toState);
     }
 
@@ -1938,12 +1983,19 @@ public class FullScreenMagnificationGestureHandlerTest {
                 check(isZoomed(), state);
                 check(mMgh.mCurrentState == mMgh.mViewportDraggingState,
                         state);
-                if (mFullScreenMagnificationController.isAlwaysOnMagnificationEnabled()) {
-                    check(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd >= 1.0f,
-                            state);
-                } else {
-                    check(Float.isNaN(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd),
-                            state);
+                // mScaleToRecoverAfterDraggingEnd depends on whether Temporary Zoom was started
+                // while magnification is already activated. Callers of
+                // assertIn(STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP) should check its value directly.
+                // TODO: b/503466295 - Rename this state to just STATE_ZOOMED_TMP
+                if (!Flags.alwaysDisableMagnificationOnDragEnd()) {
+                    if (mFullScreenMagnificationController.isAlwaysOnMagnificationEnabled()) {
+                        check(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd >= 1.0f,
+                                state);
+                    } else {
+                        check(Float.isNaN(mMgh.mViewportDraggingState
+                                        .mScaleToRecoverAfterDraggingEnd),
+                                state);
+                    }
                 }
                 break;
             case STATE_PANNING:
@@ -2087,7 +2139,7 @@ public class FullScreenMagnificationGestureHandlerTest {
                 break;
             case STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP:
                 send(upEvent());
-                if (mFullScreenMagnificationController.isAlwaysOnMagnificationEnabled()) {
+                if (isActivated()) {
                     returnToNormalFrom(STATE_ACTIVATED);
                 }
                 break;

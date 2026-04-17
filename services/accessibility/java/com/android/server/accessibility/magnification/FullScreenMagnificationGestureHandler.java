@@ -721,7 +721,17 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
 
         public void prepareForZoomInTemporary(boolean shortcutTriggered) {
             boolean shouldRecoverAfterDraggingEnd;
-            if (mFullScreenMagnificationController.isActivated(mDisplayId)) {
+            if (Flags.alwaysDisableMagnificationOnDragEnd()) {
+                // Temporary Zoom can be triggered while magnification is off (common scenario)
+                // or while magnification is already zoomed in (only possible for triple-tap).
+                // - If magnification is off before the user triggers Temporary Zoom then we always
+                //   disable magnification after the user finishes performing Temporary Zoom.
+                // - If magnification is already zoomed in and the user performs a
+                //   triple-tap-and-hold to trigger Temporary Zoom then we keep magnification zoomed
+                //   in when the user finishes performing Temporary Zoom.
+                shouldRecoverAfterDraggingEnd = !shortcutTriggered
+                        && mFullScreenMagnificationController.isActivated(mDisplayId);
+            } else if (mFullScreenMagnificationController.isActivated(mDisplayId)) {
                 // For b/267210808, if always-on feature is not enabled, we keep the expected
                 // behavior. If users tap shortcut and then tap-and-hold to zoom in temporary,
                 // the magnifier should be disabled after release.
