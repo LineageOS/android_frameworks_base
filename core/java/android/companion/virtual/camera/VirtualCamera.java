@@ -103,16 +103,35 @@ public final class VirtualCamera implements Closeable {
         final int checkWidth = 640;
         final int checkHeight = 480;
 
-        final long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
-                | HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
-                | HardwareBuffer.USAGE_CPU_WRITE_OFTEN
-                | HardwareBuffer.USAGE_CPU_READ_OFTEN;
-        sVirtualCameraSupported = HardwareBuffer.isSupported(
-                checkWidth,
-                checkHeight,
-                HardwareBuffer.YCBCR_420_888,
-                1 /* layers */,
-                usage);
+        // Fast Path Check
+        final long yuvUsage =
+                HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
+                        | HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
+                        | HardwareBuffer.USAGE_CPU_WRITE_OFTEN
+                        | HardwareBuffer.USAGE_CPU_READ_OFTEN;
+        boolean fastPathSupported =
+                HardwareBuffer.isSupported(
+                        checkWidth,
+                        checkHeight,
+                        HardwareBuffer.YCBCR_420_888,
+                        1 /* layers */,
+                        yuvUsage);
+
+        // Fallback Path Check
+        final long rgbaUsage =
+                HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
+                        | HardwareBuffer.USAGE_CPU_READ_OFTEN
+                        | HardwareBuffer.USAGE_CPU_WRITE_OFTEN;
+        boolean fallbackPathSupported =
+                Flags.virtualCameraYuvTargetExtensionFallback()
+                        && HardwareBuffer.isSupported(
+                                checkWidth,
+                                checkHeight,
+                                HardwareBuffer.RGBA_8888,
+                                1 /* layers */,
+                                rgbaUsage);
+
+        sVirtualCameraSupported = fastPathSupported || fallbackPathSupported;
         return sVirtualCameraSupported;
     }
 
