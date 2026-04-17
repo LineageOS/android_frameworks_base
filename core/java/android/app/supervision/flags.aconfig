@@ -164,18 +164,6 @@ flag {
 }
 
 flag {
-  name: "enable_confirmation_dialog_bypass"
-  is_exported: false
-  namespace: "supervision"
-  description: "Flag that enables the confirmation dialog bypass"
-  bug: "441475993"
-
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "enable_supervision_pin_metrics"
   is_exported: false
   namespace: "supervision"
