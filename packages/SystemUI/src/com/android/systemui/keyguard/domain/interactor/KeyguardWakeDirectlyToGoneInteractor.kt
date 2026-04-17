@@ -22,6 +22,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.keyguard.data.repository.KeyguardRepository
@@ -78,6 +79,7 @@ constructor(
     private val sceneInteractor: Lazy<SceneInteractor>,
     private val deviceUnlockedInteractor: Lazy<DeviceUnlockedInteractor>,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
+    private val deviceEntryInteractor: DeviceEntryInteractor,
 ) {
 
     /**
@@ -119,6 +121,7 @@ constructor(
                 deviceUnlockedInteractor.get().deviceUnlockStatus,
                 sceneInteractor.get().currentScene,
                 deviceProvisioningInteractor.isDeviceProvisioned,
+                deviceEntryInteractor.isDeviceEntered,
             ) { values ->
                 val keyguardEnabled = values[0] as Boolean
                 val shouldSuppressKeyguard = values[1] as Boolean
@@ -127,12 +130,12 @@ constructor(
                 val deviceUnlockStatus = values[4] as DeviceUnlockStatus
                 val currentScene = values[5] as SceneKey
                 val isDeviceProvisioned = values[6] as Boolean
+                val isDeviceEntered = values[7] as Boolean
 
                 val isWakeAndDismiss =
                     BiometricUnlockMode.isWakeAndDismiss(biometricUnlockState.mode)
 
-                val isDreamingAndDismissible =
-                    currentScene == Scenes.Dream && deviceUnlockStatus.isUnlocked
+                val isDreamingAndDeviceEntered = currentScene == Scenes.Dream && isDeviceEntered
 
                 // make sure device is always unlocked. Even when keyguard is not enabled, SIM can
                 // be locked and force keyguard/bouncer to be shown.
@@ -142,7 +145,7 @@ constructor(
                         shouldSuppressKeyguard ||
                         isWakeAndDismiss ||
                         canIgnoreAuthAndReturnToGone ||
-                        isDreamingAndDismissible)
+                        isDreamingAndDeviceEntered)
             }
             .stateIn(scope, SharingStarted.Eagerly, false)
     }

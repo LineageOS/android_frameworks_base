@@ -26,8 +26,8 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.widget.lockPatternUtils
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.coroutines.collectValues
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
+import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockSource
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
@@ -46,6 +46,7 @@ import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.se
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.data.repository.setTransition
+import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.Scenes.Gone
@@ -58,8 +59,6 @@ import com.google.common.truth.Truth.assertThat
 import junit.framework.Assert.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
@@ -289,7 +288,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
                 FakeUserRepository.DEFAULT_SELECTED_USER,
             )
 
-            kosmos.sceneInteractor.changeScene(toScene = Scenes.Gone, loggingReason = "for test")
+            kosmos.sceneInteractor.changeScene(toScene = Gone, loggingReason = "for test")
             runCurrent()
 
             kosmos.powerInteractor.setAsleepForTest(
@@ -325,7 +324,7 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
             )
             repository.lockAfterDelayState.value = LockAfterDelayTimerState.INACTIVE
             runCurrent()
-            kosmos.sceneInteractor.changeScene(toScene = Scenes.Gone, loggingReason = "for test")
+            kosmos.sceneInteractor.changeScene(toScene = Gone, loggingReason = "for test")
             runCurrent()
 
             assertEquals(
@@ -362,6 +361,35 @@ class KeyguardWakeDirectlyToGoneInteractorTest : SysuiTestCase() {
 
             // Not possible to go directly back to Gone anymore
             assertEquals(listOf(false, true, false, true, false), canWake)
+        }
+
+    @Test
+    fun canWakeDirectlyToGone_dreamWhileDeviceIsNotEntered() =
+        kosmos.runTest {
+            val isDeviceEntered by collectLastValue(kosmos.deviceEntryInteractor.isDeviceEntered)
+            val canWakeDirectlyToGone by collectLastValue(underTest.canWakeDirectlyToGone)
+
+            // GIVEN the device isn't entered (coming from Lockscreen) & is dreaming
+            setSceneTransition(ObservableTransitionState.Idle(Scenes.Lockscreen))
+            setSceneTransition(ObservableTransitionState.Idle(Scenes.Dream))
+
+            assertThat(isDeviceEntered).isFalse()
+            assertThat(canWakeDirectlyToGone).isFalse()
+        }
+
+    @Test
+    fun canWakeDirectlyToGone_dreamWhileDeviceIsEntered() =
+        kosmos.runTest {
+            val isDeviceEntered by collectLastValue(kosmos.deviceEntryInteractor.isDeviceEntered)
+            val canWakeDirectlyToGone by collectLastValue(underTest.canWakeDirectlyToGone)
+
+            // GIVEN the device is entered (Gone in the backstack) & is dreaming
+            setSceneTransition(ObservableTransitionState.Idle(Gone))
+            kosmos.sceneBackInteractor.onSceneChange(from = Gone, to = Scenes.Dream)
+            setSceneTransition(ObservableTransitionState.Idle(Scenes.Dream))
+
+            assertThat(isDeviceEntered).isTrue()
+            assertThat(canWakeDirectlyToGone).isTrue()
         }
 
     @Test
