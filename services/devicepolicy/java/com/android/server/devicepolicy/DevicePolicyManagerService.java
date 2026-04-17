@@ -21205,8 +21205,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final CallerIdentity caller = getCallerIdentity(callerPackage);
 
         mPermissions.enforce(MANAGE_DEVICE_POLICY_CERTIFICATES, caller);
-        final ActiveAdmin requiredAdmin =
-                        mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
+        ActiveAdmin requiredAdmin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
+        if (Flags.multiUserManagementDeviceProvisioning() && requiredAdmin == null) {
+            // STOPSHIP(b/488989968): Update logic after fully migrating to AdminRecord.
+            requiredAdmin = mDeviceAdmins.getActiveAdminUnchecked(caller);
+        }
         final String esid = requiredAdmin != null ? requiredAdmin.mEnrollmentSpecificId : null;
         return esid != null ? esid : "";
     }
