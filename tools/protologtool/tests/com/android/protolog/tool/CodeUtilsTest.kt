@@ -40,13 +40,7 @@ class CodeUtilsTest {
     fun hash() {
         assertEquals(
             7894231456980679279,
-            CodeUtils.hash(
-                "Test.java",
-                50,
-                "test",
-                LogLevel.DEBUG,
-                LogGroup("test", true, true, "TAG", 1),
-            ),
+            ProtoLogTool.LogCall("test", LogLevel.DEBUG, "test", "Test.java", 50).hash,
         )
     }
 
@@ -54,13 +48,7 @@ class CodeUtilsTest {
     fun hash_changeLocation() {
         assertEquals(
             8000145378918740220,
-            CodeUtils.hash(
-                "Test.java",
-                10,
-                "test2",
-                LogLevel.DEBUG,
-                LogGroup("test", true, true, "TAG", 1),
-            ),
+            ProtoLogTool.LogCall("test2", LogLevel.DEBUG, "test", "Test.java", 10).hash,
         )
     }
 
@@ -68,13 +56,7 @@ class CodeUtilsTest {
     fun hash_changeLevel() {
         assertEquals(
             18397027126359778,
-            CodeUtils.hash(
-                "Test.java",
-                50,
-                "test",
-                LogLevel.ERROR,
-                LogGroup("test", true, true, "TAG", 1),
-            ),
+            ProtoLogTool.LogCall("test", LogLevel.ERROR, "test", "Test.java", 50).hash,
         )
     }
 
@@ -82,13 +64,7 @@ class CodeUtilsTest {
     fun hash_changeMessage() {
         assertEquals(
             2917596034965322370,
-            CodeUtils.hash(
-                "Test.java",
-                50,
-                "test2",
-                LogLevel.DEBUG,
-                LogGroup("test", true, true, "TAG", 1),
-            ),
+            ProtoLogTool.LogCall("test2", LogLevel.DEBUG, "test", "Test.java", 50).hash,
         )
     }
 
@@ -96,13 +72,7 @@ class CodeUtilsTest {
     fun hash_changeGroup() {
         assertEquals(
             4537723554800218576,
-            CodeUtils.hash(
-                "Test.java",
-                50,
-                "test2",
-                LogLevel.DEBUG,
-                LogGroup("test2", true, true, "TAG", 1),
-            ),
+            ProtoLogTool.LogCall("test2", LogLevel.DEBUG, "test2", "Test.java", 50).hash,
         )
     }
 
@@ -400,5 +370,19 @@ class CodeUtilsTest {
     fun concatMultilineString_invalidBinaryOp() {
         val expr = StaticJavaParser.parseExpression<Expression>(""""a" - "b"""")
         CodeUtils.concatMultilineString(expr, ParsingContext())
+    }
+
+    @Test
+    fun getSanitizedFileName() {
+        assertEquals("Test", CodeUtils.getSanitizedFileName("/path/to/Test.java"))
+        assertEquals("Test_file", CodeUtils.getSanitizedFileName("/path/to/Test file.java"))
+        assertEquals("Test_file", CodeUtils.getSanitizedFileName("Test file.java"))
+    }
+
+    @Test
+    fun resolveGroupName() {
+        assertEquals("GROUP_NAME", CodeUtils.resolveGroupName("ProtoLogGroup.GROUP_NAME"))
+        assertEquals("GROUP_NAME", CodeUtils.resolveGroupName("ProtoLogGroup . GROUP_NAME"))
+        assertEquals("GROUP_NAME", CodeUtils.resolveGroupName("GROUP_NAME"))
     }
 }

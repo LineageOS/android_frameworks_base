@@ -82,7 +82,7 @@ class CommandOptionsTest {
         assertEquals(TEST_PROTOLOGGROUP_JAR, cmd.protoLogGroupsJarArg)
         assertEquals(TEST_VIEWER_CONFIG_FILE_PATH, cmd.viewerConfigFilePathArg)
         assertEquals(TEST_SRC_JAR, cmd.outputSourceJarArg)
-        assertEquals(TEST_JAVA_SRC, cmd.javaSourceArgs)
+        assertEquals(TEST_JAVA_SRC, cmd.sourceArgs)
     }
 
     @Test
@@ -116,7 +116,7 @@ class CommandOptionsTest {
         assertEquals(TEST_PROTOLOGGROUP_JAR, cmd.protoLogGroupsJarArg)
         assertEquals(TEST_VIEWER_CONFIG_FILE_PATH, cmd.viewerConfigFilePathArg)
         assertEquals(TEST_SRC_JAR, cmd.outputSourceJarArg)
-        assertEquals(TEST_JAVA_SRC, cmd.javaSourceArgs)
+        assertEquals(TEST_JAVA_SRC, cmd.sourceArgs)
     }
 
     @Test
@@ -135,7 +135,7 @@ class CommandOptionsTest {
         assertEquals(TEST_PROTOLOGGROUP_JAR, cmd.protoLogGroupsJarArg)
         assertEquals(TEST_VIEWER_CONFIG_FILE_PATH, cmd.viewerConfigFilePathArg)
         assertEquals(TEST_SRC_JAR, cmd.outputSourceJarArg)
-        assertEquals(TEST_JAVA_SRC, cmd.javaSourceArgs)
+        assertEquals(TEST_JAVA_SRC, cmd.sourceArgs)
     }
 
     @Test
@@ -212,7 +212,7 @@ class CommandOptionsTest {
             assertThrows<InvalidCommandException>(InvalidCommandException::class.java) {
                 CommandOptions(testLine.split(' ').toTypedArray())
             }
-        assertThat(exception).hasMessageThat().contains("No java source input files")
+        assertThat(exception).hasMessageThat().contains("No source input files provided.")
     }
 
     @Test
@@ -345,7 +345,7 @@ class CommandOptionsTest {
         assertEquals(TEST_PROTOLOGGROUP_CLASS, cmd.protoLogGroupsClassNameArg)
         assertEquals(TEST_PROTOLOGGROUP_JAR, cmd.protoLogGroupsJarArg)
         assertEquals(TEST_VIEWER_JSON, cmd.viewerConfigFileNameArg)
-        assertEquals(TEST_JAVA_SRC, cmd.javaSourceArgs)
+        assertEquals(TEST_JAVA_SRC, cmd.sourceArgs)
     }
 
     @Test

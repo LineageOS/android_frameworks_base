@@ -79,7 +79,6 @@ object PsiEnvironmentUtils {
         )
 
         val env = UastEnvironment.create(config)
-        env.analyzeFiles(sourcePaths)
         return env
     }
 
