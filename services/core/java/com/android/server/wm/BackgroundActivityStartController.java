@@ -1186,7 +1186,8 @@ public class BackgroundActivityStartController {
     BalVerdict checkBackgroundActivityStartAllowedByCaller(BalState state) {
         if (differentDisplayLaunchFocusRestriction()
                 && mDifferentDisplayLaunchCheck.shouldBeBlocked(state, state.mCallingUid,
-                state.mCallerApp, mCheckCallerIsAllowlistedComponent)) {
+                state.mCallerApp, mCheckCallerIsAllowlistedComponent,
+                mCheckCallerIsAllowlistedUid, mCheckCallerProcessAllowsBackground)) {
             return new BalVerdict(BAL_BLOCK, "Targeting different display without focus");
         }
         boolean evaluateVisibleOnly =
@@ -1299,7 +1300,8 @@ public class BackgroundActivityStartController {
         final int callingAppId = UserHandle.getAppId(state.mCallingUid);
         if (state.mCallingUid == Process.ROOT_UID
                 || callingAppId == Process.SYSTEM_UID
-                || callingAppId == Process.NFC_UID) {
+                || callingAppId == Process.NFC_UID
+                || callingAppId == Process.SHELL_UID) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_UID, "Important callingUid");
         }
         return BalVerdict.BLOCK;
@@ -1394,7 +1396,8 @@ public class BackgroundActivityStartController {
     BalVerdict checkBackgroundActivityStartAllowedByRealCaller(BalState state) {
         if (differentDisplayLaunchFocusRestriction()
                 && mDifferentDisplayLaunchCheck.shouldBeBlocked(state, state.mRealCallingUid,
-                state.mRealCallerApp, mCheckRealCallerAllowlistedComponent)) {
+                state.mRealCallerApp, mCheckRealCallerAllowlistedComponent,
+                mCheckRealCallerAllowlistedUid, mCheckRealCallerProcessAllowsBalBackground)) {
             return new BalVerdict(BAL_BLOCK, "Targeting different display without focus");
         }
         boolean evaluateVisibleOnly =
