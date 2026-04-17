@@ -31,12 +31,14 @@ import android.content.Context;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.util.Slog;
+
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import com.android.server.companion.datatransfer.continuity.tasks.RemoteTaskListenerHolder;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

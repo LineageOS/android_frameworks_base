@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.tasks;
+package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -23,7 +23,9 @@ import android.companion.datatransfer.continuity.RemoteTask;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.util.Slog;
+
 import com.android.internal.annotations.GuardedBy;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

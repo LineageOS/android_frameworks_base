@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.tasks;
+package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -28,6 +28,7 @@ import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.RemoteException;
 import android.os.Trace;
 import android.util.Slog;
+
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.HandoffOptions;
@@ -35,6 +36,7 @@ import com.android.server.companion.datatransfer.continuity.messages.RemoteTaskI
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskStackBroadcastMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
+
 import java.util.List;
 import java.util.Objects;
 
