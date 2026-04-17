@@ -16,6 +16,7 @@
 
 package com.android.systemui.compose
 
+import android.os.SystemProperties
 import androidx.collection.mutableIntSetOf
 import androidx.collection.mutableLongListOf
 import androidx.collection.mutableScatterMapOf
@@ -27,6 +28,7 @@ import androidx.compose.runtime.tooling.CompositionObserver
 import androidx.compose.runtime.tooling.CompositionObserverHandle
 import androidx.compose.runtime.tooling.CompositionRegistrationObserver
 import androidx.compose.runtime.tooling.ObservableComposition
+import com.android.app.tracing.traceSection
 
 /**
  * Once the androidx version is available, we should rely on it and delete this class. This version
@@ -51,7 +53,7 @@ class RecompositionStateTracingObserver(private val tracer: Tracer) :
 
         fun instantEvent(
             sectionName: String,
-            debugInfo: String,
+            stackTraceElements: Array<StackTraceElement>,
             flowIds: LongArray,
             terminatingFlowIds: LongArray,
         )
@@ -97,10 +99,9 @@ class RecompositionStateTracingObserver(private val tracer: Tracer) :
 
         val data = scopes[scope] ?: ScopeData(scope).also { scopes[scope] = it }
 
-        val trace = Exception()
         tracer.instantEvent(
             "State read of $value",
-            debugInfo = trace.renderStackTrace(),
+            stackTraceElements = getStackTrace(),
             longArrayOf(scope.flowId(value)),
             EMPTY_FLOW_IDS,
         )
@@ -120,7 +121,7 @@ class RecompositionStateTracingObserver(private val tracer: Tracer) :
 
         tracer.instantEvent(
             "State write of $instance",
-            debugInfo = Exception().renderStackTrace(),
+            stackTraceElements = getStackTrace(),
             if (flows.isEmpty()) EMPTY_FLOW_IDS else LongArray(flows.size) { flows[it] },
             EMPTY_FLOW_IDS,
         )
@@ -148,7 +149,7 @@ class RecompositionStateTracingObserver(private val tracer: Tracer) :
         if (value == null) {
             tracer.instantEvent(
                 "Direct invalidation",
-                debugInfo = Exception().renderStackTrace(),
+                stackTraceElements = getStackTrace(),
                 longArrayOf(scope.flowId(null)),
                 EMPTY_FLOW_IDS,
             )
@@ -214,3 +215,16 @@ private fun RecomposeScope.flowId(hash: Int): Long =
 
 private fun Exception.renderStackTrace(): String =
     stackTrace.joinToString("\n") { it.toString().replaceAfter("androidx", "...") }
+
+private val traceStackRegex: Regex? by lazy {
+    val regexStr = SystemProperties.get("persist.debug.sysui.recomposition_tracing_stack_regex", "")
+    if (regexStr.isNotEmpty()) Regex(regexStr) else null
+}
+
+private fun getStackTrace(): Array<StackTraceElement> =
+    traceSection("getStackTrace") { sanitizeStackTrace(Thread.currentThread().stackTrace) }
+
+private fun sanitizeStackTrace(stackTrace: Array<StackTraceElement>): Array<StackTraceElement> {
+    val regex = traceStackRegex ?: return stackTrace
+    return stackTrace.filter { regex.containsMatchIn(it.toString()) }.toTypedArray()
+}
