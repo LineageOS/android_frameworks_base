@@ -156,3 +156,13 @@ flag {
   description: "Whether compat treatments need to be done for devices with single front cameras."
   bug: "490021436"
 }
+
+flag {
+  name: "transparent_policy_reachability_position"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Fix reachability position for translucent activities."
+  bug: "483264881"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
