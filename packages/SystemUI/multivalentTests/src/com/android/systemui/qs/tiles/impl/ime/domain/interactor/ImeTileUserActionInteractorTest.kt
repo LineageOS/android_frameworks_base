@@ -94,7 +94,7 @@ class ImeTileUserActionInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun handleClick_withLanguageSettingsIntent_launchesSettingsIntent() =
+    fun handleClick_withActiveImeLanguageSettings_launchesActiveImeLanguageSettings() =
         testScope.runTest {
             overrideResource(R.bool.config_openSettingsOnImeQuickSettingsTileActivation, true)
 
@@ -111,7 +111,7 @@ class ImeTileUserActionInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun handleClick_withoutLanguageSettingsIntent_launchesFallbackIntent() =
+    fun handleClick_withoutActiveImeLanguageSettings_launchesOverallImeSettings() =
         testScope.runTest {
             overrideResource(R.bool.config_openSettingsOnImeQuickSettingsTileActivation, true)
 
@@ -120,6 +120,16 @@ class ImeTileUserActionInteractorTest : SysuiTestCase() {
             }
 
             underTest.handleInput(QSTileInputTestKtx.click(ImeTileModel))
+
+            assertThat(qsTileIntentUserActionHandler.intentInputs).hasSize(1)
+            assertThat(qsTileIntentUserActionHandler.intentInputs[0].intent.action)
+                .isEqualTo(Settings.ACTION_INPUT_METHOD_SETTINGS)
+        }
+
+    @Test
+    fun handleLongClick_launchesOverallImeSettingsIntent() =
+        testScope.runTest {
+            underTest.handleInput(QSTileInputTestKtx.longClick(ImeTileModel))
 
             assertThat(qsTileIntentUserActionHandler.intentInputs).hasSize(1)
             assertThat(qsTileIntentUserActionHandler.intentInputs[0].intent.action)

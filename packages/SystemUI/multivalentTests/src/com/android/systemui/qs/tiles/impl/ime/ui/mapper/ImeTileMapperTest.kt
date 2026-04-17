@@ -66,7 +66,7 @@ class ImeTileMapperTest : SysuiTestCase() {
             context.getString(R.string.quick_settings_keyboard_label),
             QSTileState.ActivationState.INACTIVE,
             /* secondaryLabel= */ null,
-            setOf(QSTileState.UserAction.CLICK),
+            setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK),
             context.getString(R.string.quick_settings_keyboard_label),
             /* stateDescription= */ null,
             QSTileState.SideViewIcon.None,

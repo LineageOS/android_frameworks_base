@@ -43,10 +43,10 @@ constructor(
 ) : QSTileUserActionInteractor<ImeTileModel> {
     override suspend fun handleInput(input: QSTileInput<ImeTileModel>) {
         when (val action = input.action) {
+            // TODO(b/501278779): Investigate & potentially improve user-profile handlings to
+            // address potential issues when there's work vs personal profiles.
             is QSTileUserAction.Click -> handleClick(action.expandable, input.user)
-            is QSTileUserAction.LongClick -> {
-                // TODO(b/501281399): Implement long-click behaviours.
-            }
+            is QSTileUserAction.LongClick -> handleLongClick(action.expandable)
             is QSTileUserAction.ToggleClick -> {}
         }
     }
@@ -60,7 +60,7 @@ constructor(
             // fall back to the overall IME settings page.
             val intent =
                 inputMethodRepository.getCurrentImeLanguageSettingsIntent(user)
-                    ?: Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                    ?: OVERALL_IME_SETTINGS_INTENT
             qsTileIntentUserActionHandler.handle(expandable, intent)
             return
         }
@@ -73,5 +73,16 @@ constructor(
             context.displayId,
         )
         panelInteractor.collapsePanels()
+    }
+
+    private suspend fun handleLongClick(expandable: Expandable?) {
+        // TODO(b/501281399): Try to open the language settings page for the currently selected IME
+        // (before fallback to the overall IME settings page here), once potential user-profile
+        // issues have been investigated and addressed (b/501278779).
+        qsTileIntentUserActionHandler.handle(expandable, OVERALL_IME_SETTINGS_INTENT)
+    }
+
+    companion object {
+        val OVERALL_IME_SETTINGS_INTENT = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
     }
 }
