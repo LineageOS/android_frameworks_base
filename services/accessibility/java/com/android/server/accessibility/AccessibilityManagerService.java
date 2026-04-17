@@ -2511,6 +2511,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 userId
         );
 
+        final List<IUserInitializationCompleteCallback> initializationCompleteCallbacks;
+        final int currentUserId;
+
         synchronized (mLock) {
             // Disconnect from services for the old user.
             AccessibilityUserState oldUserState = getCurrentUserStateLocked();
@@ -2551,15 +2554,17 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             // As an initialization step, update the shortcuts for the current user.
             updateShortcutsForCurrentNavigationMode();
 
-            for (IUserInitializationCompleteCallback callback
-                    : mUserInitializationCompleteCallbacks) {
-                try {
-                    callback.onUserInitializationComplete(mCurrentUserId);
-                } catch (RemoteException re) {
-                    Slog.e(LOG_TAG,
-                            "Error while dispatching userInitializationComplete callback: ",
-                            re);
-                }
+            initializationCompleteCallbacks = new ArrayList<>(mUserInitializationCompleteCallbacks);
+            currentUserId = mCurrentUserId;
+        }
+
+        for (IUserInitializationCompleteCallback callback : initializationCompleteCallbacks) {
+            try {
+                callback.onUserInitializationComplete(currentUserId);
+            } catch (RemoteException re) {
+                Slog.e(LOG_TAG,
+                        "Error while dispatching userInitializationComplete callback: ",
+                        re);
             }
         }
     }
@@ -7033,19 +7038,25 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     @RequiresNoPermission
     public void registerUserInitializationCompleteCallback(
             IUserInitializationCompleteCallback callback) {
+        boolean isInitialized = false;
+        int currentUserId = 0;
         synchronized (mLock) {
             mUserInitializationCompleteCallbacks.add(callback);
             if (isServiceInitializedLocked()) {
-                // If the user has been initialized before the caller register the callback,
-                // send the userInitializationComplete directly.
-                try {
-                    callback.onUserInitializationComplete(getCurrentUserIdLocked());
-                } catch (RemoteException e) {
-                    Slog.e(
-                            LOG_TAG,
-                            "Error while dispatching userInitializationComplete callback: ",
-                            e);
-                }
+                isInitialized = true;
+                currentUserId = getCurrentUserIdLocked();
+            }
+        }
+        if (isInitialized) {
+            // If the user has been initialized before the caller register the callback,
+            // send the userInitializationComplete directly.
+            try {
+                callback.onUserInitializationComplete(currentUserId);
+            } catch (RemoteException e) {
+                Slog.e(
+                        LOG_TAG,
+                        "Error while dispatching userInitializationComplete callback: ",
+                        e);
             }
         }
     }
