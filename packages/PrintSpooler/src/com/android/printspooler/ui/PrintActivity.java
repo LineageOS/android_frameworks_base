@@ -2389,6 +2389,8 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                 mCallingPackageUid = android.os.Process.INVALID_UID;
                 Log.w(LOG_TAG, "Could not find UID for calling package: " + mCallingPackageName);
             }
+        } else {
+            mCallingPackageUid = android.os.Process.INVALID_UID;
         }
         StatsAsyncLogger.INSTANCE.MainPrintUiLaunched(
                 printServiceUIds, printers.size(), mCallingPackageUid);
