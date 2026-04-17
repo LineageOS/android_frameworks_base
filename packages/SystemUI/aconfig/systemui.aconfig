@@ -367,6 +367,13 @@ flag {
 }
 
 flag {
+    name: "enable_ace_autofill_remote_app_renderer"
+    namespace: "ailabs"
+    description: "Enable ace autofill remote app renderer"
+    bug: "503843414"
+}
+
+flag {
     name: "enable_ambient_cue_with_ime_visible"
     namespace: "ailabs"
     description: "Enables showing Cue Bar while IME is visible"

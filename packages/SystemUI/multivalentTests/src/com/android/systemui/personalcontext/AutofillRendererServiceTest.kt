@@ -52,9 +52,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 @SmallTest
@@ -63,9 +65,17 @@ class AutofillRendererServiceTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
 
+    private val autofillRemoteAppRenderer: AutofillRemoteAppRenderer by lazy {
+        with(kosmos) { AutofillRemoteAppRenderer(autofillManager = autofillManager) }
+    }
+
     private val underTest: AutofillRendererService by lazy {
         with(kosmos) {
-            AutofillRendererService(context = applicationContext, autofillManager = autofillManager)
+            AutofillRendererService(
+                context = applicationContext,
+                autofillManager = autofillManager,
+                autofillRemoteAppRenderer = autofillRemoteAppRenderer,
+            )
         }
     }
 
@@ -242,6 +252,27 @@ class AutofillRendererServiceTest : SysuiTestCase() {
                 .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
             assertThat(datasetCaptor.firstValue).hasSize(1)
             assertThat(datasetCaptor.firstValue.first().id).isEqualTo(expectedDatasetId)
+        }
+
+    @Test
+    fun testOnRender_bundleInsight_remoteApp_doesNotTriggerNotifySystemInlineSuggestions() =
+        kosmos.runTest {
+            underTest.onRender(
+                BundleInsight.Builder()
+                    .setInsightTypeName(AutofillRemoteAppRenderer.TYPE_AUTOFILL_REMOTE_APP)
+                    .addOriginHint(
+                        PublishedContextHint.Builder(
+                                AUTOFILL_INLINE_REQUEST_HINT,
+                                generateSignedHintKey(),
+                            )
+                            .build()
+                    )
+                    .build()
+                    .fakePublish(),
+                RenderToken(UUID.randomUUID(), null),
+            )
+
+            verify(autofillManager, never()).notifySystemInlineSuggestions(any(), any())
         }
 
     private companion object {
