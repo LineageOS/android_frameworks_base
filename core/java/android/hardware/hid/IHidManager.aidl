@@ -33,9 +33,15 @@ interface IHidManager {
     @PermissionManuallyEnforced
     List<HidDeviceInfo> getDevices();
 
-    /** Registers a listener for HID device hotplug events. */
+    /**
+     * Registers a listener for HID device hotplug events.
+     *
+     * @param listener The listener to be registered.
+     * @return A list of {@link HidDeviceInfo} objects representing all HID devices
+     *         currently connected to the system at the time of registration.
+     */
     @PermissionManuallyEnforced
-    void registerListener(IHidDeviceListener listener);
+    List<HidDeviceInfo> registerListener(IHidDeviceListener listener);
 
     /** Unregisters a listener for HID device hotplug events. */
     @PermissionManuallyEnforced
