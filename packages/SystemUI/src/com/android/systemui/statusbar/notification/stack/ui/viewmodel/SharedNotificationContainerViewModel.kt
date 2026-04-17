@@ -311,26 +311,27 @@ constructor(
                                 }
                             )
 
-                        val (insetStart, insetEnd) =
-                            if (shadeMode is Dual && !isFullWidthShade) {
-                                // No need to add insets in the "floating" shade design, since
-                                // they are already applied to the shade panel (container).
-                                0 to 0
-                            } else {
-                                val isRtl =
-                                    configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-                                val insets =
-                                    withContext(backgroundDispatcher) {
-                                        // All inset types combined, except the IME.
-                                        getInsetsOf(context, defaultVisible())
-                                    }
-                                with(insets) { if (isRtl) right to left else left to right }
-                            }
-
                         val (marginStart, marginEnd) =
                             if (shadeMode is Single) {
                                 marginHorizontal to marginHorizontal
                             } else {
+                                val (insetStart, insetEnd) =
+                                    if (shadeMode is Dual && !isFullWidthShade) {
+                                        // No need to add insets in the "floating" shade design;
+                                        // they are already applied to the shade panel (container).
+                                        0 to 0
+                                    } else {
+                                        val isRtl =
+                                            configuration.layoutDirection ==
+                                                View.LAYOUT_DIRECTION_RTL
+                                        val insets =
+                                            withContext(backgroundDispatcher) {
+                                                // All inset types combined, except the IME.
+                                                getInsetsOf(context, defaultVisible())
+                                            }
+                                        with(insets) { if (isRtl) right to left else left to right }
+                                    }
+
                                 when (horizontalAlignment) {
                                     Alignment.Start ->
                                         marginHorizontal.coerceAtLeast(insetStart) to 0
