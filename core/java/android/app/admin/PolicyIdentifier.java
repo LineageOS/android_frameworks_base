@@ -55,6 +55,7 @@ import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
 import android.processor.devicepolicy.EnumResolutionMechanism;
+import android.processor.devicepolicy.ListOfPackagePolicyDefinition;
 import android.processor.devicepolicy.ListOfStringPolicyDefinition;
 import android.processor.devicepolicy.ListResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
@@ -354,12 +355,12 @@ public final class PolicyIdentifier<T> {
      * Policy that sets the list of packages as the holders of the {@link
      * android.app.role.RoleManager#ROLE_CONTENT_RESTRICTION} role.
      *
-     * <p>If the value is {@code null}, any previously set role holder set through this policy will
-     * be removed.
+     * <p>When a package is removed from this list, the role will be removed from the package as
+     * well.
      */
     @FlaggedApi(android.app.contentrestriction.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
     @NonNull
-    @ListOfStringPolicyDefinition(
+    @ListOfPackagePolicyDefinition(
             base =
                     @PolicyDefinition(
                             allowedScopes = {POLICY_SCOPE_USER},
@@ -373,7 +374,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                                             unaffiliatedFullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @ListResolutionMechanism(union = true))
-    public static final PolicyIdentifier<List<String>> CONTENT_RESTRICTION_APPS =
+    public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_RESTRICTION_APPS =
             new PolicyIdentifier<>("CONTENT_RESTRICTION_APPS");
 
     /** The user can choose whether the device's time zone is set automatically or not. */

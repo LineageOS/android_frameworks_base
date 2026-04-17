@@ -29,6 +29,7 @@ import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.app.admin.IntentFilterPolicyKey;
 import android.app.admin.LockTaskPolicy;
+import android.app.admin.PackageIdentifier;
 import android.app.admin.PackagePermissionPolicyKey;
 import android.app.admin.PackagePolicyKey;
 import android.app.admin.PolicyIdentifier;
@@ -542,7 +543,7 @@ public final class PolicyEnforcerCallbacks {
     }
 
     public static CompletableFuture<Boolean> setContentRestrictionApps(
-            @Nullable List<String> packages, @NonNull Context context, int userId,
+            @Nullable List<PackageIdentifier> packages, @NonNull Context context, int userId,
             @NonNull PolicyKey policyKey) {
         if (!android.app.contentrestriction.flags.Flags.contentRestrictionApi()) {
             return AndroidFuture.completedFuture(false);
@@ -551,9 +552,12 @@ public final class PolicyEnforcerCallbacks {
             ContentRestrictionManagerInternal crm =
                     LocalServices.getService(ContentRestrictionManagerInternal.class);
             if (crm != null) {
-                List<String> pkgList = packages == null
-                        ? Collections.emptyList()
-                        : new ArrayList<>(packages);
+                List<String> pkgList =
+                        packages == null
+                                ? Collections.emptyList()
+                                : packages.stream()
+                                        .map(PackageIdentifier::getPackageName)
+                                        .toList();
                 crm.setContentRestrictionPackages(userId, pkgList, "device_policy");
             }
             return AndroidFuture.completedFuture(true);
