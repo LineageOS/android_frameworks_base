@@ -76,7 +76,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
     private final RoleObserver mRoleObserver;
     private final ContentRestrictionSettings mContentRestrictionSettings;
 
-    private boolean mAllowBypassingContentRestrictionSandboxing;
+    private boolean mAllowBypassingContentSafetySandboxing;
 
     final ContentRestrictionManagerInternal mInternal = new ContentRestrictionManagerInternalImpl();
 
@@ -103,8 +103,8 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
         mRoleObserver = new RoleObserver();
         mRoleObserver.register();
         mContentRestrictionSettings = new ContentRestrictionSettings();
-        mAllowBypassingContentRestrictionSandboxing = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_allowBypassingContentRestrictionSandboxing);
+        mAllowBypassingContentSafetySandboxing = mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_allowBypassingContentSafetySandboxing);
     }
 
     @Override
@@ -167,24 +167,24 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
     @Override
     @PermissionManuallyEnforced
-    public boolean shouldAllowBypassingContentRestrictionSandboxingForUser(@UserIdInt int userId) {
+    public boolean shouldAllowBypassingContentSafetySandboxingForUser(@UserIdInt int userId) {
         if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
             enforcePermission(INTERACT_ACROSS_USERS);
         }
 
-        return mAllowBypassingContentRestrictionSandboxing;
+        return mAllowBypassingContentSafetySandboxing;
     }
 
     @Override
     @PermissionManuallyEnforced
-    public void setShouldAllowBypassingContentRestrictionSandboxingForUser(
+    public void setShouldAllowBypassingContentSafetySandboxingForUser(
             @UserIdInt int userId, boolean enabled) {
         if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
             enforcePermission(INTERACT_ACROSS_USERS);
         }
 
         enforcePermission(BYPASS_ROLE_QUALIFICATION);
-        mAllowBypassingContentRestrictionSandboxing = enabled;
+        mAllowBypassingContentSafetySandboxing = enabled;
     }
 
     @Override
@@ -387,8 +387,8 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
             pw.println("ContentRestrictionService state:");
             pw.increaseIndent();
 
-            pw.println("allowBypassingContentRestrictionSandboxing: "
-                    + mAllowBypassingContentRestrictionSandboxing);
+            pw.println("allowBypassingContentSafetySandboxing: "
+                    + mAllowBypassingContentSafetySandboxing);
             pw.println();
 
             synchronized (mLock) {

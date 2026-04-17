@@ -144,17 +144,17 @@ public class ContentRestrictionManager {
     }
 
     /**
-     * Returns whether content restriction sandbox bypassing is allowed.
+     * Returns whether content safety sandbox bypassing is allowed.
      *
      * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
     @UserHandleAware(requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
-    public boolean shouldAllowBypassingContentRestrictionSandboxingForUser(@UserIdInt int userId) {
+    public boolean shouldAllowBypassingContentSafetySandboxingForUser(@UserIdInt int userId) {
         if (mService != null) {
             try {
-                return mService.shouldAllowBypassingContentRestrictionSandboxingForUser(userId);
+                return mService.shouldAllowBypassingContentSafetySandboxingForUser(userId);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
@@ -163,18 +163,18 @@ public class ContentRestrictionManager {
     }
 
     /**
-     * Sets whether content restriction sandbox bypassing is allowed.
+     * Sets whether content safety sandbox bypassing is allowed.
      *
      * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
     @UserHandleAware(requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
-    public void setShouldAllowBypassingContentRestrictionSandboxingForUser(
+    public void setShouldAllowBypassingContentSafetySandboxingForUser(
             @UserIdInt int userId, boolean enabled) {
         if (mService != null) {
             try {
-                mService.setShouldAllowBypassingContentRestrictionSandboxingForUser(userId, enabled);
+                mService.setShouldAllowBypassingContentSafetySandboxingForUser(userId, enabled);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }

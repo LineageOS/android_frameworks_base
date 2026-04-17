@@ -8021,8 +8021,8 @@
     <!-- Enable wallpaper local color extraction by default -->
     <bool name="config_enableWallpaperLocalColorExtraction">true</bool>
 
-    <!-- Whether to allow bypassing content restriction sandboxing. -->
-    <bool name="config_allowBypassingContentRestrictionSandboxing">false</bool>
+    <!-- Whether to allow bypassing content safety sandboxing. -->
+    <bool name="config_allowBypassingContentSafetySandboxing">false</bool>
 
     <!-- The package name of the allowlist provider service -->
     <string name="config_allowlistProviderServicePackage" />
