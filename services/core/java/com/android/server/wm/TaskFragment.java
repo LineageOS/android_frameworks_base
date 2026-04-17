@@ -49,7 +49,6 @@ import static android.os.Process.INVALID_UID;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.UserHandle.USER_NULL;
 import static android.view.Display.INVALID_DISPLAY;
-import static android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STATES;
 import static com.android.server.wm.ActivityRecord.State.PAUSED;
@@ -103,7 +102,6 @@ import android.window.TaskFragmentOrganizerToken;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
-import com.android.internal.util.ToBooleanFunction;
 import com.android.server.am.HostingRecord;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.window.flags.Flags;
@@ -3191,20 +3189,19 @@ class TaskFragment extends WindowContainer<WindowContainer> {
             return false;
         }
 
-        final ToBooleanFunction<WindowState> getDimBehindWindow =
-                (w) -> (w.mAttrs.flags & FLAG_DIM_BEHIND) != 0 && w.mActivityRecord != null
-                        && w.mActivityRecord.isEmbedded() && (w.mActivityRecord.isVisibleRequested()
-                        || w.mActivityRecord.isVisible());
-        final boolean adjacentHasDimmingWindow = forOtherAdjacentTaskFragments(tf -> {
-            return tf.forAllWindows(getDimBehindWindow, true);
-        });
-        if (adjacentHasDimmingWindow) {
+        final boolean adjacentHasVisibleDimmingWindow = forOtherAdjacentTaskFragments(
+                TaskFragment::hasVisibleDimmingWindow);
+        if (adjacentHasVisibleDimmingWindow) {
             // early return if the adjacent Tf has a dimming window.
             return false;
         }
 
         // boost if there's an Activity window that has FLAG_DIM_BEHIND flag.
-        return forAllWindows(getDimBehindWindow, true);
+        return hasVisibleDimmingWindow();
+    }
+
+    boolean hasVisibleDimmingWindow() {
+        return forAllActivities(ActivityRecord::hasVisibleDimmingWindow, true);
     }
 
     /** Bounds to be used for dimming, as well as touch related tests. */

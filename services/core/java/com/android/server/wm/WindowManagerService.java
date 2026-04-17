@@ -10361,6 +10361,15 @@ public class WindowManagerService extends IWindowManager.Stub
         if (fromFragment.getAdjacentTaskFragments().size() > 2) {
             throw new IllegalStateException("Not yet support 3+ adjacent for non-Task TFs");
         }
+        if (com.android.window.flags.Flags.fixFocusMovedWhileDimmingTask()) {
+            final Task task = fromFragment.getTask();
+            if (task != null && fromFragment.isDimmingOnParentTask()
+                    && task.mDimmer.hasDimState()
+                    && fromFragment.hasVisibleDimmingWindow()) {
+                // Don't move the focus if the window is dimming the whole task.
+                return false;
+            }
+        }
         final TaskFragment[] tmpAdjacent = new TaskFragment[1];
         fromFragment.forOtherAdjacentTaskFragments(adjacentTF -> {
             tmpAdjacent[0] = adjacentTF;
