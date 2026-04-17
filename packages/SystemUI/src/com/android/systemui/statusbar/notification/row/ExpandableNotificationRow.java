@@ -128,7 +128,6 @@ import com.android.systemui.statusbar.notification.row.wrapper.NotificationCompa
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper;
 import com.android.systemui.statusbar.notification.shared.NotificationAddXOnHoverToDismiss;
 import com.android.systemui.statusbar.notification.shared.NotificationXButtonClipFix;
-import com.android.systemui.statusbar.notification.shared.TransparentHeaderFix;
 import com.android.systemui.statusbar.notification.stack.AmbientState;
 import com.android.systemui.statusbar.notification.stack.AnimationProperties;
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState;
@@ -1932,9 +1931,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 /* headerView= */ headerView,
                 /* onClickListener= */ mExpandClickListener
         );
-        if (TransparentHeaderFix.isEnabled()) {
-            updateBackgroundForGroupState();
-        }
+        updateBackgroundForGroupState();
     }
 
     /**
@@ -1964,9 +1961,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public void setBundleHeaderViewModel(@Nullable BundleHeaderViewModel viewModel) {
         NotificationChildrenContainer childrenContainer = getChildrenContainerNonNull();
         childrenContainer.setBundleHeaderViewModel(viewModel);
-        if (TransparentHeaderFix.isEnabled()) {
-            updateBackgroundForGroupState();
-        }
+        updateBackgroundForGroupState();
     }
 
     public float getChildRenderingStartPosition() {

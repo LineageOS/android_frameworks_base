@@ -1208,16 +1208,6 @@ flag {
 }
 
 flag {
-   name: "notification_transparent_header_fix"
-   namespace: "systemui"
-   description: "fix the transparent group header issue for async header inflation."
-   bug: "340161724"
-   metadata {
-        purpose: PURPOSE_BUGFIX
-   }
-}
-
-flag {
     name: "notification_x_button_clip_fix"
     namespace: "systemui"
     description: "fix the clipped notification x button which shows when the group notification is "
