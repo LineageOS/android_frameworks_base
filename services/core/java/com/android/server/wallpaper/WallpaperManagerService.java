@@ -20,7 +20,6 @@ import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
 import static android.Manifest.permission.MANAGE_EXTERNAL_STORAGE;
 import static android.Manifest.permission.READ_WALLPAPER_INTERNAL;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
-import static android.app.Flags.postponeWallpaperChangeNotificationOnUnlockUser;
 import static android.app.WallpaperManager.COMMAND_REAPPLY;
 import static android.app.WallpaperManager.FLAG_LOCK;
 import static android.app.WallpaperManager.FLAG_SYSTEM;
@@ -1810,29 +1809,16 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                     final WallpaperData systemWallpaper =
                             getWallpaperSafeLocked(userId, FLAG_SYSTEM);
                     systemWallpaper.mBindSource = BindSource.SWITCH_WALLPAPER_UNLOCK_USER;
-                    if (postponeWallpaperChangeNotificationOnUnlockUser()) {
-                        switchWallpaper(
-                                systemWallpaper,
-                                wrapReplyToNotifyWallpaperChanged(systemWallpaper, null));
-                    } else {
-                        switchWallpaper(systemWallpaper, null);
-                        // TODO(b/278261563): call notifyCallbacksLocked inside switchWallpaper
-                        notifyCallbacksLocked(systemWallpaper);
-                        notifyWallpaperChanged(systemWallpaper);
-                    }
+                    switchWallpaper(
+                            systemWallpaper,
+                            wrapReplyToNotifyWallpaperChanged(systemWallpaper, null));
                 }
                 if (mLockWallpaperWaitingForUnlock) {
                     final WallpaperData lockWallpaper = getWallpaperSafeLocked(userId, FLAG_LOCK);
                     lockWallpaper.mBindSource = BindSource.SWITCH_WALLPAPER_UNLOCK_USER;
-                    if (postponeWallpaperChangeNotificationOnUnlockUser()) {
-                        switchWallpaper(
-                                lockWallpaper,
-                                wrapReplyToNotifyWallpaperChanged(lockWallpaper, null));
-                    } else {
-                        switchWallpaper(lockWallpaper, null);
-                        notifyCallbacksLocked(lockWallpaper);
-                        notifyWallpaperChanged(lockWallpaper);
-                    }
+                    switchWallpaper(
+                            lockWallpaper,
+                            wrapReplyToNotifyWallpaperChanged(lockWallpaper, null));
                 }
 
                 // Make sure that the SELinux labeling of all the relevant files is correct.
@@ -1895,10 +1881,8 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                     systemWallpaper.wallpaperObserver = new WallpaperObserver(systemWallpaper);
                     systemWallpaper.wallpaperObserver.startWatching();
                 }
-                IRemoteCallback systemReply =
-                        postponeWallpaperChangeNotificationOnUnlockUser()
-                                ? wrapReplyToNotifyWallpaperChanged(systemWallpaper, reply)
-                                : reply;
+                IRemoteCallback systemReply = wrapReplyToNotifyWallpaperChanged(systemWallpaper,
+                        reply);
                 detachWallpaperLocked(mLastLockWallpaper);
                 detachWallpaperLocked(mLastWallpaper);
                 if (lockWallpaper == systemWallpaper) {
