@@ -61,10 +61,9 @@ class GenericStore {
     /**
      * @param key   The key to identify the property
      * @param value The value to store. If null, the property is removed.
-     * @return True if the value provided is not equal to one stored previously (or it was not
-     * stored before).
+     * @return True if the value was updated.
      */
-    <T> boolean put(Key<T> key, T value) {
+    <T> boolean put(Key<T> key, @Nullable T value) {
         if (!mKeys.containsKey(key.mName)) {
             throw new IllegalArgumentException("Unrecognized key: " + key.mName);
         }

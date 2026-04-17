@@ -192,7 +192,7 @@ public final class PersistentDataStore extends GenericStore {
      * Key type used for classes/custom types. If public, the objects stored with this key should
      * be immutable, or the key should override {@link Key#getCopy}.
      */
-    abstract static class ComplexKey<T> extends Key<T> {
+    static class ComplexKey<T> extends Key<T> {
         final XmlProcessor<T> mXmlProcessor;
 
         ComplexKey(String name, XmlProcessor<T> xmlProcessor) {
@@ -214,16 +214,16 @@ public final class PersistentDataStore extends GenericStore {
     /**
      * Key type used for maps. If public, the objects stored in the map should be immutable.
      */
-    abstract static class MapKey<T, K> extends Key<Map<T, K>> {
+    static class MapKey<T, K> extends Key<Map<T, K>> {
         private final String mXmlTagForEntry;
-        private final Function<K, T> mIdSupplier;
+        private final Function<K, T> mIdSupplierForEntry;
         private final XmlProcessor<K> mXmlProcessorForEntry;
 
-        MapKey(String name, String xmlTagForEntry, Function<K, T> idSupplier,
+        MapKey(String name, String xmlTagForEntry, Function<K, T> idSupplierForEntry,
                 XmlProcessor<K> xmlProcessorForEntry) {
             super(name);
             mXmlTagForEntry = xmlTagForEntry;
-            mIdSupplier = idSupplier;
+            mIdSupplierForEntry = idSupplierForEntry;
             mXmlProcessorForEntry = xmlProcessorForEntry;
         }
 
@@ -235,7 +235,7 @@ public final class PersistentDataStore extends GenericStore {
             while (XmlUtils.nextElementWithin(parser, outerDepth)) {
                 if (parser.getName().equals(mXmlTagForEntry)) {
                     K value = mXmlProcessorForEntry.loadFromXml(parser);
-                    T id = mIdSupplier.apply(value);
+                    T id = mIdSupplierForEntry.apply(value);
                     if (map.containsKey(id)) {
                         throw new XmlPullParserException("Found a duplicate key: " + id);
                     }
@@ -276,9 +276,9 @@ public final class PersistentDataStore extends GenericStore {
 
     public static final Key<Map<String, WifiDisplay>> REMEMBERED_WIFI_DISPLAYS_KEY = new MapKey<>(
             "remembered-wifi-displays", "wifi-display", WifiDisplay::getDeviceAddress,
-            new WifiDisplayXmlProcessor()) {};
+            new WifiDisplayXmlProcessor());
     public static final Key<StableDeviceValues> STABLE_DEVICE_VALUES_KEY = new ComplexKey<>(
-            "stable-device-values", StableDeviceValues.XML_PROCESSOR) {};
+            "stable-device-values", StableDeviceValues.XML_PROCESSOR);
     public static final Key<Float> BRIGHTNESS_NITS_FOR_DEFAULT_DISPLAY_KEY = new FloatKey(
             "brightness-nits-for-default-display");
     private static final Key<Map<Integer, UserState>> USER_STATES_KEY = new MapKey<>(
@@ -424,7 +424,7 @@ public final class PersistentDataStore extends GenericStore {
     @Nullable
     public <T> T getGlobalProperty(Key<T> key) {
         loadIfNeeded();
-        return key.getCopy(super.get(key));
+        return key.getCopy(get(key));
     }
 
     /**
@@ -433,12 +433,11 @@ public final class PersistentDataStore extends GenericStore {
      * @param key   The key
      * @param value The value to store. It should be immutable, or the key should override
      *              {@link Key#getCopy}.
-     * @return True if the value provided is not equal to one stored previously (or it was not
-     * stored before).
+     * @return True if the value was updated.
      */
     public <T> boolean setGlobalProperty(Key<T> key, T value) {
         loadIfNeeded();
-        boolean result = super.put(key, key.getCopy(value));
+        boolean result = put(key, key.getCopy(value));
         if (result) {
             setDirty();
         }
@@ -452,18 +451,17 @@ public final class PersistentDataStore extends GenericStore {
      * @param key          The key of the global property stored as a map
      * @param keyInsideMap The key inside the map
      * @param value        The value to add to the map. It should be immutable.
-     * @return True if the value provided is not equal to one stored previously (or it was not
-     * stored before).
+     * @return True if the value was updated.
      */
     public <T, K> boolean addToGlobalPropertyMap(Key<Map<T, K>> key, T keyInsideMap, K value) {
         if (value == null) {
             return removeFromGlobalPropertyMap(key, keyInsideMap);
         }
         loadIfNeeded();
-        Map<T, K> map = super.get(key);
+        Map<T, K> map = get(key);
         if (map == null) {
             map = new HashMap<>();
-            mStore.put(key.mName, map);
+            put(key, map);
         }
         if (Objects.equals(map.get(keyInsideMap), value)) {
             return false;
@@ -482,13 +480,13 @@ public final class PersistentDataStore extends GenericStore {
      */
     public <T, K> boolean removeFromGlobalPropertyMap(Key<Map<T, K>> key, T keyInsideMap) {
         loadIfNeeded();
-        Map<T, K> map = super.get(key);
+        Map<T, K> map = get(key);
         if (map == null || !map.containsKey(keyInsideMap)) {
             return false;
         }
         map.remove(keyInsideMap);
         if (map.isEmpty()) {
-            mStore.remove(key.mName);
+            put(key, /* value= */ null);
         }
         setDirty();
         return true;
@@ -513,8 +511,7 @@ public final class PersistentDataStore extends GenericStore {
      * @param key        The key
      * @param value      The value to store. It should be immutable, or the key should override
      *                   {@link Key#getCopy}.
-     * @return True if the value provided is not equal to one stored previously (or it was not
-     * stored before).
+     * @return True if the value was updated.
      */
     public <T> boolean setUserProperty(int userSerial, Key<T> key, T value) {
         loadIfNeeded();
@@ -536,7 +533,7 @@ public final class PersistentDataStore extends GenericStore {
         if (userState == null || !userState.mStore.containsKey(key.mName)) {
             return false;
         }
-        userState.mStore.remove(key.mName);
+        userState.put(key, /* value= */ null);
         setDirty();
         return true;
     }
@@ -549,11 +546,11 @@ public final class PersistentDataStore extends GenericStore {
      */
     @Nullable
     public <T> T getDisplayProperty(int userSerial, DisplayDevice displayDevice, Key<T> key) {
-        loadIfNeeded();
         if (displayDevice == null || !displayDevice.hasStableUniqueId()
                 || displayDevice.getUniqueId() == null) {
             return null;
         }
+        loadIfNeeded();
         DisplayState displayState = getDisplayState(userSerial, displayDevice);
         if (displayState == null) {
             return null;
@@ -569,8 +566,7 @@ public final class PersistentDataStore extends GenericStore {
      * @param key           The key
      * @param value         The value to store. It should be immutable, or the key should override
      *                      {@link Key#getCopy}.
-     * @return True if the value provided is not equal to one stored previously (or it was not
-     * stored before).
+     * @return True if the value was updated.
      */
     public <T> boolean setDisplayProperty(int userSerial, DisplayDevice displayDevice, Key<T> key,
             T value) {
@@ -623,7 +619,7 @@ public final class PersistentDataStore extends GenericStore {
         if (displayState == null || !displayState.mStore.containsKey(key.mName)) {
             return false;
         }
-        displayState.mStore.remove(key.mName);
+        displayState.put(key, /* value= */ null);
         setDirty();
         return true;
     }
@@ -641,15 +637,15 @@ public final class PersistentDataStore extends GenericStore {
 
     @Nullable
     private UserState getUserState(int userSerial) {
-        Map<Integer, UserState> userStates = super.get(USER_STATES_KEY);
+        Map<Integer, UserState> userStates = get(USER_STATES_KEY);
         return userStates != null ? userStates.get(userSerial) : null;
     }
 
     private UserState getOrCreateUserState(int userSerial) {
-        Map<Integer, UserState> userStates = super.get(USER_STATES_KEY);
+        Map<Integer, UserState> userStates = get(USER_STATES_KEY);
         if (userStates == null) {
             userStates = new HashMap<>();
-            mStore.put(USER_STATES_KEY.mName, userStates);
+            put(USER_STATES_KEY, userStates);
         }
         UserState userState = userStates.get(userSerial);
         if (userState == null) {

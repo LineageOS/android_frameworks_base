@@ -29,6 +29,11 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.util.Objects;
 
+/**
+ * Data object used to store stable device values, such as the stable display size.
+ * These values are not tied to a specific display because they need to be stable over the course
+ * of the device's entire life, even if the default display changes.
+ */
 public class StableDeviceValues {
     private static final String XML_TAG_STABLE_DISPLAY_HEIGHT = "stable-display-height";
     private static final String XML_TAG_STABLE_DISPLAY_WIDTH = "stable-display-width";

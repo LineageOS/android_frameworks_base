@@ -65,9 +65,9 @@ public class DisplayState extends GenericStore {
     public static final Key<Float> BRIGHTNESS_KEY = new FloatKey("brightness");
     public static final Key<BrightnessConfiguration> BRIGHTNESS_CONFIGURATION_KEY =
             new ComplexKey<>(BrightnessConfiguration.XML_TAG,
-                    BrightnessConfiguration.XML_PROCESSOR) {};
+                    BrightnessConfiguration.XML_PROCESSOR);
     public static final Key<DisplayMode> DISPLAY_MODE_KEY = new ComplexKey<>("display-mode",
-            DisplayMode.XML_PROCESSOR) {};
+            DisplayMode.XML_PROCESSOR);
     public static final Key<Integer> CONNECTION_PREFERENCE_KEY = new IntegerKey(
             "connection-preference");
     public static final Key<Integer> HDR_PREFERENCE_KEY = new IntegerKey("hdr-preference");
