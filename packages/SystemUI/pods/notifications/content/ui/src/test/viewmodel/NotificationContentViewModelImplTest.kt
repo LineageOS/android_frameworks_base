@@ -22,12 +22,15 @@ import android.app.Person
 import android.content.Context
 import android.content.Intent
 import android.content.applicationContext
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Bundle
 import android.os.UserHandle
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.widget.mockImageResolver
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notifications.content.icon.mockAppIconProvider
 import com.android.systemui.notifications.content.ui.shared.model.NotificationIconModel
@@ -37,11 +40,13 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class NotificationContentViewModelImplTest : SysuiTestCase() {
+
     private val kosmos = testKosmosNew()
     private val applicationContext: Context = kosmos.applicationContext
 
@@ -163,7 +168,7 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
         val icon = Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_info)
         val dummyIntent =
             PendingIntent.getActivity(applicationContext, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
-        val builder =
+        val notification =
             Notification.Builder(applicationContext, "channelId")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setStyle(Notification.CallStyle.forIncomingCall(person, dummyIntent, dummyIntent))
@@ -173,8 +178,7 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
                         putParcelable(Notification.EXTRA_VERIFICATION_ICON, icon)
                     }
                 )
-
-        val notification = builder.build()
+                .build()
 
         val viewModel = createViewModel(notification)
 
@@ -185,7 +189,7 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
     @Test
     fun testVerificationElements_HiddenWithoutCallStyle() {
         val icon = Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_info)
-        val builder =
+        val notification =
             Notification.Builder(applicationContext, "channelId")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .addExtras(
@@ -194,13 +198,96 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
                         putParcelable(Notification.EXTRA_VERIFICATION_ICON, icon)
                     }
                 )
-
-        val notification = builder.build()
+                .build()
 
         val viewModel = createViewModel(notification)
 
         assertThat(viewModel.verificationText).isNull()
         assertThat(viewModel.verificationIcon).isNull()
+    }
+
+    @Test
+    fun testLargeIcon_CallStyle_Hidden() {
+        val person = Person.Builder().setName("Alice").build()
+        val dummyIntent =
+            PendingIntent.getActivity(applicationContext, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setLargeIcon(
+                    Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_alert)
+                )
+                .setStyle(Notification.CallStyle.forIncomingCall(person, dummyIntent, dummyIntent))
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isNull()
+    }
+
+    @Test
+    fun testLargeIcon_MessagingStyle_HiddenByDefault() {
+        val person = Person.Builder().setName("Alice").build()
+        val messagingStyle = Notification.MessagingStyle(person)
+
+        val message1 = Notification.MessagingStyle.Message("Text with image", 0L, person)
+        val uri = Uri.parse("content://com.android.systemui.test/image")
+        message1.setData("image/png", uri)
+        messagingStyle.addMessage(message1)
+
+        val message2 = Notification.MessagingStyle.Message("Text without image", 0L, person)
+        messagingStyle.addMessage(message2)
+
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setLargeIcon(
+                    Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_alert)
+                )
+                .setStyle(messagingStyle)
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isNull()
+    }
+
+    @Test
+    fun testLargeIcon_MessagingStyle_ShowsLastImageMessage() {
+        val person = Person.Builder().setName("Alice").build()
+        val messagingStyle = Notification.MessagingStyle(person)
+
+        val message = Notification.MessagingStyle.Message("Text", 0L, person)
+        val uri = Uri.parse("content://com.android.systemui.test/image")
+        message.setData("image/png", uri)
+        messagingStyle.addMessage(message)
+
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(messagingStyle)
+                .build()
+
+        val mockDrawable = mock<Drawable>()
+        whenever(kosmos.mockImageResolver.loadImage(uri)).thenReturn(mockDrawable)
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isEqualTo(mockDrawable)
+    }
+
+    @Test
+    fun testMaxLargeIconAspectRatio_MessagingStyle_IsSquare() {
+        val person = Person.Builder().setName("Alice").build()
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(Notification.MessagingStyle(person))
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.maxLargeIconAspectRatio).isEqualTo(1.0f)
     }
 
     private fun createViewModel(notification: Notification): NotificationContentViewModelImpl {
@@ -222,6 +309,7 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
             applicationContext,
             kosmos.mockAppIconProvider,
             kosmos.mockNotificationIconStyleProvider,
+            kosmos.mockImageResolver,
         )
     }
 }

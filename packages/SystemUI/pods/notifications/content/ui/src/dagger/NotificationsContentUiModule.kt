@@ -16,10 +16,12 @@
 
 package com.android.systemui.notifications.content.ui
 
+import com.android.internal.widget.ImageResolver
 import com.android.systemui.notifications.content.ui.composable.NotificationContent
 import com.android.systemui.notifications.content.ui.composable.NotificationContentImpl
 import com.android.systemui.notifications.content.ui.viewmodel.NotificationContentViewModel
 import com.android.systemui.notifications.content.ui.viewmodel.NotificationContentViewModelImpl
+import com.android.systemui.notifications.content.ui.viewmodel.SimpleImageResolver
 import dagger.Binds
 import dagger.Module
 
@@ -31,4 +33,7 @@ interface NotificationsContentUiModule {
     public fun bindNotificationContentViewModelFactory(
         impl: NotificationContentViewModelImpl.Factory
     ): NotificationContentViewModel.Factory
+
+    // TODO: b/431222735 - Use [NotificationInlineImageResolver] instead.
+    @Binds public fun bindImageResolver(impl: SimpleImageResolver): ImageResolver
 }
