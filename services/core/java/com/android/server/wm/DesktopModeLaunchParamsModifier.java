@@ -286,7 +286,9 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_DONE;
         }
 
-        if ((options == null || options.getLaunchBounds() == null) && task.hasOverrideBounds()) {
+        final Rect validOptionBounds = DesktopModeBoundsCalculator.validateOptionBounds(
+                options, display, task, targetActivity);
+        if (validOptionBounds == null && task.hasOverrideBounds()) {
             final Rect overrideTaskBounds = task.getRequestedOverrideBounds();
             if (areTaskBoundsValidForDisplay(overrideTaskBounds, display)) {
                 // We are in desktop, return result done to prevent other modifiers from

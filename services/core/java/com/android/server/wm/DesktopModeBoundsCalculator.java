@@ -90,11 +90,28 @@ public final class DesktopModeBoundsCalculator {
                 activity.mAppCompatController.getSandboxOverrides()
                         .isOverrideExcludeCaptionInsetsAllowed())
                         ? getDesktopViewAppHeaderHeightPx(displayContext) : 0;
+        // Calculate activity's expected orientation and aspect ratio.
+        final int stableBoundsOrientation = DesktopModeCompatUtils
+                .computeConfigOrientation(stableBounds);
+        boolean isResizeable = task.isResizeable();
+        float appAspectRatio = 0f;
+        int activityOrientation = Configuration.ORIENTATION_UNDEFINED;
+        boolean hasOrientationMismatch = false;
+        if (activity != null) {
+            final DesktopAppCompatAspectRatioPolicy policy =
+                    activity.mAppCompatController.getDesktopAspectRatioPolicy();
+            isResizeable = canChangeAspectRatio(policy, task);
+            activityOrientation = getActivityConfigurationOrientation(
+                    activity, task, stableBoundsOrientation);
+            hasOrientationMismatch = stableBoundsOrientation != activityOrientation;
+            appAspectRatio = policy.calculateAspectRatio(task, hasOrientationMismatch);
+        }
 
-        if (options != null && options.getLaunchBounds() != null
-                && !updateOptionBoundsSize) {
+        final Rect validOptionBounds = validateOptionBounds(options, stableBounds,
+                isResizeable, appAspectRatio, activityOrientation);
+        if (validOptionBounds != null && !updateOptionBoundsSize) {
             outParams.mBoundsSetFromOptions = true;
-            outParams.mBounds.set(options.getLaunchBounds());
+            outParams.mBounds.set(validOptionBounds);
             logger.accept("inherit-from-options=" + outParams.mBounds);
         } else if (layout != null) {
             final int verticalGravity = layout.gravity & Gravity.VERTICAL_GRAVITY_MASK;
@@ -108,7 +125,8 @@ public final class DesktopModeBoundsCalculator {
                 logger.accept("layout specifies sizes, inheriting size and applying gravity");
             } else if (verticalGravity > 0 || horizontalGravity > 0) {
                 outParams.mBounds.set(calculateInitialBounds(task, activity, stableBounds, options,
-                        displayContent, shouldRespectOptionPosition, captionHeight, logger));
+                        displayContent, shouldRespectOptionPosition, captionHeight, isResizeable,
+                        appAspectRatio, activityOrientation, hasOrientationMismatch, logger));
                 applyLayoutGravity(verticalGravity, horizontalGravity, outParams.mBounds,
                         stableBounds);
                 logger.accept("layout specifies gravity, applying desired bounds and gravity");
@@ -117,7 +135,8 @@ public final class DesktopModeBoundsCalculator {
             }
         } else {
             outParams.mBounds.set(calculateInitialBounds(task, activity, stableBounds, options,
-                    displayContent, shouldRespectOptionPosition, captionHeight, logger));
+                    displayContent, shouldRespectOptionPosition, captionHeight, isResizeable,
+                    appAspectRatio, activityOrientation, hasOrientationMismatch, logger));
             logger.accept("layout not specified, applying desired bounds");
             logger.accept("respecting option bounds cascaded position="
                     + shouldRespectOptionPosition);
@@ -140,7 +159,8 @@ public final class DesktopModeBoundsCalculator {
     private static Rect calculateInitialBounds(@NonNull Task task,
             @Nullable ActivityRecord activity, @NonNull Rect stableBounds,
             @Nullable ActivityOptions options, @NonNull DisplayContent displayContent,
-            boolean shouldRespectOptionPosition, int captionHeight,
+            boolean shouldRespectOptionPosition, int captionHeight, boolean isResizeable,
+            float appAspectRatio, int activityOrientation, boolean hasOrientationMismatch,
             @NonNull Consumer<String> logger) {
         // Display bounds not taking into account insets.
         final Rect screenBounds = displayContent.getBounds();
@@ -155,17 +175,8 @@ public final class DesktopModeBoundsCalculator {
             // applied.
             return DesktopModeLaunchBoundsUtils.centerInScreen(idealSize, screenBounds);
         }
-        final DesktopAppCompatAspectRatioPolicy desktopAppCompatAspectRatioPolicy =
-                activity.mAppCompatController.getDesktopAspectRatioPolicy();
         final int stableBoundsOrientation =
                 DesktopModeCompatUtils.computeConfigOrientation(stableBounds);
-        int activityOrientation = getActivityConfigurationOrientation(
-                activity, task, stableBoundsOrientation);
-        // Use orientation mismatch to resolve aspect ratio to match fixed orientation letterboxing
-        // policy in {@link ActivityRecord.resolveFixedOrientationConfiguration}
-        final boolean hasOrientationMismatch = stableBoundsOrientation != activityOrientation;
-        float appAspectRatio = desktopAppCompatAspectRatioPolicy.calculateAspectRatio(
-                task, hasOrientationMismatch);
         final float tdaWidth = stableBounds.width();
         final float tdaHeight = stableBounds.height();
         final Size initialSize = switch (stableBoundsOrientation) {
@@ -174,7 +185,7 @@ public final class DesktopModeBoundsCalculator {
                 if (appAspectRatio == 0) {
                     appAspectRatio = 1;
                 }
-                if (canChangeAspectRatio(desktopAppCompatAspectRatioPolicy, task)) {
+                if (isResizeable) {
                     if (hasOrientationMismatch) {
                         // For portrait resizeable activities, respect apps fullscreen width but
                         // apply ideal size height.
@@ -193,7 +204,7 @@ public final class DesktopModeBoundsCalculator {
                 // Device in portrait orientation.
                 final int customPortraitWidthForLandscapeApp = screenBounds.width()
                         - (DESKTOP_MODE_LANDSCAPE_APP_PADDING * 2);
-                if (canChangeAspectRatio(desktopAppCompatAspectRatioPolicy, task)) {
+                if (isResizeable) {
                     if (hasOrientationMismatch) {
                         if (appAspectRatio == 0) {
                             appAspectRatio = tdaWidth / (tdaWidth - 1);
@@ -226,7 +237,8 @@ public final class DesktopModeBoundsCalculator {
         };
 
         return applyCascadingIfNeeded(initialSize, stableBounds, options, task,
-                shouldRespectOptionPosition, logger);
+                shouldRespectOptionPosition, isResizeable, appAspectRatio, activityOrientation,
+                logger);
     }
 
     /**
@@ -330,10 +342,74 @@ public final class DesktopModeBoundsCalculator {
         return new Size(width, height);
     }
 
+    /**
+     * Checks if the available option launch bounds are compatible with the display and target
+     * activity constraints like orientation and aspect ratio. Returns the option bounds if they are
+     * valid, otherwise returns null.
+     */
+    @Nullable
+    static Rect validateOptionBounds(@Nullable ActivityOptions options,
+            @NonNull DisplayContent displayContent, @NonNull Task task,
+            @Nullable ActivityRecord activity) {
+        final Rect stableBounds = new Rect();
+        displayContent.getStableRect(stableBounds);
+        boolean isResizeable = task.isResizeable();
+        float appAspectRatio = 0f;
+        if (activity != null) {
+            final DesktopAppCompatAspectRatioPolicy policy =
+                    activity.mAppCompatController.getDesktopAspectRatioPolicy();
+            isResizeable = canChangeAspectRatio(policy, task);
+            final int stableBoundsOrientation = DesktopModeCompatUtils
+                    .computeConfigOrientation(stableBounds);
+            final int activityOrientation = getActivityConfigurationOrientation(
+                    activity, task, stableBoundsOrientation);
+            appAspectRatio = policy.calculateAspectRatio(task,
+                    stableBoundsOrientation != activityOrientation);
+            return validateOptionBounds(options, stableBounds, isResizeable, appAspectRatio,
+                    activityOrientation);
+        }
+        return validateOptionBounds(options, stableBounds, isResizeable, appAspectRatio,
+                Configuration.ORIENTATION_UNDEFINED);
+    }
+
+    @Nullable
+    static Rect validateOptionBounds(@Nullable ActivityOptions options,
+            @NonNull Rect stableBounds, boolean isResizeable, float appAspectRatio,
+            int activityOrientation) {
+        if (options == null || options.getLaunchBounds() == null) {
+            return null;
+        }
+        final Rect launchBounds = options.getLaunchBounds();
+        if (launchBounds.width() > stableBounds.width()
+                || launchBounds.height() > stableBounds.height()) {
+            return null;
+        }
+        if (!isResizeable) {
+            final float boundsAspectRatio = (float) Math.max(launchBounds.width(),
+                    launchBounds.height()) / Math.min(launchBounds.width(), launchBounds.height());
+            if (appAspectRatio > 0) {
+                if (Math.abs(boundsAspectRatio - appAspectRatio) > 0.05f) {
+                    return null;
+                }
+            }
+            if (activityOrientation != Configuration.ORIENTATION_UNDEFINED) {
+                final int launchBoundsOrientation = DesktopModeCompatUtils
+                        .computeConfigOrientation(launchBounds);
+                if (launchBoundsOrientation != activityOrientation) {
+                    return null;
+                }
+            }
+        }
+        return launchBounds;
+    }
+
     private static Rect applyCascadingIfNeeded(@NonNull Size desiredSize,
             @NonNull Rect stableBounds, @Nullable ActivityOptions options, @NonNull Task task,
-            boolean shouldRespectOptionPosition, @NonNull Consumer<String> logger) {
+            boolean shouldRespectOptionPosition, boolean isResizeable, float appAspectRatio,
+            int activityOrientation, @NonNull Consumer<String> logger) {
         final Rect optionBounds = options != null ? options.getLaunchBounds() : null;
+        final Rect validOptionBounds = validateOptionBounds(options, stableBounds,
+                isResizeable, appAspectRatio, activityOrientation);
         final Rect desizedSizeBounds = centerInScreen(desiredSize, stableBounds);
         if (!Flags.enableSteppedCascading()) {
             if (!shouldRespectOptionPosition) {
@@ -342,14 +418,14 @@ public final class DesktopModeBoundsCalculator {
             return respectShellCascading(desiredSize, stableBounds, optionBounds);
         }
 
-        final boolean isSizeAdjusted = optionBounds != null
-                && (optionBounds.width() != desiredSize.getWidth()
-                || optionBounds.height() != desiredSize.getHeight());
+        final boolean isSizeAdjusted = validOptionBounds != null
+                && (validOptionBounds.width() != desiredSize.getWidth()
+                || validOptionBounds.height() != desiredSize.getHeight());
         final DisplayContent display = task.getDisplayContent();
         final Task topLeafTask = display != null ? display.getTask(Task::isLeafTask) : null;
         if (!isSizeAdjusted && !isTopActivityResolverOrDelegate(topLeafTask)) {
             // Shell is responsible for cascading this task.
-            Rect ret = optionBounds != null ? optionBounds : desizedSizeBounds;
+            Rect ret = validOptionBounds != null ? validOptionBounds : desizedSizeBounds;
             return ret;
         }
 

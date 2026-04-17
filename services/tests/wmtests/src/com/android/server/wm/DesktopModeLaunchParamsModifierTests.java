@@ -1821,19 +1821,76 @@ public class DesktopModeLaunchParamsModifierTests extends
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    public void testNonEmptyActivityOptionsBounds() {
+    public void testValidOptionsBounds() {
         setupDesktopModeLaunchParamsModifier();
 
-        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
-        final Task task = createStandardTask(display);
-        final ActivityOptions options = ActivityOptions.makeBasic()
-                .setLaunchBounds(new Rect(0, 0, DISPLAY_BOUNDS.width(), DISPLAY_BOUNDS.height()));
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        // Make home visible to trigger desktop-first policy.
+        final Task homeTask = createHomeTask(display);
+        homeTask.setVisibleRequested(true);
+        final Task task = createStandardTask(display, /* isResizeable */ true);
 
-        assertEquals(RESULT_CONTINUE,
-                new CalculateRequestBuilder().setTask(task).setOptions(options).calculate());
+        // Request option bounds smaller than display
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        final Rect optionBounds = new Rect(0, 0, 500, 400);
+        options.setLaunchBounds(optionBounds);
+
+        new CalculateRequestBuilder().setTask(task).setOptions(options).calculate();
+
         assertTrue(mResult.mBoundsSetFromOptions);
-        assertEquals(DISPLAY_BOUNDS.width(), mResult.mBounds.width());
-        assertEquals(DISPLAY_BOUNDS.height(), mResult.mBounds.height());
+        assertEquals(optionBounds, mResult.mBounds);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+    public void testInvalidOptionBounds_largerThanDisplay_ignored() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        // Make home visible to trigger desktop-first policy.
+        final Task homeTask = createHomeTask(display);
+        homeTask.setVisibleRequested(true);
+        final Task task = createStandardTask(display, /* isResizeable */ true);
+
+        // Request massive option bounds
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        final Rect invalidOptionBounds = new Rect(0, 0, 10000, 10000);
+        options.setLaunchBounds(invalidOptionBounds);
+
+        new CalculateRequestBuilder().setTask(task).setOptions(options).calculate();
+
+        // Should ignore and fallback to centered defaults, NOT matching the massive bounds
+        assertNotEquals(invalidOptionBounds, mResult.mBounds);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+    public void testInvalidOptionBounds_violatesNonResizeableAspectRatio_ignored() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        // Make home visible to trigger desktop-first policy.
+        final Task homeTask = createHomeTask(display);
+        homeTask.setVisibleRequested(true);
+
+        final Task task = createStandardTask(display, /* isResizeable */ false);
+        final ActivityRecord activity = createActivity(display, SCREEN_ORIENTATION_PORTRAIT,
+                task, /* ignoreOrientationRequest */ true, /* isResizeable */ false,
+                /* componentName */ null);
+
+        // Mock desired aspect ratio
+        setDesiredAspectRatio(activity, 1.5f);
+
+        // Request options bounds with violating aspect ratio (e.g., square 1.0)
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        final Rect invalidOptionBounds = new Rect(0, 0, 400, 400);
+        options.setLaunchBounds(invalidOptionBounds);
+
+        new CalculateRequestBuilder().setTask(task).setActivity(activity)
+                .setOptions(options).calculate();
+
+        // Validated bounds reject square sizing, overriding with compliant ratios
+        assertNotEquals(invalidOptionBounds, mResult.mBounds);
     }
 
     @Test
