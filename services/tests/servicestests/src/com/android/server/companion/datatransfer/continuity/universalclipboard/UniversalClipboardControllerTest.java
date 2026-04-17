@@ -17,8 +17,6 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -43,6 +41,7 @@ import com.android.server.companion.datatransfer.continuity.messages.UniversalCl
 import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.parser.ClipDataParser;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.parser.ParsedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -61,6 +60,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Mock private IClipboard mMockIClipboard;
     @Mock private ClipDataParser mMockClipDataParser;
+    @Mock private ClipDataTransferManager mMockClipDataTransferManager;
 
     @Before
     public void setUp() throws Exception {
@@ -70,7 +70,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         USER_ID,
                         mMockTaskContinuityMessenger,
                         mMockIClipboard,
-                        mMockClipDataParser);
+                        mMockClipDataParser,
+                        mMockClipDataTransferManager);
     }
 
     @Test
@@ -320,6 +321,16 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setUniversalClipboardClipMetadata(metadata)
                         .build());
 
+        verify(mMockClipDataTransferManager).startDataTransfer(metadata);
+
+        ClipData mockClipData = ClipData.newPlainText("label", text);
+        PersistableBundle extras = new PersistableBundle();
+        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+        extras.putBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, true);
+        mockClipData.getDescription().setExtras(extras);
+        mockClipData.getDescription().setTimestamp(timestamp);
+        when(mMockClipDataTransferManager.processChunk(any())).thenReturn(mockClipData);
+
         UniversalClipboardClipChunkData chunk =
                 new UniversalClipboardClipChunkData.Builder()
                         .setTransferId(transferId)
@@ -357,19 +368,12 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     public void testOnMetadataAndChunkReceived_skipIfLocalClipIsNewer() throws Exception {
         int associationId = 1;
         String transferId = "transfer_id";
-        String text = "received text";
         long receivedTimestamp = 10000L;
         long localTimestamp = 20000L;
 
-        UniversalClipboardClipMetadata metadata =
-                new UniversalClipboardClipMetadata.Builder()
-                        .setTransferId(transferId)
-                        .setMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
-                        .setTotalSize(text.length())
-                        .setTimestampWhenCopiedMs(receivedTimestamp)
-                        .setExpectedChunkCount(1)
-                        .setLabel("label")
-                        .build();
+        ClipData mockClipData = ClipData.newPlainText("label", "text");
+        mockClipData.getDescription().setTimestamp(receivedTimestamp);
+        when(mMockClipDataTransferManager.processChunk(any())).thenReturn(mockClipData);
 
         ClipDescription localDescription =
                 new ClipDescription("local", new String[] {"text/plain"});
@@ -380,18 +384,12 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         mUniversalClipboardController.onMessageReceived(
                 associationId,
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipMetadata(metadata)
-                        .build());
-
-        mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
                         .setUniversalClipboardClipChunkData(
                                 new UniversalClipboardClipChunkData.Builder()
                                         .setTransferId(transferId)
                                         .setChunkId(0)
                                         .setIsFinalChunk(true)
-                                        .setChunkContent(ByteString.copyFrom(text.getBytes()))
+                                        .setChunkContent(ByteString.copyFrom("text".getBytes()))
                                         .build())
                         .build());
 
@@ -402,26 +400,13 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     public void testOnMetadataAndChunkReceived_setsIfLocalDescriptionIsNull() throws Exception {
         int associationId = 1;
         String transferId = "transfer_id";
-        String text = "received text";
 
-        UniversalClipboardClipMetadata metadata =
-                new UniversalClipboardClipMetadata.Builder()
-                        .setTransferId(transferId)
-                        .setMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
-                        .setTotalSize(text.length())
-                        .setTimestampWhenCopiedMs(10000L)
-                        .setExpectedChunkCount(1)
-                        .setLabel("label")
-                        .build();
+        ClipData mockClipData = ClipData.newPlainText("label", "text");
+        mockClipData.getDescription().setTimestamp(10000L);
+        when(mMockClipDataTransferManager.processChunk(any())).thenReturn(mockClipData);
 
         when(mMockIClipboard.getPrimaryClipDescription(any(), any(), anyInt(), anyInt()))
                 .thenReturn(null);
-
-        mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipMetadata(metadata)
-                        .build());
 
         mUniversalClipboardController.onMessageReceived(
                 associationId,
@@ -431,7 +416,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                                         .setTransferId(transferId)
                                         .setChunkId(0)
                                         .setIsFinalChunk(true)
-                                        .setChunkContent(ByteString.copyFrom(text.getBytes()))
+                                        .setChunkContent(ByteString.copyFrom("text".getBytes()))
                                         .build())
                         .build());
 
@@ -442,29 +427,15 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     public void testOnMetadataAndChunkReceived_outOfOrderChunk_abortsTransfer() throws Exception {
         int associationId = 1;
         String transferId = "transfer_id";
-        String text = "received text";
 
-        UniversalClipboardClipMetadata metadata =
-                new UniversalClipboardClipMetadata.Builder()
-                        .setTransferId(transferId)
-                        .setMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
-                        .setTotalSize(text.length())
-                        .setExpectedChunkCount(1)
-                        .setLabel("label")
-                        .build();
-
-        mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipMetadata(metadata)
-                        .build());
+        when(mMockClipDataTransferManager.processChunk(any())).thenReturn(null);
 
         UniversalClipboardClipChunkData chunk =
                 new UniversalClipboardClipChunkData.Builder()
                         .setTransferId(transferId)
                         .setChunkId(1) // Should be 0
                         .setIsFinalChunk(true)
-                        .setChunkContent(ByteString.copyFrom(text.getBytes()))
+                        .setChunkContent(ByteString.copyFrom("text".getBytes()))
                         .build();
 
         mUniversalClipboardController.onMessageReceived(
@@ -473,22 +444,6 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setUniversalClipboardClipChunkData(chunk)
                         .build());
 
-        verify(mMockIClipboard, times(0)).setPrimaryClip(any(), any(), any(), anyInt(), anyInt());
-
-        // Subsequent correct chunk for the SAME transferId should now be ignored because transfer
-        // was aborted (transferId reset)
-        UniversalClipboardClipChunkData correctChunk =
-                new UniversalClipboardClipChunkData.Builder()
-                        .setTransferId(transferId)
-                        .setChunkId(0)
-                        .setIsFinalChunk(true)
-                        .setChunkContent(ByteString.copyFrom(text.getBytes()))
-                        .build();
-        mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipChunkData(correctChunk)
-                        .build());
         verify(mMockIClipboard, times(0)).setPrimaryClip(any(), any(), any(), anyInt(), anyInt());
     }
 
@@ -501,20 +456,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         byte[] chunk1Bytes = chunk1Text.getBytes(StandardCharsets.UTF_8);
         byte[] chunk2Bytes = chunk2Text.getBytes(StandardCharsets.UTF_8);
 
-        UniversalClipboardClipMetadata metadata =
-                new UniversalClipboardClipMetadata.Builder()
-                        .setTransferId(transferId)
-                        .setMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
-                        .setTotalSize(chunk1Bytes.length + chunk2Bytes.length)
-                        .setExpectedChunkCount(2)
-                        .setLabel("label")
-                        .build();
-
-        mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipMetadata(metadata)
-                        .build());
+        when(mMockClipDataTransferManager.processChunk(any())).thenReturn(null);
 
         mUniversalClipboardController.onMessageReceived(
                 associationId,
@@ -528,8 +470,10 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                                         .build())
                         .build());
 
-        // Verify setPrimaryClip is NOT called before the final chunk
         verify(mMockIClipboard, times(0)).setPrimaryClip(any(), any(), any(), anyInt(), anyInt());
+
+        ClipData mockClipData = ClipData.newPlainText("label", chunk1Text + chunk2Text);
+        when(mMockClipDataTransferManager.processChunk(any())).thenReturn(mockClipData);
 
         mUniversalClipboardController.onMessageReceived(
                 associationId,
@@ -543,12 +487,9 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                                         .build())
                         .build());
 
-        // Verify setPrimaryClip IS called after the final chunk
         ArgumentCaptor<ClipData> clipDataCaptor = ArgumentCaptor.forClass(ClipData.class);
         verify(mMockIClipboard)
                 .setPrimaryClip(clipDataCaptor.capture(), any(), any(), anyInt(), anyInt());
-        assertEquals(
-                chunk1Text + chunk2Text,
-                clipDataCaptor.getValue().getItemAt(0).getText().toString());
+        assertEquals("part 1 part 2", clipDataCaptor.getValue().getItemAt(0).getText().toString());
     }
 }

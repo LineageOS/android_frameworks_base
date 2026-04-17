@@ -23,10 +23,7 @@ import android.content.ClipDescription;
 import android.content.Context;
 import android.content.IClipboard;
 import android.os.Binder;
-import android.os.PersistableBundle;
 import android.os.ServiceManager;
-import android.text.Html;
-import android.util.ArrayMap;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
@@ -40,10 +37,8 @@ import com.android.server.companion.datatransfer.continuity.messages.UniversalCl
 import com.android.server.companion.datatransfer.continuity.messages.UniversalClipboardClipMetadata;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.parser.ClipDataParser;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.parser.ParsedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 public class UniversalClipboardController extends FeatureController {
@@ -54,21 +49,20 @@ public class UniversalClipboardController extends FeatureController {
 
     private final ClipDataParser mClipDataParser;
 
-    private final ArrayMap<String, ActiveTransfer> mActiveTransfers = new ArrayMap<>();
+    private final ClipDataTransferManager mClipDataTransferManager;
 
     private final IClipboard mClipboard;
-
-    private final Object mLock = new Object();
 
     public UniversalClipboardController(
             @NonNull Context context,
             int userId,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
-            @NonNull ClipDataParser clipDataParser) {
+            @NonNull ClipDataParser clipDataParser,
+            @NonNull ClipDataTransferManager clipDataTransferManager) {
         super(userId, taskContinuityMessenger);
         mContext = Objects.requireNonNull(context);
         mClipDataParser = Objects.requireNonNull(clipDataParser);
-
+        mClipDataTransferManager = Objects.requireNonNull(clipDataTransferManager);
         mClipboard = (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE);
     }
 
@@ -78,10 +72,12 @@ public class UniversalClipboardController extends FeatureController {
             int userId,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
             IClipboard clipboard,
-            @NonNull ClipDataParser clipDataParser) {
+            @NonNull ClipDataParser clipDataParser,
+            @NonNull ClipDataTransferManager clipDataTransferManager) {
         super(userId, taskContinuityMessenger);
         mContext = Objects.requireNonNull(context);
         mClipDataParser = Objects.requireNonNull(clipDataParser);
+        mClipDataTransferManager = Objects.requireNonNull(clipDataTransferManager);
 
         mClipboard = clipboard;
     }
@@ -111,7 +107,6 @@ public class UniversalClipboardController extends FeatureController {
             Slog.w(getTag(), "Unsupported clip data type. Aborting.");
             return;
         }
-
         TaskContinuityMessage metadataMessage =
                 new TaskContinuityMessage.Builder()
                         .setUniversalClipboardClipMetadata(parsedClipData.metadata())
@@ -150,64 +145,16 @@ public class UniversalClipboardController extends FeatureController {
             int associationId, @NonNull UniversalClipboardClipMetadata metadata) {
 
         Slog.i(getTag(), "Received Universal Clipboard metadata from " + associationId);
-        startNewTransfer(metadata.transferId(), metadata);
+        mClipDataTransferManager.startDataTransfer(metadata);
     }
 
     @Override
     protected void onUniversalClipboardClipChunkDataReceived(
             int associationId, @NonNull UniversalClipboardClipChunkData chunkData) {
 
-        String transferId = chunkData.transferId();
-        ActiveTransfer transfer = null;
-        ClipData newClipToSet = null;
-
-        synchronized (mLock) {
-            transfer = mActiveTransfers.get(transferId);
-
-            if (transfer == null) {
-                return;
-            }
-
-            if (chunkData.chunkId() != transfer.expectedChunkId) {
-                Slog.e(getTag(), "Received out of order chunk data. Ignoring incoming chunks");
-                mActiveTransfers.remove(transferId);
-                return;
-            }
-
-            try {
-                transfer.textStream.write(chunkData.chunkContent().toByteArray());
-            } catch (IOException e) {
-                Slog.e(getTag(), "Error when trying to write to byte stream", e);
-                mActiveTransfers.remove(transferId);
-                return;
-            }
-
-            if (chunkData.isFinalChunk()) {
-
-                if (transfer.metadata.mimeType().equals(ClipDescription.MIMETYPE_TEXT_HTML)) {
-                    String htmlContent = transfer.textStream.toString(StandardCharsets.UTF_8);
-                    newClipToSet =
-                            ClipData.newHtmlText(
-                                    transfer.metadata.label(),
-                                    Html.fromHtml(htmlContent, Html.FROM_HTML_MODE_COMPACT),
-                                    htmlContent);
-                } else if (transfer.metadata
-                        .mimeType()
-                        .equals(ClipDescription.MIMETYPE_TEXT_PLAIN)) {
-                    newClipToSet =
-                            ClipData.newPlainText(
-                                    transfer.metadata.label(),
-                                    transfer.textStream.toString(StandardCharsets.UTF_8));
-                }
-                mActiveTransfers.remove(transferId);
-            } else {
-                transfer.expectedChunkId++;
-                return;
-            }
-        }
+        ClipData newClipToSet = mClipDataTransferManager.processChunk(chunkData);
 
         if (newClipToSet == null) {
-            Slog.e(getTag(), "Received unsupported type of content, aborting");
             return;
         }
 
@@ -222,20 +169,13 @@ public class UniversalClipboardController extends FeatureController {
                             mContext.getDeviceId());
             if (localClipDescription != null
                     && localClipDescription.getTimestamp()
-                            >= transfer.metadata.timestampWhenCopiedMs()) {
+                            >= newClipToSet.getDescription().getTimestamp()) {
                 Slog.i(
                         getTag(),
-                        "Received clip is copied later than local clip, ignore the new clip and keep local clip");
+                        "Received clip is copied later than local clip, ignore the new clip and"
+                            + " keep local clip");
 
             } else {
-                PersistableBundle extras = new PersistableBundle();
-                extras.putBoolean(
-                        ClipDescription.EXTRA_IS_SENSITIVE, transfer.metadata.isSensitive());
-                extras.putBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, true);
-                newClipToSet.getDescription().setExtras(extras);
-                newClipToSet
-                        .getDescription()
-                        .setTimestamp(transfer.metadata.timestampWhenCopiedMs());
                 mClipboard.setPrimaryClip(
                         newClipToSet,
                         mContext.getOpPackageName(),
@@ -263,23 +203,5 @@ public class UniversalClipboardController extends FeatureController {
                 && clipData.getDescription()
                         .getExtras()
                         .getBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, false);
-    }
-
-    private void startNewTransfer(
-            String transferId, UniversalClipboardClipMetadata universalClipboardClipMetadata) {
-        synchronized (mLock) {
-            mActiveTransfers.put(transferId, new ActiveTransfer(universalClipboardClipMetadata));
-        }
-    }
-
-    private static class ActiveTransfer {
-        final UniversalClipboardClipMetadata metadata;
-        final ByteArrayOutputStream textStream;
-        int expectedChunkId = 0;
-
-        ActiveTransfer(UniversalClipboardClipMetadata metadata) {
-            this.metadata = metadata;
-            this.textStream = new ByteArrayOutputStream();
-        }
     }
 }
