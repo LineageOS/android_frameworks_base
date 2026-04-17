@@ -43,6 +43,14 @@ flag {
 
 flag {
     namespace: "media_projection"
+    name: "recording_overlay_stop_at_layer"
+    description: "Allows specifying a layer to stop the recording overlay at via MediaProjection"
+    bug: "501462919"
+    is_exported: true
+}
+
+flag {
+    namespace: "media_projection"
     name: "start_uid_check"
     description: "Improves permission model when starting MediaProjection session"
     bug: "419269649"

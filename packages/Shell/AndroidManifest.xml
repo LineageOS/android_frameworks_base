@@ -1110,6 +1110,8 @@
 
     <!-- Permission required for CTS test - CtsMediaProjectionTestCases -->
     <uses-permission android:name="android.permission.MANAGE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.REMOTE_DISPLAY_PROVIDER"
+        android:featureFlag="com.android.media.projection.flags.recording_overlay_stop_at_layer" />
 
     <!-- Permission required for CTS test - CtsAnomalyDetectorTests -->
     <uses-permission android:name="android.permission.CONFIGURE_ANOMALY_DETECTOR" />

@@ -48,6 +48,7 @@ import android.window.DesktopExperienceFlags;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
+import com.android.media.projection.flags.Flags;
 
 import java.util.LinkedList;
 import java.util.Queue;
@@ -422,7 +423,7 @@ final class ContentRecorder implements WindowContainerListener {
             return;
         }
 
-        final SurfaceControl stopAt = findOwnerTopOverlayWindow(mRecordedWindowContainer);
+        final SurfaceControl stopAt = findOwnerOverlayWindow(mRecordedWindowContainer);
         final SurfaceControl sourceSurface = mRecordedWindowContainer.getSurfaceControl();
         if (sourceSurface == null || !sourceSurface.isValid()) {
             ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
@@ -518,22 +519,17 @@ final class ContentRecorder implements WindowContainerListener {
     }
 
     @Nullable
-    private SurfaceControl findOwnerTopOverlayWindow(WindowContainer<?> recordedWindowContainer) {
+    private SurfaceControl findOwnerOverlayWindow(WindowContainer<?> recordedWindowContainer) {
         if (mContentRecordingSession.getContentToRecord() != RECORD_CONTENT_BELOW_OVERLAY) {
             return null;
         }
 
-        // If recording below overlay, find the overlay window with the same owner uid as the
-        // recording session to stop mirroring at that surface.
-        // Perform a breadth-first search to find the overlay window.
+        // If recording below overlay, perform a breadth-first search to find the overlay window.
         final Queue<WindowContainer<?>> toSearch = new LinkedList<>();
         toSearch.add(recordedWindowContainer);
         while (!toSearch.isEmpty()) {
             final WindowContainer<?> wc = toSearch.poll();
-            if (wc != null && wc.asWindowState() != null
-                    && wc.getWindowType() == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                    && wc.asWindowState().mOwnerUid
-                    == mContentRecordingSession.getRecordingOwnerUid()) {
+            if (isRecordingOverlayWindow(wc)) {
                 return wc.getSurfaceControl();
             }
 
@@ -542,6 +538,38 @@ final class ContentRecorder implements WindowContainerListener {
             }
         }
         return null;
+    }
+
+    /**
+     * Checks if the given window container is the recording overlay window.
+     *
+     * This is true if:
+     * <ul>
+     *   <li>The window container is a {@link WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY}
+     *       window.
+     *   <li>The window container has the same owner uid as the recording session.
+     *   <li>If a recording overlay token is set, the window container's client binder is equal to
+     *       the recording overlay token. Otherwise, the topmost overlay window that meets the
+     *       previous two conditions is used.
+     * </ul>
+     */
+    private boolean isRecordingOverlayWindow(@Nullable WindowContainer<?> wc) {
+        if (wc == null || wc.asWindowState() == null) {
+            return false;
+        }
+        if (wc.getWindowType() != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
+            return false;
+        }
+        if (wc.asWindowState().mOwnerUid != mContentRecordingSession.getRecordingOwnerUid()) {
+            return false;
+        }
+        if (Flags.recordingOverlayStopAtLayer()
+                && mContentRecordingSession.getRecordingOverlayToken() != null
+                && !wc.asWindowState().mClient.asBinder()
+                        .equals(mContentRecordingSession.getRecordingOverlayToken())) {
+            return false;
+        }
+        return true;
     }
 
     /**
