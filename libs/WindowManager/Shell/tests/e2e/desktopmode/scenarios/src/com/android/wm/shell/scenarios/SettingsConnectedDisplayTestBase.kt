@@ -194,7 +194,7 @@ abstract class SettingsConnectedDisplayTestBase(
         const val CONFIG_SHOW_TOP_LEVEL_DEVICE = "config_show_top_level_device_category"
         const val CONNECTED_DEVICES_TEXT = "Connected devices"
         const val EXTERNAL_DISPLAY_TEXT = "External displays"
-        const val DEVICE_TEXT = "Device"
+        const val DEVICE_TEXT = "Device & accessories"
         const val DISPLAY_TEXT = "Display"
         val UIAUTOMATOR_TIMEOUT = Duration.ofSeconds(10).platformAdjust()
     }
