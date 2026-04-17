@@ -15,6 +15,8 @@
  */
 package com.android.systemui.deviceentry.domain.interactor
 
+import android.content.mockedContext
+import android.content.res.Resources
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.Back
@@ -26,22 +28,37 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobileConnectionsRepository
 import com.android.systemui.testKosmos
+import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class RestrictedModeInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos()
+    private lateinit var mockedResources: Resources
 
-    val underTest: RestrictedModeInteractor by lazy { kosmos.restrictedModeInteractor }
+    val underTest: RestrictedModeInteractor by lazy {
+        kosmos.restrictedModeInteractorWithMockContext
+    }
+
+    @Before
+    fun setup() {
+        mockedResources = mock<Resources>()
+        whenever(kosmos.mockedContext.resources).thenReturn(mockedResources)
+        whenever(mockedResources.getBoolean(R.bool.config_alwaysShowBouncerWhenLocked))
+            .thenReturn(false)
+    }
 
     @Test
     fun filterUserActions_filtersOutAllActionThatNavigateAwayFromBouncer() =
@@ -50,7 +67,7 @@ class RestrictedModeInteractorTest : SysuiTestCase() {
             val filteredFlow by collectLastValue(underTest.filteredUserActions(unfilteredFlow))
 
             fakeMobileConnectionsRepository.isAnySimSecure.value = false
-            kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            sceneInteractor.changeScene(Scenes.Lockscreen, "test")
             runCurrent()
 
             val unfilteredActions =
@@ -81,19 +98,34 @@ class RestrictedModeInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun isActive_false_withoutConfigOverride() =
+        kosmos.runTest {
+            fakeMobileConnectionsRepository.isAnySimSecure.value = false
+            assertThat(underTest.isActive.value).isFalse()
+        }
+
+    @Test
+    fun isActive_true_withConfigOverride() =
+        kosmos.runTest {
+            whenever(mockedResources.getBoolean(R.bool.config_alwaysShowBouncerWhenLocked))
+                .thenReturn(true)
+
+            fakeMobileConnectionsRepository.isAnySimSecure.value = false
+            assertThat(underTest.isActive.value).isTrue()
+        }
+
+    @Test
     fun modifyOverlays_notActive_doesNotHideBouncerOverlayWhenOccluded() =
         kosmos.runTest {
             fakeMobileConnectionsRepository.isAnySimSecure.value = false
 
-            kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "test")
+            sceneInteractor.showOverlay(Overlays.Bouncer, "test")
             runCurrent()
-            assertThat(kosmos.sceneInteractor.currentOverlays.value)
-                .isEqualTo(setOf(Overlays.Bouncer))
+            assertThat(sceneInteractor.currentOverlays.value).isEqualTo(setOf(Overlays.Bouncer))
 
             underTest.modifyOverlaysOnSceneChange(Scenes.Occluded)
             runCurrent()
-            assertThat(kosmos.sceneInteractor.currentOverlays.value)
-                .isEqualTo(setOf(Overlays.Bouncer))
+            assertThat(sceneInteractor.currentOverlays.value).isEqualTo(setOf(Overlays.Bouncer))
         }
 
     @Test
@@ -101,14 +133,12 @@ class RestrictedModeInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             fakeMobileConnectionsRepository.isAnySimSecure.value = true
 
-            kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "test")
+            sceneInteractor.showOverlay(Overlays.Bouncer, "test")
             runCurrent()
-            assertThat(kosmos.sceneInteractor.currentOverlays.value)
-                .isEqualTo(setOf(Overlays.Bouncer))
+            assertThat(sceneInteractor.currentOverlays.value).isEqualTo(setOf(Overlays.Bouncer))
 
             underTest.modifyOverlaysOnSceneChange(Scenes.Occluded)
             runCurrent()
-            assertThat(kosmos.sceneInteractor.currentOverlays.value)
-                .isEqualTo(emptySet<OverlayKey>())
+            assertThat(sceneInteractor.currentOverlays.value).isEqualTo(emptySet<OverlayKey>())
         }
 }

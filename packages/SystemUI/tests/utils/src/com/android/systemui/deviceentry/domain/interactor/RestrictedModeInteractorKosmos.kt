@@ -16,6 +16,8 @@
 
 package com.android.systemui.deviceentry.domain.interactor
 
+import android.content.applicationContext
+import android.content.mockedContext
 import com.android.systemui.bouncer.domain.interactor.simBouncerInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.power.domain.interactor.powerInteractor
@@ -24,6 +26,17 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 val Kosmos.restrictedModeInteractor by
     Kosmos.Fixture {
         RestrictedModeInteractor(
+            context = applicationContext,
+            simBouncerInteractor = { simBouncerInteractor },
+            powerInteractor = powerInteractor,
+            sceneInteractor = { sceneInteractor },
+        )
+    }
+
+val Kosmos.restrictedModeInteractorWithMockContext by
+    Kosmos.Fixture {
+        RestrictedModeInteractor(
+            context = mockedContext,
             simBouncerInteractor = { simBouncerInteractor },
             powerInteractor = powerInteractor,
             sceneInteractor = { sceneInteractor },
