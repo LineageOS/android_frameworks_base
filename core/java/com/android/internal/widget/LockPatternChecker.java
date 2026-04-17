@@ -1,7 +1,5 @@
 package com.android.internal.widget;
 
-import static com.android.internal.widget.flags.Flags.runCheckCredentialWithHigherPriority;
-
 import android.annotation.NonNull;
 import android.os.AsyncTask;
 import android.os.Process;
@@ -108,20 +106,17 @@ public final class LockPatternChecker {
             protected VerifyCredentialResponse doInBackground(Void... args) {
                 int originalPriority = INVALID_PRIORITY;
                 try {
-                    if (runCheckCredentialWithHigherPriority()) {
-                        originalPriority = Process.getThreadPriority(Process.myTid());
-                        try {
-                            Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-                        } catch (SecurityException e) {
-                            Log.e(TAG,
-                                    "Failed to boost checkCredential thread priority to "
-                                            + "priority display", e);
-                        }
+                    originalPriority = Process.getThreadPriority(Process.myTid());
+                    try {
+                        Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
+                    } catch (SecurityException e) {
+                        Log.e(TAG,
+                                "Failed to boost checkCredential thread priority to "
+                                        + "priority display", e);
                     }
                     return utils.checkCredential(credentialCopy, userId, callback::onEarlyMatched);
                 } finally {
-                    if (runCheckCredentialWithHigherPriority()
-                        && originalPriority != INVALID_PRIORITY) {
+                    if (originalPriority != INVALID_PRIORITY) {
                         try {
                             Process.setThreadPriority(originalPriority);
                         } catch (SecurityException e) {
