@@ -519,9 +519,12 @@ public class InputMethodService extends AbstractInputMethodService {
     InputMethodManager mImm;
     private InputMethodPrivilegedOperations mPrivOps = new InputMethodPrivilegedOperations();
 
+    private final NavigationBarController.Delegate mNavigationBarControllerDelegate =
+            new NavigationBarControllerDelegateImpl();
+
     @NonNull
     private final NavigationBarController mNavigationBarController =
-            new NavigationBarController(this);
+            new NavigationBarController(mNavigationBarControllerDelegate);
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     int mTheme = 0;
@@ -1747,7 +1750,7 @@ public class InputMethodService extends AbstractInputMethodService {
         mImeBackCallbackSender = new ImeBackCallbackSender();
         mWindow.getOnBackInvokedDispatcher().setImeBackCallbackSender(mImeBackCallbackSender);
 
-        mNavigationBarController.onSoftInputWindowCreated(mWindow);
+        mNavigationBarController.onWindowCreated(mWindow.getWindow());
         {
             final Window window = mWindow.getWindow();
             {
@@ -4668,6 +4671,49 @@ public class InputMethodService extends AbstractInputMethodService {
                     != InputMethodService.class;
         } catch (NoSuchMethodException e) {
             throw new RuntimeException("Method must exist.", e);
+        }
+    }
+
+    private final class NavigationBarControllerDelegateImpl
+            implements NavigationBarController.Delegate {
+        @Override
+        public Context getContext() {
+            return InputMethodService.this;
+        }
+
+        @Override
+        public Resources getResources() {
+            return InputMethodService.this.getResources();
+        }
+
+        @Override
+        public Window getWindow() {
+            return mWindow != null ? mWindow.getWindow() : null;
+        }
+
+        @Override
+        public View getInputFrame() {
+            return mInputFrame;
+        }
+
+        @Override
+        public boolean isFullscreenMode() {
+            return InputMethodService.this.isFullscreenMode();
+        }
+
+        @Override
+        public boolean isExtractViewShown() {
+            return InputMethodService.this.isExtractViewShown();
+        }
+
+        @Override
+        public void onImeSwitchButtonClickFromClient() {
+            InputMethodService.this.onImeSwitchButtonClickFromClient();
+        }
+
+        @Override
+        public void onCustomImeSwitcherButtonRequestedVisible(boolean visible) {
+            InputMethodService.this.onCustomImeSwitcherButtonRequestedVisible(visible);
         }
     }
 }
