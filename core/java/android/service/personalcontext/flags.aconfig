@@ -85,7 +85,7 @@ flag {
     namespace: "personal_context"
     name: "use_shared_package_monitor_in_embedded_renderer"
     description: "Enables using the shared PackageMonitor in EmbeddedInsightRenderer"
-    bug: "484019457"
+    bug: "489183723"
     metadata {
       purpose: PURPOSE_BUGFIX
     }
