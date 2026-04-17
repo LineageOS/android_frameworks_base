@@ -776,14 +776,11 @@ class SystemStatusAnimationSchedulerImplTest(flags: FlagsParameterization) : Sys
     }
 
     @Test
-    fun stop_unregistersDumpableOnMainThread() = runTest {
+    fun stop_unregistersDumpableOnSameThread() = runTest {
         initializeSystemStatusAnimationScheduler(displayId = Display.DEFAULT_DISPLAY)
 
         systemStatusAnimationScheduler.stop()
 
-        verify(dumpManager, never())
-            .unregisterDumpable(SystemStatusAnimationSchedulerImpl::class.java.simpleName)
-        fakeExecutor.runAllReady()
         verify(dumpManager)
             .unregisterDumpable(SystemStatusAnimationSchedulerImpl::class.java.simpleName)
     }
