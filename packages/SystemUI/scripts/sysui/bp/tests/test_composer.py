@@ -1,7 +1,7 @@
 import collections
 import unittest
-
-from ..composer import composeModule
+from ..composer import addProperties, composeModule
+from ..parser import Module, Property, String, Integer, Bool, List, Map
 from .. import writer
 
 class TestComposer(unittest.TestCase):
@@ -105,6 +105,45 @@ class TestComposer(unittest.TestCase):
                     ("a", 0.1),
                 ])
             )
+
+    def test_ModuleWithNoneProperty(self):
+        module = composeModule(
+            "android_app",
+            "MyTestApp",
+            collections.OrderedDict([
+                ("a", "b"),
+                ("c", None),
+                ("d", "e"),
+            ]))
+        expected = Module("android_app", [
+            Property("name", String("MyTestApp")),
+            Property("a", String("b")),
+            Property("d", String("e")),
+        ])
+        self.assertEqual(module, expected)
+
+    def test_AddProperties(self):
+        module = composeModule(
+            "android_app",
+            "MyTestApp",
+            collections.OrderedDict([
+                ("a", "b"),
+            ]))
+        module = addProperties(
+            module,
+            collections.OrderedDict([
+                ("c", "d"),
+                ("e", "f"),
+            ]))
+
+        expected = Module("android_app", [
+            Property("name", String("MyTestApp")),
+            Property("a", String("b")),
+            Property("c", String("d")),
+            Property("e", String("f")),
+        ])
+
+        self.assertEqual(module, expected)
 
 if __name__ == "__main__":
     unittest.main()

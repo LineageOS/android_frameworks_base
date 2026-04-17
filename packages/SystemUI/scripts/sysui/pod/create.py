@@ -18,6 +18,7 @@ import os
 import pathlib
 import subprocess
 import sys
+from xml.sax import saxutils
 
 from bp import composer
 from bp import parser
@@ -70,6 +71,7 @@ the pod in SystemUIGoogle. Other packages are not supported.
             "preview-res",
             "res",
             "test",
+            "test-fixtures",
             "test-manifest",
             "test-res",
         ],
@@ -136,13 +138,36 @@ def _create(pod_info, modules):
         match m:
             case "api":
                 create_api(pod_info.name, android_bp)
-            case "main":
-                create_main(pod_info.name, android_bp)
+            case "api-manifest":
+                create_api_manifest(pod_info.name, pod_info.path, android_bp)
+            case "api-res":
+                create_api_res(pod_info.name, android_bp)
             case "dagger":
                 create_dagger(pod_info.name, android_bp)
+            case "fixtures":
+                create_fixtures(pod_info.name, android_bp)
+            case "main":
+                create_main(pod_info.name, android_bp)
+            case "manifest":
+                create_manifest(pod_info.name, pod_info.path, android_bp)
+            case "preview":
+                create_preview(pod_info.name, android_bp)
+            case "preview-manifest":
+                create_preview_manifest(pod_info.name, android_bp)
+            case "preview-res":
+                create_preview_res(pod_info.name, android_bp)
+            case "res":
+                create_res(pod_info.name, android_bp)
+            case "test":
+                create_test(pod_info.name, android_bp)
+            case "test-fixtures":
+                create_test_fixtures(pod_info.name, android_bp)
+            case "test-manifest":
+                create_test_manifest(pod_info.name, pod_info.path, android_bp)
+            case "test-res":
+                create_test_res(pod_info.name, android_bp)
             case _:
                 print(f"Module type not yet implemented: {m}")
-            # TODO support more module types
         android_bp.append(parser.BlankLine())
 
     # TODO: sort the android_bp
@@ -175,16 +200,17 @@ def create_base(pod_info):
                 has_errors = True
             else:
                 owners = [result.stdout.strip()]
-        (p / "OWNERS").write_text(_simple_template_fill(
-            "OWNERS.tpl",
-            bug_component_id=pod_info.buganizer_component,
-            usernames="\n".join(owners)))
+        if owners and pod_info.buganizer_component is not None:
+            (p / "OWNERS").write_text(_simple_template_fill(
+                "OWNERS.tpl",
+                bug_component_id=pod_info.buganizer_component,
+                usernames="\n".join(owners)))
     else:
         if owners:
             print("Can not specify owners when the file already exists. Please update it manually.",
                   file=sys.stderr)
             has_errors = True
-        if not pod_info.buganizer_component is None:
+        if pod_info.buganizer_component is not None:
             print("Can not specify buganizer-component when the file already exists. "
                   "Please update it manually.",
                   file=sys.stderr)
@@ -195,6 +221,10 @@ def create_base(pod_info):
     return p
 
 def create_api(name, android_bp):
+    api_module = _get_module(name, "api", android_bp)
+    if api_module is not None:
+        return api_module
+
     api_module = composer.composeModule(
         "java_library",
         _module_name(name, "api"),
@@ -206,19 +236,37 @@ def create_api(name, android_bp):
 
     android_bp.append(api_module)
 
-def create_main(name, android_bp):
-    main_module = composer.composeModule(
-        "java_library",
-        _module_name(name, "main"),
-        collections.OrderedDict([
-            ("defaults", [_module_defaults("main")]),
-            ("static_libs", _keep_sorted(_module_name(name, "api")))
-        ])
-    )
+    return api_module
 
-    android_bp.append(main_module)
+def create_api_manifest(name, directory, android_bp):
+    if not (manifest_path := directory / "ApiAndroidManifest.xml").is_file():
+        content = (pathlib.Path(TEMPLATE_DIRECTORY) / "AndroidManifest.xml.tpl").read_text()
+        manifest_path.write_text(content.format(
+            year=datetime.datetime.now().year,
+            package_name=saxutils.quoteattr(name)
+        ))
+
+    api_module = _get_module(name, "api", android_bp)
+    if api_module is None:
+        api_module = create_api(name, False, android_bp)
+
+
+    if not "manifest" in api_module:
+        api_module.module_type = "android_library"
+        api_module = composer.addProperties(api_module, {"manifest": "ApiAndroidManifest.xml"})
+        _upsert_module(api_module, android_bp)
+
+    return api_module
+
+
+def create_api_res(name, android_bp):
+    print("api-res not yet implemented. Skipped.", file=sys.stderr)
 
 def create_dagger(name, android_bp):
+    dagger_module = _get_module(name, "dagger", android_bp)
+    if dagger_module is not None:
+        return dagger_module
+
     dagger_module = composer.composeModule(
         "java_library",
         _module_name(name, "dagger"),
@@ -232,6 +280,76 @@ def create_dagger(name, android_bp):
     )
 
     android_bp.append(dagger_module)
+
+    return dagger_module
+
+def create_fixtures(name, android_bp):
+    print("fixtures not yet implemented. Skipped.", file=sys.stderr)
+
+def create_main(name, android_bp):
+
+    main_module = _get_module(name, "main", android_bp)
+    if main_module is not None:
+        return main_module
+
+    main_module = composer.composeModule(
+        "java_library",
+        _module_name(name, "main"),
+        collections.OrderedDict([
+            ("defaults", [_module_defaults("main")]),
+            ("static_libs", _keep_sorted(_module_name(name, "api")))
+        ])
+    )
+
+    android_bp.append(main_module)
+
+    return main_module
+
+def create_manifest(name, directory, android_bp):
+    if not (manifest_path := directory / "AndroidManifest.xml").is_file():
+        manifest_path.write_text(
+            _simple_template_fill(
+                "AndroidManifest.xml.tpl",
+                year=datetime.datetime.now().year,
+                package_name=saxutils.quoteattr(name)
+        ))
+
+    impl_module = _get_module(name, "impl", android_bp)
+    if impl_module is None:
+        impl_module = create_main(name, False, android_bp)
+
+    if not "manifest" in impl_module:
+        impl_module.module_type = "android_library"
+        impl_module = composer.addProperties(impl_module, {"manifest": "AndroidManifest.xml"})
+        _upsert_module(impl_module, android_bp)
+
+    return impl_module
+
+
+def create_preview(name, android_bp):
+    print("preview not yet implemented. Skipped.", file=sys.stderr)
+
+def create_preview_manifest(name, android_bp):
+    print("preview-manifest not yet implemented. Skipped.", file=sys.stderr)
+
+def create_preview_res(name, android_bp):
+    print("preview-res not yet implemented. Skipped.", file=sys.stderr)
+
+def create_res(name, android_bp):
+    print("res not yet implemented. Skipped.", file=sys.stderr)
+
+def create_test(name, android_bp):
+    print("test not yet implemented. Skipped.", file=sys.stderr)
+
+def create_test_fixtures(name, android_bp):
+    print("test-fixtures not yet implemented. Skipped.", file=sys.stderr)
+
+def create_test_manifest(name, directory, android_bp):
+    print("test-manifest not yet implemented. Skipped.", file=sys.stderr)
+
+def create_test_res(name, android_bp):
+    print("test-res not yet implemented. Skipped.", file=sys.stderr)
+
 
 @dataclasses
 class PodInfo:
@@ -250,17 +368,38 @@ class PodInfo:
         return dir / "Android.bp"
 
 def _has_module(name, type, android_bp):
+    return _get_module(name, type, android_bp) is not None
+
+def _get_module(name, type, android_bp):
     for m in android_bp:
+        if not isinstance(m, parser.Module):
+            continue
+
+        if "name" not in m:
+            continue  # Assume modules without names are not for us to mess with, like `package`
+
+        if m["name"].value.value == _module_name(name, type):
+            return m
+
+    return None
+
+
+def _upsert_module(module, android_bp):
+    for i, m in enumerate(android_bp):
         if not isinstance(m, parser.Module):
             continue
 
         if not "name" in m:
             continue  # Assume modules without names are not for us to mess with, like `package`
 
-        if m["name"].value.value == _module_name(name, type):
-            return True
+        if m["name"] == module["name"]:
+            android_bp[i] = module
+            return False
 
-    return False
+    android_bp.append(module)
+    android_bp.append(parser.BlankLine())
+    return True
+
 
 def _module_name(name, type):
     return f"{name}_{type}"

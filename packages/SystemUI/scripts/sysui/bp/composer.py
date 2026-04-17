@@ -18,6 +18,8 @@ def composeModule(module_type, name, properties=None):
     """
     Creates a Module object with the given type, name, and properties.
 
+    Properties with a value of None are not included in the final result.
+
     Args:
         module_type: The type of the module (e.g., 'android_app').
         name: The name property of the module.
@@ -31,9 +33,29 @@ def composeModule(module_type, name, properties=None):
 
     if properties:
         for k, v in properties.items():
+            if v is None:
+                continue
             items.append(Property(Identifier(k), _to_bp_value(v)))
 
     return Module(module_type, items)
+
+def addProperties(module, properties, update=False):
+    items = []
+
+    for p in module:
+        items.append(p)
+
+    for k, v in properties.items():
+        if k in module:
+            if not update:
+                raise AttributeError(f"{k} already defined in module.")
+            # Delete the key. We'll add it back in a moment (or not if v is None)
+            items = [i for i in items if i.name != k]
+        if v is None:
+            continue
+        items.append(Property(Identifier(k), _to_bp_value(v)))
+
+    return Module(module.module_type, items)
 
 def _to_bp_value(v):
     """Recursively converts Python types to bpparser types."""

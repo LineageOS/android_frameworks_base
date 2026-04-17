@@ -53,6 +53,8 @@ class Property:
             value,
             post_comma_comments=None
     ):
+        if not isinstance(name, Identifier):
+            name = Identifier(name)
         self.name = name
         self.value = value
         self.post_comma = post_comma_comments or []
