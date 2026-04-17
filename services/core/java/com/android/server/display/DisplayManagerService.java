@@ -6288,7 +6288,7 @@ public final class DisplayManagerService extends SystemService {
         public void onShellCommand(FileDescriptor in, FileDescriptor out,
                 FileDescriptor err, @NonNull String[] args, ShellCallback callback,
                 @NonNull ResultReceiver resultReceiver) {
-            new DisplayManagerShellCommand(DisplayManagerService.this, mFlags).exec(this, in, out,
+            new DisplayManagerShellCommand(DisplayManagerService.this).exec(this, in, out,
                     err, args, callback, resultReceiver);
         }
 

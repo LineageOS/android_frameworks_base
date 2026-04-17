@@ -50,11 +50,9 @@ class DisplayManagerShellCommand extends ShellCommand {
     private static final int INVALID_BRIGHTNESS_UNIT = -1;
 
     private final DisplayManagerService mService;
-    private final DisplayManagerFlags mFlags;
 
-    DisplayManagerShellCommand(DisplayManagerService service, DisplayManagerFlags flags) {
+    DisplayManagerShellCommand(DisplayManagerService service) {
         mService = service;
-        mFlags = flags;
     }
 
     @Override
