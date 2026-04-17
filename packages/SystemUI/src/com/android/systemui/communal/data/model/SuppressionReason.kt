@@ -16,36 +16,23 @@
 
 package com.android.systemui.communal.data.model
 
-sealed interface SuppressionReason {
-    val isSuppressed: Boolean
-
+enum class SuppressionReason {
     /** Suppress hub due to device policy */
-    data object ReasonDevicePolicy : SuppressionReason {
-        override val isSuppressed: Boolean = true
-    }
+    ReasonDevicePolicy,
 
     /** Suppress hub due to the user disabling the setting */
-    data object ReasonSettingDisabled : SuppressionReason {
-        override val isSuppressed: Boolean = true
-    }
+    ReasonSettingDisabled,
 
     /** Suppress hub due to the user being locked */
-    data object ReasonUserLocked : SuppressionReason {
-        override val isSuppressed: Boolean = true
-    }
+    ReasonUserLocked,
 
     /** Suppress hub due the a secondary user being active */
-    data object ReasonSecondaryUser : SuppressionReason {
-        override val isSuppressed: Boolean = true
-    }
+    ReasonSecondaryUser,
 
     /** Suppress hub due to the flag being disabled */
-    data object ReasonFlagDisabled : SuppressionReason {
-        override val isSuppressed: Boolean = true
-    }
+    ReasonFlagDisabled,
 
     /** Suppress hub due to an unknown reason, used as initial state and in tests */
-    data object ReasonUnknown : SuppressionReason {
-        override val isSuppressed: Boolean = true
-    }
+    ReasonUnknown
 }
+

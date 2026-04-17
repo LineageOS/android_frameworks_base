@@ -124,7 +124,7 @@ constructor(
         )
 
     override val isEnabled: Flow<Boolean> get() =
-        _suppressionReasons.map { reasons -> reasons.none { it.isSuppressed } }
+        _suppressionReasons.map { it.isEmpty() }
 
     override fun setSuppressionReasons(reasons: List<SuppressionReason>) {
         _suppressionReasons.value = reasons
