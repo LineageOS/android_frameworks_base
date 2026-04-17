@@ -97,7 +97,9 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -230,7 +232,7 @@ public final class SurfaceControl implements Parcelable {
             boolean enable, int componentMask, int maxFrames);
     private static native DisplayedContentSample nativeGetDisplayedContentSample(
             IBinder displayToken, long numFrames, long timestamp);
-    private static native boolean nativeSetDesiredDisplayModeSpecs(
+    private static native int nativeSetDesiredDisplayModeSpecs(
             IBinder applyToken, DesiredDisplayModeSpecs[] desiredDisplayModeSpecs);
     private static native DesiredDisplayModeSpecs
             nativeGetDesiredDisplayModeSpecs(IBinder displayToken);
@@ -273,6 +275,7 @@ public final class SurfaceControl implements Parcelable {
             InputWindowHandle handle);
 
     private static native boolean nativeGetProtectedContentSupport();
+    private static native boolean nativeGetMultiDisplayModeSetSupport();
     private static native void nativeSetMetadata(long transactionObj, long nativeObject, int key,
             Parcel data);
     private static native void nativeAddWindowInfosReportedListener(long transactionObj,
@@ -2741,6 +2744,157 @@ public final class SurfaceControl implements Parcelable {
     }
 
     /**
+     * Result of setting desired display mode specs.
+     * @hide
+     */
+    public enum ModeSpecsUpdateResult {
+        /**
+         * Indicates that display mode changes will occur. The client should wait for
+         * confirmation that the change is complete before calling this method again.
+         * <p>
+         * The client should expect an invocation of the listener registered via
+         * {@link #addDisplayEventListener} when this value is returned.
+         * Clients should not expect this callback in other cases.
+         */
+        SUCCESS_MODES_CHANGED,
+
+        /**
+         * Indicates that no display mode changes will occur. The client may call this
+         * method again immediately.
+         */
+        SUCCESS_MODES_UNCHANGED,
+
+        /**
+         * Indicates that an error occurred when updating display mode specs.
+         */
+        FAILURE;
+
+        /**
+         * Converts an integer to a ModeSpecsUpdateResult.
+         * @hide
+         */
+        @NonNull
+        public static ModeSpecsUpdateResult fromInt(int value) {
+            return switch (value) {
+                case 0 -> SUCCESS_MODES_CHANGED;
+                case 1 -> SUCCESS_MODES_UNCHANGED;
+                case 2 -> FAILURE;
+                default -> throw new IllegalArgumentException("Unknown result: " + value);
+            };
+        }
+    }
+
+    /**
+     * Listener for display-related events.
+     * @hide
+     */
+    public interface OnDisplayEventListener {
+        /**
+         * Called when a desired display mode specs update request has been processed.
+         *
+         * @param applyToken The display sync token
+         * @param result the ModeChangeResult for the corresponding modeset
+         */
+        void onDisplayModeChange(@NonNull IBinder applyToken, ModeChangeResult result);
+    }
+
+    private static class DisplayEventListenerWrapper {
+
+        private final OnDisplayEventListener mListener;
+
+        DisplayEventListenerWrapper(OnDisplayEventListener listener) {
+            mListener = listener;
+        }
+
+        // Called by JNI
+        private void dispatchDisplayModeChange(IBinder applyToken, int result) {
+            mListener.onDisplayModeChange(applyToken, ModeChangeResult.fromInt(result));
+        }
+    }
+
+    /**
+     * Result of a display mode update, reported via {@link OnDisplayEventListener}.
+     *
+     * This indicates the final status of a mode specs update operation, including updating
+     * hardware composer (HWC) modes. Only after receiving this callback should clients
+     * send another {@link #setDesiredDisplayModeSpecs} call.
+     *
+     * @hide
+     */
+    public enum ModeChangeResult {
+        /**
+         * All mode sets have been successfully updated.
+         */
+        SUCCESS,
+
+        /**
+         * The mode spec update failed and displays remain in their original state.
+         */
+        REJECTED,
+
+        /**
+         * A fatal issue occurred when updating display modes
+         */
+        FAILURE;
+
+        /**
+         * Converts an integer to a ModeChangeResult.
+         * @hide
+         */
+        @NonNull
+        public static ModeChangeResult fromInt(int value) {
+            return switch (value) {
+                case 0 -> SUCCESS;
+                case 1 -> REJECTED;
+                case 2 -> FAILURE;
+                default -> throw new IllegalArgumentException("Unknown result: " + value);
+            };
+        }
+    }
+
+    private static final Map<OnDisplayEventListener, Long> sDisplayEventListeners = new HashMap<>();
+
+    /**
+     * Adds a listener for display events.
+     * @hide
+     */
+    public static void addDisplayEventListener(
+            @NonNull OnDisplayEventListener listener) {
+        synchronized (sDisplayEventListeners) {
+            if (sDisplayEventListeners.containsKey(listener)) {
+                return;
+            }
+            final DisplayEventListenerWrapper wrapper = new DisplayEventListenerWrapper(listener);
+            long nativeListener = nativeCreateDisplayEventListenerWrapper(wrapper);
+            if (nativeListener != 0) {
+                nativeAddDisplayEventListener(nativeListener);
+                sDisplayEventListeners.put(listener, nativeListener);
+            }
+        }
+    }
+
+    /**
+     * Removes a listener for display events.
+     * @hide
+     */
+    public static void removeDisplayEventListener(
+            @NonNull OnDisplayEventListener listener) {
+        synchronized (sDisplayEventListeners) {
+            Long nativeListener = sDisplayEventListeners.remove(listener);
+            if (nativeListener != null) {
+                nativeRemoveDisplayEventListener(nativeListener);
+                nativeDestroyDisplayEventListenerWrapper(nativeListener);
+            }
+        }
+    }
+
+    private static native long nativeCreateDisplayEventListenerWrapper(
+            DisplayEventListenerWrapper listener);
+    private static native void nativeDestroyDisplayEventListenerWrapper(long ptr);
+    private static native void nativeAddDisplayEventListener(long ptr);
+    private static native void nativeRemoveDisplayEventListener(long ptr);
+
+    /**
      * Specifies the desired display mode(s) that should be applied atomically.
      *
      * The `applyToken` is for synchronization. To change modes, the client must
@@ -2755,8 +2909,8 @@ public final class SurfaceControl implements Parcelable {
 
      * @hide
      */
-    public static boolean setDesiredDisplayModeSpecs(
-            IBinder applyToken, DesiredDisplayModeSpecs[] desiredDisplayModeSpecs) {
+    public static ModeSpecsUpdateResult setDesiredDisplayModeSpecs(
+            @NonNull IBinder applyToken, DesiredDisplayModeSpecs[] desiredDisplayModeSpecs) {
         if (desiredDisplayModeSpecs == null || desiredDisplayModeSpecs.length == 0) {
             throw new IllegalArgumentException("desiredDisplayModeSpecs must not be null or empty");
         }
@@ -2778,7 +2932,8 @@ public final class SurfaceControl implements Parcelable {
             }
         }
 
-        return nativeSetDesiredDisplayModeSpecs(applyToken, desiredDisplayModeSpecs);
+        final int result = nativeSetDesiredDisplayModeSpecs(applyToken, desiredDisplayModeSpecs);
+        return ModeSpecsUpdateResult.fromInt(result);
     }
 
     /**
@@ -2956,6 +3111,16 @@ public final class SurfaceControl implements Parcelable {
      */
     public static boolean getProtectedContentSupport() {
         return nativeGetProtectedContentSupport();
+    }
+
+    /**
+     * Returns whether the device supports atomic multi-display mode sets.
+     * If this returns false, we could send only single display mode specs at a time to
+     * {@link #setDesiredDisplayModeSpecs}.
+     * @hide
+     */
+    public static boolean getMultiDisplayModeSetSupport() {
+        return nativeGetMultiDisplayModeSetSupport();
     }
 
     /**
