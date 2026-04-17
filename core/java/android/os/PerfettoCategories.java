@@ -43,9 +43,6 @@ public final class PerfettoCategories {
     public static final PerfettoTrace.Category MQ_CATEGORY = new PerfettoTrace.Category("mq");
 
     @NonNull
-    public static final PerfettoTrace.Category GFX_CATEGORY = new PerfettoTrace.Category("gfx");
-
-    @NonNull
     public static final PerfettoTrace.Category JOB_SCHEDULER_CATEGORY =
             new PerfettoTrace.Category("jobscheduler");
 
@@ -84,6 +81,13 @@ public final class PerfettoCategories {
     public static final PerfettoTrace.Category BITMAP_CATEGORY =
             new PerfettoTrace.Category("bitmap");
 
+
+    /**
+     * List of all Perfetto categories used by the Android framework.
+     *
+     * <p>This list is used to register all framework categories with the Perfetto backend.
+     * NOTE: Do not add new categories which are dupes of atrace categories.
+     */
     @NonNull
     public static final List<PerfettoTrace.Category> ALL_CATEGORIES =
             Collections.unmodifiableList(Arrays.asList(
@@ -94,7 +98,6 @@ public final class PerfettoCategories {
                     BROADCASTS_CATEGORY,
                     CC_CATEGORY,
                     FREEZER_CATEGORY,
-                    GFX_CATEGORY,
                     JOB_SCHEDULER_CATEGORY,
                     MQ_CATEGORY,
                     PROC_LIFECYCLE_CATEGORY,
