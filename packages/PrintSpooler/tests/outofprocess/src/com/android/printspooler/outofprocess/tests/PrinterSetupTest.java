@@ -63,6 +63,8 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     private static final String PRINT_BUTTON_ID = "com.android.printspooler:id/print_button";
     private static final String PREVIEW_PAGE_ID = "com.android.printspooler:id/preview_page";
+    private static final String SETUP_TEXT =
+            "This printer can't be used until its setup is completed.";
     private static final String PAPER_FIELD_ID = "com.android.printspooler:id/paper_size_spinner";
 
     private void addPrinter(
@@ -182,6 +184,25 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
         closePrintOptions();
     }
 
+    private void verifySetupUiVisible() {
+        assertTrue(
+                "Preview should not be visible",
+                getUiDevice().wait(Until.gone(By.res(PREVIEW_PAGE_ID)), OPERATION_TIMEOUT_MILLIS));
+        if (Flags.setupUiFixes()) {
+            assertNotNull(
+                    "Setup message should be visible",
+                    getUiDevice()
+                            .wait(Until.findObject(By.text(SETUP_TEXT)), OPERATION_TIMEOUT_MILLIS));
+        }
+    }
+
+    private void verifyPreviewUiVisible() {
+        assertNotNull(
+                "Preview should be visible",
+                getUiDevice()
+                        .wait(Until.findObject(By.res(PREVIEW_PAGE_ID)), OPERATION_TIMEOUT_MILLIS));
+    }
+
     @Test
     @LargeTest
     @RequiresFlagsEnabled({
@@ -218,13 +239,11 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
         assertNotNull("Set up button not found", setupButton);
         assertTrue("Set up button should be enabled", setupButton.isEnabled());
 
-        // If the printer has capabilities, the preview should be visible.
-        assertNotNull(
-                "Preview should be visible",
-                getUiDevice()
-                        .wait(Until.findObject(By.res(PREVIEW_PAGE_ID)), OPERATION_TIMEOUT_MILLIS));
-
-        // Verify that the other UI options are disabled.
+        if (!Flags.setupUiFixes()) {
+            verifyPreviewUiVisible();
+        } else {
+            verifySetupUiVisible();
+        }
         verifyPaperSizeSpinner(false);
 
         setupButton.click();
@@ -238,11 +257,11 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
         assertNotNull("Set up button not found after setup", setupButton);
         assertTrue("Set up button should be enabled", setupButton.isEnabled());
 
-        assertNotNull(
-                "Preview should be visible after setup",
-                getUiDevice()
-                        .wait(Until.findObject(By.res(PREVIEW_PAGE_ID)), OPERATION_TIMEOUT_MILLIS));
-
+        if (!Flags.setupUiFixes()) {
+            verifyPreviewUiVisible();
+        } else {
+            verifySetupUiVisible();
+        }
         verifyPaperSizeSpinner(false);
 
         // This time setup will succeed.
@@ -269,6 +288,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
         assertNotNull("Print button not found after setup", setupButton);
         assertTrue("Print button should be enabled afer setup", setupButton.isEnabled());
 
+        verifyPreviewUiVisible();
         verifyPaperSizeSpinner(true);
 
         getUiDevice().pressBack();
@@ -310,12 +330,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
         assertNotNull("Set up button not found", setupButton);
         assertTrue("Set up button should be enabled", setupButton.isEnabled());
 
-        // If the printer has no capabilities, the preview should not be visible.
-        assertTrue(
-                "Preview should not be visible",
-                getUiDevice().wait(Until.gone(By.res(PREVIEW_PAGE_ID)), OPERATION_TIMEOUT_MILLIS));
-
-        // Verify that the other UI options are not enabled.
+        verifySetupUiVisible();
         verifyPaperSizeSpinner(false);
 
         setupButton.click();
@@ -329,10 +344,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
         assertNotNull("Set up button not found after setup", setupButton);
         assertTrue("Set up button should be enabled", setupButton.isEnabled());
 
-        assertTrue(
-                "Preview should not be visible after setup",
-                getUiDevice().wait(Until.gone(By.res(PREVIEW_PAGE_ID)), OPERATION_TIMEOUT_MILLIS));
-
+        verifySetupUiVisible();
         verifyPaperSizeSpinner(false);
 
         // This time setup will succeed.
@@ -360,6 +372,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
         assertNotNull("Print button not found after setup", setupButton);
         assertFalse("Print button should not be enabled", setupButton.isEnabled());
 
+        verifySetupUiVisible();
         verifyPaperSizeSpinner(false);
 
         getUiDevice().pressBack();

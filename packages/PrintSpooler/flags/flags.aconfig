@@ -40,3 +40,13 @@ flag {
   description: "Add additional framework telemetry for printing."
   bug: "497924572"
 }
+
+flag {
+    name: "setup_ui_fixes"
+    namespace: "printing"
+    description: "Bug fixes for setup intent behavior in print preview."
+    bug: "496593568"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}

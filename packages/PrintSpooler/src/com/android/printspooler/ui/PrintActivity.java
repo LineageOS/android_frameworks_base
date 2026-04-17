@@ -2271,7 +2271,13 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             if (canUpdateDocument()) {
                 updateDocument(false);
             }
-            ensurePreviewUiShown();
+            if (Flags.setupUiFixes() && needsSetup(printer)) {
+                ensureErrorUiShown(
+                        getString(R.string.print_error_printer_needs_setup),
+                        PrintErrorFragment.ACTION_NONE);
+            } else {
+                ensurePreviewUiShown();
+            }
         }
     }
 
@@ -2321,6 +2327,9 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             return false;
         }
         if (mCurrentPrinter.getStatus() == PrinterInfo.STATUS_UNAVAILABLE) {
+            return false;
+        }
+        if (Flags.setupUiFixes() && needsSetup(mCurrentPrinter)) {
             return false;
         }
 
@@ -3069,11 +3078,17 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                     }
                 }
 
-                PrinterHolder printerHolder = mDestinationSpinnerAdapter.getPrinterHolder(
-                        currentPrinter.getId());
+                PrinterHolder printerHolder =
+                        mDestinationSpinnerAdapter.getPrinterHolder(currentPrinter.getId());
                 if (!printerHolder.removed) {
                     setState(STATE_CONFIGURING);
-                    ensurePreviewUiShown();
+                    if (Flags.setupUiFixes() && needsSetup(currentPrinter)) {
+                        ensureErrorUiShown(
+                                getString(R.string.print_error_printer_needs_setup),
+                                PrintErrorFragment.ACTION_NONE);
+                    } else {
+                        ensurePreviewUiShown();
+                    }
                 }
 
                 mPrintJob.setPrinterId(currentPrinter.getId());
