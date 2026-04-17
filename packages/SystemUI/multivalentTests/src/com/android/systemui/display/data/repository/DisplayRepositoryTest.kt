@@ -33,7 +33,6 @@ import com.android.app.displaylib.DisplayDecorationListener
 import com.android.app.displaylib.DisplayRepository.PendingDisplay
 import com.android.app.displaylib.DisplaysWithDecorationsRepositoryCompat
 import com.android.app.displaylib.ExternalDisplayConnectionType
-import com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.FlowValue
 import com.android.systemui.coroutines.collectLastValue
@@ -623,28 +622,8 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
-    fun displayIdsWithSystemDecorations_systemDecorationAdded_contentModeFlagOff_emitsOnlyDisplaysWithSystemDecorations() =
-        testScope.runTest {
-            setDisplays(0)
-            whenever(windowManager.shouldShowSystemDecors(0)).thenReturn(true)
-            whenever(windowManager.shouldShowSystemDecors(2)).thenReturn(true)
-            whenever(windowManager.shouldShowSystemDecors(3)).thenReturn(false)
-            val lastDisplayIdsWithSystemDecorations by latestDisplayIdsWithSystemDecorationsValue()
-
-            sendOnDisplayAddSystemDecorations(2)
-            sendOnDisplayAddSystemDecorations(3)
-
-            assertThat(lastDisplayIdsWithSystemDecorations).containsExactly(0, 2)
-        }
-
-    @Test
     @DisableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
-    @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
-    fun displayIdsWithSystemDecorations_systemDecorationAdded_contentModeFlagOn_emitsAllDisplays() =
+    fun displayIdsWithSystemDecorations_systemDecorationAdded_emitsAllDisplays() =
         testScope.runTest {
             setDisplays(0)
             whenever(windowManager.shouldShowSystemDecors(0)).thenReturn(true)
@@ -757,10 +736,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displayIdsWithSystemDecorations_withWmCallback_systemDecorationAdded_emitsIncludingNewDisplayIds() =
         testScope.runTest {
             setDisplays(0)
@@ -776,10 +752,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displayIdsWithSystemDecorations_withWmCallback_systemDecorationAdded_emitsToNewSubscribers() =
         testScope.runTest {
             setDisplays(0)
@@ -797,10 +770,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displayIdsWithSystemDecorations_withWmCallback_systemDecorationAdded_doesNotEmitRemovedDisplayId() =
         testScope.runTest {
             val lastDisplayIdsWithSystemDecorations by
@@ -815,10 +785,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displayIdsWithSystemDecorations_withWmCallback_systemDecorationsRemoved_nonExistentDisplay_noEffect() =
         testScope.runTest {
             val lastDisplayIdsWithSystemDecorations by
@@ -832,10 +799,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displayIdsWithSystemDecorations_withWmCallback_displayRemoved_doesNotEmitRemovedDisplayId() =
         testScope.runTest {
             val lastDisplayIdsWithSystemDecorations by
@@ -851,10 +815,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displayIdsWithSystemDecorations_withWmCallback_displayRemoved_nonExistentDisplay_noEffect() =
         testScope.runTest {
             val lastDisplayIdsWithSystemDecorations by
@@ -869,10 +830,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displaysWithSystemDecorationsCompat_registerListener_notifyAddSystemDecor() =
         testScope.runTest {
             val listener = mock<DisplayDecorationListener>()
@@ -885,10 +843,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displaysWithSystemDecorationsCompat_registerListener_notifyInitialDisplaysWithSysDecor() =
         testScope.runTest {
             setDisplays(0)
@@ -902,10 +857,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displaysWithSystemDecorationsCompat_registerListener_notifyRemoveSystemDecor() =
         testScope.runTest {
             setDisplays(0)
@@ -921,10 +873,7 @@ class DisplayRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM,
-        FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM)
     fun displaysWithSystemDecorationsCompat_registerListener_notifyAllDisplaysWithSysDecor() =
         testScope.runTest {
             setDisplays(0, 2)
