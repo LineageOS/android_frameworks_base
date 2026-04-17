@@ -209,7 +209,7 @@ constructor(
             // Media is available on Lockscreen, but it is not available on AOD.
             val isFullyDozing =
                 keyguardInteractor.dozeAmount.map { it == 1.0f }.distinctUntilChanged()
-            if (Flags.sceneContainer()) {
+            if (SceneContainerFlag.isEnabled) {
                 sceneInteractor.transitionStateFlow
                     .flatMapLatest { state ->
                         when (state) {
