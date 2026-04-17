@@ -87,6 +87,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
+import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.UserManagerInternal;

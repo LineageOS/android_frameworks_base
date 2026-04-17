@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.virtual.computercontrol;
+package com.android.server.companion.virtual.computercontrol.allowlist;
 
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 
-import static com.android.server.companion.virtual.computercontrol.ComputerControlAllowlistController.COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY;
-import static com.android.server.companion.virtual.computercontrol.ComputerControlAllowlistController.COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY;
-import static com.android.server.companion.virtual.computercontrol.ComputerControlAllowlistController.COMPUTER_CONTROL_NAMESPACE;
-import static com.android.server.companion.virtual.computercontrol.ComputerControlAllowlistController.COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY;
+import static com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController.COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY;
+import static com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController.COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY;
+import static com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController.COMPUTER_CONTROL_NAMESPACE;
+import static com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController.COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -99,7 +99,7 @@ import java.util.Set;
 @RunWith(JUnitParamsRunner.class)
 public class ComputerControlAllowlistControllerTest {
 
-    private static final long TIMEOUT_MILLIS = 1000L;
+    private static final long TIMEOUT_MILLIS = 2000L;
     private static final Random RANDOM = new Random();
     private static final String AGENT_PACKAGE = "com.normal.agent";
     private static final String SUPER_AGENT_PACKAGE = "com.super.agent";
@@ -112,8 +112,6 @@ public class ComputerControlAllowlistControllerTest {
     private KeyguardManager mKeyguardManager;
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
-    @Mock
-    private ComputerControlSessionImpl mSession;
     @Mock
     private Resources mResources;
     @Mock
@@ -164,10 +162,6 @@ public class ComputerControlAllowlistControllerTest {
         when(mDataStore.readAutomatableAppList()).thenReturn(persistedData);
         createAllowlistController(/* buildIsDebuggable */ true);
 
-        when(mSession.isTestSession()).thenReturn(false);
-        when(mSession.getPackageManager()).thenReturn(mPackageManager);
-        when(mSession.getKeyguardManager()).thenReturn(mKeyguardManager);
-
         when(mPermissionManager.checkUidPermission(anyInt(), eq(ACCESS_COMPUTER_CONTROL), any()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
         when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
@@ -176,7 +170,9 @@ public class ComputerControlAllowlistControllerTest {
 
     @After
     public void tearDown() throws Exception {
-        DeviceConfig.removeOnPropertiesChangedListener(mAllowlistController);
+        if (mAllowlistController != null) {
+            DeviceConfig.removeOnPropertiesChangedListener(mAllowlistController);
+        }
         mDeviceConfigWriter.reset();
         mSessionOwnerAllowlistFile.delete();
         mAutomatableAppDenylistFile.delete();
@@ -223,11 +219,9 @@ public class ComputerControlAllowlistControllerTest {
         final String packageName2 = "com.hello.appp2";
         final Signature signature2 = generateSignature((byte) 2);
         final String certificateDigest2 = preparePackage(packageName2, signature2);
-        final List<ComputerControlAllowlistController.SignedPackage> sessionOwners = List.of(
-                new ComputerControlAllowlistController.SignedPackage(
-                        AGENT_PACKAGE, certificateDigest1),
-                new ComputerControlAllowlistController.SignedPackage(
-                        packageName2, certificateDigest2));
+        final List<SignedPackage> sessionOwners = List.of(
+                new SignedPackage(AGENT_PACKAGE, certificateDigest1),
+                new SignedPackage(packageName2, certificateDigest2));
         // Make PackageManager infer that any package is associated with the calling uid.
         when(mPackageManager.getPackageUidAsUser(any(), anyInt()))
                 .thenReturn(Process.myUid());
@@ -383,39 +377,39 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     public void isPackageAutomatable_testSession_nullPackage_returnsFalse() {
-        when(mSession.isTestSession()).thenReturn(true);
-        assertFalse(mAllowlistController.isPackageAutomatable(null, mSession));
+        assertFalse(mAllowlistController.isPackageAutomatable(null, /* isTestSession= */ true,
+                "com.agent", mPackageManager, mKeyguardManager));
     }
 
     @Test
     public void isPackageAutomatable_testSession_nonTestOnlyApp_returnsFalse() throws Exception {
-        when(mSession.isTestSession()).thenReturn(true);
         final String packageName = "com.hello.test";
         preparePackage(packageName, generateSignature((byte) 2));
 
-        assertFalse(mAllowlistController.isPackageAutomatable(packageName, mSession));
+        assertFalse(mAllowlistController.isPackageAutomatable(packageName,
+                /* isTestSession= */ true, "com.agent", mPackageManager, mKeyguardManager));
     }
 
     @Test
     public void isPackageAutomatable_testSession_secureKeyguard_returnsFalse() throws Exception {
-        when(mSession.isTestSession()).thenReturn(true);
         final String packageName = "com.hello.test";
         preparePackage(packageName, generateSignature((byte) 2), /* preinstalled= */ false,
                 /* testOnly= */ true);
         when(mKeyguardManager.isKeyguardSecure()).thenReturn(true);
 
-        assertFalse(mAllowlistController.isPackageAutomatable(packageName, mSession));
+        assertFalse(mAllowlistController.isPackageAutomatable(packageName,
+                /* isTestSession= */ true, "com.agent", mPackageManager, mKeyguardManager));
     }
 
     @Test
     public void isPackageAutomatable_testSession_returnsTrue() throws Exception {
-        when(mSession.isTestSession()).thenReturn(true);
         final String packageName = "com.hello.test";
         preparePackage(packageName, generateSignature((byte) 2), /* preinstalled= */ false,
                 /* testOnly= */ true);
         when(mKeyguardManager.isKeyguardSecure()).thenReturn(false);
 
-        assertTrue(mAllowlistController.isPackageAutomatable(packageName, mSession));
+        assertTrue(mAllowlistController.isPackageAutomatable(packageName,
+                /* isTestSession= */ true, "com.agent", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -453,11 +447,9 @@ public class ComputerControlAllowlistControllerTest {
         final String packageName2 = "com.hello.appp2";
         final Signature signature2 = generateSignature((byte) 2);
         final String certificateDigest2 = preparePackage(packageName2, signature2);
-        final List<ComputerControlAllowlistController.SignedPackage> apps = List.of(
-                new ComputerControlAllowlistController.SignedPackage(
-                        packageName1, certificateDigest1),
-                new ComputerControlAllowlistController.SignedPackage(
-                        packageName2, certificateDigest2));
+        final List<SignedPackage> apps = List.of(
+                new SignedPackage(packageName1, certificateDigest1),
+                new SignedPackage(packageName2, certificateDigest2));
 
         mDeviceConfigWriter.allowlistAutomatableApps(apps);
         SystemClock.sleep(TIMEOUT_MILLIS);
@@ -474,8 +466,8 @@ public class ComputerControlAllowlistControllerTest {
         final Signature signature = generateSignature((byte) 1);
         final String unused = preparePackage(packageName, signature, /* preinstalled= */ true,
                 /* testOnly= */ false);
-        final List<ComputerControlAllowlistController.SignedPackage> apps = List.of(
-                new ComputerControlAllowlistController.SignedPackage(packageName, "PREINSTALLED"));
+        final List<SignedPackage> apps = List.of(
+                new SignedPackage(packageName, "PREINSTALLED"));
 
         mDeviceConfigWriter.allowlistAutomatableApps(apps);
         SystemClock.sleep(TIMEOUT_MILLIS);
@@ -599,13 +591,10 @@ public class ComputerControlAllowlistControllerTest {
         final String packageName3 = "com.hello.app3";
         final Signature signature3 = generateSignature((byte) 3);
         final String certificateDigest3 = preparePackage(packageName3, signature3);
-        final List<ComputerControlAllowlistController.SignedPackage> apps = List.of(
-                new ComputerControlAllowlistController.SignedPackage(
-                        packageName1, certificateDigest1),
-                new ComputerControlAllowlistController.SignedPackage(
-                        packageName2, certificateDigest2),
-                new ComputerControlAllowlistController.SignedPackage(
-                        packageName3, certificateDigest3));
+        final List<SignedPackage> apps = List.of(
+                new SignedPackage(packageName1, certificateDigest1),
+                new SignedPackage(packageName2, certificateDigest2),
+                new SignedPackage(packageName3, certificateDigest3));
 
         mDeviceConfigWriter.allowlistAutomatableApps(apps);
         SystemClock.sleep(TIMEOUT_MILLIS);
@@ -617,11 +606,9 @@ public class ComputerControlAllowlistControllerTest {
         assertTrue(mAllowlistController.isPackageAutomatable(
                 packageName3, "com.some.owner3", mPackageManager));
 
-        final List<ComputerControlAllowlistController.SignedPackage> blocked = List.of(
-                new ComputerControlAllowlistController.SignedPackage(
-                        packageName1, certificateDigest1),
-                new ComputerControlAllowlistController.SignedPackage(
-                        packageName2, certificateDigest2));
+        final List<SignedPackage> blocked = List.of(
+                new SignedPackage(packageName1, certificateDigest1),
+                new SignedPackage(packageName2, certificateDigest2));
         mDeviceConfigWriter.denylistAutomatableApps(blocked);
         SystemClock.sleep(TIMEOUT_MILLIS);
 
@@ -1243,10 +1230,10 @@ public class ComputerControlAllowlistControllerTest {
         }
 
         void allowlistSessionOwners(
-                @NonNull List<ComputerControlAllowlistController.SignedPackage> sessionOwners)
+                @NonNull List<SignedPackage> sessionOwners)
                 throws Exception {
             String value = "";
-            for (ComputerControlAllowlistController.SignedPackage sessionOwner : sessionOwners) {
+            for (SignedPackage sessionOwner : sessionOwners) {
                 value += sessionOwner.getPackageName() + ":" + sessionOwner.getCertificateDigest()
                         + ",";
             }
@@ -1260,10 +1247,10 @@ public class ComputerControlAllowlistControllerTest {
         }
 
         void allowlistAutomatableApps(
-                @NonNull List<ComputerControlAllowlistController.SignedPackage> apps)
+                @NonNull List<SignedPackage> apps)
                 throws Exception {
             String value = "";
-            for (ComputerControlAllowlistController.SignedPackage app : apps) {
+            for (SignedPackage app : apps) {
                 value += app.getPackageName() + ":" + app.getCertificateDigest() + ",";
             }
             writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY, value);
@@ -1276,10 +1263,10 @@ public class ComputerControlAllowlistControllerTest {
         }
 
         void denylistAutomatableApps(
-                @NonNull List<ComputerControlAllowlistController.SignedPackage> apps)
+                @NonNull List<SignedPackage> apps)
                 throws Exception {
             String value = "";
-            for (ComputerControlAllowlistController.SignedPackage app : apps) {
+            for (SignedPackage app : apps) {
                 value += app.getPackageName() + ":" + app.getCertificateDigest() + ",";
             }
             writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY, value);

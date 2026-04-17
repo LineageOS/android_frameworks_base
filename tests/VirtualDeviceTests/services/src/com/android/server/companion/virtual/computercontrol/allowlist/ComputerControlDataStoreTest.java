@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.virtual.computercontrol;
+package com.android.server.companion.virtual.computercontrol.allowlist;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;

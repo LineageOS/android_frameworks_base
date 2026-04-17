@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.virtual.computercontrol;
+package com.android.server.companion.virtual.computercontrol.allowlist;
 
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
@@ -41,11 +40,8 @@ import android.os.Environment;
 import android.os.Process;
 import android.os.UserHandle;
 import android.provider.DeviceConfig;
-import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
-import android.util.AtomicFile;
-import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -57,11 +53,7 @@ import com.android.server.LocalServices;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -71,11 +63,9 @@ import java.util.concurrent.Executor;
 /**
  * Manages allowlists/denylists for computer control.
  */
-final class ComputerControlAllowlistController implements DeviceConfig.OnPropertiesChangedListener {
+public final class ComputerControlAllowlistController implements
+        DeviceConfig.OnPropertiesChangedListener {
     private static final String TAG = "ComputerControlAllowlistController";
-    private static final String SIGNED_PACKAGE_SEPARATOR = ",";
-    private static final String CERTIFICATE_SEPARATOR = ":";
-    private static final String INCLUDE_EVERYTHING_WILDCARD = "*";
     private static final String COMPUTER_CONTROL_DIR = "computercontrol";
     private static final String SESSION_OWNER_ALLOWLIST_FILE_NAME = "session_owner_allowlist.txt";
     private static final String AUTOMATABLE_APP_ALLOWLIST_FILE_NAME =
@@ -107,7 +97,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
     private final SparseArray<Map<String, Set<String>>> mPerAgentAutomatableAppList =
             new SparseArray<>();
 
-    ComputerControlAllowlistController(@NonNull Context context) {
+    public ComputerControlAllowlistController(@NonNull Context context) {
         this(context, BackgroundThread.getExecutor(),
                 new File(new File(Environment.getDataSystemDirectory(), COMPUTER_CONTROL_DIR),
                         SESSION_OWNER_ALLOWLIST_FILE_NAME),
@@ -120,7 +110,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
     }
 
     @VisibleForTesting
-    ComputerControlAllowlistController(@NonNull Context context, @NonNull Executor executor,
+    public ComputerControlAllowlistController(@NonNull Context context, @NonNull Executor executor,
             @NonNull File agentAllowlistFile, @NonNull File automatableAppsAllowlistFile,
             @NonNull File automatableAppsDenylistFile,
             @NonNull PermissionManagerServiceInterface permissionManager,
@@ -143,7 +133,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
                     resources.getStringArray(R.array.config_computerControlKnownSuperAgents);
             List<SignedPackage> superAgents = new ArrayList<>();
             for (int i = 0; i < superAgentConfigItems.length; ++i) {
-                superAgents.add(parse(superAgentConfigItems[i]));
+                superAgents.add(AllowlistParser.parse(superAgentConfigItems[i]));
             }
             mSuperAgentPackages.setSignedPackages(new SignedPackages(superAgents));
         } catch (Resources.NotFoundException e) {
@@ -151,7 +141,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         }
     }
 
-    void monitor() {
+    public void monitor() {
         mAutomatableAppAllowlist.monitor();
         mSessionOwnerAllowlist.monitor();
         mAutomatableAppDenylist.monitor();
@@ -174,7 +164,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         }
     }
 
-    void initialize() {
+    public void initialize() {
         Slog.v(TAG, "Initialize called, updating allowlists and adding DeviceConfig listener");
 
         mBackgroundExecutor.execute(() -> {
@@ -208,7 +198,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         }
     }
 
-    boolean isPackageAllowedToCreateSession(@Nullable String packageName,
+    public boolean isPackageAllowedToCreateSession(@Nullable String packageName,
             @NonNull PackageManager packageManager,
             @NonNull UserHandle ownerUser,
             int targetComputerControlVersion) {
@@ -304,22 +294,24 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
      * control session.
      *
      * @param targetPackage package name of the package that is being automated
-     * @param session computer control session that is trying to automate the target app
+     * @param isTestSession whether the session is a test session
+     * @param agentPackageName package name of the agent package
+     * @param packageManager package manager for the user of the agent package
+     * @param keyguardManager keyguard manager for the user of the agent package
      */
-    boolean isPackageAutomatable(@Nullable String targetPackage,
-            @NonNull ComputerControlSessionImpl session) {
-        if (session.isTestSession()) {
+    public boolean isPackageAutomatable(@Nullable String targetPackage,
+            boolean isTestSession, @Nullable String agentPackageName,
+            @NonNull PackageManager packageManager, @Nullable KeyguardManager keyguardManager) {
+        if (isTestSession) {
             if (targetPackage == null) {
                 return false;
             }
-            final ApplicationInfo appInfo =
-                    getApplicationInfo(targetPackage, session.getPackageManager());
+            final ApplicationInfo appInfo = getApplicationInfo(targetPackage, packageManager);
             if (appInfo == null || !isPackageTestOnly(appInfo)) {
                 Slog.e(TAG, "isPackageAutomatable: Test automation requires testOnly target "
                         + "package");
                 return false;
             }
-            final KeyguardManager keyguardManager = session.getKeyguardManager();
             if (keyguardManager != null && keyguardManager.isKeyguardSecure()) {
                 Slog.e(TAG, "isPackageAutomatable: Test automation requires insecure keyguard");
                 return false;
@@ -327,8 +319,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
             return true;
         }
 
-        return isPackageAutomatable(targetPackage, session.getOwnerPackageName(),
-                session.getPackageManager());
+        return isPackageAutomatable(targetPackage, agentPackageName, packageManager);
     }
 
     /**
@@ -339,7 +330,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
      * @param packageManager package manager for the user of the agent package that is initiating
      *                       the automation request
      */
-    boolean isPackageAutomatable(@Nullable String targetPackage,
+    public boolean isPackageAutomatable(@Nullable String targetPackage,
             @Nullable String agentPackage, @NonNull PackageManager packageManager) {
         if (targetPackage == null || agentPackage == null) {
             return false;
@@ -371,7 +362,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
     }
 
-    boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
+    public boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
             @UserIdInt int userId, boolean isTestAgent) {
         final PackageManager packageManager = getPackageManagerForUser(userId);
         if (packageManager.getLaunchIntentForPackage(targetPackage) == null) {
@@ -432,8 +423,8 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
      * Returns whether the given {@param agentUid} and {@param agentPackageName} have consent to
      * automate the {@param targetPackage}
      */
-    boolean doesAgentHaveConsentToAutomateTargetApp(int agentUid, @Nullable String agentPackageName,
-            @Nullable String targetPackage) {
+    public boolean doesAgentHaveConsentToAutomateTargetApp(int agentUid,
+            @Nullable String agentPackageName, @Nullable String targetPackage) {
         if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
             return true;
         }
@@ -462,7 +453,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         }
     }
 
-    String[] getAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
+    public String[] getAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
         synchronized (mPerAgentAutomatableAppList) {
             final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
             if (agentMap == null) {
@@ -486,7 +477,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         }
     }
 
-    void addAppToAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName,
+    public void addAppToAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName,
             @NonNull String packageName) {
         synchronized (mPerAgentAutomatableAppList) {
             Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
@@ -504,8 +495,8 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         }
     }
 
-    void removeAppFromAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName,
-            @NonNull String packageName) {
+    public void removeAppFromAutomatableAppListForAgent(int agentUid,
+            @NonNull String agentPackageName, @NonNull String packageName) {
         synchronized (mPerAgentAutomatableAppList) {
             final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
             if (agentMap == null) {
@@ -529,7 +520,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         }
     }
 
-    void clearAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
+    public void clearAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
         synchronized (mPerAgentAutomatableAppList) {
             final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
             if (agentMap == null) {
@@ -639,7 +630,7 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
         }
     }
 
-    boolean isTestAgent(int packageUid, @Nullable String packageName,
+    public boolean isTestAgent(int packageUid, @Nullable String packageName,
             @NonNull PackageManager packageManager) {
         if (hasComputerControlAccessPermission(packageUid) && packageUid != Process.SHELL_UID) {
             return false;
@@ -703,351 +694,5 @@ final class ComputerControlAllowlistController implements DeviceConfig.OnPropert
             Slog.e(TAG, "Failed to get package info for " + packageName, e);
         }
         return null;
-    }
-
-    private static boolean packageSignatureMatches(@NonNull String packageName,
-            @NonNull SigningDetails signingDetails, @NonNull SignedPackage signedPackage,
-            boolean preinstalled) {
-        if (!Objects.equals(packageName, signedPackage.getPackageName())) {
-            return false;
-        }
-
-        if (preinstalled && signedPackage.matchAnyPreinstalled()) {
-            return true;
-        }
-
-        return signingDetails.hasAncestorOrSelfWithDigest(
-                Set.of(signedPackage.getCertificateDigest()));
-    }
-
-    /**
-     * Parses a {@link SignedPackage} from a string input.
-     *
-     * @param input the package name, followed by a colon and a signing certificate digest
-     * @return the parsed {@link SignedPackage}
-     */
-    @NonNull
-    private static SignedPackage parse(@NonNull String input) throws IllegalArgumentException {
-        final int certificateSeparatorIndex = input.indexOf(CERTIFICATE_SEPARATOR);
-        if (certificateSeparatorIndex <= 0) {
-            throw new IllegalArgumentException("Invalid signed package input: " + input);
-        }
-        final String packageName = input.substring(0, certificateSeparatorIndex);
-        final String certificate = input.substring(certificateSeparatorIndex + 1);
-        if (TextUtils.isEmpty(packageName) || TextUtils.isEmpty(certificate)) {
-            throw new IllegalArgumentException("Invalid signed package input: " + input
-                    + " , package name or certificate is empty");
-        }
-        return new SignedPackage(packageName, certificate);
-    }
-
-    /**
-     * Parses {@link SignedPackages} from a string input.
-     *
-     * @param input the package names, each followed by a colon and a signing certificate digest
-     * @return the parsed valid {@link SignedPackages}
-     */
-    @NonNull
-    private static SignedPackages parseList(@NonNull String input) throws IllegalArgumentException {
-        if (input.isEmpty()) {
-            return new SignedPackages();
-        }
-
-        final List<SignedPackage> signedPackages = new ArrayList<>();
-        final String[] parts = input.split(SIGNED_PACKAGE_SEPARATOR);
-        if (parts.length == 0) {
-            throw new IllegalArgumentException("Invalid input string " + input);
-        }
-
-        for (int i = 0; i < parts.length; i++) {
-            final String part = parts[i];
-            if (INCLUDE_EVERYTHING_WILDCARD.equals(part)) {
-                return new SignedPackages(true /* includeEverything */);
-            }
-            final SignedPackage signedPackage = parse(part);
-            Slog.v(TAG, "Parsed signed package : " + signedPackage);
-            signedPackages.add(signedPackage);
-        }
-        return new SignedPackages(signedPackages);
-    }
-
-    /** Represents an allowlist/denylist of package names and signatures. */
-    private static class SignedPackageList {
-        private final Object mLock = new Object();
-        @GuardedBy("mLock")
-        @Nullable
-        private SignedPackages mSignedPackages = null;
-
-        void monitor() {
-            synchronized (mLock) { /* no-op */ }
-        }
-
-        boolean anyMatch(@NonNull String packageName,
-                @NonNull SigningDetails signingDetails) {
-            return anyMatch(packageName, signingDetails, false);
-        }
-
-        boolean anyMatch(@NonNull String packageName,
-                @NonNull SigningDetails signingDetails, boolean preinstalled) {
-            synchronized (mLock) {
-                return mSignedPackages != null
-                        && mSignedPackages.anyMatch(packageName, signingDetails, preinstalled);
-            }
-        }
-
-        void setSignedPackages(SignedPackages signedPackages) {
-            synchronized (mLock) {
-                mSignedPackages = signedPackages;
-            }
-        }
-
-        boolean isSameSignedPackagesObject(@NonNull SignedPackages signedPackages) {
-            synchronized (mLock) {
-                return Objects.equals(signedPackages, mSignedPackages);
-            }
-        }
-    }
-
-    /**
-     * Represents a remote allowlist/denylist, automatically handles persistence of valid snapshots
-     * from DeviceConfig.
-     */
-    private static final class DeviceConfigRemoteList extends SignedPackageList {
-        private final ValueStorage mStorage;
-        private final String mDeviceConfigKey;
-
-        DeviceConfigRemoteList(@NonNull File file, @NonNull String deviceConfigKey) {
-            mStorage = new ValueStorage(file);
-            mDeviceConfigKey = deviceConfigKey;
-        }
-
-        @Override
-        void monitor() {
-            super.monitor();
-            mStorage.monitor();
-        }
-
-        private void update() {
-            final Pair<String, SignedPackages> parsedValueAndSignedPackages = readDeviceConfig();
-            if (parsedValueAndSignedPackages != null) {
-                if (isSameSignedPackagesObject(parsedValueAndSignedPackages.second)) {
-                    // If the parsed value is same as what we already have right now,
-                    // then nothing to do.
-                    return;
-                }
-                // Persist the parsed value;
-                mStorage.writeValue(parsedValueAndSignedPackages.first);
-                // Update the cached value in memory.
-                setSignedPackages(parsedValueAndSignedPackages.second);
-                return;
-            }
-
-            // Read last persisted value, if we didn't find a valid value in DeviceConfig.
-            final SignedPackages storedSignedPackages = mStorage.readPersistedValue();
-            if (storedSignedPackages == null) {
-                Slog.w(TAG, "No persisted value found for key " + mDeviceConfigKey);
-                return;
-            }
-
-            Slog.v(TAG, "Using previously stored value " + storedSignedPackages + " for key "
-                    + mDeviceConfigKey);
-            // Update the cached value in memory.
-            setSignedPackages(storedSignedPackages);
-        }
-
-        @SuppressLint("MissingPermission")
-        @Nullable
-        private Pair<String, SignedPackages> readDeviceConfig() {
-            try {
-                final String value = DeviceConfig.getString(COMPUTER_CONTROL_NAMESPACE,
-                        mDeviceConfigKey, null /* defaultValue */);
-                Slog.v(TAG, "Read value from DeviceConfig: " + value + " for key "
-                        + mDeviceConfigKey);
-                if (value == null) {
-                    return null;
-                }
-                final SignedPackages signedPackages = parseList(value);
-                return new Pair<>(value, signedPackages);
-            } catch (Exception e) {
-                Slog.e(TAG, "Failed to parse value from DeviceConfig for key "
-                        + mDeviceConfigKey);
-            }
-            return null;
-        }
-    }
-
-    private static final class ValueStorage {
-        @NonNull
-        private final AtomicFile mAtomicFile;
-        @NonNull
-        private final Object mLock = new Object();
-
-        /**
-         * Creates an instance that manages the value at the specified file path.
-         *
-         * @param file The file to read from and write to.
-         */
-        ValueStorage(@NonNull File file) {
-            mAtomicFile = new AtomicFile(file);
-        }
-
-        void monitor() {
-            synchronized (mLock) { /* no-op */ }
-        }
-
-        /**
-         * Reads and parses the value from persistent storage.
-         *
-         * <p>If the file is found to be corrupt during reading or parsing, it will be deleted.
-         *
-         * @return A list of {@link SignedPackage}s if the file exists and is valid, or
-         * {@code null}
-         */
-        @Nullable
-        SignedPackages readPersistedValue() {
-            synchronized (mLock) {
-                if (!mAtomicFile.exists()) {
-                    Slog.w(TAG, "Allowlist file does not exist.");
-                    return null;
-                }
-
-                try {
-                    byte[] data = mAtomicFile.readFully();
-                    final String value = new String(data, StandardCharsets.UTF_8);
-                    return parseList(value);
-                } catch (Exception e) {
-                    Slog.e(TAG, "Error reading or parsing allowlist file", e);
-                    mAtomicFile.delete();
-                    return null;
-                }
-            }
-        }
-
-        /**
-         * Writes the given value to persistent storage atomically.
-         *
-         * @param value The raw string representation of the allowlist/denylist to be written.
-         */
-        void writeValue(@NonNull String value) {
-            synchronized (mLock) {
-                FileOutputStream fos = null;
-                try {
-                    fos = mAtomicFile.startWrite();
-                    fos.write(value.getBytes(StandardCharsets.UTF_8));
-                    mAtomicFile.finishWrite(fos);
-                } catch (IOException e) {
-                    Slog.e(TAG, "Error writing allowlist file", e);
-                    if (fos != null) {
-                        mAtomicFile.failWrite(fos);
-                    }
-                }
-            }
-        }
-    }
-
-    private static final class SignedPackages {
-        private final List<SignedPackage> mSignedPackages;
-        private final boolean mIncludeEverything;
-
-        SignedPackages(@NonNull List<SignedPackage> signedPackages) {
-            this(signedPackages, false /* includeEverything */);
-        }
-
-        SignedPackages(boolean includeEverything) {
-            this(Collections.emptyList(), includeEverything);
-        }
-
-        SignedPackages() {
-            this(Collections.emptyList(), false /* includeEverything */);
-        }
-
-        private SignedPackages(@NonNull List<SignedPackage> signedPackages,
-                boolean includeEverything) {
-            mSignedPackages = signedPackages;
-            mIncludeEverything = includeEverything;
-        }
-
-        boolean anyMatch(@NonNull String packageName, @NonNull SigningDetails signingDetails,
-                boolean preinstalled) {
-            if (mIncludeEverything) {
-                Slog.i(TAG, "Allowlist match for package " + packageName
-                        + " as it includes everything");
-                return true;
-            }
-
-            for (int i = 0; i < mSignedPackages.size(); i++) {
-                final SignedPackage allowlistedPackage = mSignedPackages.get(i);
-                if (packageSignatureMatches(packageName, signingDetails, allowlistedPackage,
-                        preinstalled)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof SignedPackages that)) {
-                return false;
-            }
-            return mIncludeEverything == that.mIncludeEverything && Objects.equals(
-                    mSignedPackages, that.mSignedPackages);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(mSignedPackages, mIncludeEverything);
-        }
-
-        @Override
-        public String toString() {
-            return "SignedPackages{" + "mSignedPackages=" + mSignedPackages
-                    + ", mIncludeEverything=" + mIncludeEverything + '}';
-        }
-    }
-
-    @VisibleForTesting
-    static final class SignedPackage {
-        private static final String MATCH_ANY_PREINSTALLED = "PREINSTALLED";
-        private final String mPackageName;
-        private final String mCertificateDigest;
-
-        SignedPackage(@NonNull String packageName, @NonNull String certificateDigest) {
-            mPackageName = packageName;
-            mCertificateDigest = certificateDigest;
-        }
-
-        @NonNull
-        String getPackageName() {
-            return mPackageName;
-        }
-
-        @NonNull
-        String getCertificateDigest() {
-            return mCertificateDigest;
-        }
-
-        boolean matchAnyPreinstalled() {
-            return Objects.equals(mCertificateDigest, MATCH_ANY_PREINSTALLED);
-        }
-
-        @Override
-        public String toString() {
-            return mPackageName + ":" + mCertificateDigest;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof SignedPackage that)) {
-                return false;
-            }
-            return Objects.equals(mPackageName, that.mPackageName)
-                    && Objects.equals(mCertificateDigest, that.mCertificateDigest);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(mPackageName, mCertificateDigest);
-        }
     }
 }
