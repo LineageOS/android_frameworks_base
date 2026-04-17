@@ -142,6 +142,18 @@ class BubbleBarExpandedViewDragControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
+    fun testOnMove_swipeDownThenHorizontalMove_startsDrag() {
+        getInstrumentation().runOnMainSync {
+            sendTouch(MotionEvent.ACTION_DOWN, 100f, 100f)
+            sendTouch(MotionEvent.ACTION_MOVE, 100f, 120f)
+            sendTouch(MotionEvent.ACTION_MOVE, 200f, 120f)
+        }
+        assertThat(controller.isDragged).isTrue()
+        assertThat(dragListener.onInitialDragZoneSetCalled()).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
     fun testOnMove_swipeDown_updatesTranslationAndClip() {
         expandedView.initialize(
             mockManager,

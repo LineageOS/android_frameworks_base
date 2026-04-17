@@ -173,12 +173,16 @@ class BubbleBarExpandedViewDragController(
                 )
                 isDragged = true
             }
-
             if (!Flags.enableBubbleSwipeDownToCollapse() || isDragged) {
+                val viewTranslationX = expandedViewInitialTranslationX + dx
+                val viewTranslationY = expandedViewInitialTranslationY + dy
                 if (!isMoving) {
                     isMoving = true
-                    // TODO(b/371210640) add translation animation to the pointer location
-                    animationHelper.animateStartDrag()
+                    if (Flags.enableBubbleSwipeDownToCollapse()) {
+                        animationHelper.animateStartDrag(viewTranslationX, viewTranslationY)
+                    } else {
+                        animationHelper.animateStartDrag(0f, 0f)
+                    }
                 }
                 dropTargetManager.onDragUpdated(ev.rawX.toInt(), ev.rawY.toInt())
 
@@ -188,8 +192,12 @@ class BubbleBarExpandedViewDragController(
                     return
                 }
 
-                expandedView.translationX = expandedViewInitialTranslationX + dx
-                expandedView.translationY = expandedViewInitialTranslationY + dy
+                if (Flags.enableBubbleSwipeDownToCollapse()) {
+                    animationHelper.updateDragEndPosition(viewTranslationX, viewTranslationY)
+                } else {
+                    expandedView.translationX = viewTranslationX
+                    expandedView.translationY = viewTranslationY
+                }
                 dismissView.show()
             } else if (Flags.enableBubbleSwipeDownToCollapse() && !isDragged) {
                 if (dy > 0) {
