@@ -834,7 +834,7 @@ class ConnectedDisplayCujSmokeTests {
         const val EXTERNAL_DISPLAY_TEXT = "External displays"
         const val CONNECTED_DEVICES_TEXT = "Connected devices"
         const val CONFIG_SHOW_TOP_LEVEL_DEVICE = "config_show_top_level_device_category"
-        const val DEVICE_TEXT = "Device"
+        const val DEVICE_TEXT = "Device & accessories"
         const val DISPLAY_TEXT = "Display"
         const val SETTINGS_PACKAGE = "com.android.settings"
         const val SCROLL_RETRY_MAX = 5
