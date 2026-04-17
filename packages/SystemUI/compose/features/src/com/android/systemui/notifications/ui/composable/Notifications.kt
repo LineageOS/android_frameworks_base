@@ -100,6 +100,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.nestedscroll.OnStopScope
 import com.android.compose.nestedscroll.PriorityNestedScrollConnection
 import com.android.compose.nestedscroll.ScrollController
+import com.android.compose.snapshot.ObserveReads
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_ROW_EXPAND
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
@@ -237,16 +238,15 @@ fun ContentScope.ScrollingNotificationPanel(
     val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
 
     if (isActivated && isAlwaysComposedContentVisible()) {
-        LaunchedEffect(contentScrollState) {
-            snapshotFlow {
-                    ShadeScrollState(
-                        // we are not scrolled to the top unless the scroll position is zero,
-                        isScrolledToTop = contentScrollState.value == 0,
-                        scrollPosition = contentScrollState.value,
-                        maxScrollPosition = contentScrollState.maxValue,
-                    )
-                }
-                .collect { viewModel.setScrollState(it) }
+        ObserveReads {
+            val scrollState =
+                ShadeScrollState(
+                    // we are not scrolled to the top unless the scroll position is zero,
+                    isScrolledToTop = contentScrollState.value == 0,
+                    scrollPosition = contentScrollState.value,
+                    maxScrollPosition = contentScrollState.maxValue,
+                )
+            viewModel.setScrollState(scrollState)
         }
     }
     val composeViewRoot = LocalView.current

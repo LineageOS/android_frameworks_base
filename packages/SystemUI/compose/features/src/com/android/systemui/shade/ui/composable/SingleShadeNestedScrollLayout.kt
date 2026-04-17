@@ -24,7 +24,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,6 +44,7 @@ import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.compose.nestedscroll.PriorityNestedScrollConnection
+import com.android.compose.snapshot.ObserveReads
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
@@ -118,17 +118,17 @@ fun ContentScope.SingleShadeNestedScrollLayout(
     // components could pollute the shared state with incorrect values. The cleanest way to prevent
     // this is to remove these side effects when the content is not visible.
     if (isAlwaysComposedContentVisible()) {
-        LaunchedEffect(contentScrollState, scrimOffset) {
-            snapshotFlow {
-                    ShadeScrollState(
-                        // we are not scrolled to the top unless the scroll position is zero,
-                        // and the scrim is at its maximum offset
-                        isScrolledToTop = scrimOffset.value >= 0f && contentScrollState.value == 0,
-                        scrollPosition = contentScrollState.value,
-                        maxScrollPosition = contentScrollState.maxValue,
-                    )
-                }
-                .collect { shadeScrollState -> viewModel.setScrollState(shadeScrollState) }
+        ObserveReads {
+            val shadeScrollState =
+                ShadeScrollState(
+                    // we are not scrolled to the top unless the scroll position is zero,
+                    // and the scrim is at its maximum offset
+                    isScrolledToTop = scrimOffset.value >= 0f && contentScrollState.value == 0,
+                    scrollPosition = contentScrollState.value,
+                    maxScrollPosition = contentScrollState.maxValue,
+                )
+
+            viewModel.setScrollState(shadeScrollState)
         }
     }
 

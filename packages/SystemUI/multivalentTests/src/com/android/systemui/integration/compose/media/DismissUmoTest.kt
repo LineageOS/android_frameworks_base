@@ -28,6 +28,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
+import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
@@ -92,9 +93,11 @@ class DismissUmoTest : IntegrationTestBase() {
             // Step 2: Set the compose content, starting from the Gone scene.
             composeTestRule.setContent {
                 PlatformTheme {
-                    WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                        with(kosmos.shadeScene) {
-                            TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
+                    ObserveReadsRoot {
+                        WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                            with(kosmos.shadeScene) {
+                                TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
+                            }
                         }
                     }
                 }

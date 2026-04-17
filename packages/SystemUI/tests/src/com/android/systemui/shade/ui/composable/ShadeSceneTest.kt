@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
+import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
@@ -78,10 +79,12 @@ class ShadeSceneTest : SysuiTestCase() {
 
                 // Set the single shade content.
                 composeTestRule.setContent {
-                    PlatformTheme {
-                        WithStatusIconContext(tintedIconManagerFactory) {
-                            with(shadeScene) {
-                                TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                    ObserveReadsRoot {
+                        PlatformTheme {
+                            WithStatusIconContext(tintedIconManagerFactory) {
+                                with(shadeScene) {
+                                    TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                                }
                             }
                         }
                     }
@@ -109,10 +112,12 @@ class ShadeSceneTest : SysuiTestCase() {
 
             // Set the shade content.
             composeTestRule.setContent {
-                PlatformTheme {
-                    WithStatusIconContext(tintedIconManagerFactory) {
-                        with(shadeScene) {
-                            TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                ObserveReadsRoot {
+                    PlatformTheme {
+                        WithStatusIconContext(tintedIconManagerFactory) {
+                            with(shadeScene) {
+                                TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                            }
                         }
                     }
                 }
