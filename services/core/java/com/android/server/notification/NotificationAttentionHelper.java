@@ -28,6 +28,7 @@ import static android.media.audio.Flags.focusExclusiveWithRecording;
 import static android.service.notification.NotificationListenerService.HINT_HOST_DISABLE_CALL_EFFECTS;
 import static android.service.notification.NotificationListenerService.HINT_HOST_DISABLE_EFFECTS;
 import static android.service.notification.NotificationListenerService.HINT_HOST_DISABLE_NOTIFICATION_EFFECTS;
+
 import static com.android.server.notification.Flags.favoritesIncomingCallLights;
 
 import android.Manifest.permission;
@@ -39,6 +40,7 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.StatusBarManager;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -61,6 +63,7 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.VibrationEffect;
 import android.provider.Settings;
+import android.telecom.TelecomManager;
 import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
@@ -82,11 +85,11 @@ import com.android.internal.util.VibrationStatsWriter;
 import com.android.server.EventLogTags;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
+import com.android.server.modes.ZenLog;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -171,8 +174,8 @@ public final class NotificationAttentionHelper {
     private KeyguardManager mKeyguardManager;
     private AudioManager mAudioManager;
     private final NotificationUsageStats mUsageStats;
-    private final ZenModeHelper mZenModeHelper;
     private final ActivityTaskManager mActivityTaskManager;
+    private ComponentName mDefaultPhoneApp;
 
     private VibratorHelper mVibratorHelper;
     private VibrationStatsWriter mVibrationStatsWriter;
@@ -226,7 +229,7 @@ public final class NotificationAttentionHelper {
             AccessibilityManager accessibilityManager, PackageManager packageManager,
             UserManager userManager, NotificationUsageStats usageStats,
             NotificationManagerPrivate notificationManagerPrivate,
-            ZenModeHelper zenModeHelper, SystemUiSystemPropertiesFlags.FlagResolver flagResolver,
+            SystemUiSystemPropertiesFlags.FlagResolver flagResolver,
             VibrationStatsWriter vibrationStatsWriter) {
         mContext = context;
         mLock = lock;
@@ -236,7 +239,6 @@ public final class NotificationAttentionHelper {
         mUm = userManager;
         mNMP = notificationManagerPrivate;
         mUsageStats = usageStats;
-        mZenModeHelper = zenModeHelper;
         mFlagResolver = flagResolver;
         mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
 
@@ -1207,7 +1209,7 @@ public final class NotificationAttentionHelper {
 
 
         boolean isFavoriteCall =
-                record.getContactAffinity() >= ValidateNotificationPeople.STARRED_CONTACT;
+                record.getContactAffinity() >= NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT;
         boolean isFavoritesIncomingCallLightsEnabled =
                 isNotificationForWorkProfile(record)
                         ? mFavoritesIncomingCallLightsForWorkEnabled
@@ -1238,11 +1240,24 @@ public final class NotificationAttentionHelper {
                 }
             }
         }
-        if (mCallState != TelephonyManager.CALL_STATE_IDLE && !mZenModeHelper.isCall(record)) {
+
+        if (mCallState != TelephonyManager.CALL_STATE_IDLE
+                && !isCall(record.getSbn().getPackageName())) {
             return "callState";
         }
 
         return null;
+    }
+
+    private boolean isCall(String pkg) {
+        if (mDefaultPhoneApp == null) {
+            final TelecomManager telecomm =
+                    (TelecomManager) mContext.getSystemService(Context.TELECOM_SERVICE);
+            mDefaultPhoneApp = telecomm != null ? telecomm.getDefaultPhoneApp() : null;
+            if (DEBUG) Slog.d(TAG, "Default phone app: " + mDefaultPhoneApp);
+        }
+        return pkg != null && mDefaultPhoneApp != null
+                && pkg.equals(mDefaultPhoneApp.getPackageName());
     }
 
     public void updateDisableNotificationEffectsLocked(int status) {

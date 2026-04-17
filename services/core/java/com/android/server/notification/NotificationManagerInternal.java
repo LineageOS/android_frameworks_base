@@ -29,6 +29,8 @@ import android.service.notification.Adjustment;
 import android.service.notification.DeviceEffectsApplier;
 
 import com.android.internal.annotations.Keep;
+import com.android.server.modes.DefaultDeviceEffectsApplier;
+import com.android.server.modes.ZenModeHelper;
 
 import java.util.List;
 import java.util.Map;

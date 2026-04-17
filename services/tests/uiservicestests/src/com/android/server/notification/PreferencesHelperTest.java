@@ -129,7 +129,6 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.permission.PermissionManager;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -162,6 +161,7 @@ import com.android.os.AtomsProto.PackageNotificationChannelPreferences;
 import com.android.os.AtomsProto.PackageNotificationPreferences;
 import com.android.os.notification.NotificationProtoEnums;
 import com.android.server.UiServiceTestCase;
+import com.android.server.modes.ZenModeHelper;
 import com.android.server.notification.PermissionHelper.PackagePermission;
 
 import com.google.common.collect.ImmutableList;
@@ -229,7 +229,8 @@ public class PreferencesHelperTest extends UiServiceTestCase {
     @Mock PackageManager mPm;
     IContentProvider mTestIContentProvider;
     @Mock Context mContext;
-    @Mock ZenModeHelper mMockZenModeHelper;
+    @Mock
+    ZenModeHelper mMockZenModeHelper;
     @Mock AppOpsManager mAppOpsManager;
     @Mock ManagedServices.UserProfiles mUserProfiles;
     @Mock PermissionManager mPermissionManager;

@@ -71,6 +71,7 @@ import android.app.Notification.Builder;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.Person;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -113,15 +114,12 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.internal.R;
 import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags.NotificationFlags;
 import com.android.internal.config.sysui.TestableFlagResolver;
-import com.android.internal.logging.InstanceIdSequence;
-import com.android.internal.logging.InstanceIdSequenceFake;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.util.IntPair;
 import com.android.internal.util.VibrationStatsWriter;
 import com.android.server.UiServiceTestCase;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
-import android.app.Person;
 import com.android.server.pm.PackageManagerService;
 
 import org.junit.Before;
@@ -275,8 +273,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper = new NotificationAttentionHelper(getContext(), new Object(),
                 lightsManager, mAccessibilityManager, mPackageManager,
-                mUserManager, mUsageStats, mService.mNotificationManagerPrivate,
-                mock(ZenModeHelper.class), flagResolver, mVibrationStatsWriter);
+                mUserManager, mUsageStats, mService.mNotificationManagerPrivate, flagResolver,
+                mVibrationStatsWriter);
         mAttentionHelper.onSystemReady();
         mAttentionHelper.setVibratorHelper(spy(new VibratorHelper(getContext())));
         mAttentionHelper.setAudioManager(mAudioManager);
@@ -3331,9 +3329,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         NotificationRecord r = new NotificationRecord(getContext(), sbn, mChannel);
         if (isStarred) {
-            r.setContactAffinity(ValidateNotificationPeople.STARRED_CONTACT);
+            r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
         } else {
-            r.setContactAffinity(ValidateNotificationPeople.NONE);
+            r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_NONE);
         }
         r.setIsRealCallIncomingNotification(false);
         mService.addNotification(r);
@@ -3360,9 +3358,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         NotificationRecord r = new NotificationRecord(getContext(), sbn, mChannel);
         if (isStarred) {
-            r.setContactAffinity(ValidateNotificationPeople.STARRED_CONTACT);
+            r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
         } else {
-            r.setContactAffinity(ValidateNotificationPeople.NONE);
+            r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_NONE);
         }
         r.setIsRealCallIncomingNotification(true);
         mService.addNotification(r);
@@ -3385,8 +3383,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         NotificationRecord r = new NotificationRecord(getContext(), sbn, mChannel);
         r.setContactAffinity(
                 isStarred
-                        ? ValidateNotificationPeople.STARRED_CONTACT
-                        : ValidateNotificationPeople.NONE);
+                        ? NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT
+                        : NotificationRecord.CONTACT_LEVEL_NONE);
         r.setIsRealCallIncomingNotification(false);
         mService.addNotification(r);
         return r;

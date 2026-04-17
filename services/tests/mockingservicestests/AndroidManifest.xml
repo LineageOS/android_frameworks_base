@@ -53,6 +53,9 @@
     <!-- needed by GameManagerServiceTest because GameManager creates a UidObserver -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 
+    <!-- needed by com.android.server.modes tests -->
+    <uses-permission android:name="android.permission.GET_INTENT_SENDER_INTENT"/>
+
     <application android:testOnly="true"
                  android:debuggable="true">
         <uses-library android:name="android.test.runner" />

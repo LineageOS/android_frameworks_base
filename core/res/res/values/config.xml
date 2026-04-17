@@ -3854,7 +3854,7 @@
         <item>com.android.server.notification.ValidateNotificationPeople</item>
         <item>com.android.server.notification.PriorityExtractor</item>
         <!-- depends on PriorityExtractor -->
-        <item>com.android.server.notification.ZenModeExtractor</item>
+        <item>com.android.server.modes.ZenModeExtractor</item>
         <item>com.android.server.notification.ImportanceExtractor</item>
         <!-- depends on ImportanceExtractor-->
         <item>com.android.server.notification.VisibilityExtractor</item>

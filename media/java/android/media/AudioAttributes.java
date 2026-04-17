@@ -341,7 +341,7 @@ public final class AudioAttributes implements Parcelable {
      * @hide
      * Array of all usage types for calls and notifications to assign the suppression behavior,
      * used by the Zen mode restrictions.
-     * @see com.android.server.notification.ZenModeHelper
+     * @see ZenModeHelper
      */
     public static final SparseIntArray SUPPRESSIBLE_USAGES;
 

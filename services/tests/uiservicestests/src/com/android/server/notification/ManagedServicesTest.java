@@ -3142,7 +3142,7 @@ public class ManagedServicesTest extends UiServiceTestCase {
         }
 
         @Override
-        protected Config getConfig() {
+        public Config getConfig() {
             final Config c = new Config();
             c.xmlTag = "test";
             c.secureSettingName = SETTING;
@@ -3209,7 +3209,7 @@ public class ManagedServicesTest extends UiServiceTestCase {
         }
 
         @Override
-        protected Config getConfig() {
+        public Config getConfig() {
             Config c = super.getConfig();
             c.secureSettingName = null;
             c.secondarySettingName = null;

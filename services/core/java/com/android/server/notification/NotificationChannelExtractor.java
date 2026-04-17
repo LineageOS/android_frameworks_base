@@ -121,9 +121,4 @@ public class NotificationChannelExtractor implements NotificationSignalExtractor
     public void setConfig(RankingConfig config) {
         mConfig = config;
     }
-
-    @Override
-    public void setZenHelper(ZenModeHelper helper) {
-
-    }
 }

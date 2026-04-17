@@ -197,6 +197,7 @@ import static com.android.server.am.PendingIntentRecord.FLAG_SERVICE_SENDER;
 import static com.android.server.bitmapoffload.BitmapOffload.BITMAP_SOURCE_NOTIFICATIONS;
 import static com.android.server.notification.Flags.managedServicesConcurrentMultiuser;
 import static com.android.server.notification.NotificationManagerService.NotificationPostEvent.NOTIFICATION_POSTED_CACHED;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_NORMAL;
 import static com.android.server.policy.PhoneWindowManager.TOAST_WINDOW_ANIM_BUFFER;
 import static com.android.server.policy.PhoneWindowManager.TOAST_WINDOW_TIMEOUT;
 import static com.android.server.utils.PriorityDump.PRIORITY_ARG;
@@ -416,6 +417,10 @@ import com.android.server.bitmapoffload.BitmapOffloadContract;
 import com.android.server.bitmapoffload.BitmapOffloadInternal;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.lights.LightsManager;
+import com.android.server.modes.ConditionProviders;
+import com.android.server.modes.DefaultDeviceEffectsApplier;
+import com.android.server.modes.ZenLog;
+import com.android.server.modes.ZenModeHelper;
 import com.android.server.notification.GroupHelper.NotificationAttributes;
 import com.android.server.notification.ManagedServices.ManagedServiceInfo;
 import com.android.server.notification.ManagedServices.UserProfiles;
@@ -566,7 +571,7 @@ public class NotificationManagerService extends SystemService {
     // missed calls in ZEN mode "Important".
     static final int MATCHES_CALL_FILTER_CONTACTS_TIMEOUT_MS = 3000;
     static final float MATCHES_CALL_FILTER_TIMEOUT_AFFINITY =
-            ValidateNotificationPeople.STARRED_CONTACT;
+            NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT;
 
     /** notification_enqueue status value for a newly enqueued notification. */
     private static final int EVENTLOG_ENQUEUE_STATUS_NEW = 0;
@@ -3095,7 +3100,7 @@ public class NotificationManagerService extends SystemService {
         mNotificationListenerStats = notificationListenerStats;
         mNotificationManagerPrivate = new NotificationManagerPrivateImpl();
         mZenModeHelper = new ZenModeHelper(getContext(), mHandler.getLooper(), Clock.systemUTC(),
-                mConditionProviders, flagResolver, new ZenModeEventLogger(mPackageManagerClient));
+                mConditionProviders, flagResolver);
         mZenModeHelper.addCallback(new ZenModeHelper.Callback() {
             @Override
             public void onConfigApplied() {
@@ -3254,7 +3259,7 @@ public class NotificationManagerService extends SystemService {
 
         mAttentionHelper = new NotificationAttentionHelper(getContext(), mNotificationLock,
                 lightsManager, mAccessibilityManager, mPackageManagerClient, mUm,
-                usageStats, mNotificationManagerPrivate, mZenModeHelper, flagResolver,
+                usageStats, mNotificationManagerPrivate, flagResolver,
                 VibrationStatsWriter.getInstance(getContext()));
 
         // register for various Intents.
@@ -11323,7 +11328,7 @@ public class NotificationManagerService extends SystemService {
      */
     private boolean isCritical(NotificationRecord record) {
         // 0 is the most critical
-        return record.getCriticality() < CriticalNotificationExtractor.NORMAL;
+        return record.getCriticality() < CRITICALITY_NORMAL;
     }
 
     /**
@@ -13591,7 +13596,7 @@ public class NotificationManagerService extends SystemService {
         }
 
         @Override
-        protected Config getConfig() {
+        public Config getConfig() {
             Config c = new Config();
             c.caption = "notification assistant";
             c.serviceInterface = NotificationAssistantService.SERVICE_INTERFACE;
@@ -14236,7 +14241,7 @@ public class NotificationManagerService extends SystemService {
         }
 
         @Override
-        protected boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
+        public boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
                 boolean isPrimary, boolean enabled, boolean userSet) {
             // Ensures that only one component is enabled at a time
             if (enabled) {
@@ -14659,7 +14664,7 @@ public class NotificationManagerService extends SystemService {
         }
 
         @Override
-        protected boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
+        public boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
                 boolean isPrimary, boolean enabled, boolean userSet) {
             boolean changed = super.setPackageOrComponentEnabled(pkgOrComponent, userId, isPrimary,
                     enabled, userSet);
@@ -14734,7 +14739,7 @@ public class NotificationManagerService extends SystemService {
         }
 
         @Override
-        protected Config getConfig() {
+        public Config getConfig() {
             Config c = new Config();
             c.caption = "notification listener";
             c.serviceInterface = NotificationListenerService.SERVICE_INTERFACE;

@@ -90,11 +90,6 @@ public class VisibilityExtractor implements NotificationSignalExtractor {
         mConfig = config;
     }
 
-    @Override
-    public void setZenHelper(ZenModeHelper helper) {
-
-    }
-
     private boolean adminAllowsKeyguardFeature(int userHandle, int feature) {
         if (userHandle == UserHandle.USER_ALL) {
             return true;

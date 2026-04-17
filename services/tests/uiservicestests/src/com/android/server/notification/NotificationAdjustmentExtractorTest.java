@@ -29,11 +29,8 @@ import static android.media.AudioAttributes.USAGE_NOTIFICATION;
 import static android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI;
 import static android.provider.Settings.System.DEFAULT_NOTIFICATION_URI;
 import static android.provider.Settings.System.DEFAULT_RINGTONE_URI;
-import static android.service.notification.Adjustment.KEY_DYNAMIC_BUNDLE;
 import static android.service.notification.Adjustment.KEY_NOTIFICATION_RULES;
-import static android.service.notification.Adjustment.KEY_TYPE;
 import static android.service.notification.Adjustment.TYPE_NEWS;
-import static android.service.notification.Adjustment.TYPE_SOCIAL_MEDIA;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -78,6 +75,7 @@ import android.testing.TestableContext;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.UiServiceTestCase;
+import com.android.server.modes.ZenModeHelper;
 import com.android.server.uri.UriGrantsManagerInternal;
 
 import org.junit.Before;

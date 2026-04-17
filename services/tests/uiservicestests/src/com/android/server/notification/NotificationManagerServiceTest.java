@@ -24,6 +24,8 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIB
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.NOT_FOREGROUND_SERVICE;
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW_IMMEDIATELY;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_CRITICAL;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_LOW;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Notification.EXTRA_ALLOW_DURING_SETUP;
 import static android.app.Notification.EXTRA_MESSAGES;
@@ -332,6 +334,7 @@ import com.android.server.bitmapoffload.BitmapOffloadInternal;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
+import com.android.server.modes.ConditionProviders;
 import com.android.server.notification.GroupHelper.NotificationAttributes;
 import com.android.server.notification.NotificationManagerService.NotificationAssistants;
 import com.android.server.notification.NotificationManagerService.NotificationListeners;
@@ -7376,7 +7379,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     @Test
     public void testDontAutogroupIfCritical() throws Exception {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel, 0, null, false);
-        r.setCriticality(CriticalNotificationExtractor.CRITICAL_LOW);
+        r.setCriticality(CRITICALITY_LOW);
         mService.addEnqueuedNotification(r);
         NotificationManagerService.PostNotificationRunnable runnable =
                 mService.new PostNotificationRunnable(r.getKey(), r.getSbn().getPackageName(),
@@ -7384,7 +7387,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         runnable.run();
 
         r = generateNotificationRecord(mTestNotificationChannel, 1, null, false);
-        r.setCriticality(CriticalNotificationExtractor.CRITICAL);
+        r.setCriticality(CRITICALITY_CRITICAL);
         runnable = mService.new PostNotificationRunnable(r.getKey(), r.getSbn().getPackageName(),
                 r.getUid(), mPostNotificationTrackerFactory.newTracker(null, r.getKey()));
         mService.addEnqueuedNotification(r);
