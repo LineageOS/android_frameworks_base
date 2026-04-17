@@ -650,7 +650,7 @@ public class RavenwoodEnablementTest extends RavenwoodRunnerTestBase {
     """,runMode = RunMode.AlsoDisabledTests, enablementPolicy = """
     !module RavenwoodCoreTest
     ** false # disable all classes
-    """, overridingRegex="!testwith.*#test3"
+    """, overridingRegex="@testwith.*#test3"
     )
     // CHECKSTYLE:ON
     public static class TestWithPolicyWithForceRegex_methodLevel {
@@ -689,7 +689,7 @@ public class RavenwoodEnablementTest extends RavenwoodRunnerTestBase {
     """,runMode = RunMode.AlsoDisabledTests, enablementPolicy = """
     !module RavenwoodCoreTest
     ** false # disable all classes
-    """, overridingRegex="!TestWithPolicy" // Should run all the tests
+    """, overridingRegex="@TestWithPolicy" // Should run all the tests
     )
     // CHECKSTYLE:ON
     public static class TestWithPolicyWithForceRegex_classLevelEnabled {
@@ -721,7 +721,7 @@ public class RavenwoodEnablementTest extends RavenwoodRunnerTestBase {
     testSuiteFinished: classes
     testRunFinished: 0,0,0,1
     """,runMode = RunMode.AlsoDisabledTests, enablementPolicy = """
-    """, overridingRegex="!NotMatchingAnyTests" // no tests should be executed
+    """, overridingRegex="@NotMatchingAnyTests" // no tests should be executed
     )
     // CHECKSTYLE:ON
     public static class TestWithPolicyWithForceRegex_classLevelDisabled {
