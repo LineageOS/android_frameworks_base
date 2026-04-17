@@ -51,7 +51,6 @@ import com.android.app.tracing.coroutines.runBlockingTraced as runBlocking
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.keyguard.ClockEventController
 import com.android.systemui.Flags
-import com.android.systemui.Flags.enableLockscreenBlur
 import com.android.systemui.animation.view.LaunchableImageView
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.broadcast.BroadcastDispatcher
@@ -79,6 +78,7 @@ import com.android.systemui.res.R
 import com.android.systemui.shared.clocks.ClockRegistry
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_INITIALLY_SELECTED_SLOT_ID
+import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.statusbar.KeyguardIndicationController
 import com.android.systemui.statusbar.lockscreen.LockscreenSmartspaceController
 import com.android.systemui.util.kotlin.DisposableHandles
@@ -426,7 +426,7 @@ constructor(
             applyTo(parentView)
         }
 
-        if (enableLockscreenBlur()) {
+        if (isLockscreenBlurEnabled()) {
             finger.repeatWhenAttached {
                 if (finger.background is GradientDrawable) {
                     val blurDrawable =
