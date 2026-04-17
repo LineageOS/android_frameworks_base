@@ -16,19 +16,24 @@
 
 package com.android.systemui.deviceentry.domain.interactor
 
+import android.content.Context
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.systemui.bouncer.domain.interactor.SimBouncerInteractor
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.power.domain.interactor.PowerInteractor
+import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
 /**
@@ -42,10 +47,16 @@ constructor(
     private val simBouncerInteractor: Lazy<SimBouncerInteractor>,
     private val sceneInteractor: Lazy<SceneInteractor>,
     private val powerInteractor: PowerInteractor,
+    @Application private val context: Context,
 ) {
 
     /** Whether the restricted mode is currently active. */
-    val isActive: StateFlow<Boolean> = simBouncerInteractor.get().isAnySimSecure
+    val isActive: StateFlow<Boolean> =
+        if (context.resources.getBoolean(R.bool.config_alwaysShowBouncerWhenLocked)) {
+            MutableStateFlow(true).asStateFlow()
+        } else {
+            simBouncerInteractor.get().isAnySimSecure
+        }
 
     /** Filter user actions that attempt to hide the bouncer when on lockscreen */
     fun filteredUserActions(

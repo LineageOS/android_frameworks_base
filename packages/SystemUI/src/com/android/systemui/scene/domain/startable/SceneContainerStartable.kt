@@ -29,10 +29,8 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.Flags
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
-import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
-import com.android.systemui.bouncer.domain.interactor.SimBouncerInteractor
 import com.android.systemui.classifier.FalsingCollector
 import com.android.systemui.classifier.FalsingCollectorActual
 import com.android.systemui.common.domain.interactor.SysUIStateDisplaysInteractor
@@ -42,6 +40,7 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInt
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryHapticsInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
+import com.android.systemui.deviceentry.domain.interactor.RestrictedModeInteractor
 import com.android.systemui.dump.util.asIndenting
 import com.android.systemui.dump.util.printSection
 import com.android.systemui.dump.util.println
@@ -154,6 +153,7 @@ constructor(
     private val msdlPlayer: MSDLPlayer,
     private val occlusionInteractor: KeyguardOcclusionInteractor,
     private val powerInteractor: PowerInteractor,
+    private val restrictedModeInteractor: RestrictedModeInteractor,
     private val sceneBackInteractor: SceneBackInteractor,
     private val sceneInteractor: SceneInteractor,
     private val sceneLogger: SceneLogger,
@@ -161,7 +161,6 @@ constructor(
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val shadeSessionStorage: SessionStorage,
-    private val simBouncerInteractor: Lazy<SimBouncerInteractor>,
     private val statusBarStateController: SysuiStatusBarStateController,
     private val surfaceBehindInteractor: KeyguardSurfaceBehindInteractor,
     private val sysuiStateInteractor: SysUIStateDisplaysInteractor,
@@ -344,7 +343,7 @@ constructor(
     private fun automaticallySwitchScenes() {
         handleBouncerImeVisibility()
         handleBouncerHiding()
-        handleSimUnlock()
+        handleRestrictedMode()
         handleDeviceEntry()
         handlePowerState()
         handleDisableFlags()
@@ -380,12 +379,13 @@ constructor(
         }
     }
 
-    private fun handleSimUnlock() {
+    /** Restricted mode forces the bouncer overlay to show. One use case is a sim-locked device */
+    private fun handleRestrictedMode() {
         applicationScope.launch {
-            simBouncerInteractor.get().isAnySimSecure.collect { isAnySimLocked ->
+            restrictedModeInteractor.isActive.collect { isActive ->
                 val unlockStatus = deviceUnlockedInteractor.deviceUnlockStatus.value
                 when {
-                    isAnySimLocked -> {
+                    isActive -> {
                         switchToScene(
                             targetSceneKey = Scenes.Lockscreen,
                             loggingReason = "SIM unlock required",
@@ -400,7 +400,7 @@ constructor(
                         )
                         sceneInteractor.showOverlay(
                             overlay = Overlays.Bouncer,
-                            loggingReason = "Need to authenticate locked SIM card.",
+                            loggingReason = "Need to authenticate in restricted mode.",
                         )
                     }
                     unlockStatus.isUnlocked &&
@@ -484,13 +484,10 @@ constructor(
                             // nothing visible on screen to animate out, so we should snap.
                             instantlySnapScenes = !keyguardInteractor.isAodAvailable.value,
                         )
-                    } else if (
-                        authenticationInteractor.get().authenticationMethod.value ==
-                            AuthenticationMethodModel.Sim
-                    ) {
+                    } else if (restrictedModeInteractor.isActive.value) {
                         sceneInteractor.showOverlay(
                             overlay = Overlays.Bouncer,
-                            loggingReason = "device is starting to wake up with a locked sim",
+                            loggingReason = "device is starting to wake up in restricted mode",
                         )
                     } else if (
                         occlusionInteractor.isKeyguardOccluded.value &&

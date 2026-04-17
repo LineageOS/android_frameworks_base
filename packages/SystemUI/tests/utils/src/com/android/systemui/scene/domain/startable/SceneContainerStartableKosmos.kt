@@ -20,13 +20,13 @@ import com.android.systemui.animation.activityTransitionAnimator
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
-import com.android.systemui.bouncer.domain.interactor.simBouncerInteractor
 import com.android.systemui.classifier.falsingCollector
 import com.android.systemui.classifier.falsingManager
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryFaceAuthInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryHapticsInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
+import com.android.systemui.deviceentry.domain.interactor.restrictedModeInteractor
 import com.android.systemui.haptics.msdl.msdlPlayer
 import com.android.systemui.haptics.vibratorHelper
 import com.android.systemui.keyguard.data.windowManagerLockscreenVisibilityManager
@@ -87,6 +87,7 @@ val Kosmos.sceneContainerStartable by Fixture {
         msdlPlayer = msdlPlayer,
         occlusionInteractor = keyguardOcclusionInteractor,
         powerInteractor = powerInteractor,
+        restrictedModeInteractor = restrictedModeInteractor,
         sceneBackInteractor = sceneBackInteractor,
         sceneInteractor = sceneInteractor,
         sceneLogger = sceneLogger,
@@ -94,7 +95,6 @@ val Kosmos.sceneContainerStartable by Fixture {
         shadeInteractor = shadeInteractor,
         shadeModeInteractor = shadeModeInteractor,
         shadeSessionStorage = shadeSessionStorage,
-        simBouncerInteractor = { simBouncerInteractor },
         statusBarStateController = statusBarStateController,
         surfaceBehindInteractor = keyguardSurfaceBehindInteractor,
         sysuiStateInteractor = sysuiStateInteractor,
