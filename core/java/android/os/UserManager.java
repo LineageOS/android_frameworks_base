@@ -2337,6 +2337,22 @@ public class UserManager {
             "android.os.action.USER_RESTRICTIONS_CHANGED";
 
     /**
+     * This broadcast is sent when a user's {@link #isAdminUser() admin} status changes.
+     *
+     * Carries an extra {@link #EXTRA_USER} that specifies the {@link UserHandle} of the user whose
+     * admin status has changed.
+     * It is sent to registered receivers on all users.
+     * You must hold {@link android.Manifest.permission#QUERY_USERS} to receive this broadcast.
+     *
+     * @hide
+     */
+    @SystemApi
+    @FlaggedApi(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
+    @RequiresPermission(Manifest.permission.QUERY_USERS)
+    public static final String ACTION_USER_ADMIN_STATUS_CHANGED =
+            "android.os.action.USER_ADMIN_STATUS_CHANGED";
+
+    /**
      * Error result indicating that this user is not allowed to add other users on this device.
      * This is a result code returned from the activity created by the intent
      * {@link #createUserCreationIntent(String, String, String, PersistableBundle)}.
@@ -5139,6 +5155,8 @@ public class UserManager {
      * @throws SecurityException if changing ADMIN status of the user is not allowed
      * @hide
      */
+    @TestApi
+    @FlaggedApi(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
     @RequiresPermission(allOf = {
             Manifest.permission.INTERACT_ACROSS_USERS_FULL,
             Manifest.permission.MANAGE_USERS
@@ -5160,6 +5178,8 @@ public class UserManager {
      * @throws SecurityException if changing ADMIN status of the user is not allowed
      * @hide
      */
+    @TestApi
+    @FlaggedApi(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
     @RequiresPermission(allOf = {
             Manifest.permission.INTERACT_ACROSS_USERS_FULL,
             Manifest.permission.MANAGE_USERS
