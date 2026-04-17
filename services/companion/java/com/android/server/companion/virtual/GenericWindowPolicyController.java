@@ -111,10 +111,10 @@ final class GenericWindowPolicyController extends DisplayWindowPolicyController 
          *
          * @param displayId The display ID on which the activity launch is requested.
          * @param componentName The component name of the activity whose launch is requested.
-         * @param userId The user ID associated with the activity whose launch is requested.
+         * @param user The user associated with the activity whose launch is requested.
          */
         void onActivityLaunchRequested(int displayId, @NonNull ComponentName componentName,
-                @UserIdInt int userId);
+                @NonNull UserHandle user);
     }
 
     /**
@@ -295,7 +295,7 @@ final class GenericWindowPolicyController extends DisplayWindowPolicyController 
             @Nullable Supplier<IntentSender> intentSender) {
         mHandler.post(() -> mActivityListener.onActivityLaunchRequested(
                 mDisplayId, activityInfo.getComponentName(),
-                UserHandle.getUserId(activityInfo.applicationInfo.uid)));
+                UserHandle.getUserHandleForUid(activityInfo.applicationInfo.uid)));
 
         if (intent != null && mActivityListener.shouldInterceptIntent(intent)) {
             logActivityLaunchBlocked("Virtual device intercepting intent");

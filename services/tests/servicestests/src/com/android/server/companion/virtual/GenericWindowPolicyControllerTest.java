@@ -657,7 +657,8 @@ public class GenericWindowPolicyControllerTest {
                 /* isResultExpected= */ false, () -> intentSender)).isFalse();
 
         verify(mActivityListener, timeout(TIMEOUT_MILLIS))
-                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(BLOCKED_COMPONENT), eq(0));
+                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(BLOCKED_COMPONENT),
+                        eq(UserHandle.of(0)));
     }
 
     @Test
@@ -676,7 +677,8 @@ public class GenericWindowPolicyControllerTest {
                 /* isResultExpected= */ false, () -> intentSender)).isFalse();
 
         verify(mActivityListener, timeout(TIMEOUT_MILLIS))
-                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), anyInt());
+                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT),
+                        any(UserHandle.class));
     }
 
     @Test
@@ -694,7 +696,8 @@ public class GenericWindowPolicyControllerTest {
                 /* isResultExpected= */ false, () -> intentSender)).isTrue();
 
         verify(mActivityListener, timeout(TIMEOUT_MILLIS))
-                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
+                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT),
+                        eq(UserHandle.of(0)));
     }
 
     @Test

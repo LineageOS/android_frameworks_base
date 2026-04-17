@@ -189,13 +189,13 @@ public class VirtualDeviceInternal {
 
                 @Override
                 public void onActivityLaunchRequested(int displayId,
-                        @NonNull ComponentName componentName, @UserIdInt int userId) {
+                        @NonNull ComponentName componentName, @NonNull UserHandle user) {
                     final long token = Binder.clearCallingIdentity();
                     try {
                         synchronized (mActivityListenersLock) {
                             for (int i = 0; i < mActivityListeners.size(); i++) {
                                 mActivityListeners.valueAt(i).onActivityLaunchRequested(displayId,
-                                        componentName, userId);
+                                        componentName, user);
                             }
                         }
                     } finally {
@@ -699,9 +699,9 @@ public class VirtualDeviceInternal {
 
         @Override
         public void onActivityLaunchRequested(int displayId, @NonNull ComponentName componentName,
-                @UserIdInt int userId) {
+                @NonNull UserHandle user) {
             mExecutor.execute(() -> mActivityListener.onActivityLaunchRequested(displayId,
-                    componentName, userId));
+                    componentName, user));
         }
 
         @Override

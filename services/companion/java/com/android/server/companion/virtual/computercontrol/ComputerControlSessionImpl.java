@@ -1772,12 +1772,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         @Override
         public void onActivityLaunchRequested(int displayId, @NonNull ComponentName componentName,
-                @UserIdInt int userId) {
+                @NonNull UserHandle user) {
             Slog.v(TAG, "Activity launch requested for " + componentName + " for user "
-                    + userId);
+                    + user);
             // If we have an activity launch request which is not allowed, then transition to
             // blocked state.
-            if (!isActivityLaunchAllowed(componentName, userId)) {
+            if (!isActivityLaunchAllowed(componentName, user.getIdentifier())) {
                 mLifecycle.updateLifecycleState(
                         (config) -> config.mBlockingActivityPackage =
                                 Objects.requireNonNull(componentName.getPackageName()));
@@ -1792,7 +1792,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                     componentName.getPackageName(),
                                     mRequest.params().getAppInteractionAttribution(),
                                     now,
-                                    userId);
+                                    user.getIdentifier());
                         });
             }
         }
