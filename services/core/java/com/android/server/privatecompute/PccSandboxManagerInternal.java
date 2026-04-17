@@ -16,6 +16,7 @@
 
 package com.android.server.privatecompute;
 
+import static android.app.privatecompute.flags.Flags.enablePccWearableSensingService;
 import static android.app.role.RoleManager.ROLE_ASSISTANT;
 
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX;
@@ -314,6 +315,22 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
             }
         }
 
+        String defaultWearableSensingServicePackage = null;
+        String defaultWearableSensingServicePackageName = null;
+        if (enablePccWearableSensingService()) {
+            defaultWearableSensingServicePackage = mContext.getString(
+                    com.android.internal.R.string.config_defaultWearableSensingService);
+
+            if (defaultWearableSensingServicePackage != null
+                    && !defaultWearableSensingServicePackage.isEmpty()) {
+                ComponentName componentName = ComponentName.unflattenFromString(
+                        defaultWearableSensingServicePackage);
+                if (componentName != null) {
+                    defaultWearableSensingServicePackageName = componentName.getPackageName();
+                }
+            }
+        }
+
         RoleManager roleManager = mContext.getSystemService(RoleManager.class);
         Set<String> rolePackages = new ArraySet<>();
         if (roleManager != null) {
@@ -350,6 +367,12 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
 
         if (defaultOnDeviceIntelligencePackageName != null) {
             rolePackages.add(defaultOnDeviceIntelligencePackageName);
+        }
+
+        if (enablePccWearableSensingService()) {
+            if (defaultWearableSensingServicePackageName != null) {
+                rolePackages.add(defaultWearableSensingServicePackageName);
+            }
         }
 
         synchronized (mLock) {
