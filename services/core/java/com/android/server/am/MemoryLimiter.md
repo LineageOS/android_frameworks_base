@@ -218,11 +218,15 @@ absolute value in megabytes (MB).
 # Set a 1024 MB limit for PID 1234
 $ adb shell am memory-limiter manual 1234 1024
 
+# Set the memory limit to "unlimited" for PID 1234.
+$ adb shell am memory-limiter manual 1234 max
+
 # Remove the manual override for PID 1234
 $ adb shell am memory-limiter manual 1234 none
 ```
 
-**Note**: Manual overrides are applied to the process at its current lifecycle
-state. If the process is restarted, or changes state (e.g. goes from background
-to foreground), it will return to the configured limits based on its new state.
-This is unless `memory-limiter ignore` is also in effect.
+Manual limits may be applied to system processes and user processes.
+
+Manual overrides are sticky until removed.  Manual limits for a process may not
+exceed the system limits for that process.  In general, this means that the
+"max" option can only be applied to system processes.

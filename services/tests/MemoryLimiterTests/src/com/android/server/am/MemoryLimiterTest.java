@@ -124,11 +124,11 @@ public class MemoryLimiterTest {
     // The mapping between process states and sizes is arbitrary.  Constants are declared to
     // make it more obvious in the test routine just what the memory limit will be.
     @ProcessState
-    private static final int PROCESS_STATE_FG = ActivityManager.PROCESS_STATE_SERVICE;
+    private static final int PROCESS_STATE_FG = ActivityManager.PROCESS_STATE_TOP;
     @ProcessState
     private static final int PROCESS_STATE_BG = ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
     @ProcessState
-    private static final int PROCESS_STATE_MAX = ActivityManager.PROCESS_STATE_TOP;
+    private static final int PROCESS_STATE_MAX = ActivityManager.PROCESS_STATE_PERSISTENT;
 
     // High limits, in MB.
     private static final int LIMIT_MEM = 100;
@@ -223,6 +223,13 @@ public class MemoryLimiterTest {
         }
     }
 
+    // Take a Limiter that must be of type LimiterEnabled and return the limits for the input
+    // state.  This will fail if the input limiter is not a LimiterEnabled.
+    private static Limits getStateLimit(MemoryLimiter.Limiter limiter, int procState) {
+        return ((MemoryLimiter.ControllerEnabled.LimiterEnabled) limiter)
+                        .getStateLimit(procState);
+    }
+
     // Capture over-limit events.
     private class EventCounter extends MemoryLimiter.ControllerEnabled {
         // A lock that ensures the countdown latch and the event count are consistent.
@@ -235,10 +242,6 @@ public class MemoryLimiterTest {
         // A single over-limit event.  The limit is configured limit in bytes.  The percent is the
         // percentage of available memory represented by the limit.
         record Event(int pid, int uid, int limit, long memHigh, long swapHigh) {}
-
-        // True if the getStateLimit() should return the production limits.  The default is false,
-        // which means getStateLimit() will return small, well-known limits.
-        private boolean mUseRawLimits = false;
 
         // The events received by this counter.
         final ArrayList<Event> mEvents = new ArrayList<>();
@@ -259,10 +262,6 @@ public class MemoryLimiterTest {
                 mLatch = new CountDownLatch(expected);
                 mEvents.clear();
             }
-        }
-
-        void useRawLimits(boolean useRaw) {
-            mUseRawLimits = useRaw;
         }
 
         // Wait for the counter to go to zero within timeout seconds.  This cannot take the lock!
@@ -290,23 +289,6 @@ public class MemoryLimiterTest {
             assertThat(event.limit).isEqualTo(limit);
             assertThat(event.memHigh).isEqualTo(expected.memHigh());
             assertThat(event.swapHigh).isEqualTo(expected.swapHigh());
-        }
-
-        // Get the memory limit for the process state.  Use one of the process states above.
-        @Override
-        public Limits getStateLimit(@ProcessState int newState) {
-            if (mUseRawLimits) {
-                return super.getStateLimit(newState);
-            }
-            return switch (newState) {
-                case PROCESS_STATE_BG -> limitsBG;
-                case PROCESS_STATE_FG -> limitsFG;
-                case PROCESS_STATE_MAX -> limitsMax;
-                default -> {
-                    fail("invalid state for testing: " + newState);
-                    yield null;
-                }
-            };
         }
 
         // Capture an actual event.
@@ -451,10 +433,21 @@ public class MemoryLimiterTest {
             return mUid;
         }
 
-        // Attach the Helper to the Limiter
-        void attach(MemoryLimiter.Limiter limiter) {
+        // Attach the Helper to the Limiter.  The limiter will use test limits by default, but can
+        // be configured to use system limits.
+        void attach(MemoryLimiter.Limiter limiter, boolean useSystemLimits) {
             limiter.setUid(mUid, HELPER);
             limiter.setPid(mPid);
+            if (!useSystemLimits) {
+                if (limiter instanceof MemoryLimiter.ControllerEnabled.LimiterEnabled elim) {
+                    elim.setOverrideLimits(new MemoryLimiter.ProcessLimits(limitsFG, limitsBG));
+                }
+            }
+        }
+
+        // Attach the limiter, using test limits.
+        void attach(MemoryLimiter.Limiter limiter) {
+            attach(limiter, false);
         }
 
         // Return true if the process exists.  The process must have existed for the constructor
@@ -614,6 +607,21 @@ public class MemoryLimiterTest {
         }
     }
 
+    // This test will fail if MemoryLimiter fails to cover all possible process states.
+    @Test
+    public void testLimiterStructure() throws Exception {
+        try (EventCounter counter = new EventCounter(1)) {
+            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
+                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                for (int state = ActivityManager.MIN_PROCESS_STATE;
+                        state <= ActivityManager.MAX_PROCESS_STATE;
+                        state++) {
+                    assertThat(getStateLimit(limiter, state)).isNotNull();
+                }
+            }
+        }
+    }
+
     @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testLimiter() throws Exception {
@@ -730,15 +738,13 @@ public class MemoryLimiterTest {
     @Test
     public void testLimiterNoLimits() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
-            counter.useRawLimits(true);
-            Limits fg = counter.getStateLimit(PROCESS_STATE_FG);
-            Limits bg = counter.getStateLimit(PROCESS_STATE_BG);
-
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
                 MemoryLimiter.Limiter limiter = controller.newLimiter();
 
                 Helper helper = new Helper();
-                helper.attach(limiter);
+                helper.attach(limiter, true);
+                Limits fg = getStateLimit(limiter, PROCESS_STATE_FG);
+                Limits bg = getStateLimit(limiter, PROCESS_STATE_BG);
 
                 // Update the process state and verify that memory.high is correct.
                 limiter.onProcStateUpdated(PROCESS_STATE_FG);
@@ -758,10 +764,109 @@ public class MemoryLimiterTest {
 
     @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
+    public void testLimiterManualSysApp() throws Exception {
+        try (EventCounter counter = new EventCounter(0)) {
+            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
+                MemoryLimiter.Limiter limiter = controller.newLimiter();
+
+                // This test does not use a real process.  It just checks the limits assigned to
+                // proc states.  The limiter is for a system process.  The PID does not matter
+                // except to complete the limiter initialization.
+                limiter.setUid(1000, HELPER);
+                limiter.setPid(3000);
+                Limits fgBaseline = getStateLimit(limiter, PROCESS_STATE_FG);
+                Limits bgBaseline = getStateLimit(limiter, PROCESS_STATE_BG);
+
+                // Pick a manual target that should not exist in the baseline limits.
+                long manualTarget = bgBaseline.swapHigh() - 100 * MB;
+                assertThat(manualTarget).isNotEqualTo(fgBaseline.memHigh());
+                assertThat(manualTarget).isNotEqualTo(fgBaseline.swapHigh());
+                assertThat(manualTarget).isNotEqualTo(bgBaseline.memHigh());
+                assertThat(manualTarget).isNotEqualTo(bgBaseline.swapHigh());
+
+                limiter.setManualLimit(manualTarget / MB);
+                Limits fgOverride;
+                Limits bgOverride;
+                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
+                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
+                assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
+                assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
+                assertThat(bgOverride.memHigh()).isEqualTo(manualTarget);
+                assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
+
+                manualTarget = sProcessMemoryMax;
+                limiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
+                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
+                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
+                assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
+                assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
+                assertThat(bgOverride.memHigh()).isEqualTo(manualTarget);
+                assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
+
+                limiter.setManualLimit(MemoryLimiter.LIMIT_IS_IGNORED);
+                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
+                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
+                assertThat(fgOverride).isEqualTo(fgBaseline);
+                assertThat(bgOverride).isEqualTo(bgBaseline);
+            }
+        }
+    }
+
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
+    @Test
+    public void testLimiterManualUserApp() throws Exception {
+        try (EventCounter counter = new EventCounter(0)) {
+            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
+                MemoryLimiter.Limiter limiter = controller.newLimiter();
+
+                // This test does not use a real process.  It just checks the limits assigned to
+                // proc states.  The limiter is for a user process.  The PID does not matter
+                // except to complete the limiter initialization.
+                limiter.setUid(mUid, HELPER);
+                limiter.setPid(3000);
+                Limits fgBaseline = getStateLimit(limiter, PROCESS_STATE_FG);
+                Limits bgBaseline = getStateLimit(limiter, PROCESS_STATE_BG);
+
+                // Pick a manual target that should not exist in the baseline limits.
+                long manualTarget = bgBaseline.swapHigh() - 100 * MB;
+                assertThat(manualTarget).isNotEqualTo(fgBaseline.memHigh());
+                assertThat(manualTarget).isNotEqualTo(fgBaseline.swapHigh());
+                assertThat(manualTarget).isNotEqualTo(bgBaseline.memHigh());
+                assertThat(manualTarget).isNotEqualTo(bgBaseline.swapHigh());
+
+                limiter.setManualLimit(manualTarget / MB);
+                Limits fgOverride;
+                Limits bgOverride;
+                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
+                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
+                assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
+                assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
+                assertThat(bgOverride.memHigh()).isEqualTo(manualTarget);
+                assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
+
+                manualTarget = sProcessMemoryMax;
+                limiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
+                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
+                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
+                assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
+                assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
+                assertThat(bgOverride.memHigh()).isEqualTo(manualTarget);
+                assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
+
+                limiter.setManualLimit(MemoryLimiter.LIMIT_IS_IGNORED);
+                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
+                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
+                assertThat(fgOverride).isEqualTo(fgBaseline);
+                assertThat(bgOverride).isEqualTo(bgBaseline);
+            }
+        }
+    }
+
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
+    @Test
     public void testExemptList() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
-            counter.useRawLimits(true);
-            Limits fg = counter.getStateLimit(PROCESS_STATE_FG);
+            Limits fg = getStateLimit(counter.newLimiter(), PROCESS_STATE_FG);
             counter.setHelperExempt(true);
 
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
@@ -874,8 +979,8 @@ public class MemoryLimiterTest {
         // MemoryLimiter.
         final Limits expectedLimit;
         final TestInjector inj = new TestInjector();
-        try (MemoryLimiter.Controller controller = new MemoryLimiter.ControllerEnabled(inj)) {
-            expectedLimit = controller.getStateLimit(ActivityManager.PROCESS_STATE_TOP);
+        try (MemoryLimiter.Controller ctrl = new MemoryLimiter.ControllerEnabled(inj)) {
+            expectedLimit = getStateLimit(ctrl.newLimiter(), ActivityManager.PROCESS_STATE_TOP);
         }
 
         // Start by enabling system_server control over the app.
@@ -1012,14 +1117,18 @@ public class MemoryLimiterTest {
         try (MemoryLimiter.ControllerDisabled controllerDisabled =
                 new MemoryLimiter.ControllerDisabled()) {
             try (MemoryLimiter controller = new MemoryLimiter(controllerDisabled)) {
+                MemoryLimiter.Limiter limiter = controller.newLimiter();
+
                 Helper helper = new Helper();
+                helper.attach(limiter);
+
                 // The limit should be "max" initially because the test setup blocks the system
                 // limiter from acting on the test UID.
                 assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryMax);
 
                 // Attempt to set a manual limit. Since the controller is disabled, this should be
                 // a no-op.
-                controller.setManualLimit(helper.getPid(), helper.getUid(), 20);
+                limiter.setManualLimit(20);
 
                 // The call is a synchronous no-op, so the limit should be unchanged immediately.
                 assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryMax);
