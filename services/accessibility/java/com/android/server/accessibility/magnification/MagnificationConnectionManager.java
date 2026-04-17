@@ -147,7 +147,7 @@ public class MagnificationConnectionManager implements
     // Whether the following typing focus feature for magnification is enabled.
     private boolean mMagnificationFollowTypingEnabled = true;
     // Whether the following keyboard focus feature for magnification is enabled.
-    private boolean mMagnificationFollowKeyboardEnabled = false;
+    private boolean mMagnificationFollowKeyboardEnabled = true;
     @GuardedBy("mLock")
     private final SparseBooleanArray mIsImeVisibleArray = new SparseBooleanArray();
     @GuardedBy("mLock")

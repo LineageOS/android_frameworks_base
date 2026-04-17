@@ -342,6 +342,16 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
+    public void testInitialState_followTypingEnabled() {
+        assertThat(mMagnificationConnectionManager.isMagnificationFollowTypingEnabled()).isTrue();
+    }
+
+    @Test
+    public void testInitialState_followKeyboardEnabled() {
+        assertThat(mMagnificationConnectionManager.isMagnificationFollowKeyboardEnabled()).isTrue();
+    }
+
+    @Test
     public void imeBecomesVisible_trackingTypingFocusWasEnabled_trackingStaysEnabled() {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
@@ -677,26 +687,22 @@ public class MagnificationConnectionManagerTest {
     }
 
     @Test
-    public void onRectangleOnScreenRequested_default_inputFocus_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_followKeyboardDefault_inputFocus_moveMagnifier()
             throws RemoteException {
-        // Keyboard following behavior should currently be false by default.
-        assertFalse(mMagnificationConnectionManager.isMagnificationFollowKeyboardEnabled());
-
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);
         mMagnificationConnectionManager.onImeWindowVisibilityChanged(TEST_DISPLAY, true);
 
-        // The magnifier should not move even if all the preconditions for typing following are met.
-        requestRectOnScreen(
-                mMagnificationConnectionManager, TEST_DISPLAY, /* inBounds= */ false,
-                TEST_SOURCE_INPUT_FOCUS);
+        Rect requestedRect = requestRectOnScreen(mMagnificationConnectionManager, TEST_DISPLAY,
+                /* inBounds= */ false, TEST_SOURCE_INPUT_FOCUS);
 
-        verify(mMockConnection.getConnection(), never())
-                .moveWindowMagnifierToPosition(anyInt(), anyFloat(), anyFloat(), any());
+        verify(mMockConnection.getConnection()).moveWindowMagnifierToPosition(eq(TEST_DISPLAY),
+                eq(requestedRect.exactCenterX()), eq(requestedRect.exactCenterY()),
+                any(IRemoteMagnificationAnimationCallback.class));
     }
 
     @Test
-    public void onRectangleOnScreenRequested_followFocusDisabled_inputFocus_doNotMoveMagnifier()
+    public void onRectangleOnScreenRequested_followKeyboardDisabled_inputFocus_doNotMoveMagnifier()
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3.0f, 50f, 50f);

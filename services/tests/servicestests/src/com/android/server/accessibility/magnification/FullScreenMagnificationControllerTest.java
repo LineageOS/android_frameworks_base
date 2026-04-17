@@ -65,7 +65,6 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.test.mock.MockContentResolver;
-import android.util.Log;
 import android.view.DisplayInfo;
 import android.view.MagnificationSpec;
 import android.view.View;
@@ -90,7 +89,6 @@ import com.android.server.wm.WindowManagerInternal.MagnificationCallbacks;
 
 import com.google.common.truth.Truth;
 
-import java.util.List;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.Description;
 import org.hamcrest.TypeSafeMatcher;
@@ -325,6 +323,18 @@ public class FullScreenMagnificationControllerTest {
                 mFullScreenMagnificationController.getCenterX(displayId), 0.0f);
         assertEquals(INITIAL_MAGNIFICATION_BOUNDS.centerY(),
                 mFullScreenMagnificationController.getCenterY(displayId), 0.0f);
+    }
+
+    @Test
+    public void testInitialState_followTypingEnabled() {
+        Truth.assertThat(mFullScreenMagnificationController.isMagnificationFollowTypingEnabled())
+                .isTrue();
+    }
+
+    @Test
+    public void testInitialState_followKeyboardEnabled() {
+        Truth.assertThat(mFullScreenMagnificationController.isMagnificationFollowKeyboardEnabled())
+                .isTrue();
     }
 
     @Test
@@ -1407,6 +1417,34 @@ public class FullScreenMagnificationControllerTest {
     }
 
     @Test
+    public void requestRectOnScreen_followTypingInitialState_undefined_moves() {
+        requestRectOnScreen_followTypingInitialStateHelper_moves(
+                View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED);
+    }
+
+    @Test
+    public void requestRectOnScreen_followTypingInitialState_textCursor_moves() {
+        requestRectOnScreen_followTypingInitialStateHelper_moves(
+                View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_TEXT_CURSOR);
+    }
+
+    private void requestRectOnScreen_followTypingInitialStateHelper_moves(int source) {
+        register(DISPLAY_0);
+        zoomIn2xToMiddle(DISPLAY_0);
+        mMessageCapturingHandler.sendAllMessages();
+        Mockito.reset(mMockWindowManager);
+        MagnificationSpec expectedEndSpec = getMagnificationSpec(2.0f, 0, 0);
+
+        mFullScreenMagnificationController.onRectangleOnScreenRequested(DISPLAY_0, 0, 0, 1, 1,
+                source);
+        mMessageCapturingHandler.sendAllMessages();
+
+        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(expectedEndSpec));
+        verify(mMockWindowManager).setMagnificationSpec(eq(DISPLAY_0),
+                argThat(closeTo(expectedEndSpec)));
+    }
+
+    @Test
     public void requestRectOnScreen_followTypingDisabledByPrefSetting_undefined_doNothing() {
         requestRectOnScreen_followTypingDisabledByPrefSettingHelper_doNothing(
                 View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED);
@@ -1481,7 +1519,25 @@ public class FullScreenMagnificationControllerTest {
     }
 
     @Test
-    public void requestRectOnScreen_followFocusDisabledByPrefSetting_focus_doNothing() {
+    public void requestRectOnScreen_followKeyboardInitialState_moves() {
+        register(DISPLAY_0);
+        zoomIn2xToMiddle(DISPLAY_0);
+        mMessageCapturingHandler.sendAllMessages();
+        Mockito.reset(mMockWindowManager);
+        MagnificationSpec expectedEndSpec = getMagnificationSpec(2.0f, 0, 0);
+
+        mFullScreenMagnificationController.onRectangleOnScreenRequested(DISPLAY_0, 0, 0, 1, 1,
+                View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS);
+        mMessageCapturingHandler.sendAllMessages();
+
+        assertThat(getCurrentMagnificationSpec(DISPLAY_0), closeTo(expectedEndSpec));
+        verify(mMockWindowManager).setMagnificationSpec(eq(DISPLAY_0),
+                argThat(closeTo(expectedEndSpec)));
+    }
+
+
+    @Test
+    public void requestRectOnScreen_followKeyboardDisabledByPrefSetting_focus_doNothing() {
         register(DISPLAY_0);
         zoomIn2xToMiddle(DISPLAY_0);
         mMessageCapturingHandler.sendAllMessages();
