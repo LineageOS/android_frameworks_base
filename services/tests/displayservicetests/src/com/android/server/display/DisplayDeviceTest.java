@@ -16,6 +16,7 @@
 
 package com.android.server.display;
 
+import static android.view.Display.Mode.FLAG_ANISOTROPY_CORRECTION;
 import static android.view.Display.Mode.FLAG_SIZE_OVERRIDE;
 import static android.view.Display.Mode.INVALID_MODE_ID;
 import static android.view.Surface.ROTATION_0;
@@ -136,6 +137,29 @@ public class DisplayDeviceTest {
     }
 
     @Test
+    public void testGetDisplaySurfaceDefaultSizeLocked_notRotated_anisotropicDefaultMode() {
+        Display.Mode defaultMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 1, /* parentId= */ INVALID_MODE_ID, /* sfModeId= */ INVALID_MODE_ID,
+                0, WIDTH, HEIGHT);
+        Display.Mode anisotropyCorrectedMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 2, /* parentId= */ 1, /* sfModeId= */ INVALID_MODE_ID,
+                FLAG_ANISOTROPY_CORRECTION, OTHER_WIDTH, OTHER_HEIGHT);
+
+        mDisplayDeviceInfo.type = Display.TYPE_EXTERNAL;
+        mDisplayDeviceInfo.xDpi = 0.5f;
+        mDisplayDeviceInfo.yDpi = 1.0f;
+        mDisplayDeviceInfo.supportedModes =
+                new Display.Mode[] { defaultMode, anisotropyCorrectedMode };
+        mDisplayDeviceInfo.modeId = defaultMode.getModeId();
+
+        FakeDisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
+                mMockDisplayAdapter);
+
+        assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked())
+                .isEqualTo(PORTRAIT_OTHER_SIZE);
+    }
+
+    @Test
     public void testGetDisplaySurfaceDefaultSizeLocked_notRotated() {
         DisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
@@ -188,6 +212,31 @@ public class DisplayDeviceTest {
         setUserPreferredMode(TestUtilsKt.createDisplayMode(
                 /* id= */ 1, /* parentId= */ 2, /* sfModeId= */ INVALID_MODE_ID,
                 FLAG_SIZE_OVERRIDE, OTHER_WIDTH, OTHER_HEIGHT));
+        FakeDisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
+                mMockDisplayAdapter);
+        displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, new Rect(), new Rect(),
+                DEBUG_TRANSACTION_DETAILS);
+
+        assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked())
+                .isEqualTo(LANDSCAPE_OTHER_SIZE);
+    }
+
+    @Test
+    public void testGetDisplaySurfaceDefaultSizeLocked_rotation90_anisotropicDefaultMode() {
+        Display.Mode defaultMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 1, /* parentId= */ INVALID_MODE_ID, /* sfModeId= */ INVALID_MODE_ID,
+                0, WIDTH, HEIGHT);
+        Display.Mode anisotropyCorrectedMode = TestUtilsKt.createDisplayMode(
+                /* id= */ 2, /* parentId= */ 1, /* sfModeId= */ INVALID_MODE_ID,
+                FLAG_ANISOTROPY_CORRECTION, OTHER_WIDTH, OTHER_HEIGHT);
+
+        mDisplayDeviceInfo.type = Display.TYPE_EXTERNAL;
+        mDisplayDeviceInfo.xDpi = 0.5f;
+        mDisplayDeviceInfo.yDpi = 1.0f;
+        mDisplayDeviceInfo.supportedModes =
+                new Display.Mode[] { defaultMode, anisotropyCorrectedMode };
+        mDisplayDeviceInfo.modeId = defaultMode.getModeId();
+
         FakeDisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, new Rect(), new Rect(),
