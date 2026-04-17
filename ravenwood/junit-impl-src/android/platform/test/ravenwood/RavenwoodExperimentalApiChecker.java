@@ -53,6 +53,15 @@ public class RavenwoodExperimentalApiChecker {
     private static volatile int sLogExperimentalApiCall = -1;
 
     /**
+     * $RAVENWOOD_LOG_EXP_API_CUTOFF
+     *
+     * -1: uninitialized, 0 >= Only log the first N times. (default, Integer.MAX_VALUE)
+     *
+     * Use it to avoid logging the same method too many times.
+     */
+    private static volatile int sLogExperimentalApiCallCutoff = -1;
+
+    /**
      * A map with key = "method info", value = "number of times the method was called".
      */
     @GuardedBy("sLock")
@@ -103,8 +112,19 @@ public class RavenwoodExperimentalApiChecker {
     }
 
     private static void maybeLogExperimentalApiCall(@NonNull MethodInfo mi) {
+        int numCalled;
         synchronized (sLock) {
-            sStats.computeIfAbsent(mi, k -> new IntRef()).i += 1;
+            numCalled = (sStats.computeIfAbsent(mi, k -> new IntRef()).i += 1);
+        }
+        var cutoff = sLogExperimentalApiCallCutoff;
+        if (cutoff < 0) {
+            cutoff = RavenwoodEnvironment.getInstance().getIntEnvVar(
+                    "RAVENWOOD_LOG_EXP_API_CUTOFF", Integer.MAX_VALUE);
+            sLogExperimentalApiCallCutoff = cutoff;
+        }
+        if (numCalled > sLogExperimentalApiCallCutoff) {
+            // Called too many times; skip logging.
+            return;
         }
         var enable = sLogExperimentalApiCall;
         if (enable < 0) {
