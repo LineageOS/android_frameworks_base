@@ -24,7 +24,6 @@ import static android.content.res.Configuration.SCREEN_WIDTH_DP_UNDEFINED;
 import static android.content.res.Configuration.SMALLEST_SCREEN_WIDTH_DP_UNDEFINED;
 import static android.view.RemoteAnimationTarget.MODE_OPENING;
 
-import static com.android.wm.shell.Flags.enableFlexibleSplit;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.CONTROLLED_ACTIVITY_TYPES;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.CONTROLLED_WINDOWING_MODES;
@@ -81,8 +80,6 @@ import java.util.stream.Collectors;
 public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     private static final String TAG = StageTaskListener.class.getSimpleName();
 
-    // No current way to enforce this but if enableFlexibleSplit() is enabled, then only 1 of the
-    // stages should have this be set/being used
     private boolean mIsActive;
     /** Unique identifier for this state, > 0 */
     @StageType private final int mId;
@@ -540,7 +537,7 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     }
 
     void activate(WindowContainerTransaction wct, boolean includingTopTask) {
-        if (mIsActive && !enableFlexibleSplit()) return;
+        if (mIsActive) return;
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "activate: includingTopTask=%b stage=%s",
                 includingTopTask, stageTypeToString(mId));
 
@@ -548,9 +545,6 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
             reparentTopTask(wct);
         }
 
-        if (enableFlexibleSplit()) {
-            return;
-        }
         mIsActive = true;
     }
 
@@ -560,13 +554,11 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
 
     void deactivate(WindowContainerTransaction wct, boolean reparentTasksToTop,
             @Nullable WindowContainerToken newParent) {
-        if (!mIsActive && !enableFlexibleSplit()) return;
+        if (!mIsActive) return;
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "deactivate: reparentTasksToTop=%b "
                         + "rootTaskInfo=%s stage=%s",
                 reparentTasksToTop, mRootTaskInfo, stageTypeToString(mId));
-        if (!enableFlexibleSplit()) {
-            mIsActive = false;
-        }
+        mIsActive = false;
 
         if (mRootTaskInfo == null) return;
         final WindowContainerToken rootToken = mRootTaskInfo.token;

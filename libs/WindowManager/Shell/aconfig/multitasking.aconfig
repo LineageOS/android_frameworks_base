@@ -110,13 +110,6 @@ flag {
 }
 
 flag {
-    name: "enable_flexible_split"
-    namespace: "multitasking"
-    description: "Enables flexibile split feature for split screen"
-    bug: "349828130"
-}
-
-flag {
     name: "enable_bubble_bar_on_phones"
     namespace: "multitasking"
     description: "Try out bubble bar on phones"
