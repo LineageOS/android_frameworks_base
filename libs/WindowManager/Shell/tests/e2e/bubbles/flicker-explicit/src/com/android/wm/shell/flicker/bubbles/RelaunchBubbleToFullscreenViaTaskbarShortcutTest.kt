@@ -110,7 +110,7 @@ class RelaunchBubbleToFullscreenViaTaskbarShortcutTest :
     @get:Rule(order = 1)
     val assumptionRule =
         AssumptionRule(
-            condition = { tapl.isTablet },
+            condition = { tapl.isLargeScreen },
             message =
                 "Skipping test on ${Build.PRODUCT}: Taskbar is only available on " +
                     "large screens (e.g., tablets, unfolded foldables)",

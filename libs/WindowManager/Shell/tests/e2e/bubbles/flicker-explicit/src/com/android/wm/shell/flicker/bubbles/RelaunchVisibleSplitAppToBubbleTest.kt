@@ -88,7 +88,7 @@ class RelaunchVisibleSplitAppToBubbleTest(
     @get:Rule(order = 1)
     val assumptionRule =
         AssumptionRule(
-            condition = { tapl.isTablet },
+            condition = { tapl.isLargeScreen },
             message = "The bubble bar is only available on large screen devices",
         )
 

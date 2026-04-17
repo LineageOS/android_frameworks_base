@@ -98,7 +98,7 @@ class BubbleIconMoveTest(navBar: NavBar) : BubbleFlickerTestBase(), BubbleAlways
     @get:Rule(order = 1)
     val assumptionRule =
         AssumptionRule(
-            condition = { !tapl.isTablet },
+            condition = { !tapl.isLargeScreen },
             message = "The floating bubble is only available on compact phones",
         )
 

@@ -87,7 +87,7 @@ class EnterBubbleViaDragToBubbleBarTest(navBar: NavBar) :
     @get:Rule(order = 1)
     val assumptionRule =
         AssumptionRule(
-            condition = { tapl.isTablet },
+            condition = { tapl.isLargeScreen },
             message = "Bubble and task bar are not available on phone",
         )
 

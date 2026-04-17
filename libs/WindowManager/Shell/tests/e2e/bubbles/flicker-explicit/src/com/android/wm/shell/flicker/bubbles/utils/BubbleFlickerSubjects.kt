@@ -64,8 +64,8 @@ interface BubbleFlickerSubjects {
     /** Indicates whether the device uses gesture navigation bar or not. */
     val isGesturalNavBar: Boolean
 
-    /** Indicates whether the device is a tablet. */
-    val isTablet: Boolean
+    /** Indicates whether the device has a large screen. */
+    val isLargeScreen: Boolean
 
     /** The app used in flicker tests to verify with. */
     val testApp: StandardAppHelper

@@ -267,7 +267,7 @@ internal object BubbleFlickerTestHelper {
         uiDevice: UiDevice,
         wmHelper: WindowManagerStateHelper,
     ) {
-        if (tapl.isTablet) {
+        if (tapl.isLargeScreen) {
             expandBubbleAppViaBubbleBar(testApp, uiDevice, wmHelper)
         } else {
             expandBubbleAppViaTapOnBubbleStack(testApp, wmHelper)
@@ -387,7 +387,7 @@ internal object BubbleFlickerTestHelper {
      */
     fun dismissAllBubbles(tapl: LauncherInstrumentation, wmHelper: WindowManagerStateHelper) {
         Root.get().verifyNoExpandedBubbleIsVisible()
-        if (tapl.isTablet) {
+        if (tapl.isLargeScreen) {
             Root.get().bubbleBar.dragToDismiss()
         } else {
             Root.get().selectedBubble.dismiss()
@@ -497,7 +497,7 @@ internal object BubbleFlickerTestHelper {
                 .bubbles
                 .stream()
                 .mapToInt { bubbleIcon: Bubble ->
-                    if (tapl.isTablet && !Flags.enableBubbleBar()) {
+                    if (tapl.isLargeScreen && !Flags.enableBubbleBar()) {
                         // For large screen devices without bubble bar, the bubble icons are aligned
                         // vertically.
                         bubbleIcon.visibleCenter.x
