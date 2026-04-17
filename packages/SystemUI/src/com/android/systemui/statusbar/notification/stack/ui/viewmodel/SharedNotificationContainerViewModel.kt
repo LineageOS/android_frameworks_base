@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.View
 import android.view.WindowInsets.Type.defaultVisible
+import android.view.WindowInsets.Type.systemGestures
 import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.Alignment
 import com.android.app.tracing.coroutines.flow.flowName
@@ -298,9 +299,8 @@ constructor(
                 combine(
                     shadeModeInteractor.notificationStackHorizontalAlignmentFlow,
                     shadeModeInteractor.shadeModeFlow,
-                    shadeModeInteractor.isFullWidthShadeFlow,
                     configurationInteractor.onAnyConfigurationChange,
-                ) { horizontalAlignment, shadeMode, isFullWidthShade, _ ->
+                ) { horizontalAlignment, shadeMode, _ ->
                     with(context.resources) {
                         val marginHorizontal =
                             getDimensionPixelSize(
@@ -315,22 +315,18 @@ constructor(
                             if (shadeMode is Single) {
                                 marginHorizontal to marginHorizontal
                             } else {
-                                val (insetStart, insetEnd) =
-                                    if (shadeMode is Dual && !isFullWidthShade) {
-                                        // No need to add insets in the "floating" shade design;
-                                        // they are already applied to the shade panel (container).
-                                        0 to 0
-                                    } else {
-                                        val isRtl =
-                                            configuration.layoutDirection ==
-                                                View.LAYOUT_DIRECTION_RTL
-                                        val insets =
-                                            withContext(backgroundDispatcher) {
-                                                // All inset types combined, except the IME.
-                                                getInsetsOf(context, defaultVisible())
-                                            }
-                                        with(insets) { if (isRtl) right to left else left to right }
+                                val isRtl =
+                                    configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                                val insets =
+                                    withContext(backgroundDispatcher) {
+                                        getInsetsOf(
+                                            context,
+                                            // All inset types combined, except IME & SystemGestures
+                                            typeMask = defaultVisible() and systemGestures().inv(),
+                                        )
                                     }
+                                val (insetStart, insetEnd) =
+                                    with(insets) { if (isRtl) right to left else left to right }
 
                                 when (horizontalAlignment) {
                                     Alignment.Start ->
