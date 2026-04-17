@@ -70,9 +70,9 @@ class Property:
 
 class Comment:
     """Base class for all comment types, storing text and start column."""
-    def __init__(self, text, col=None):
+    def __init__(self, text, col=1):
         self.text = text
-        self.col = col
+        self.col = col or 1
     def __eq__(self, other):
         return (type(self) is type(other) and
                 self.text == other.text and

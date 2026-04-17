@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from .parser import Comment, Module, Property, String, Bool, Identifier, Integer, List, Map
+from .parser import Comment, Module, Primitive, Property, String, Bool, Identifier, Integer, List, Map
 
 def composeModule(module_type, name, properties=None):
     """
@@ -59,6 +59,8 @@ def addProperties(module, properties, update=False):
 
 def _to_bp_value(v):
     """Recursively converts Python types to bpparser types."""
+    if isinstance(v, (Primitive, List, Map, Comment)):
+        return v
     if isinstance(v, str):
         return String(v)
     if isinstance(v, bool):
@@ -72,6 +74,4 @@ def _to_bp_value(v):
         for k, val in v.items():
             props.append(Property(Identifier(k), _to_bp_value(val)))
         return Map(props)
-    if isinstance(v, Comment):
-        return v
     raise TypeError(f"Unsupported type: {type(v)}")

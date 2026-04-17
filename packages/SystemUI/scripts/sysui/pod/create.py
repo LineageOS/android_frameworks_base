@@ -30,8 +30,8 @@ if "ANDROID_BUILD_TOP" in os.environ:
                       "frameworks/base/packages/SystemUI/scripts/sysui/templates")
 
 POD_DIRECTORIES = {
-    "com.android.systemui.": "frameworks/base/packages/SystemUI/pods",
-    "com.google.android.systemui.": "vendor/unbundled_google/packages/SystemUIGoogle/pods",
+    "com.android.systemui.": pathlib.Path("frameworks/base/packages/SystemUI/pods"),
+    "com.google.android.systemui.": pathlib.Path("vendor/unbundled_google/packages/SystemUIGoogle/pods"),
 }
 
 DEFAULT_MODULES = ["api", "main"]
@@ -130,6 +130,7 @@ def create(args):
     _create(pod_info, modules)
 
 def _create(pod_info, modules):
+    create_base(pod_info)
     android_bp = parser.parse(pod_info.bp_path)
 
     for m in modules:
@@ -222,6 +223,7 @@ def create_base(pod_info):
 
 def create_api(name, android_bp):
     api_module = _get_module(name, "api", android_bp)
+
     if api_module is not None:
         return api_module
 
@@ -236,6 +238,16 @@ def create_api(name, android_bp):
 
     android_bp.append(api_module)
 
+    # The impl needs to be updated to include the new api.
+    main_module = _get_module(name, "main", android_bp)
+    if main_module is not None:
+        static_libs = main_module.get("static_libs", parser.List([]))
+        static_libs.value.append(parser.String(_module_name(name, "api")))
+        static_libs = parser.List(static_libs.value)
+
+        main_module = composer.addProperties(main_module, {"static_libs": static_libs}, update=True)
+        _upsert_module(main_module, android_bp)
+
     return api_module
 
 def create_api_manifest(name, directory, android_bp):
@@ -248,7 +260,7 @@ def create_api_manifest(name, directory, android_bp):
 
     api_module = _get_module(name, "api", android_bp)
     if api_module is None:
-        api_module = create_api(name, False, android_bp)
+        api_module = create_api(name, android_bp)
 
 
     if not "manifest" in api_module:
@@ -267,6 +279,8 @@ def create_dagger(name, android_bp):
     if dagger_module is not None:
         return dagger_module
 
+    create_api(name, android_bp)
+    create_main(name, android_bp)
     dagger_module = composer.composeModule(
         "java_library",
         _module_name(name, "dagger"),
@@ -287,17 +301,21 @@ def create_fixtures(name, android_bp):
     print("fixtures not yet implemented. Skipped.", file=sys.stderr)
 
 def create_main(name, android_bp):
-
     main_module = _get_module(name, "main", android_bp)
     if main_module is not None:
         return main_module
+
+    has_api = _has_module(name, "api", android_bp)
+    static_libs = []
+    if has_api:
+        static_libs += [_module_name(name, "api")]
 
     main_module = composer.composeModule(
         "java_library",
         _module_name(name, "main"),
         collections.OrderedDict([
             ("defaults", [_module_defaults("main")]),
-            ("static_libs", _keep_sorted(_module_name(name, "api")))
+            ("static_libs", _keep_sorted(*static_libs))
         ])
     )
 
@@ -314,16 +332,16 @@ def create_manifest(name, directory, android_bp):
                 package_name=saxutils.quoteattr(name)
         ))
 
-    impl_module = _get_module(name, "impl", android_bp)
-    if impl_module is None:
-        impl_module = create_main(name, False, android_bp)
+    main_module = _get_module(name, "main", android_bp)
+    if main_module is None:
+        main_module = create_main(name, android_bp)
 
-    if not "manifest" in impl_module:
-        impl_module.module_type = "android_library"
-        impl_module = composer.addProperties(impl_module, {"manifest": "AndroidManifest.xml"})
-        _upsert_module(impl_module, android_bp)
+    if not "manifest" in main_module:
+        main_module.module_type = "android_library"
+        main_module = composer.addProperties(main_module, {"manifest": "AndroidManifest.xml"})
+        _upsert_module(main_module, android_bp)
 
-    return impl_module
+    return main_module
 
 
 def create_preview(name, android_bp):
@@ -351,7 +369,7 @@ def create_test_res(name, android_bp):
     print("test-res not yet implemented. Skipped.", file=sys.stderr)
 
 
-@dataclasses
+@dataclasses.dataclass
 class PodInfo:
     base_directory: str
     sub_package: str
@@ -361,11 +379,11 @@ class PodInfo:
 
     @property
     def path(self):
-        return pathlib.Path(self.base_directory + "/" + self.sub_package.replace('.', '/'))
+        return pathlib.Path(self.base_directory / self.sub_package.replace('.', '/'))
 
     @property
     def bp_path(self):
-        return dir / "Android.bp"
+        return self.path / "Android.bp"
 
 def _has_module(name, type, android_bp):
     return _get_module(name, type, android_bp) is not None
