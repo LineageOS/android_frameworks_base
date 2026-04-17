@@ -17,7 +17,7 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
-import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
@@ -35,7 +35,7 @@ import org.junit.Test
  * desktop mode.
  */
 @Ignore("Test Base Class")
-@DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
+@RequiresFlagsDisabled(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
 abstract class ExitImmersiveToDesktopWithKeyboardShortcut(
     val rotation: Rotation = Rotation.ROTATION_0
 ) : TestScenarioBase(rotation) {
