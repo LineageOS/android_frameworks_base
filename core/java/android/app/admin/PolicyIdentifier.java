@@ -194,6 +194,9 @@ public final class PolicyIdentifier<T> {
     /**
      * The admin has disabled the time to be automatically obtained from the network. This is not
      * enforced and the user can still enable it.
+     *
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the
+     * {@link #AUTO_TIME_DISABLED} instead.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
     public static final int AUTO_TIME_DISABLED_UNENFORCED = DevicePolicyManager.AUTO_TIME_DISABLED;
@@ -201,6 +204,9 @@ public final class PolicyIdentifier<T> {
     /**
      * The admin has enabled the time to be automatically obtained from the network. This is not
      * enforced and the user can still disable it.
+     *
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the
+     * {@link #AUTO_TIME_ENABLED} instead.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
     public static final int AUTO_TIME_ENABLED_UNENFORCED = DevicePolicyManager.AUTO_TIME_ENABLED;
@@ -377,7 +383,10 @@ public final class PolicyIdentifier<T> {
 
     /**
      * The admin has disabled automatic time zone detection. This is not enforced and the user can
-     * still enable it. Use {@link UserManager#DISALLOW_CONFIG_DATE_TIME} to enforce the policy.
+     * still enable it.
+     *
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the
+     * {@link #AUTO_TIME_ZONE_DISABLED} instead.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
     public static final int AUTO_TIME_ZONE_DISABLED_UNENFORCED =
@@ -385,8 +394,10 @@ public final class PolicyIdentifier<T> {
 
     /**
      * The admin has enabled the time zone to be automatically obtained from the network. This is
-     * not enforced and the user can still disable it. Use {@link
-     * UserManager#DISALLOW_CONFIG_DATE_TIME} to enforce the policy.
+     * not enforced and the user can still disable it.
+     *
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the
+     * {@link #AUTO_TIME_ZONE_ENABLED} instead.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
     public static final int AUTO_TIME_ZONE_ENABLED_UNENFORCED =
