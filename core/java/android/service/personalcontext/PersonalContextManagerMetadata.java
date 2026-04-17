@@ -32,23 +32,29 @@ public final class PersonalContextManagerMetadata implements Parcelable {
     @UserIdInt
     private final int mUserId;
 
+    @NonNull
+    private final String mPackageName;
+
     /** Creates a new instance with data filled in from {@link Context}. */
     public PersonalContextManagerMetadata(@NonNull Context context) {
-        this(context.getUserId());
+        this(context.getUserId(), context.getPackageName());
     }
 
     /** For testing purposes only. */
-    public PersonalContextManagerMetadata(@UserIdInt int userId) {
+    public PersonalContextManagerMetadata(@UserIdInt int userId, @NonNull String packageName) {
         mUserId = userId;
+        mPackageName = packageName;
     }
 
     private PersonalContextManagerMetadata(@NonNull Parcel src) {
         mUserId = src.readInt();
+        mPackageName = src.readString8();
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mUserId);
+        dest.writeString8(mPackageName);
     }
 
     @Override
@@ -59,6 +65,11 @@ public final class PersonalContextManagerMetadata implements Parcelable {
     @UserIdInt
     public int getUserId() {
         return mUserId;
+    }
+
+    @NonNull
+    public String getPackageName() {
+        return mPackageName;
     }
 
     public static final @NonNull Creator<PersonalContextManagerMetadata> CREATOR = new Creator<>() {

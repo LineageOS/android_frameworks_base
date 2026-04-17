@@ -16,6 +16,8 @@
 
 package android.service.personalcontext;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -23,13 +25,20 @@ import android.os.Parcelable;
 public class ParcelUtils {
     /** takes a Parcellable, parcels it, unparcels it, and returns the unparceled version. */
     public static <T extends Parcelable> T roundTripThroughParcel(T original) {
-        Parcel p = Parcel.obtain();
+        final Parcel parcel = Parcel.obtain();
         try {
-            p.writeParcelable(original, 0);
-            p.setDataPosition(0);
-            return p.readParcelable(null);
+            parcel.writeParcelable(original, 0);
+            final int dataSize = parcel.dataPosition();
+
+            // Reset data position for read.
+            parcel.setDataPosition(0);
+            final T fromParcel = (T) parcel.readParcelable(null, original.getClass());
+
+            // Same size of data is written and read.
+            assertThat(dataSize).isEqualTo(parcel.dataPosition());
+            return (T) fromParcel;
         } finally {
-            p.recycle();
+            parcel.recycle();
         }
     }
 }

@@ -44,8 +44,6 @@ import com.android.server.personalcontext.component.client.BaseServiceClientComp
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -293,28 +291,6 @@ public class AccessController {
     }
 
     /**
-     * Checks whether the given package uid satisfies the specified access rule.
-     *
-     * @param uid         The uid whose packages should be checked
-     * @param accessFlags The access permissions to check
-     * @return {@code true} if the service client has the specified access, {@code false} otherwise
-     */
-    public boolean isAnyPackageForUidAllowed(int uid, @Access int accessFlags) {
-        if (uid == Process.SYSTEM_UID) {
-            return true;
-        }
-
-        final String[] packagesForUid = mPackageManager.getPackagesForUid(uid);
-
-        if (packagesForUid == null) {
-            return false;
-        }
-
-        final HashSet<String> uidPackages = new HashSet<>(Arrays.asList(packagesForUid));
-        return isAnyPackageAllowed(uidPackages, accessFlags);
-    }
-
-    /**
      * Checks whether the given service client satisfies the specified access rule.
      *
      * @param serviceClient The service client to be verified
@@ -324,24 +300,6 @@ public class AccessController {
     public boolean isClientAllowed(
             BaseServiceClientComponent<?> serviceClient, @Access int accessFlags) {
         return isServiceAllowed(serviceClient.getServiceInfo(), accessFlags);
-    }
-
-    /**
-     * Checks whether any of the given package satisfies the specified access rule. Not all rules
-     * can be verified by package name.
-     *
-     * @param packageNames The names of the package to be verified
-     * @param accessFlags  The access permissions to check
-     * @return {@code true} if the package has the specified access, {@code false} otherwise
-     */
-    public boolean isAnyPackageAllowed(Collection<String> packageNames, @Access int accessFlags) {
-        for (String packageName : packageNames) {
-            if (isPackageAllowed(packageName, accessFlags)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -647,7 +605,8 @@ public class AccessController {
         }
 
         if (!mAllowLists.contains(allowListResId)) {
-            mAllowLists.put(allowListResId, Set.of(mResources.getStringArray(allowListResId)));
+            final String[] allowList = mResources.getStringArray(allowListResId);
+            mAllowLists.put(allowListResId, allowList == null ? Set.of() : Set.of(allowList));
         }
 
         return makeAccessDecision(

@@ -270,12 +270,16 @@ public class PersonalContextManagerService extends SystemService {
         return getOperatingModeProvider(userId).hasProperties(propertyFlags);
     }
 
-    private void checkUidAccess(
-            UserState userState, int userId, int uid, @AccessController.Access  int accessFlags) {
-        if (!userState.accessController.isAnyPackageForUidAllowed(uid,
+    private void checkPackageAccess(
+            UserState userState,
+            int userId,
+            String packageName,
+            @AccessController.Access int accessFlags) {
+        if (!userState.accessController.isPackageAllowed(
+                packageName,
                 getOperatingModeProvider(userId).filterAccessFlags(accessFlags))) {
             throw new SecurityException(
-                    "component (uid=" + uid + ") not allowed to perform operation");
+                    "Package " + packageName + " not allowed to perform operation");
         }
     }
 
@@ -480,13 +484,6 @@ public class PersonalContextManagerService extends SystemService {
         return TextUtils.equals(SYSTEM_PACKAGE, packageName);
     }
 
-    private String getPackageNameForUid(int uid) {
-        if (Process.SYSTEM_UID == uid) {
-            return SYSTEM_PACKAGE;
-        }
-        return mPackageManager.getNameForUid(uid);
-    }
-
     private void validateHints(int userId, int callingUid, Set<ContextHint> hints) {
         for (ContextHint hint : hints) {
             String targetPackage = hint.getSourcePackageName();
@@ -503,6 +500,7 @@ public class PersonalContextManagerService extends SystemService {
     void startRefinerWorkflow(
             @UserIdInt int userId,
             int callingUid,
+            String originatingPackageName,
             Set<ContextHint> hints,
             Set<RenderToken> renderTokens,
             Set<ContextHint> attributionHints) {
@@ -511,9 +509,9 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        final String packageName = getPackageNameForUid(callingUid);
-        if (!isPersonalContextModeEnabled(packageName, callingUid, userId)) {
-            Slog.w(TAG, "Personal Context is disabled for publishing package " + packageName);
+        if (!isPersonalContextModeEnabled(originatingPackageName, callingUid, userId)) {
+            Slog.w(TAG, "Personal Context is disabled for publishing package "
+                    + originatingPackageName);
             return;
         }
 
@@ -526,10 +524,10 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        checkUidAccess(
+        checkPackageAccess(
                 userState,
                 userId,
-                callingUid,
+                originatingPackageName,
                 AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                         | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
@@ -537,13 +535,15 @@ public class PersonalContextManagerService extends SystemService {
             final Set<PublishedContextHint> signedAttributionHints = new HashSet<>();
             if (attributionHints != null) {
                 for (ContextHint hint : attributionHints) {
-                    signedAttributionHints.add(signHint(hint, callingUid, emptySet(), emptySet()));
+                    signedAttributionHints.add(signHint(
+                            hint, originatingPackageName, emptySet(), emptySet()));
                 }
             }
 
             final Set<PublishedContextHint> signedHints = new HashSet<>();
             for (ContextHint hint : hints) {
-                signedHints.add(signHint(hint, callingUid, renderTokens, signedAttributionHints));
+                signedHints.add(signHint(
+                        hint, originatingPackageName, renderTokens, signedAttributionHints));
             }
 
             RefinerWorkflow.start(
@@ -561,7 +561,10 @@ public class PersonalContextManagerService extends SystemService {
     }
 
     @VisibleForTesting
-    void startInsightWorkflow(int callingUid, @UserIdInt int userId, UUID componentId,
+    void startInsightWorkflow(
+            String originatingPackageName,
+            @UserIdInt int userId,
+            UUID componentId,
             Set<ContextInsight> insights) {
         final UserState userState = getUserStateSynchronized(userId);
         if (userState == null) {
@@ -569,10 +572,10 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        checkUidAccess(
+        checkPackageAccess(
                 userState,
                 userId,
-                callingUid,
+                originatingPackageName,
                 AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
                         | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
@@ -618,7 +621,7 @@ public class PersonalContextManagerService extends SystemService {
     }
 
     private void registerInsightSurfaceClient(
-            int callingUid,
+            String originatingPackageName,
             int userId,
             InsightSurfaceClientInfo clientInfo) {
         if (!isEnabledForUser(userId)) {
@@ -633,10 +636,10 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        checkUidAccess(
+        checkPackageAccess(
                 userState,
                 userId,
-                callingUid,
+                originatingPackageName,
                 AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                         | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
                         | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
@@ -656,6 +659,7 @@ public class PersonalContextManagerService extends SystemService {
     void publishInsightSurfaceHints(
             int userId,
             int callingUid,
+            String originatingPackageName,
             Set<ContextHint> hints,
             InsightSurfaceClientInfo clientInfo) {
         if (!isEnabledForUser(userId)) {
@@ -678,7 +682,8 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         // Permissions/allowlists to publish hints are checked when starting the workflow.
-        startRefinerWorkflow(userId, callingUid, hints, Set.of(renderToken), emptySet());
+        startRefinerWorkflow(
+                userId, callingUid, originatingPackageName, hints, Set.of(renderToken), emptySet());
     }
 
     private boolean isPersonalContextModeEnabled(
@@ -749,7 +754,11 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
-    private void enforceAccess(int pid, int uid, int userId,
+    private void enforceAccess(
+            int pid,
+            int uid,
+            int userId,
+            String originatingPackageName,
             @AccessController.Access int accessFlags) {
         final UserState userState = getUserStateSynchronized(userId);
 
@@ -766,12 +775,12 @@ public class PersonalContextManagerService extends SystemService {
                 operatingModeProvider.filterAccessFlags(accessFlags);
 
         userState.accessController.enforcePermissions(uid, pid, filteredFlags);
-        checkUidAccess(userState, userId, uid, filteredFlags);
+        checkPackageAccess(userState, userId, originatingPackageName, filteredFlags);
     }
 
     private void reportEvent(
             int userId,
-            int callingUid,
+            String originatingPackageName,
             InsightEvent event) {
         final UserState userState = getUserStateSynchronized(userId);
         if (userState == null) {
@@ -789,8 +798,7 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        final String packageName = getPackageNameForUid(callingUid);
-        refiner.handleEvent(packageName, event);
+        refiner.handleEvent(originatingPackageName, event);
     }
 
     private void updateEmbeddedClientInfo(
@@ -846,12 +854,12 @@ public class PersonalContextManagerService extends SystemService {
 
     private PublishedContextHint signHint(
             ContextHint hint,
-            int callingUid,
+            String originatingPackageName,
             Set<RenderToken> renderTokens,
             Set<PublishedContextHint> attributionHints)
             throws GeneralSecurityException {
         return new PublishedContextHint.Builder(hint, HINT_SIGNING_KEY)
-                .setOriginatingPackage(getPackageNameForUid(callingUid))
+                .setOriginatingPackage(originatingPackageName)
                 .addRenderTokens(renderTokens)
                 .addAttributionHints(attributionHints)
                 .build();
@@ -867,14 +875,16 @@ public class PersonalContextManagerService extends SystemService {
     @VisibleForTesting
     static final class BinderService extends IPersonalContextManager.Stub {
         private final WeakReference<PersonalContextManagerService> mService;
-        private final PackageManagerInternal mPackageManager;
+        private final PackageManagerInternal mPackageManagerInternal;
+        private final PackageManager mPackageManager;
 
         @VisibleForTesting
         BinderService(
                 PersonalContextManagerService service, PackageManagerInternal packageManager) {
             super(PermissionEnforcer.fromContext(service.getContext()));
             mService = new WeakReference<>(service);
-            mPackageManager = packageManager;
+            mPackageManagerInternal = packageManager;
+            mPackageManager = service.getContext().getPackageManager();
         }
 
         private PersonalContextManagerService getService() {
@@ -888,6 +898,7 @@ public class PersonalContextManagerService extends SystemService {
 
         private void verifyMetadata(PersonalContextManagerMetadata metadata) {
             verifyUser(metadata.getUserId());
+            verifyCallerPackageName(metadata.getPackageName(), Binder.getCallingUid());
         }
 
         private void verifyUser(@UserIdInt int userId) {
@@ -902,6 +913,33 @@ public class PersonalContextManagerService extends SystemService {
                                         + " callingUserId="
                                         + callingUserId);
             }
+        }
+
+        private void verifyCallerPackageName(String packageName, int callingUid) {
+            // Let the system identify as any package it likes.
+            if (Process.SYSTEM_UID == callingUid) return;
+
+            final String[] validPackages = mPackageManager.getPackagesForUid(callingUid);
+
+            // If we don't have any valid packages then we're running under a test.
+            if (validPackages == null) return;
+
+            // Verify that the claimed package belongs to the caller's uid.
+            for (String validPackageName : validPackages) {
+                if (TextUtils.equals(validPackageName, packageName)) {
+                    return;
+                }
+            }
+
+            Log.e(TAG, String.format(
+                    "Package name check failed. Package: %s, uid: %s Valid packages (%s): %s",
+                    packageName,
+                    callingUid,
+                    validPackages.length,
+                    String.join(", ", validPackages)));
+
+            throw new IllegalStateException(String.format(
+                    "Package %s is not valid for uid %s", packageName, callingUid));
         }
 
         @PermissionManuallyEnforced
@@ -939,7 +977,7 @@ public class PersonalContextManagerService extends SystemService {
                                 enabled
                                         ? PackageManager.PERSONAL_CONTEXT_MODE_USER_ON
                                         : PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF;
-                        if (mPackageManager.setPersonalContextMode(
+                        if (mPackageManagerInternal.setPersonalContextMode(
                                 packageName, callingUid, metadata.getUserId(), mode)) {
                             getService()
                                     .sendPersonalContextModeChangedBroadcasts(
@@ -987,17 +1025,21 @@ public class PersonalContextManagerService extends SystemService {
                 List<ContextHintWrapper> hints,
                 List<RenderToken> renderTokens,
                 List<ContextHintWrapper> attributionHints) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
+            getService().enforceAccess(
+                    getCallingPid(),
+                    getCallingUid(),
+                    metadata.getUserId(),
+                    metadata.getPackageName(),
                     AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
             verifyMetadata(metadata);
 
             final int callingUid = Binder.getCallingUid();
-
             Binder.withCleanCallingIdentity(
                     () -> getService().startRefinerWorkflow(
                             metadata.getUserId(),
                             callingUid,
+                            metadata.getPackageName(),
                             ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
                             new HashSet<>(
                                     renderTokens == null ? List.of() : renderTokens),
@@ -1013,16 +1055,18 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManagerMetadata metadata,
                 List<ContextInsightWrapper> insights,
                 ParcelUuid componentId) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
+            getService().enforceAccess(
+                    getCallingPid(),
+                    getCallingUid(),
+                    metadata.getUserId(),
+                    metadata.getPackageName(),
                     AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
             verifyMetadata(metadata);
 
-            int callingUid = Binder.getCallingUid();
-
             Binder.withCleanCallingIdentity(
                     () -> getService().startInsightWorkflow(
-                            callingUid,
+                            metadata.getPackageName(),
                             metadata.getUserId(),
                             componentId.getUuid(),
                             ContextInsightWrapper.unwrapInto(
@@ -1035,7 +1079,7 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManagerMetadata metadata,
                 ContextHintWrapper hint,
                 List<ContextHintWrapper> attributionHints) {
-            final int callingUid = Binder.getCallingUid();
+            verifyMetadata(metadata);
 
             return Binder.withCleanCallingIdentity(
                     () -> {
@@ -1045,7 +1089,7 @@ public class PersonalContextManagerService extends SystemService {
                             for (ContextHintWrapper attributionHint : attributionHints) {
                                 signedAttributionHints.add(getService().signHint(
                                         attributionHint.getContextHint(),
-                                        callingUid,
+                                        metadata.getPackageName(),
                                         emptySet(),
                                         emptySet()));
                             }
@@ -1053,7 +1097,7 @@ public class PersonalContextManagerService extends SystemService {
 
                         return new PublishedContextHintWrapper(getService().signHint(
                                 hint.getContextHint(),
-                                callingUid,
+                                metadata.getPackageName(),
                                 emptySet(),
                                 signedAttributionHints));
                     });
@@ -1066,16 +1110,18 @@ public class PersonalContextManagerService extends SystemService {
         public void registerInsightSurfaceClient(
                 PersonalContextManagerMetadata metadata,
                 InsightSurfaceClientInfo clientInfo) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
+            getService().enforceAccess(
+                    getCallingPid(),
+                    getCallingUid(),
+                    metadata.getUserId(),
+                    metadata.getPackageName(),
                     AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION);
 
             verifyMetadata(metadata);
 
-            final int callingUid = Binder.getCallingUid();
-
             Binder.withCleanCallingIdentity(
                     () -> getService().registerInsightSurfaceClient(
-                            callingUid,
+                            metadata.getPackageName(),
                             metadata.getUserId(),
                             clientInfo));
         }
@@ -1091,7 +1137,11 @@ public class PersonalContextManagerService extends SystemService {
         public void unregisterInsightSurfaceClient(
                 PersonalContextManagerMetadata metadata,
                 ParcelUuid id) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
+            getService().enforceAccess(
+                    getCallingPid(),
+                    getCallingUid(),
+                    metadata.getUserId(),
+                    metadata.getPackageName(),
                     AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION);
 
             verifyMetadata(metadata);
@@ -1110,7 +1160,11 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManagerMetadata metadata,
                 List<ContextHintWrapper> hints,
                 InsightSurfaceClientInfo clientInfo) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
+            getService().enforceAccess(
+                    getCallingPid(),
+                    getCallingUid(),
+                    metadata.getUserId(),
+                    metadata.getPackageName(),
                     AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                     | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
@@ -1122,6 +1176,7 @@ public class PersonalContextManagerService extends SystemService {
                     () -> getService().publishInsightSurfaceHints(
                             metadata.getUserId(),
                             callingUid,
+                            metadata.getPackageName(),
                             ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
                             clientInfo)
             );
@@ -1136,12 +1191,10 @@ public class PersonalContextManagerService extends SystemService {
 
             // TODO(b/450547433): Add security checks?
 
-            final int callingUid = Binder.getCallingUid();
-
             Binder.withCleanCallingIdentity(
                     () -> getService().reportEvent(
                             metadata.getUserId(),
-                            callingUid,
+                            metadata.getPackageName(),
                             event));
         }
 
@@ -1306,6 +1359,7 @@ public class PersonalContextManagerService extends SystemService {
             startRefinerWorkflow(
                     user.getIdentifier(),
                     Process.myUid(),
+                    SYSTEM_PACKAGE,
                     Set.of(new NotificationHint.Builder(event).build()),
                     rendererTokens,
                     Collections.emptySet());
@@ -1333,6 +1387,7 @@ public class PersonalContextManagerService extends SystemService {
             startRefinerWorkflow(
                     userId,
                     Process.myUid(),
+                    SYSTEM_PACKAGE,
                     Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
                     Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
                     Collections.emptySet());
@@ -1342,7 +1397,12 @@ public class PersonalContextManagerService extends SystemService {
         public void publishTriggeringHint(@NonNull Set<ContextHint> hints,
                 @Nullable Set<RenderToken> renderTokens, int userId) {
             startRefinerWorkflow(
-                    userId, Process.myUid(), hints, renderTokens, Collections.emptySet());
+                    userId,
+                    Process.myUid(),
+                    SYSTEM_PACKAGE,
+                    hints,
+                    renderTokens,
+                    Collections.emptySet());
         }
     }
 }

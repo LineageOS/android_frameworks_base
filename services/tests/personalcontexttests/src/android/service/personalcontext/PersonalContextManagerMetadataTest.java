@@ -34,20 +34,26 @@ import org.junit.runner.RunWith;
 public class PersonalContextManagerMetadataTest {
     @Test
     public void testParcelUnparcel() {
-        PersonalContextManagerMetadata metadata =
-                ParcelUtils.roundTripThroughParcel(new PersonalContextManagerMetadata(7));
+        final String packageName = "android.package.test";
+        final PersonalContextManagerMetadata metadata =
+                ParcelUtils.roundTripThroughParcel(
+                        new PersonalContextManagerMetadata(7, packageName));
 
         assertThat(metadata.getUserId()).isEqualTo(7);
+        assertThat(metadata.getPackageName()).isEqualTo(packageName);
     }
 
     @Test
     public void testFromContext() {
-        Context context = mock(Context.class);
+        final String packageName = "android.package.different-test";
+        final Context context = mock(Context.class);
         when(context.getUserId()).thenReturn(8);
+        when(context.getPackageName()).thenReturn(packageName);
 
-        PersonalContextManagerMetadata metadata =
+        final PersonalContextManagerMetadata metadata =
                 ParcelUtils.roundTripThroughParcel(new PersonalContextManagerMetadata(context));
 
         assertThat(metadata.getUserId()).isEqualTo(8);
+        assertThat(metadata.getPackageName()).isEqualTo(packageName);
     }
 }
