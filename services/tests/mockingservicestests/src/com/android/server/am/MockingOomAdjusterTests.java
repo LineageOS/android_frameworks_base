@@ -1620,21 +1620,11 @@ public class MockingOomAdjusterTests {
                 MOCKAPP_PACKAGENAME, true);
         setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
         setBackupTarget(app);
-        if (Flags.autoTriggerOomadjUpdates()) {
-            // Do not manually run the update.
-        } else {
-            updateOomAdj(app);
-        }
         assertProcStates(app, PROCESS_STATE_TRANSIENT_BACKGROUND, BACKUP_APP_ADJ,
                 SCHED_GROUP_BACKGROUND);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
 
         stopBackupTarget(app.userId);
-        if (Flags.autoTriggerOomadjUpdates()) {
-            // Do not manually run the update.
-        } else {
-            updateOomAdj(app);
-        }
         final int expectedAdj = sFirstCachedAdj;
         assertProcStates(app, PROCESS_STATE_CACHED_EMPTY, expectedAdj,
                 SCHED_GROUP_BACKGROUND);

@@ -543,11 +543,9 @@ public class ProcessStateController {
         if (prev == proc) return;
         mGlobalState.mBackupTargets.put(userId, proc);
 
-        if (Flags.autoTriggerOomadjUpdates()) {
-            enqueueUpdateTarget(prev);
-            enqueueUpdateTarget(proc);
-            runPendingUpdate(OOM_ADJ_REASON_BACKUP);
-        }
+        enqueueUpdateTarget(prev);
+        enqueueUpdateTarget(proc);
+        runPendingUpdate(OOM_ADJ_REASON_BACKUP);
     }
 
     /**
@@ -558,10 +556,8 @@ public class ProcessStateController {
         final ProcessRecordInternal prev = mGlobalState.mBackupTargets.removeReturnOld(userId);
         if (prev == null) return;
 
-        if (Flags.autoTriggerOomadjUpdates()) {
-            enqueueUpdateTarget(prev);
-            runPendingUpdate(OOM_ADJ_REASON_BACKUP);
-        }
+        enqueueUpdateTarget(prev);
+        runPendingUpdate(OOM_ADJ_REASON_BACKUP);
     }
 
     /**
