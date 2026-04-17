@@ -40,6 +40,12 @@ class DisplayAddressTest {
             123L, 12, 123L, 99, true
         ),
         STABLE_PHYSICAL_NO_MATCH(
+            123L, 12, 456L, 99, false
+        ),
+        STABLE_PHYSICAL_PORT_MATCH(
+            12L, 12, 456L, 12, true
+        ),
+        STABLE_PHYSICAL_PORT_NO_MATCH_NOT_PORT_ONLY(
             123L, 12, 456L, 12, false
         )
     }
