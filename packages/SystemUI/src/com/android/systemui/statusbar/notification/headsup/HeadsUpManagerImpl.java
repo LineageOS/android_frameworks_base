@@ -54,7 +54,6 @@ import com.android.systemui.statusbar.notification.collection.provider.OnReorder
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
-import com.android.systemui.statusbar.notification.shared.AvalancheReplaceHunWhenCritical;
 import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun;
 import com.android.systemui.statusbar.phone.ExpandHeadsUpOnInlineReply;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
@@ -1437,11 +1436,6 @@ public class HeadsUpManagerImpl
                         mAvalancheController.getDuration(this, mAutoDismissTime);
 
                 if (remainingDuration instanceof RemainingDuration.HideImmediately) {
-                    if (AvalancheReplaceHunWhenCritical.isEnabled()) {
-                        // Should not throw exception if either AvalancheReplaceHunWhenCritical or
-                        // PromotedNotificationUi flag is enabled
-                        return 0;
-                    }
                     return 0;
                 }
 
