@@ -1994,16 +1994,6 @@ flag {
 }
 
 flag {
-    name: "wider_landscape_notifications"
-    namespace: "systemui"
-    description: "Make notifications take up more horizontal space in landscape single shade."
-    bug: "433921584"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "wireless_connected_displays"
     namespace: "systemui"
     description: "Feature to use wireless displays as desktop mode extensions."
