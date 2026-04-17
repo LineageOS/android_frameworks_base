@@ -221,7 +221,7 @@ public final class AnimatorTestRule implements TestRule {
                     + " but should only be locked on " + mLooperWithLockedAnimationClock);
         }
         long desiredTime = getCurrentTime();
-        AnimationUtils.lockAnimationClock(desiredTime);
+        AnimationUtils.lockAnimationClock(desiredTime * TimeUtils.NANOS_PER_MS, /*120Hz*/8333333);
         if (!mCanLockAnimationClock) {
             AnimationUtils.unlockAnimationClock();
             throw new AssertionError("Threading error when locking the animation clock");
