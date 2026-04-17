@@ -59,6 +59,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.NotificationHeaderView;
 import android.view.View;
+import android.view.View.FocusDirection;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewStub;
@@ -323,6 +324,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private boolean mGroupExpansionChanging;
 
     private boolean mContainsAccessibilityFocus;
+    private boolean mContainsFocus;
     private boolean mIsDismissButtonVisibleFromHover;
 
     private final AccessibilityDelegate mAccessibilityDelegate = new AccessibilityDelegate() {
@@ -895,7 +897,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             return;
         }
 
-        boolean shouldShow = hasAccessibilityFocus() || mIsDismissButtonVisibleFromHover;
+        boolean shouldShow = hasAccessibilityFocus() || mContainsFocus
+                || mIsDismissButtonVisibleFromHover;
         mDismissButton.setVisibility(shouldShow ? VISIBLE : GONE);
     }
 
@@ -904,8 +907,37 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 || isViewOrChildAccessibilityFocused(this));
     }
 
+    @Override
+    protected void onFocusChanged(boolean gainFocus, @FocusDirection int direction,
+            @Nullable Rect previouslyFocusedRect) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
+        onKeyboardFocusChanged(gainFocus);
+    }
+
+    /**
+     * Called when the row or one of its children's keyboard focus state changes.
+     * @param focused whether focus was gained (true) or cleared (false).
+     */
+    public void onKeyboardFocusChanged(boolean focused) {
+        if (!Flags.notificationAccessibleDismissButton()) {
+            return;
+        }
+
+        removeCallbacks(mUpdateDismissButtonRunnable);
+        if (focused) {
+            mContainsFocus = true;
+            updateDismissButtonVisibility();
+        } else {
+            // There is a slight delay between the content view losing focus and the
+            // dismiss button receiving focus. Post the runnable to allow the dismiss button to gain
+            // focus if necessary before hiding the dismiss button.
+            post(mUpdateDismissButtonRunnable);
+        }
+    }
+
     private final Runnable mUpdateDismissButtonRunnable = () -> {
         mContainsAccessibilityFocus = isViewOrChildAccessibilityFocused(this);
+        mContainsFocus = isViewOrChildFocused(this);
         updateDismissButtonVisibility();
     };
 
@@ -937,6 +969,20 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (view instanceof ViewGroup vg) {
             for (int i = 0; i < vg.getChildCount(); i++) {
                 if (isViewOrChildAccessibilityFocused(vg.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isViewOrChildFocused(View view) {
+        if (view.isFocused()) {
+            return true;
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (isViewOrChildFocused(vg.getChildAt(i))) {
                     return true;
                 }
             }
@@ -2442,9 +2488,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mPrivateLayout = findViewById(R.id.expanded);
         mLayouts = new NotificationContentView[]{mPrivateLayout, mPublicLayout};
 
+        View.OnFocusChangeListener focusListener = (v, focused) -> onKeyboardFocusChanged(focused);
         for (NotificationContentView l : mLayouts) {
             l.setExpandClickListener(mExpandClickListener);
             l.setContainingNotification(this);
+            l.setOnFocusChangeListener(focusListener);
         }
         mGutsStub = findViewById(R.id.notification_guts_stub);
         mGutsStub.setOnInflateListener((stub, inflated) -> {
@@ -2488,6 +2536,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             if (listener != null) {
                 mDismissButton.setOnClickListener(listener);
             }
+            mDismissButton.setOnFocusChangeListener(focusListener);
         }
 
         // The background cutout should not show when NotificationXButtonClipFix is enabled.

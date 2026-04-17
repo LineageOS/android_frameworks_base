@@ -28,5 +28,7 @@
     android:padding="@dimen/notification_dismiss_button_padding"
     android:scaleType="fitCenter"
     android:importantForAccessibility="yes"
+    android:focusable="true"
+    android:clickable="true"
     android:tint="@color/notification_dismiss_button_icon_state_tint">
 </com.android.systemui.statusbar.notification.row.NotificationDismissButton>
