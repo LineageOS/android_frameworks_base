@@ -111,6 +111,7 @@ import com.android.systemui.statusbar.phone.ui.DarkIconManager
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
+import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarIconBlockListBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarTouchExclusionRegionBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
@@ -630,34 +631,21 @@ private fun addEndSideComposable(
         ComposeView(phoneStatusBarView.context).apply {
             setContent {
                 val endSideWidth by rememberViewWidthAsState(endSideContainerView)
+                val batteryViewModel =
+                    rememberViewModel(traceName = "UnifiedBattery") {
+                        statusBarViewModel.unifiedBatteryViewModel.create()
+                    }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                SystemStatusIconsContainer(
+                    viewModelFactory = statusBarViewModel.systemStatusIconsViewModelFactory,
+                    isDark = statusBarViewModel.areaDark,
+                    systemStatusIconBlockListInteractor = statusBarViewModel.systemStatusIconBlockListInteractor,
+                    batteryViewModel = batteryViewModel,
                     modifier =
                         Modifier.widthIn(max = with(LocalDensity.current) { endSideWidth.toDp() })
                             .sysUiResTagContainer()
                             .sysuiResTag("system_icons"),
-                ) {
-                    SystemStatusIconsContainer(
-                        viewModelFactory = statusBarViewModel.systemStatusIconsViewModelFactory,
-                        isDark = statusBarViewModel.areaDark,
-                        modifier = Modifier.weight(1f, fill = false),
-                        systemStatusIconBlockListInteractor =
-                            statusBarViewModel.systemStatusIconBlockListInteractor,
-                    )
-
-                    val height = dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
-                    val viewModel =
-                        rememberViewModel(traceName = "UnifiedBattery") {
-                            statusBarViewModel.unifiedBatteryViewModel.create()
-                        }
-                    UnifiedBattery(
-                        viewModel = viewModel,
-                        isDarkProvider = { statusBarViewModel.areaDark },
-                        modifier = Modifier.height(height).wrapContentWidth(),
-                    )
-                }
+                )
             }
         }
 
@@ -666,25 +654,41 @@ private fun addEndSideComposable(
     }
 }
 
+// Public for testing
 @Composable
-private fun SystemStatusIconsContainer(
+fun SystemStatusIconsContainer(
     viewModelFactory: SystemStatusIconsViewModel.Factory,
     isDark: IsAreaDark,
-    modifier: Modifier = Modifier,
     systemStatusIconBlockListInteractor: SystemStatusIconBlocklistInteractor,
+    batteryViewModel: BatteryViewModel,
+    modifier: Modifier = Modifier,
 ) {
     var bounds by remember { mutableStateOf(Rect()) }
     val tint = if (isDark.isDarkTheme(bounds)) Color.White else Color.Black
-    SystemStatusIcons(
-        viewModelFactory = viewModelFactory,
-        tint = tint,
-        modifier =
-            modifier.onLayoutRectChanged { relativeLayoutBounds ->
-                bounds =
-                    with(relativeLayoutBounds.boundsInScreen) { Rect(left, top, right, bottom) }
-            },
-        systemStatusIconBlocklistInteractor = systemStatusIconBlockListInteractor,
-    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier,
+    ) {
+        SystemStatusIcons(
+            viewModelFactory = viewModelFactory,
+            tint = tint,
+            modifier =
+                Modifier.weight(1f, fill = false).onLayoutRectChanged { relativeLayoutBounds ->
+                    bounds =
+                        with(relativeLayoutBounds.boundsInScreen) { Rect(left, top, right, bottom) }
+                },
+            systemStatusIconBlocklistInteractor = systemStatusIconBlockListInteractor,
+        )
+
+        val height = dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
+        UnifiedBattery(
+            viewModel = batteryViewModel,
+            isDarkProvider = { isDark },
+            modifier = Modifier.height(height).wrapContentWidth(),
+        )
+    }
 }
 
 private fun bindRegionSamplingViewModel(
