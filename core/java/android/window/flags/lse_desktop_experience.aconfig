@@ -984,16 +984,6 @@ flag {
 }
 
 flag {
-    name: "enable_task_positioner_refactor_for_listed_apps"
-    namespace: "lse_desktop_experience"
-    description: "Enables refactoring the TaskPositioner to separate task move and resize for apps controlled by app compatibility framework."
-    bug: "465979009"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_task_stack_observer_in_shell"
     namespace: "lse_desktop_experience"
     description: "Introduces a new observer in shell to track the task stack."

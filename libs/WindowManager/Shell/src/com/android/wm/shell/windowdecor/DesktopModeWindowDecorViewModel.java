@@ -2431,26 +2431,16 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                             desktopState,
                             desktopTasksController,
                             desktopUserRepositories)
-                    : Flags.enableTaskPositionerRefactorForListedApps()
-                        ? new ResizeTaskPositioner(
-                            windowDecoration,
-                            displayController,
-                            multiDisplayTaskMover,
-                            fluidTaskResizer,
-                            transitions,
-                            handler,
-                            desktopTasksController,
-                            desktopUserRepositories,
-                            interactionJankMonitor)
-                        : new FluidResizeTaskPositioner(
-                            taskOrganizer,
-                            transitions,
-                            windowDecoration,
-                            displayController,
-                            transactionFactory,
-                            desktopState,
-                            interactionJankMonitor,
-                            handler);
+                    : new ResizeTaskPositioner(
+                        windowDecoration,
+                        displayController,
+                        multiDisplayTaskMover,
+                        fluidTaskResizer,
+                        transitions,
+                        handler,
+                        desktopTasksController,
+                        desktopUserRepositories,
+                        interactionJankMonitor);
 
             return new FixedAspectRatioTaskPositionerDecorator(windowDecoration,
                         taskPositioner);
