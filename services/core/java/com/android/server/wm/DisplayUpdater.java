@@ -92,11 +92,16 @@ class DisplayUpdater implements MultiDisplayListener {
                 mRootWindowContainer.mService.mUiHandler);
     }
 
+    /**
+     * Called by DisplayManager on any display change, executed on the UiThread
+     */
     @Override
     public void onDisplaysChanged(
             @NonNull DisplayInfos displayInfos,
             @Nullable SurfaceControl.Transaction transaction) {
-        onDisplaysChanged(displayInfos, transaction, /* onChangesApplied= */ null);
+        synchronized (mRootWindowContainer.mService.mGlobalLock) {
+            onDisplaysChanged(displayInfos, transaction, /* onChangesApplied= */ null);
+        }
     }
 
     /**
