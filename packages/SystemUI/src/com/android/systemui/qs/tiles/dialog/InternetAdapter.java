@@ -74,6 +74,16 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
     protected Context mContext;
     private boolean mHasMultipleFullUsers = false;
 
+    private Drawable mBackgroundStart;
+    private Drawable mBackgroundMiddle;
+    private Drawable mBackgroundEnd;
+    private Drawable mBackgroundInactive;
+    private boolean mHasMoreWifiEntries = false;
+
+    public void setHasMoreWifiEntries(boolean hasMore) {
+        mHasMoreWifiEntries = hasMore;
+    }
+
     public InternetAdapter(InternetDetailsContentController controller,
             CoroutineScope coroutineScope, boolean isInDetailsView, UserRepository userRepository) {
         mInternetDetailsContentController = controller;
@@ -93,6 +103,18 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
     public InternetViewHolder onCreateViewHolder(@NonNull ViewGroup viewGroup,
             int viewType) {
         mContext = viewGroup.getContext();
+        if (mBackgroundStart == null) {
+            mBackgroundStart = mContext.getDrawable(R.drawable.settingslib_entry_bg_off_start);
+            mBackgroundMiddle = mContext.getDrawable(R.drawable.settingslib_entry_bg_off_middle);
+            mBackgroundEnd = mContext.getDrawable(R.drawable.settingslib_entry_bg_off_end);
+
+            if (!mIsInDetailsView) {
+                mBackgroundInactive = mContext.getDrawable(
+                        R.drawable.internet_dialog_selected_effect);
+            } else {
+                mBackgroundInactive = mContext.getDrawable(R.drawable.settingslib_entry_bg_off);
+            }
+        }
         mHolderView = LayoutInflater.from(mContext).inflate(R.layout.internet_list_item,
                 viewGroup, false);
 
@@ -164,6 +186,25 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
             return;
         }
         viewHolder.onBind(mWifiEntries.get(position), mHasMultipleFullUsers);
+
+        if (mIsInDetailsView) {
+            Drawable background;
+            int itemCount = getItemCount();
+            if (itemCount == 1) {
+                background = mBackgroundInactive;
+            } else if (position == 0) {
+                background = mBackgroundStart;
+            } else if (position == itemCount - 1
+                    && !mHasMoreWifiEntries && !QsWifiConfig.isEnabled()) {
+                background = mBackgroundEnd;
+            } else {
+                background = mBackgroundMiddle;
+            }
+            if (background != null) {
+                viewHolder.mWifiListLayout.setBackground(
+                        background.getConstantState().newDrawable().mutate());
+            }
+        }
     }
 
     /**

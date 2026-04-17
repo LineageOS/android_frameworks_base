@@ -20,7 +20,6 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
-import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.net.Network
@@ -163,9 +162,7 @@ constructor(
     private var wifiNetworkHeight = 0
     private var entryBackgroundActive: Drawable? = null
     private var entryBackgroundInactive: Drawable? = null
-    private var entryBackgroundStart: Drawable? = null
-    private var entryBackgroundEnd: Drawable? = null
-    private var entryBackgroundMiddle: Drawable? = null
+
     private var clickJob: Job? = null
     private var defaultDataSubId = internetDetailsContentController.defaultDataSubscriptionId
     @VisibleForTesting internal lateinit var adapter: InternetAdapter
@@ -296,9 +293,6 @@ constructor(
             } else {
                 context.getDrawable(R.drawable.settingslib_entry_bg_off)
             }
-        entryBackgroundStart = context.getDrawable(R.drawable.settingslib_entry_bg_off_start)
-        entryBackgroundEnd = context.getDrawable(R.drawable.settingslib_entry_bg_off_end)
-        entryBackgroundMiddle = context.getDrawable(R.drawable.settingslib_entry_bg_off_middle)
 
         // Set wifi, mobile and ethernet layouts
         setWifiLayout()
@@ -406,45 +400,6 @@ constructor(
                         state: RecyclerView.State,
                     ) {
                         outRect.top = verticalSpacing
-                    }
-
-                    override fun onDraw(
-                        c: Canvas,
-                        parent: RecyclerView,
-                        state: RecyclerView.State,
-                    ) {
-                        // `itemCount` represents the total number of items in your adapter's data
-                        // set,
-                        // regardless of what's visible.
-                        val adapter = parent.adapter ?: return
-                        val itemCount = adapter.itemCount
-
-                        // `parent.childCount` is the number of child views currently visible on
-                        // screen.
-                        // Often less than itemCount since RecyclerView recycles views that scroll
-                        // off-screen.
-                        for (i in 0 until parent.childCount) {
-                            val child = parent.getChildAt(i) ?: continue
-                            val adapterPosition = parent.getChildAdapterPosition(child)
-                            if (adapterPosition == RecyclerView.NO_POSITION) continue
-                            val entryView = child.requireViewById<LinearLayout>(R.id.wifi_list)
-                            val background =
-                                when {
-                                    itemCount == 1 -> entryBackgroundInactive
-                                    adapterPosition == 0 -> entryBackgroundStart
-                                    adapterPosition == itemCount - 1 &&
-                                        !hasMoreWifiEntries &&
-                                        !QsWifiConfig.isEnabled -> entryBackgroundEnd
-                                    else -> entryBackgroundMiddle
-                                }
-
-                            val left = child.left + entryView.left
-                            val top = child.top + entryView.top
-                            val right = child.left + entryView.right
-                            val bottom = child.top + entryView.bottom
-                            background?.setBounds(left, top, right, bottom)
-                            background?.draw(c)
-                        }
                     }
                 }
             )
@@ -1397,6 +1352,7 @@ constructor(
                     hasMoreWifiEntries = ifHasMoreWifiEntries
                     updateContent(shouldUpdateCarrierNetwork)
                     adapter.setWifiEntries(wifiEntries, wifiEntriesCount)
+                    adapter.setHasMoreWifiEntries(ifHasMoreWifiEntries)
                     adapter.notifyDataSetChanged()
                 }
             }
