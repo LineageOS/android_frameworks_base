@@ -19,7 +19,7 @@ package com.android.systemui.qs.panels.domain.interactor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.qs.panels.data.repository.defaultQsShadeComponentsRepository
 
-val Kosmos.qsShadeComponentsInteractor by
+val Kosmos.qsShadeComponentsInteractor: QsShadeComponentsInteractor by
     Kosmos.Fixture {
-        QsShadeComponentsInteractor(defaultQsShadeComponentsRepository, qsPreferencesInteractor)
+        QsShadeComponentsInteractorImpl(defaultQsShadeComponentsRepository, qsPreferencesInteractor)
     }

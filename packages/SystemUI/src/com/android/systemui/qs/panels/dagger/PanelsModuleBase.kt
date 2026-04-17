@@ -26,6 +26,8 @@ import com.android.systemui.log.table.TableLogBufferFactory
 import com.android.systemui.qs.panels.data.repository.AppIconRepository
 import com.android.systemui.qs.panels.data.repository.AppIconRepositoryImpl
 import com.android.systemui.qs.panels.domain.interactor.EditTilesResetInteractor
+import com.android.systemui.qs.panels.domain.interactor.QsShadeComponentsInteractor
+import com.android.systemui.qs.panels.domain.interactor.QsShadeComponentsInteractorImpl
 import com.android.systemui.qs.panels.domain.interactor.SizedTilesResetInteractor
 import com.android.systemui.qs.panels.domain.startable.QSLargeSpecsCommand
 import com.android.systemui.qs.panels.domain.startable.QSPanelsCoreStartable
@@ -59,6 +61,11 @@ interface PanelsModuleBase {
     fun bindEditTilesResetInteractor(impl: SizedTilesResetInteractor): EditTilesResetInteractor
 
     @Binds fun bindIconTilesViewModel(impl: IconTilesViewModelImpl): IconTilesViewModel
+
+    @Binds
+    fun bindQsShadeComponentsInteractor(
+        impl: QsShadeComponentsInteractorImpl
+    ): QsShadeComponentsInteractor
 
     @Binds
     @PaginatedBaseLayoutType

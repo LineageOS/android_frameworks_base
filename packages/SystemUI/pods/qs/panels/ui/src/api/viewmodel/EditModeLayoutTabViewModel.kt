@@ -16,7 +16,7 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 
 /** Viewmodel for the Edit mode Layout tab. */
 interface EditModeLayoutTabViewModel {

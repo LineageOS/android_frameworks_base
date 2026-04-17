@@ -86,6 +86,7 @@ java_library {
         "com.android.systemui.notifications.content.ui_testlib",
         "com.android.systemui.notifications.intelligence.rules_testlib",
         "com.android.systemui.notifications.intelligence.rules.ui_testlib",
+        "com.android.systemui.qs.panels.ui_testlib",
         "com.android.systemui.statusbar.chips.ui_testlib",
     ],
 
@@ -107,6 +108,7 @@ filegroup {
         ":com.android.systemui.notifications.visualalerts.briefs.domain_fixtureFiles",
         ":com.android.systemui.notifications.visualalerts.briefs.shared_fixtureFiles",
         ":com.android.systemui.notifications.visualalerts.headsup_fixtureFiles",
+        ":com.android.systemui.qs.panels.data_fixtureFiles",
         ":com.android.systemui.qs.panels.ui_fixtureFiles",
         // go/keep-sorted end
     ],
