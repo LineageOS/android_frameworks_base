@@ -20,9 +20,11 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.ambient.touch.TouchHandler
 import com.android.systemui.dreams.DreamOverlayContainerView
+import com.android.systemui.dreams.ui.metrics.DreamSwitcherUiEvent
 import com.android.systemui.dreams.ui.viewmodel.dreamDialogController
 import com.android.systemui.dreams.ui.viewmodel.fake
 import com.android.systemui.haptics.fake
@@ -55,6 +57,8 @@ class LongPressTouchHandlerTest : SysuiTestCase() {
     private val Kosmos.inputListenerCaptor by
         Kosmos.Fixture { argumentCaptor<InputChannelCompat.InputEventListener>() }
 
+    private val Kosmos.uiEventLogger: UiEventLogger by Kosmos.Fixture { mock() }
+
     private val Kosmos.underTest: LongPressTouchHandler by
         Kosmos.Fixture {
             LongPressTouchHandler(
@@ -62,6 +66,7 @@ class LongPressTouchHandlerTest : SysuiTestCase() {
                 containerView,
                 dreamDialogController,
                 dreamTouchHandlerLogger,
+                uiEventLogger,
             )
         }
 
@@ -117,6 +122,9 @@ class LongPressTouchHandlerTest : SysuiTestCase() {
 
             // THEN the switcher is shown
             assertThat(dreamDialogController.fake.dialogShowing).isTrue()
+
+            // THEN the event is logged
+            verify(uiEventLogger).log(DreamSwitcherUiEvent.DREAM_SWITCHER_LONG_PRESS)
         }
 
     @Test

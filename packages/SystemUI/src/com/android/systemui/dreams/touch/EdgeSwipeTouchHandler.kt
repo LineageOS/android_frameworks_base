@@ -22,11 +22,13 @@ import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.ambient.touch.TouchHandler
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dreams.DreamOverlayContainerView
+import com.android.systemui.dreams.ui.metrics.DreamSwitcherUiEvent
 import com.android.systemui.navigationbar.gestural.GestureNavigationSettingsObserverFactory
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserContextProvider
@@ -45,6 +47,7 @@ constructor(
     private val userContextProvider: UserContextProvider,
     private val vibratorHelper: VibratorHelper,
     private val logger: DreamTouchHandlerLogger,
+    private val uiEventLogger: UiEventLogger,
     gestureNavigationSettingsObserverFactory: GestureNavigationSettingsObserverFactory,
 ) : TouchHandler {
 
@@ -173,6 +176,17 @@ constructor(
 
                     logger.logEdgeSwipeEnded(ev.action, dx, committed)
                     swipeDelegate.onSwipeEnded(committed, velocityX)
+                    if (committed) {
+                        if (isLeftEdge) {
+                            uiEventLogger.log(
+                                DreamSwitcherUiEvent.DREAM_SWITCHER_SWIPE_FROM_LEFT_EDGE
+                            )
+                        } else if (isRightEdge) {
+                            uiEventLogger.log(
+                                DreamSwitcherUiEvent.DREAM_SWITCHER_SWIPE_FROM_RIGHT_EDGE
+                            )
+                        }
+                    }
 
                     isLeftEdge = false
                     isRightEdge = false
