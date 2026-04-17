@@ -4788,21 +4788,19 @@ final class Session
                     continue;
                 }
 
-                if (Flags.useCandidateSaveValueWhenUpdateSaveAssistStructure()) {
-                    AutofillValue candidateSaveValue = viewState.getCandidateSaveValue();
-                    if (value.isText()
-                            && value.getTextValue().isEmpty()
-                            && candidateSaveValue != null
-                            && candidateSaveValue.isText()
-                            && !candidateSaveValue.isEmpty()) {
-                        if (sVerbose) {
-                            Slog.v(
-                                    TAG,
-                                    "updateValuesForSaveLocked(): current value is empty, update to"
-                                            + " use candidate save value in assist structure");
-                        }
-                        value = candidateSaveValue;
+                AutofillValue candidateSaveValue = viewState.getCandidateSaveValue();
+                if (value.isText()
+                        && value.getTextValue().isEmpty()
+                        && candidateSaveValue != null
+                        && candidateSaveValue.isText()
+                        && !candidateSaveValue.isEmpty()) {
+                    if (sVerbose) {
+                        Slog.v(
+                                TAG,
+                                "updateValuesForSaveLocked(): current value is empty, update to"
+                                        + " use candidate save value in assist structure");
                     }
+                    value = candidateSaveValue;
                 }
 
                 if (sVerbose) {
