@@ -21,6 +21,9 @@ import static android.os.Process.INVALID_UID;
 import static android.os.Process.FIRST_APPLICATION_UID;
 import static android.text.TextUtils.formatSimple;
 
+import static com.android.internal.util.Preconditions.checkArgument;
+import static com.android.internal.util.Preconditions.checkNotNull;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -172,15 +175,69 @@ class MemoryLimiter implements AutoCloseable {
      */
     static final String CONFIG_PATH = "/vendor/etc/memory-limiter-config.xml";
 
-    // A single set of limits to be applied to the process immediately.  memHigh is applied to
-    // memory.high and swapHigh is applied to memory.swap.high.  See {@link memLimit()} for details
-    // on how special limit values are interpreted.
+    /**
+     * This is a single set of limits to be applied to a process simultaneously.  memHigh is
+     * applied to memory.high and swapHigh is applied to memory.swap.max.  There values have units
+     * of bytes and must be non-negative, except for two distinguished values:
+     *   LIMIT_IS_DISABLED indicates that the associated limit is turned off in the kernel.
+     *      Technically, it means the cgroup limit is set to "max".
+     *   LIMIT_IS_IGNORED indicates that the Java layer should skip programming the cgroup limit.
+     *
+     * Limits can be evaluated for containment.  If A contains B then any process that honors the
+     * B limits implicitly honors the A limits.  For the purpose of evaluating containment,
+     * LIMIT_IS_IGNORED is contained only by another LIMIT_IS_IGNORED.
+     */
     @VisibleForTesting
-    public record Limits(long memHigh, long swapHigh) {}
+    record Limits(long memHigh, long swapHigh) {
 
-    // A ProcessLimits maps limits to proc states.  The object is created with the limits for
-    // visible and non-visible proc states.
-    static class ProcessLimits {
+        Limits(long memHigh, long swapHigh) {
+            checkArgument(memHigh >= LIMIT_IS_IGNORED, "Invalid memHigh %d", memHigh);
+            checkArgument(swapHigh >= LIMIT_IS_IGNORED, "Invalid swapHigh %d", swapHigh);
+            this.memHigh = memHigh;
+            this.swapHigh = swapHigh;
+        }
+
+        // Return true if the limit value A contains the limit value B.  A contains B if A is
+        // equal to B (this is approximately greater-than-or-equal).  Note that LIMIT_IS_DISABLED
+        // is "maximum", and contains all possible values.
+        static boolean contains(long a, long b) {
+            if (a == LIMIT_IS_IGNORED || b == LIMIT_IS_IGNORED) {
+                return a == b;
+            }
+            return a == LIMIT_IS_DISABLED || (b != LIMIT_IS_DISABLED && a >=  b);
+        }
+
+        // Return true if "this" contains the right hand side.  Note that this function cannot be
+        // used for ordering.  It is possible for both A.contains(B) and B.contains(A) to be
+        // true, as well as both A.contains(B) and B.contains(A) to both false.
+        boolean contains(@NonNull Limits rhs) {
+            return contains(memHigh, rhs.memHigh) && contains(swapHigh, rhs.swapHigh);
+        }
+
+        // Return a string value for a single limit.  Numeric limits are converted to MB.
+        static String limStr(long limit) {
+            if (limit == LIMIT_IS_DISABLED) {
+                return "max";
+            } else if (limit == LIMIT_IS_IGNORED) {
+                return "ign";
+            } else {
+                return formatSimple("%dMB", limit / MB);
+            }
+        }
+
+        @Override
+        public String toString() {
+            return formatSimple("memHigh=%s swapHigh=%s", limStr(memHigh), limStr(swapHigh));
+        }
+    }
+
+    /**
+     * A ProcessLimits maps limits to proc states. The object is created with the limits for
+     * visible and non-visible proc states.  ProcessLimits have a contains relationship (like that
+     * for Limits).  ProcessLimits A contains ProcessLimits B if every Limits in A contains the
+     * corresponding element in B.
+     */
+    record ProcessLimits(Limits mVisible, Limits mNotVisible) {
         // Three well-known limits that are shared by all limit sets.
         static final Limits sIgnored = new Limits(LIMIT_IS_IGNORED, LIMIT_IS_IGNORED);
         static final Limits sUnlimited = new Limits(LIMIT_IS_DISABLED, LIMIT_IS_DISABLED);
@@ -189,15 +246,11 @@ class MemoryLimiter implements AutoCloseable {
         // A convenience declaration for "no limits at all"
         static final ProcessLimits sDisabled = new ProcessLimits(sUnlimited, sUnlimited);
 
-        // The limits specific to this process instance.
-        @NonNull
-        final Limits mVisible;
-        @NonNull
-        final Limits mNotVisible;
-
-        ProcessLimits(@NonNull Limits visible, @NonNull Limits notVisible) {
-            mVisible = visible;
-            mNotVisible = notVisible;
+        ProcessLimits(@NonNull Limits mVisible, @NonNull Limits mNotVisible) {
+            checkNotNull(mVisible);
+            checkNotNull(mNotVisible);
+            this.mVisible = mVisible;
+            this.mNotVisible = mNotVisible;
         }
 
         @NonNull
@@ -232,12 +285,18 @@ class MemoryLimiter implements AutoCloseable {
             };
         }
 
+        // Return true if this object wholly contains the right hand side.  This is true if every
+        // element contains the corresponding element from the right hand side.
+        boolean contains(@NonNull ProcessLimits rhs) {
+            return mVisible.contains(rhs.mVisible) && mNotVisible.contains(rhs.mNotVisible);
+        }
+
         @Override
         public String toString() {
             final String b =
                     "visibleMem=%dMB visibleSwap=%dMB notVisibleMem=%dMB notVisibleSwap=%dMB";
-            return formatSimple(b, mVisible.memHigh / MB, mVisible.swapHigh / MB,
-                            mNotVisible.memHigh / MB, mNotVisible.swapHigh / MB);
+            return formatSimple("visible=[%s] notVisible=[%s]",
+                    mVisible.toString(), mNotVisible.toString());
         }
     }
 
@@ -266,9 +325,6 @@ class MemoryLimiter implements AutoCloseable {
         // Execute boot-time initialization.
         void onSystemReady();
 
-        // Return true if the package is exempt from processing.
-        boolean isExempt(String pkg);
-
         // The pid or uid of the object has changed.  Push the update to the native layer.
         void setPidUid(int pid, int uid);
 
@@ -296,11 +352,6 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public void onSystemReady() {
-        }
-
-        @Override
-        public boolean isExempt(String pkg) {
-            return true;
         }
 
         @Override
@@ -497,8 +548,11 @@ class MemoryLimiter implements AutoCloseable {
         @VisibleForTesting
         volatile boolean mDisableKill = DISABLE_KILL_DEFAULT;
 
-        /** The system limits, as defined in the configuration file. */
-        final ProcessLimits mSystemLimits;
+        /** The system limits for system apps. */
+        final ProcessLimits mSystemAppLimits;
+
+        /** The system limits for user apps, as defined in the configuration file. */
+        final ProcessLimits mUserAppLimits;
 
         // The ignore list.  The code supports exactly one ignored uid.  The invalid uid never
         // matches a uid, so that value turns off ignoring.  It is set and read by the handler
@@ -510,8 +564,9 @@ class MemoryLimiter implements AutoCloseable {
         private final AtomicLong mNative = new AtomicLong(0);
 
         // A list of exempt package names. The list is expected to be very small (0 or 1).  It is
-        // written only during system start.
-        private final CopyOnWriteArrayList<String> mExemptList = new CopyOnWriteArrayList<>();
+        // written only during system start or during tests.
+        @VisibleForTesting
+        protected final CopyOnWriteArrayList<String> mExemptList = new CopyOnWriteArrayList<>();
 
         // A mutex to ensure that the native layer is not closed underneath a call to dump().
         // dump() is the only operation against the native service that is not single-threaded.
@@ -611,7 +666,13 @@ class MemoryLimiter implements AutoCloseable {
 
             // Note that getConfiguration() accepts a null input.
             mConfiguration = getConfiguration(mInjector.configFile());
-            mSystemLimits = initializeMemoryLimits();
+            Limits notVisible = new Limits(mConfiguration.memNotVisible,
+                    mConfiguration.swapNotVisible);
+            Limits visible = new Limits(mConfiguration.memVisible,
+                    mConfiguration.swapVisible);
+            mUserAppLimits = new ProcessLimits(visible, notVisible);
+            mSystemAppLimits =
+                    new ProcessLimits(ProcessLimits.sUnlimited, ProcessLimits.sUnlimited);
         }
 
         // Initialize the allow-list
@@ -630,15 +691,6 @@ class MemoryLimiter implements AutoCloseable {
                     mExemptList.add(pkg);
                 }
             }
-        }
-
-        // Initialize the memory limits from the configuration.
-        private ProcessLimits initializeMemoryLimits() {
-            Limits notVisible = new Limits(mConfiguration.memNotVisible,
-                    mConfiguration.swapNotVisible);
-            Limits visible = new Limits(mConfiguration.memVisible,
-                    mConfiguration.swapVisible);
-            return new ProcessLimits(visible, notVisible);
         }
 
         @Override
@@ -711,13 +763,8 @@ class MemoryLimiter implements AutoCloseable {
             }
         }
 
-        @Override
-        public boolean isExempt(String pkg) {
-            if (mExemptList.contains(pkg)) {
-                Slog.i(TAG, "exempting " + pkg);
-                return true;
-            }
-            return false;
+        private boolean isExempt(@Nullable String pkg) {
+            return pkg != null && mExemptList.contains(pkg);
         }
 
         @Override
@@ -903,7 +950,7 @@ class MemoryLimiter implements AutoCloseable {
             final String a = "enabled limits=%s monitoring=%s killing=%s ignored=%s";
             dumpLine(pw, formatSimple(a, !mDisableLimits, mInjector.isMonitoringEnabled(),
                             !mDisableKill, ignoredUid()));
-            dumpLine(pw, mSystemLimits.toString());
+            dumpLine(pw, mUserAppLimits.toString());
 
             if (stats != null) {
                 // Format the output.  Use the line splits provided by the native layer but put
@@ -935,21 +982,22 @@ class MemoryLimiter implements AutoCloseable {
             // No limits are applied until this flag goes true.
             private boolean mIsReady = false;
 
-            // Override the system limits.  These are specific to the process.
-            private ProcessLimits mLocal;
+            // The baseline limits.  This may not be null.  The baseline limits are the manifest
+            // limits, if defined, or the system limits.  To ensure the value is not null, it is
+            // initialized to user app limits, but it will be updated when the UID is set.
+            @NonNull
+            private ProcessLimits mBaseline = mUserAppLimits;
+
+            // Override the system limits, if not null.
+            @Nullable
+            private ProcessLimits mDynamic;
 
             /**
              * Update the "ready" state of the Limiter.  This is called whenever the pid or uid
              * changes.  Return the final state of the flag.
              */
             private boolean updateIsReady() {
-                if (mPid == INVALID_PID || mUid == INVALID_UID || mUid < FIRST_APPLICATION_UID) {
-                    mIsReady = false;
-                } else if (mPkg == null) {
-                    // No package name, so no exemption check.
-                    mIsReady = true;
-                } else if (isExempt(mPkg)) {
-                    // This process will never go ready because it is exempt.
+                if (mPid == INVALID_PID || mUid == INVALID_UID) {
                     mIsReady = false;
                 } else {
                     mIsReady = true;
@@ -979,10 +1027,14 @@ class MemoryLimiter implements AutoCloseable {
                     }
                     mUid = uid;
                     mPkg = pkg;
+                    if (mUid < FIRST_APPLICATION_UID || pkg == null || isExempt(mPkg)) {
+                        mBaseline = mSystemAppLimits;
+                    } else {
+                        mBaseline = mUserAppLimits;
+                    }
                     maybeStart();
                 }
             }
-
 
             /**
              * Set the pid of the instance.  If this call makes both the pid and uid known, then
@@ -1011,10 +1063,10 @@ class MemoryLimiter implements AutoCloseable {
                 // have its limits set to "max" on the next proc state change.
                 if (mDisableLimits) {
                     return ProcessLimits.sUnlimited;
-                } else if (mLocal != null) {
-                    return mLocal.limitForProcState(newState);
+                } else if (mDynamic != null) {
+                    return mDynamic.limitForProcState(newState);
                 } else {
-                    return mSystemLimits.limitForProcState(newState);
+                    return mBaseline.limitForProcState(newState);
                 }
             }
 
@@ -1056,9 +1108,17 @@ class MemoryLimiter implements AutoCloseable {
             // new limits exceed the system limits or the manifest limits (if any).
             // TODO: check the validity of the new limits.
             @VisibleForTesting
-            void setOverrideLimits(@Nullable ProcessLimits newLimits) {
+            void setOverrideLimits(@Nullable ProcessLimits proposed) {
                 synchronized (this) {
-                    mLocal = newLimits;
+                    if (proposed != null && !mBaseline.contains(proposed)) {
+                        throw new IllegalArgumentException("limit out of bounds");
+                    }
+                    if (mBaseline.equals(proposed)) {
+                        // Do not treat this as an override if the new limits are the same as the
+                        // baseline.
+                        proposed = null;
+                    }
+                    mDynamic = proposed;
                 }
             }
 
@@ -1076,9 +1136,7 @@ class MemoryLimiter implements AutoCloseable {
                         setOverrideLimits(ProcessLimits.sDisabled);
                     } else {
                         Limits manual = new Limits(limitMb * MB, limitMb * MB);
-                        ProcessLimits proposed = new ProcessLimits(manual, manual);
-                        // TODO: Validate the proposed limits against system limits.
-                        setOverrideLimits(proposed);
+                        setOverrideLimits(new ProcessLimits(manual, manual));
                     }
                     onProcStateUpdated(mProcState);
                 }

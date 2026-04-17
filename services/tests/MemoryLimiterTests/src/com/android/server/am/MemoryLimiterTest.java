@@ -18,7 +18,6 @@ package com.android.server.am;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
@@ -45,6 +44,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.server.am.MemoryLimiter.Configuration;
 import com.android.server.am.MemoryLimiter.ControllerEnabled;
 import com.android.server.am.MemoryLimiter.Limits;
+import com.android.server.am.MemoryLimiter.ProcessLimits;
 
 import org.junit.After;
 import org.junit.Before;
@@ -309,19 +309,10 @@ public class MemoryLimiterTest {
             waitUntil(()-> mInitialized, 2000);
         }
 
-        // If true, exempt the helper package from limiting.
-        boolean mExemptHelper = false;
-
-        void setHelperExempt(boolean exempt) {
-            mExemptHelper = exempt;
-        }
-
-        // Possibly override the isExempt() method.  If mExemptHelper is true, then the helper
-        // package is exempt, along with anything else in the exempt list.
-        @Override
-        public boolean isExempt(String pkg) {
-            if (super.isExempt(pkg)) return true;
-            return mExemptHelper && HELPER.equals(pkg);
+        // Add the helper app to the exemption list.  This must be done before a limiter is
+        // created with the helper UID and package.
+        void setHelperExempt() {
+            mExemptList.add(HELPER);
         }
 
         /**
@@ -778,7 +769,8 @@ public class MemoryLimiterTest {
                 Limits bgBaseline = getStateLimit(limiter, PROCESS_STATE_BG);
 
                 // Pick a manual target that should not exist in the baseline limits.
-                long manualTarget = bgBaseline.swapHigh() - 100 * MB;
+                long manualTarget = (LIMIT_SWAP - 1) * MB;
+                Log.i(TAG, "manual target " + (manualTarget / MB));
                 assertThat(manualTarget).isNotEqualTo(fgBaseline.memHigh());
                 assertThat(manualTarget).isNotEqualTo(fgBaseline.swapHigh());
                 assertThat(manualTarget).isNotEqualTo(bgBaseline.memHigh());
@@ -797,6 +789,7 @@ public class MemoryLimiterTest {
                 manualTarget = sProcessMemoryMax;
                 limiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
                 fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
+                Log.i(TAG, "sys override = " + fgOverride.toString());
                 bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
                 assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
                 assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
@@ -828,7 +821,7 @@ public class MemoryLimiterTest {
                 Limits bgBaseline = getStateLimit(limiter, PROCESS_STATE_BG);
 
                 // Pick a manual target that should not exist in the baseline limits.
-                long manualTarget = bgBaseline.swapHigh() - 100 * MB;
+                long manualTarget = (LIMIT_SWAP - 1) * MB;
                 assertThat(manualTarget).isNotEqualTo(fgBaseline.memHigh());
                 assertThat(manualTarget).isNotEqualTo(fgBaseline.swapHigh());
                 assertThat(manualTarget).isNotEqualTo(bgBaseline.memHigh());
@@ -845,13 +838,13 @@ public class MemoryLimiterTest {
                 assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
 
                 manualTarget = sProcessMemoryMax;
-                limiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
-                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
-                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
-                assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
-                assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
-                assertThat(bgOverride.memHigh()).isEqualTo(manualTarget);
-                assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
+                try {
+                    limiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
+                    fail("Exceeding the system limit is not permitted");
+                } catch (IllegalArgumentException e) {
+                    // This is the pass condition.  The manual target cannot override the system
+                    // limits.
+                }
 
                 limiter.setManualLimit(MemoryLimiter.LIMIT_IS_IGNORED);
                 fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
@@ -866,22 +859,45 @@ public class MemoryLimiterTest {
     @Test
     public void testExemptList() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
-            Limits fg = getStateLimit(counter.newLimiter(), PROCESS_STATE_FG);
-            counter.setHelperExempt(true);
+            counter.setHelperExempt();
 
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
                 MemoryLimiter.Limiter limiter = controller.newLimiter();
 
                 Helper helper = new Helper();
-                helper.attach(limiter);
-                assertTrue(helper.waitMemoryHigh(sProcessMemoryMax));
+                // Attach the helper but do not adjust the limits from the default.  By default,
+                // the limits are "max".
+                helper.attach(limiter, true);
+                Limits fg = getStateLimit(limiter, PROCESS_STATE_FG);
+                assertThat(fg.memHigh()).isEqualTo(sProcessMemoryMax);
+                assertThat(fg.swapHigh()).isEqualTo(sProcessMemoryMax);
+                Limits bg = getStateLimit(limiter, PROCESS_STATE_BG);
+                assertThat(bg.memHigh()).isEqualTo(sProcessMemoryMax);
+                assertThat(bg.swapHigh()).isEqualTo(sProcessMemoryMax);
 
-                // Update the process state and verify that memory.high is correct.
-                limiter.onProcStateUpdated(PROCESS_STATE_FG);
-                // Unfortunately, we must wait for the process state to NOT be changed.  The
-                // cgroup files are updated asynchronously, so all we can do here is wait a bit.
-                assertFalse(helper.waitMemoryHigh(fg.memHigh()));
-                assertTrue(helper.waitMemoryHigh(sProcessMemoryMax));
+                helper.exit();
+            }
+        }
+
+        // Repeat, but override the exempt process's limits.  The process should be managed with
+        // the dynamic limits.
+        try (EventCounter counter = new EventCounter(0)) {
+            counter.setHelperExempt();
+
+            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
+                MemoryLimiter.Limiter limiter = controller.newLimiter();
+
+                Helper helper = new Helper();
+                // Attach the helper and apply dynamic limits.
+                helper.attach(limiter, false);
+                Limits fg = getStateLimit(limiter, PROCESS_STATE_FG);
+                assertThat(fg.memHigh()).isEqualTo(limitsFG.memHigh());
+                assertThat(fg.swapHigh()).isEqualTo(limitsFG.swapHigh());
+                Limits bg = getStateLimit(limiter, PROCESS_STATE_BG);
+                assertThat(bg.memHigh()).isEqualTo(limitsBG.memHigh());
+                assertThat(bg.swapHigh()).isEqualTo(limitsBG.swapHigh());
+
+                helper.exit();
             }
         }
     }
@@ -1275,6 +1291,45 @@ public class MemoryLimiterTest {
             setRuntimeFlags(counter, false, true);
             assertThat(counter.mDisableKill).isEqualTo(true);
             assertThat(counter.mDisableLimits).isEqualTo(false);
+        }
+    }
+
+    @Test
+    public void testLimitBounds() {
+        final long disabled = MemoryLimiter.LIMIT_IS_DISABLED;
+        assertThat(Limits.contains(disabled, disabled)).isTrue();
+        assertThat(Limits.contains(disabled, 0L)).isTrue();
+        assertThat(Limits.contains(disabled, 16 * GB)).isTrue();
+
+        final long ignored = MemoryLimiter.LIMIT_IS_IGNORED;
+        assertThat(Limits.contains(ignored, ignored)).isTrue();
+        assertThat(Limits.contains(disabled, ignored)).isFalse();
+        assertThat(Limits.contains(ignored, disabled)).isFalse();
+        assertThat(Limits.contains(ignored, 16 * GB)).isFalse();
+        assertThat(Limits.contains(16 * GB, ignored)).isFalse();
+
+        Limits big1 = new Limits(2 * GB, 1 * GB);
+        Limits big2 = new Limits(2 * GB, 2 * GB);
+        assertThat(big2.contains(big1)).isTrue();
+
+        ProcessLimits pbig1 = new ProcessLimits(big1, big1);
+        ProcessLimits pbig2 = new ProcessLimits(big2, big2);
+        ProcessLimits pbig3 = new ProcessLimits(big2, big2);
+        assertThat(pbig2.contains(pbig1)).isTrue();
+        assertThat(pbig2.contains(pbig3)).isTrue();
+        assertThat(pbig3.contains(pbig2)).isTrue();
+
+        try {
+            new Limits(-3, 10);
+            fail("Limits cannot accept a negative value");
+        } catch (IllegalArgumentException e) {
+            // Expected result
+        }
+        try {
+            new ProcessLimits(new Limits(3, 3), null);
+            fail("ProcessLimits cannot accept a null value");
+        } catch (NullPointerException e) {
+            // Expected result
         }
     }
 
