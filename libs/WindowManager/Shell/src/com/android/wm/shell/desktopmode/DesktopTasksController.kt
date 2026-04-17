@@ -77,7 +77,6 @@ import android.window.DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BU
 import android.window.DesktopExperienceFlags.ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY
 import android.window.DesktopModeFlags
 import android.window.DesktopModeFlags.ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER
-import android.window.DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY
 import android.window.RemoteTransition
 import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
 import android.window.TaskSnapshotManager
@@ -4196,8 +4195,7 @@ class DesktopTasksController(
         desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(task)
 
     private fun shouldHandleTaskClosing(request: TransitionRequestInfo): Boolean =
-        ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY.isTrue &&
-            TransitionUtil.isClosingType(request.type) &&
+        TransitionUtil.isClosingType(request.type) &&
             request.triggerTask != null &&
             request.triggerTask?.activityType != ACTIVITY_TYPE_HOME
 

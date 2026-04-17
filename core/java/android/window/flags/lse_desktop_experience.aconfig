@@ -529,13 +529,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_wallpaper_activity"
-    namespace: "lse_desktop_experience"
-    description: "Enables desktop wallpaper activity to show wallpaper in the desktop mode"
-    bug: "309014605"
-}
-
-flag {
     name: "enable_disconnect_resize"
     namespace: "lse_desktop_experience"
     description: "Enable resizing desktop tasks on display disconnect to be proportional to their source display."
