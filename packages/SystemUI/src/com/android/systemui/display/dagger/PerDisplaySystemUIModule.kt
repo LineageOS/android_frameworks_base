@@ -36,6 +36,7 @@ import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.display.domain.interactor.DisplayStateInteractorImpl
 import com.android.systemui.display.shared.DisplayNotFoundException
 import com.android.systemui.plugins.DarkIconDispatcher
+import com.android.systemui.scene.PerDisplaySceneContainerFrameworkModule
 import com.android.systemui.statusbar.dagger.PerDisplayStatusBarModule
 import com.android.systemui.statusbar.phone.DarkIconDispatcherImpl
 import com.android.systemui.statusbar.phone.SysuiDarkIconDispatcher
@@ -53,8 +54,9 @@ import kotlinx.coroutines.CoroutineScope
 @Module(
     includes =
         [
-            PerDisplayStatusBarModule::class,
             PerDisplayConfigurationModule::class,
+            PerDisplaySceneContainerFrameworkModule::class,
+            PerDisplayStatusBarModule::class,
             PerDisplaySystemDecorationsModule::class,
             PerDisplayWallpaperModule::class,
         ]

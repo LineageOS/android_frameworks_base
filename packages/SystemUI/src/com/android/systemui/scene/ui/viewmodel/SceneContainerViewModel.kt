@@ -21,7 +21,6 @@ import android.content.res.Resources
 import android.os.Build
 import android.view.MotionEvent
 import android.view.WindowInsetsController
-import androidx.compose.runtime.getValue
 import androidx.core.view.WindowInsetsCompat
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ContentKey
@@ -484,7 +483,7 @@ constructor(
         }
     }
 
-    /** Immediately changes the initial scene if necessary. */
+    /** Notifies that initial composition occurred. */
     suspend fun onInitialComposition() {
         onBootTransitionInteractor.maybeChangeInitialScene()
     }

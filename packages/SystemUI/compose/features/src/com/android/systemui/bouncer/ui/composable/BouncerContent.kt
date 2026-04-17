@@ -45,7 +45,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -126,8 +125,8 @@ import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
 import com.android.systemui.common.shared.model.Text.Companion.loadText
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
-import com.android.systemui.fold.ui.composable.foldPosture
-import com.android.systemui.fold.ui.helper.FoldPosture
+import com.android.systemui.fold.ui.viewmodel.FoldPostureViewModel
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import kotlin.math.abs
@@ -220,7 +219,8 @@ private fun ContentScope.StandardLayout(
 
     FoldAware(
         modifier = modifier,
-        viewModel = viewModel,
+        viewModelFactory = viewModel.foldPostureViewModelFactory,
+        isFoldSplitRequired = viewModel.isFoldSplitRequired,
         aboveFold = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -484,7 +484,8 @@ private fun ContentScope.BesideUserSwitcherLayout(
 
         FoldAware(
             modifier = Modifier.weight(1f).swappable(inverted = true).testTag("FoldAware"),
-            viewModel = viewModel,
+            viewModelFactory = viewModel.foldPostureViewModelFactory,
+            isFoldSplitRequired = viewModel.isFoldSplitRequired,
             aboveFold = {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -571,14 +572,18 @@ private fun ContentScope.BelowUserSwitcherLayout(
 
 @Composable
 private fun FoldAware(
-    viewModel: BouncerOverlayContentViewModel,
+    viewModelFactory: FoldPostureViewModel.Factory,
+    isFoldSplitRequired: Boolean,
     aboveFold: @Composable BoxScope.() -> Unit,
     belowFold: @Composable BoxScope.() -> Unit,
     useWeightedAboveFold: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val foldPosture: FoldPosture by foldPosture()
-    val isSplitAroundTheFold = foldPosture == FoldPosture.Tabletop && viewModel.isFoldSplitRequired
+    val context = LocalContext.current
+    val viewModel: FoldPostureViewModel =
+        rememberViewModel("foldViewModel", context) { viewModelFactory.create(context.displayId) }
+    val isSplitAroundTheFold =
+        viewModel.foldPosture == FoldPostureViewModel.FoldPosture.Tabletop && isFoldSplitRequired
     val currentSceneKey =
         if (isSplitAroundTheFold) SceneKeys.SplitSceneKey else SceneKeys.ContiguousSceneKey
 
