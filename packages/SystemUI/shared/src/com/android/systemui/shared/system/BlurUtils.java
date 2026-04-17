@@ -19,6 +19,7 @@ package com.android.systemui.shared.system;
 import static android.view.CrossWindowBlurListeners.CROSS_WINDOW_BLUR_SUPPORTED;
 
 import static com.android.systemui.Flags.blurOnMoreSurfaces;
+import static com.android.systemui.Flags.enableLockscreenBlur;
 
 import android.app.ActivityManager;
 import android.content.res.Resources;
@@ -41,5 +42,9 @@ public abstract class BlurUtils {
 
     public static boolean isVolumeAndPowerBlurEnabled() {
         return blurOnMoreSurfaces() && sIsBlurExpansionEnabledOnDevice;
+    }
+
+    public static boolean isLockscreenBlurEnabled() {
+        return enableLockscreenBlur() && sIsBlurExpansionEnabledOnDevice;
     }
 }
