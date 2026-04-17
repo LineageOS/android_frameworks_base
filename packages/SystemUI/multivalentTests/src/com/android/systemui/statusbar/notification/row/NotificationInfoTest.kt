@@ -692,8 +692,7 @@ class NotificationInfoTest : SysuiTestCase() {
         underTest.findViewById<View>(R.id.done).performClick()
         underTest.handleCloseControls(true, false)
 
-        verify(kosmos.mockVisualStabilityCoordinator)
-            .temporarilyAllowSectionChanges(eq(entry), any())
+        verify(kosmos.mockVisualStabilityCoordinator).temporarilyAllowFreeMovement(eq(entry), any())
 
         assertThat(underTest.shouldBeSavedOnClose()).isFalse()
     }

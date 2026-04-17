@@ -137,7 +137,7 @@ class NotificationEntryAdapter(
     }
 
     override fun onImportanceChanged() {
-        visualStabilityCoordinator.temporarilyAllowSectionChanges(entry, SystemClock.uptimeMillis())
+        visualStabilityCoordinator.temporarilyAllowFreeMovement(entry, SystemClock.uptimeMillis())
     }
 
     override fun markForUserTriggeredMovement(marked: Boolean) {

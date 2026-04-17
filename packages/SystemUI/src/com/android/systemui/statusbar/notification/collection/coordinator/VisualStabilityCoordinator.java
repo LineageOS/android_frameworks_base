@@ -112,8 +112,10 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     private Map<String, Runnable> mEntriesThatCanChangeSection = new HashMap<>();
     private Map<String, Runnable> mEntriesThatCanMoveFreely = new HashMap<>();
 
+    private static final long REGROUPING_TIMEOUT = 3000;
+
     @VisibleForTesting
-    protected static final long ALLOW_SECTION_CHANGE_TIMEOUT = 500;
+    protected static final long ALLOW_SECTION_CHANGE_TIMEOUT = 500 + REGROUPING_TIMEOUT;
 
     @Inject
     public VisualStabilityCoordinator(

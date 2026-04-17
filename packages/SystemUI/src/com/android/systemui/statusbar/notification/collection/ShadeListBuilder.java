@@ -902,7 +902,7 @@ public class ShadeListBuilder implements Dumpable, PipelineDumpable {
         // TODO: Rather than perform "half" of the move here and require the caller remove the child
         //  from the assignedParent, ideally we would have an atomic "move" operation.
         if (entry instanceof NotificationEntry notifEntry) {
-            if (!getStabilityManager().isParentChangeAllowed(notifEntry)) {
+            if (!isParentChangeAllowedForNotificationOrSiblings(notifEntry)) {
                 entry.getAttachState().getSuppressedChanges().setParent(assignedParent);
                 entry.setParent(prevParent);
                 if (prevParent == ROOT_ENTRY) {
@@ -933,6 +933,24 @@ public class ShadeListBuilder implements Dumpable, PipelineDumpable {
             }
         }
         return false;
+    }
+
+    private boolean isParentChangeAllowedForNotificationOrSiblings(NotificationEntry notifEntry) {
+        boolean allowChange = getStabilityManager().isParentChangeAllowed(notifEntry);
+        if (!allowChange) {
+            final PipelineEntry assignedParent = notifEntry.getParent();
+            if (assignedParent instanceof GroupEntry groupParent) {
+                // Check if any sibling is allowed to change parent
+                for (NotificationEntry sibling : groupParent.getChildren()) {
+                    if (sibling != notifEntry
+                            && getStabilityManager().isParentChangeAllowed(sibling)) {
+                        allowChange = true;
+                        break;
+                    }
+                }
+            }
+        }
+        return allowChange;
     }
 
     private void promoteNotifs(List<PipelineEntry> list) {
@@ -1735,9 +1753,8 @@ public class ShadeListBuilder implements Dumpable, PipelineDumpable {
         // have we seen this entry before and are we changing its section?
         if (listEntry != null && listEntry.wasAttachedInPreviousPass()
                 && newSection != prevAttachState.getSection()) {
-
             // are section changes allowed?
-            if (!getStabilityManager().isSectionChangeAllowed(listEntry.getRepresentativeEntry())) {
+            if (!isSectionChangeAllowedForNotificationOrSiblings(listEntry)) {
                 // record the section that we wanted to change to
                 entry.getAttachState().getSuppressedChanges().setSection(newSection);
 
@@ -1748,6 +1765,28 @@ public class ShadeListBuilder implements Dumpable, PipelineDumpable {
 
         setEntrySection(entry, finalSection);
         return finalSection;
+    }
+
+    private boolean isSectionChangeAllowedForNotificationOrSiblings(ListEntry entry) {
+        boolean allowChange = getStabilityManager().isSectionChangeAllowed(
+                    entry.getRepresentativeEntry());
+        if (!allowChange) {
+            PipelineEntry parent = entry.getParent();
+            if (parent instanceof GroupEntry groupParent) {
+                // Check if entry is a group child (not the summary)
+                if (entry != groupParent.getSummary()) {
+                    // Check if any sibling is allowed to change section
+                    for (NotificationEntry sibling : groupParent.getChildren()) {
+                        if (sibling != entry
+                                && getStabilityManager().isSectionChangeAllowed(sibling)) {
+                            allowChange = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return allowChange;
     }
 
     private void setEntrySection(PipelineEntry entry, NotifSection finalSection) {
