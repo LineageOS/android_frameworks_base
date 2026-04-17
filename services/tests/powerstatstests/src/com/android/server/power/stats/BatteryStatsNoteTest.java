@@ -42,9 +42,7 @@ import android.os.Looper;
 import android.os.Process;
 import android.os.UserHandle;
 import android.os.WorkSource;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.platform.test.ravenwood.RavenwoodRule;
 import android.telephony.AccessNetworkConstants;
@@ -64,7 +62,6 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.os.BatteryStatsHistoryIterator;
 import com.android.internal.os.MonotonicClock;
-import com.android.server.power.optimization.Flags;
 import com.android.server.power.stats.BatteryStatsImpl.DualTimer;
 
 import org.junit.Rule;
@@ -106,9 +103,8 @@ public class BatteryStatsNoteTest {
     NetworkStatsManager mNetworkStatsManager;
 
     @DisabledOnRavenwood
-    @EnableFlags(Flags.FLAG_BATTERY_STATS_SCREEN_STATE_EVENT)
     @Test
-    public void testScreenStateEvent_screenStateEventFlagOn_eventsRecorded() throws Exception {
+    public void testScreenStateEvent_eventsRecorded() throws Exception {
         MockBatteryStatsImpl bi = new MockBatteryStatsImpl(new MockClock());
         bi.forceRecordAllHistory();
 
@@ -134,22 +130,6 @@ public class BatteryStatsNoteTest {
         assertThat(item.eventTag.uid).isEqualTo(Process.INVALID_UID);
 
         // Last check to make sure that we did not record any extra event.
-        assertThat(iterateAndFind(iterator, HistoryItem.EVENT_DISPLAY_STATE_CHANGED)).isNull();
-    }
-
-    @DisableFlags(Flags.FLAG_BATTERY_STATS_SCREEN_STATE_EVENT)
-    @Test
-    public void testScreenStateEvent_screenStateEventFlagOff_eventsNotRecorded() throws Exception {
-        MockBatteryStatsImpl bi = new MockBatteryStatsImpl(new MockClock());
-        bi.forceRecordAllHistory();
-
-        bi.noteScreenStateLocked(0, Display.STATE_ON, Display.STATE_REASON_DEFAULT_POLICY,
-                0, 0, 0);
-        bi.noteScreenStateLocked(2, Display.STATE_DOZE_SUSPEND, Display.STATE_REASON_DRAW_WAKE_LOCK,
-                1, 1, 1);
-
-        BatteryStatsHistoryIterator iterator =
-                bi.iterateBatteryStatsHistory(0, MonotonicClock.UNDEFINED);
         assertThat(iterateAndFind(iterator, HistoryItem.EVENT_DISPLAY_STATE_CHANGED)).isNull();
     }
 
