@@ -81,6 +81,7 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
+import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
@@ -100,7 +101,7 @@ import kotlinx.coroutines.launch
 public class HeadlineImpl @Inject constructor() : Headline {
     @Composable
     override fun Content(viewModel: HeadlineViewModel, modifier: Modifier) {
-        Headline(viewModel, modifier = modifier.height(HeadlineHeight))
+        Headline(viewModel, modifier = modifier)
     }
 }
 
@@ -125,9 +126,10 @@ fun Headline(
             state = sceneState.state,
             transitions = HeadlineTransitions,
             modifier =
-                modifier.onPlaced {
-                    viewModel.uiBounds = Rect(it.positionInRoot(), it.size.toSize())
-                },
+                modifier
+                    .alignWithCutout(LocalDisplayCutout.current)
+                    .height(HeadlineHeight)
+                    .onPlaced { viewModel.uiBounds = Rect(it.positionInRoot(), it.size.toSize()) },
             debugName = "Headline",
         ) {
             scene(GoneScene) { GoneScene() }

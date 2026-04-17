@@ -25,24 +25,35 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
+import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
+import com.android.systemui.common.ui.compose.windowinsets.DisplayCutout
+import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.headline.ui.preview.R
 import com.android.systemui.headline.ui.viewmodel.FakeHeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
@@ -187,11 +198,11 @@ fun FakeStaticHeadline(
     targetIndex: Int? = 0,
 ) {
     WithHeadlineScrim(viewModel, modifier) {
-        WithFakeCameraCutout(Modifier.align(Alignment.Center)) {
+        WithFakeCameraCutout {
             val targetSceneKey =
                 remember(targetIndex, viewModel) { viewModel.getCarouselTargetScene(targetIndex) }
             val sceneState = rememberHeadlineCarouselSceneState(viewModel, targetSceneKey)
-            Headline(viewModel, sceneState, Modifier.height(36.dp))
+            Headline(viewModel, sceneState, Modifier)
         }
     }
 }
@@ -203,18 +214,14 @@ fun FakeHeadline(
     sceneState: HeadlineCarouselSceneState = rememberHeadlineCarouselSceneState(viewModel),
 ) {
     WithHeadlineScrim(viewModel, modifier) {
-        WithFakeCameraCutout(Modifier.align(Alignment.Center)) {
-            Headline(viewModel, sceneState, Modifier.height(36.dp))
-        }
+        WithFakeCameraCutout { Headline(viewModel, sceneState, Modifier) }
     }
 }
 
 @Composable
 fun FakeHeadline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier) {
     WithHeadlineScrim(viewModel, modifier) {
-        WithFakeCameraCutout(Modifier.align(Alignment.Center)) {
-            Headline(viewModel, Modifier.height(36.dp))
-        }
+        WithFakeCameraCutout { Headline(viewModel, Modifier) }
     }
 }
 
@@ -240,13 +247,36 @@ private fun WithFakeCameraCutout(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    var mockCutout: DisplayCutout by remember { mutableStateOf(DisplayCutout()) }
+    val density = LocalDensity.current
+    val cutoutSize: Dp = 24.dp
+
     Box(
-        modifier.drawWithContent {
-            drawContent()
-            drawCircle(Color.White, radius = size.minDimension / 3f)
-        },
-        content = content,
-    )
+        modifier
+            .fillMaxSize()
+            .onGloballyPositioned { coordinates ->
+                val posInRoot = coordinates.positionInRoot()
+                val cutoutSizePx = with(density) { cutoutSize.toPx() }
+                val centerX = posInRoot.x + coordinates.size.width / 2f
+                val centerY = posInRoot.y + coordinates.size.height / 2f
+                val radius = cutoutSizePx / 2f
+
+                mockCutout =
+                    DisplayCutout(
+                        left = (centerX - radius).toInt(),
+                        top = (centerY - radius).toInt(),
+                        right = (centerX + radius).toInt(),
+                        bottom = (centerY + radius).toInt(),
+                        location = CutoutLocation.CENTER,
+                    )
+            }
+            .drawWithContent {
+                drawContent()
+                drawCircle(Color.White, radius = with(density) { cutoutSize.toPx() / 2 })
+            }
+    ) {
+        CompositionLocalProvider(LocalDisplayCutout provides { mockCutout }) { content() }
+    }
 }
 
 @Composable
