@@ -22,14 +22,12 @@ import static junit.framework.TestCase.assertEquals;
 
 import android.hardware.display.AmbientDisplayConfiguration;
 import android.os.UserHandle;
-import android.platform.test.annotations.EnableFlags;
 import android.provider.Settings;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.R;
-import com.android.server.display.feature.flags.Flags;
 import com.android.systemui.SysuiTestCase;
 
 import org.junit.Before;
@@ -69,7 +67,6 @@ public class DozeConfigurationTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURABLE_DEFAULT_DOZE_VALUES)
     public void pulseOnNotificationEnabledByDefault() {
         mContext.getOrCreateTestableResources().addOverride(R.bool.config_dozeEnabled, true);
         mDozeConfig = new AmbientDisplayConfiguration(mContext);
@@ -77,7 +74,6 @@ public class DozeConfigurationTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURABLE_DEFAULT_DOZE_VALUES)
     public void pulseOnNotificationDisabledByDefault() {
         mContext.getOrCreateTestableResources().addOverride(R.bool.config_dozeEnabled, false);
         mDozeConfig = new AmbientDisplayConfiguration(mContext);
@@ -85,7 +81,6 @@ public class DozeConfigurationTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURABLE_DEFAULT_DOZE_VALUES)
     public void tapGestureEnabledByDefault() {
         mContext.getOrCreateTestableResources().addOverride(R.bool.config_dozeTapGestureEnabled,
                 true);
@@ -94,7 +89,6 @@ public class DozeConfigurationTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURABLE_DEFAULT_DOZE_VALUES)
     public void tapGestureDisabledByDefault() {
         mContext.getOrCreateTestableResources().addOverride(R.bool.config_dozeTapGestureEnabled,
                 false);
@@ -103,7 +97,6 @@ public class DozeConfigurationTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURABLE_DEFAULT_DOZE_VALUES)
     public void doubleTapGestureEnabledByDefault() {
         mContext.getOrCreateTestableResources().addOverride(
                 R.bool.config_dozeDoubleTapGestureEnabled, true);
@@ -112,7 +105,6 @@ public class DozeConfigurationTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURABLE_DEFAULT_DOZE_VALUES)
     public void doubleTapGestureDisabledByDefault() {
         mContext.getOrCreateTestableResources().addOverride(
                 R.bool.config_dozeDoubleTapGestureEnabled, false);
