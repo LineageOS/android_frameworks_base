@@ -206,8 +206,8 @@ class LayoutMenu(
                     sizeToggleDirection = getSizeToggleDirection(),
                     immersiveConfig =
                         if (
-                            !com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()
-                            && showImmersiveOption
+                            !com.android.window.flags.Flags
+                                .disableDesktopWindowingFullImmersive() && showImmersiveOption
                         ) {
                             LayoutMenuView.ImmersiveConfig.Visible(
                                 getImmersiveToggleDirection(isTaskInImmersiveMode)
@@ -642,7 +642,8 @@ class LayoutMenu(
                         desktopModeUiEventLogger,
                         /* shouldShowDesktopModeButton= */ true,
                         decorThemeUtilFactory = decorThemeUtilFactory,
-                        onPillItemClicked = { onLayoutMenuClickedListener?.invoke() },                    )
+                        onPillItemClicked = { onLayoutMenuClickedListener?.invoke() },
+                    )
             }
         }
 
