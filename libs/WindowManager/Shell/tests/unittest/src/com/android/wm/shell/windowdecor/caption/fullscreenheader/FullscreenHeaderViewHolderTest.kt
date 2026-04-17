@@ -21,6 +21,8 @@ import android.app.AppCompatTaskInfo
 import android.graphics.Rect
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.View
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.R
@@ -81,20 +83,7 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
 
     @Test
     fun captionHandle_performA11yActionExitFullscreen_sendsFullscreenHeaderSource() {
-        val viewHolder =
-            FullscreenHeaderViewHolder(
-                context = mContext,
-                windowDecorationActions = mockWindowDecorationActions,
-                gestureInterceptor = mockGestureInterceptor,
-                onLongClickListener = mockOnLongClickListener,
-                onCaptionGenericMotionListener = mockOnGenericMotionListener,
-                onExitFullscreenHoverAnimationFinishedListener =
-                    mockOnExitFullscreenHoverAnimationFinishedListener,
-                desktopModeUiEventLogger = mockDesktopModeUiEventLogger,
-                dimensions = mockHeaderDimensions,
-                focusTransitionObserver = mockFocusTransitionObserver,
-                decorThemeUtilFactory = decorThemeUtilFactory,
-            )
+        val viewHolder = createViewHolder()
 
         viewHolder.bindData(
             FullscreenHeaderViewHolder.HeaderData(
@@ -114,4 +103,47 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
         verify(mockWindowDecorationActions)
             .onToDesktop(mockTaskInfo.taskId, DesktopModeTransitionSource.FULLSCREEN_HEADER)
     }
+
+    @Test
+    fun onHoverChanged_triggersOnCaptionHoveredChanged() {
+        val viewHolder = createViewHolder()
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = true,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        val hoverEnterEvent =
+            MotionEvent.obtain(
+                    0L, /* downTime */
+                    0L, /* eventTime */
+                    MotionEvent.ACTION_HOVER_ENTER,
+                    0f, /* x */
+                    0f, /* y */
+                    0, /* metaState */
+                )
+                .apply { source = InputDevice.SOURCE_MOUSE }
+        viewHolder.rootView.dispatchGenericMotionEvent(hoverEnterEvent)
+
+        verify(mockWindowDecorationActions).onCaptionHoveredChanged(mockTaskInfo.taskId)
+        hoverEnterEvent.recycle()
+    }
+
+    private fun createViewHolder() =
+        FullscreenHeaderViewHolder(
+            context = mContext,
+            windowDecorationActions = mockWindowDecorationActions,
+            gestureInterceptor = mockGestureInterceptor,
+            onLongClickListener = mockOnLongClickListener,
+            onCaptionGenericMotionListener = mockOnGenericMotionListener,
+            onExitFullscreenHoverAnimationFinishedListener =
+                mockOnExitFullscreenHoverAnimationFinishedListener,
+            desktopModeUiEventLogger = mockDesktopModeUiEventLogger,
+            dimensions = mockHeaderDimensions,
+            focusTransitionObserver = mockFocusTransitionObserver,
+            decorThemeUtilFactory = decorThemeUtilFactory,
+        )
 }

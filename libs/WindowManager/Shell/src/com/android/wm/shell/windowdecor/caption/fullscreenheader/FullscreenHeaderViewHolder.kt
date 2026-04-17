@@ -25,7 +25,6 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnLongClickListener
 import android.view.accessibility.AccessibilityEvent
@@ -133,14 +132,8 @@ class FullscreenHeaderViewHolder(
     private lateinit var currentTaskInfo: RunningTaskInfo
 
     init {
-        rootView.setOnGenericMotionListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_HOVER_ENTER,
-                MotionEvent.ACTION_HOVER_EXIT -> {
-                    windowDecorationActions.onCaptionHoveredChanged(currentTaskInfo.taskId)
-                }
-            }
-            false
+        rootView.setHoverChangeListener {
+            windowDecorationActions.onCaptionHoveredChanged(currentTaskInfo.taskId)
         }
 
         closeWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->
@@ -670,7 +663,7 @@ class FullscreenHeaderViewHolder(
     }
 
     override fun setTaskFocusState(taskFocusState: Boolean) {
-        (rootView as WindowDecorLinearLayout).setTaskFocusState(taskFocusState)
+        rootView.setTaskFocusState(taskFocusState)
     }
 
     override fun close() {
