@@ -1485,6 +1485,42 @@ class WindowManagerLockscreenVisibilityInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
+    fun lockscreenVisibility_remainsVisibleDuringGoneLs_ifAwakeAndAodDisabled() =
+        kosmos.runTest {
+            fakeKeyguardRepository.setAodAvailable(false)
+            powerInteractor.setAwakeForTest()
+            unlockDevice()
+            setSceneTransition(Idle(Scenes.Gone))
+            val isAwake by collectLastValue(powerInteractor.isAwake)
+            val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
+            runCurrent()
+            assertThat(isAwake).isTrue()
+            assertThat(sceneInteractor.transitionState.isIdle(Scenes.Gone)).isTrue()
+            // Should be false initially since we're on the Gone scene
+            assertThat(lockscreenVisibility).isFalse()
+
+            // Start transition from Gone to Lockscreen (emulating a fold event)
+            setSceneTransition(Transition(from = Scenes.Gone, to = Scenes.Lockscreen))
+            runCurrent()
+            assertThat(
+                    sceneInteractor.transitionState.isTransitioning(
+                        from = Scenes.Gone,
+                        to = Scenes.Lockscreen,
+                    )
+                )
+                .isTrue()
+            // Remains visible during the transition.
+            assertThat(lockscreenVisibility).isTrue()
+
+            setSceneTransition(Idle(Scenes.Lockscreen))
+            runCurrent()
+            assertThat(sceneInteractor.transitionState.isIdle(Scenes.Lockscreen)).isTrue()
+            // Remains visible after the transition.
+            assertThat(lockscreenVisibility).isTrue()
+        }
+
+    @Test
+    @EnableSceneContainer
     fun lockscreenVisibility_remainsNotVisible_ifCameraLaunch() =
         kosmos.runTest {
             enableSingleShade()
