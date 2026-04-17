@@ -206,8 +206,17 @@ public class NotificationChildrenContainer extends ViewGroup
                 com.android.internal.R.dimen.notification_2025_margin)
                 - getCollapsedHeaderMargin();
         mHybridGroupManager.initDimens();
-        mMinSingleLineHeight = getResources().getDimensionPixelSize(
-                R.dimen.conversation_single_line_face_pile_size);
+
+        // Single-line view height is the greater of two heights: text view
+        // height and icon height (when there's an icon).
+        int iconHeight =
+                getResources()
+                        .getDimensionPixelSize(R.dimen.conversation_single_line_face_pile_size);
+        int textHeight =
+                getResources()
+                        .getDimensionPixelSize(com.android.internal.R.dimen.notification_text_size);
+        mMinSingleLineHeight = Math.max(iconHeight, textHeight);
+
         if (mBundleHeaderView != null) {
             initBundleDimens();
         }
