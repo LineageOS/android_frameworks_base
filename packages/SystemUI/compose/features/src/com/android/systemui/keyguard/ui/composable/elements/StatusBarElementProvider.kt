@@ -41,7 +41,6 @@ import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.modifiers.height
@@ -188,7 +187,8 @@ private fun SystemStatusIconsContainer(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement =
+            Arrangement.spacedBy(dimensionResource(R.dimen.status_bar_composable_icon_spacing)),
         modifier = modifier.fillMaxHeight(),
     ) {
         var bounds by remember { mutableStateOf(Rect()) }
@@ -206,7 +206,7 @@ private fun SystemStatusIconsContainer(
 
         val batteryViewModel =
             rememberViewModel(traceName = "UnifiedBattery") { batteryViewModelFactory.create() }
-        val height = dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
+        val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
         UnifiedBattery(
             modifier =
                 modifier.heightDp(height).wrapContentWidth().sysuiResTag(BatteryViewModel.TEST_TAG),

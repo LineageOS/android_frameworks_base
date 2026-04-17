@@ -47,7 +47,7 @@ fun StatusBarIcon(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
     // TODO(414653733): The icon size should always be the same as the battery.
-    iconHeightDp: Dp = dimensionResource(R.dimen.status_bar_composable_icon_height_sp),
+    iconHeightDp: Dp = dimensionResource(R.dimen.status_bar_composable_icon_height),
 ) {
     val contentDescription = icon.contentDescription?.load()
     val iconCache = LocalSharedSystemStatusIconCache.current
