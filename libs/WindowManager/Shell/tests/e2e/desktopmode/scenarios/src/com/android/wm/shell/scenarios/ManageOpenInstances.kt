@@ -17,7 +17,7 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
-import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.tools.Rotation
 import android.tools.device.apphelpers.BrowserAppHelper
 import android.tools.helpers.findObject
@@ -62,7 +62,7 @@ abstract class ManageOpenInstances(val rotation: Rotation = Rotation.ROTATION_0)
     }
 
     @Test
-    @DisableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    @RequiresFlagsDisabled(com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
     open fun triggerFromTaskbar() {
         tapl.launchedAppState.taskbar.getAppIcon(browserAppHelper.appName).openMenu()
         clickFirstWindowFromManageWindows()
