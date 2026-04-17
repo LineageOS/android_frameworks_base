@@ -8558,6 +8558,10 @@ public final class ActivityThread extends ClientTransactionHandler
         mInstrumentedSplitAppDirs = data.info.getSplitAppDirs();
         mInstrumentedLibDir = data.info.getLibDir();
 
+        // Preemptively register instrumented apps with Perfetto.
+        // This improves tracing support in testing scenarios.
+        Trace.registerWithPerfetto();
+
         return ii;
     }
 
