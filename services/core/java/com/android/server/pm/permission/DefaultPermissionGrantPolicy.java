@@ -824,13 +824,17 @@ final class DefaultPermissionGrantPolicy {
 
         // Voice interaction
         if (voiceInteractPackageNames != null) {
+            boolean isAutomotive =
+                mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE, 0);
             for (String voiceInteractPackageName : voiceInteractPackageNames) {
                 grantPermissionsToSystemPackage(pm, voiceInteractPackageName, userId,
                         CONTACTS_PERMISSIONS, CALENDAR_PERMISSIONS, MICROPHONE_PERMISSIONS,
                         PHONE_PERMISSIONS, SMS_PERMISSIONS, COARSE_BACKGROUND_LOCATION_PERMISSIONS,
                         NEARBY_DEVICES_PERMISSIONS, NOTIFICATION_PERMISSIONS);
-                revokeRuntimePermissions(pm, voiceInteractPackageName, FINE_LOCATION_PERMISSIONS,
-                        false, userId);
+                if (!isAutomotive) {
+                    revokeRuntimePermissions(pm, voiceInteractPackageName,
+                            FINE_LOCATION_PERMISSIONS, false, userId);
+                }
             }
         }
 
