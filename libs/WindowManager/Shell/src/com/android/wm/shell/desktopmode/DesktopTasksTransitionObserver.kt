@@ -101,6 +101,36 @@ class DesktopTasksTransitionObserver(
         }
         removeWallpaperOnLastTaskClosingIfNeeded(transition, info)
         updateRememberedBoundsIfNeeded(info, transition)
+        // TODO: b/496146599 - Remove this debug log once we find a clear clue of b/496146599.
+        checkDeskBounds(transition, info)
+    }
+
+    private fun checkDeskBounds(transition: IBinder, info: TransitionInfo) {
+        info.changes.forEach { change ->
+            val taskInfo = change.taskInfo ?: return@forEach
+            if (change.mode == TRANSIT_CHANGE) {
+                val repository = desktopUserRepositories.getProfile(taskInfo.userId)
+                if (repository.getAllDeskIds().contains(taskInfo.taskId)) {
+                    val displayLayout = displayController.getDisplayLayout(change.endDisplayId)
+                    if (displayLayout != null) {
+                        val displayBounds =
+                            Rect(0, 0, displayLayout.width(), displayLayout.height())
+                        val deskBounds = change.endAbsBounds
+                        if (deskBounds != displayBounds) {
+                            ProtoLog.w(
+                                WM_SHELL_DESKTOP_MODE,
+                                "DesktopTasksTransitionObserver: Desk %d bounds mismatch " +
+                                    "(deskBounds=%s, displayBounds=%s) in transition: %s",
+                                taskInfo.taskId,
+                                deskBounds.toString(),
+                                displayBounds.toString(),
+                                info.toString(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun containsClosingTaskInDesktop(info: TransitionInfo): Boolean {
