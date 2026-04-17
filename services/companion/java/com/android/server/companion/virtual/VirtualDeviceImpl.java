@@ -1502,8 +1502,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     }
 
     private boolean hasCustomAudioInputSupportInternal() {
-        if (!android.media.audiopolicy.Flags.recordAudioDeviceAwarePermission()
-                || mAudioManager == null) {
+        if (mAudioManager == null) {
             return false;
         }
 
