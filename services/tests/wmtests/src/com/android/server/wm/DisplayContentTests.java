@@ -3286,44 +3286,6 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_CURRENT_USER_ACCESS_UNASSIGNED_DISPLAYS)
-    public void testHasAccessConsidersUserVisibilityForBackgroundVisibleUsers_flagDisabled() {
-        doReturn(true).when(UserManager::isVisibleBackgroundUsersEnabled);
-        final int appId = 1234;
-        final int userId1 = 11;
-        final int userId2 = 12;
-        final int uid1 = UserHandle.getUid(userId1, appId);
-        final int uid2 = UserHandle.getUid(userId2, appId);
-        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
-        final DisplayContent dc = createNewDisplay(displayInfo);
-        int displayId = dc.getDisplayId();
-        doReturn(true).when(mWm.mUmInternal).isUserVisible(userId1, displayId);
-        doReturn(false).when(mWm.mUmInternal).isUserVisible(userId2, displayId);
-
-        assertTrue(dc.hasAccess(uid1));
-        assertFalse(dc.hasAccess(uid2));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_CURRENT_USER_ACCESS_UNASSIGNED_DISPLAYS)
-    public void testHasAccessIgnoresUserVisibilityForPrivateDisplay_flagDisabled() {
-        doReturn(true).when(UserManager::isVisibleBackgroundUsersEnabled);
-        final int appId = 1234;
-        final int userId2 = 12;
-        final int uid2 = UserHandle.getUid(userId2, appId);
-        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
-        displayInfo.flags = FLAG_PRIVATE;
-        displayInfo.ownerUid = uid2;
-        final DisplayContent dc = createNewDisplay(displayInfo);
-        int displayId = dc.getDisplayId();
-
-        assertTrue(dc.hasAccess(uid2));
-
-        verify(mWm.mUmInternal, never()).isUserVisible(userId2, displayId);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_CURRENT_USER_ACCESS_UNASSIGNED_DISPLAYS)
     public void testHasAccessConsidersUserVisibilityForBackgroundVisibleUsers() {
         doReturn(true).when(UserManager::isVisibleBackgroundUsersEnabled);
         final int appId = 1234;
@@ -3341,7 +3303,6 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CURRENT_USER_ACCESS_UNASSIGNED_DISPLAYS)
     public void testHasAccessIgnoresUserVisibilityForPrivateDisplay() {
         doReturn(true).when(UserManager::isVisibleBackgroundUsersEnabled);
         final int appId = 1234;
