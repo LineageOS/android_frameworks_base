@@ -46,9 +46,11 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.Keywor
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleValue
+import com.android.systemui.notifications.intelligence.rules.shared.model.TimeModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -84,6 +86,7 @@ constructor(
         onEnterEditField: (RulesScreenViewState.EditField) -> Unit,
         onExitEditField: () -> Unit,
         resources: Resources,
+        locale: Locale,
     ): RuleDisplayModel {
         return buildEditableRuleText(
             this,
@@ -91,7 +94,9 @@ constructor(
             onAppsSaved = { onAppsSaved(it, onExitEditField) },
             onPeopleSaved = { onPeopleSaved(it, onExitEditField) },
             onKeywordsSaved = { onKeywordsSaved(it, onExitEditField) },
+            onTimesSaved = { onTimesSaved(it, onExitEditField) },
             resources = resources,
+            locale = locale,
             logger = logger,
         )
     }
@@ -139,6 +144,12 @@ constructor(
                     }
             )
         rule = rule.copyDraft(filter = newFilter)
+        onExitEditField()
+    }
+
+    override fun onTimesSaved(newTimes: List<TimeModel>, onExitEditField: () -> Unit) {
+        val newConditions = rule.conditions.copy(times = newTimes)
+        rule = rule.copyDraft(conditions = newConditions)
         onExitEditField()
     }
 

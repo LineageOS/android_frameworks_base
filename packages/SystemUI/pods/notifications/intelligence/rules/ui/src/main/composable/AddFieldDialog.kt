@@ -125,6 +125,7 @@ private fun RulesScreenViewState.EditField.toText(): String {
             is RulesScreenViewState.EditField.People -> R.string.notification_rules_field_people
             is RulesScreenViewState.EditField.Apps -> R.string.notification_rules_field_app
             is RulesScreenViewState.EditField.Keywords -> R.string.notification_rules_field_keyword
+            is RulesScreenViewState.EditField.Time -> R.string.notification_rules_field_time
             is RulesScreenViewState.EditField.Action ->
                 throw IllegalStateException(
                     "Actions should always be edited inline, not via the `Add` button"
@@ -140,6 +141,7 @@ private fun RulesScreenViewState.EditField.toIconPainter(): Painter {
             is RulesScreenViewState.EditField.People -> R.drawable.ic_person
             is RulesScreenViewState.EditField.Apps -> R.drawable.ic_apps_expressive
             is RulesScreenViewState.EditField.Keywords -> R.drawable.ic_key
+            is RulesScreenViewState.EditField.Time -> R.drawable.ic_access_time
             is RulesScreenViewState.EditField.Action ->
                 throw IllegalStateException(
                     "Actions should always be edited inline, not via the `Add` button"

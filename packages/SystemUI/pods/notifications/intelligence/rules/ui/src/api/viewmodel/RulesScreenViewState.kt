@@ -19,29 +19,30 @@ package com.android.systemui.notifications.intelligence.rules.ui.viewmodel
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.TimeModel
 
 /** Represents the current state of the rules screen. */
-public sealed interface RulesScreenViewState {
+sealed interface RulesScreenViewState {
     /** The rules screen is showing a list of the currently saved rules. */
-    public data object CurrentRules : RulesScreenViewState
+    data object CurrentRules : RulesScreenViewState
 
     /** The user can input freeform text to generate a new rule. */
-    public data class FreeformTextRuleCreation(
+    data class FreeformTextRuleCreation(
         val viewModel: NotificationRuleFreeformTextCreationViewModel
     ) : RulesScreenViewState
 
     /** The rules screen is showing an edit page for the given [viewModel.rule]. */
-    public data class EditRule(val viewModel: NotificationRuleEditViewModel) : RulesScreenViewState
+    data class EditRule(val viewModel: NotificationRuleEditViewModel) : RulesScreenViewState
 
     /** One particular field is being edited. */
-    public sealed interface EditField : RulesScreenViewState {
+    sealed interface EditField : RulesScreenViewState {
         /**
          * The action for a particular rule is being edited.
          *
          * @param selectedAction the currently selected action.
          * @param onActionSaved invoked when the user selects an action in the menu.
          */
-        public data class Action(
+        data class Action(
             val selectedAction: ActionModel,
             val onActionSaved: (ActionModel) -> Unit,
         ) : EditField
@@ -53,7 +54,7 @@ public sealed interface RulesScreenViewState {
         ) : EditField
 
         /** The list of apps for a particular rule is being edited. */
-        public data class Apps(
+        data class Apps(
             val viewModel: NotificationRuleEditViewModel,
             val onAppsSaved: (List<AppModel>) -> Unit,
         ) : EditField
@@ -62,6 +63,12 @@ public sealed interface RulesScreenViewState {
         data class Keywords(
             val viewModel: NotificationRuleEditViewModel,
             val onKeywordsSaved: (List<String>) -> Unit,
+        ) : EditField
+
+        /** The list of times for a particular rule is being edited. */
+        data class Time(
+            val viewModel: NotificationRuleEditViewModel,
+            val onTimesSaved: (List<TimeModel>) -> Unit,
         ) : EditField
     }
 

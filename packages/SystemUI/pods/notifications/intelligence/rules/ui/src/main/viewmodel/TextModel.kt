@@ -115,7 +115,11 @@ internal fun <T> createAmbiguousText(
     )
 }
 
-private fun <T> createFieldText(
+/**
+ * Transforms the given [spanned] text into [SingleFieldTextModel] with relevant annotations and
+ * icons if needed.
+ */
+internal fun <T> createFieldText(
     spanned: Spanned,
     firstItem: T?,
     firstItemIconId: String?,

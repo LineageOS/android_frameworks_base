@@ -20,6 +20,7 @@ import android.content.res.Resources
 import androidx.annotation.PluralsRes
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.TimeModel
 import com.android.systemui.res.R
 
 /** Creates a model of a full rules text string using the given text values. */
@@ -27,6 +28,7 @@ internal fun buildRuleText(
     appsText: TextModel.SingleFieldTextModel<AppModel>?,
     peopleText: TextModel.SingleFieldTextModel<PersonModel>?,
     keywordsText: TextModel.SingleFieldTextModel<String>?,
+    timesText: TextModel.SingleFieldTextModel<TimeModel>?,
     bundleText: TextModel.BundleTextModel?,
     resources: Resources,
 ): RuleDisplayModel {
@@ -42,12 +44,14 @@ internal fun buildRuleText(
             appsText?.text ?: "",
             peopleText?.text ?: "",
             keywordsText?.text ?: "",
+            timesText?.text ?: "",
             bundleText?.text ?: "",
         )
 
     // Step 2: Re-find the fields within the string and annotate each chunk with style etc.
     // TODO: b/478225883 - It's possible the fields have different orders in different languages.
-    val fields: List<TextModel> = listOfNotNull(appsText, peopleText, keywordsText, bundleText)
+    val fields: List<TextModel> =
+        listOfNotNull(appsText, peopleText, keywordsText, timesText, bundleText)
     val textChunks: List<TextChunk> =
         buildList {
                 var startIndex = 0
@@ -168,4 +172,5 @@ object ItemTextStringConstants {
     @PluralsRes val includedAppString = R.plurals.notification_rules_from_items
     @PluralsRes val personString = R.plurals.notification_rules_from_items
     @PluralsRes val keywordString = R.plurals.notification_rules_keyword_items
+    @PluralsRes val recurringTimesText = R.plurals.notification_rules_recurring_day_and_time_items
 }

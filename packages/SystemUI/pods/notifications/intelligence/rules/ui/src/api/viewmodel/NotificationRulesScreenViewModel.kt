@@ -24,6 +24,7 @@ import android.net.Uri
 import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
+import java.util.Locale
 
 /** A view model for the notification rules screen. */
 interface NotificationRulesScreenViewModel : Activatable {
@@ -49,7 +50,7 @@ interface NotificationRulesScreenViewModel : Activatable {
      * Transforms [rule] into a readable string. Because this is a read-only view, individual fields
      * are more visually prominent but not clickable.
      */
-    fun buildRuleText(rule: RuleModel, resources: Resources): RuleDisplayModel
+    fun buildRuleText(rule: RuleModel, resources: Resources, locale: Locale): RuleDisplayModel
 
     /** Loads the photo thumbnail for a contact from the given [uri]. */
     suspend fun loadContactBitmapFromUri(uri: Uri, @Px sizePx: Int): Bitmap?

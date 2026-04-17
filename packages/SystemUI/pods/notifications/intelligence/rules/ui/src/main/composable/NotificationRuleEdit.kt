@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -84,6 +85,7 @@ fun NotificationRuleEdit(
 ) {
     DisposableEffect(viewModel) { onDispose { viewModel.cleanUp() } }
     val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
 
     val addFieldOptions: List<RulesScreenViewState.EditField> =
         buildAddFieldOptions(viewModel, onExitEditField = onExitEditField)
@@ -93,18 +95,12 @@ fun NotificationRuleEdit(
     val textStyles = rememberTextStyles()
     val textSize = textStyles.defaultStyle.fontSize
     val ruleDisplay: RuleDisplayModel =
-        remember(
-            viewModel,
-            viewModel.rule,
-            onEnterEditField,
-            onExitEditField,
-            textStyles,
-            resources,
-        ) {
+        remember(viewModel, viewModel.rule, onEnterEditField, onExitEditField, resources, locale) {
             viewModel.buildRuleText(
                 onEnterEditField = onEnterEditField,
                 onExitEditField = onExitEditField,
                 resources = resources,
+                locale = locale,
             )
         }
     val text =
@@ -283,6 +279,14 @@ private fun buildAddFieldOptions(
                     onKeywordsSaved = { newKeywords ->
                         viewModel.onKeywordsSaved(newKeywords, onExitEditField)
                     },
+                )
+            )
+        }
+        if (viewModel.rule.conditions.times.isEmpty()) {
+            add(
+                RulesScreenViewState.EditField.Time(
+                    viewModel = viewModel,
+                    onTimesSaved = { newTimes -> viewModel.onTimesSaved(newTimes, onExitEditField) },
                 )
             )
         }

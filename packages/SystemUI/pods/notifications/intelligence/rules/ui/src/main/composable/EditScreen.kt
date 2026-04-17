@@ -150,7 +150,7 @@ fun <T> EditScreen(
 /** Renders the list of items that are currently selected to be part of the rule filter. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun <T> SelectedItems(
+fun <T> SelectedItems(
     currentSelection: List<T>,
     selectionHandler: SelectionHandler<T>,
     onClearSelection: () -> Unit,

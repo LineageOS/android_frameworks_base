@@ -26,6 +26,8 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.AppMod
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.InstalledAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.TimeModel
+import java.util.Locale
 
 /** A view model for editing a specific notification rule. Work-in-progress. */
 interface NotificationRuleEditViewModel {
@@ -49,6 +51,7 @@ interface NotificationRuleEditViewModel {
         onEnterEditField: (RulesScreenViewState.EditField) -> Unit,
         onExitEditField: () -> Unit,
         resources: Resources,
+        locale: Locale,
     ): RuleDisplayModel
 
     /** Saves a new set of apps to the draft rule. */
@@ -59,6 +62,9 @@ interface NotificationRuleEditViewModel {
 
     /** Saves a new set of keywords to the draft rule. */
     fun onKeywordsSaved(newKeywords: List<String>, onExitEditField: () -> Unit)
+
+    /** Saves a new set of time conditions to the draft rule. */
+    fun onTimesSaved(newTimes: List<TimeModel>, onExitEditField: () -> Unit)
 
     /** Fetches all people whose name matches [searchQuery]. */
     suspend fun fetchPeople(searchQuery: String): List<PersonModel>

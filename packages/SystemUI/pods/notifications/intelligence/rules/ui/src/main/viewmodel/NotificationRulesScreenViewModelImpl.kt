@@ -39,6 +39,7 @@ import com.android.systemui.notifications.intelligence.rules.shared.model.RuleMo
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -67,8 +68,12 @@ constructor(
     override var ruleWithDeletionError: Int? by mutableStateOf(null)
         private set
 
-    override fun buildRuleText(rule: RuleModel, resources: Resources): RuleDisplayModel {
-        return buildReadOnlyRuleText(rule, resources, logger)
+    override fun buildRuleText(
+        rule: RuleModel,
+        resources: Resources,
+        locale: Locale,
+    ): RuleDisplayModel {
+        return buildReadOnlyRuleText(rule, resources, locale, logger)
     }
 
     override suspend fun loadContactBitmapFromUri(uri: Uri, sizePx: Int): Bitmap? {

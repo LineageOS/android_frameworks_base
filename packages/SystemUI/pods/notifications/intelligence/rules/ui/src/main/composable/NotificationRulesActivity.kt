@@ -30,6 +30,7 @@ import com.android.systemui.notifications.intelligence.rules.shared.NmContextual
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRuleEditViewModel
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRuleFreeformTextCreationViewModel
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesScreenViewModel
+import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.RulesScreenViewState
 import javax.inject.Inject
 
 /**
@@ -62,6 +63,7 @@ constructor(
                     editViewModelFactory = editViewModelFactory,
                     freeformTextViewModelFactory = freeformTextViewModelFactory,
                     dismissRulesScreen = { finish() },
+                    startingBackStack = listOf(RulesScreenViewState.CurrentRules),
                     modifier =
                         Modifier.background(MaterialTheme.colorScheme.background).fillMaxSize(),
                 )
