@@ -8179,7 +8179,11 @@ public final class ActivityThread extends ClientTransactionHandler
             // Slog.wtf will report if this unexpectedly occurs.
             // TODO(b/463367733): Remove if proven unnecessary by WTF data.
             if (b == null) {
-                Slog.wtf("ActivityThread", "ConnectivityService is null in handleBindApplication!");
+                // Isolated processes cannot access ConnectivityService and do not have network
+                // access. Proxy settings are not applicable.
+                if (!Process.isIsolated()) {
+                    Slog.wtf(TAG, "ConnectivityService is null in handleBindApplication!");
+                }
                 Proxy.setHttpProxyConfiguration(null);
             } else {
                 if (android.net.platform.flags.Flags.enableMultiProxySystemPlatform()) {
