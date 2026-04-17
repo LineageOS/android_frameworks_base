@@ -104,7 +104,7 @@ class EnterBubbleFromOverviewLiveTileTest : BubbleFlickerTestBase(), EnterBubble
     @get:Rule(order = 1)
     val assumptionRule =
         AssumptionRule(
-            condition = { tapl.isTablet },
+            condition = { tapl.isLargeScreen },
             message = "Taskbar is only enabled on large screen device",
         )
 

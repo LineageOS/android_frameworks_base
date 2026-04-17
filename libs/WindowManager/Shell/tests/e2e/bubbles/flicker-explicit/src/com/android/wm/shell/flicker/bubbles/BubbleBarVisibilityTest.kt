@@ -120,7 +120,7 @@ class BubbleBarVisibilityTest : BubbleFlickerTestBase(), BubbleAlwaysVisibleTest
         AssumptionRule(
             // Bubble and task bar are only enabled on large screen devices.
             // Only transient task bar can show/hide.
-            condition = { tapl.isTablet && tapl.isTransientTaskbar },
+            condition = { tapl.isLargeScreen && tapl.isTransientTaskbar },
             message = "This test is for large screen devices with transient taskbar",
         )
 

@@ -91,7 +91,7 @@ class ExpandedBubbleAppMoveTest : BubbleFlickerTestBase(), BubbleAlwaysVisibleTe
     @get:Rule(order = 1)
     val assumptionRule =
         AssumptionRule(
-            condition = { tapl.isTablet },
+            condition = { tapl.isLargeScreen },
             message = "Bubble bar handle is only enabled on large screen devices",
         )
 

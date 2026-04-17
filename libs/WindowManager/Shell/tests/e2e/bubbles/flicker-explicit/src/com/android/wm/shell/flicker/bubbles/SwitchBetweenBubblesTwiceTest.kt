@@ -117,7 +117,7 @@ class SwitchBetweenBubblesTwiceTest(navBar: NavBar) :
 
     @Test
     fun focusChanges() {
-        if (tapl.isTablet) {
+        if (tapl.isLargeScreen) {
             focusEventSubject.focusChanges(
                 previousApp.toWindowName(),
                 testApp.toWindowName(),

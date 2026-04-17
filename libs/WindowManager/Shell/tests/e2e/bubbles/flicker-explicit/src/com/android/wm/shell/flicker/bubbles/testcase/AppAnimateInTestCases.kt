@@ -80,7 +80,7 @@ interface AppAnimateInTestCases : BubbleFlickerSubjects {
     fun appLayerResizeConsistently() {
         // On phone, the Bubble expand animation goes to right, and then back left a little, which
         // may shrink a little.
-        assumeTrue(isTablet)
+        assumeTrue(isLargeScreen)
         assertLayerResizeConsistently(
             layersTraceSubject = layersTraceSubject,
             layerMatcher = testApp,
@@ -91,7 +91,7 @@ interface AppAnimateInTestCases : BubbleFlickerSubjects {
     @Test
     fun appLayerMoveInSingleDirection() {
         // On phone, the Bubble expand animation goes to right, and then back left a little.
-        assumeTrue(isTablet)
+        assumeTrue(isLargeScreen)
         assertLayerMoveInSingleDirection(
             layersTraceSubject = layersTraceSubject,
             layerMatcher = testApp,
