@@ -3525,6 +3525,8 @@ public final class DisplayManagerService extends SystemService {
             mDisplayAdapters.forEach(adapter -> {
                 adapter.applyBatchDisplayModeUpdatesLocked(mModeRequestManager.getSpecs());
             });
+            // TODO (b/449172888) : remove the following line once we have feedback from HWC to
+            //  finish the flow and add it to the appropriate HWC callback
             mModeRequestManager.clearRequests();
         }
 
@@ -4811,6 +4813,13 @@ public final class DisplayManagerService extends SystemService {
             // It is important to keep the "before" and "after" logic in this order
             // and separated to avoid race conditions.
             handleAfterLogicalDisplayEventsLocked(display, eventMask);
+
+            if (mModeRequestManager.onLogicalDisplayUpdated(display.getDisplayIdLocked(),
+                    display.getDisplayInfoLocked(), display.getPrimaryDisplayDeviceLocked())) {
+                // TODO (b/449172888) : call deliverDisplaysChangedEventLocked(@Notnull transaction)
+                //  once the token-based synchronization is ready on the SurfaceFlinger side
+                deliverDisplaysChangedEventLocked(/* transaction= */ null);
+            }
         }
 
         @GuardedBy("mSyncRoot")

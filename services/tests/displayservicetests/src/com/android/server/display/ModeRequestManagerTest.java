@@ -436,6 +436,74 @@ public class ModeRequestManagerTest {
         verifyNoInteractions(mRollbackAction);
     }
 
+    @Test
+    public void testOnLogicalDisplayUpdated() {
+        int displayId = 1;
+        int modeId = 1;
+        Display.Mode mode = new Display.Mode(modeId, 1920, 1080, 60f);
+        ModeRequestManager.UserPreferredModeRequest request =
+                new ModeRequestManager.UserPreferredModeRequest(displayId, mode, true);
+
+        SparseArray<LogicalDisplay> displays = new SparseArray<>();
+        displays.put(displayId, mockLogicalDisplay(displayId, modeId));
+
+        mManager.onUserPreferredModesRequestedLocked(
+                new ModeRequestManager.UserPreferredModeRequest[]{request}, displays);
+        mManager.updateStatus(displayId, RequestStatus.WAITING_FOR_DEVICE_INFO);
+        mManager.updateStatus(displayId, RequestStatus.DEVICE_INFO_CREATED);
+        mManager.updateStatus(displayId, RequestStatus.WAITING_FOR_MODE_SPECS);
+        mManager.updateStatus(displayId, RequestStatus.MODE_SPECS_SET);
+
+        DisplayInfo newInfo = new DisplayInfo();
+        newInfo.userPreferredModeId = modeId;
+        newInfo.modeId = modeId;
+
+        DisplayDeviceInfo displayDeviceInfo = new DisplayDeviceInfo();
+        displayDeviceInfo.modeId = modeId;
+
+        DisplayDevice displayDevice = mock(DisplayDevice.class);
+        when(displayDevice.getDisplayDeviceInfoLocked()).thenReturn(displayDeviceInfo);
+        mManager.onModeAndFrameRateOverridesChanged(displayDevice);
+        assertTrue(mManager.onLogicalDisplayUpdated(displayId, newInfo, displayDevice));
+        assertEquals(RequestStatus.WAITING_FOR_HWC, mManager.getStatus(displayId));
+        assertEquals(newInfo, mManager.getDisplayInfo(displayId, null));
+    }
+
+    @Test
+    public void testOnLogicalDisplayUpdated_Mismatch_DoesNotProgress() {
+        int displayId = 1;
+        int modeId = 1;
+        int mismatchModeId = 2;
+        Display.Mode mode = new Display.Mode(modeId, 1920, 1080, 60f);
+        ModeRequestManager.UserPreferredModeRequest request =
+                new ModeRequestManager.UserPreferredModeRequest(displayId, mode, true);
+
+        SparseArray<LogicalDisplay> displays = new SparseArray<>();
+        displays.put(displayId, mockLogicalDisplay(displayId, modeId));
+
+        mManager.onUserPreferredModesRequestedLocked(
+                new ModeRequestManager.UserPreferredModeRequest[]{request}, displays);
+        mManager.updateStatus(displayId, RequestStatus.WAITING_FOR_DEVICE_INFO);
+        mManager.updateStatus(displayId, RequestStatus.DEVICE_INFO_CREATED);
+        mManager.updateStatus(displayId, RequestStatus.WAITING_FOR_MODE_SPECS);
+        mManager.updateStatus(displayId, RequestStatus.MODE_SPECS_SET);
+
+        DisplayInfo mismatchInfo = new DisplayInfo();
+        mismatchInfo.modeId = mismatchModeId;
+
+        DisplayDeviceInfo displayDeviceInfo = new DisplayDeviceInfo();
+        displayDeviceInfo.modeId = modeId;
+
+        DisplayDevice displayDevice = mock(DisplayDevice.class);
+        when(displayDevice.getDisplayDeviceInfoLocked()).thenReturn(displayDeviceInfo);
+        mManager.onModeAndFrameRateOverridesChanged(displayDevice);
+
+        assertFalse(mManager.onLogicalDisplayUpdated(displayId, mismatchInfo, displayDevice));
+
+        // Should NOT progress to WAITING_FOR_HWC
+        assertEquals(RequestStatus.MODE_SPECS_SET, mManager.getStatus(displayId));
+    }
+
     private LogicalDisplay mockLogicalDisplay(int displayId, int modeId) {
         DisplayInfo info = new DisplayInfo();
         info.userPreferredModeId = modeId;

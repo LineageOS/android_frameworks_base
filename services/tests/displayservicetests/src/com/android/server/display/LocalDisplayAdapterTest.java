@@ -912,6 +912,7 @@ public class LocalDisplayAdapterTest {
         assertTrue(mListener.traversalRequested);
 
         DisplayDevice displayDevice = mListener.changedDisplays.get(0);
+        verify(mModeRequestManager).onModeAndFrameRateOverridesChanged(displayDevice);
         displayDevice.applyPendingDisplayDeviceInfoChangesLocked();
         displayDeviceInfo = mListener.addedDisplays.get(0).getDisplayDeviceInfoLocked();
         // Returns the values captured from the onModeChanged event.
@@ -960,6 +961,7 @@ public class LocalDisplayAdapterTest {
         assertTrue(mListener.traversalRequested);
 
         DisplayDevice displayDevice = mListener.changedDisplays.get(0);
+        verify(mModeRequestManager).onModeAndFrameRateOverridesChanged(displayDevice);
         displayDevice.applyPendingDisplayDeviceInfoChangesLocked();
         displayDeviceInfo = mListener.addedDisplays.get(0).getDisplayDeviceInfoLocked();
         // Returns the values captured from the OnModeAndFrameRateOverridesChanged event.
