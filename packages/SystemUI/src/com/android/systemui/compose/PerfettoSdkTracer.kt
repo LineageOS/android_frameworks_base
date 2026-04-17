@@ -52,13 +52,17 @@ object PerfettoSdkTracer : RecompositionStateTracingObserver.Tracer {
 
     override fun instantEvent(
         sectionName: String,
-        debugInfo: String,
+        stackTraceElements: Array<StackTraceElement>,
         flowIds: LongArray,
         terminatingFlowIds: LongArray,
     ) {
         if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.instant(RECOMPOSITION_CATEGORY, sectionName)
-                .with(flowIds, terminatingFlowIds, debugInfo)
+            PerfettoTrace.expensiveDebugCallStack(
+                    RECOMPOSITION_CATEGORY,
+                    sectionName,
+                    stackTraceElements,
+                )
+                .with(flowIds, terminatingFlowIds)
                 .emit()
         }
     }
@@ -72,11 +76,13 @@ object PerfettoSdkTracer : RecompositionStateTracingObserver.Tracer {
     private fun PerfettoTrackEventBuilder.with(
         flowIds: LongArray,
         terminatingFlowIds: LongArray,
-        debugInfo: String,
+        debugInfo: String = "",
     ): PerfettoTrackEventBuilder {
         flowIds.forEach { addFlow(it) }
         terminatingFlowIds.forEach { addTerminatingFlow(it) }
-        addArg("debugInfo", debugInfo)
+        if (debugInfo.isNotEmpty()) {
+            addArg("debugInfo", debugInfo)
+        }
         return this
     }
 
