@@ -2242,7 +2242,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             return;
         }
 
-        ProtoLog.v(WM_DEBUG_ANIM, "Start move animation on %s", this);
         final WindowFrames wf = mWindowFrames;
         int oldLeft = wf.mLastFrame.left;
         int oldTop = wf.mLastFrame.top;
@@ -2255,6 +2254,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             oldLeft += relOffsetX;
             oldTop += relOffsetY;
         }
+        if (oldLeft == wf.mFrame.left && oldTop == wf.mFrame.top) {
+            return;
+        }
+        ProtoLog.v(WM_DEBUG_ANIM, "Start move animation on %s", this);
         final Point oldPosition = new Point();
         final Point newPosition = new Point();
         transformFrameToSurfacePosition(oldLeft, oldTop, oldPosition);
