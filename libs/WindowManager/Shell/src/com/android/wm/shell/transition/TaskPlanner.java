@@ -92,7 +92,7 @@ public class TaskPlanner implements ITransitionPlanner {
                     a, change, type, isCovered);
 
             if (a == null) {
-                plan.setAnimation(change.getContainer(), new NoAnimation(mMainExecutor));
+                plan.setAnimation(change.getContainer(), new NoAnimation());
                 continue;
             }
 

@@ -123,6 +123,49 @@ public class TransitionMixpatcherTests extends ShellTestCase {
     }
 
     @Test
+    public void reentrantFinish() {
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        final WindowContainerToken ctnrA = createTestContainer("CtnrA");
+        final WindowContainerToken ctnrB = createTestContainer("CtnrB");
+        final TestTransitAnim anim1 = new TestTransitAnim(mMainHandler);
+        final TestTransitAnim anim2 = new TestTransitAnim(mMainHandler);
+        final TestPlanner d = new TestPlanner(mMainHandler);
+        mMixpatcher.mPlanners.add(d);
+
+        final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
+                null /* interest*/);
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
+                .build();
+        d.mAcceptAll = anim1;
+        mMixpatcher.onTransitionReady(transit, info, mStubTx, mStubTx);
+
+        assertEquals(1, anim1.mContainersAnimating.size());
+
+        d.reset();
+        final IBinder transit2 = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
+                null /* interest*/);
+        final TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA, TRANSIT_CLOSE).build())
+                .addChange(new ChangeBuilder(ctnrB, TRANSIT_OPEN).build())
+                .build();
+        anim1.mFinishInDetach = true;
+        d.mAcceptAll = anim2;
+        mMixpatcher.onTransitionReady(transit2, info2, mStubTx, mStubTx);
+        mMainExecutor.flushAll();
+
+        // Even with re-entrant detach, everything should work the same:
+        //   - no crash
+        //   - nothing finished yet (since actual finish is posted)
+        assertEquals(0, anim1.mContainersAnimating.size());
+        assertEquals(2, anim2.mContainersAnimating.size());
+        assertEquals(0, mWmFinishedTransitions.size());
+
+        anim2.finishNow();
+        assertEquals(2, mWmFinishedTransitions.size());
+    }
+
+    @Test
     public void planning() {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         final WindowContainerToken ctnrA = createTestContainer("CtnrA");
@@ -407,6 +450,7 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         IFinishedCallback mFinishCB = null;
         final ArrayList<WindowContainerToken> mContainersAnimating = new ArrayList<>();
         final Handler mMainHandler;
+        boolean mFinishInDetach = false;
 
         TestTransitAnim(@NonNull Handler mainHandler) {
             mMainHandler = mainHandler;
@@ -416,6 +460,9 @@ public class TransitionMixpatcherTests extends ShellTestCase {
             final ArrayList<WindowAnimationState> states = new ArrayList<>();
             mDetaching.forEach(s -> states.add(buildAnimState()));
             mContainersAnimating.removeAll(mDetaching);
+            if (mFinishInDetach && mContainersAnimating.isEmpty()) {
+                finishNow();
+            }
             return states;
         }
 
