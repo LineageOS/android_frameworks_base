@@ -829,6 +829,7 @@ test_module_config {
         "device-tests",
     ],
     include_filters: [
+        "com.android.internal.jank.CujTest",
         "com.android.internal.jank.FrameTrackerTest",
         "com.android.internal.jank.InteractionJankMonitorTest",
         "com.android.internal.util.LatencyTrackerTest",
