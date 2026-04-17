@@ -97,7 +97,6 @@ import android.view.inputmethod.InputMethodManager;
 import android.view.inputmethod.SurroundingText;
 import android.view.inspector.InspectableProperty;
 import android.view.inspector.InspectableProperty.EnumEntry;
-import android.widget.RemoteViews.InteractionHandler;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -123,8 +122,7 @@ import java.util.List;
  */
 public abstract class AbsListView extends AdapterView<ListAdapter> implements TextWatcher,
         ViewTreeObserver.OnGlobalLayoutListener, Filter.FilterListener,
-        ViewTreeObserver.OnTouchModeChangeListener,
-        RemoteViewsAdapter.RemoteAdapterConnectionCallback {
+        ViewTreeObserver.OnTouchModeChangeListener {
 
     @SuppressWarnings("UnusedDeclaration")
     private static final String TAG = "AbsListView";
@@ -317,11 +315,6 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      */
     @UnsupportedAppUsage
     ListAdapter mAdapter;
-
-    /**
-     * The remote adapter containing the data to be displayed by this view to be set
-     */
-    private RemoteViewsAdapter mRemoteAdapter;
 
     /**
      * If mAdapter != null, whenever this is true the adapter has stable IDs.
@@ -2059,11 +2052,6 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
             ss.checkIdState = idState;
         }
         ss.checkedItemCount = mCheckedItemCount;
-
-        if (mRemoteAdapter != null) {
-            mRemoteAdapter.saveRemoteViewsCache();
-        }
-
         return ss;
     }
 
@@ -6796,59 +6784,16 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
 
     /**
      * Sets up this AbsListView to use a remote views adapter which connects to a RemoteViewsService
-     * through the specified intent.
+     * through the specified intent. RemoteViews do not support intent based adapters anymore, so
+     * this method will not do anything.
      * @param intent the intent used to identify the RemoteViewsService for the adapter to connect to.
      */
-    public void setRemoteViewsAdapter(Intent intent) {
-        setRemoteViewsAdapter(intent, false);
-    }
-
-    /** @hide **/
-    public Runnable setRemoteViewsAdapterAsync(final Intent intent) {
-        return new RemoteViewsAdapter.AsyncRemoteAdapterAction(this, intent);
-    }
-
-    /** @hide **/
-    @Override
-    public void setRemoteViewsAdapter(Intent intent, boolean isAsync) {
-        // Ensure that we don't already have a RemoteViewsAdapter that is bound to an existing
-        // service handling the specified intent.
-        if (mRemoteAdapter != null) {
-            Intent.FilterComparison fcNew = new Intent.FilterComparison(intent);
-            Intent.FilterComparison fcOld = new Intent.FilterComparison(
-                    mRemoteAdapter.getRemoteViewsServiceIntent());
-            if (fcNew.equals(fcOld)) {
-                return;
-            }
-        }
-        mDeferNotifyDataSetChanged = false;
-        // Otherwise, create a new RemoteViewsAdapter for binding
-        mRemoteAdapter = new RemoteViewsAdapter(getContext(), intent, this, isAsync);
-        if (mRemoteAdapter.isDataReady()) {
-            setAdapter(mRemoteAdapter);
-        }
-    }
-
-    /**
-     * Sets up the onClickHandler to be used by the RemoteViewsAdapter when inflating RemoteViews
-     *
-     * @param handler The OnClickHandler to use when inflating RemoteViews.
-     *
-     * @hide
-     */
-    public void setRemoteViewsInteractionHandler(InteractionHandler handler) {
-        // Ensure that we don't already have a RemoteViewsAdapter that is bound to an existing
-        // service handling the specified intent.
-        if (mRemoteAdapter != null) {
-            mRemoteAdapter.setRemoteViewsInteractionHandler(handler);
-        }
-    }
+    public void setRemoteViewsAdapter(Intent intent) { }
 
     /**
      * This defers a notifyDataSetChanged on the pending RemoteViewsAdapter if it has not
      * connected yet.
      */
-    @Override
     public void deferNotifyDataSetChanged() {
         mDeferNotifyDataSetChanged = true;
     }
@@ -6856,42 +6801,19 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     /**
      * Called back when the adapter connects to the RemoteViewsService.
      */
-    @Override
     public boolean onRemoteAdapterConnected() {
-        if (mRemoteAdapter != mAdapter) {
-            setAdapter(mRemoteAdapter);
-            if (mDeferNotifyDataSetChanged) {
-                mRemoteAdapter.notifyDataSetChanged();
-                mDeferNotifyDataSetChanged = false;
-            }
-            return false;
-        } else if (mRemoteAdapter != null) {
-            mRemoteAdapter.superNotifyDataSetChanged();
-            return true;
-        }
         return false;
     }
 
     /**
      * Called back when the adapter disconnects from the RemoteViewsService.
      */
-    @Override
     public void onRemoteAdapterDisconnected() {
         // If the remote adapter disconnects, we keep it around
         // since the currently displayed items are still cached.
         // Further, we want the service to eventually reconnect
         // when necessary, as triggered by this view requesting
         // items from the Adapter.
-    }
-
-    /**
-     * Hints the RemoteViewsAdapter, if it exists, about which views are currently
-     * being displayed by the AbsListView.
-     */
-    void setVisibleRangeHint(int start, int end) {
-        if (mRemoteAdapter != null) {
-            mRemoteAdapter.setVisibleRangeHint(start, end);
-        }
     }
 
     /**

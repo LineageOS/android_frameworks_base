@@ -16,8 +16,6 @@
 
 package android.appwidget;
 
-import static android.appwidget.flags.Flags.remoteAdapterConversion;
-
 import android.annotation.BroadcastBehavior;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
@@ -686,11 +684,9 @@ public class AppWidgetManager {
     private void tryAdapterConversion(
             FunctionalUtils.RemoteExceptionIgnoringConsumer<RemoteViews> action,
             RemoteViews original, int[] appWidgetIds, String failureMsg) {
-        if (remoteAdapterConversion()) {
-            mHasPostedLegacyLists = mHasPostedLegacyLists
-                    || (original != null && original.hasLegacyLists());
-        }
-        if (remoteAdapterConversion() && mHasPostedLegacyLists && original != null) {
+        mHasPostedLegacyLists = mHasPostedLegacyLists
+                || (original != null && original.hasLegacyLists());
+        if (mHasPostedLegacyLists && original != null) {
             final RemoteViews viewsCopy = new RemoteViews(original);
             Runnable updateWidgetWithTask = () -> {
                 try {
@@ -980,20 +976,12 @@ public class AppWidgetManager {
             return;
         }
 
-        if (remoteAdapterConversion()) {
-            mHasPostedLegacyLists = true;
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                createUpdateExecutorIfNull().execute(
-                        () -> notifyCollectionWidgetChange(appWidgetIds, viewId));
-            } else {
-                notifyCollectionWidgetChange(appWidgetIds, viewId);
-            }
+        mHasPostedLegacyLists = true;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            createUpdateExecutorIfNull().execute(
+                    () -> notifyCollectionWidgetChange(appWidgetIds, viewId));
         } else {
-            try {
-                mService.notifyAppWidgetViewDataChanged(mPackageName, appWidgetIds, viewId);
-            } catch (RemoteException re) {
-                throw re.rethrowFromSystemServer();
-            }
+            notifyCollectionWidgetChange(appWidgetIds, viewId);
         }
     }
 
@@ -1412,38 +1400,6 @@ public class AppWidgetManager {
         }
         try {
             mService.setBindAppWidgetPermission(packageName, userId, permission);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Binds the RemoteViewsService for a given appWidgetId and intent.
-     *
-     * The appWidgetId specified must already be bound to the calling AppWidgetHost via
-     * {@link android.appwidget.AppWidgetManager#bindAppWidgetId AppWidgetManager.bindAppWidgetId()}.
-     *
-     * @param appWidgetId   The AppWidget instance for which to bind the RemoteViewsService.
-     * @param intent        The intent of the service which will be providing the data to the
-     *                      RemoteViewsAdapter.
-     * @param connection    The callback interface to be notified when a connection is made or lost.
-     * @param flags         Flags used for binding to the service. Currently only
-     *                     {@link Context#BIND_AUTO_CREATE} and
-     *                     {@link Context#BIND_FOREGROUND_SERVICE_WHILE_AWAKE} are supported.
-     *
-     * @see Context#getServiceDispatcher(ServiceConnection, Handler, long)
-     * @hide
-     */
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public boolean bindRemoteViewsService(Context context, int appWidgetId, Intent intent,
-            IServiceConnection connection, @Context.BindServiceFlagsBits int flags) {
-        if (mService == null) {
-            return false;
-        }
-        try {
-            return mService.bindRemoteViewsService(context.getOpPackageName(), appWidgetId, intent,
-                    context.getIApplicationThread(), context.getActivityToken(), connection,
-                    Integer.toUnsignedLong(flags));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

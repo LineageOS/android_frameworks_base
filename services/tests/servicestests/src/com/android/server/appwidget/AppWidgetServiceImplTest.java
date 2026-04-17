@@ -16,8 +16,6 @@
 
 package com.android.server.appwidget;
 
-import static android.appwidget.flags.Flags.remoteAdapterConversion;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
@@ -327,7 +325,6 @@ public class AppWidgetServiceImplTest {
                 eq(LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET));
     }
 
-    @EnableFlags(Flags.FLAG_REMOTE_ADAPTER_CONVERSION)
     @Test
     public void testProviderUpdatesReceived() throws Exception {
         int widgetId = setupHostAndWidget();
@@ -339,11 +336,6 @@ public class AppWidgetServiceImplTest {
 
         flushMainThread();
         verify(mMockHost, times(4)).updateAppWidget(eq(widgetId), any(RemoteViews.class));
-
-        reset(mMockHost);
-        mManager.notifyAppWidgetViewDataChanged(widgetId, 22);
-        flushMainThread();
-        verify(mMockHost, never()).viewDataChanged(anyInt(), anyInt());
     }
 
     @Test
@@ -356,7 +348,6 @@ public class AppWidgetServiceImplTest {
 
         flushMainThread();
         verify(mMockHost, times(0)).updateAppWidget(anyInt(), any(RemoteViews.class));
-        verify(mMockHost, times(0)).viewDataChanged(anyInt(), eq(22));
     }
 
     @Test
@@ -415,8 +406,7 @@ public class AppWidgetServiceImplTest {
 
         List<PendingHostUpdate> updates = mService.startListening(
                 mMockHost, mPkgName, HOST_ID, new int[]{widgetId}).getList();
-        // 3 updates corresponding to the first widget
-        assertEquals(remoteAdapterConversion() ? 1 : 3, updates.size());
+        assertEquals(1, updates.size());
     }
 
     @Test
@@ -430,8 +420,7 @@ public class AppWidgetServiceImplTest {
 
         List<PendingHostUpdate> updates = mService.startListening(
                 mMockHost, mPkgName, HOST_ID, new int[]{widgetId2}).getList();
-        // 4 updates corresponding to the second widget
-        assertEquals(remoteAdapterConversion() ? 1 : 4, updates.size());
+        assertEquals(1, updates.size());
     }
 
     @Test
@@ -456,8 +445,7 @@ public class AppWidgetServiceImplTest {
 
         List<PendingHostUpdate> updates = mService.startListening(
                 mMockHost, mPkgName, HOST_ID, new int[]{widgetId, widgetId2}).getList();
-        // 3 updates for first widget and 4 for second
-        assertEquals(remoteAdapterConversion() ? 2 : 7 , updates.size());
+        assertEquals(2 , updates.size());
     }
 
     @Test
@@ -471,8 +459,7 @@ public class AppWidgetServiceImplTest {
 
         List<PendingHostUpdate> updates = mService.startListening(
                 mMockHost, mPkgName, HOST_ID, new int[]{widgetId, widgetId2}).getList();
-        // 3 updates for first widget and 4 for second
-        assertEquals(remoteAdapterConversion() ? 2 : 7, updates.size());
+        assertEquals(2, updates.size());
 
         // Stop and start listening again
         mService.stopListening(mPkgName, HOST_ID);
