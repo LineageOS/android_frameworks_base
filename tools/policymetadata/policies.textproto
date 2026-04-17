@@ -596,13 +596,13 @@ policy_metadata {
     package_name: "android.app.admin"
   }
   type {
-    class_name: "List<java.lang.String>"
+    class_name: "List<android.app.admin.PackageIdentifier>"
     package_name: "java.util"
   }
-  documentation: "Policy that sets the list of packages as the holders of the {@link\nandroid.app.role.RoleManager#ROLE_CONTENT_RESTRICTION} role.\n\n<p>If the value is {@code null}, any previously set role holder set through this policy will\nbe removed."
+  documentation: "Policy that sets the list of packages as the holders of the {@link\nandroid.app.role.RoleManager#ROLE_CONTENT_RESTRICTION} role.\n\n<p>When a package is removed from this list, the role will be removed from the package as\nwell."
   type_specific_metadata {
     list_metadata {
-      string_metadata {
+      package_metadata {
       }
       resolution_mechanism {
         union: true

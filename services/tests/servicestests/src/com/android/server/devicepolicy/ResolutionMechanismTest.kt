@@ -166,7 +166,7 @@ class ResolutionMechanismTest {
             ListOfStringPolicyValue(listOf("package1", "package3")) as PolicyValue<List<String>>,
         )
 
-        val resolvedPolicy = ListUnion.PACKAGE.resolve(adminPolicies)
+        val resolvedPolicy = ListUnion.STRING.resolve(adminPolicies)
 
         assertThat(resolvedPolicy).isNotNull()
         assertThat(resolvedPolicy?.resolvedPolicyValue?.value)
@@ -262,7 +262,7 @@ class ResolutionMechanismTest {
 
     @Test
     fun isPolicyApplied_listUnion_listIncluded_returnsTrue() {
-        val resolutionMechanism = ListUnion.PACKAGE
+        val resolutionMechanism = ListUnion.STRING
 
         assertTrue {
             resolutionMechanism.isPolicyApplied(
@@ -274,7 +274,7 @@ class ResolutionMechanismTest {
 
     @Test
     fun isPolicyApplied_listUnion_listDoesNotIntersect_returnsFalse() {
-        val resolutionMechanism = ListUnion.PACKAGE
+        val resolutionMechanism = ListUnion.STRING
 
         assertFalse {
             resolutionMechanism.isPolicyApplied(
@@ -286,7 +286,7 @@ class ResolutionMechanismTest {
 
     @Test
     fun isPolicyApplied_listUnion_listPartiallyIncluded_returnsFalse() {
-        val resolutionMechanism = ListUnion.PACKAGE
+        val resolutionMechanism = ListUnion.STRING
 
         assertFalse {
             resolutionMechanism.isPolicyApplied(

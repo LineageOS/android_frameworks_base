@@ -9114,7 +9114,7 @@ package android.app.admin {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") @NonNull public static final android.app.admin.PolicyIdentifier<java.util.List<String>> CONTENT_RESTRICTION_APPS;
+    field @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") @NonNull public static final android.app.admin.PolicyIdentifier<java.util.List<android.app.admin.PackageIdentifier>> CONTENT_RESTRICTION_APPS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> EASTER_EGGS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_DISALLOWED = 1; // 0x1
