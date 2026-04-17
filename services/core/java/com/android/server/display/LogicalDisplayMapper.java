@@ -612,7 +612,11 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
 
         Slog.i(TAG, "Requesting Transition to state: " + state.getIdentifier() + ", from state="
                 + mDeviceState.getIdentifier() + ", interactive=" + mIsInteractive
-                + ", mBootCompleted=" + mBootCompleted + ", wakeDevice=" + wakeDevice
+                + ", mBootCompleted=" + mBootCompleted + ", triggerWake=" + state.hasProperty(
+                PROPERTY_POWER_CONFIGURATION_TRIGGER_WAKE) + ", triggerSleep=" + state.hasProperty(
+                PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP) + ", docked=" + state.hasProperty(
+                PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED) + ", foldSetting="
+                + mFoldSettingProvider.getFoldSettingValue() + ", wakeDevice=" + wakeDevice
                 + ", sleepDevice=" + sleepDevice);
 
         // If all displays are off already, we can just transition here, unless we are trying to
