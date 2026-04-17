@@ -65,10 +65,8 @@ public class AppWidgetHost {
     static final int HANDLE_UPDATE = 1;
     static final int HANDLE_PROVIDER_CHANGED = 2;
     static final int HANDLE_PROVIDERS_CHANGED = 3;
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    static final int HANDLE_VIEW_DATA_CHANGED = 4;
-    static final int HANDLE_APP_WIDGET_REMOVED = 5;
-    static final int HANDLE_VIEW_UPDATE_DEFERRED = 6;
+    static final int HANDLE_APP_WIDGET_REMOVED = 4;
+    static final int HANDLE_VIEW_UPDATE_DEFERRED = 5;
 
     @UnsupportedAppUsage
     static IAppWidgetService sService;
@@ -159,16 +157,6 @@ public class AppWidgetHost {
             handler.obtainMessage(HANDLE_PROVIDERS_CHANGED).sendToTarget();
         }
 
-        public void viewDataChanged(int appWidgetId, int viewId) {
-            Handler handler = mWeakHandler.get();
-            if (handler == null) {
-                return;
-            }
-            Message msg = handler.obtainMessage(HANDLE_VIEW_DATA_CHANGED,
-                    appWidgetId, viewId);
-            msg.sendToTarget();
-        }
-
         public void updateAppWidgetDeferred(int appWidgetId) {
             Handler handler = mWeakHandler.get();
             if (handler == null) {
@@ -204,10 +192,6 @@ public class AppWidgetHost {
                 }
                 case HANDLE_PROVIDERS_CHANGED: {
                     onProvidersChanged();
-                    break;
-                }
-                case HANDLE_VIEW_DATA_CHANGED: {
-                    viewDataChanged(msg.arg1, msg.arg2);
                     break;
                 }
                 case HANDLE_VIEW_UPDATE_DEFERRED: {
@@ -287,9 +271,6 @@ public class AppWidgetHost {
                     break;
                 case PendingHostUpdate.TYPE_PROVIDER_CHANGED:
                     onProviderChanged(update.appWidgetId, update.widgetInfo);
-                    break;
-                case PendingHostUpdate.TYPE_VIEW_DATA_CHANGED:
-                    viewDataChanged(update.appWidgetId, update.viewId);
                     break;
                 case PendingHostUpdate.TYPE_APP_WIDGET_REMOVED:
                     dispatchOnAppWidgetRemoved(update.appWidgetId);
@@ -656,13 +637,6 @@ public class AppWidgetHost {
         AppWidgetHostListener v = getListener(appWidgetId);
         if (v != null) {
             v.updateAppWidget(views);
-        }
-    }
-
-    void viewDataChanged(int appWidgetId, int viewId) {
-        AppWidgetHostListener v = getListener(appWidgetId);
-        if (v != null) {
-            v.onViewDataChanged(viewId);
         }
     }
 

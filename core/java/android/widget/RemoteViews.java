@@ -19,7 +19,6 @@ package android.widget;
 import static android.appwidget.flags.Flags.FLAG_DRAW_DATA_PARCEL;
 import static android.appwidget.flags.Flags.FLAG_REMOTE_VIEWS_PROTO;
 import static android.appwidget.flags.Flags.drawDataParcel;
-import static android.appwidget.flags.Flags.remoteAdapterConversion;
 import static android.content.res.Flags.FLAG_SELF_TARGETING_ANDROID_RESOURCE_FRRO;
 import static android.server.Flags.FLAG_ENABLE_THEME_SERVICE;
 import static android.util.TypedValue.COMPLEX_UNIT_PX;
@@ -223,18 +222,6 @@ public class RemoteViews implements Parcelable, Filter {
     public static final String EXTRA_CHECKED = "android.widget.extra.CHECKED";
 
     /**
-     * The intent extra that contains the appWidgetId.
-     * @hide
-     */
-    static final String EXTRA_REMOTEADAPTER_APPWIDGET_ID = "remoteAdapterAppWidgetId";
-
-    /**
-     * The intent extra that contains {@code true} if inflating as dak text theme.
-     * @hide
-     */
-    static final String EXTRA_REMOTEADAPTER_ON_LIGHT_BACKGROUND = "remoteAdapterOnLightBackground";
-
-    /**
      * The intent extra that contains the bounds for all shared elements.
      */
     public static final String EXTRA_SHARED_ELEMENT_BOUNDS =
@@ -260,7 +247,6 @@ public class RemoteViews implements Parcelable, Filter {
     private static final int SET_EMPTY_VIEW_ACTION_TAG = 6;
     private static final int VIEW_GROUP_ACTION_REMOVE_TAG = 7;
     private static final int SET_PENDING_INTENT_TEMPLATE_TAG = 8;
-    private static final int SET_REMOTE_VIEW_ADAPTER_INTENT_TAG = 10;
     private static final int TEXT_VIEW_DRAWABLE_ACTION_TAG = 11;
     private static final int BITMAP_REFLECTION_ACTION_TAG = 12;
     private static final int TEXT_VIEW_SIZE_ACTION_TAG = 13;
@@ -995,11 +981,6 @@ public class RemoteViews implements Parcelable, Filter {
                     newCollectionAction.mIsReplacedIntoAction = true;
                     mActions.set(i, newCollectionAction);
                     isActionReplaced = true;
-                } else if (action instanceof SetRemoteViewsAdapterIntent intentAction
-                        && intentAction.mViewId == viewId) {
-                    mActions.set(i, new SetRemoteCollectionItemListAdapterAction(
-                            intentAction.mViewId, intentAction.mIntent));
-                    isActionReplaced = true;
                 } else if (action instanceof ViewGroupActionAdd groupAction
                         && groupAction.mNestedViews != null) {
                     isActionReplaced |= groupAction.mNestedViews.replaceRemoteCollections(viewId);
@@ -1031,8 +1012,6 @@ public class RemoteViews implements Parcelable, Filter {
                 Action action = mActions.get(i);
                 if ((action instanceof SetRemoteCollectionItemListAdapterAction itemsAction
                         && itemsAction.mServiceIntent != null)
-                        || (action instanceof SetRemoteViewsAdapterIntent intentAction
-                                && intentAction.mIntent != null)
                         || (action instanceof ViewGroupActionAdd groupAction
                                 && groupAction.mNestedViews != null
                                 && groupAction.mNestedViews.hasLegacyLists())) {
@@ -1881,89 +1860,6 @@ public class RemoteViews implements Parcelable, Filter {
             // Redundant return, but type signature requires we return something.
             return rootData.mRemoteCollectionCache;
         };
-    }
-
-    private class SetRemoteViewsAdapterIntent extends Action {
-        Intent mIntent;
-        boolean mIsAsync = false;
-
-        public SetRemoteViewsAdapterIntent(@IdRes int id, Intent intent) {
-            this.mViewId = id;
-            this.mIntent = intent;
-        }
-
-        public SetRemoteViewsAdapterIntent(Parcel parcel) {
-            mViewId = parcel.readInt();
-            mIntent = parcel.readTypedObject(Intent.CREATOR);
-        }
-
-        public void writeToParcel(Parcel dest, int flags) {
-            dest.writeInt(mViewId);
-            dest.writeTypedObject(mIntent, flags);
-        }
-
-        @Override
-        public void apply(View root, ViewGroup rootParent, ActionApplyParams params) {
-            final View target = root.findViewById(mViewId);
-            if (target == null) return;
-
-            // Ensure that we are applying to an AppWidget root
-            if (!(rootParent instanceof AppWidgetHostView)) {
-                Log.e(LOG_TAG, "setRemoteAdapter can only be used for "
-                        + "AppWidgets (root id: " + mViewId + ")");
-                return;
-            }
-
-            // Ensure that we are calling setRemoteAdapter on an AdapterView that supports it
-            if (!(target instanceof AbsListView) && !(target instanceof AdapterViewAnimator)) {
-                Log.e(LOG_TAG, "Cannot setRemoteAdapter on a view which is not "
-                        + "an AbsListView or AdapterViewAnimator (id: " + mViewId + ")");
-                return;
-            }
-
-            // Embed the AppWidget Id for use in RemoteViewsAdapter when connecting to the intent
-            // RemoteViewsService
-            AppWidgetHostView host = (AppWidgetHostView) rootParent;
-            mIntent.putExtra(EXTRA_REMOTEADAPTER_APPWIDGET_ID, host.getAppWidgetId())
-                    .putExtra(EXTRA_REMOTEADAPTER_ON_LIGHT_BACKGROUND,
-                            hasFlags(FLAG_USE_LIGHT_BACKGROUND_LAYOUT));
-
-            if (target instanceof AbsListView) {
-                AbsListView v = (AbsListView) target;
-                v.setRemoteViewsAdapter(mIntent, mIsAsync);
-                v.setRemoteViewsInteractionHandler(params.handler);
-                v.setOnScrollListener(new AbsListView.OnScrollListener() {
-                    @Override
-                    public void onScrollStateChanged(AbsListView view, int scrollState) {
-                        if (scrollState != SCROLL_STATE_IDLE) {
-                            params.handler.onScroll(view);
-                        }
-                    }
-
-                    @Override
-                    public void onScroll(AbsListView view, int firstVisibleItem,
-                            int visibleItemCount, int totalItemCount) {
-                    }
-                });
-            } else if (target instanceof AdapterViewAnimator) {
-                AdapterViewAnimator v = (AdapterViewAnimator) target;
-                v.setRemoteViewsAdapter(mIntent, mIsAsync);
-                v.setRemoteViewsOnClickHandler(params.handler);
-            }
-        }
-
-        @Override
-        public Action initActionAsync(ViewTree root, ViewGroup rootParent,
-                ActionApplyParams params) {
-            SetRemoteViewsAdapterIntent copy = new SetRemoteViewsAdapterIntent(mViewId, mIntent);
-            copy.mIsAsync = true;
-            return copy;
-        }
-
-        @Override
-        public int getActionTag() {
-            return SET_REMOTE_VIEW_ADAPTER_INTENT_TAG;
-        }
     }
 
     /**
@@ -6680,8 +6576,6 @@ public class RemoteViews implements Parcelable, Filter {
                 return new SetEmptyView(parcel);
             case SET_PENDING_INTENT_TEMPLATE_TAG:
                 return new SetPendingIntentTemplate(parcel);
-            case SET_REMOTE_VIEW_ADAPTER_INTENT_TAG:
-                return new SetRemoteViewsAdapterIntent(parcel);
             case TEXT_VIEW_DRAWABLE_ACTION_TAG:
                 return new TextViewDrawableAction(parcel);
             case TEXT_VIEW_SIZE_ACTION_TAG:
@@ -7506,11 +7400,7 @@ public class RemoteViews implements Parcelable, Filter {
      */
     @Deprecated
     public void setRemoteAdapter(@IdRes int viewId, Intent intent) {
-        if (remoteAdapterConversion()) {
-            addAction(new SetRemoteCollectionItemListAdapterAction(viewId, intent));
-        } else {
-            addAction(new SetRemoteViewsAdapterIntent(viewId, intent));
-        }
+        addAction(new SetRemoteCollectionItemListAdapterAction(viewId, intent));
     }
 
     /**

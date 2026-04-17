@@ -10,13 +10,6 @@ flag {
 }
 
 flag {
-  name: "remote_adapter_conversion"
-  namespace: "app_widgets"
-  description: "Enable adapter conversion to RemoteCollectionItemsAdapter"
-  bug: "245950570"
-}
-
-flag {
   name: "draw_data_parcel"
   is_exported: true
   namespace: "app_widgets"

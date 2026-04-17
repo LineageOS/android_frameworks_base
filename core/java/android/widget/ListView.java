@@ -589,16 +589,6 @@ public class ListView extends AbsListView {
     }
 
     /**
-     * Sets up this AbsListView to use a remote views adapter which connects to a RemoteViewsService
-     * through the specified intent.
-     * @param intent the intent used to identify the RemoteViewsService for the adapter to connect to.
-     */
-    @android.view.RemotableViewMethod(asyncImpl="setRemoteViewsAdapterAsync")
-    public void setRemoteViewsAdapter(Intent intent) {
-        super.setRemoteViewsAdapter(intent);
-    }
-
-    /**
      * Sets the data behind this ListView.
      *
      * The adapter passed to this method may be wrapped by a {@link WrapperListAdapter},
@@ -856,7 +846,6 @@ public class ListView extends AbsListView {
             pos++;
         }
 
-        setVisibleRangeHint(mFirstPosition, mFirstPosition + getChildCount() - 1);
         return selectedView;
     }
 
@@ -891,7 +880,6 @@ public class ListView extends AbsListView {
         }
 
         mFirstPosition = pos + 1;
-        setVisibleRangeHint(mFirstPosition, mFirstPosition + getChildCount() - 1);
         return selectedView;
     }
 

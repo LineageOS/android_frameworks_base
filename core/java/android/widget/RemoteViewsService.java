@@ -183,97 +183,6 @@ public abstract class RemoteViewsService extends Service {
             mFactory = factory;
             mIsDataUpdatePending = true;
         }
-        public synchronized boolean isCreated() {
-            return mIsCreated;
-        }
-        public synchronized void onDataSetChanged() {
-            try {
-                mFactory.onDataSetChanged();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-        }
-        public synchronized void onDataSetChangedAsync() {
-            onDataSetChanged();
-        }
-        public synchronized int getCount() {
-            int count = 0;
-            try {
-                count = mFactory.getCount();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return count;
-        }
-        public synchronized RemoteViews getViewAt(int position) {
-            RemoteViews rv = null;
-            try {
-                rv = mFactory.getViewAt(position);
-                if (rv != null) {
-                    rv.addFlags(RemoteViews.FLAG_WIDGET_IS_COLLECTION_CHILD);
-                }
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return rv;
-        }
-        public synchronized RemoteViews getLoadingView() {
-            RemoteViews rv = null;
-            try {
-                rv = mFactory.getLoadingView();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return rv;
-        }
-        public synchronized int getViewTypeCount() {
-            int count = 0;
-            try {
-                count = mFactory.getViewTypeCount();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return count;
-        }
-        public synchronized long getItemId(int position) {
-            long id = 0;
-            try {
-                id = mFactory.getItemId(position);
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return id;
-        }
-        public synchronized boolean hasStableIds() {
-            boolean hasStableIds = false;
-            try {
-                hasStableIds = mFactory.hasStableIds();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return hasStableIds;
-        }
-        public void onDestroy(Intent intent) {
-            RemoteViewsFactoryAdapter adapter;
-            synchronized (sLock) {
-                adapter = sFactoriesCache.remove(new FilterComparison(intent));
-            }
-            if (adapter != null) {
-                try {
-                    adapter.mFactory.onDestroy();
-                } catch (Exception ex) {
-                    Thread t = Thread.currentThread();
-                    Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-                }
-            }
-        }
 
         @Override
         public RemoteViews.RemoteCollectionItems getRemoteCollectionItems(int capSize,
@@ -294,7 +203,6 @@ public abstract class RemoteViewsService extends Service {
         }
 
         private final RemoteViewsFactory mFactory;
-        private boolean mIsCreated;
         private boolean mIsDataUpdatePending;
     }
 

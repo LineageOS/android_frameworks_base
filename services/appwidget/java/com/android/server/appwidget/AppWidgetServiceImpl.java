@@ -18,7 +18,6 @@ package com.android.server.appwidget;
 
 import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL;
 import static android.appwidget.flags.Flags.appLockWidgetRemoval;
-import static android.appwidget.flags.Flags.remoteAdapterConversion;
 import static android.appwidget.flags.Flags.remoteViewsProto;
 import static android.appwidget.flags.Flags.securityPolicyInteractAcrossUsers;
 import static android.appwidget.flags.Flags.supportResumeRestoreAfterReboot;
@@ -299,10 +298,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             }
         }
     };
-
-    // Manages persistent references to RemoteViewsServices from different App Widgets.
-    private final HashMap<Pair<Integer, FilterComparison>, HashSet<Integer>>
-            mRemoteViewsServicesAppWidgets = new HashMap<>();
 
     // Synchronization lock for internal states in this service.
     // TODO: Add GuardedBy annotation on states that need to be guarded.
@@ -1693,14 +1688,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             intent.setComponent(provider.getInfoLocked(mContext).configure);
             intent.setFlags(secureFlags);
 
-            Intent proxyIntent;
-            if (remoteAdapterConversion()) {
-                proxyIntent = new Intent(mContext, AppWidgetConfigActivityProxy.class);
-                proxyIntent.putExtra(Intent.EXTRA_INTENT, intent);
-                proxyIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-            } else {
-                proxyIntent = intent;
-            }
+            Intent proxyIntent = new Intent(mContext, AppWidgetConfigActivityProxy.class);
+            proxyIntent.putExtra(Intent.EXTRA_INTENT, intent);
+            proxyIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
 
             final ActivityOptions options =
                     ActivityOptions.makeBasic().setPendingIntentCreatorBackgroundActivityStartMode(
@@ -1915,109 +1905,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
 
             return new int[0];
         }
-    }
-
-    /**
-     * Binds the RemoteViewsService for a given appWidgetId and intent.
-     * This method is used by {@link RemoteViewsAdapter} to establish a connection
-     * to the {@link RemoteViewsService} that provides data for the adapter.
-     *
-     * The appWidgetId specified must already be bound to the calling AppWidgetHost via
-     * {@link android.appwidget.AppWidgetManager#bindAppWidgetId AppWidgetManager.bindAppWidgetId()}.
-     *
-     * Note: Since {@link AppWidgetManager#setRemoteAdapter(int, RemoteViewsAdapter))} is deprecated,
-     * this method is effectively deprecated as well.
-     *
-     * @param callingPackage The package that calls this method.
-     * @param appWidgetId   The AppWidget instance for which to bind the RemoteViewsService.
-     * @param intent        The intent of the service which will be providing the data to the
-     *                      RemoteViewsAdapter.
-     * @param caller        Caller's {@link IApplicationThread}, see
-     *                      {@link Context#getIApplicationThread()}
-     * @param activityToken Caller's {@link IBinder}, see {@link Context#getActivityToken()}
-     * @param connection    The callback interface to be notified when a connection is made or lost.
-     * @param flags         Flags used for binding to the service. Only
-     *                     {@link Context#BIND_AUTO_CREATE} and
-     *                     {@link Context#BIND_FOREGROUND_SERVICE_WHILE_AWAKE} are supported.
-     *
-     * @see AppWidgetManager#setRemoteAdapter(int, RemoteViewsAdapter)
-     */
-    @Override
-    public boolean bindRemoteViewsService(String callingPackage, int appWidgetId, Intent intent,
-            IApplicationThread caller, IBinder activtiyToken, IServiceConnection connection,
-            long flags) {
-        if (remoteAdapterConversion()) {
-            throw new UnsupportedOperationException("bindRemoteViewsService is deprecated");
-        }
-        final int userId = UserHandle.getCallingUserId();
-        if (DEBUG) {
-            Slog.i(TAG, "bindRemoteViewsService() " + userId);
-        }
-
-        synchronized (mLock) {
-            ensureGroupStateLoadedLocked(userId);
-
-            // NOTE: The lookup is enforcing security across users by making
-            // sure the caller can only access widgets it hosts or provides.
-            Widget widget = lookupWidgetLocked(appWidgetId,
-                    Binder.getCallingUid(), callingPackage);
-
-            if (widget == null) {
-                throw new IllegalArgumentException("Bad widget id");
-            }
-
-            // Make sure the widget has a provider.
-            if (widget.provider == null) {
-                throw new IllegalArgumentException("No provider for widget "
-                        + appWidgetId);
-            }
-
-            ComponentName componentName = intent.getComponent();
-
-            // Ensure that the service belongs to the same package as the provider.
-            // But this is not enough as they may be under different users - see below...
-            String providerPackage = widget.provider.id.componentName.getPackageName();
-            String servicePackage = componentName.getPackageName();
-            if (!servicePackage.equals(providerPackage)) {
-                throw new SecurityException("The taget service not in the same package"
-                        + " as the widget provider");
-            }
-
-            // Make sure this service exists under the same user as the provider and
-            // requires a permission which allows only the system to bind to it.
-            mSecurityPolicy.enforceServiceExistsAndRequiresBindRemoteViewsPermission(
-                    componentName, widget.provider.getUserId());
-
-            // Good to go - the service package is correct, it exists for the correct
-            // user, and requires the bind permission.
-
-            final long callingIdentity = Binder.clearCallingIdentity();
-            try {
-                // Ask ActivityManager to bind it. Notice that we are binding the service with the
-                // caller app instead of DevicePolicyManagerService.
-                if (ActivityManager.getService().bindService(
-                        caller, activtiyToken, intent,
-                        intent.resolveTypeIfNeeded(mContext.getContentResolver()),
-                        connection, flags & (Context.BIND_AUTO_CREATE
-                                | Context.BIND_FOREGROUND_SERVICE_WHILE_AWAKE),
-                        mContext.getOpPackageName(), widget.provider.getUserId()) != 0) {
-
-                    // Add it to the mapping of RemoteViewsService to appWidgetIds so that we
-                    // can determine when we can call back to the RemoteViewsService later to
-                    // destroy associated factories.
-                    incrementAppWidgetServiceRefCount(appWidgetId,
-                            Pair.create(widget.provider.id.uid, new FilterComparison(intent)));
-                    return true;
-                }
-            } catch (RemoteException ex) {
-                // Same process, should not happen.
-            } finally {
-                Binder.restoreCallingIdentity(callingIdentity);
-            }
-        }
-
-        // Failed to bind.
-        return false;
     }
 
     /**
@@ -2452,50 +2339,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                 provider.info.isExtendedFromAppWidgetProvider = true;
             }
             saveGroupStateAsync(userId);
-        }
-    }
-
-    /**
-     * Notifies the specified collection view in all the specified AppWidget instances
-     * to invalidate their data.
-     *
-     * This method is effectively deprecated since
-     * {@link RemoteViews#setRemoteAdapter(int, Intent)} has been deprecated.
-     *
-     * @see AppWidgetManager#notifyAppWidgetViewDataChanged(int[], int)
-     */
-    @Override
-    public void notifyAppWidgetViewDataChanged(String callingPackage, int[] appWidgetIds,
-            int viewId) {
-        final int userId = UserHandle.getCallingUserId();
-
-        if (DEBUG) {
-            Slog.i(TAG, "notifyAppWidgetViewDataChanged() " + userId);
-        }
-
-        // Make sure the package runs under the caller uid.
-        mSecurityPolicy.enforceCallFromPackage(callingPackage);
-
-        if (appWidgetIds == null || appWidgetIds.length == 0) {
-            return;
-        }
-
-        synchronized (mLock) {
-            ensureGroupStateLoadedLocked(userId);
-
-            final int N = appWidgetIds.length;
-            for (int i = 0; i < N; i++) {
-                final int appWidgetId = appWidgetIds[i];
-
-                // NOTE: The lookup is enforcing security across users by making
-                // sure the caller can only access widgets it hosts or provides.
-                Widget widget = lookupWidgetLocked(appWidgetId,
-                        Binder.getCallingUid(), callingPackage);
-
-                if (widget != null) {
-                    scheduleNotifyAppWidgetViewDataChanged(widget, viewId);
-                }
-            }
         }
     }
 
@@ -2980,10 +2823,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         if (DEBUG) {
             Slog.i(TAG, "deleteAppWidgetLocked() " + widget);
         }
-        // We first unbind all services that are bound to this id
-        // Check if we need to destroy any services (if no other app widgets are
-        // referencing the same service)
-        decrementAppWidgetServiceRefCount(widget);
 
         Host host = widget.host;
         host.widgets.remove(widget);
@@ -3029,76 +2868,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             };
             mAlarmHandler.post(cancelRunnable);
             provider.broadcast = null;
-        }
-    }
-
-    // Destroys the cached factory on the RemoteViewsService's side related to the specified intent
-    private void destroyRemoteViewsService(final Intent intent, Widget widget) {
-        final ServiceConnection conn = new ServiceConnection() {
-            @Override
-            public void onServiceConnected(ComponentName name, IBinder service) {
-                final IRemoteViewsFactory cb = IRemoteViewsFactory.Stub.asInterface(service);
-                try {
-                    cb.onDestroy(intent);
-                } catch (RemoteException re) {
-                    Slog.e(TAG, "Error calling remove view factory", re);
-                }
-                mContext.unbindService(this);
-            }
-
-            @Override
-            public void onNullBinding(ComponentName name) {
-                mContext.unbindService(this);
-            }
-
-            @Override
-            public void onServiceDisconnected(ComponentName name) {
-                // Do nothing
-            }
-        };
-
-        // Bind to the service and remove the static intent->factory mapping in the
-        // RemoteViewsService.
-        final long token = Binder.clearCallingIdentity();
-        try {
-            mContext.bindServiceAsUser(intent, conn,
-                    Context.BIND_AUTO_CREATE | Context.BIND_FOREGROUND_SERVICE_WHILE_AWAKE,
-                    widget.provider.id.getProfile());
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
-    }
-
-    // Adds to the ref-count for a given RemoteViewsService intent
-    private void incrementAppWidgetServiceRefCount(int appWidgetId,
-            Pair<Integer, FilterComparison> serviceId) {
-        final HashSet<Integer> appWidgetIds;
-        if (mRemoteViewsServicesAppWidgets.containsKey(serviceId)) {
-            appWidgetIds = mRemoteViewsServicesAppWidgets.get(serviceId);
-        } else {
-            appWidgetIds = new HashSet<>();
-            mRemoteViewsServicesAppWidgets.put(serviceId, appWidgetIds);
-        }
-        appWidgetIds.add(appWidgetId);
-    }
-
-    // Subtracts from the ref-count for a given RemoteViewsService intent, prompting a delete if
-    // the ref-count reaches zero.
-    private void decrementAppWidgetServiceRefCount(Widget widget) {
-        Iterator<Pair<Integer, FilterComparison>> it = mRemoteViewsServicesAppWidgets
-                .keySet().iterator();
-        while (it.hasNext()) {
-            final Pair<Integer, FilterComparison> key = it.next();
-            final HashSet<Integer> ids = mRemoteViewsServicesAppWidgets.get(key);
-            if (ids.remove(widget.appWidgetId)) {
-                // If we have removed the last app widget referencing this service, then we
-                // should destroy it and remove it from this set. This is skipped for widgets whose
-                // provider is in a stopped package, to avoid waking up the package.
-                if (ids.isEmpty() && !widget.provider.maskedByStoppedPackage) {
-                    destroyRemoteViewsService(key.second.getIntent(), widget);
-                    it.remove();
-                }
-            }
         }
     }
 
@@ -3153,91 +2922,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             return widget.provider.info.getActivityInfo().applicationInfo.targetSdkVersion;
         }
         return -1;
-    }
-
-    private void scheduleNotifyAppWidgetViewDataChanged(Widget widget, int viewId) {
-        if (viewId == ID_VIEWS_UPDATE || viewId == ID_PROVIDER_CHANGED) {
-            // A view id should never collide with these constants but a developer can call this
-            // method with a wrong id. In that case, ignore the call.
-            return;
-        }
-        long requestId = UPDATE_COUNTER.incrementAndGet();
-        if (widget != null) {
-            widget.updateSequenceNos.put(viewId, requestId);
-        }
-        if (widget == null || widget.host == null || widget.host.zombie
-                || widget.host.callbacks == null || widget.provider == null
-                || widget.provider.zombie) {
-            return;
-        }
-
-        SomeArgs args = SomeArgs.obtain();
-        args.arg1 = widget.host;
-        args.arg2 = widget.host.callbacks;
-        args.arg3 = requestId;
-        args.argi1 = widget.appWidgetId;
-        args.argi2 = viewId;
-
-        mCallbackHandler.obtainMessage(
-                CallbackHandler.MSG_NOTIFY_VIEW_DATA_CHANGED,
-                args).sendToTarget();
-    }
-
-
-    private void handleNotifyAppWidgetViewDataChanged(Host host, IAppWidgetHost callbacks,
-            int appWidgetId, int viewId, long requestId) {
-        try {
-            Slog.d(TAG, "Trying to notify widget view data changed");
-            callbacks.viewDataChanged(appWidgetId, viewId);
-            host.lastWidgetUpdateSequenceNo = requestId;
-        } catch (RemoteException re) {
-            // It failed; remove the callback. No need to prune because
-            // we know that this host is still referenced by this instance.
-            callbacks = null;
-        }
-
-        // If the host is unavailable, then we call the associated
-        // RemoteViewsFactory.onDataSetChanged() directly
-        synchronized (mLock) {
-            if (callbacks == null) {
-                host.callbacks = null;
-
-                Set<Pair<Integer, FilterComparison>> keys = mRemoteViewsServicesAppWidgets.keySet();
-                for (Pair<Integer, FilterComparison> key : keys) {
-                    if (mRemoteViewsServicesAppWidgets.get(key).contains(appWidgetId)) {
-                        final ServiceConnection connection = new ServiceConnection() {
-                            @Override
-                            public void onServiceConnected(ComponentName name, IBinder service) {
-                                IRemoteViewsFactory cb = IRemoteViewsFactory.Stub
-                                        .asInterface(service);
-                                try {
-                                    cb.onDataSetChangedAsync();
-                                } catch (RemoteException e) {
-                                    Slog.e(TAG, "Error calling onDataSetChangedAsync()", e);
-                                }
-                                mContext.unbindService(this);
-                            }
-
-                            @Override
-                            public void onNullBinding(ComponentName name) {
-                                mContext.unbindService(this);
-                            }
-
-                            @Override
-                            public void onServiceDisconnected(android.content.ComponentName name) {
-                                // Do nothing
-                            }
-                        };
-
-                        final int userId = UserHandle.getUserId(key.first);
-                        Intent intent = key.second.getIntent();
-
-                        // Bind to the service and call onDataSetChanged()
-                        bindService(intent, connection, new UserHandle(userId));
-                    }
-                }
-            }
-        }
     }
 
     private void scheduleNotifyUpdateAppWidgetLocked(Widget widget, RemoteViews updateViews) {
@@ -5883,9 +5567,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         public static final int MSG_NOTIFY_UPDATE_APP_WIDGET = 1;
         public static final int MSG_NOTIFY_PROVIDER_CHANGED = 2;
         public static final int MSG_NOTIFY_PROVIDERS_CHANGED = 3;
-        public static final int MSG_NOTIFY_VIEW_DATA_CHANGED = 4;
-        public static final int MSG_NOTIFY_APP_WIDGET_REMOVED = 5;
-        public static final int MSG_NOTIFY_UPDATE_APP_WIDGET_DEFERRED = 6;
+        public static final int MSG_NOTIFY_APP_WIDGET_REMOVED = 4;
+        public static final int MSG_NOTIFY_UPDATE_APP_WIDGET_DEFERRED = 5;
 
         public CallbackHandler(Looper looper) {
             super(looper, null, false);
@@ -5935,19 +5618,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                     args.recycle();
 
                     handleNotifyProvidersChanged(host, callbacks);
-                } break;
-
-                case MSG_NOTIFY_VIEW_DATA_CHANGED: {
-                    SomeArgs args = (SomeArgs) message.obj;
-                    Host host = (Host) args.arg1;
-                    IAppWidgetHost callbacks = (IAppWidgetHost) args.arg2;
-                    long requestId = (Long) args.arg3;
-                    final int appWidgetId = args.argi1;
-                    final int viewId = args.argi2;
-                    args.recycle();
-
-                    handleNotifyAppWidgetViewDataChanged(host, callbacks, appWidgetId, viewId,
-                            requestId);
                 } break;
 
                 case MSG_NOTIFY_UPDATE_APP_WIDGET_DEFERRED: {
@@ -6583,7 +6253,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                                         cloneIfLocalBinder(widget.getEffectiveViewsLocked()));
                                 break;
                             default:
-                                update = PendingHostUpdate.viewDataChanged(appWidgetId, id);
+                                continue;
                         }
                         outUpdates.put(requestId, update);
                     }
@@ -7483,9 +7153,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                         if (provider != null) {
                             provider.widgets.remove(widget);
                         }
-                        // Check if we need to destroy any services (if no other app widgets are
-                        // referencing the same service)
-                        decrementAppWidgetServiceRefCount(widget);
                         removeWidgetLocked(widget, true);
                     }
                 }

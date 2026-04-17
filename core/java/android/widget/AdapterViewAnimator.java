@@ -44,8 +44,7 @@ import java.util.HashMap;
  * @attr ref android.R.styleable#AdapterViewAnimator_animateFirstView
  * @attr ref android.R.styleable#AdapterViewAnimator_loopViews
  */
-public abstract class AdapterViewAnimator extends AdapterView<Adapter>
-        implements RemoteViewsAdapter.RemoteAdapterConnectionCallback, Advanceable {
+public abstract class AdapterViewAnimator extends AdapterView<Adapter> implements Advanceable {
 
     /**
      * The index of the current child, which appears anywhere from the beginning
@@ -111,11 +110,6 @@ public abstract class AdapterViewAnimator extends AdapterView<Adapter>
      * The {@link Adapter} for this {@link AdapterViewAnimator}
      */
     Adapter mAdapter;
-
-    /**
-     * The {@link RemoteViewsAdapter} for this {@link AdapterViewAnimator}
-     */
-    RemoteViewsAdapter mRemoteViewsAdapter;
 
     /**
      * The remote adapter containing the data to be displayed by this view to be set
@@ -577,11 +571,6 @@ public abstract class AdapterViewAnimator extends AdapterView<Adapter>
             mCurrentWindowStart = newWindowStart;
             mCurrentWindowEnd = newWindowEnd;
             mCurrentWindowStartUnbounded = newWindowStartUnbounded;
-            if (mRemoteViewsAdapter != null) {
-                int adapterStart = modulo(mCurrentWindowStart, adapterCount);
-                int adapterEnd = modulo(mCurrentWindowEnd, adapterCount);
-                mRemoteViewsAdapter.setVisibleRangeHint(adapterStart, adapterEnd);
-            }
         }
         requestLayout();
         invalidate();
@@ -829,9 +818,6 @@ public abstract class AdapterViewAnimator extends AdapterView<Adapter>
     @Override
     public Parcelable onSaveInstanceState() {
         Parcelable superState = super.onSaveInstanceState();
-        if (mRemoteViewsAdapter != null) {
-            mRemoteViewsAdapter.saveRemoteViewsCache();
-        }
         return new SavedState(superState, mWhichChild);
     }
 
@@ -844,16 +830,7 @@ public abstract class AdapterViewAnimator extends AdapterView<Adapter>
         // We do the former in case mAdapter is null, and hence setDisplayedChild won't
         // set mWhichChild
         mWhichChild = ss.whichChild;
-
-        // When using RemoteAdapters, the async connection process can lead to
-        // onRestoreInstanceState to be called before setAdapter(), so we need to save the previous
-        // values to restore the list position after we connect, and can skip setting the displayed
-        // child until then.
-        if (mRemoteViewsAdapter != null && mAdapter == null) {
-            mRestoreWhichChild = mWhichChild;
-        } else {
-            setDisplayedChild(mWhichChild, false);
-        }
+        setDisplayedChild(mWhichChild, false);
     }
 
     /**
@@ -983,56 +960,13 @@ public abstract class AdapterViewAnimator extends AdapterView<Adapter>
 
     /**
      * Sets up this AdapterViewAnimator to use a remote views adapter which connects to a
-     * RemoteViewsService through the specified intent.
+     * RemoteViewsService through the specified intent. RemoteViews do not support intent based
+     * adapters anymore, so this method will not do anything.
      *
      * @param intent the intent used to identify the RemoteViewsService for the adapter to
      *        connect to.
      */
-    @android.view.RemotableViewMethod(asyncImpl="setRemoteViewsAdapterAsync")
-    public void setRemoteViewsAdapter(Intent intent) {
-        setRemoteViewsAdapter(intent, false);
-    }
-
-    /** @hide **/
-    public Runnable setRemoteViewsAdapterAsync(final Intent intent) {
-        return new RemoteViewsAdapter.AsyncRemoteAdapterAction(this, intent);
-    }
-
-    /** @hide **/
-    @Override
-    public void setRemoteViewsAdapter(Intent intent, boolean isAsync) {
-        // Ensure that we don't already have a RemoteViewsAdapter that is bound to an existing
-        // service handling the specified intent.
-        if (mRemoteViewsAdapter != null) {
-            Intent.FilterComparison fcNew = new Intent.FilterComparison(intent);
-            Intent.FilterComparison fcOld = new Intent.FilterComparison(
-                    mRemoteViewsAdapter.getRemoteViewsServiceIntent());
-            if (fcNew.equals(fcOld)) {
-                return;
-            }
-        }
-        mDeferNotifyDataSetChanged = false;
-        // Otherwise, create a new RemoteViewsAdapter for binding
-        mRemoteViewsAdapter = new RemoteViewsAdapter(getContext(), intent, this, isAsync);
-        if (mRemoteViewsAdapter.isDataReady()) {
-            setAdapter(mRemoteViewsAdapter);
-        }
-    }
-
-    /**
-     * Sets up the onClickHandler to be used by the RemoteViewsAdapter when inflating RemoteViews
-     * 
-     * @param handler The OnClickHandler to use when inflating RemoteViews.
-     * 
-     * @hide
-     */
-    public void setRemoteViewsOnClickHandler(InteractionHandler handler) {
-        // Ensure that we don't already have a RemoteViewsAdapter that is bound to an existing
-        // service handling the specified intent.
-        if (mRemoteViewsAdapter != null) {
-            mRemoteViewsAdapter.setRemoteViewsInteractionHandler(handler);
-        }
-    }
+    public void setRemoteViewsAdapter(Intent intent) { }
 
     @Override
     public void setSelection(int position) {
@@ -1056,24 +990,6 @@ public abstract class AdapterViewAnimator extends AdapterView<Adapter>
      * Called back when the adapter connects to the RemoteViewsService.
      */
     public boolean onRemoteAdapterConnected() {
-        if (mRemoteViewsAdapter != mAdapter) {
-            setAdapter(mRemoteViewsAdapter);
-
-            if (mDeferNotifyDataSetChanged) {
-                mRemoteViewsAdapter.notifyDataSetChanged();
-                mDeferNotifyDataSetChanged = false;
-            }
-
-            // Restore the previous position (see onRestoreInstanceState)
-            if (mRestoreWhichChild > -1) {
-                setDisplayedChild(mRestoreWhichChild, false);
-                mRestoreWhichChild = -1;
-            }
-            return false;
-        } else if (mRemoteViewsAdapter != null) {
-            mRemoteViewsAdapter.superNotifyDataSetChanged();
-            return true;
-        }
         return false;
     }
 

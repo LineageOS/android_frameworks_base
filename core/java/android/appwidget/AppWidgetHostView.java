@@ -63,7 +63,6 @@ import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 import android.widget.RemoteViews.InteractionHandler;
-import android.widget.RemoteViewsAdapter.RemoteAdapterConnectionCallback;
 import android.widget.TextView;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -755,14 +754,8 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         if ((v != null) && (v instanceof AdapterView<?>)) {
             AdapterView<?> adapterView = (AdapterView<?>) v;
             Adapter adapter = adapterView.getAdapter();
-            if (adapter instanceof BaseAdapter) {
-                BaseAdapter baseAdapter = (BaseAdapter) adapter;
+            if (adapter instanceof BaseAdapter baseAdapter) {
                 baseAdapter.notifyDataSetChanged();
-            } else if (adapter == null && adapterView instanceof RemoteAdapterConnectionCallback) {
-                // If the adapter is null, it may mean that the RemoteViewsAapter has not yet
-                // connected to its associated service, and hence the adapter hasn't been set.
-                // In this case, we need to defer the notify call until it has been set.
-                ((RemoteAdapterConnectionCallback) adapterView).deferNotifyDataSetChanged();
             }
         }
     }

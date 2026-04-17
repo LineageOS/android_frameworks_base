@@ -16,8 +16,6 @@
 
 package android.widget;
 
-import static android.appwidget.flags.Flags.remoteAdapterConversion;
-
 import static com.android.internal.R.id.pending_intent_tag;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -78,7 +76,6 @@ import android.view.LayoutInflater;
 import android.view.RemotableViewMethod;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.RemoteViewsAdapterTest.ViewsFactory;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -87,6 +84,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.frameworks.coretests.R;
+import com.android.internal.widget.IRemoteViewsFactory;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -324,10 +322,6 @@ public class RemoteViewsTest {
         widget.addView(view);
 
         ListView listView = (ListView) view.findViewById(R.id.list);
-
-        if (!remoteAdapterConversion()) {
-            listView.onRemoteAdapterConnected();
-        }
         assertNotNull(listView.getAdapter());
 
         top.reapply(mContext, view);
@@ -1124,9 +1118,7 @@ public class RemoteViewsTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOTE_ADAPTER_CONVERSION)
     public void collectAllIntents_collects_results_from_binder() throws Exception {
-        assumeTrue(remoteAdapterConversion());
         Intent testIntent = new Intent("action_1")
                 .setComponent(new ComponentName(mPackage, "dummy"));
         RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_list);
@@ -1139,7 +1131,7 @@ public class RemoteViewsTest {
         verify(cache).connectAndConsume(eq(testIntent), taskCaptor.capture());
 
         assertFalse(result.isDone());
-        ViewsFactory factory = spy(new ViewsFactory(0));
+        ViewsFactory factory = spy(new ViewsFactory());
         doReturn(factory).when(factory).queryLocalInterface(any());
         taskCaptor.getValue().accept(factory);
 
@@ -1149,9 +1141,7 @@ public class RemoteViewsTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOTE_ADAPTER_CONVERSION)
     public void collectAllIntents_captures_errors_from_binder() throws Exception {
-        assumeTrue(remoteAdapterConversion());
         Intent testIntent = new Intent("action_1")
                 .setComponent(new ComponentName(mPackage, "dummy"));
         RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_list);
@@ -1164,7 +1154,7 @@ public class RemoteViewsTest {
         verify(cache).connectAndConsume(eq(testIntent), taskCaptor.capture());
 
         assertFalse(result.isDone());
-        ViewsFactory factory = spy(new ViewsFactory(0));
+        ViewsFactory factory = spy(new ViewsFactory());
         doReturn(factory).when(factory).queryLocalInterface(any());
 
         doThrow(new RemoteException("test_error")).when(factory)
@@ -1365,5 +1355,17 @@ public class RemoteViewsTest {
                 return null;
             }
         };
+    }
+
+    public static class ViewsFactory extends IRemoteViewsFactory.Stub {
+
+        @Override
+        public RemoteViews.RemoteCollectionItems getRemoteCollectionItems(int capSize,
+                int capBitmapSize, boolean invalidateData) throws RemoteException {
+            RemoteViews.RemoteCollectionItems.Builder itemsBuilder =
+                    new RemoteViews.RemoteCollectionItems.Builder();
+            itemsBuilder.setHasStableIds(false).setViewTypeCount(1);
+            return itemsBuilder.build();
+        }
     }
 }
