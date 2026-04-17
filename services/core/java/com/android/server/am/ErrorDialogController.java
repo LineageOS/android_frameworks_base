@@ -421,8 +421,7 @@ final class ErrorDialogController {
         if (displayContexts.isEmpty() || lastUsedOnly) {
             Context uiContext;
             final UserManagerInternal umi = getUserManagerInternal();
-            if (Flags.errorDialogForVisibleBackgroundUsers()
-                    && umi.isVisibleBackgroundFullUser(mApp.userId)) {
+            if (umi.isVisibleBackgroundFullUser(mApp.userId)) {
                 // For a visible background full user, only use its assigned display.
                 int displayId = umi.getMainDisplayAssignedToUser(mApp.userId);
                 uiContext = mService.mWmInternal != null
