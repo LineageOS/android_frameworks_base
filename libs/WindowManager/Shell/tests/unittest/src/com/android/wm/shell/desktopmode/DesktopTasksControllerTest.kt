@@ -1630,6 +1630,113 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_REMEMBERED_BOUNDS,
+        Flags.FLAG_ENABLE_CLIPPING_REMEMBERED_BOUNDS_BUGFIX,
+    )
+    fun getInitialBounds_withRememberedBounds_partiallyOffScreen_doesNotClip() {
+        setUpLandscapeDisplay()
+        val packageName = "com.test.app"
+        val task = setUpFreeformTask().apply { baseActivity = ComponentName(packageName, "") }
+        val boundsRatio = RectF(-0.1f, 0.1f, 0.8f, 0.9f)
+        val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
+
+        taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
+
+        val bounds = controller.getInitialBounds(displayLayout, task, 0)
+
+        val expectedBounds =
+            Rect(
+                (stableBounds.left + stableBounds.width() * boundsRatio.left).toInt(),
+                (stableBounds.top + stableBounds.height() * boundsRatio.top).toInt(),
+                (stableBounds.left + stableBounds.width() * boundsRatio.right).toInt(),
+                (stableBounds.top + stableBounds.height() * boundsRatio.bottom).toInt(),
+            )
+        assertThat(bounds).isEqualTo(expectedBounds)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_REMEMBERED_BOUNDS,
+        Flags.FLAG_ENABLE_CLIPPING_REMEMBERED_BOUNDS_BUGFIX,
+    )
+    fun getInitialBounds_withRememberedBounds_largeSize_clips() {
+        setUpLandscapeDisplay()
+        val packageName = "com.test.app"
+        val task = setUpFreeformTask().apply { baseActivity = ComponentName(packageName, "") }
+        val boundsRatio = RectF(0f, 0f, 1.1f, 1.1f)
+        val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
+
+        taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
+
+        val bounds = controller.getInitialBounds(displayLayout, task, 0)
+
+        // Clipped ratio should be (0, 0, 1, 1)
+        val expectedBounds =
+            Rect(
+                (stableBounds.left + stableBounds.width() * 0f).toInt(),
+                (stableBounds.top + stableBounds.height() * 0f).toInt(),
+                (stableBounds.left + stableBounds.width() * 1f).toInt(),
+                (stableBounds.top + stableBounds.height() * 1f).toInt(),
+            )
+        assertThat(bounds).isEqualTo(expectedBounds)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_REMEMBERED_BOUNDS,
+        Flags.FLAG_ENABLE_CLIPPING_REMEMBERED_BOUNDS_BUGFIX,
+    )
+    fun getInitialBounds_withRememberedBounds_largeSizeAndOffset_clipsSizeButKeepOrigin() {
+        setUpLandscapeDisplay()
+        val packageName = "com.test.app"
+        val task = setUpFreeformTask().apply { baseActivity = ComponentName(packageName, "") }
+        val boundsRatio = RectF(0.5f, 0.5f, 1.6f, 1.6f) // width=1.1, height=1.1
+        val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
+
+        taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
+
+        val bounds = controller.getInitialBounds(displayLayout, task, 0)
+
+        // Clipped ratio should be (0.5, 0.5, 1.5, 1.5)
+        val expectedBounds =
+            Rect(
+                (stableBounds.left + stableBounds.width() * 0.5f).toInt(),
+                (stableBounds.top + stableBounds.height() * 0.5f).toInt(),
+                (stableBounds.left + stableBounds.width() * 1.5f).toInt(),
+                (stableBounds.top + stableBounds.height() * 1.5f).toInt(),
+            )
+        assertThat(bounds).isEqualTo(expectedBounds)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_REMEMBERED_BOUNDS,
+        Flags.FLAG_ENABLE_CLIPPING_REMEMBERED_BOUNDS_BUGFIX,
+    )
+    fun getInitialBounds_withRememberedBounds_largeWidthOnly_clips() {
+        setUpLandscapeDisplay()
+        val packageName = "com.test.app"
+        val task = setUpFreeformTask().apply { baseActivity = ComponentName(packageName, "") }
+        val boundsRatio = RectF(0f, 0f, 1.1f, 0.5f) // width=1.1, height=0.5
+        val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
+
+        taskRepository.setRememberedBoundsRatio(packageName, boundsRatio)
+
+        val bounds = controller.getInitialBounds(displayLayout, task, 0)
+
+        // Clipped ratio should be (0, 0, 1.0, 0.5)
+        val expectedBounds =
+            Rect(
+                (stableBounds.left + stableBounds.width() * 0f).toInt(),
+                (stableBounds.top + stableBounds.height() * 0f).toInt(),
+                (stableBounds.left + stableBounds.width() * 1.0f).toInt(),
+                (stableBounds.top + stableBounds.height() * 0.5f).toInt(),
+            )
+        assertThat(bounds).isEqualTo(expectedBounds)
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_REMEMBERED_BOUNDS)
     fun getInitialBounds_withRememberedBounds_prioritizeActivityOptions() {
         setUpLandscapeDisplay()
