@@ -24,7 +24,6 @@ import android.os.UserManager
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.Flags.communalWidgetPopulationOptimization
-import com.android.systemui.Flags.communalWidgetResizing
 import com.android.systemui.common.data.repository.PackageChangeRepository
 import com.android.systemui.common.shared.model.PackageInstallSession
 import com.android.systemui.communal.data.backup.CommunalBackupUtils
@@ -183,7 +182,6 @@ constructor(
         }
 
     override fun resizeWidget(appWidgetId: Int, spanY: Int, widgetIdToRankMap: Map<Int, Int>) {
-        if (!communalWidgetResizing()) return
         val spanValue =
             if (communalResponsiveGrid()) {
                 SpanValue.Responsive(spanY)

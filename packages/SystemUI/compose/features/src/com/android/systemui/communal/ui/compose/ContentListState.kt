@@ -21,7 +21,6 @@ import android.os.UserHandle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
-import com.android.systemui.Flags.communalWidgetResizing
 import com.android.systemui.communal.domain.model.CommunalContentModel
 import com.android.systemui.communal.shared.model.CommunalContentSize
 import com.android.systemui.communal.ui.viewmodel.BaseCommunalViewModel
@@ -103,7 +102,6 @@ internal constructor(
         val newSpan = currentSpan + resizeInfo.spans
         // Only widgets can be resized
         if (
-            !communalWidgetResizing() ||
                 currentSpan == newSpan ||
                 item !is CommunalContentModel.WidgetContent.Widget
         ) {

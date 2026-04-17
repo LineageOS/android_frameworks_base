@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toOffset
-import com.android.systemui.Flags.communalWidgetResizing
 import com.android.systemui.communal.domain.model.CommunalContentModel
 import com.android.systemui.communal.shared.model.CommunalContentSize
 import com.android.systemui.communal.ui.compose.extensions.firstItemAtOffset
@@ -253,35 +252,24 @@ class GridDragDropState(
             IntRect(draggingItem.offset + draggingItemOffset.round(), draggingItem.size)
         val curDragPositionInGrid = (currentDragPositionOnScreen - contentOffset)
 
+        val lastVisibleItemIndex = gridState.layoutInfo.visibleItemsInfo.last().index
         val targetItem =
-            if (communalWidgetResizing()) {
-                val lastVisibleItemIndex = gridState.layoutInfo.visibleItemsInfo.last().index
-                gridState.layoutInfo.visibleItemsInfo.findLast(
-                    fun(item): Boolean {
-                        val itemBoundingBox = IntRect(item.offset, item.size)
-                        return draggingItemKey != item.key &&
-                            contentListState.isItemEditable(item.key) &&
-                            itemBoundingBox.contains(curDragPositionInGrid.round()) &&
-                            // If we swap with the last visible item, and that item doesn't fit
-                            // in the gap created by moving the current item, then the current item
-                            // will get placed after the last visible item. In this case, it gets
-                            // placed outside of the viewport. We avoid this here, so the user
-                            // has to scroll first before the swap can happen.
-                            (item.index != lastVisibleItemIndex || item.span <= draggingItem.span)
-                    }
-                )
-            } else {
-                gridState.layoutInfo.visibleItemsInfo
-                    .asSequence()
-                    .filter { item -> contentListState.isItemEditable(item.key) }
-                    .filter { item -> draggingItem.index != item.index }
-                    .firstItemAtOffset(curDragPositionInGrid)
-            }
+            gridState.layoutInfo.visibleItemsInfo.findLast(
+                fun(item): Boolean {
+                    val itemBoundingBox = IntRect(item.offset, item.size)
+                    return draggingItemKey != item.key &&
+                        contentListState.isItemEditable(item.key) &&
+                        itemBoundingBox.contains(curDragPositionInGrid.round()) &&
+                        // If we swap with the last visible item, and that item doesn't fit
+                        // in the gap created by moving the current item, then the current item
+                        // will get placed after the last visible item. In this case, it gets
+                        // placed outside of the viewport. We avoid this here, so the user
+                        // has to scroll first before the swap can happen.
+                        (item.index != lastVisibleItemIndex || item.span <= draggingItem.span)
+                }
+            )
 
-        if (
-            targetItem != null &&
-                (!communalWidgetResizing() || targetItem.key != previousTargetItemKey)
-        ) {
+        if (targetItem != null && targetItem.key != previousTargetItemKey) {
             val scrollToIndex =
                 if (targetItem.index == gridState.firstVisibleItemIndex) {
                     draggingItem.index
@@ -290,14 +278,12 @@ class GridDragDropState(
                 } else {
                     null
                 }
-            if (communalWidgetResizing()) {
-                // Keep track of the previous target item, to avoid rapidly oscillating between
-                // items if the target item doesn't visually move as a result of the index change.
-                // In this case, even after the index changes, we'd still be colliding with the
-                // element, so it would be selected as the target item the next time this function
-                // runs again, which would trigger us to revert the index change we recently made.
-                previousTargetItemKey = targetItem.key
-            }
+            // Keep track of the previous target item, to avoid rapidly oscillating between
+            // items if the target item doesn't visually move as a result of the index change.
+            // In this case, even after the index changes, we'd still be colliding with the
+            // element, so it would be selected as the target item the next time this function
+            // runs again, which would trigger us to revert the index change we recently made.
+            previousTargetItemKey = targetItem.key
             if (scrollToIndex != null) {
                 coroutineScope.launch {
                     // this is needed to neutralize automatic keeping the first item first.
@@ -429,11 +415,10 @@ fun LazyGridItemScope.DraggableItem(
 
     // Animate the highlight alpha manually as alpha modifier (and AnimatedVisibility) clips the
     // widget to bounds, which cuts off the highlight as we are drawing outside the widget bounds.
-    val highlightSelected = !communalWidgetResizing() && selected
     val alpha by
         animateFloatAsState(
             targetValue =
-                if ((dragging || highlightSelected) && !dragDropState.isDraggingToRemove) {
+                if (dragging && !dragDropState.isDraggingToRemove) {
                     1f
                 } else {
                     0f
