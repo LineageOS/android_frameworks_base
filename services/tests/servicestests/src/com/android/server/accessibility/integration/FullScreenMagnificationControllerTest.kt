@@ -32,7 +32,9 @@ import android.provider.Settings
 import android.testing.PollingCheck
 import android.util.Log
 import android.view.Display
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,6 +42,7 @@ import com.android.compatibility.common.util.SettingsStateChangerRule
 import com.android.internal.accessibility.common.ShortcutConstants
 import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import org.junit.After
@@ -139,18 +142,29 @@ class FullScreenMagnificationControllerTest {
         scaleTo(2f)
         assertMagnification(activated = true, scale = 2f)
 
+        val monitor = instrumentation.addMonitor(TestActivity::class.java.name, null, false)
         val intent = Intent(instrumentation.context, TestActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }
         executeAndWaitForWindowCondition(
-            { instrumentation.context.startActivity(intent) },
-            {
+            command = { instrumentation.context.startActivity(intent) },
+            eventFilter = { event ->
+                event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                        event.packageName?.toString() == instrumentation.context.packageName
+            },
+            windowStateCondition = {
                 uiAutomation.windows.any {
-                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
-                    it.root?.packageName == instrumentation.context.packageName
+                    it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                            it.root?.packageName?.toString() == instrumentation.context.packageName &&
+                            it.isActive &&
+                            it.isFocused
                 }
-            }
+            },
+            description = "TestActivity to be focused"
         )
+        assertWithMessage("TestActivity was not resumed")
+            .that(instrumentation.waitForMonitorWithTimeout(monitor, MAGNIFICATION_TIMEOUT.inWholeMilliseconds))
+            .isNotNull()
 
         assertMagnification(activated = false, scale = 1f)
     }
@@ -164,19 +178,24 @@ class FullScreenMagnificationControllerTest {
         enableHardwareShortcutChooser {
             // Perform hardware shortcut to trigger the shortcut chooser dialog
             executeAndWaitForWindowCondition(
-                {
+                command = {
                     am.performAccessibilityShortcut(
                         Display.DEFAULT_DISPLAY,
                         ShortcutConstants.UserShortcutType.HARDWARE,
                         null
                     )
                 },
-                {
+                eventFilter = { event ->
+                    event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                            event.packageName?.toString() == ShortcutConstants.CHOOSER_PACKAGE_NAME
+                },
+                windowStateCondition = {
                     uiAutomation.windows.any {
-                        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
-                                it.root?.packageName == ShortcutConstants.CHOOSER_PACKAGE_NAME
+                        it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                                it.root?.packageName?.toString() == ShortcutConstants.CHOOSER_PACKAGE_NAME
                     }
-                }
+                },
+                description = "Shortcut Chooser to appear"
             )
 
             // Verify the dialog showing up does not cause the magnification reset
@@ -186,17 +205,26 @@ class FullScreenMagnificationControllerTest {
             // dismiss it. Wait for TestActivity to regain focus, which guarantees the dialog has
             // completely finished its exit animation and been removed from the screen before
             // the test finishes.
+            val monitor = instrumentation.addMonitor(TestActivity::class.java.name, null, false)
             executeAndWaitForWindowCondition(
-                { uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) },
-                {
+                command = { uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) },
+                eventFilter = { event ->
+                    event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                            event.packageName?.toString() == instrumentation.context.packageName
+                },
+                windowStateCondition = {
                     uiAutomation.windows.any {
-                        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
-                                it.root?.packageName == instrumentation.context.packageName &&
+                        it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                                it.root?.packageName?.toString() == instrumentation.context.packageName &&
                                 it.isActive &&
                                 it.isFocused
                     }
-                }
+                },
+                description = "TestActivity to regain focus"
             )
+            assertWithMessage("TestActivity was not resumed")
+                .that(instrumentation.waitForMonitorWithTimeout(monitor, MAGNIFICATION_TIMEOUT.inWholeMilliseconds))
+                .isNotNull()
 
             // Verify the dialog dismiss does not cause the magnification reset
             assertMagnification(activated = true, scale = 2f)
@@ -240,11 +268,23 @@ class FullScreenMagnificationControllerTest {
 
     private fun executeAndWaitForWindowCondition(
         command: Runnable,
-        windowStateCondition: () -> Boolean
+        eventFilter: (AccessibilityEvent) -> Boolean,
+        windowStateCondition: () -> Boolean,
+        description: String
     ) {
-        command.run()
+        // First, wait for a relevant accessibility event
+        val event = uiAutomation.executeAndWaitForEvent(
+            command,
+            eventFilter,
+            MAGNIFICATION_TIMEOUT.inWholeMilliseconds
+        )
+        assertWithMessage("Expected event for $description was not received")
+            .that(event)
+            .isNotNull()
+
+        // Then, poll to confirm the window state
         PollingCheck.check(
-            "Wait for the expected window state",
+            "Wait for window state: $description",
             MAGNIFICATION_TIMEOUT.inWholeMilliseconds
         ) {
             windowStateCondition()
@@ -268,7 +308,7 @@ class FullScreenMagnificationControllerTest {
             "Wait for the magnification to be activated=$activated, scale=$scale",
             MAGNIFICATION_TIMEOUT.inWholeMilliseconds
         ) check@{
-            val actual = controller.getMagnificationConfig() ?: return@check false
+            val actual = controller.magnificationConfig ?: return@check false
             val result = actual.isActivated == activated &&
                     (actual.mode == MagnificationConfig.MAGNIFICATION_MODE_FULLSCREEN) &&
                     (abs(actual.scale - scale) < 0.01f)
