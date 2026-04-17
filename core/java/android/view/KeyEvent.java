@@ -1392,6 +1392,15 @@ public class KeyEvent extends InputEvent implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_26Q2_KEYCODES)
     public static final int KEYCODE_CONTEXTUAL_INSERT = 340;
+    /**
+     * Key code constant: Contextual Query key.
+     * <p>
+     * Introduced by HUTRR119, triggers contextual suggestions on active or
+     * hovered screen elements (e.g. an image or a paragraph) to discover
+     * available actions.
+     */
+    @FlaggedApi(Flags.FLAG_ENABLE_NEW_26Q3_KEYCODES)
+    public static final int KEYCODE_CONTEXTUAL_QUERY = 341;
 
     /**
      * Integer value of the last KEYCODE. Increases as new keycodes are added to KeyEvent.
@@ -1399,7 +1408,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
      */
     @TestApi
     @SuppressWarnings("FlaggedApi")
-    public static final int LAST_KEYCODE = KEYCODE_CONTEXTUAL_INSERT;
+    public static final int LAST_KEYCODE = KEYCODE_CONTEXTUAL_QUERY;
 
     /** @hide */
     @IntDef(prefix = {"KEYCODE_"}, value = {
@@ -1744,6 +1753,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
             KEYCODE_ACCESSIBILITY,
             KEYCODE_CONTEXTUAL_SEARCH,
             KEYCODE_CONTEXTUAL_INSERT,
+            KEYCODE_CONTEXTUAL_QUERY,
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface KeyCode {}
@@ -2947,6 +2957,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
             case KeyEvent.KEYCODE_ACCESSIBILITY:
             case KeyEvent.KEYCODE_CONTEXTUAL_SEARCH:
             case KeyEvent.KEYCODE_CONTEXTUAL_INSERT:
+            case KeyEvent.KEYCODE_CONTEXTUAL_QUERY:
                 return true;
         }
 
