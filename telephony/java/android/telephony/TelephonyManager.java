@@ -12878,6 +12878,12 @@ public class TelephonyManager {
          */
         public static final int ERROR_MODEM_RESPONSE_ERROR = 3;
 
+        /**
+         * Indicates that the modem does not support the request.
+         */
+        @FlaggedApi(Flags.FLAG_ALLOW_UNSUPPORTED_MODEM_ACTIVITY_INFO)
+        public static final int ERROR_NOT_SUPPORTED = 4;
+
         @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"ERROR_"},
@@ -12886,6 +12892,7 @@ public class TelephonyManager {
                         ERROR_PHONE_NOT_AVAILABLE,
                         ERROR_INVALID_INFO_RECEIVED,
                         ERROR_MODEM_RESPONSE_ERROR,
+                        ERROR_NOT_SUPPORTED,
                 })
         public @interface ModemActivityInfoError {}
 
@@ -12911,6 +12918,7 @@ public class TelephonyManager {
                 case ERROR_PHONE_NOT_AVAILABLE: return "ERROR_PHONE_NOT_AVAILABLE";
                 case ERROR_INVALID_INFO_RECEIVED: return "ERROR_INVALID_INFO_RECEIVED";
                 case ERROR_MODEM_RESPONSE_ERROR: return "ERROR_MODEM_RESPONSE_ERROR";
+                case ERROR_NOT_SUPPORTED: return "ERROR_NOT_SUPPORTED";
                 default: return "UNDEFINED";
             }
         }

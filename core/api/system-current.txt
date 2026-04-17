@@ -18867,6 +18867,7 @@ package android.telephony {
     method public int getErrorCode();
     field public static final int ERROR_INVALID_INFO_RECEIVED = 2; // 0x2
     field public static final int ERROR_MODEM_RESPONSE_ERROR = 3; // 0x3
+    field @FlaggedApi("com.android.internal.telephony.flags.allow_unsupported_modem_activity_info") public static final int ERROR_NOT_SUPPORTED = 4; // 0x4
     field public static final int ERROR_PHONE_NOT_AVAILABLE = 1; // 0x1
     field public static final int ERROR_UNKNOWN = 0; // 0x0
   }
