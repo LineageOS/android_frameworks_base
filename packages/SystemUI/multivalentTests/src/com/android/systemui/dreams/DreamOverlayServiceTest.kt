@@ -1739,6 +1739,62 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
             .containsExactly(mHideComplicationTouchHandler, mLongPressTouchHandler)
     }
 
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+    )
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher_lowLightActive() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            LOW_LIGHT_COMPONENT.flattenToString(),
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mLongPressTouchHandler)
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mEdgeSwipeTouchHandler)
+    }
+
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+    )
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher_isPreview() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            true /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mLongPressTouchHandler)
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mEdgeSwipeTouchHandler)
+    }
+
     @Test
     fun testRequestExit_notCalledWhenDreamEnded() {
         // Start dream in preview mode

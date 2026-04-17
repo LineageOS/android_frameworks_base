@@ -19,7 +19,6 @@ package com.android.systemui.dreams;
 import static android.service.dreams.Flags.dreamsSwitcherEdgeSwipeEnabled;
 import static android.service.dreams.Flags.dreamsSwitcherLongPressEnabled;
 import static android.service.dreams.Flags.dreamWakeRedirect;
-import static android.service.dreams.Flags.dreamsSwitcher;
 import static android.service.dreams.Flags.dreamsV2;
 
 import static com.android.systemui.Flags.glanceableHubAllowKeyguardWhenDreaming;
@@ -593,9 +592,9 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
             }));
         }
 
-        final boolean isDreamSwitcherSupported = mDreamInteractor.isDreamSwitcherEnabled();
+        final ComponentName dreamComponent = getDreamComponent();
 
-        if (isDreamSwitcherSupported) {
+        if (shouldSupportDreamSwitcher(dreamComponent)) {
             if (dreamsSwitcherLongPressEnabled()) {
                 touchHandlers.add(dreamOverlayComponent.getLongPressTouchHandler());
             }
@@ -624,7 +623,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         mDreamOverlayContainerViewController =
                 dreamOverlayComponent.getDreamOverlayContainerViewController();
 
-        if (isDreamSwitcherSupported) {
+        if (shouldSupportDreamSwitcher(dreamComponent)) {
             DreamOverlayContainerViewBinder.INSTANCE.bind(
                     mDreamOverlayContainerViewController.getContainerView(),
                     viewModel,
@@ -645,7 +644,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         }
 
         mStateController.setOverlayActive(true);
-        final ComponentName dreamComponent = getDreamComponent();
+
         mStateController.setLowLightActive(
                 dreamComponent != null && dreamComponent.equals(mLowLightDreamComponent));
 
@@ -897,5 +896,19 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
             runnable.run();
         });
+    }
+
+    /**
+     * Checks if the Dream Switcher feature should be supported. Dream Switcher should be supported
+     * if the current dream is not the low-light dream, it is not in preview mode, and it is
+     * enabled based on DreamInteractor.
+     *
+     * @param dreamComponent The current dream component.
+     */
+    private boolean shouldSupportDreamSwitcher(ComponentName dreamComponent) {
+        return mDreamInteractor.isDreamSwitcherEnabled()
+                && !isDreamInPreviewMode()
+                && dreamComponent != null
+                && !dreamComponent.equals(mLowLightDreamComponent);
     }
 }
