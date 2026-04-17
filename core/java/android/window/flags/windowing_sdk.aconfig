@@ -136,16 +136,6 @@ flag {
 }
 
 flag {
-    namespace: "large_screen_experiences_app_compat"
-    name: "defer_resume_end_before_ensure_activity_configuration_bugfix"
-    description: "End defer resume before ensureActivityConfiguration()."
-    bug: "477215847"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     namespace: "windowing_sdk"
     name: "pause_activity_by_tf"
     description: "Pause the activity via TF#startPausing"
