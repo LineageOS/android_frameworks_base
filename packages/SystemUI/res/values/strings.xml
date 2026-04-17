@@ -4627,6 +4627,18 @@
     <!-- Word that represents the forward slash character "/". To be used only in accessibility
          content descriptions. [CHAR LIMIT=NONE] -->
     <string name="shortcut_helper_key_combinations_forward_slash">forward slash</string>
+    <!-- Word that represents the left square bracket character "[". To be used only in accessibility
+         content descriptions. [CHAR LIMIT=NONE] -->
+    <string name="shortcut_helper_key_combinations_left_square_bracket">left square bracket</string>
+    <!-- Word that represents the right square bracket character "]". To be used only in accessibility
+         content descriptions. [CHAR LIMIT=NONE] -->
+    <string name="shortcut_helper_key_combinations_right_square_bracket">right square bracket</string>
+    <!-- Word that represents the period character ".". To be used only in accessibility
+         content descriptions. [CHAR LIMIT=NONE] -->
+    <string name="shortcut_helper_key_combinations_period">period</string>
+    <!-- Word that represents the minus character "-". To be used only in accessibility
+         content descriptions. [CHAR LIMIT=NONE] -->
+    <string name="shortcut_helper_key_combinations_minus">minus</string>
     <!-- Content description of the drag handle that allows to swipe to dismiss the shortcut helper.
          The helper is a  component that shows the  user which keyboard shortcuts they can
          use. The helper shows shortcuts in categories, which can be collapsed or expanded.
