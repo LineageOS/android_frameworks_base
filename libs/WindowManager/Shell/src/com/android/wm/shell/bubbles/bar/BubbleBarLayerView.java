@@ -162,6 +162,15 @@ public class BubbleBarLayerView extends FrameLayout
         if (!mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
             setOnClickListener(view -> {
                 BubbleLog.d("BubbleBarLayerView.onClick() CLICK outside of bubbles");
+                if (!mIsExpanded) {
+                    if (mScrimView != null) {
+                        BubbleLog.e("BubbleBarLayerView.onClick() while collapsed. "
+                                + "scrim view alpha %f", mScrimView.getAlpha());
+                    } else {
+                        BubbleLog.e("BubbleBarLayerView.onClick() while collapsed. "
+                                + "scrim view is null");
+                    }
+                }
                 hideModalOrCollapse();
             });
         }
@@ -623,6 +632,7 @@ public class BubbleBarLayerView extends FrameLayout
             stopMonitoringSwipeUpGesture();
         }
         if (!mIsExpanded) {
+            BubbleLog.d("BubbleBarLayerView.collapse already collapsed. running end action only");
             if (endAction != null) {
                 endAction.run();
             }
@@ -747,7 +757,11 @@ public class BubbleBarLayerView extends FrameLayout
     }
 
     private void maybeShowScrim(boolean show) {
-        if (mScrimView == null || mFeatureConfig.isPinningEnabled(mContext.getDisplayId()))  return;
+        if (mScrimView == null || mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+            BubbleLog.d("BubbleBarLayerView.maybeShowScrim returning because scrim is null or "
+                    + "pinning is enabled");
+            return;
+        }
         if (show) {
             mScrimView.animate()
                     .setInterpolator(ALPHA_IN)
