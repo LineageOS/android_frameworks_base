@@ -60,6 +60,7 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
 import android.graphics.ParcelableColorSpace;
+import android.graphics.Rect;
 import android.graphics.Region;
 import android.hardware.HardwareBuffer;
 import android.hardware.display.DisplayManager;
@@ -1464,11 +1465,28 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             }
             IWindowSurfaceInfoCallback infoCallback =
                     new IWindowSurfaceInfoCallback.Stub() {
+
                         @Override
                         public void provideWindowSurfaceInfo(
+                                int windowFlags, int processUid, SurfaceControl surfaceControl) {
+                            processSurfaceInfo(windowFlags, processUid, surfaceControl, new Rect());
+                        }
+
+                        @Override
+                        public void provideWindowSurfaceInfoWithBounds(
                                 int windowFlags,
                                 int processUid,
-                                SurfaceControl surfaceControl) {
+                                SurfaceControl surfaceControl,
+                                Rect boundsInSurface) {
+                            processSurfaceInfo(
+                                    windowFlags, processUid, surfaceControl, boundsInSurface);
+                        }
+
+                        private void processSurfaceInfo(
+                                int windowFlags,
+                                int processUid,
+                                SurfaceControl surfaceControl,
+                                @NonNull Rect boundsInSurface) {
                             final boolean canCaptureSecureLayers = canCaptureSecureLayers();
                             if (!canCaptureSecureLayers
                                     && (windowFlags & WindowManager.LayoutParams.FLAG_SECURE)
@@ -1487,13 +1505,22 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                             final int secureContentPolicy = canCaptureSecureLayers
                                     ? ScreenCaptureParams.SECURE_CONTENT_POLICY_CAPTURE
                                     : ScreenCaptureParams.SECURE_CONTENT_POLICY_REDACT;
-                            final ScreenCaptureInternal.LayerCaptureArgs captureArgs =
+
+                            ScreenCaptureInternal.LayerCaptureArgs.Builder builder =
                                     new ScreenCaptureInternal.LayerCaptureArgs.Builder(
                                                     surfaceControl)
                                             .setChildrenOnly(false)
                                             .setUid(processUid)
-                                            .setSecureContentPolicy(secureContentPolicy)
-                                            .build();
+                                            .setSecureContentPolicy(secureContentPolicy);
+
+                            if (android.view.accessibility.Flags.fixTakeScreenshotOfWindowBounds()
+                                    && !boundsInSurface.isEmpty()) {
+                                builder.setSourceCrop(boundsInSurface);
+                            }
+
+                            final ScreenCaptureInternal.LayerCaptureArgs captureArgs =
+                                    builder.build();
+
                             if (mSystemSupport.performScreenCapture(captureArgs, listener)
                                     != 0) {
                                 try {

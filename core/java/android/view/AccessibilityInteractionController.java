@@ -653,9 +653,27 @@ public final class AccessibilityInteractionController {
                 SurfaceControl copiedSc = new SurfaceControl(sc,
                         "AccessibilityInteractionController"
                                 + "#getWindowSurfaceInfoUiThread");
-                callback.provideWindowSurfaceInfo(mViewRootImpl.getWindowFlags(),
-                        Process.myUid(),
-                        copiedSc);
+
+                if (Flags.fixTakeScreenshotOfWindowBounds()) {
+                    // For floating windows, the capture bounds need to be offset by the surface
+                    // insets. For non-floating windows, the surface insets are 0, so this
+                    // behaves correctly.
+                    Rect insets = mViewRootImpl.mWindowAttributes.surfaceInsets;
+                    Rect crop = new Rect(
+                            insets.left, insets.top,
+                            insets.left + mViewRootImpl.mWidth,
+                            insets.top + mViewRootImpl.mHeight);
+                    callback.provideWindowSurfaceInfoWithBounds(
+                            mViewRootImpl.getWindowFlags(),
+                            Process.myUid(),
+                            copiedSc,
+                            crop);
+                } else {
+                    callback.provideWindowSurfaceInfo(
+                            mViewRootImpl.getWindowFlags(),
+                            Process.myUid(),
+                            copiedSc);
+                }
             }
         } catch (RemoteException re) {
             // ignore - the other side will time out

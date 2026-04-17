@@ -1,6 +1,15 @@
 {
   "presubmit": [
     {
+      "name": "FrameworksCoreTests",
+      "options": [
+        {
+          "include-filter": "android.view.AccessibilityInteractionControllerTest"
+        }
+      ],
+      "file_patterns": ["(/|^)AccessibilityInteractionController.java"]
+    },
+    {
       "name": "CtsAccelerationTestCases"
     },
     {
