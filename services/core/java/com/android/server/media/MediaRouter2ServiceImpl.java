@@ -1514,8 +1514,7 @@ class MediaRouter2ServiceImpl {
         }
 
         boolean enableScanViaMediaContentControl =
-                Flags.enableFullScanWithMediaContentControl()
-                        && routerRecord.mHasMediaContentControlPermission;
+                routerRecord.mHasMediaContentControlPermission;
         if (scanningState == SCANNING_STATE_SCANNING_FULL
                 && !enableScanViaMediaContentControl
                 && !routerRecord.mHasMediaRoutingControl) {
@@ -2127,8 +2126,7 @@ class MediaRouter2ServiceImpl {
         }
 
         boolean enableScanViaMediaContentControl =
-                Flags.enableFullScanWithMediaContentControl()
-                        && managerRecord.mHasMediaContentControl;
+                managerRecord.mHasMediaContentControl;
         if (!managerRecord.mHasMediaRoutingControl
                 && !enableScanViaMediaContentControl
                 && scanningState == SCANNING_STATE_SCANNING_FULL) {
