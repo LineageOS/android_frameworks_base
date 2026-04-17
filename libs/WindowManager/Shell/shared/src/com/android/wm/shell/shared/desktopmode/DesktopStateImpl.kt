@@ -28,6 +28,7 @@ import android.window.DesktopModeFlags
 import com.android.internal.R
 import com.android.internal.annotations.VisibleForTesting
 import com.android.window.flags.Flags
+import com.android.wm.shell.Flags.enableAppHandleOnFoldable
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
@@ -122,8 +123,9 @@ class DesktopStateImpl(context: Context) : DesktopState {
             } ?: false
 
     override val overridesShowAppHandle: Boolean =
-        (Flags.showAppHandleLargeScreens() || BubbleFlagHelper.enableBubbleToFullscreen()) &&
-            deviceHasLargeScreen
+        (Flags.showAppHandleLargeScreens() ||
+            enableAppHandleOnFoldable() ||
+            BubbleFlagHelper.enableBubbleToFullscreen()) && deviceHasLargeScreen
 
     private val hasFreeformFeature =
         context.getPackageManager().hasSystemFeature(FEATURE_FREEFORM_WINDOW_MANAGEMENT)

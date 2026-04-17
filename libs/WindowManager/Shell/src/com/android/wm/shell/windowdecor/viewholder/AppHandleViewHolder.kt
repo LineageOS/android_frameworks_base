@@ -44,6 +44,7 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.policy.SystemBarUtils
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
+import com.android.wm.shell.Flags.enableAppHandleOnFoldable
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.A11Y_APP_HANDLE_MENU_OPENED
@@ -213,7 +214,9 @@ class AppHandleViewHolder(
     ) {
         if (!DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue()) return
         val ignoreCutouts =
-            Flags.showAppHandleLargeScreens() || BubbleFlagHelper.enableBubbleToFullscreen()
+            Flags.showAppHandleLargeScreens() ||
+                enableAppHandleOnFoldable() ||
+                BubbleFlagHelper.enableBubbleToFullscreen()
         statusBarInputLayer =
             AdditionalSystemViewContainer(
                 context,

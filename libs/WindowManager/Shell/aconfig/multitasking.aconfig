@@ -423,3 +423,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_app_handle_on_foldable"
+    namespace: "multitasking"
+    description: "Enables app handle on foldable screens"
+    bug: "502289937"
+}
