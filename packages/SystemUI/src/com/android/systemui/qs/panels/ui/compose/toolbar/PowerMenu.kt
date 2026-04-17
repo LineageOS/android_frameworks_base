@@ -17,7 +17,6 @@
 package com.android.systemui.qs.panels.ui.compose.toolbar
 
 import android.view.WindowManager
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,13 +28,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -47,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.android.compose.theme.PlatformTheme
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -80,17 +85,38 @@ fun PowerMenu(
             ),
         onDismissRequest = onDismiss,
     ) {
-        Card(
-            modifier =
-                modifier
-                    .padding(top = PowerMenuConstants.MenuTopPadding)
-                    .width(PowerMenuConstants.MenuWidth)
-                    .sysUiResTagContainer()
-                    .sysuiResTag("large_screen_power_menu"),
-            shape = RoundedCornerShape(PowerMenuConstants.MenuCornerRadius),
-        ) {
-            Column {
-                viewModel.visibleActions.forEach { action -> key(action.key) { ActionRow(action) } }
+        PlatformTheme {
+            val menuShape =
+                RoundedCornerShape(
+                    topStart = PowerMenuConstants.CornerRadiusLarge,
+                    topEnd = PowerMenuConstants.CornerRadiusSmall,
+                    bottomStart = PowerMenuConstants.CornerRadiusLarge,
+                    bottomEnd = PowerMenuConstants.CornerRadiusLarge,
+                )
+            Card(
+                modifier =
+                    modifier
+                        .padding(top = PowerMenuConstants.MenuTopPadding)
+                        .width(PowerMenuConstants.MenuWidth)
+                        .sysUiResTagContainer()
+                        .sysuiResTag("large_screen_power_menu")
+                        .shadow(
+                            elevation = PowerMenuConstants.ShadowElevation,
+                            spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f),
+                            ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f),
+                            shape = menuShape,
+                        ),
+                shape = menuShape,
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceBright
+                    ),
+            ) {
+                Column {
+                    viewModel.visibleActions.forEach { action ->
+                        key(action.key) { ActionRow(action) }
+                    }
+                }
             }
         }
     }
@@ -113,8 +139,14 @@ private fun ActionRow(viewModel: GlobalActionUiState.Visible, modifier: Modifier
                 .padding(horizontal = PowerMenuConstants.ActionHorizontalPadding)
                 .height(PowerMenuConstants.ActionHeight),
     ) {
-        Icon(viewModel.icon)
-        Text(modifier = Modifier.basicMarquee(), text = stringResource(viewModel.textResId))
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Icon(viewModel.icon)
+            Text(
+                text = stringResource(viewModel.textResId),
+                style = MaterialTheme.typography.labelMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 
@@ -134,8 +166,10 @@ private object AnchorBottomEndProvider : PopupPositionProvider {
 private object PowerMenuConstants {
     val MenuWidth = 172.dp
     val MenuTopPadding = 8.dp
-    val MenuCornerRadius = 20.dp
     val ActionHeight = 44.dp
     val ActionHorizontalPadding = 12.dp
     val ActionIconTextSpacing = 12.dp
+    val ShadowElevation = 50.dp
+    val CornerRadiusLarge = 20.dp
+    val CornerRadiusSmall = 4.dp
 }
