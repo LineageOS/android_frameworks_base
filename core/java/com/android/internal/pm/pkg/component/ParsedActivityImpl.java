@@ -197,10 +197,7 @@ public class ParsedActivityImpl extends ParsedMainComponentImpl implements Parse
         alias.setRequiredDisplayCategory(target.getRequiredDisplayCategory());
         alias.setRequireContentUriPermissionFromCaller(
                 target.getRequireContentUriPermissionFromCaller());
-        if (com.android.internal.pm.pkg.component.flags.Flags
-                .enableActivityAliasPersistableModeBugfix()) {
-            alias.persistableMode = target.getPersistableMode();
-        }
+        alias.persistableMode = target.getPersistableMode();
         return alias;
 
         // Not all attributes from the target ParsedActivity are copied to the alias.
