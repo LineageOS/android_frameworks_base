@@ -9190,6 +9190,14 @@ package android.media.musicrecognition {
 
 }
 
+package android.media.projection {
+
+  public final class MediaProjection {
+    method @FlaggedApi("com.android.media.projection.flags.recording_overlay_stop_at_layer") @RequiresPermission(android.Manifest.permission.REMOTE_DISPLAY_PROVIDER) public void setRecordingOverlayStopAtLayer(@NonNull android.view.View);
+  }
+
+}
+
 package android.media.quality {
 
   @FlaggedApi("android.media.tv.flags.media_quality_fw") public final class MediaQualityManager {

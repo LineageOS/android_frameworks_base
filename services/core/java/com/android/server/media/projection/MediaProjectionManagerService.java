@@ -1182,6 +1182,10 @@ public final class MediaProjectionManagerService extends SystemService
         private int mTaskId = -1;
         private LaunchCookie mLaunchCookie = null;
         private boolean mIsRecordingOverlay = false;
+        // The window token where the recording overlay should stop at. If null, the recording
+        // overlay will stop at the first overlay window.
+        @Nullable
+        private IBinder mRecordingOverlayStopAtLayer = null;
 
         // Count of number of times IMediaProjection#start is invoked.
         private int mCountStarts = 0;
@@ -1454,6 +1458,18 @@ public final class MediaProjectionManagerService extends SystemService
 
         }
 
+        @android.annotation.EnforcePermission(android.Manifest.permission.REMOTE_DISPLAY_PROVIDER)
+        @Override // Binder call
+        public void setRecordingOverlayStopAtLayer(@Nullable IBinder windowToken) {
+            setRecordingOverlayStopAtLayer_enforcePermission();
+            if (!Flags.recordingOverlayStopAtLayer()) {
+                return;
+            }
+
+            mIsRecordingOverlay = windowToken != null;
+            mRecordingOverlayStopAtLayer = windowToken;
+        }
+
         @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
         @Override // Binder call
         public LaunchCookie getLaunchCookie() {
@@ -1473,6 +1489,13 @@ public final class MediaProjectionManagerService extends SystemService
         public boolean isRecordingOverlay() {
             isRecordingOverlay_enforcePermission();
             return mIsRecordingOverlay;
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
+        @Override // Binder call
+        public IBinder getRecordingOverlayStopAtLayer() {
+            getRecordingOverlayStopAtLayer_enforcePermission();
+            return mRecordingOverlayStopAtLayer;
         }
 
         @Override // Binder call
@@ -1561,6 +1584,7 @@ public final class MediaProjectionManagerService extends SystemService
             pw.println("    granted SAW: " + mRestoreSystemAlertWindow);
             pw.println("    granted SAO: " + mRestoreSystemApplicationOverlay);
             pw.println("    mIsRecordingOverlay: " + mIsRecordingOverlay);
+            pw.println("    mRecordingOverlayStopAtLayer: " + mRecordingOverlayStopAtLayer);
             pw.println("    displayId of the mirror display: " + mVirtualDisplayId);
             pw.println("    displayId of the display to mirror: " + mDisplayId);
             pw.println("    taskId to mirror: " + mTaskId);

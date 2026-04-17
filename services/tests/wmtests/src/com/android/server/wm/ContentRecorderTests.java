@@ -89,7 +89,7 @@ public class ContentRecorderTests extends WindowTestsBase {
     private final ContentRecordingSession mWaitingDisplaySession =
             ContentRecordingSession.createDisplaySession(DEFAULT_DISPLAY);
     private final ContentRecordingSession mOverlaySession =
-            ContentRecordingSession.createOverlaySession(DEFAULT_DISPLAY, 1234);
+            ContentRecordingSession.createOverlaySession(DEFAULT_DISPLAY, 1234, null);
     private ContentRecordingSession mTaskSession;
     private Point mSurfaceSize;
     private ContentRecorder mContentRecorder;

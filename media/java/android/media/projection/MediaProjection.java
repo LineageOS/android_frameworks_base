@@ -18,10 +18,15 @@ package android.media.projection;
 
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.media.projection.flags.Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER;
 import static com.android.media.projection.flags.Flags.mediaProjectionConnectedDisplay;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
+import android.annotation.RequiresPermission;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
@@ -38,6 +43,8 @@ import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Slog;
 import android.view.Surface;
+import android.view.View;
+import android.view.WindowManager;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -333,6 +340,41 @@ public final class MediaProjection {
             mImpl.stop(stopReason);
         } catch (RemoteException e) {
             Log.e(TAG, "Unable to stop projection", e);
+        }
+    }
+
+    /**
+     * Sets the provided view's window token as the stop at layer for the recording overlay.
+     *
+     * <p>When set, MediaProjection will enable recording overlay mode. When in this mode, instead
+     * of recording all windows on the virtual display, only the windows below the provided view's
+     * window will be recorded. This will stop the recording of the view's window and any windows
+     * above the provided view's window, such as system overlays.
+     *
+     * <p>The provided view must remain attached to the WindowManager for the duration of the
+     * recording session. If the view is removed, the recording session will leave recording
+     * overlay mode and fall back to recording the entire display hierarchy (all windows).
+     *
+     * <p>The view's window must be of type
+     * {@link WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY} and owned by the same uid as the
+     * MediaProjection session.
+     *
+     * <p>This method must be called before {@link #createVirtualDisplay(String, int, int, int, int,
+     * Surface, VirtualDisplay.Callback, Handler)}. If called after a virtual display is created,
+     * it will have no effect on the current recording session.
+     *
+     * @param view The view to set the recording overlay stop at layer to.
+     */
+    @Hide
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.REMOTE_DISPLAY_PROVIDER)
+    @FlaggedApi(FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
+    public void setRecordingOverlayStopAtLayer(@NonNull View view) {
+        Objects.requireNonNull(view, "view must not be null");
+        try {
+            mImpl.setRecordingOverlayStopAtLayer(view.getWindowToken());
+        } catch (RemoteException e) {
+            Log.e(TAG, "Unable to set recording overlay stop at layer", e);
         }
     }
 

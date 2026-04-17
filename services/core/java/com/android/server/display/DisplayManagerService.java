@@ -2339,7 +2339,8 @@ public final class DisplayManagerService extends SystemService {
                         if (projection.isRecordingOverlay()) {
                             // Record an overlay session.
                             session = ContentRecordingSession.createOverlaySession(
-                                    virtualDisplayConfig.getDisplayIdToMirror(), ownerUid);
+                                    virtualDisplayConfig.getDisplayIdToMirror(), ownerUid,
+                                    projection.getRecordingOverlayStopAtLayer());
                         } else {
                             // Record a particular display.
                             session = ContentRecordingSession.createDisplaySession(
