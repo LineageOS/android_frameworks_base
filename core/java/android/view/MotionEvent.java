@@ -18,8 +18,11 @@ package android.view;
 
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
+
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1667,6 +1670,30 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      */
     public static final int BUTTON_STYLUS_SECONDARY = 1 << 6;
 
+    /**
+     * Button constant: Extra button is pressed.
+     *
+     * @see #getButtonState
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    public static final int BUTTON_EXTRA = 1 << 7;
+
+    /**
+     * Button constant: Side button is pressed.
+     *
+     * @see #getButtonState
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    public static final int BUTTON_SIDE = 1 << 8;
+
+    /**
+     * Button constant: Task button is pressed.
+     *
+     * @see #getButtonState
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    public static final int BUTTON_TASK = 1 << 9;
+
     // NOTE: If you add a new axis here you must also add it to:
     //  native/include/android/input.h
 
@@ -1680,9 +1707,9 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         "BUTTON_FORWARD",
         "BUTTON_STYLUS_PRIMARY",
         "BUTTON_STYLUS_SECONDARY",
-        "0x00000080",
-        "0x00000100",
-        "0x00000200",
+        "BUTTON_EXTRA",
+        "BUTTON_SIDE",
+        "BUTTON_TASK",
         "0x00000400",
         "0x00000800",
         "0x00001000",
@@ -1716,6 +1743,9 @@ public final class MotionEvent extends InputEvent implements Parcelable {
             BUTTON_FORWARD,
             BUTTON_STYLUS_PRIMARY,
             BUTTON_STYLUS_SECONDARY,
+            BUTTON_EXTRA,
+            BUTTON_SIDE,
+            BUTTON_TASK,
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface Button {}
@@ -3153,7 +3183,10 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @see #BUTTON_SECONDARY
      * @see #BUTTON_TERTIARY
      * @see #BUTTON_FORWARD
+     * @see #BUTTON_EXTRA
      * @see #BUTTON_BACK
+     * @see #BUTTON_SIDE
+     * @see #BUTTON_TASK
      * @see #BUTTON_STYLUS_PRIMARY
      * @see #BUTTON_STYLUS_SECONDARY
      */
@@ -4401,7 +4434,10 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @see #BUTTON_SECONDARY
      * @see #BUTTON_TERTIARY
      * @see #BUTTON_FORWARD
+     * @see #BUTTON_EXTRA
      * @see #BUTTON_BACK
+     * @see #BUTTON_SIDE
+     * @see #BUTTON_TASK
      * @see #BUTTON_STYLUS_PRIMARY
      * @see #BUTTON_STYLUS_SECONDARY
      */
