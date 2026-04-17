@@ -3,7 +3,6 @@ package com.android.systemui.biometrics.domain.interactor
 import android.app.admin.DevicePolicyManager
 import android.app.admin.DevicePolicyResourcesManager
 import android.content.pm.UserInfo
-import android.hardware.biometrics.Flags
 import android.os.UserManager
 import android.platform.test.annotations.EnableFlags
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
@@ -129,15 +128,10 @@ class CredentialInteractorImplTest : SysuiTestCase() {
 
     @Test fun pinCredentialWhenBadAndThrottled() = pinCredential(badCredential(timeout = 5_000))
 
-    @EnableFlags(Flags.FLAG_PRIVATE_SPACE_BP)
-    @Test
-    fun pinCredentialTiedProfileWhenGood() = pinCredential(goodCredential(), OWNER_ID)
+    @Test fun pinCredentialTiedProfileWhenGood() = pinCredential(goodCredential(), OWNER_ID)
 
-    @EnableFlags(Flags.FLAG_PRIVATE_SPACE_BP)
-    @Test
-    fun pinCredentialTiedProfileWhenBad() = pinCredential(badCredential(), OWNER_ID)
+    @Test fun pinCredentialTiedProfileWhenBad() = pinCredential(badCredential(), OWNER_ID)
 
-    @EnableFlags(Flags.FLAG_PRIVATE_SPACE_BP)
     @Test
     fun pinCredentialTiedProfileWhenBadAndThrottled() =
         pinCredential(badCredential(timeout = 5_000), OWNER_ID)

@@ -3,7 +3,6 @@ package com.android.systemui.biometrics.domain.interactor
 import android.app.admin.DevicePolicyManager
 import android.app.admin.DevicePolicyResources
 import android.content.Context
-import android.hardware.biometrics.Flags
 import android.os.UserManager
 import android.security.Flags.secureLockDevice
 import android.util.Log
@@ -81,7 +80,7 @@ constructor(
         // Gatekeeper Password and operationId.
         val effectiveUserId = request.userInfo.deviceCredentialOwnerId
         val response =
-            if (Flags.privateSpaceBp() && effectiveUserId != request.userInfo.userId) {
+            if (effectiveUserId != request.userInfo.userId) {
                 lockPatternUtils.verifyTiedProfileChallenge(
                     credential,
                     request.userInfo.userId,
