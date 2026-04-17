@@ -45,6 +45,7 @@ import android.service.notification.StatusBarNotification;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.IPersonalContextManager;
 import android.service.personalcontext.PersonalContextManager;
+import android.service.personalcontext.PersonalContextManagerMetadata;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
@@ -883,6 +884,10 @@ public class PersonalContextManagerService extends SystemService {
             return service;
         }
 
+        private void verifyMetadata(PersonalContextManagerMetadata metadata) {
+            verifyUser(metadata.getUserId());
+        }
+
         private void verifyUser(@UserIdInt int userId) {
             final int callingUserId = UserHandle.getCallingUserId();
             if (userId != callingUserId) {
@@ -899,11 +904,14 @@ public class PersonalContextManagerService extends SystemService {
 
         @PermissionManuallyEnforced
         @Override
-        public boolean isPersonalContextModeEnabled(String packageName, @UserIdInt int userId) {
+        public boolean isPersonalContextModeEnabled(
+                PersonalContextManagerMetadata metadata,
+                String packageName) {
             final int callingUid = Binder.getCallingUid();
 
             return Boolean.TRUE.equals(Binder.withCleanCallingIdentity(() ->
-                    getService().isPersonalContextModeEnabled(packageName, callingUid, userId)));
+                    getService().isPersonalContextModeEnabled(
+                            packageName, callingUid, metadata.getUserId())));
         }
 
         private boolean enforcePermissions(int userId) {
@@ -915,8 +923,10 @@ public class PersonalContextManagerService extends SystemService {
         @EnforcePermission(android.Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE)
         @Override
         public void setPersonalContextModeEnabled(
-                String packageName, @UserIdInt int userId, boolean enabled) {
-            if (enforcePermissions(userId)) {
+                PersonalContextManagerMetadata metadata,
+                String packageName,
+                boolean enabled) {
+            if (enforcePermissions(metadata.getUserId())) {
                 setPersonalContextModeEnabled_enforcePermission();
             }
 
@@ -928,38 +938,41 @@ public class PersonalContextManagerService extends SystemService {
                                         ? PackageManager.PERSONAL_CONTEXT_MODE_USER_ON
                                         : PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF;
                         if (mPackageManager.setPersonalContextMode(
-                                packageName, callingUid, userId, mode)) {
+                                packageName, callingUid, metadata.getUserId(), mode)) {
                             getService()
-                                    .sendPersonalContextModeChangedBroadcasts(packageName, userId);
+                                    .sendPersonalContextModeChangedBroadcasts(
+                                            packageName, metadata.getUserId());
                         }
                     });
         }
 
         @RequiresNoPermission
         @Override
-        public boolean isEnabled(int userId) {
-            verifyUser(userId);
+        public boolean isEnabled(PersonalContextManagerMetadata metadata) {
+            verifyMetadata(metadata);
             return Boolean.TRUE.equals(
                     Binder.withCleanCallingIdentity(
-                            () -> getService().isEnabledForUser(userId)));
+                            () -> getService().isEnabledForUser(metadata.getUserId())));
         }
 
         // Suppressing warning as enforcement is currently behind a flag
         @SuppressWarnings("MissingEnforcePermissionHelper")
         @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
         @Override
-        public void setEnabled(int userId, boolean enabled) {
-            if (enforcePermissions(userId)) {
+        public void setEnabled(
+                PersonalContextManagerMetadata metadata,
+                boolean enabled) {
+            if (enforcePermissions(metadata.getUserId())) {
                 setEnabled_enforcePermission();
             }
-            verifyUser(userId);
+            verifyMetadata(metadata);
             Binder.withCleanCallingIdentity(
                     () -> {
                         final Context context = getService().getContext();
                         Settings.Secure.putIntForUser(
                                 context.getContentResolver(),
                                 Settings.Secure.PERSONAL_CONTEXT_ENABLED,
-                                enabled ? 1 : 0, userId);
+                                enabled ? 1 : 0, metadata.getUserId());
                     });
         }
 
@@ -968,20 +981,20 @@ public class PersonalContextManagerService extends SystemService {
         @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
         @Override
         public void publishTriggeringHint(
+                PersonalContextManagerMetadata metadata,
                 List<ContextHintWrapper> hints,
                 List<RenderToken> renderTokens,
-                List<ContextHintWrapper> attributionHints,
-                int userId) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), userId,
+                List<ContextHintWrapper> attributionHints) {
+            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
                     AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
-            verifyUser(userId);
+            verifyMetadata(metadata);
 
             final int callingUid = Binder.getCallingUid();
 
             Binder.withCleanCallingIdentity(
                     () -> getService().startRefinerWorkflow(
-                            userId,
+                            metadata.getUserId(),
                             callingUid,
                             ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
                             new HashSet<>(
@@ -994,19 +1007,21 @@ public class PersonalContextManagerService extends SystemService {
         @SuppressWarnings("MissingEnforcePermissionHelper")
         @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS)
         @Override
-        public void publishInsight(List<ContextInsightWrapper> insights, ParcelUuid componentId,
-                int userId) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), userId,
+        public void publishInsight(
+                PersonalContextManagerMetadata metadata,
+                List<ContextInsightWrapper> insights,
+                ParcelUuid componentId) {
+            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
                     AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
-            verifyUser(userId);
+            verifyMetadata(metadata);
 
             int callingUid = Binder.getCallingUid();
 
             Binder.withCleanCallingIdentity(
                     () -> getService().startInsightWorkflow(
                             callingUid,
-                            userId,
+                            metadata.getUserId(),
                             componentId.getUuid(),
                             ContextInsightWrapper.unwrapInto(
                                     insights, new HashSet<>())));
@@ -1015,7 +1030,9 @@ public class PersonalContextManagerService extends SystemService {
         @RequiresNoPermission
         @Override
         public PublishedContextHintWrapper signHint(
-                ContextHintWrapper hint, List<ContextHintWrapper> attributionHints) {
+                PersonalContextManagerMetadata metadata,
+                ContextHintWrapper hint,
+                List<ContextHintWrapper> attributionHints) {
             final int callingUid = Binder.getCallingUid();
 
             return Binder.withCleanCallingIdentity(
@@ -1045,19 +1062,19 @@ public class PersonalContextManagerService extends SystemService {
         @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE)
         @Override
         public void registerInsightSurfaceClient(
-                InsightSurfaceClientInfo clientInfo,
-                int userId) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), userId,
+                PersonalContextManagerMetadata metadata,
+                InsightSurfaceClientInfo clientInfo) {
+            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
                     AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION);
 
-            verifyUser(userId);
+            verifyMetadata(metadata);
 
             final int callingUid = Binder.getCallingUid();
 
             Binder.withCleanCallingIdentity(
                     () -> getService().registerInsightSurfaceClient(
                             callingUid,
-                            userId,
+                            metadata.getUserId(),
                             clientInfo));
         }
 
@@ -1069,15 +1086,18 @@ public class PersonalContextManagerService extends SystemService {
 
         @PermissionManuallyEnforced
         @Override
-        public void unregisterInsightSurfaceClient(ParcelUuid id, int userId) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), userId,
+        public void unregisterInsightSurfaceClient(
+                PersonalContextManagerMetadata metadata,
+                ParcelUuid id) {
+            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
                     AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION);
 
-            verifyUser(userId);
+            verifyMetadata(metadata);
 
             // TODO(b/450547433): Add security checks.
             Binder.withCleanCallingIdentity(
-                    () -> getService().unregisterInsightSurfaceClient(userId, id.getUuid()));
+                    () -> getService().unregisterInsightSurfaceClient(
+                            metadata.getUserId(), id.getUuid()));
         }
 
         // Suppressing warning as enforcement is currently behind a flag
@@ -1085,18 +1105,20 @@ public class PersonalContextManagerService extends SystemService {
         @EnforcePermission(Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
         @Override
         public void publishInsightSurfaceHints(
-                List<ContextHintWrapper> hints, InsightSurfaceClientInfo clientInfo, int userId) {
-            getService().enforceAccess(getCallingPid(), getCallingUid(), userId,
+                PersonalContextManagerMetadata metadata,
+                List<ContextHintWrapper> hints,
+                InsightSurfaceClientInfo clientInfo) {
+            getService().enforceAccess(getCallingPid(), getCallingUid(), metadata.getUserId(),
                     AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                     | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
-            verifyUser(userId);
+            verifyMetadata(metadata);
 
             final int callingUid = Binder.getCallingUid();
 
             Binder.withCleanCallingIdentity(
                     () -> getService().publishInsightSurfaceHints(
-                            userId,
+                            metadata.getUserId(),
                             callingUid,
                             ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
                             clientInfo)
@@ -1105,8 +1127,10 @@ public class PersonalContextManagerService extends SystemService {
 
         @PermissionManuallyEnforced
         @Override
-        public void reportEvent(InsightEvent event, int userId) {
-            verifyUser(userId);
+        public void reportEvent(
+                PersonalContextManagerMetadata metadata,
+                InsightEvent event) {
+            verifyMetadata(metadata);
 
             // TODO(b/450547433): Add security checks?
 
@@ -1114,14 +1138,16 @@ public class PersonalContextManagerService extends SystemService {
 
             Binder.withCleanCallingIdentity(
                     () -> getService().reportEvent(
-                            userId,
+                            metadata.getUserId(),
                             callingUid,
                             event));
         }
 
         @PermissionManuallyEnforced
         @Override
-        public void showAttribution(ContextInsightWrapper insight) {
+        public void showAttribution(
+                PersonalContextManagerMetadata metadata,
+                ContextInsightWrapper insight) {
             final AttributionDetails attributionDetails =
                     insight.getContextInsight().getAttributionDetails();
 
@@ -1131,9 +1157,12 @@ public class PersonalContextManagerService extends SystemService {
         @SuppressWarnings("MissingEnforcePermissionHelper")
         @EnforcePermission(Manifest.permission.CHANGE_PERSONAL_CONTEXT_OPERATING_MODE)
         @Override
-        public void setOperatingMode(int userId, int mode) {
+        public void setOperatingMode(
+                PersonalContextManagerMetadata metadata,
+                int mode) {
             if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Slog.d(TAG, "binder::setOperatingMode. userId:" + userId + " mode:" + mode);
+                Slog.d(TAG, "binder::setOperatingMode. userId:" + metadata.getUserId() + " mode:"
+                        + mode);
             }
             setOperatingMode_enforcePermission();
 
@@ -1169,13 +1198,13 @@ public class PersonalContextManagerService extends SystemService {
         @PermissionManuallyEnforced
         @Override
         public void updateEmbeddedClientInfo(
+                PersonalContextManagerMetadata metadata,
                 InsightSurfaceClientInfo oldClientInfo,
-                InsightSurfaceClientInfo newClientInfo,
-                int userId) {
-            verifyUser(userId);
+                InsightSurfaceClientInfo newClientInfo) {
+            verifyMetadata(metadata);
             Binder.withCleanCallingIdentity(
                     () -> getService().updateEmbeddedClientInfo(
-                            userId, oldClientInfo, newClientInfo));
+                            metadata.getUserId(), oldClientInfo, newClientInfo));
         }
 
         @RequiresNoPermission
@@ -1215,7 +1244,7 @@ public class PersonalContextManagerService extends SystemService {
                             return -1;
                         }
 
-                        setOperatingMode(UserHandle.getUserId(callingUid), operatingMode);
+                        getService().updateOperatingMode(operatingMode);
                         return 0;
                     }
                     default -> {

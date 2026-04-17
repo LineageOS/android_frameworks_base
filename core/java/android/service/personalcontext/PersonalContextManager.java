@@ -129,12 +129,14 @@ public final class PersonalContextManager {
 
     private final Context mContext;
     private final IPersonalContextManager mService;
+    private final PersonalContextManagerMetadata mMetadata;
 
     /** @hide */
     public PersonalContextManager(
             @NonNull Context context, @NonNull IPersonalContextManager service) {
         mContext = context;
         mService = service;
+        mMetadata = new PersonalContextManagerMetadata(context);
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "Set up service: " + mService);
         }
@@ -148,7 +150,7 @@ public final class PersonalContextManager {
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS)
     public boolean isEnabled() {
         try {
-            return mService.isEnabled(mContext.getUserId());
+            return mService.isEnabled(mMetadata);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -163,7 +165,7 @@ public final class PersonalContextManager {
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
     public void setEnabled(boolean enabled) {
         try {
-            mService.setEnabled(mContext.getUserId(), enabled);
+            mService.setEnabled(mMetadata, enabled);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -184,7 +186,7 @@ public final class PersonalContextManager {
     @RequiresPermission(Manifest.permission.QUERY_ALL_PACKAGES)
     public boolean isPersonalContextModeEnabled(@NonNull String packageName) {
         try {
-            return mService.isPersonalContextModeEnabled(packageName, mContext.getUserId());
+            return mService.isPersonalContextModeEnabled(mMetadata, packageName);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -201,7 +203,7 @@ public final class PersonalContextManager {
     @RequiresPermission(Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE)
     public void setPersonalContextModeEnabled(@NonNull String packageName, boolean enabled) {
         try {
-            mService.setPersonalContextModeEnabled(packageName, mContext.getUserId(), enabled);
+            mService.setPersonalContextModeEnabled(mMetadata, packageName, enabled);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -235,7 +237,7 @@ public final class PersonalContextManager {
     @RequiresPermission(Manifest.permission.CHANGE_PERSONAL_CONTEXT_OPERATING_MODE)
     public void setOperatingMode(@OperatingMode int mode) {
         try {
-            mService.setOperatingMode(mContext.getUserId(), mode);
+            mService.setOperatingMode(mMetadata, mode);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -279,10 +281,10 @@ public final class PersonalContextManager {
             @Nullable List<ContextHint> attributionHints) {
         try {
             mService.publishTriggeringHint(
+                    mMetadata,
                     ContextHintWrapper.wrapList(hints),
                     renderTokens,
-                    ContextHintWrapper.wrapList(attributionHints),
-                    mContext.getUserId());
+                    ContextHintWrapper.wrapList(attributionHints));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -338,9 +340,10 @@ public final class PersonalContextManager {
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
     public void publishInsight(@NonNull List<ContextInsight> insights, @NonNull UUID componentId) {
         try {
-            mService.publishInsight(ContextInsightWrapper.wrapList(insights),
-                    new ParcelUuid(componentId),
-                    mContext.getUserId());
+            mService.publishInsight(
+                    mMetadata,
+                    ContextInsightWrapper.wrapList(insights),
+                    new ParcelUuid(componentId));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -362,7 +365,9 @@ public final class PersonalContextManager {
             @NonNull ContextHint hint, @Nullable List<ContextHint> attributionHints) {
         try {
             return mService.signHint(
-                    new ContextHintWrapper(hint), ContextHintWrapper.wrapList(attributionHints))
+                            mMetadata,
+                            new ContextHintWrapper(hint),
+                            ContextHintWrapper.wrapList(attributionHints))
                     .getPublishedContextHint();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
@@ -384,7 +389,7 @@ public final class PersonalContextManager {
     @Nullable
     public void registerInsightSurfaceClient(@NonNull InsightSurfaceClientInfo clientInfo) {
         try {
-            mService.registerInsightSurfaceClient(clientInfo, mContext.getUserId());
+            mService.registerInsightSurfaceClient(mMetadata, clientInfo);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -402,7 +407,8 @@ public final class PersonalContextManager {
     public void unregisterInsightSurfaceClient(@NonNull InsightSurfaceClientInfo clientInfo) {
         try {
             mService.unregisterInsightSurfaceClient(
-                    new ParcelUuid(clientInfo.getId()), mContext.getUserId());
+                    mMetadata,
+                    new ParcelUuid(clientInfo.getId()));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -434,7 +440,9 @@ public final class PersonalContextManager {
             @NonNull Set<ContextHint> hints, @NonNull InsightSurfaceClientInfo clientInfo) {
         try {
             mService.publishInsightSurfaceHints(
-                    ContextHintWrapper.wrapList(hints), clientInfo, mContext.getUserId());
+                    mMetadata,
+                    ContextHintWrapper.wrapList(hints),
+                    clientInfo);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -450,7 +458,7 @@ public final class PersonalContextManager {
     @RequiresNoPermission
     public void showAttribution(@NonNull ContextInsight insight) {
         try {
-            mService.showAttribution(new ContextInsightWrapper(insight));
+            mService.showAttribution(mMetadata, new ContextInsightWrapper(insight));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -470,7 +478,7 @@ public final class PersonalContextManager {
             @NonNull InsightSurfaceClientInfo oldClientInfo,
             @NonNull InsightSurfaceClientInfo newClientInfo) {
         try {
-            mService.updateEmbeddedClientInfo(oldClientInfo, newClientInfo, mContext.getUserId());
+            mService.updateEmbeddedClientInfo(mMetadata, oldClientInfo, newClientInfo);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -492,12 +500,13 @@ public final class PersonalContextManager {
             @InsightEvent.EventType int eventType,
             @NonNull RenderToken renderToken) {
         try {
-            mService.reportEvent(new InsightEvent(
+            mService.reportEvent(
+                    mMetadata,
+                    new InsightEvent(
                             eventType,
                             insight,
                             System.currentTimeMillis(),
-                            renderToken),
-                    mContext.getUserId());
+                            renderToken));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
