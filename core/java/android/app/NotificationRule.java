@@ -149,6 +149,7 @@ public final class NotificationRule implements Parcelable {
     private static final String STATIC_BUNDLE_TYPE_TAG = "staticBundleType";
     private static final String FLAGS_TAG = "flags";
     private static final String MESSAGE_TYPE_TAG = "messageType";
+    private static final String STORE_TAG = "storeCategory";
 
 
     private final List<Filter> mFilters = new ArrayList<>();
@@ -1474,6 +1475,54 @@ public final class NotificationRule implements Parcelable {
          */
         public static final int MESSAGE_TYPE_GROUP = 2;
 
+        /** @hide */
+        @IntDef(prefix = {"APP_STORE_CATEGORY_"}, value = {
+                APP_STORE_CATEGORY_ANY, APP_STORE_CATEGORY_SHOPPING,
+                APP_STORE_CATEGORY_ENTERTAINMENT, APP_STORE_CATEGORY_MUSIC_AND_AUDIO,
+                APP_STORE_CATEGORY_FOOD_AND_DRINK, APP_STORE_CATEGORY_FINANCE,
+                APP_STORE_CATEGORY_SPORTS, APP_STORE_CATEGORY_MAPS_AND_NAV,
+                APP_STORE_CATEGORY_GAMES
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface AppStoreCategory {}
+
+        /**
+         * This notification comes from an app that matches any app store category
+         */
+        public static final int APP_STORE_CATEGORY_ANY = 0;
+        /**
+         * This notification comes from an app in the 'shopping' app store category
+         */
+        public static final int APP_STORE_CATEGORY_SHOPPING = 1;
+        /**
+         * This notification comes from an app in the 'entertainment' app store category
+         */
+        public static final int APP_STORE_CATEGORY_ENTERTAINMENT = 2;
+        /**
+         * This notification comes from an app in the 'music and audio' app store category
+         */
+        public static final int APP_STORE_CATEGORY_MUSIC_AND_AUDIO = 3;
+        /**
+         * This notification comes from an app in the 'food and drink' app store category
+         */
+        public static final int APP_STORE_CATEGORY_FOOD_AND_DRINK = 4;
+        /**
+         * This notification comes from an app in the 'finance' app store category
+         */
+        public static final int APP_STORE_CATEGORY_FINANCE = 5;
+        /**
+         * This notification comes from an app in the 'sports' app store category
+         */
+        public static final int APP_STORE_CATEGORY_SPORTS = 6;
+        /**
+         * This notification comes from an app in the 'maps and nav' app store category
+         */
+        public static final int APP_STORE_CATEGORY_MAPS_AND_NAV = 7;
+        /**
+         * This notification comes from an app in the 'games' app store category
+         */
+        public static final int APP_STORE_CATEGORY_GAMES = 8;
+
         final List<Integer> mIncludedPackages = new ArrayList<>();
         final List<Integer> mExcludedPackages = new ArrayList<>();
         int mContactLevel = CONTACT_LEVEL_ANY;
@@ -1486,13 +1535,14 @@ public final class NotificationRule implements Parcelable {
         final List<Integer> mStaticBundleTypes = new ArrayList<>();
         int mMessageType = MESSAGE_TYPE_ANY;
         int mFlags = 0;
+        final List<Integer> mAppStoreCategories = new ArrayList<>();
 
         private Filter(List<Integer> includedPackages, List<Integer> excludedPackages,
                 int contactLevel, int conversationLevel, List<Uri> contacts,
                 List<PerUserPackageIdentifier> shortcutIds,
                 List<String> keywords, List<UserHandle> users,
                 List<String> categories, List<Integer> staticBundleTypes, int flags,
-                int messageType) {
+                int messageType, List<Integer> appStoreCategories) {
             mIncludedPackages.addAll(includedPackages);
             mExcludedPackages.addAll(excludedPackages);
             mContactLevel = contactLevel;
@@ -1505,6 +1555,7 @@ public final class NotificationRule implements Parcelable {
             mStaticBundleTypes.addAll(staticBundleTypes);
             mFlags = flags;
             mMessageType = messageType;
+            mAppStoreCategories.addAll(appStoreCategories);
         }
 
         /**
@@ -1606,6 +1657,17 @@ public final class NotificationRule implements Parcelable {
             return mMessageType;
         }
 
+        /**
+         * Returns the list of app store categories this rule applies to.
+         * If empty, or populated only with {@link #APP_STORE_CATEGORY_ANY} this rule will
+         * apply to all packages.
+         * <p>Compare to {@link android.content.pm.ApplicationInfo#category} or any available app
+         * store taxonomy that applies to the stores installed on this device.
+         */
+        public @NonNull List<Integer> getAppStoreCategories() {
+            return mAppStoreCategories;
+        }
+
         @Override
         public String toString() {
             return "Filter{" +
@@ -1619,8 +1681,9 @@ public final class NotificationRule implements Parcelable {
                     ", mUsers=" + mUsers +
                     ", mCategories=" + mCategories +
                     ", mStaticBundleTypes=" + mStaticBundleTypes +
-                    ", mFlags=" + mFlags +
                     ", mMessageType=" + mMessageType +
+                    ", mFlags=" + mFlags +
+                    ", mAppStoreCategories=" + mAppStoreCategories +
                     '}';
         }
 
@@ -1630,7 +1693,7 @@ public final class NotificationRule implements Parcelable {
             Filter filter = (Filter) o;
             return mContactLevel == filter.mContactLevel
                     && mConversationLevel == filter.mConversationLevel
-                    && mFlags == filter.mFlags
+                    && mMessageType == filter.mMessageType && mFlags == filter.mFlags
                     && Objects.equals(mIncludedPackages, filter.mIncludedPackages)
                     && Objects.equals(mExcludedPackages, filter.mExcludedPackages)
                     && Objects.equals(mContacts, filter.mContacts) && Objects.equals(
@@ -1638,14 +1701,15 @@ public final class NotificationRule implements Parcelable {
                     filter.mKeywords) && Objects.equals(mUsers, filter.mUsers)
                     && Objects.equals(mCategories, filter.mCategories)
                     && Objects.equals(mStaticBundleTypes, filter.mStaticBundleTypes)
-                    && mMessageType == filter.mMessageType;
+                    && Objects.equals(mAppStoreCategories, filter.mAppStoreCategories);
         }
 
         @Override
         public int hashCode() {
             return Objects.hash(mIncludedPackages, mExcludedPackages, mContactLevel,
-                    mConversationLevel, mContacts, mShortcutIds, mKeywords, mUsers,
-                    mCategories, mStaticBundleTypes, mFlags, mMessageType);
+                    mConversationLevel,
+                    mContacts, mShortcutIds, mKeywords, mUsers, mCategories, mStaticBundleTypes,
+                    mMessageType, mFlags, mAppStoreCategories);
         }
 
         @Override
@@ -1673,14 +1737,15 @@ public final class NotificationRule implements Parcelable {
             mContactLevel = in.readInt();
             mConversationLevel = in.readInt();
             mContacts.addAll(in.readArrayList(Uri.class.getClassLoader(), Uri.class));
-            mShortcutIds.addAll(in.readArrayList(
-                    PerUserPackageIdentifier.class.getClassLoader(), PerUserPackageIdentifier.class));
+            mShortcutIds.addAll(in.readArrayList(PerUserPackageIdentifier.class.getClassLoader(),
+                    PerUserPackageIdentifier.class));
             mKeywords.addAll(in.readArrayList(null, String.class));
             mUsers.addAll(in.readArrayList(UserHandle.class.getClassLoader(), UserHandle.class));
             in.readStringList(mCategories);
             mStaticBundleTypes .addAll(in.readArrayList(null, Integer.class));
             mFlags = in.readInt();
             mMessageType = in.readInt();
+            mAppStoreCategories.addAll(in.readArrayList(null, Integer.class));
         }
 
         @Override
@@ -1697,6 +1762,7 @@ public final class NotificationRule implements Parcelable {
             dest.writeList(mStaticBundleTypes);
             dest.writeInt(mFlags);
             dest.writeInt(mMessageType);
+            dest.writeList(mAppStoreCategories);
         }
 
         /**
@@ -1743,6 +1809,8 @@ public final class NotificationRule implements Parcelable {
                         builder.setFlags(parser.getAttributeInt(null, VALUE_ATTR, 0));
                     } else if (MESSAGE_TYPE_TAG.equals(tag)) {
                         builder.setMessageType(parser.getAttributeInt(null, VALUE_ATTR, 0));
+                    } else if (STORE_TAG.equals(tag)) {
+                        builder.addAppStoreCategory(parser.getAttributeInt(null, VALUE_ATTR, 0));
                     }
                 }
                 type = parser.next();
@@ -1811,6 +1879,11 @@ public final class NotificationRule implements Parcelable {
             out.startTag(null, MESSAGE_TYPE_TAG);
             out.attributeInt(null, VALUE_ATTR, getMessageType());
             out.endTag(null, MESSAGE_TYPE_TAG);
+            for (Integer category : getAppStoreCategories()) {
+                out.startTag(null, STORE_TAG);
+                out.attributeInt(null, VALUE_ATTR, category);
+                out.endTag(null, STORE_TAG);
+            }
 
             out.endTag(null, FILTER_TAG);
         }
@@ -1828,6 +1901,7 @@ public final class NotificationRule implements Parcelable {
             final List<Integer> mStaticBundleTypes = new ArrayList<>();
             int mMessageType = MESSAGE_TYPE_ANY;
             int mFlags = 0;
+            List<Integer> mAppStoreCategories = new ArrayList<>();
 
             public Builder() {}
 
@@ -1844,6 +1918,7 @@ public final class NotificationRule implements Parcelable {
                 mStaticBundleTypes.addAll(filter.getStaticBundleTypes());
                 mFlags = filter.getFlags();
                 mMessageType = filter.getMessageType();
+                mAppStoreCategories = filter.getAppStoreCategories();
             }
 
             /**
@@ -2082,11 +2157,36 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
+            /**
+             * @hide
+             */
+            @NonNull
+            public Builder addAppStoreCategory(@AppStoreCategory int category) {
+                mAppStoreCategories.add(category);
+                return this;
+            }
+
+            /**
+             * Apply this rule to notifications from packages that belong to any of the provided
+             * app store categories.
+             * If unspecified, or populated only with {@link #APP_STORE_CATEGORY_ANY} this rule will
+             * apply to all packages.
+             */
+            @NonNull
+            public Builder setAppStoreCategories(@NonNull List<Integer> appStoreCategories) {
+                mAppStoreCategories.clear();
+                if (appStoreCategories != null) {
+                    mAppStoreCategories.addAll(appStoreCategories);
+                }
+                return this;
+            }
+
             @NonNull
             public Filter build() {
                 return new Filter(mIncludedPackages, mExcludedPackages, mContactLevel,
                         mConversationLevel, mContacts, mShortcutIds, mKeywords,
-                        mUsers, mCategories, mStaticBundleTypes, mFlags, mMessageType);
+                        mUsers, mCategories, mStaticBundleTypes, mFlags, mMessageType,
+                        mAppStoreCategories);
             }
         }
     }

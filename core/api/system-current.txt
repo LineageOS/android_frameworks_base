@@ -1297,6 +1297,7 @@ package android.app {
 
   @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.Filter implements android.os.Parcelable {
     method public int describeContents();
+    method @NonNull public java.util.List<Integer> getAppStoreCategories();
     method @NonNull public java.util.List<String> getCategories();
     method public int getContactLevel();
     method @NonNull public java.util.List<android.net.Uri> getContacts();
@@ -1310,6 +1311,15 @@ package android.app {
     method @NonNull public java.util.List<Integer> getStaticBundleTypes();
     method @NonNull public java.util.List<android.os.UserHandle> getUsers();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field public static final int APP_STORE_CATEGORY_ANY = 0; // 0x0
+    field public static final int APP_STORE_CATEGORY_ENTERTAINMENT = 2; // 0x2
+    field public static final int APP_STORE_CATEGORY_FINANCE = 5; // 0x5
+    field public static final int APP_STORE_CATEGORY_FOOD_AND_DRINK = 4; // 0x4
+    field public static final int APP_STORE_CATEGORY_GAMES = 8; // 0x8
+    field public static final int APP_STORE_CATEGORY_MAPS_AND_NAV = 7; // 0x7
+    field public static final int APP_STORE_CATEGORY_MUSIC_AND_AUDIO = 3; // 0x3
+    field public static final int APP_STORE_CATEGORY_SHOPPING = 1; // 0x1
+    field public static final int APP_STORE_CATEGORY_SPORTS = 6; // 0x6
     field public static final int CONTACT_LEVEL_ANY = 0; // 0x0
     field public static final int CONTACT_LEVEL_CONTACT = 1; // 0x1
     field public static final int CONTACT_LEVEL_STARRED = 2; // 0x2
@@ -1325,6 +1335,7 @@ package android.app {
     ctor public NotificationRule.Filter.Builder();
     ctor public NotificationRule.Filter.Builder(@NonNull android.app.NotificationRule.Filter);
     method @NonNull public android.app.NotificationRule.Filter build();
+    method @NonNull public android.app.NotificationRule.Filter.Builder setAppStoreCategories(@NonNull java.util.List<Integer>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setCategories(@Nullable java.util.List<String>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setContactLevel(int);
     method @NonNull public android.app.NotificationRule.Filter.Builder setContacts(@Nullable java.util.List<android.net.Uri>);
