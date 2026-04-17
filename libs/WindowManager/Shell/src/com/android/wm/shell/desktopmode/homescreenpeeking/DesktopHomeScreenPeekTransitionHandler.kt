@@ -22,6 +22,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.os.Handler
 import android.os.IBinder
+import android.os.Trace
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
@@ -215,6 +216,10 @@ class DesktopHomeScreenPeekTransitionHandler(
                 } else {
                     CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
                 }
+            val traceCookie = System.identityHashCode(this@apply)
+            val traceName =
+                "DesktopHomeScreenPeekTransitionHandler#" +
+                    if (isAnimatingToPeek) "peek" else "unpeek"
             addListener(
                 onStart = {
                     val jankConfig =
@@ -224,10 +229,12 @@ class DesktopHomeScreenPeekTransitionHandler(
                             desktopChanges.first().leash,
                             handler,
                         )
+                    Trace.beginAsyncSection(traceName, traceCookie)
                     interactionJankMonitor.begin(jankConfig)
                 },
                 onEnd = {
                     finishCallback.onTransitionFinished(/* wct= */ null)
+                    Trace.endAsyncSection(traceName, traceCookie)
                     interactionJankMonitor.end(cuj)
                     ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: startAnimation finished", TAG)
                 },
