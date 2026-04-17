@@ -24,6 +24,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Binder;
+import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -71,6 +72,9 @@ public abstract class SelectionToolbarRenderService2 extends Service {
         mThreadExecutor = mThread.getThreadExecutor();
     }
 
+    protected Handler getThreadHandler() {
+        return mThread.getThreadHandler();
+    }
     /**
      * Binder to receive calls from host.
      */
