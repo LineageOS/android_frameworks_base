@@ -58,17 +58,6 @@ constructor(
         repository.isEnabled
             .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
 
-    /** Whether manually opening the hub is enabled */
-    val manualOpenEnabled: StateFlow<Boolean> =
-        repository.isEnabled
-            .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
-
-    /** Whether auto-opening the hub is enabled */
-    val autoOpenEnabled: StateFlow<Boolean> =
-        repository.isEnabled
-            .map { !it }
-            .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
-
     /** Whether communal hub is allowed by device policy for the current user */
     val allowedForCurrentUserByDevicePolicy: Flow<Boolean> =
         userInteractor.selectedUserInfo.flatMapLatestConflated { user ->

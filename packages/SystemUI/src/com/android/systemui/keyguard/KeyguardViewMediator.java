@@ -144,8 +144,6 @@ import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.animation.TransitionAnimator;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.classifier.FalsingCollector;
-import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
-import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor;
 import com.android.systemui.communal.ui.viewmodel.CommunalTransitionViewModel;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.UiBackground;
@@ -380,8 +378,6 @@ public class KeyguardViewMediator implements CoreStartable,
     private final ScreenOffAnimationController mScreenOffAnimationController;
     private final Lazy<NotificationShadeDepthController> mNotificationShadeDepthController;
     private final Lazy<ShadeController> mShadeController;
-    private final Lazy<CommunalSceneInteractor> mCommunalSceneInteractor;
-    private final Lazy<CommunalSettingsInteractor> mCommunalSettingsInteractor;
     private final Lazy<SceneInteractor> mSceneInteractor;
     /*
      * Records the user id on request to go away, for validation when WM calls back to start the
@@ -1683,8 +1679,6 @@ public class KeyguardViewMediator implements CoreStartable,
             SelectedUserInteractor selectedUserInteractor,
             KeyguardInteractor keyguardInteractor,
             KeyguardTransitionBootInteractor transitionBootInteractor,
-            Lazy<CommunalSceneInteractor> communalSceneInteractor,
-            Lazy<CommunalSettingsInteractor> communalSettingsInteractor,
             WindowManagerOcclusionManager wmOcclusionManager,
             Optional<UiLatencyStatsManager> uiLatencyStatsManager,
             Lazy<SceneInteractor> sceneInteractor) {
@@ -1728,8 +1722,6 @@ public class KeyguardViewMediator implements CoreStartable,
         mSelectedUserInteractor = selectedUserInteractor;
         mKeyguardInteractor = keyguardInteractor;
         mTransitionBootInteractor = transitionBootInteractor;
-        mCommunalSceneInteractor = communalSceneInteractor;
-        mCommunalSettingsInteractor = communalSettingsInteractor;
         mSceneInteractor = sceneInteractor;
 
         mStatusBarStateController = statusBarStateController;
@@ -2567,19 +2559,13 @@ public class KeyguardViewMediator implements CoreStartable,
     private void doKeyguardLocked(Bundle options, boolean resetState) {
         // If the power button behavior requests to open the glanceable hub.
         if (options != null && options.getBoolean(EXTRA_TRIGGER_HUB)) {
-            if (mCommunalSettingsInteractor.get().getAutoOpenEnabled().getValue()) {
-                // Set the hub to show immediately when the SysUI window shows, then continue to
-                // lock the device.
-                mCommunalSceneInteractor.get().showHubFromPowerButton();
-            } else {
-                // If the hub is not available, go to sleep instead of locking. This can happen
-                // because the power button behavior does not check all possible reasons the hub
-                // might be disabled.
-                Log.d(TAG, "going to sleep due to power button press");
-                mPM.goToSleep(android.os.SystemClock.uptimeMillis(),
-                        PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, 0);
-                return;
-            }
+            // If the hub is not available, go to sleep instead of locking. This can happen
+            // because the power button behavior does not check all possible reasons the hub
+            // might be disabled.
+            Log.d(TAG, "going to sleep due to power button press");
+            mPM.goToSleep(android.os.SystemClock.uptimeMillis(),
+                    PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, 0);
+            return;
         }
 
         if (!SceneContainerFlag.isEnabled()) {
