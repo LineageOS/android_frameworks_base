@@ -302,7 +302,6 @@ public class ActivityThreadClientTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_SINGLE_USER_PROVIDER_CACHE_FIX)
     public void testContentProvider_acquireSingleUserProvider() throws Exception {
         final ApplicationInfo applicationInfo = new ApplicationInfo();
         // Here we specify the received content provider is running under a
@@ -367,7 +366,6 @@ public class ActivityThreadClientTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_SINGLE_USER_PROVIDER_CACHE_FIX)
     public void testContentProvider_acquireRegularContentProvider_notVisibleAcrossUsers()
             throws Exception {
         final ApplicationInfo applicationInfo = new ApplicationInfo();

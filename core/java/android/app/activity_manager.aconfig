@@ -80,16 +80,6 @@ flag {
 }
 
 flag {
-     namespace: "backstage_power"
-     name: "single_user_provider_cache_fix"
-     description: "Store single-user content providers under the USER_ALL user id."
-     bug: "448742092"
-     metadata {
-         purpose: PURPOSE_BUGFIX
-     }
-}
-
-flag {
     namespace: "systemui"
     name: "enable_dynamic_icons_and_badging"
     is_exported: true
