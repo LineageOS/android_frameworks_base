@@ -537,4 +537,14 @@ public class BitmapTest {
         assertEquals(Color.RED, dst.getPixel(25, 25));
         assertFalse(dst.isMutable());
     }
+
+    @Test
+    @DisabledOnRavenwood(reason = "Bitmap.isShared() not supported")
+    public void testIsShared() {
+        Bitmap bm = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888);
+        assertFalse(bm.isShared());
+
+        Bitmap shared = bm.asShared();
+        assertTrue(shared.isShared());
+    }
 }

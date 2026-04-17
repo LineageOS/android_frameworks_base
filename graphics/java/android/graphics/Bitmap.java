@@ -837,6 +837,20 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
+     * Returns true if the bitmap is backed by ashmem
+     *
+     * @hide
+     */
+    @android.ravenwood.annotation.RavenwoodReplace(reason = "ashmem not supported")
+    public boolean isShared() {
+        return nativeIsBackedByAshmem(mNativePtr);
+    }
+
+    private boolean isShared$ravenwood() {
+        return false;
+    }
+
+    /**
      * Returns the shared memory handle to the pixel storage if the bitmap is already using
      * shared memory and null if it is not.  The SharedMemory object is then useful to then pass
      * through HIDL APIs (e.g. WearOS's DisplayOffload service).

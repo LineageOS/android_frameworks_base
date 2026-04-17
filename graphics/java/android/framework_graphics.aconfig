@@ -75,3 +75,10 @@ flag {
     description: "Enable downscaling for URI-based icons."
     bug: "482812058"
 }
+
+flag {
+    name: "cache_ashmem_bitmaps"
+    namespace: "system_performance"
+    description: "Cache ashmem bitmaps that are converted or scaled."
+    bug: "487346401"
+}
