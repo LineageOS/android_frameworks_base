@@ -32,10 +32,11 @@ import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.common.ui.compose.EllipsizingRow
-import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.compose.MobileIcons
 import com.android.systemui.statusbar.pipeline.wifi.ui.compose.WifiIcon
 import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
+import com.android.systemui.statusbar.systemstatusicons.shared.LocalSharedSystemStatusIconCache
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
 
@@ -56,7 +57,10 @@ fun SystemStatusIcons(
             viewModelFactory.create(context, systemStatusIconBlocklistInteractor)
         }
 
-    CompositionLocalProvider(LocalContentColor provides tint) {
+    CompositionLocalProvider(
+        LocalContentColor provides tint,
+        LocalSharedSystemStatusIconCache provides viewModel.sharedSystemStatusIconCache,
+    ) {
         EllipsizingRow(spacing = 6.dp, modifier = modifier.sysuiResTag("statusIcons")) {
             viewModel.iconViewModels
                 .filter { it.visible }

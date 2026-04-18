@@ -21,6 +21,7 @@ import android.app.AutomaticZenRule
 import android.app.PendingIntent
 import android.bluetooth.BluetoothProfile
 import android.content.Context
+import android.content.testableContext
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.view.Display.TYPE_EXTERNAL
@@ -31,7 +32,6 @@ import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.audio.audioManager
-import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.getCommandQueueCallback
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.airplaneModeRepository
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeMobileIconsInteractor
@@ -58,6 +58,7 @@ import com.android.systemui.statusbar.systemstatusicons.connecteddisplay.ui.view
 import com.android.systemui.statusbar.systemstatusicons.data.repository.ExternalSystemStatusIconRepositoryHelper.createStatusBarIcon
 import com.android.systemui.statusbar.systemstatusicons.datasaver.ui.viewmodel.dataSaverIconViewModelFactory
 import com.android.systemui.statusbar.systemstatusicons.devicesatellite.ui.viewmodel.deviceBasedSatelliteIconViewModelFactory
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.externalSystemStatusIconInteractor
 import com.android.systemui.statusbar.systemstatusicons.ethernet.ui.viewmodel.ethernetIconViewModelFactory
 import com.android.systemui.statusbar.systemstatusicons.headset.ui.viewmodel.headsetIconViewModelFactory
@@ -66,6 +67,7 @@ import com.android.systemui.statusbar.systemstatusicons.mobile.ui.viewmodel.mobi
 import com.android.systemui.statusbar.systemstatusicons.profile.ui.viewmodel.managedProfileIconViewModelFactory
 import com.android.systemui.statusbar.systemstatusicons.ringer.ui.viewmodel.muteIconViewModelFactory
 import com.android.systemui.statusbar.systemstatusicons.ringer.ui.viewmodel.vibrateIconViewModelFactory
+import com.android.systemui.statusbar.systemstatusicons.shared.SharedSystemStatusIconCache
 import com.android.systemui.statusbar.systemstatusicons.tty.ui.viewmodel.ttyIconViewModelFactory
 import com.android.systemui.statusbar.systemstatusicons.vpn.ui.viewmodel.vpnIconViewModelFactory
 import com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel.wifiIconViewModelFactory
@@ -73,6 +75,9 @@ import com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel.zen
 import com.android.systemui.volume.data.repository.fakeAudioRepository
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+
+val Kosmos.sharedSystemStatusIconCache by
+    Kosmos.Fixture { SharedSystemStatusIconCache(testableContext) }
 
 val Kosmos.systemStatusIconsViewModelFactory by
     Kosmos.Fixture {
@@ -82,6 +87,7 @@ val Kosmos.systemStatusIconsViewModelFactory by
                 systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
             ): SystemStatusIconsViewModelImpl =
                 SystemStatusIconsViewModelImpl(
+                    sharedSystemStatusIconCache = sharedSystemStatusIconCache,
                     context = context,
                     systemStatusIconBlocklistInteractor = systemStatusIconBlocklistInteractor,
                     orderedIconSlotNamesInteractor = orderedIconSlotNamesInteractor,
