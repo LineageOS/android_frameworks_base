@@ -275,14 +275,6 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
-
-flag {
-    name: "port_window_size_animation"
-    namespace: "windowing_frontend"
-    description: "Port window-resize animation from legacy to shell"
-    bug: "384976265"
-}
-
 flag {
     name: "aod_transition"
     namespace: "windowing_frontend"
