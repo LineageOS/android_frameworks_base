@@ -76,6 +76,9 @@ static const char OEM_BOOTANIMATION_FILE[] = "/oem/media/bootanimation.zip";
 static const char PRODUCT_BOOTANIMATION_DIR[] = "/product/media/";
 static const char PRODUCT_BOOTANIMATION_DARK_FILE[] = "bootanimation-dark.zip";
 static const char PRODUCT_BOOTANIMATION_FILE[] = "bootanimation.zip";
+// TODO: Move these to default filenames once 2026 bootanim is rolled out (b/503522147)
+static const char PRODUCT_2026_BOOTANIMATION_DARK_FILE[] = "bootanimation-dark-2026.zip";
+static const char PRODUCT_2026_BOOTANIMATION_FILE[] = "bootanimation-2026.zip";
 static const char SYSTEM_BOOTANIMATION_FILE[] = "/system/media/bootanimation.zip";
 static const char APEX_BOOTANIMATION_FILE[] = "/apex/com.android.bootanimation/etc/bootanimation.zip";
 static const char OEM_SHUTDOWNANIMATION_FILE[] = "/oem/media/shutdownanimation.zip";
@@ -121,6 +124,8 @@ static const char U_CROP_AREA[] = "uCropArea";
 static const char U_START_COLOR_PREFIX[] = "uStartColor";
 static const char U_END_COLOR_PREFIX[] = "uEndColor";
 static const char U_COLOR_PROGRESS[] = "uColorProgress";
+static const char U_IMAGE_BOUNDING_BOX[] = "uImageBoundingBox";
+static const char U_DISPLAY_SIZE[] = "uDisplaySize";
 static const char A_UV[] = "aUv";
 static const char A_POSITION[] = "aPosition";
 
@@ -141,6 +146,15 @@ static GLfloat quadUVs[] = {
     0.0f, 1.0f
 };
 
+static GLfloat fullScreenQuadPositions[] = {
+    -1.0f, -1.0f,
+     1.0f, -1.0f,
+     1.0f,  1.0f,
+     1.0f,  1.0f,
+    -1.0f,  1.0f,
+    -1.0f, -1.0f
+};
+
 // ---------------------------------------------------------------------------
 
 BootAnimation::BootAnimation(sp<Callbacks> callbacks)
@@ -148,6 +162,7 @@ BootAnimation::BootAnimation(sp<Callbacks> callbacks)
         mTimeFormat12Hour(false), mTimeCheckThread(nullptr), mCallbacks(callbacks) {
     ATRACE_CALL();
     mSession = sp<SurfaceComposerClient>::make();
+    mCustomShaderEnabled = com::android::graphics::bootanimation::flags::boot_animation_2026();
 
     std::string powerCtl = android::base::GetProperty("sys.powerctl", "");
     if (powerCtl.empty()) {
@@ -665,11 +680,17 @@ void BootAnimation::findBootAnimationFile() {
     const bool playDarkAnim = android::base::GetIntProperty("ro.boot.theme", 0) == 1;
     const std::string productBootanimationFile = PRODUCT_BOOTANIMATION_DIR +
         android::base::GetProperty("ro.product.bootanim.file", playDarkAnim ?
-        PRODUCT_BOOTANIMATION_DARK_FILE : PRODUCT_BOOTANIMATION_FILE);
-    static const std::vector<std::string> bootFiles = {
-        APEX_BOOTANIMATION_FILE, productBootanimationFile,
-        OEM_BOOTANIMATION_FILE, SYSTEM_BOOTANIMATION_FILE
-    };
+            PRODUCT_BOOTANIMATION_DARK_FILE : PRODUCT_BOOTANIMATION_FILE);
+
+    std::vector<std::string> bootFiles;
+    bootFiles.push_back(APEX_BOOTANIMATION_FILE);
+    if (mCustomShaderEnabled) {
+        bootFiles.push_back(std::string(PRODUCT_BOOTANIMATION_DIR) +
+            (playDarkAnim ? PRODUCT_2026_BOOTANIMATION_DARK_FILE : PRODUCT_2026_BOOTANIMATION_FILE));
+    }
+    bootFiles.push_back(productBootanimationFile);
+    bootFiles.push_back(OEM_BOOTANIMATION_FILE);
+    bootFiles.push_back(SYSTEM_BOOTANIMATION_FILE);
     static const std::vector<std::string> shutdownFiles = {
         PRODUCT_SHUTDOWNANIMATION_FILE, OEM_SHUTDOWNANIMATION_FILE, SYSTEM_SHUTDOWNANIMATION_FILE, ""
     };
@@ -722,16 +743,54 @@ GLuint linkShader(GLuint vertexShader, GLuint fragmentShader) {
     return program;
 }
 
+static bool readFile(ZipFileRO* zip, const char* name, String8& outString) {
+    ATRACE_CALL();
+    ZipEntryRO entry = zip->findEntryByName(name);
+    SLOGE_IF(!entry, "couldn't find %s", name);
+    if (!entry) {
+        return false;
+    }
+
+    FileMap* entryMap = zip->createEntryFileMap(entry);
+    zip->releaseEntry(entry);
+    SLOGE_IF(!entryMap, "entryMap is null");
+    if (!entryMap) {
+        return false;
+    }
+
+    outString = String8((char const*)entryMap->getDataPtr(), entryMap->getDataLength());
+    delete entryMap;
+    return true;
+}
+
 void BootAnimation::initShaders() {
     ATRACE_CALL();
     bool dynamicColoringEnabled = mAnimation != nullptr && mAnimation->dynamicColoringEnabled;
+
+    String8 shaderString;
+    const GLchar* fragmentShaderSource = nullptr;
+
+    // Custom shader means bootanimation uses a shader.txt included in the .zip
+    // If there is no shader.txt, fallback to dynamic coloring or passthrough
+    if (mCustomShaderEnabled) {
+        if (mAnimation != nullptr && readFile(mAnimation->zip, "shader.txt", shaderString)) {
+            fragmentShaderSource = (const GLchar *)shaderString.c_str();
+        } else if (dynamicColoringEnabled) {
+            fragmentShaderSource = (const GLchar *)IMAGE_FRAG_DYNAMIC_COLORING_SHADER_SOURCE_2026;
+        } else {
+            fragmentShaderSource = (const GLchar *)IMAGE_FRAG_SHADER_SOURCE_2026;
+        }
+    } else {
+        if (dynamicColoringEnabled) {
+            fragmentShaderSource = (const GLchar *)IMAGE_FRAG_DYNAMIC_COLORING_SHADER_SOURCE;
+        } else {
+            fragmentShaderSource = (const GLchar *)IMAGE_FRAG_SHADER_SOURCE;
+        }
+    }
+
     GLuint vertexShader = compileShader(GL_VERTEX_SHADER, (const GLchar *)VERTEX_SHADER_SOURCE);
-    GLuint imageFragmentShader =
-        compileShader(GL_FRAGMENT_SHADER, dynamicColoringEnabled
-            ? (const GLchar *)IMAGE_FRAG_DYNAMIC_COLORING_SHADER_SOURCE
-            : (const GLchar *)IMAGE_FRAG_SHADER_SOURCE);
-    GLuint textFragmentShader =
-        compileShader(GL_FRAGMENT_SHADER, (const GLchar *)TEXT_FRAG_SHADER_SOURCE);
+    GLuint imageFragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);
+    GLuint textFragmentShader = compileShader(GL_FRAGMENT_SHADER, (const GLchar *)TEXT_FRAG_SHADER_SOURCE);
 
     // Initialize image shader.
     mImageShader = linkShader(vertexShader, imageFragmentShader);
@@ -739,6 +798,10 @@ void BootAnimation::initShaders() {
     GLint uvLocation = glGetAttribLocation(mImageShader, A_UV);
     mImageTextureLocation = glGetUniformLocation(mImageShader, U_TEXTURE);
     mImageFadeLocation = glGetUniformLocation(mImageShader, U_FADE);
+    if (mCustomShaderEnabled) {
+        mImageBoundingBoxLocation = glGetUniformLocation(mImageShader, U_IMAGE_BOUNDING_BOX);
+        mDisplaySizeLocation = glGetUniformLocation(mImageShader, U_DISPLAY_SIZE);
+    }
     glEnableVertexAttribArray(positionLocation);
     glVertexAttribPointer(positionLocation, 2,  GL_FLOAT, GL_FALSE, 0, quadPositions);
     glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
@@ -947,26 +1010,6 @@ static void parseColorDecimalString(const std::string& colorString,
     color[0] = ((float)((colorInt >> 16) & 0xFF)) / 0xFF; // r
     color[1] = ((float)((colorInt >> 8) & 0xFF)) / 0xFF; // g
     color[2] = ((float)(colorInt & 0xFF)) / 0xFF; // b
-}
-
-static bool readFile(ZipFileRO* zip, const char* name, String8& outString) {
-    ATRACE_CALL();
-    ZipEntryRO entry = zip->findEntryByName(name);
-    SLOGE_IF(!entry, "couldn't find %s", name);
-    if (!entry) {
-        return false;
-    }
-
-    FileMap* entryMap = zip->createEntryFileMap(entry);
-    zip->releaseEntry(entry);
-    SLOGE_IF(!entryMap, "entryMap is null");
-    if (!entryMap) {
-        return false;
-    }
-
-    outString = String8((char const*)entryMap->getDataPtr(), entryMap->getDataLength());
-    delete entryMap;
-    return true;
 }
 
 // The font image should be a 96x2 array of character images.  The
@@ -1592,12 +1635,22 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                 for (const auto& display : mDisplays) {
                     eglMakeCurrent(mEgl, display.eglSurface, display.eglSurface, mEglContext);
 
-                    const double ratioW =
-                            static_cast<double>(display.width) / display.initWidth;
-                    const double ratioH =
-                            static_cast<double>(display.height) / display.initHeight;
-                    const int animationX = (display.width - animation.width * ratioW) / 2;
-                    const int animationY = (display.height - animation.height * ratioH) / 2;
+                    double ratioW;
+                    double ratioH;
+                    int animationX;
+                    int animationY;
+
+                    if (mCustomShaderEnabled) {
+                        ratioW = static_cast<double>(display.width) / animation.width;
+                        ratioH = static_cast<double>(display.height) / animation.height;
+                        animationX = 0;
+                        animationY = 0;
+                    } else {
+                        ratioW = static_cast<double>(display.width) / display.initWidth;
+                        ratioH = static_cast<double>(display.height) / display.initHeight;
+                        animationX = (display.width - animation.width * ratioW) / 2;
+                        animationY = (display.height - animation.height * ratioH) / 2;
+                    }
 
                     const int trimWidth = frame.trimWidth * ratioW;
                     const int trimHeight = frame.trimHeight * ratioH;
@@ -1618,9 +1671,31 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                     if (animation.dynamicColoringEnabled) {
                         glUniform1f(mImageColorProgressLocation, colorProgress);
                     }
-                    glEnable(GL_BLEND);
-                    drawTexturedQuad(xc, frameDrawY, trimWidth, trimHeight, display);
-                    glDisable(GL_BLEND);
+                    if (mCustomShaderEnabled) {
+                        // Use animation resolution for rendering even at hi-dpi display resolution
+                        glUniform2f(mDisplaySizeLocation,
+                                    static_cast<float>(animation.width),
+                                    static_cast<float>(animation.height));
+                        glUniform4f(mImageBoundingBoxLocation,
+                                    static_cast<float>(frame.trimX),
+                                    static_cast<float>(frame.trimY),
+                                    static_cast<float>(frame.trimWidth),
+                                    static_cast<float>(frame.trimHeight));
+                        GLint positionLocation = glGetAttribLocation(mImageShader, A_POSITION);
+                        glEnableVertexAttribArray(positionLocation);
+                        glVertexAttribPointer(positionLocation, 2, GL_FLOAT, GL_FALSE, 0,
+                                              fullScreenQuadPositions);
+                        GLint uvLocation = glGetAttribLocation(mImageShader, A_UV);
+                        glEnableVertexAttribArray(uvLocation);
+                        glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
+                        glEnable(GL_BLEND);
+                        glDrawArrays(GL_TRIANGLES, 0, 6);
+                        glDisable(GL_BLEND);
+                    } else {
+                        glEnable(GL_BLEND);
+                        drawTexturedQuad(xc, frameDrawY, trimWidth, trimHeight, display);
+                        glDisable(GL_BLEND);
+                    }
 
                     if (mClockEnabled && mTimeIsAccurate && validClock(part)) {
                         drawClock(animation.clockFont, part.clockPosX, part.clockPosY, display);
@@ -1646,7 +1721,6 @@ bool BootAnimation::playAnimation(const Animation& animation) {
 
                     eglSwapBuffers(mEgl, display.eglSurface);
                 }
-
 
                 nsecs_t now = systemTime();
                 nsecs_t delay = frameDuration - (now - lastFrame);

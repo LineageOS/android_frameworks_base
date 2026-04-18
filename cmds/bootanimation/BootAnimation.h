@@ -248,15 +248,18 @@ private:
     bool        mShuttingDown;
     bool        mDynamicColorsApplied = false;
     bool        mDecodeOpaqueImageTo565 = false;
+    bool        mCustomShaderEnabled = false;
     String8     mZipFileName;
     SortedVector<String8> mLoadedFiles;
     sp<TimeCheckThread> mTimeCheckThread = nullptr;
     sp<Callbacks> mCallbacks;
     Animation* mAnimation = nullptr;
+    GLuint mDisplaySizeLocation;
     GLuint mImageShader;
     GLuint mTextShader;
     GLuint mImageFadeLocation;
     GLuint mImageTextureLocation;
+    GLuint mImageBoundingBoxLocation;
     GLuint mTextCropAreaLocation;
     GLuint mTextTextureLocation;
     GLuint mImageColorProgressLocation;
