@@ -35,7 +35,6 @@ import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.TransitionInfo.FLAG_IS_DISPLAY;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REORDER;
 
-import static com.android.window.flags.Flags.enableAppRestartAfterUpdateSplitScreen;
 import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
 import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_ALIGN_CENTER;
@@ -2332,9 +2331,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             mDisplayInsetsController.addInsetsChangedListener(mDisplayId, mSplitLayout);
         }
 
-        if (enableAppRestartAfterUpdateSplitScreen()) {
-            mPackageUpdateController.ifPresent(c -> c.onTaskAppeared(taskInfo));
-        }
+        mPackageUpdateController.ifPresent(c -> c.onTaskAppeared(taskInfo));
         onRootTaskAppeared();
     }
 
@@ -2368,9 +2365,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             throw new IllegalArgumentException(this + "\n Unknown task vanished: " + taskInfo);
         }
 
-        if (enableAppRestartAfterUpdateSplitScreen()) {
-            mPackageUpdateController.ifPresent(c -> c.onTaskVanished(taskInfo));
-        }
+        mPackageUpdateController.ifPresent(c -> c.onTaskVanished(taskInfo));
         onRootTaskVanished();
 
         if (mSplitLayout != null) {
