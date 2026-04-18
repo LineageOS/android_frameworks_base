@@ -59,9 +59,6 @@ public abstract class BroadcastReceiver {
     private PendingResult mPendingResult;
     private boolean mDebugUnregister;
 
-    private static final boolean DEBUG_STORE_ENABLED =
-            com.android.internal.os.Flags.debugStoreEnabled();
-
     /**
      * State for a result that is pending for a broadcast receiver.  Returned
      * by {@link BroadcastReceiver#goAsync() goAsync()}
@@ -262,9 +259,7 @@ public abstract class BroadcastReceiver {
                         "PendingResult#finish#ClassName:" + mReceiverClassName,
                         1);
             }
-            if (DEBUG_STORE_ENABLED) {
-                DebugStore.recordFinish(System.identityHashCode(this));
-            }
+            DebugStore.recordFinish(System.identityHashCode(this));
 
             if (mType == TYPE_COMPONENT) {
                 final IActivityManager mgr = ActivityManager.getService();
@@ -308,9 +303,7 @@ public abstract class BroadcastReceiver {
 
         /** @hide */
         public void sendFinished(IActivityManager am) {
-            if (DEBUG_STORE_ENABLED) {
-                DebugStore.recordSendFinished(System.identityHashCode(this));
-            }
+            DebugStore.recordSendFinished(System.identityHashCode(this));
             synchronized (this) {
                 if (mFinished) {
                     throw new IllegalStateException("Broadcast already finished");
@@ -446,9 +439,7 @@ public abstract class BroadcastReceiver {
     public final PendingResult goAsync() {
         PendingResult res = mPendingResult;
         mPendingResult = null;
-        if (DEBUG_STORE_ENABLED) {
-            DebugStore.recordGoAsync(System.identityHashCode(res));
-        }
+        DebugStore.recordGoAsync(System.identityHashCode(res));
         if (res != null && Trace.isTagEnabled(Trace.TRACE_TAG_ACTIVITY_MANAGER)) {
             res.mReceiverClassName = getClass().getName();
             Trace.traceCounter(Trace.TRACE_TAG_ACTIVITY_MANAGER,
