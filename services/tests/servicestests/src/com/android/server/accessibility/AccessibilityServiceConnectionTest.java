@@ -673,8 +673,6 @@ public class AccessibilityServiceConnectionTest {
     }
 
     @Test
-    @EnableFlags(
-            com.android.server.accessibility.Flags.FLAG_ENABLE_BRAILLE_SUW_IMMEDIATE_CONNECTIONS)
     public void bindUnbindInSuw_registerUsbReceiver() {
         // Set USER_SETUP_COMPLETE = 0 to simulate running in SUW.
         Settings.Secure.putIntForUser(mContentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0,
@@ -699,8 +697,6 @@ public class AccessibilityServiceConnectionTest {
     }
 
     @Test
-    @EnableFlags(
-            com.android.server.accessibility.Flags.FLAG_ENABLE_BRAILLE_SUW_IMMEDIATE_CONNECTIONS)
     public void bindOutsideSuw_dontRegisterUsbReceiver() {
         // Set USER_SETUP_COMPLETE = 1 to simulate running outside of SUW.
         Settings.Secure.putIntForUser(mContentResolver, Settings.Secure.USER_SETUP_COMPLETE, 1,
@@ -712,8 +708,6 @@ public class AccessibilityServiceConnectionTest {
     }
 
     @Test
-    @EnableFlags(
-            com.android.server.accessibility.Flags.FLAG_ENABLE_BRAILLE_SUW_IMMEDIATE_CONNECTIONS)
     public void sendUsbAttachedIntentInSuw_grantPermissionToUsbDevice() {
         // Set USER_SETUP_COMPLETE = 0 to simulate running in SUW.
         Settings.Secure.putIntForUser(mContentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0,
@@ -743,8 +737,6 @@ public class AccessibilityServiceConnectionTest {
     }
 
     @Test
-    @EnableFlags(
-            com.android.server.accessibility.Flags.FLAG_ENABLE_BRAILLE_SUW_IMMEDIATE_CONNECTIONS)
     public void sendUsbAttachedIntentOutsideSuw_doNotGrantPermissionToUsbDevice() {
         // Set USER_SETUP_COMPLETE = 0 to simulate running in SUW.
         Settings.Secure.putIntForUser(mContentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0,
@@ -777,8 +769,6 @@ public class AccessibilityServiceConnectionTest {
     }
 
     @Test
-    @EnableFlags(
-            com.android.server.accessibility.Flags.FLAG_ENABLE_BRAILLE_SUW_IMMEDIATE_CONNECTIONS)
     public void sendUsbAttachedIntentOutsideSuw_grantPermissionToSavedUsbDevice() {
         // Set USER_SETUP_COMPLETE = 0 to simulate running in SUW.
         Settings.Secure.putIntForUser(mContentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0,

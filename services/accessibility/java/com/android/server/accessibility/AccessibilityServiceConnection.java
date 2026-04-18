@@ -138,10 +138,6 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
     private class UsbDeviceReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (!Flags.enableBrailleSuwImmediateConnections()) {
-                return;
-            }
-
             UsbDevice device =
                     intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice.class);
             if (device != null) {
@@ -208,7 +204,7 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                 mAccessibilityServiceInfo.getResolveInfo().serviceInfo.applicationInfo.uid,
                 userState.mUserId);
 
-        if (Flags.enableBrailleSuwImmediateConnections() && isInSetupWizard()) {
+        if (isInSetupWizard()) {
             IntentFilter filter = new IntentFilter();
             filter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
             filter.setPriority(SYSTEM_HIGH_PRIORITY);
@@ -230,7 +226,7 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
         mActivityTaskManagerService.setAllowAppSwitches(mComponentName.flattenToString(), -1,
                 userState.mUserId);
         resetLocked();
-        if (Flags.enableBrailleSuwImmediateConnections() && mUsbDeviceReceiverReceiver != null) {
+        if (mUsbDeviceReceiverReceiver != null) {
             mContext.unregisterReceiver(mUsbDeviceReceiverReceiver);
             mConnectedBrailleDisplaySerialNumber = null;
         }
@@ -927,10 +923,6 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
     }
 
     private void onDeviceAttached(UsbDevice device) {
-        if (!Flags.enableBrailleSuwImmediateConnections()) {
-            return;
-        }
-
         if (isInSetupWizard() || (mConnectedBrailleDisplaySerialNumber != null
                 && mConnectedBrailleDisplaySerialNumber.equals(device.getSerialNumber()))) {
             // Uid of client's app
