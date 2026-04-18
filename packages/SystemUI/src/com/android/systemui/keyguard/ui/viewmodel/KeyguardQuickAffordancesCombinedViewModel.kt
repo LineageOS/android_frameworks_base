@@ -157,6 +157,12 @@ constructor(
             )
 
     /**
+     * Alpha for blur drawable that's consistent with alpha animation from STL. Return 0f when blur
+     * is disabled.
+     */
+    val currentAlphaForBlur = MutableStateFlow(0f)
+
+    /**
      * Whether quick affordances are "opaque enough" to be considered visible to and interactive by
      * the user. If they are not interactive, user input should not be allowed on them.
      *

@@ -45,6 +45,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -95,6 +96,9 @@ import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 
@@ -134,6 +138,7 @@ constructor(
                 KeyguardShortcut(
                     viewModel = if (isStart) viewModel.startButton else viewModel.endButton,
                     alphaFlow = viewModel.transitionAlpha,
+                    currentAlphaForBlurFlow = viewModel.currentAlphaForBlur,
                     messageDisplayer = { indicationController.showTransientIndication(it) },
                 )
             }
@@ -145,6 +150,7 @@ constructor(
     private fun ContentScope.KeyguardShortcut(
         viewModel: Flow<KeyguardQuickAffordanceViewModel>,
         alphaFlow: Flow<Float>,
+        currentAlphaForBlurFlow: MutableStateFlow<Float>,
         messageDisplayer: (Int) -> Unit,
         modifier: Modifier = Modifier,
     ) {
@@ -161,6 +167,18 @@ constructor(
             return
         }
 
+        if (isLockscreenBlurEnabled) {
+            LaunchedEffect(Unit) {
+                snapshotFlow { Region.Lower.currentAlpha() }
+                    .filterNotNull()
+                    .combine(windowRootViewBlurInteractor.isBlurCurrentlySupported) {
+                            alpha,
+                            isBlurSupported ->
+                        if (isBlurSupported) alpha else 0f
+                    }
+                    .collect { alpha -> currentAlphaForBlurFlow.value = alpha }
+            }
+        }
         onViewModelUpdated(quickAffordanceViewModel, hapticsViewModel)
 
         // Responsible for the x positioning during the "shake" animation
@@ -236,7 +254,7 @@ constructor(
                             alpha = if (quickAffordanceViewModel.isDimmed) DIM_ALPHA else alpha,
                             translationX = xAnimation.value.x,
                         )
-                        .drawBlurBehind(quickAffordanceViewModel, Region.Lower.currentAlpha())
+                        .drawBlurBehind(quickAffordanceViewModel, currentAlphaForBlurFlow)
                         .shortcutBackground(quickAffordanceViewModel)
                         .clickableShortcut(
                             expandable,
@@ -293,9 +311,9 @@ constructor(
     @Composable
     private fun Modifier.drawBlurBehind(
         viewModel: KeyguardQuickAffordanceViewModel,
-        alpha: Float?,
+        currentAlphaFlow: Flow<Float>,
     ): Modifier {
-        if (isLockscreenBlurEnabled && alpha != null) {
+        if (isLockscreenBlurEnabled) {
             val viewRootImpl = LocalView.current.viewRootImpl
             val drawable = remember {
                 viewRootImpl.createBackgroundBlurDrawable().apply { setBlurRadius(0) }
@@ -306,6 +324,7 @@ constructor(
                 windowRootViewBlurInteractor.isBlurCurrentlySupported.collectAsStateWithLifecycle()
 
             if (isBlurSupported) {
+                val alpha by currentAlphaFlow.collectAsStateWithLifecycle(0f)
                 return drawBehind {
                     drawable.apply {
                         setBlurRadius(blurRadius.roundToPx())
@@ -424,6 +443,7 @@ constructor(
                                     PointerEventType.Press -> {
                                         setPressed(true)
                                     }
+
                                     PointerEventType.Release -> {
                                         // Trigger quick affordance if the pointer type is
                                         // anything besides touch
@@ -439,6 +459,7 @@ constructor(
 
                                         setPressed(false)
                                     }
+
                                     PointerEventType.Exit,
                                     PointerEventType.Scroll -> {
                                         setPressed(false)
