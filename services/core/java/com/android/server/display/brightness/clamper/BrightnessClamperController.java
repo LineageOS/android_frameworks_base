@@ -17,7 +17,6 @@
 package com.android.server.display.brightness.clamper;
 
 import static android.service.notification.Flags.applyBrightnessClampingForModes;
-import static android.service.notification.Flags.enableBrightnessClampingForBedtime;
 import static android.view.Display.STATE_ON;
 
 import static com.android.server.display.feature.flags.Flags.refactorNormalBrightnessModeController;
@@ -341,10 +340,6 @@ public class BrightnessClamperController {
                 DisplayDeviceData data, float currentBrightness) {
             List<BrightnessStateModifier> modifiers = new ArrayList<>();
             modifiers.add(new BrightnessThermalModifier(handler, listener, data));
-            if(!enableBrightnessClampingForBedtime()){
-                modifiers.add(
-                        new BrightnessWearBedtimeModeModifier(handler, context, listener, data));
-            }
             if (applyBrightnessClampingForModes()) {
                 modifiers.add(new ExternalBrightnessModifier(handler, listener));
             }
@@ -396,7 +391,6 @@ public class BrightnessClamperController {
      */
     public static class DisplayDeviceData implements BrightnessThermalModifier.ThermalData,
             BrightnessPowerModifier.PowerData,
-            BrightnessWearBedtimeModeModifier.WearBedtimeModeData,
             BrightnessMinModeModifier.MinModeBrightnessData {
         @NonNull
         private final String mUniqueDisplayId;
@@ -472,14 +466,6 @@ public class BrightnessClamperController {
         @Override
         public PowerThrottlingConfigData getPowerThrottlingConfigData() {
             return mDisplayDeviceConfig.getPowerThrottlingConfigData();
-        }
-
-        @Override
-        public float getBrightnessWearBedtimeModeCap() {
-            if(!enableBrightnessClampingForBedtime()){
-                return mDisplayDeviceConfig.getBrightnessCapForWearBedtimeMode();
-            }
-            return PowerManager.BRIGHTNESS_MAX;
         }
 
         @Override
