@@ -138,7 +138,7 @@ constructor(
                 hasPinnedRows,
                 animatingAway ->
                 hasPinnedRows || animatingAway
-            }
+            }.distinctUntilChanged()
         }
     }
 
