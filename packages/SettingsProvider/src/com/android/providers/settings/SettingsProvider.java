@@ -1513,17 +1513,15 @@ public class SettingsProvider extends ContentProvider {
                 String name = names.get(i);
                 Setting setting = settingsState.getSettingLocked(name);
                 if (prefix == null || name.startsWith(prefix)) {
-                    if (Flags.ignoreXmlForReadOnlyFlags()) {
-                        int slashIndex = name.indexOf("/");
-                        boolean validSlashIndex = slashIndex != -1
-                                && slashIndex != 0
-                                && slashIndex != name.length();
-                        if (validSlashIndex) {
-                            String flagName = name.substring(slashIndex + 1);
-                            if (settingsState.getAconfigFlagType(flagName)
-                                    == ACONFIG_FLAG_TYPE_RO) {
-                                continue;
-                            }
+                    int slashIndex = name.indexOf("/");
+                    boolean validSlashIndex = slashIndex != -1
+                            && slashIndex != 0
+                            && slashIndex != name.length();
+                    if (validSlashIndex) {
+                        String flagName = name.substring(slashIndex + 1);
+                        if (settingsState.getAconfigFlagType(flagName)
+                                == ACONFIG_FLAG_TYPE_RO) {
+                            continue;
                         }
                     }
 
