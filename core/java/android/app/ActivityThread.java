@@ -8392,7 +8392,7 @@ public final class ActivityThread extends ClientTransactionHandler
         // Note: we do not report memory metrics of isolated processes unless
         // their native allocations become more significant. Instrumentation is
         // also excluded because the metrics from test cases are not meaningful.
-        if (!Process.isIsolated() && ii == null && Flags.reportPostgcMemoryMetrics()
+        if (!Process.isIsolated() && ii == null
                 && com.android.libcore.readonly.Flags.postCleanupApis()) {
             VMRuntime.addPostCleanupCallback(new Runnable() {
                 @Override public void run() {
