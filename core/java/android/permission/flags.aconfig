@@ -747,3 +747,13 @@ flag {
     description: "Enable the new USE_LOOPBACK_INTERFACE install permission required for traffic on loopback interface."
     bug: "430058614"
 }
+
+flag {
+    name: "use_clipboard_calling_uid"
+    namespace: "permissions"
+    description: "Whether clipboard service should use the proper calling uid rather than a synthesized per user uid for authentication."
+    bug: "492410068"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -93,6 +93,7 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.Pair;
 import android.util.SafetyProtectionUtils;
@@ -112,6 +113,7 @@ import android.widget.Toast;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.LocalServices;
@@ -122,6 +124,8 @@ import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -245,10 +249,11 @@ public class ClipboardService extends SystemService {
             });
         } else if (Build.IS_ARC) {
             mClipboardMonitor = new ArcClipboardMonitor((clip, uid) -> {
-                setPrimaryClipInternal(clip, uid);
+                setPrimaryClipInternal(clip, uid, UserHandle.getUserId(uid));
             });
         } else {
-            mClipboardMonitor = (clip) -> {};
+            mClipboardMonitor = (clip) -> {
+            };
         }
 
         updateConfig();
@@ -366,12 +371,13 @@ public class ClipboardService extends SystemService {
      * the real window show is belong to user 0 rather user X. The result of
      * WindowManager.isUidFocused checking user X window is false.
      * </p>
+     *
      * @return true if the app granted INTERNAL_SYSTEM_WINDOW permission.
      */
     private boolean isInternalSysWindowAppWithWindowFocus(String callingPackage) {
         // Shell can access the clipboard for testing purposes.
         if (mPm.checkPermission(Manifest.permission.INTERNAL_SYSTEM_WINDOW,
-                    callingPackage) == PackageManager.PERMISSION_GRANTED) {
+                callingPackage) == PackageManager.PERMISSION_GRANTED) {
             if (mWm.isUidFocused(Binder.getCallingUid())) {
                 return true;
             }
@@ -395,7 +401,7 @@ public class ClipboardService extends SystemService {
      * </p>
      *
      * @param packageName the package name of the calling side
-     * @param userId the userId passed by the calling side
+     * @param userId      the userId passed by the calling side
      * @return return the intending userId that has been validated by ActivityManagerInternal.
      */
     @UserIdInt
@@ -415,15 +421,17 @@ public class ClipboardService extends SystemService {
     }
 
     /**
-     * To get the current running uid who is intend to run as.
-     * In ording to distinguish the nameing and reducing the confusing names, the client client
-     * side pass userId that is intend to run as,
-     * @return return IntentingUid = validated intenting userId +
-     *         UserHandle.getAppId(Binder.getCallingUid())
+     * @return the calling uid. Legacy behavior is flagged where the uid is modified for the user
+     * that the caller intends to operate on the clipboard for.
      */
-    private int getIntendingUid(String packageName, @UserIdInt int userId) {
-        return UserHandle.getUid(getIntendingUserId(packageName, userId),
-                UserHandle.getAppId(Binder.getCallingUid()));
+    private int getCallingUidFlagged(@NonNull String packageName, @UserIdInt int userId) {
+        int callingUid = Binder.getCallingUid();
+        if (android.permission.flags.Flags.useClipboardCallingUid()) {
+            return callingUid;
+        } else {
+            return UserHandle.getUid(getIntendingUserId(packageName, userId),
+                    UserHandle.getAppId(callingUid));
+        }
     }
 
     /**
@@ -431,7 +439,7 @@ public class ClipboardService extends SystemService {
      * is running and the device's clipboard policy.
      *
      * @param requestedDeviceId the requested deviceId passed in from the client side
-     * @param uid the intended app uid
+     * @param uid               the intended app uid
      * @return a deviceId to use in selecting the appropriate clipboard, or
      * DEVICE_ID_INVALID if this uid should not be allowed access. A value of DEVICE_ID_DEFAULT
      * means just use the "regular" clipboard.
@@ -632,40 +640,42 @@ public class ClipboardService extends SystemService {
             if (clip == null || clip.getItemCount() <= 0) {
                 throw new IllegalArgumentException("No items");
             }
-            final int intendingUid = getIntendingUid(callingPackage, userId);
-            final int intendingUserId = UserHandle.getUserId(intendingUid);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
+            final int intendingUserId = getIntendingUserId(callingPackage, userId);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (!clipboardAccessAllowed(
                     AppOpsManager.OP_WRITE_CLIPBOARD,
                     callingPackage,
                     attributionTag,
-                    intendingUid,
+                    callingUid,
                     intendingUserId,
                     intendingDeviceId)) {
                 return;
             }
-            checkDataOwner(clip, intendingUid);
+            checkDataOwner(clip, callingUid);
             synchronized (mLock) {
-                scheduleAutoClear(userId, intendingUid, intendingDeviceId);
-                setPrimaryClipInternalLocked(clip, intendingUid, intendingDeviceId, sourcePackage);
+                scheduleAutoClear(intendingUserId, callingUid, intendingDeviceId);
+                setPrimaryClipInternalLocked(clip, callingUid, intendingUserId, intendingDeviceId,
+                        sourcePackage);
             }
         }
 
         private void scheduleAutoClear(
-                @UserIdInt int userId, int intendingUid, int intendingDeviceId) {
+                @UserIdInt int intendingUserId, int uid, int intendingDeviceId) {
             final long oldIdentity = Binder.clearCallingIdentity();
             try {
                 if (DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_CLIPBOARD,
                         PROPERTY_AUTO_CLEAR_ENABLED, true)) {
-                    Pair<Integer, Integer> userIdDeviceId = new Pair<>(userId, intendingDeviceId);
+                    Pair<Integer, Integer> userIdDeviceId = new Pair<>(intendingUserId,
+                            intendingDeviceId);
                     mClipboardClearHandler.removeEqualMessages(ClipboardClearHandler.MSG_CLEAR,
                             userIdDeviceId);
                     Message clearMessage =
                             Message.obtain(
                                     mClipboardClearHandler,
                                     ClipboardClearHandler.MSG_CLEAR,
-                                    userId,
-                                    intendingUid,
+                                    intendingUserId,
+                                    uid,
                                     userIdDeviceId);
                     mClipboardClearHandler.sendMessageDelayed(clearMessage,
                             getTimeoutForAutoClear());
@@ -684,48 +694,51 @@ public class ClipboardService extends SystemService {
         @Override
         public void clearPrimaryClip(
                 String callingPackage, String attributionTag, @UserIdInt int userId, int deviceId) {
-            final int intendingUid = getIntendingUid(callingPackage, userId);
-            final int intendingUserId = UserHandle.getUserId(intendingUid);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
+            final int intendingUserId = getIntendingUserId(callingPackage, userId);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (!clipboardAccessAllowed(
                     AppOpsManager.OP_WRITE_CLIPBOARD,
                     callingPackage,
                     attributionTag,
-                    intendingUid,
+                    callingUid,
                     intendingUserId,
                     intendingDeviceId)) {
                 return;
             }
             synchronized (mLock) {
                 mClipboardClearHandler.removeEqualMessages(ClipboardClearHandler.MSG_CLEAR,
-                        new Pair<>(userId, deviceId));
-                setPrimaryClipInternalLocked(null, intendingUid, intendingDeviceId, callingPackage);
+                        new Pair<>(intendingUserId, deviceId));
+                setPrimaryClipInternalLocked(null, callingUid, intendingUserId, intendingDeviceId,
+                        callingPackage);
             }
         }
 
         @Override
         public ClipData getPrimaryClip(
-                String pkg, String attributionTag, @UserIdInt int userId, int deviceId) {
-            final int intendingUid = getIntendingUid(pkg, userId);
-            final int intendingUserId = UserHandle.getUserId(intendingUid);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+                String callingPackage, String attributionTag, @UserIdInt int userId, int deviceId) {
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
+            final int intendingUserId = getIntendingUserId(callingPackage, userId);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (!clipboardAccessAllowed(
-                            AppOpsManager.OP_READ_CLIPBOARD,
-                            pkg,
-                            attributionTag,
-                            intendingUid,
-                            intendingUserId,
-                            intendingDeviceId)
+                    AppOpsManager.OP_READ_CLIPBOARD,
+                    callingPackage,
+                    attributionTag,
+                    callingUid,
+                    intendingUserId,
+                    intendingDeviceId)
                     || isDeviceLocked(intendingUserId, deviceId)) {
                 return null;
             }
             synchronized (mLock) {
                 try {
-                    addActiveOwnerLocked(intendingUid, intendingDeviceId, pkg);
+                    addActiveOwnerLocked(callingUid, intendingUserId, intendingDeviceId,
+                            callingPackage);
                 } catch (SecurityException e) {
                     // Permission could not be granted - URI may be invalid
                     Slog.i(TAG, "Could not grant permission to primary clip. Clearing clipboard.");
-                    setPrimaryClipInternalLocked(null, intendingUid, intendingDeviceId, pkg);
+                    setPrimaryClipInternalLocked(null, callingUid, intendingUserId,
+                            intendingDeviceId, callingPackage);
                     return null;
                 }
 
@@ -734,12 +747,12 @@ public class ClipboardService extends SystemService {
                     return null;
                 }
                 boolean wasAccessShown = showAccessNotificationLocked(
-                        pkg, intendingUid, intendingUserId, clipboard, deviceId);
-                notifyTextClassifierLocked(clipboard, pkg, intendingUid);
+                        callingPackage, callingUid, intendingUserId, clipboard, deviceId);
+                notifyTextClassifierLocked(clipboard, callingPackage, callingUid);
                 if (clipboard.primaryClip != null) {
                     scheduleWriteClipDataStatsLocked(clipboard.primaryClip,
-                            clipboard.primaryClipUid, intendingUid, wasAccessShown);
-                    scheduleAutoClear(userId, intendingUid, intendingDeviceId);
+                            clipboard.primaryClipUid, callingUid, wasAccessShown);
+                    scheduleAutoClear(intendingUserId, callingUid, intendingDeviceId);
                 }
                 return clipboard.primaryClip;
             }
@@ -748,17 +761,17 @@ public class ClipboardService extends SystemService {
         @Override
         public ClipDescription getPrimaryClipDescription(
                 String callingPackage, String attributionTag, @UserIdInt int userId, int deviceId) {
-            final int intendingUid = getIntendingUid(callingPackage, userId);
-            final int intendingUserId = UserHandle.getUserId(intendingUid);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
+            final int intendingUserId = getIntendingUserId(callingPackage, userId);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (!clipboardAccessAllowed(
-                            AppOpsManager.OP_READ_CLIPBOARD,
-                            callingPackage,
-                            attributionTag,
-                            intendingUid,
-                            intendingUserId,
-                            intendingDeviceId,
-                            false)
+                    AppOpsManager.OP_READ_CLIPBOARD,
+                    callingPackage,
+                    attributionTag,
+                    callingUid,
+                    intendingUserId,
+                    intendingDeviceId,
+                    false)
                     || isDeviceLocked(intendingUserId, deviceId)) {
                 return null;
             }
@@ -772,17 +785,17 @@ public class ClipboardService extends SystemService {
         @Override
         public boolean hasPrimaryClip(
                 String callingPackage, String attributionTag, @UserIdInt int userId, int deviceId) {
-            final int intendingUid = getIntendingUid(callingPackage, userId);
-            final int intendingUserId = UserHandle.getUserId(intendingUid);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
+            final int intendingUserId = getIntendingUserId(callingPackage, userId);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (!clipboardAccessAllowed(
-                            AppOpsManager.OP_READ_CLIPBOARD,
-                            callingPackage,
-                            attributionTag,
-                            intendingUid,
-                            intendingUserId,
-                            intendingDeviceId,
-                            false)
+                    AppOpsManager.OP_READ_CLIPBOARD,
+                    callingPackage,
+                    attributionTag,
+                    callingUid,
+                    intendingUserId,
+                    intendingDeviceId,
+                    false)
                     || isDeviceLocked(intendingUserId, deviceId)) {
                 return false;
             }
@@ -799,12 +812,12 @@ public class ClipboardService extends SystemService {
                 String attributionTag,
                 @UserIdInt int userId,
                 int deviceId) {
-            final int intendingUid = getIntendingUid(callingPackage, userId);
-            final int intendingUserId = UserHandle.getUserId(intendingUid);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
+            final int intendingUserId = getIntendingUserId(callingPackage, userId);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (intendingDeviceId == DEVICE_ID_INVALID) {
                 Slog.i(TAG, "addPrimaryClipChangedListener invalid deviceId for userId:"
-                        + userId + " uid:" + intendingUid + " callingPackage:" + callingPackage
+                        + userId + " uid:" + callingUid + " callingPackage:" + callingPackage
                         + " requestedDeviceId:" + deviceId);
                 return;
             }
@@ -816,7 +829,7 @@ public class ClipboardService extends SystemService {
                 clipboard.primaryClipListeners
                         .register(
                                 listener,
-                                new ListenerInfo(intendingUid, callingPackage, attributionTag));
+                                new ListenerInfo(callingUid, callingPackage, attributionTag));
             }
         }
 
@@ -827,17 +840,17 @@ public class ClipboardService extends SystemService {
                 String attributionTag,
                 @UserIdInt int userId,
                 int deviceId) {
-            final int intendingUid = getIntendingUid(callingPackage, userId);
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
             final int intendingUserId = getIntendingUserId(callingPackage, userId);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (intendingDeviceId == DEVICE_ID_INVALID) {
                 Slog.i(TAG, "removePrimaryClipChangedListener invalid deviceId for userId:"
-                        + userId + " uid:" + intendingUid + " callingPackage:" + callingPackage);
+                        + userId + " uid:" + callingUid + " callingPackage:" + callingPackage);
                 return;
             }
             synchronized (mLock) {
                 Clipboard clipboard = getClipboardLocked(intendingUserId,
-                                intendingDeviceId);
+                        intendingDeviceId);
                 if (clipboard != null) {
                     clipboard.primaryClipListeners.unregister(listener);
                 }
@@ -847,17 +860,17 @@ public class ClipboardService extends SystemService {
         @Override
         public boolean hasClipboardText(
                 String callingPackage, String attributionTag, int userId, int deviceId) {
-            final int intendingUid = getIntendingUid(callingPackage, userId);
-            final int intendingUserId = UserHandle.getUserId(intendingUid);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
+            final int intendingUserId = getIntendingUserId(callingPackage, userId);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (!clipboardAccessAllowed(
-                            AppOpsManager.OP_READ_CLIPBOARD,
-                            callingPackage,
-                            attributionTag,
-                            intendingUid,
-                            intendingUserId,
-                            intendingDeviceId,
-                            false)
+                    AppOpsManager.OP_READ_CLIPBOARD,
+                    callingPackage,
+                    attributionTag,
+                    callingUid,
+                    intendingUserId,
+                    intendingDeviceId,
+                    false)
                     || isDeviceLocked(intendingUserId, deviceId)) {
                 return false;
             }
@@ -876,17 +889,17 @@ public class ClipboardService extends SystemService {
         public String getPrimaryClipSource(
                 String callingPackage, String attributionTag, int userId, int deviceId) {
             getPrimaryClipSource_enforcePermission();
-            final int intendingUid = getIntendingUid(callingPackage, userId);
-            final int intendingUserId = UserHandle.getUserId(intendingUid);
-            final int intendingDeviceId = getIntendingDeviceId(deviceId, intendingUid);
+            final int callingUid = getCallingUidFlagged(callingPackage, userId);
+            final int intendingUserId = getIntendingUserId(callingPackage, userId);
+            final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
             if (!clipboardAccessAllowed(
-                            AppOpsManager.OP_READ_CLIPBOARD,
-                            callingPackage,
-                            attributionTag,
-                            intendingUid,
-                            intendingUserId,
-                            intendingDeviceId,
-                            false)
+                    AppOpsManager.OP_READ_CLIPBOARD,
+                    callingPackage,
+                    attributionTag,
+                    callingUid,
+                    intendingUserId,
+                    intendingDeviceId,
+                    false)
                     || isDeviceLocked(intendingUserId, deviceId)) {
                 return null;
             }
@@ -897,6 +910,90 @@ public class ClipboardService extends SystemService {
                 }
                 return null;
             }
+        }
+
+        @Override
+        public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+            if (!DumpUtils.checkDumpPermission(getContext(), TAG, pw)) {
+                return;
+            }
+
+            boolean showContent = false;
+            if (args != null) {
+                for (String arg : args) {
+                    if ("--show-content".equals(arg)) {
+                        showContent = true;
+                    }
+                }
+            }
+
+            IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
+            synchronized (mLock) {
+                ipw.println("Clipboard Service State:");
+                ipw.increaseIndent();
+                ipw.println("mShowAccessNotifications: " + mShowAccessNotifications);
+                ipw.println("mAllowVirtualDeviceSilos: " + mAllowVirtualDeviceSilos);
+                ipw.println("mMaxClassificationLength: " + mMaxClassificationLength);
+                dumpPrimaryClipListeners(ipw);
+                dumpClipboardsLocked(ipw, showContent);
+                ipw.decreaseIndent();
+            }
+        }
+
+        private void dumpPrimaryClipListeners(IndentingPrintWriter ipw) {
+            ipw.println("mPrimaryClipListeners:");
+            ipw.increaseIndent();
+            for (int i = 0; i < mPrimaryClipListeners.size(); i++) {
+                ipw.println(mPrimaryClipListeners.valueAt(i));
+            }
+            ipw.decreaseIndent();
+        }
+
+        @GuardedBy("mLock")
+        private void dumpClipboardsLocked(IndentingPrintWriter ipw, boolean showContent) {
+            int currentUserId = mAmInternal.getCurrentUserId();
+            List<UserInfo> relatedProfiles = getRelatedProfiles(currentUserId);
+            IntArray currentAndRelatedUserIds = new IntArray();
+            currentAndRelatedUserIds.add(currentUserId);
+            if (relatedProfiles != null) {
+                for (int i = 0; i < relatedProfiles.size(); i++) {
+                    currentAndRelatedUserIds.add(relatedProfiles.get(i).id);
+                }
+            }
+
+            ipw.println("mClipboards:");
+            ipw.increaseIndent();
+            for (int i = 0; i < mClipboards.numMaps(); i++) {
+                int userId = mClipboards.keyAt(i);
+                for (int j = 0; j < mClipboards.numElementsForKey(userId); j++) {
+                    int deviceId = mClipboards.keyAt(i, j);
+                    Clipboard clipboard = mClipboards.get(userId, deviceId);
+                    ipw.println("User " + userId + " Device " + deviceId + ":");
+                    ipw.increaseIndent();
+
+                    ipw.println("Primary clip listeners:");
+                    ipw.increaseIndent();
+                    clipboard.primaryClipListeners.dump(ipw, "");
+                    ipw.decreaseIndent();
+
+                    if (clipboard.primaryClip != null) {
+                        if (currentAndRelatedUserIds.contains(userId)) {
+                            StringBuilder sb = new StringBuilder("PrimaryClip: ");
+                            clipboard.primaryClip.toShortString(sb, /* redactContent */
+                                    !showContent);
+                            ipw.println(sb);
+                            ipw.println("Primary Clip UID: " + clipboard.primaryClipUid);
+                            ipw.println("Primary Clip Package: " + clipboard.mPrimaryClipPackage);
+                        } else {
+                            ipw.println("Primary Clip: [present]");
+                        }
+                    } else {
+                        ipw.println("Primary Clip: null");
+                    }
+                    ipw.decreaseIndent();
+                }
+            }
+            ipw.decreaseIndent();
         }
 
         private class ClipboardClearHandler extends Handler {
@@ -911,7 +1008,7 @@ public class ClipboardService extends SystemService {
                 switch (msg.what) {
                     case MSG_CLEAR:
                         final int userId = msg.arg1;
-                        final int intendingUid = msg.arg2;
+                        final int uid = msg.arg2;
                         final int intendingDeviceId = ((Pair<Integer, Integer>) msg.obj).second;
                         synchronized (mLock) {
                             Clipboard clipboard = getClipboardLocked(userId, intendingDeviceId);
@@ -919,7 +1016,7 @@ public class ClipboardService extends SystemService {
                                 FrameworkStatsLog.write(FrameworkStatsLog.CLIPBOARD_CLEARED,
                                         FrameworkStatsLog.CLIPBOARD_CLEARED__SOURCE__AUTO_CLEAR);
                                 setPrimaryClipInternalLocked(
-                                        null, intendingUid, intendingDeviceId, null);
+                                        null, uid, userId, intendingDeviceId, null);
                             }
                         }
                         break;
@@ -982,13 +1079,14 @@ public class ClipboardService extends SystemService {
         } catch (RemoteException e) {
             Slog.e(TAG, "Remote Exception calling UserManager: " + e);
             return null;
-        } finally{
+        } finally {
             Binder.restoreCallingIdentity(origId);
         }
         return related;
     }
 
-    /** Check if the user has the given restriction set. Default to true if error occured during
+    /**
+     * Check if the user has the given restriction set. Default to true if error occurred during
      * calling UserManager, so it fails safe.
      */
     private boolean hasRestriction(String restriction, int userId) {
@@ -1001,20 +1099,18 @@ public class ClipboardService extends SystemService {
         }
     }
 
-    void setPrimaryClipInternal(@Nullable ClipData clip, int uid) {
+    void setPrimaryClipInternal(@Nullable ClipData clip, int uid, int intendingUserId) {
         synchronized (mLock) {
-            setPrimaryClipInternalLocked(clip, uid, DEVICE_ID_DEFAULT, null);
+            setPrimaryClipInternalLocked(clip, uid, intendingUserId, DEVICE_ID_DEFAULT, null);
         }
     }
 
     @GuardedBy("mLock")
-    private void setPrimaryClipInternalLocked(
-            @Nullable ClipData clip, int uid, int deviceId, @Nullable String sourcePackage) {
+    private void setPrimaryClipInternalLocked(@Nullable ClipData clip, int uid, int userId,
+            int deviceId, @Nullable String sourcePackage) {
         if (deviceId == DEVICE_ID_DEFAULT) {
             mClipboardMonitor.accept(clip);
         }
-
-        final int userId = UserHandle.getUserId(uid);
 
         // Update this user
         Clipboard clipboard = getClipboardLocked(userId, deviceId);
@@ -1067,19 +1163,11 @@ public class ClipboardService extends SystemService {
         }
     }
 
-    void setPrimaryClipInternal(Clipboard clipboard, @Nullable ClipData clip,
-            int uid) {
-        synchronized (mLock) {
-            setPrimaryClipInternalLocked(clipboard, clip, uid, null);
-        }
-    }
-
     @GuardedBy("mLock")
-    private void setPrimaryClipInternalLocked(Clipboard clipboard, @Nullable ClipData clip,
-            int uid, @Nullable String sourcePackage) {
-        final int userId = UserHandle.getUserId(uid);
+    private void setPrimaryClipInternalLocked(Clipboard clipboard, @Nullable ClipData clip, int uid,
+            @Nullable String sourcePackage) {
         if (clip != null) {
-            startClassificationLocked(clip, userId, clipboard.deviceId);
+            startClassificationLocked(clip, clipboard.userId, clipboard.deviceId);
         }
 
         setPrimaryClipInternalNoClassifyLocked(clipboard, clip, uid, sourcePackage);
@@ -1182,9 +1270,8 @@ public class ClipboardService extends SystemService {
     }
 
     @WorkerThread
-    private void doClassification(
-            CharSequence text, ClipData clip, TextClassifier classifier, @UserIdInt int userId,
-            int deviceId) {
+    private void doClassification(CharSequence text, ClipData clip, TextClassifier classifier,
+            @UserIdInt int userId, int deviceId) {
         TextLinks.Request request = new TextLinks.Request.Builder(text).build();
         TextLinks links = classifier.generateLinks(request);
 
@@ -1234,9 +1321,8 @@ public class ClipboardService extends SystemService {
     }
 
     @GuardedBy("mLock")
-    private void applyClassificationAndSendBroadcastLocked(
-            Clipboard clipboard, ArrayMap<String, Float> confidences, TextLinks links,
-            TextClassifier classifier) {
+    private void applyClassificationAndSendBroadcastLocked(Clipboard clipboard,
+            ArrayMap<String, Float> confidences, TextLinks links, TextClassifier classifier) {
         clipboard.mTextClassifier = classifier;
         clipboard.primaryClip.getDescription().setConfidenceScores(confidences);
         if (!links.getLinks().isEmpty()) {
@@ -1290,13 +1376,12 @@ public class ClipboardService extends SystemService {
 
     private void checkDataOwner(ClipData data, int uid) {
         final int N = data.getItemCount();
-        for (int i=0; i<N; i++) {
+        for (int i = 0; i < N; i++) {
             checkItemOwner(data.getItemAt(i), uid);
         }
     }
 
-    private void grantUriPermission(Uri uri, int sourceUid, String targetPkg,
-            int targetUserId) {
+    private void grantUriPermission(Uri uri, int sourceUid, String targetPkg, int targetUserId) {
         if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) return;
 
         final long ident = Binder.clearCallingIdentity();
@@ -1325,25 +1410,27 @@ public class ClipboardService extends SystemService {
     }
 
     @GuardedBy("mLock")
-    private void addActiveOwnerLocked(int uid, int deviceId, String pkg) {
-        final int targetUserHandle = UserHandle.getCallingUserId();
+    private void addActiveOwnerLocked(int callingUid, @UserIdInt int userId, int deviceId,
+            String callingPackage) {
         final long oldIdentity = Binder.clearCallingIdentity();
         try {
-            if (!mPmInternal.isSameApp(pkg, 0, uid, targetUserHandle)) {
-                throw new SecurityException("Calling uid " + uid + " does not own package " + pkg);
+            if (!mPmInternal.isSameApp(callingPackage, 0, callingUid,
+                    UserHandle.getUserId(callingUid))) {
+                throw new SecurityException(
+                        "Calling uid " + callingUid + " does not own package " + callingPackage);
             }
         } finally {
             Binder.restoreCallingIdentity(oldIdentity);
         }
-        Clipboard clipboard = getClipboardLocked(UserHandle.getUserId(uid), deviceId);
+        Clipboard clipboard = getClipboardLocked(userId, deviceId);
         if (clipboard != null && clipboard.primaryClip != null
-                && !clipboard.activePermissionOwners.contains(pkg)) {
+                && !clipboard.activePermissionOwners.contains(callingPackage)) {
             final int N = clipboard.primaryClip.getItemCount();
             for (int i = 0; i < N; i++) {
                 grantItemPermission(clipboard.primaryClip.getItemAt(i), clipboard.primaryClipUid,
-                        pkg, UserHandle.getUserId(uid));
+                        callingPackage, UserHandle.getUserId(callingUid));
             }
-            clipboard.activePermissionOwners.add(pkg);
+            clipboard.activePermissionOwners.add(callingPackage);
         }
     }
 
@@ -1376,30 +1463,19 @@ public class ClipboardService extends SystemService {
             return;
         }
         final int N = clipboard.primaryClip.getItemCount();
-        for (int i=0; i<N; i++) {
+        for (int i = 0; i < N; i++) {
             revokeItemPermission(clipboard.primaryClip.getItemAt(i), clipboard.primaryClipUid);
         }
     }
 
-    private boolean clipboardAccessAllowed(
-            int op,
-            String callingPackage,
-            String attributionTag,
-            int uid,
-            @UserIdInt int userId,
-            int intendingDeviceId) {
+    private boolean clipboardAccessAllowed(int op, String callingPackage, String attributionTag,
+            int uid, @UserIdInt int userId, int intendingDeviceId) {
         return clipboardAccessAllowed(op, callingPackage, attributionTag, uid, userId,
                 intendingDeviceId, true);
     }
 
-    private boolean clipboardAccessAllowed(
-            int op,
-            String callingPackage,
-            String attributionTag,
-            int uid,
-            @UserIdInt int userId,
-            int intendingDeviceId,
-            boolean shouldNoteOp) {
+    private boolean clipboardAccessAllowed(int op, String callingPackage, String attributionTag,
+            int uid, @UserIdInt int userId, int intendingDeviceId, boolean shouldNoteOp) {
 
         boolean allowed;
 
@@ -1414,7 +1490,7 @@ public class ClipboardService extends SystemService {
 
         // Shell can access the clipboard for testing purposes.
         if (mPm.checkPermission(android.Manifest.permission.READ_CLIPBOARD_IN_BACKGROUND,
-                    callingPackage) == PackageManager.PERMISSION_GRANTED) {
+                callingPackage) == PackageManager.PERMISSION_GRANTED) {
             allowed = true;
         } else {
             // The default IME is always allowed to access the clipboard.
@@ -1687,8 +1763,8 @@ public class ClipboardService extends SystemService {
 
     /** Potentially notifies the text classifier that an app is accessing a text clip. */
     @GuardedBy("mLock")
-    private void notifyTextClassifierLocked(
-            Clipboard clipboard, String callingPackage, int callingUid) {
+    private void notifyTextClassifierLocked(Clipboard clipboard, String callingPackage,
+            int callingUid) {
         if (clipboard.primaryClip == null) {
             return;
         }
@@ -1757,12 +1833,12 @@ public class ClipboardService extends SystemService {
 
     @GuardedBy("mLock")
     private void scheduleWriteClipDataStatsLocked(@NonNull ClipData clipData, int sourceUid,
-            int intendingUid, boolean wasAccessShown) {
+            int callingUid, boolean wasAccessShown) {
         if (!clipboardGetEventLogging()) {
             return;
         }
         final boolean isUserInitiated =
-                mUserAuthorizedClipAccesses.indexOfKey(intendingUid) >= 0;
+                mUserAuthorizedClipAccesses.indexOfKey(callingUid) >= 0;
         final ClipDescription description = clipData.getDescription();
         if (description != null) {
             final IntArray mimeTypes = new IntArray();
@@ -1791,17 +1867,17 @@ public class ClipboardService extends SystemService {
             boolean finalIsSensitive = isSensitive;
             mWorkerHandler.post(() -> FrameworkStatsLog.write(
                     FrameworkStatsLog.CLIPBOARD_GET_EVENT_REPORTED,
-                    sourceUid, intendingUid,
+                    sourceUid, callingUid,
                     ActivityManager
-                            .processStateAmToProto(mAmInternal.getUidProcessState(intendingUid)),
+                            .processStateAmToProto(mAmInternal.getUidProcessState(callingUid)),
                     mimeTypes.toArray(), secondsSinceSet, finalIsSensitive, isUserInitiated,
                     wasAccessShown));
         } else {
             mWorkerHandler.post(() -> FrameworkStatsLog.write(
                     FrameworkStatsLog.CLIPBOARD_GET_EVENT_REPORTED,
-                    sourceUid, intendingUid,
+                    sourceUid, callingUid,
                     ActivityManager
-                            .processStateAmToProto(mAmInternal.getUidProcessState(intendingUid)),
+                            .processStateAmToProto(mAmInternal.getUidProcessState(callingUid)),
                     CLIP_DATA_TYPES_UNKNOWN, /* time_since_set_in_secs = */ 0,
                     /* is_sensitive = */ false, isUserInitiated, wasAccessShown));
         }
