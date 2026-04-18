@@ -22,8 +22,6 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.util.Slog;
 
-import com.android.server.power.optimization.Flags;
-
 /**
  * TimerTrigger sets a 60 second opportunistic timer using postDelayed.
  * When the timer expires a message is sent to the PowerStatsLogger to
@@ -32,8 +30,6 @@ import com.android.server.power.optimization.Flags;
 public final class TimerTrigger extends PowerStatsLogTrigger {
     private static final String TAG = TimerTrigger.class.getSimpleName();
     private static final boolean DEBUG = false;
-    private static final long LOG_PERIOD_MS_LOW_FREQUENCY = 60 * 60 * 1000; // 1 hour
-    private static final long LOG_PERIOD_MS_HIGH_FREQUENCY = 2 * 60 * 1000; // 2 minutes
 
     private final Handler mHandler;
     private final AlarmManager mAlarmManager;
@@ -69,17 +65,12 @@ public final class TimerTrigger extends PowerStatsLogTrigger {
         super(context, powerStatsLogger);
         long logPeriodMsLowFrequency;
         long logPeriodMsHighFrequency;
-        if (Flags.configurePowerStatsLogFrequency()) {
-            logPeriodMsLowFrequency = mContext.getResources().getInteger(
-                        com.android.internal.R.integer
-                            .config_powerStatsLogPeriodLowFrequencyMs);
-            logPeriodMsHighFrequency = mContext.getResources().getInteger(
-                        com.android.internal.R.integer
-                            .config_powerStatsLogPeriodHighFrequencyMs);
-        } else {
-            logPeriodMsLowFrequency = LOG_PERIOD_MS_LOW_FREQUENCY;
-            logPeriodMsHighFrequency = LOG_PERIOD_MS_HIGH_FREQUENCY;
-        }
+        logPeriodMsLowFrequency = mContext.getResources().getInteger(
+                    com.android.internal.R.integer
+                        .config_powerStatsLogPeriodLowFrequencyMs);
+        logPeriodMsHighFrequency = mContext.getResources().getInteger(
+                    com.android.internal.R.integer
+                        .config_powerStatsLogPeriodHighFrequencyMs);
 
         mHandler = mContext.getMainThreadHandler();
         mAlarmManager = mContext.getSystemService(AlarmManager.class);
