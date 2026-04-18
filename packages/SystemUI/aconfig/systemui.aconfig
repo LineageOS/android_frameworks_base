@@ -82,6 +82,16 @@ flag {
 }
 
 flag {
+   name: "avalanche_replace_hun_when_critical"
+   namespace: "systemui"
+   description: "Fix for replacing a sticky HUN when a critical HUN posted"
+   bug: "403301297"
+   metadata {
+       purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
     name: "black_screen_on_scene_container_start_fix"
     namespace: "systemui"
     description: "Fix a brief black screen on scene container startup"
