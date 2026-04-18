@@ -16,7 +16,6 @@
 #include "Bitmap.h"
 
 #include <android-base/file.h>
-#include <com_android_graphics_surfaceflinger_flags.h>
 #include <utils/Trace.h>
 
 #include "FeatureFlags.h"
@@ -648,13 +647,10 @@ bool Bitmap::compress(JavaCompressFormat format, int32_t quality, SkWStream* str
                                                          gainmap()->info);
             }
             case JavaCompressFormat::Png: {
-                if (com::android::graphics::surfaceflinger::flags::true_hdr_screenshots()) {
-                    SkGainmapInfo info = gainmap()->info;
-                    SkPngEncoder::Options options{.fGainmap = &gainmapBitmap.pixmap(),
-                                                  .fGainmapInfo = &info};
-                    return SkPngEncoder::Encode(stream, baseBitmap.pixmap(), options);
-                }
-                // fallthrough if we're not supporting HDR screenshots
+                SkGainmapInfo info = gainmap()->info;
+                SkPngEncoder::Options options{.fGainmap = &gainmapBitmap.pixmap(),
+                                              .fGainmapInfo = &info};
+                return SkPngEncoder::Encode(stream, baseBitmap.pixmap(), options);
             }
             default:
                 ALOGI("Format: %d doesn't support gainmap compression!", format);
