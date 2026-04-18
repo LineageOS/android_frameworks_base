@@ -130,3 +130,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "agent_auth_xdevice_token"
+    namespace: "biometrics_framework"
+    description: "Feature flag for xdevice auth token APIs initially targeted at gating automation APIs"
+    bug: "436918571"
+}
