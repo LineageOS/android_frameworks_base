@@ -18,11 +18,8 @@ package com.android.systemui.statusbar.notification.promoted.domain.interactor
 
 import android.app.Notification
 import android.content.applicationContext
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_ADAPTIVE_LOW_FREQ_MODE_ON_AOD
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue as collectCoroutineLastValue
 import com.android.systemui.dump.dumpManager
@@ -178,19 +175,7 @@ class AODPromotedNotificationsInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_ADAPTIVE_LOW_FREQ_MODE_ON_AOD)
-    fun useLowFrequencyMode_flagOff() =
-        testScope.runTest {
-            kosmos.fakeKeyguardRepository.setIsDozing(true)
-            val useLowFrequencyMode =
-                collectCoroutineLastValue(kosmos.underTest.useLowFrequencyMode)
-            testScope.runCurrent()
-            assertThat(useLowFrequencyMode()).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_ADAPTIVE_LOW_FREQ_MODE_ON_AOD)
-    fun useLowFrequencyMode_flagOn() =
+    fun useLowFrequencyMode_delayWhenDozing() =
         testScope.runTest {
             kosmos.aodLowFrequencyModeDelayMs.fake.value = 300L
             kosmos.fakeKeyguardRepository.setIsDozing(true)
