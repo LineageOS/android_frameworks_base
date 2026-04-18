@@ -21,7 +21,6 @@ import android.app.KeyguardManager
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
 import android.graphics.Rect
-import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
 import android.window.DisplayAreaInfo
@@ -29,7 +28,6 @@ import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
-import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer.RootTaskDisplayAreaListener
 import com.android.wm.shell.ShellTaskOrganizer
@@ -60,7 +58,6 @@ import org.mockito.kotlin.mock
  *   desktop-specific.
  */
 @SmallTest
-@EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_PIP)
 class PipDisplayReconnectHandlerTest : ShellTestCase() {
     private val keyguardManager = mock(KeyguardManager::class.java)
     private val displayController = mock(DisplayController::class.java)

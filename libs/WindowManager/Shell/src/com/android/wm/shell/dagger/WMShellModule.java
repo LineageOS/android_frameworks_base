@@ -1184,8 +1184,7 @@ public abstract class WMShellModule {
             PipDisplayTransferHandler pipDisplayTransferHandler,
             PipDisplayReconnectHandler pipDisplayReconnectHandler
     ) {
-        if (!com.android.window.flags.Flags.enableDisplayDisconnectPip()
-                || !PipFlags.isPip2ExperimentEnabled()) {
+        if (!PipFlags.isPip2ExperimentEnabled()) {
             return Optional.empty();
         } else {
             return Optional.of(
