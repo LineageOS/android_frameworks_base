@@ -16,7 +16,6 @@
 
 package com.android.server.inputmethod;
 
-import static com.android.text.flags.Flags.handwritingEndOfLineTap;
 
 import android.Manifest;
 import android.annotation.AnyThread;
@@ -430,7 +429,7 @@ final class HandwritingModeController {
         if ((TextUtils.isEmpty(mDelegatePackageName) || mDelegationConnectionlessFlow)
                 && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) {
             mRecordingGesture = false;
-            if (handwritingEndOfLineTap() && action == MotionEvent.ACTION_UP) {
+            if (action == MotionEvent.ACTION_UP) {
                 mRecordingGestureAfterStylusUp = true;
             } else {
                 mHandwritingBuffer.clear();

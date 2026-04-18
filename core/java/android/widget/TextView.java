@@ -13315,8 +13315,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             return superResult;
         }
 
-        // At this point, the event is not a long press, otherwise it would be handled above.
-        if (Flags.handwritingEndOfLineTap() && action == MotionEvent.ACTION_UP
+        if (action == MotionEvent.ACTION_UP
                 && shouldStartHandwritingForEndOfLineTap(event)) {
             InputMethodManager imm = getInputMethodManager();
             if (imm != null) {
