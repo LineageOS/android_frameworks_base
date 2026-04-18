@@ -16915,7 +16915,8 @@ public class DevicePolicyManager {
 
     /**
      * Sets the global Private DNS mode to opportunistic.
-     * May only be called by the device owner.
+     * May be called by the device owner. Starting from Android 18, it can also be called by the
+     * profile owner of an organization-owned device.
      *
      * <p>In this mode, the DNS subsystem will attempt a TLS handshake to the network-supplied
      * resolver prior to attempting name resolution in cleartext.
@@ -16930,7 +16931,8 @@ public class DevicePolicyManager {
      * @return {@code PRIVATE_DNS_SET_NO_ERROR} if the mode was set successfully, or
      *         {@code PRIVATE_DNS_SET_ERROR_FAILURE_SETTING} if it could not be set.
      *
-     * @throws SecurityException if the caller is not the device owner.
+     * @throws SecurityException if the caller is neither the device owner nor the profile owner of
+     * an organization-owned device.
      */
     public @PrivateDnsModeErrorCodes int setGlobalPrivateDnsModeOpportunistic(
             @NonNull ComponentName admin) {
@@ -16947,9 +16949,10 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
+     /**
      * Sets the global Private DNS host to be used.
-     * May only be called by the device owner.
+     *
+     * <p>May only be called by the device owner.
      *
      * <p>Note that the method is blocking as it will perform a connectivity check to the resolver,
      * to ensure it is valid. Because of that, the method should not be called on any thread that
@@ -16968,9 +16971,9 @@ public class DevicePolicyManager {
      * @param admin which {@link DeviceAdminReceiver} this request is associated with.
      * @param privateDnsHost The hostname of a server that implements DNS over TLS (RFC7858).
      *
-     * @return {@code PRIVATE_DNS_SET_NO_ERROR} if the mode was set successfully,
-     *         {@code PRIVATE_DNS_SET_ERROR_FAILURE_SETTING} if it could not be set or
-     *         {@code PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING} if the specified host does not
+     * @return {@code PRIVATE_DNS_SET_NO_ERROR} if the mode was set successfully.
+     *         Returns {@code PRIVATE_DNS_SET_ERROR_FAILURE_SETTING} if it could not be set.
+     *         Returns {@code PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING} if the specified host does not
      *         implement RFC7858.
      *
      * @throws IllegalArgumentException if the {@code privateDnsHost} is not a valid hostname.
@@ -17064,10 +17067,14 @@ public class DevicePolicyManager {
     /**
      * Returns the system-wide Private DNS mode.
      *
+     * <p>This may be called by the device owner. Starting from Android 18, it can also be called
+     * by the profile owner of an organization-owned device.
+     *
      * @param admin which {@link DeviceAdminReceiver} this request is associated with.
      * @return one of {@code PRIVATE_DNS_MODE_OFF}, {@code PRIVATE_DNS_MODE_OPPORTUNISTIC},
      * {@code PRIVATE_DNS_MODE_PROVIDER_HOSTNAME} or {@code PRIVATE_DNS_MODE_UNKNOWN}.
-     * @throws SecurityException if the caller is not the device owner.
+     * @throws SecurityException if the caller is neither the device owner nor a profile owner
+     * of an organization-owned device.
      */
     public int getGlobalPrivateDnsMode(@NonNull ComponentName admin) {
         throwIfParentInstance("setGlobalPrivateDns");

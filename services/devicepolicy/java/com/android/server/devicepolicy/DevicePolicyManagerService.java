@@ -19942,85 +19942,121 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return context.getResources().getString(R.string.config_managed_provisioning_package);
     }
 
-    private void putPrivateDnsSettings(int mode, @Nullable String host) {
+    void putPrivateDnsSettings(@DevicePolicyManager.PrivateDnsMode int mode,
+            @Nullable String host) {
         // Set Private DNS settings using system permissions, as apps cannot write
         // to global settings.
-        mInjector.binderWithCleanCallingIdentity(() -> {
-            ConnectivitySettingsManager.setPrivateDnsMode(mContext, mode);
-            ConnectivitySettingsManager.setPrivateDnsHostname(mContext, host);
-        });
+        mInjector.binderWithCleanCallingIdentity(
+                () -> {
+                    ConnectivitySettingsManager.setPrivateDnsMode(mContext, mode);
+                    ConnectivitySettingsManager.setPrivateDnsHostname(mContext, host);
+                });
     }
 
     @Override
-    public int setGlobalPrivateDns(@NonNull ComponentName who, int mode, String privateDnsHost) {
+    public int setGlobalPrivateDns(@NonNull ComponentName who,
+            @DevicePolicyManager.PrivateDnsMode int mode, String privateDnsHost) {
         if (!mHasFeature) {
             return PRIVATE_DNS_SET_ERROR_FAILURE_SETTING;
         }
         Objects.requireNonNull(who, "ComponentName is null");
         final CallerIdentity caller = getCallerIdentity(who);
-        Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller));
-        checkAllUsersAreAffiliatedWithDevice();
+
+        final boolean isDeviceOwner = mDeviceAdmins.isDefaultDeviceOwner(caller);
+
+        if (Flags.globalPrivateDnsProfileOwner()) {
+            final boolean isProfileOwnerOfOrganizationOwnedDevice =
+                    mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller);
+            Preconditions.checkCallAuthorization(isDeviceOwner ||
+                    isProfileOwnerOfOrganizationOwnedDevice,
+                    "Caller is neither Device Owner nor Profile Owner of an Organization-Owned "
+                    + "Device. UID: %d", caller.getUid());
+        } else {
+            Preconditions.checkCallAuthorization(isDeviceOwner,
+                    "Caller is not a Device Owner. UID: %d", caller.getUid());
+        }
+
+        if (!isDeviceOwner && mode == PRIVATE_DNS_MODE_PROVIDER_HOSTNAME) {
+            throw new SecurityException(
+                    "Only Device Owner can set Private DNS mode to a specific host.");
+        }
+
+        if (isDeviceOwner) {
+            checkAllUsersAreAffiliatedWithDevice();
+        }
+
         checkCanExecuteOrThrowUnsafe(DevicePolicyManager.OPERATION_SET_GLOBAL_PRIVATE_DNS);
 
-        switch (mode) {
-            case PRIVATE_DNS_MODE_OPPORTUNISTIC:
+        return switch (mode) {
+
+            case PRIVATE_DNS_MODE_OPPORTUNISTIC -> {
                 if (!TextUtils.isEmpty(privateDnsHost)) {
-                    throw new IllegalArgumentException(
-                            "Host provided for opportunistic mode, but is not needed.");
+                    throw new IllegalArgumentException("Host provided for opportunistic mode");
                 }
-                putPrivateDnsSettings(ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC,
-                        null);
-                return PRIVATE_DNS_SET_NO_ERROR;
-            case PRIVATE_DNS_MODE_PROVIDER_HOSTNAME:
+                putPrivateDnsSettings(
+                        ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC, null);
+                yield PRIVATE_DNS_SET_NO_ERROR;
+            }
+
+            case PRIVATE_DNS_MODE_PROVIDER_HOSTNAME -> {
                 if (TextUtils.isEmpty(privateDnsHost)
                         || !NetworkUtilsInternal.isWeaklyValidatedHostname(privateDnsHost)) {
-                    throw new IllegalArgumentException(
-                            String.format("Provided hostname %s is not valid", privateDnsHost));
+                    throw new IllegalArgumentException("Invalid hostname: " + privateDnsHost);
                 }
-
-                // Connectivity check will have been performed in the DevicePolicyManager before
-                // the call here.
+                // Connectivity check for the host is expected to be done by DevicePolicyManager
+                // before the IPC.
                 putPrivateDnsSettings(
                         ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME,
                         privateDnsHost);
-                return PRIVATE_DNS_SET_NO_ERROR;
-            default:
-                throw new IllegalArgumentException(
-                        String.format("Provided mode, %d, is not a valid mode.", mode));
-        }
+                yield PRIVATE_DNS_SET_NO_ERROR;
+            }
+
+            default -> throw new IllegalArgumentException("Invalid mode: " + mode);
+        };
     }
 
     @Override
     public int getGlobalPrivateDnsMode(@NonNull ComponentName who) {
-        if (!mHasFeature) {
-            return PRIVATE_DNS_MODE_UNKNOWN;
-        }
+        if (!mHasFeature) return PRIVATE_DNS_MODE_UNKNOWN;
         Objects.requireNonNull(who, "ComponentName is null");
         final CallerIdentity caller = getCallerIdentity(who);
-        Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller));
 
-        final int currentMode = ConnectivitySettingsManager.getPrivateDnsMode(mContext);
-        switch (currentMode) {
-            case ConnectivitySettingsManager.PRIVATE_DNS_MODE_OFF:
-                return PRIVATE_DNS_MODE_OFF;
-            case ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC:
-                return PRIVATE_DNS_MODE_OPPORTUNISTIC;
-            case ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME:
-                return PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
+        final boolean isDeviceOwner = mDeviceAdmins.isDefaultDeviceOwner(caller);
+
+        if (Flags.globalPrivateDnsProfileOwner()) {
+            final boolean isProfileOwnerOfOrganizationOwnedDevice =
+                    mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller);
+            Preconditions.checkCallAuthorization(isDeviceOwner ||
+                    isProfileOwnerOfOrganizationOwnedDevice,
+                    "Caller is neither Device Owner nor Profile Owner of an Organization-Owned "
+                    + "Device. UID: %d", caller.getUid());
+        } else {
+            Preconditions.checkCallAuthorization(isDeviceOwner,
+                    "Caller is not a Device Owner. UID: %d", caller.getUid());
         }
 
-        return PRIVATE_DNS_MODE_UNKNOWN;
+        int currentMode = ConnectivitySettingsManager.getPrivateDnsMode(mContext);
+
+        return switch (currentMode) {
+            case ConnectivitySettingsManager.PRIVATE_DNS_MODE_OFF -> PRIVATE_DNS_MODE_OFF;
+            case ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC ->
+                PRIVATE_DNS_MODE_OPPORTUNISTIC;
+            case ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME ->
+                PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
+            default -> PRIVATE_DNS_MODE_UNKNOWN;
+        };
     }
 
     @Override
     public String getGlobalPrivateDnsHost(@NonNull ComponentName who) {
-        if (!mHasFeature) {
-            return null;
-        }
+        if (!mHasFeature) return null;
         Objects.requireNonNull(who, "ComponentName is null");
         final CallerIdentity caller = getCallerIdentity(who);
+
+        // Only allow the Device Owner to get the global private DNS host.
+        // COPE Profile Owners are not permitted.
         Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller));
-        return mInjector.settingsGlobalGetString(PRIVATE_DNS_SPECIFIER);
+        return ConnectivitySettingsManager.getPrivateDnsHostname(mContext);
     }
 
     @Override
@@ -20548,8 +20584,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 .setStrings(packages.toArray(new String[packages.size()]))
                 .write();
     }
-
-
 
     @Override
     public List<String> getUserControlDisabledPackages(ComponentName who,

@@ -239,7 +239,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
     private DpmMockContext mServiceContext;
     private DpmMockContext mAdmin1Context;
-    public DevicePolicyManager dpm;
     public DevicePolicyManager parentDpm;
     public DevicePolicyManagerServiceTestable dpms;
 
@@ -3468,13 +3467,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     private void setupProfileOwner() throws Exception {
-        mContext.callerPermissions.addAll(OWNER_SETUP_PERMISSIONS);
-
-        setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_UID);
-        dpm.setActiveAdmin(admin1, false);
-        assertThat(dpm.setProfileOwner(admin1, CALLER_USER_HANDLE)).isTrue();
-
-        mContext.callerPermissions.removeAll(OWNER_SETUP_PERMISSIONS);
+        setupProfileOwner(dpm);
     }
 
     private void setupProfileOwnerOnUser0() throws Exception {
@@ -3483,16 +3476,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         setUpPackageManagerForAdmin(admin1, DpmMockContext.SYSTEM_UID);
         dpm.setActiveAdmin(admin1, false);
         assertThat(dpm.setProfileOwner(admin1, UserHandle.USER_SYSTEM)).isTrue();
-
-        mContext.callerPermissions.removeAll(OWNER_SETUP_PERMISSIONS);
-    }
-
-    private void setupDeviceOwner() throws Exception {
-        mContext.callerPermissions.addAll(OWNER_SETUP_PERMISSIONS);
-
-        setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_SYSTEM_USER_UID);
-        dpm.setActiveAdmin(admin1, false);
-        assertThat(dpm.setDeviceOwner(admin1, UserHandle.USER_SYSTEM)).isTrue();
 
         mContext.callerPermissions.removeAll(OWNER_SETUP_PERMISSIONS);
     }
