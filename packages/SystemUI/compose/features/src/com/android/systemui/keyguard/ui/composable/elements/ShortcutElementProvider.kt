@@ -84,6 +84,7 @@ import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordancesCombin
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElement
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Region
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Shortcuts
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementProvider
@@ -169,12 +170,15 @@ constructor(
 
         if (isLockscreenBlurEnabled) {
             LaunchedEffect(Unit) {
-                snapshotFlow { Region.Lower.currentAlpha() }
-                    .filterNotNull()
-                    .combine(windowRootViewBlurInteractor.isBlurCurrentlySupported) {
-                            alpha,
-                            isBlurSupported ->
-                        if (isBlurSupported) alpha else 0f
+                val shortcutFlow = snapshotFlow { Region.Lower.currentAlpha() }.filterNotNull()
+                val rootFlow =
+                    snapshotFlow { LockscreenElementKeys.Root.currentAlpha() }.filterNotNull()
+                combine(
+                        shortcutFlow,
+                        rootFlow,
+                        windowRootViewBlurInteractor.isBlurCurrentlySupported,
+                    ) { shortcutAlpha, rootAlpha, isBlurSupported ->
+                        if (isBlurSupported) shortcutAlpha * rootAlpha else 0f
                     }
                     .collect { alpha -> currentAlphaForBlurFlow.value = alpha }
             }
