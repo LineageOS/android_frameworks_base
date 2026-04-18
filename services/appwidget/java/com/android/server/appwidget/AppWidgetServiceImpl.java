@@ -19,7 +19,6 @@ package com.android.server.appwidget;
 import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL;
 import static android.appwidget.flags.Flags.appLockWidgetRemoval;
 import static android.appwidget.flags.Flags.remoteViewsProto;
-import static android.appwidget.flags.Flags.securityPolicyInteractAcrossUsers;
 import static android.appwidget.flags.Flags.supportResumeRestoreAfterReboot;
 import static android.appwidget.flags.Flags.widgetDisplayChanges;
 import static android.content.Context.KEYGUARD_SERVICE;
@@ -5896,10 +5895,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
 
         /** Returns true if the caller has permission to interact across users. */
         public boolean hasCallerInteractAcrossUsersPermission() {
-            if (!securityPolicyInteractAcrossUsers()) {
-                return false;
-            }
-
             return callerHasPermission(Manifest.permission.INTERACT_ACROSS_USERS)
                     || callerHasPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL);
         }

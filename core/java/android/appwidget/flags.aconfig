@@ -49,16 +49,6 @@ flag {
 }
 
 flag {
-    name: "security_policy_interact_across_users"
-    namespace: "app_widgets"
-    description: "Allow packages with interact_across_users permission to manage app widgets on behalf of other users."
-    bug: "357621815"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
   name: "use_smaller_app_widget_system_radius"
   namespace: "app_widgets"
   description: "Updates system corner radius for app widgets to 24.dp instead of 28.dp"
