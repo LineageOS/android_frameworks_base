@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 
 import android.animation.Animator
 import android.content.Context
+import android.graphics.PointF
 import android.os.Handler
 import android.os.IBinder
 import android.os.SystemProperties
@@ -28,9 +29,11 @@ import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionCallback
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
@@ -82,8 +85,7 @@ class DesktopMinimizationTransitionHandler(
         val minimizeChanges =
             info.changes
                 .filter { isMinimizeChangeMode(info, it) }
-                .associateWith { getDisplayContext(it) }
-                .filter { it.value != null }
+                .associateWithNotNull { getDisplayContext(it) }
 
         if (minimizeChanges.isEmpty()) return false
 
@@ -100,15 +102,66 @@ class DesktopMinimizationTransitionHandler(
     private fun createAndStartMinimizeAnimators(
         startAnimDelay: Duration,
         finishCallback: TransitionFinishCallback,
-        minimizeChanges: Map<TransitionInfo.Change, Context?>,
+        minimizeChanges: Map<TransitionInfo.Change, Context>,
     ) {
         val animators = mutableListOf<Animator>()
         val onAnimFinish = createAnimationFinishCallback(animators, finishCallback)
-        animators +=
-            minimizeChanges.map {
-                createMinimizeAnimation(it.key, it.value!!, onAnimFinish, startAnimDelay)
-            }
-        animExecutor.execute { animators.forEach(Animator::start) }
+        val positionLocator = iconPositionLocator
+        if (positionLocator == null || !Flags.newAppWindowAnimationsFullOpacity()) {
+            animators +=
+                minimizeChanges.map {
+                    createMinimizeAnimation(
+                        it.key,
+                        it.value,
+                        onAnimFinish,
+                        startAnimDelay,
+                        targetPosition = null,
+                    )
+                }
+            animExecutor.execute { animators.forEach(Animator::start) }
+            return
+        }
+        val taskIds = minimizeChanges.mapNotNull { it.key.taskInfo?.taskId }
+        check(
+            taskIds.size == minimizeChanges.size,
+            { "Unexpected null tasks in minimizeChanges=$minimizeChanges" },
+        )
+        val displayIds = minimizeChanges.map { it.value.displayId }
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "%s: createAndStartMinimizeAnimators, fetching icon positions for taskIds=%s",
+            TAG,
+            taskIds,
+        )
+        positionLocator.getIconCenterPositions(
+            taskIds.toIntArray(),
+            displayIds.toIntArray(),
+            object : ITaskbarIconPositionCallback.Stub() {
+                override fun onTaskbarIconPositionResult(taskPositions: List<PointF>) {
+                    mainExecutor.execute {
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
+                            "%s: onTaskbarIconPositionResult taskPositions=%s",
+                            TAG,
+                            taskPositions,
+                        )
+                        val positionMap = taskIds.zip(taskPositions).toMap()
+                        animators +=
+                            minimizeChanges.map { minimizeChange ->
+                                createMinimizeAnimation(
+                                    minimizeChange.key,
+                                    minimizeChange.value,
+                                    onAnimFinish,
+                                    startAnimDelay,
+                                    targetPosition =
+                                        minimizeChange.key.taskInfo?.let { positionMap[it.taskId] },
+                                )
+                            }
+                        animExecutor.execute { animators.forEach(Animator::start) }
+                    }
+                }
+            },
+        )
     }
 
     private fun createAnimationFinishCallback(
@@ -162,6 +215,7 @@ class DesktopMinimizationTransitionHandler(
         displayContext: Context,
         onAnimFinish: (Animator) -> Unit,
         startAnimDelay: Duration,
+        targetPosition: PointF?,
     ): Animator {
         return create(
             displayContext,
@@ -171,6 +225,7 @@ class DesktopMinimizationTransitionHandler(
             InteractionJankMonitor.getInstance(),
             animHandler,
             startAnimDelay,
+            targetPosition = targetPosition,
         )
     }
 
@@ -179,6 +234,15 @@ class DesktopMinimizationTransitionHandler(
         @SuppressWarnings("ProtoLogNonConstantFormat")
         private fun logW(msg: String, vararg arguments: Any?) {
             ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
+        }
+
+        private inline fun <K, V> Iterable<K>.associateWithNotNull(
+            valueSelector: (K) -> V?
+        ): Map<K, V> = buildMap {
+            for (key in this@associateWithNotNull) {
+                val value = valueSelector(key) ?: continue
+                this[key] = value
+            }
         }
 
         private val TASK_LIMIT_ANIM_START_DELAY =
