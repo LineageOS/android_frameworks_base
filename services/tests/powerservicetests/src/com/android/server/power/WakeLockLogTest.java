@@ -26,11 +26,8 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.PowerManager;
 import android.os.Process;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.server.power.WakeLockLog.TagData;
-import com.android.server.power.feature.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -48,8 +45,6 @@ import java.util.TimeZone;
  */
 public class WakeLockLogTest {
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Mock
     private Context mContext;
 
@@ -472,7 +467,6 @@ public class WakeLockLogTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DONT_CHURN_TAG_DATABASE_ON_RELEASE)
     public void testReleaseUnknownTagDoesNotEvict() {
         final int tagDatabaseSize = 2;
         final int tagStartingSize = 2;
