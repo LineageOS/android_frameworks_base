@@ -18,6 +18,7 @@ package com.android.systemui.usb;
 
 import static android.Manifest.permission.RECORD_AUDIO;
 import static android.content.pm.PackageItemInfo.DEFAULT_MAX_LABEL_SIZE_PX;
+import static android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions;
 import static android.text.TextUtils.SAFE_STRING_FLAG_FIRST_LINE;
 import static android.text.TextUtils.SAFE_STRING_FLAG_TRIM;
 
@@ -39,6 +40,8 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.util.Log;
+
+import com.android.systemui.res.R;
 
 /**
  * Helper class to separate model and view for USB permission and confirm dialogs.
@@ -273,20 +276,33 @@ public class UsbDialogHelper {
      * @return A description of the device / accessory
      */
     public String getDeviceDescription() {
-        String desc;
         if (mIsUsbDevice) {
-            desc = mDevice.getProductName();
-            if (desc == null) {
-                desc = mDevice.getDeviceName();
+            if (mDevice.getProductName() != null) {
+                return mDevice.getProductName();
+            } else {
+                if (enablePersistentUsbDevicePermissions()) {
+                    if (mDevice.getManufacturerName() != null) {
+                        return mContext.getString(
+                                R.string.usb_device_name_unknown_with_manufacturer_name,
+                                mDevice.getManufacturerName());
+                    }
+
+                    return mContext.getString(
+                            R.string.usb_device_name_unknown_with_vendor_id_and_product_id,
+                            mDevice.getVendorId(),
+                            mDevice.getProductId());
+                }
+
+                return mDevice.getDeviceName();
             }
         } else {
             // UsbAccessory
-            desc = mAccessory.getDescription();
-            if (desc == null) {
-                desc = String.format("%s %s", mAccessory.getManufacturer(), mAccessory.getModel());
+            if (mAccessory.getDescription() != null) {
+                return mAccessory.getDescription();
             }
+
+            return String.format("%s %s", mAccessory.getManufacturer(), mAccessory.getModel());
         }
-        return desc;
     }
 
     /**
