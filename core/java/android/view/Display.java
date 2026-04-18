@@ -2212,6 +2212,8 @@ public final class Display {
      *
      * @hide
      */
+    @SuppressWarnings("UnflaggedApi") // For testing only
+    @TestApi
     public boolean canHostTasks() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
