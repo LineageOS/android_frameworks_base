@@ -616,8 +616,12 @@ class DragState {
         if (targetWin == null) {
             return false;
         }
+
+        final boolean isGlobalSameAppDrag = (mFlags & View.DRAG_FLAG_GLOBAL_SAME_APPLICATION) != 0;
         final boolean isLocalWindow = mLocalWin == targetWin.mClient.asBinder();
-        if (!isLocalWindow && !interceptsGlobalDrag && containsAppExtras) {
+        final boolean isWindowSameUid = mUid == targetWin.getUid();
+        final boolean isInternalTarget = isLocalWindow || (isGlobalSameAppDrag && isWindowSameUid);
+        if (!isInternalTarget && !interceptsGlobalDrag && containsAppExtras) {
             // App-drags can only go to local windows or windows that can intercept global drag, and
             // not to other app windows
             return false;
@@ -626,7 +630,6 @@ class DragState {
             // Window should not be a target
             return false;
         }
-        final boolean isGlobalSameAppDrag = (mFlags & View.DRAG_FLAG_GLOBAL_SAME_APPLICATION) != 0;
         final boolean isGlobalDrag = (mFlags & View.DRAG_FLAG_GLOBAL) != 0;
         final boolean isAnyGlobalDrag = isGlobalDrag || isGlobalSameAppDrag;
         if (!isAnyGlobalDrag || !targetWindowSupportsGlobalDrag(targetWin)) {
@@ -638,7 +641,7 @@ class DragState {
         if (isGlobalSameAppDrag) {
             // Drag is limited to app windows from the same uid or windows that can intercept global
             // drag
-            if (!interceptsGlobalDrag && mUid != targetWin.getUid()) {
+            if (!interceptsGlobalDrag && !isWindowSameUid) {
                 return false;
             }
         }
