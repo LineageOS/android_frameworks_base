@@ -53,6 +53,7 @@ import com.android.systemui.qs.tiles.dialog.data.repository.TroubleshootingRepos
 import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingState
 import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
@@ -1289,6 +1290,34 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         InternetDetailsContentManager.updateWifiContentDescription(spyWifiList, 1)
 
         verify(spyWifiList, never()).contentDescription = any()
+    }
+
+    @Test
+    fun onClickConnectedWifi_canSignIn_launchSignIn() {
+        whenever(internetWifiEntry.canSignIn()).thenReturn(true)
+
+        connectedWifi!!.performClick()
+
+        verify(internetDetailsContentController).launchSignIn(internetWifiEntry)
+    }
+
+    @Test
+    fun onClickConnectedWifi_cannotSignIn_launchWifiDetailsSetting() {
+        whenever(internetWifiEntry.canSignIn()).thenReturn(false)
+        whenever(internetWifiEntry.key).thenReturn("test_key")
+
+        connectedWifi!!.performClick()
+
+        verify(internetDetailsContentController).launchWifiDetailsSetting(eq("test_key"), any())
+    }
+
+    @Test
+    fun dismissDialog_dialogDismissed() {
+        val dialog = mock<SystemUIDialog>()
+        internetDetailsContentManager.dialog = dialog
+        internetDetailsContentManager.internetDetailsCallback.dismissDialog()
+
+        verify(dialog).dismiss()
     }
 
     companion object {

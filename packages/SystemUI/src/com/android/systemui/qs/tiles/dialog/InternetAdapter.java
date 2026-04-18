@@ -323,8 +323,14 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
 
             if (wifiEntry.getConnectedState() != WifiEntry.CONNECTED_STATE_DISCONNECTED) {
                 mWifiListLayout.setOnClickListener(
-                        v -> mInternetDetailsContentController.launchWifiDetailsSetting(
-                                wifiEntry.getKey(), v));
+                        v -> {
+                            if (wifiEntry.canSignIn()) {
+                                mInternetDetailsContentController.launchSignIn(wifiEntry);
+                            } else {
+                                mInternetDetailsContentController.launchWifiDetailsSetting(
+                                        wifiEntry.getKey(), v);
+                            }
+                        });
                 return;
             }
             mWifiListLayout.setOnClickListener(v -> onWifiClick(wifiEntry, v));

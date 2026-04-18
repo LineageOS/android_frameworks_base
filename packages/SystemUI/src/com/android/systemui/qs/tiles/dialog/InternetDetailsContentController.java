@@ -935,6 +935,21 @@ public class InternetDetailsContentController implements AccessPointController.A
         startActivity(getSettingsIntent(), view);
     }
 
+    void launchSignIn(WifiEntry wifiEntry) {
+        if (wifiEntry == null) {
+            return;
+        }
+        if (mCallback != null) {
+            mCallback.dismissDialog();
+        }
+        mActivityStarter.executeRunnableDismissingKeyguard(() -> {
+            if (wifiEntry.canSignIn()) {
+                wifiEntry.signIn(null);
+            }
+        }, null /* cancelAction */, true /* dismissShade */,
+                false /* afterKeyguardGone */, false /* deferred */);
+    }
+
     void launchWifiDetailsSetting(String key, View view) {
         Intent intent = getWifiDetailsSettingsIntent(key);
         if (intent != null) {

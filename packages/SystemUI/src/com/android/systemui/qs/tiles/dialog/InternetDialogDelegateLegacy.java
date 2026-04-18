@@ -928,8 +928,12 @@ public class InternetDialogDelegateLegacy implements
         if (mConnectedWifiEntry == null) {
             return;
         }
-        mInternetDetailsContentController.launchWifiDetailsSetting(mConnectedWifiEntry.getKey(),
-                view);
+        if (mConnectedWifiEntry.canSignIn()) {
+            mInternetDetailsContentController.launchSignIn(mConnectedWifiEntry);
+        } else {
+            mInternetDetailsContentController.launchWifiDetailsSetting(mConnectedWifiEntry.getKey(),
+                    view);
+        }
     }
 
     /** For DSDS auto data switch **/
