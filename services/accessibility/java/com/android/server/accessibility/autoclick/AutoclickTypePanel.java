@@ -41,7 +41,6 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.R;
 import com.android.internal.policy.SystemBarUtils;
-import com.android.server.accessibility.Flags;
 
 /**
  * Manages the UI panel for selecting autoclick types.
@@ -309,9 +308,7 @@ public class AutoclickTypePanel {
 
         // Apply final position: set params.x to be edge margin, params.y to maintain vertical
         // position, with a minimal margin of PANEL_VERTICAL_MARGIN with taskbar and status bar.
-        final int bottomPosition = Flags.enableAutoclickPanelBugFixes() ? getPanelBottomPosition() :
-                screenHeight - taskbarHeight - panelHeight - mStatusBarHeight
-                        - PANEL_VERTICAL_MARGIN;
+        final int bottomPosition = getPanelBottomPosition();
         params.x = PANEL_HORIZONTAL_MARGIN;
         params.y = Math.min(Math.max(PANEL_VERTICAL_MARGIN + mStatusBarHeight, yPosition),
                 bottomPosition);
@@ -614,22 +611,12 @@ public class AutoclickTypePanel {
         int taskbarHeight = SystemBarUtils.getTaskbarHeight(mContext.getResources());
         switch (corner) {
             case CORNER_BOTTOM_RIGHT:
-                if (Flags.enableAutoclickPanelBugFixes()) {
-                    params.gravity = Gravity.END | Gravity.TOP;
-                    params.y = getPanelBottomPosition();
-                } else {
-                    params.gravity = Gravity.END | Gravity.BOTTOM;
-                    params.y += taskbarHeight;
-                }
+                params.gravity = Gravity.END | Gravity.TOP;
+                params.y = getPanelBottomPosition();
                 break;
             case CORNER_BOTTOM_LEFT:
-                if (Flags.enableAutoclickPanelBugFixes()) {
-                    params.gravity = Gravity.START | Gravity.TOP;
-                    params.y = getPanelBottomPosition();
-                } else {
-                    params.gravity = Gravity.START | Gravity.BOTTOM;
-                    params.y += taskbarHeight;
-                }
+                params.gravity = Gravity.START | Gravity.TOP;
+                params.y = getPanelBottomPosition();
                 break;
             case CORNER_TOP_LEFT:
                 params.gravity = Gravity.START | Gravity.TOP;
@@ -859,12 +846,10 @@ public class AutoclickTypePanel {
         mPanelStartX = location[0];
         mPanelStartY = location[1];
 
-        if (Flags.enableAutoclickPanelBugFixes()) {
-            // Save the starting location of the panel.
-            mParams.gravity = Gravity.LEFT | Gravity.TOP;
-            mParams.x = mPanelStartX;
-            mParams.y = mPanelStartY;
-        }
+        // Save the starting location of the panel.
+        mParams.gravity = Gravity.LEFT | Gravity.TOP;
+        mParams.x = mPanelStartX;
+        mParams.y = mPanelStartY;
 
         // Show grabbing cursor when dragging starts.
         mCurrentCursor = PointerIcon.getSystemIcon(mContext, PointerIcon.TYPE_GRABBING);
