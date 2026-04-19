@@ -17,7 +17,9 @@
 package com.android.server.companion.datatransfer.continuity.connectivity;
 
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_TASK_CONTINUITY;
+
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -37,13 +39,11 @@ import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import java.io.IOException;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.Executor;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -52,6 +52,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Executor;
 
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
@@ -81,7 +86,8 @@ public class TaskContinuityMessengerTest {
                         new CompanionDeviceManager(
                                 mMockCompanionDeviceManagerService, mMockContext));
         when(mMockContext.getMainExecutor()).thenReturn(mExecutor);
-        mTaskContinuityMessenger = new TaskContinuityMessenger(USER_ID, mMockContext);
+        mTaskContinuityMessenger = new TaskContinuityMessenger(USER_ID, mMockContext,
+                CompanionDeviceManager.FLAG_TASK_CONTINUITY);
     }
 
     @After
