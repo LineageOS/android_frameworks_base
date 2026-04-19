@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.virtual.computercontrol.allowlist;
+package com.android.server.companion.virtual.computercontrol;
 
 import android.annotation.NonNull;
 import android.os.Environment;

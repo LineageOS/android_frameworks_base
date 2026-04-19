@@ -35,7 +35,6 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
@@ -43,7 +42,6 @@ import android.app.KeyguardManager;
 import android.app.role.RoleManager;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtualdevice.flags.Flags;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -53,7 +51,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
 import android.content.res.Resources;
-import android.net.Uri;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserHandle;
@@ -63,9 +60,7 @@ import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.util.ArrayMap;
-import android.util.ArraySet;
 import android.util.PackageUtils;
-import android.util.SparseArray;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -82,7 +77,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -91,9 +85,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 
 @Presubmit
 @RunWith(JUnitParamsRunner.class)
@@ -114,8 +106,6 @@ public class ComputerControlAllowlistControllerTest {
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
     private Resources mResources;
-    @Mock
-    private ComputerControlDataStore mDataStore;
     @Mock
     private RoleManager mRoleManager;
 
@@ -158,8 +148,6 @@ public class ComputerControlAllowlistControllerTest {
                 new File(new File(mContext.getFilesDir(), folderName), "automatable_apps.txt");
         mAutomatableAppDenylistFile =
                 new File(new File(mContext.getFilesDir(), folderName), "blocked_apps.txt");
-        final SparseArray<Map<String, Set<String>>> persistedData = new SparseArray<>();
-        when(mDataStore.readAutomatableAppList()).thenReturn(persistedData);
         createAllowlistController(/* buildIsDebuggable */ true);
 
         when(mPermissionManager.checkUidPermission(anyInt(), eq(ACCESS_COMPUTER_CONTROL), any()))
@@ -817,209 +805,6 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void isPackageAutomatableByAgent_perAppConsentDisabled_returnsTrue() {
-        assertTrue(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                Process.myUid(), "com.agent", "com.target"));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void isPackageAutomatableByAgent_perAppConsentEnabled_returnsTrueIfAdded() {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-
-        assertFalse(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-
-        assertTrue(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void getAutomatableAppListForAgent_returnsCorrectList() {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg1 = "com.target1";
-        String targetPkg2 = "com.target2";
-
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg1);
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg2);
-
-        String[] result = mAllowlistController.getAutomatableAppListForAgent(agentUid, agentPkg);
-        assertEquals(2, result.length);
-        List<String> resultList = List.of(result);
-        assertTrue(resultList.contains(targetPkg1));
-        assertTrue(resultList.contains(targetPkg2));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void removeAppFromAutomatableAppListForAgent_removesApp() {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-        mAllowlistController.removeAppFromAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-
-        assertFalse(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(agentUid, agentPkg,
-                targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void clearAutomatableAppListForAgent_clearsList() {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-        mAllowlistController.clearAutomatableAppListForAgent(agentUid, agentPkg);
-
-        assertFalse(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void onPackageRemoved_perAppConsentEnabled_removesAgentFromMap() {
-        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
-                ArgumentCaptor.forClass(BroadcastReceiver.class);
-        verify(mSpyContext).registerReceiver(receiverCaptor.capture(), any());
-        BroadcastReceiver receiver = receiverCaptor.getValue();
-
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-
-        // Simulate agent package removal
-        Intent intent = new Intent(Intent.ACTION_PACKAGE_REMOVED);
-        intent.setData(Uri.parse("package:" + agentPkg));
-        intent.putExtra(Intent.EXTRA_UID, agentUid);
-        receiver.onReceive(mContext, intent);
-
-        assertFalse(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void onPackageRemoved_perAppConsentEnabled_removesTargetFromMap() {
-        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
-                ArgumentCaptor.forClass(BroadcastReceiver.class);
-        verify(mSpyContext).registerReceiver(receiverCaptor.capture(), any());
-        BroadcastReceiver receiver = receiverCaptor.getValue();
-
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int targetUid = Process.myUid();
-
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-
-        // Simulate target package removal
-        Intent intent = new Intent(Intent.ACTION_PACKAGE_REMOVED);
-        intent.setData(Uri.parse("package:" + targetPkg));
-        intent.putExtra(Intent.EXTRA_UID, targetUid);
-        receiver.onReceive(mContext, intent);
-
-        assertFalse(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void initialize_loadsPersistedAutomatableList() {
-        int agentUid = 12345;
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        SparseArray<Map<String, Set<String>>> persistedData = new SparseArray<>();
-        Map<String, Set<String>> agentMap = new ArrayMap<>();
-        agentMap.put(agentPkg, Set.of(targetPkg));
-        persistedData.put(agentUid, agentMap);
-
-        when(mDataStore.readAutomatableAppList()).thenReturn(persistedData);
-
-        // Re-initialize controller to trigger data loading
-        mAllowlistController.initialize();
-        // Wait for background thread
-        SystemClock.sleep(TIMEOUT_MILLIS);
-
-        assertTrue(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(agentUid, agentPkg,
-                targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void doesAgentHaveConsent_testAgentAndTestTarget_returnsTrueWithoutExplicitConsent()
-            throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.test.agent";
-        String targetPkg = "com.test.target";
-
-        Signature agentSignature = generateSignature((byte) 10);
-        preparePackage(agentPkg, agentSignature, /* preinstalled= */ false, /* testOnly= */ true);
-        when(mPermissionManager.checkUidPermission(
-                eq(agentUid), eq(ACCESS_COMPUTER_CONTROL), any()))
-                .thenReturn(PackageManager.PERMISSION_DENIED);
-
-        Signature targetSignature = generateSignature((byte) 11);
-        preparePackage(targetPkg, targetSignature, /* preinstalled= */ false, /* testOnly= */ true);
-
-        assertTrue("Test agent should be allowed to automate test target without explicit consent",
-                mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                        agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void doesAgentHaveConsent_testAgentAndNormalTarget_returnsFalseWithoutExplicitConsent()
-            throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.test.agent";
-        String targetPkg = "com.normal.target";
-
-        preparePackage(agentPkg, generateSignature((byte) 10), /* preinstalled= */
-                false, /* testOnly= */ true);
-        when(mPermissionManager.checkUidPermission(eq(agentUid), anyString(), any()))
-                .thenReturn(PackageManager.PERMISSION_DENIED);
-
-        preparePackage(targetPkg, generateSignature((byte) 12), /* preinstalled= */
-                false, /* testOnly= */ false);
-
-        assertFalse("Test agent should NOT be allowed to automate normal target without consent",
-                mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                        agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void doesAgentHaveConsent_normalAgentAndTestTarget_returnsFalseWithoutExplicitConsent()
-            throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.normal.agent";
-        String targetPkg = "com.test.target";
-
-        preparePackage(agentPkg, generateSignature((byte) 20), /* preinstalled= */ false,
-                /* testOnly= */ false);
-        when(mPermissionManager.checkUidPermission(
-                eq(agentUid), eq(ACCESS_COMPUTER_CONTROL), any()))
-                .thenReturn(PackageManager.PERMISSION_GRANTED);
-
-        preparePackage(targetPkg, generateSignature((byte) 21), /* preinstalled= */ false,
-                /* testOnly= */ true);
-
-        assertFalse("Normal agent should require explicit consent even for test targets",
-                mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
-                        agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
     public void isPackageApprovedToRunAutomation_notAllowlisted_returnsFalse() throws Exception {
         final String packageName = "com.not.allowlisted";
         preparePackage(packageName, generateSignature((byte) 1));
@@ -1090,61 +875,11 @@ public class ComputerControlAllowlistControllerTest {
                 UserHandle.SYSTEM.getIdentifier()));
     }
 
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void addAppToAutomatableAppListForAgent_persistsData() {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-        // Wait for background thread
-        SystemClock.sleep(TIMEOUT_MILLIS);
-
-        ArgumentCaptor<SparseArray<Map<String, Set<String>>>> captor =
-                ArgumentCaptor.forClass(SparseArray.class);
-        verify(mDataStore).writeAutomatableAppList(captor.capture());
-        SparseArray<Map<String, Set<String>>> capturedData = captor.getValue();
-        assertEquals(1, capturedData.size());
-        assertEquals(agentUid, capturedData.keyAt(0));
-        Map<String, Set<String>> agentMap = capturedData.valueAt(0);
-        assertTrue(agentMap.containsKey(agentPkg));
-        assertTrue(agentMap.get(agentPkg).contains(targetPkg));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void removeAppFromAutomatableAppListForAgent_persistsData() {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-
-        // Pre-populate data store
-        SparseArray<Map<String, Set<String>>> data = new SparseArray<>();
-        Map<String, Set<String>> agentMap = new ArrayMap<>();
-        agentMap.put(agentPkg, new ArraySet<>(Set.of(targetPkg)));
-        data.put(agentUid, agentMap);
-        when(mDataStore.readAutomatableAppList()).thenReturn(data);
-        DeviceConfig.removeOnPropertiesChangedListener(mAllowlistController);
-        createAllowlistController(/* buildIsDebuggable= */ true);
-        SystemClock.sleep(TIMEOUT_MILLIS);
-
-        mAllowlistController.removeAppFromAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-        SystemClock.sleep(TIMEOUT_MILLIS);
-
-        ArgumentCaptor<SparseArray<Map<String, Set<String>>>> captor =
-                ArgumentCaptor.forClass(SparseArray.class);
-        verify(mDataStore).writeAutomatableAppList(captor.capture());
-
-        SparseArray<Map<String, Set<String>>> writtenData = captor.getValue();
-        assertEquals(0, writtenData.size());
-    }
-
     private void createAllowlistController(boolean buildIsDebuggable) {
         mAllowlistController = new ComputerControlAllowlistController(mSpyContext,
                 MoreExecutors.directExecutor(), mSessionOwnerAllowlistFile,
                 mAutomatableAppAllowlistFile, mAutomatableAppDenylistFile, mPermissionManager,
-                mDataStore, buildIsDebuggable);
+                buildIsDebuggable);
         mAllowlistController.initialize();
     }
 

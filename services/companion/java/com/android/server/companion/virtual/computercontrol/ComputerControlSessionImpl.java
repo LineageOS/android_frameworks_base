@@ -26,6 +26,8 @@ import static android.companion.virtual.computercontrol.ComputerControlSession.C
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
+
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -107,6 +109,7 @@ import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
@@ -239,6 +242,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ViewConfiguration mViewConfiguration;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
     private final ComputerControlAllowlistController mAllowlistController;
+    private final PermissionManagerServiceInterface mPermissionManager;
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlStatsController mStatsController;
     @Nullable private final AppInteractionService mAppInteractionService;
@@ -438,6 +442,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mViewConfiguration = viewConfiguration;
         mTransactionSupplier = transactionSupplier;
         mAllowlistController = allowlistController;
+        mPermissionManager = LocalServices.getService(PermissionManagerServiceInterface.class);
         mRequest = request;
         mPendingIntentFactory = pendingIntentFactory;
         mPreviewIntent = request.params().getPreviewIntent();
@@ -445,8 +450,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mScheduler = scheduler;
         mLifecycle = new SessionLifecycle(mScheduler, mStateTransitions);
 
-        mIsTestSession = mAllowlistController.isTestAgent(request.ownerUid(),
-                request.ownerPackageName(), request.ownerPackageManager());
+        mIsTestSession = isTestAgent(request.ownerUid(),
+                request.ownerPackageName(), request.ownerPackageManager(), mPermissionManager);
 
         mOnClosedListener = onClosedListener;
         mWindowManagerInternal = LocalServices.getService(WindowManagerInternal.class);
@@ -680,6 +685,17 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         synchronized (mNotificationLock) {
             return mNotificationInfo;
         }
+    }
+
+    @NonNull
+    Set<String> getAllowlistedPackages() {
+        synchronized (mAllowlistedPackages) {
+            return new ArraySet<>(mAllowlistedPackages);
+        }
+    }
+
+    int getOwnerUserId() {
+        return mRequest.ownerUserId();
     }
 
     @NonNull

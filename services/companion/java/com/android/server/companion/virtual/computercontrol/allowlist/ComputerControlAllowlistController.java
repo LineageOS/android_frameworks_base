@@ -19,16 +19,17 @@ package com.android.server.companion.virtual.computercontrol.allowlist;
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.getApplicationInfo;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.hasComputerControlAccessPermission;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isPackageTestOnly;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
-import android.companion.virtual.VirtualDeviceManager;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -40,13 +41,9 @@ import android.os.Environment;
 import android.os.Process;
 import android.os.UserHandle;
 import android.provider.DeviceConfig;
-import android.util.ArrayMap;
-import android.util.ArraySet;
 import android.util.Slog;
-import android.util.SparseArray;
 
 import com.android.internal.R;
-import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
@@ -55,7 +52,6 @@ import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -87,15 +83,9 @@ public final class ComputerControlAllowlistController implements
     private final DeviceConfigRemoteList mAutomatableAppDenylist;
     private final boolean mBuildIsDebuggable;
     private final PermissionManagerServiceInterface mPermissionManager;
-    private final ComputerControlDataStore mDataStore;
     // In debuggable builds, we can have a list of "super agents" (defined by a config resource)
     // which are allowed to automate any app.
     private final SignedPackageList mSuperAgentPackages = new SignedPackageList();
-    // List of automatable apps per agent package uid, package name.
-    // Maps: Agent UID -> (Agent Package Name -> Set of Target Package Names)
-    @GuardedBy("mPerAgentAutomatableAppList")
-    private final SparseArray<Map<String, Set<String>>> mPerAgentAutomatableAppList =
-            new SparseArray<>();
 
     public ComputerControlAllowlistController(@NonNull Context context) {
         this(context, BackgroundThread.getExecutor(),
@@ -106,7 +96,7 @@ public final class ComputerControlAllowlistController implements
                 new File(new File(Environment.getDataSystemDirectory(), COMPUTER_CONTROL_DIR),
                         AUTOMATABLE_APP_DENYLIST_FILE_NAME),
                 LocalServices.getService(PermissionManagerServiceInterface.class),
-                new ComputerControlDataStore(), Build.isDebuggable());
+                Build.isDebuggable());
     }
 
     @VisibleForTesting
@@ -114,7 +104,6 @@ public final class ComputerControlAllowlistController implements
             @NonNull File agentAllowlistFile, @NonNull File automatableAppsAllowlistFile,
             @NonNull File automatableAppsDenylistFile,
             @NonNull PermissionManagerServiceInterface permissionManager,
-            @NonNull ComputerControlDataStore dataStore,
             boolean buildIsDebuggable) {
         mContext = context;
         mBackgroundExecutor = executor;
@@ -126,7 +115,6 @@ public final class ComputerControlAllowlistController implements
                 COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY);
         mPermissionManager = permissionManager;
         mBuildIsDebuggable = buildIsDebuggable;
-        mDataStore = dataStore;
         final Resources resources = context.getResources();
         try {
             final String[] superAgentConfigItems =
@@ -171,31 +159,9 @@ public final class ComputerControlAllowlistController implements
             mSessionOwnerAllowlist.update();
             mAutomatableAppAllowlist.update();
             mAutomatableAppDenylist.update();
-            if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                SparseArray<Map<String, Set<String>>> automatableApps =
-                        mDataStore.readAutomatableAppList();
-                synchronized (mPerAgentAutomatableAppList) {
-                    for (int i = 0; i < automatableApps.size(); i++) {
-                        mPerAgentAutomatableAppList.put(automatableApps.keyAt(i),
-                                automatableApps.valueAt(i));
-                    }
-                }
-            }
         });
         DeviceConfig.addOnPropertiesChangedListener(
                 COMPUTER_CONTROL_NAMESPACE, mBackgroundExecutor, this);
-
-        if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-            // Register broadcast receiver for package removal events.
-            final IntentFilter intentFilter = new IntentFilter(Intent.ACTION_PACKAGE_REMOVED);
-            intentFilter.addDataScheme("package");
-            mContext.registerReceiver(new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    onPackageChanged(intent);
-                }
-            }, intentFilter);
-        }
     }
 
     public boolean isPackageAllowedToCreateSession(@Nullable String packageName,
@@ -245,7 +211,8 @@ public final class ComputerControlAllowlistController implements
             }
         }
 
-        if (!hasComputerControlAccessPermission(packageUid) || packageUid == Process.SHELL_UID) {
+        if (!hasComputerControlAccessPermission(packageUid, mPermissionManager)
+                || packageUid == Process.SHELL_UID) {
             final ApplicationInfo appInfo = getApplicationInfo(packageName, packageManager);
             if (appInfo == null) {
                 return false;
@@ -343,7 +310,8 @@ public final class ComputerControlAllowlistController implements
         }
 
         final int sessionOwnerUid = getPackageUid(agentPackage, packageManager);
-        final boolean isTestAgent = isTestAgent(sessionOwnerUid, agentPackage, packageManager);
+        final boolean isTestAgent = isTestAgent(sessionOwnerUid, agentPackage, packageManager,
+                mPermissionManager);
         return isPackageTargetableForAutomation(targetPackage,
                 Binder.getCallingUserHandle().getIdentifier(), isTestAgent);
     }
@@ -418,54 +386,6 @@ public final class ComputerControlAllowlistController implements
         return isInAllowlist;
     }
 
-    /**
-     * Returns whether the given {@param agentUid} and {@param agentPackageName} have consent to
-     * automate the {@param targetPackage}
-     */
-    public boolean doesAgentHaveConsentToAutomateTargetApp(int agentUid,
-            @Nullable String agentPackageName, @Nullable String targetPackage) {
-        if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-            return true;
-        }
-        if (targetPackage == null || agentPackageName == null) {
-            return false;
-        }
-        // TODO(b/483624078): Consider making per app consent APIs @TestApis and create
-        //  appropriate tests and CTS
-        // Allow test agents to automate test targets regardless of formal consent records.
-        final PackageManager pm = getPackageManagerForUser(UserHandle.getUserId(agentUid));
-        if (isTestAgent(agentUid, agentPackageName, pm)) {
-            final ApplicationInfo targetAppInfo = getApplicationInfo(targetPackage, pm);
-            if (targetAppInfo != null && isPackageTestOnly(targetAppInfo)) {
-                Slog.i(TAG, "doesAgentHaveConsentToAutomateTargetApp: Allowing test automation "
-                        + "for test agent " + agentPackageName + " on target " + targetPackage);
-                return true;
-            }
-        }
-        synchronized (mPerAgentAutomatableAppList) {
-            final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
-            if (agentMap == null) {
-                return false;
-            }
-            final Set<String> allowList = agentMap.get(agentPackageName);
-            return allowList != null && allowList.contains(targetPackage);
-        }
-    }
-
-    public String[] getAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
-        synchronized (mPerAgentAutomatableAppList) {
-            final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
-            if (agentMap == null) {
-                return new String[0];
-            }
-            final Set<String> allowlist = agentMap.get(agentPackageName);
-            if (allowlist == null) {
-                return new String[0];
-            }
-            return allowlist.toArray(new String[0]);
-        }
-    }
-
     private PackageManager getPackageManagerForUser(int userId) {
         final UserHandle user = UserHandle.of(userId);
         final long token = Binder.clearCallingIdentity();
@@ -474,132 +394,6 @@ public final class ComputerControlAllowlistController implements
         } finally {
             Binder.restoreCallingIdentity(token);
         }
-    }
-
-    public void addAppToAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName,
-            @NonNull String packageName) {
-        synchronized (mPerAgentAutomatableAppList) {
-            Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
-            if (agentMap == null) {
-                agentMap = new ArrayMap<>();
-                mPerAgentAutomatableAppList.put(agentUid, agentMap);
-            }
-            Set<String> allowlist = agentMap.get(agentPackageName);
-            if (allowlist == null) {
-                allowlist = new ArraySet<>();
-                agentMap.put(agentPackageName, allowlist);
-            }
-            allowlist.add(packageName);
-            scheduleWritePerAgentConsentData();
-        }
-    }
-
-    public void removeAppFromAutomatableAppListForAgent(int agentUid,
-            @NonNull String agentPackageName, @NonNull String packageName) {
-        synchronized (mPerAgentAutomatableAppList) {
-            final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
-            if (agentMap == null) {
-                return;
-            }
-            final Set<String> allowlist = agentMap.get(agentPackageName);
-            if (allowlist == null) {
-                return;
-            }
-            boolean changed = allowlist.remove(packageName);
-            if (!changed) {
-                return;
-            }
-            if (allowlist.isEmpty()) {
-                agentMap.remove(agentPackageName);
-                if (agentMap.isEmpty()) {
-                    mPerAgentAutomatableAppList.remove(agentUid);
-                }
-            }
-            scheduleWritePerAgentConsentData();
-        }
-    }
-
-    public void clearAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
-        synchronized (mPerAgentAutomatableAppList) {
-            final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
-            if (agentMap == null) {
-                return;
-            }
-            if (!agentMap.containsKey(agentPackageName)) {
-                return;
-            }
-            agentMap.remove(agentPackageName);
-            if (agentMap.isEmpty()) {
-                mPerAgentAutomatableAppList.remove(agentUid);
-            }
-            scheduleWritePerAgentConsentData();
-        }
-    }
-
-    private void onPackageChanged(@NonNull Intent intent) {
-        final String action = intent.getAction();
-        if (!Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
-            return;
-        }
-        final boolean replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false);
-        if (replacing) {
-            return;
-        }
-        final String packageName = intent.getData().getSchemeSpecificPart();
-        final int uid = intent.getIntExtra(Intent.EXTRA_UID, -1);
-        if (packageName == null || uid == -1) {
-            return;
-        }
-        Slog.i(TAG, "Package removed: " + packageName);
-        final int userId = UserHandle.getUserId(uid);
-        synchronized (mPerAgentAutomatableAppList) {
-            boolean changed = false;
-            // If the removed package was an agent, remove it from the agent map
-            Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(uid);
-            if (agentMap != null) {
-                agentMap.remove(packageName);
-                if (agentMap.isEmpty()) {
-                    mPerAgentAutomatableAppList.remove(uid);
-                }
-                changed = true;
-            }
-
-            // If the removed package was a target app, remove it from all agents' lists
-            // that belong to the same user.
-            for (int i = 0; i < mPerAgentAutomatableAppList.size(); i++) {
-                final int agentUid = mPerAgentAutomatableAppList.keyAt(i);
-                if (UserHandle.getUserId(agentUid) == userId) {
-                    Map<String, Set<String>> map = mPerAgentAutomatableAppList.valueAt(i);
-                    for (Set<String> targets : map.values()) {
-                        if (targets.remove(packageName)) {
-                            changed = true;
-                        }
-                    }
-                }
-            }
-            if (changed) {
-                scheduleWritePerAgentConsentData();
-            }
-        }
-    }
-
-    private void scheduleWritePerAgentConsentData() {
-        // Create a copy of the data to write, to avoid holding the lock during I/O.
-        final SparseArray<Map<String, Set<String>>> automatableAppsCopy = new SparseArray<>();
-        synchronized (mPerAgentAutomatableAppList) {
-            for (int i = 0; i < mPerAgentAutomatableAppList.size(); i++) {
-                int key = mPerAgentAutomatableAppList.keyAt(i);
-                Map<String, Set<String>> value = mPerAgentAutomatableAppList.valueAt(i);
-                Map<String, Set<String>> valueCopy = new ArrayMap<>();
-                for (Map.Entry<String, Set<String>> entry : value.entrySet()) {
-                    valueCopy.put(entry.getKey(), new ArraySet<>(entry.getValue()));
-                }
-                automatableAppsCopy.put(key, valueCopy);
-            }
-        }
-        mBackgroundExecutor.execute(() -> {
-            mDataStore.writeAutomatableAppList(automatableAppsCopy);
-        });
     }
 
     private static int getPackageUid(@NonNull String packageName,
@@ -611,31 +405,6 @@ public final class ComputerControlAllowlistController implements
             Slog.e(TAG, "Failed to get uid for " + packageName, e);
             return Process.INVALID_UID;
         }
-    }
-
-    @Nullable
-    private static ApplicationInfo getApplicationInfo(@Nullable String packageName,
-            @NonNull PackageManager packageManager) {
-        if (packageName == null) {
-            return null;
-        }
-        try {
-            return packageManager.getApplicationInfo(packageName,
-                    PackageManager.ApplicationInfoFlags.of(0));
-        } catch (PackageManager.NameNotFoundException e) {
-            Slog.e(TAG, "getApplicationInfo: Failed to fetch application info for "
-                    + packageName);
-            return null;
-        }
-    }
-
-    public boolean isTestAgent(int packageUid, @Nullable String packageName,
-            @NonNull PackageManager packageManager) {
-        if (hasComputerControlAccessPermission(packageUid) && packageUid != Process.SHELL_UID) {
-            return false;
-        }
-        final ApplicationInfo appInfo = getApplicationInfo(packageName, packageManager);
-        return appInfo != null && isPackageTestOnly(appInfo);
     }
 
     /**
@@ -654,18 +423,8 @@ public final class ComputerControlAllowlistController implements
         return mSuperAgentPackages.anyMatch(packageName, signingDetails);
     }
 
-    private boolean hasComputerControlAccessPermission(int packageUid) {
-        final int permissionState = mPermissionManager.checkUidPermission(packageUid,
-                ACCESS_COMPUTER_CONTROL, VirtualDeviceManager.PERSISTENT_DEVICE_ID_DEFAULT);
-        return permissionState == PackageManager.PERMISSION_GRANTED;
-    }
-
     private static boolean isPreInstalledApp(@Nullable ApplicationInfo applicationInfo) {
         return applicationInfo != null && applicationInfo.isSystemApp();
-    }
-
-    private static boolean isPackageTestOnly(@NonNull ApplicationInfo applicationInfo) {
-        return (applicationInfo.flags & ApplicationInfo.FLAG_TEST_ONLY) != 0;
     }
 
     private static boolean isPackageAssociatedToCallingUid(int packageUid,
