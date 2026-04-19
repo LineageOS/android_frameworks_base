@@ -26,16 +26,6 @@ flag {
 }
 
 flag {
-  name: "list_view_count_for_accessibility"
-  namespace: "accessibility"
-  description: "Provide CollectionInfo with the ListView item count."
-  bug: "337323059"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "always_show_action_mode_on_selection"
   namespace: "text"
   description: "Show the ActionMode selection toolbar upon selection even with mouse or keyboard"

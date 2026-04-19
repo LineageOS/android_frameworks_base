@@ -53,7 +53,6 @@ import android.view.accessibility.AccessibilityNodeInfo.CollectionItemInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inspector.InspectableProperty;
 import android.widget.RemoteViews.RemoteView;
-import android.widget.flags.Flags;
 
 import com.android.internal.R;
 
@@ -4166,9 +4165,7 @@ public class ListView extends AbsListView {
                         .setColumnCount(CollectionInfo.UNDEFINED)
                         .setSelectionMode(getSelectionModeForAccessibility());
 
-        if (Flags.listViewCountForAccessibility()
-                && adapter != null
-                && adapter.areAllItemsEnabled()) {
+        if (adapter != null && adapter.areAllItemsEnabled()) {
             int count = getCount();
             builder.setRowCount(count).setColumnCount(1).setItemCount(count);
         }
