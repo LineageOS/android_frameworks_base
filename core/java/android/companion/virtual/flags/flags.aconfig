@@ -220,16 +220,6 @@ flag {
 }
 
 flag {
-    name: "multi_user_view_configuration"
-    namespace: "virtual_devices"
-    description: "Apply custom ViewConfiguration for virtual devices across users."
-    bug: "435495374"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "virtual_camera_lower_resource_cost"
     namespace: "virtual_devices"
     description: "Lower the resource cost of virtual cameras"

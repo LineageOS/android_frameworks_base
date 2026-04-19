@@ -20,7 +20,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.companion.virtual.ViewConfigurationParams;
-import android.companion.virtualdevice.flags.Flags;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.om.FabricatedOverlay;
@@ -111,8 +110,7 @@ public class ViewConfigurationController {
      */
     public void applyViewConfigurationParamsForUser(int userId, int deviceId,
             @Nullable ViewConfigurationParams viewConfigurationParams) {
-        if (!Flags.multiUserViewConfiguration() || viewConfigurationParams == null
-                || mIsClosed.get()) {
+        if (viewConfigurationParams == null || mIsClosed.get()) {
             return;
         }
 
@@ -229,15 +227,11 @@ public class ViewConfigurationController {
 
     @SuppressLint("AndroidFrameworkRequiresPermission")
     private static Set<Integer> getApplicableUserIds(UserManager userManager, int callingUserId) {
-        if (Flags.multiUserViewConfiguration()) {
-            Set<Integer> userIds = new ArraySet<>();
-            for (UserInfo user : userManager.getAliveUsers()) {
-                userIds.add(user.id);
-            }
-            return userIds;
-        } else {
-            return Set.of(callingUserId);
+        Set<Integer> userIds = new ArraySet<>();
+        for (UserInfo user : userManager.getAliveUsers()) {
+            userIds.add(user.id);
         }
+        return userIds;
     }
 
     private static boolean setResourcePixelValue(@NonNull FabricatedOverlay overlay,
