@@ -57,7 +57,6 @@ import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_TOP;
 import static android.content.pm.ActivityInfo.launchModeToString;
 import static android.os.Process.INVALID_UID;
 import static android.os.Process.SYSTEM_UID;
-import static android.security.Flags.preventIntentRedirectAbortOrThrowException;
 import static android.security.Flags.preventIntentRedirectShowToast;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
@@ -3869,7 +3868,7 @@ class ActivityStarter {
                             "Activity launch blocked. go/report-bug-intentRedir to report a bug",
                             Toast.LENGTH_LONG).show());
         }
-        if (preventIntentRedirectAbortOrThrowException() && CompatChanges.isChangeEnabled(
+        if (CompatChanges.isChangeEnabled(
                 ENABLE_PREVENT_INTENT_REDIRECT_TAKE_ACTION, callingUid)) {
             throw new SecurityException(msg, originalException);
         }
@@ -3889,7 +3888,7 @@ class ActivityStarter {
                             "Activity launch blocked. go/report-bug-intentRedir to report a bug",
                             Toast.LENGTH_LONG).show());
         }
-        return preventIntentRedirectAbortOrThrowException() && CompatChanges.isChangeEnabled(
+        return CompatChanges.isChangeEnabled(
                 ENABLE_PREVENT_INTENT_REDIRECT_TAKE_ACTION, callingUid);
     }
 
