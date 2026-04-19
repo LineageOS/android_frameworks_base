@@ -74,7 +74,6 @@ import static android.content.pm.PermissionInfo.PROTECTION_FLAG_APPOP;
 import static android.os.Flags.binderFrozenStateChangeCallback;
 import static android.permission.flags.Flags.checkOpValidatePackage;
 import static android.permission.flags.Flags.deviceAwareAppOpNewSchemaEnabled;
-import static android.permission.flags.Flags.useFrozenAwareRemoteCallbackList;
 
 import static com.android.internal.util.FrameworkStatsLog.APP_OP_NOTE_OP_OR_CHECK_OP_BINDER_API_CALLED;
 import static com.android.internal.util.FrameworkStatsLog.APP_OP_NOTE_OP_OR_CHECK_OP_BINDER_API_CALLED__BINDER_API__CHECK_OPERATION;
@@ -3833,8 +3832,7 @@ public class AppOpsService extends IAppOpsService.Stub {
 
         synchronized (this) {
             RemoteCallbackList<IAppOpsAsyncNotedCallback> callbacks = mAsyncOpWatchers.get(key);
-            if (callbacks == null && binderFrozenStateChangeCallback()
-                    && useFrozenAwareRemoteCallbackList()) {
+            if (callbacks == null && binderFrozenStateChangeCallback()) {
                 callbacks = new RemoteCallbackList.Builder<IAppOpsAsyncNotedCallback>(
                         RemoteCallbackList.FROZEN_CALLEE_POLICY_DROP)
                         .setInterfaceDiedCallback((rcl, cb, cookie) ->

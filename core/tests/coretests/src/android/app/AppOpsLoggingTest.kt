@@ -267,8 +267,7 @@ class AppOpsLoggingTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.os.Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
-            android.permission.flags.Flags.FLAG_USE_FROZEN_AWARE_REMOTE_CALLBACK_LIST)
+    @RequiresFlagsEnabled(android.os.Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     fun dropAsyncOpNotedWhenFrozen() {
         // Here's what the test does:
         // 1. AppOpsLoggingTest calls AppOpsUserService
