@@ -54,7 +54,6 @@ import com.android.internal.policy.ScreenDecorationsUtils
 import com.android.internal.policy.SystemBarUtils
 import com.android.internal.protolog.ProtoLog
 import com.android.systemui.Flags as SysuiFlags
-import com.android.window.flags.Flags.fixCrossActivityBackAnimationInBubbles
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.bubbles.BubbleController
@@ -220,38 +219,28 @@ abstract class CrossActivityBackAnimation(
 
         screenSpaceBounds.set(closingTarget!!.screenSpaceBounds)
 
-        if (fixCrossActivityBackAnimationInBubbles()) {
-            // Use a custom corner radius when we're inside a Bubble or a freeform task.
-            cornerRadius =
-                when {
-                    bubbleController.isPresent &&
-                        bubbleController.get().hasStableBubbleForTask(closingTarget!!.taskId) ->
-                        bubbleController.get().getBubbleCornerRadius(closingTarget!!.taskId)
-                    closingTarget!!.taskInfo.isFreeform ->
-                        context.resources
-                            .getDimensionPixelSize(
-                                com.android.wm.shell.shared.R.dimen
-                                    .desktop_windowing_freeform_rounded_corner_radius
-                            )
-                            .toFloat()
-                    else -> ScreenDecorationsUtils.getWindowCornerRadius(context)
-                }
-        }
+        // Use a custom corner radius when we're inside a Bubble or a freeform task.
+        cornerRadius =
+            when {
+                bubbleController.isPresent &&
+                    bubbleController.get().hasStableBubbleForTask(closingTarget!!.taskId) ->
+                    bubbleController.get().getBubbleCornerRadius(closingTarget!!.taskId)
+                closingTarget!!.taskInfo.isFreeform ->
+                    context.resources
+                        .getDimensionPixelSize(
+                            com.android.wm.shell.shared.R.dimen
+                                .desktop_windowing_freeform_rounded_corner_radius
+                        )
+                        .toFloat()
+                else -> ScreenDecorationsUtils.getWindowCornerRadius(context)
+            }
 
         preparePreCommitClosingRectMovement(backMotionEvent.swipeEdge)
         preparePreCommitEnteringRectMovement()
 
-        val backgroundCrop =
-            if (
-                closingTarget!!.windowConfiguration.tasksAreFloating() ||
-                    fixCrossActivityBackAnimationInBubbles()
-            ) {
-                closingTarget!!.localBounds
-            } else {
-                null
-            }
+        val backgroundCrop = closingTarget!!.localBounds
         val cornerRadii =
-            if (fixCrossActivityBackAnimationInBubbles() && setClientDrawnCornerRadii()) {
+            if (setClientDrawnCornerRadii()) {
                 getTaskAlignedCornerRadii()
             } else {
                 floatArrayOf(cornerRadius, cornerRadius, cornerRadius, cornerRadius)
@@ -264,7 +253,7 @@ abstract class CrossActivityBackAnimation(
             backgroundCrop,
             cornerRadii,
             closingTarget!!.taskInfo.getDisplayId(),
-            if (fixCrossActivityBackAnimationInBubbles()) enteringTarget!!.leash else null,
+            enteringTarget!!.leash,
         )
         ensureScrimLayer()
         if (isLetterboxed && enteringHasSameLetterbox) {
@@ -300,14 +289,10 @@ abstract class CrossActivityBackAnimation(
             enteringTransformation,
         )
         applyTransaction()
-        if (fixCrossActivityBackAnimationInBubbles()) {
-            if (screenSpaceBounds.top <= statusbarHeight / 2) {
-                background.customizeStatusBarAppearance(
-                    (currentClosingRect.top + screenSpaceBounds.top).toInt()
-                )
-            }
-        } else {
-            background.customizeStatusBarAppearance(currentClosingRect.top.toInt())
+        if (screenSpaceBounds.top <= statusbarHeight / 2) {
+            background.customizeStatusBarAppearance(
+                (currentClosingRect.top + screenSpaceBounds.top).toInt()
+            )
         }
         velocityTracker.addPosition(backEvent.frameTimeMillis, progress)
     }
@@ -514,7 +499,7 @@ abstract class CrossActivityBackAnimation(
     }
 
     private fun SurfaceControl.Transaction.setTaskAlignedCornerRadius(sc: SurfaceControl) = apply {
-        if (!fixCrossActivityBackAnimationInBubbles() || !setClientDrawnCornerRadii()) {
+        if (!setClientDrawnCornerRadii()) {
             return this
         }
         val radii = getTaskAlignedCornerRadii()

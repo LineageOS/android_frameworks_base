@@ -509,7 +509,6 @@ public class BackNavigationControllerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_CROSS_ACTIVITY_BACK_ANIMATION_IN_BUBBLES)
     public void isBackInterceptedByRootTask_taskOrganizerIntercepts_nonRootActivity() {
         // Setup: Task with 2 activities, organizer intercepts back.
         CrossActivityTestCase testCase = createTopTaskWithTwoActivities();
@@ -532,7 +531,6 @@ public class BackNavigationControllerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_CROSS_ACTIVITY_BACK_ANIMATION_IN_BUBBLES)
     public void isBackInterceptedByRootTask_taskOrganizerIntercepts_rootActivity() {
         // Setup: Task with 1 activity (which is the root), organizer intercepts back.
         Task task = createTopTaskWithActivity();
