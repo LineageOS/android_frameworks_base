@@ -236,7 +236,7 @@ constructor(
             .map {
                 if (it.powerButtonLaunchGestureTriggered) {
                     false to "Gone -> Lockscreen, power button launch"
-                } else if (!keyguardInteractor.isAodAvailable.value) {
+                } else if (!it.isAwake() && !keyguardInteractor.isAodAvailable.value) {
                     // If AOD is disabled, we don't need to keep the app content visible for the
                     // screen off animation since we're doing the screenshot fade. However, to
                     // ensure there's no flicker when doing the double-tap power gesture, we need
