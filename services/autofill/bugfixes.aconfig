@@ -111,16 +111,6 @@ flag {
 }
 
 flag {
-  name: "use_focused_view_to_get_afm_in_view_root"
-  namespace: "autofill"
-  description: "Use focused view context to get autofill manager, for fixing dropdown suggestion blocking physical keyboard input"
-  bug: "329678461"
-  metadata {
-      purpose: PURPOSE_BUGFIX
-   }
-}
-
-flag {
   name: "get_autofill_view_id_from_autofill_manager"
   namespace: "autofill"
   description: "Use autofill manager to get autofill view id if view has non-activity context"
