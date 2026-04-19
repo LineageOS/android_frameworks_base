@@ -4209,7 +4209,8 @@ class MediaRouter2ServiceImpl {
                                     && packageNamesWithRoutingSessionOverrides.contains(
                                             targetPackageName);
                     boolean sessionIsForTargetPackage =
-                            isGlobalSession
+                            targetPackageName == null
+                                    || isGlobalSession
                                     || TextUtils.equals(
                                             targetPackageName, sessionInfo.getClientPackageName());
                     if (skipDueToOverride || !sessionIsForTargetPackage) {
