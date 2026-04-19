@@ -1768,8 +1768,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                     stringRes = getHearingDeviceSummaryRes(leftBattery, rightBattery, shortSummary);
                 }
             }
-        } else if (Flags.fixBatteryLevelInConnectionSummary()
-                && BluetoothUtils.isBatteryAllTheTimeSupported(mDevice)) {
+        } else if (BluetoothUtils.isBatteryAllTheTimeSupported(mDevice)) {
             batteryLevelsInfo = getBatteryLevelsInfo();
             if (batteryLevelsInfo != null) {
                 return getBatteryAllTheTimeInfo(batteryLevelsInfo);
