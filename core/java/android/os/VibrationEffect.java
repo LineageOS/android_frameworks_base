@@ -2636,21 +2636,73 @@ public abstract class VibrationEffect implements Parcelable {
         public @interface PresetType {}
         // LINT.ThenChange(vibrator/PresetSegment.java)
 
-
+        /**
+         * A sharp, short pulse sensation. This is the unified identifier for a click effect.
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::CLICK
         public static final int PRESET_CLICK = Composition.PRIMITIVE_CLICK;
+
+        /**
+         * A very short pulse sensation. This is the unified identifier for a tick effect.
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::LIGHT_TICK
         public static final int PRESET_TICK = Composition.PRIMITIVE_TICK;
+
+        /**
+         * A very short, low-frequency pulse sensation. This is the unified identifier for a low
+         * tick effect.
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::LOW_TICK
         public static final int PRESET_LOW_TICK = Composition.PRIMITIVE_LOW_TICK;
-        /** @hide */
+
+        /**
+         * No-op effect, mapped to {@link Composition#PRIMITIVE_NOOP} for unified use.
+         *
+         * @hide
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::NOOP
         public static final int PRESET_NOOP = Composition.PRIMITIVE_NOOP;
-        /** @hide */
+
+        /**
+         * A thud sensation, mapped to {@link Composition#PRIMITIVE_THUD} for unified use.
+         *
+         * @hide
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::THUD
         public static final int PRESET_THUD = Composition.PRIMITIVE_THUD;
-        /** @hide */
+
+        /**
+         * A spin sensation, mapped to {@link Composition#PRIMITIVE_SPIN} for unified use.
+         *
+         * @hide
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::SPIN
         public static final int PRESET_SPIN = Composition.PRIMITIVE_SPIN;
-        /** @hide */
+
+        /**
+         * A quick rise sensation, mapped to {@link Composition#PRIMITIVE_QUICK_RISE} for unified
+         * use.
+         *
+         * @hide
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::QUICK_RISE
         public static final int PRESET_QUICK_RISE = Composition.PRIMITIVE_QUICK_RISE;
-        /** @hide */
+
+        /**
+         * A slow rise sensation, mapped to {@link Composition#PRIMITIVE_SLOW_RISE} for unified use.
+         *
+         * @hide
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::SLOW_RISE
         public static final int PRESET_SLOW_RISE = Composition.PRIMITIVE_SLOW_RISE;
-        /** @hide */
+
+        /**
+         * A quick fall sensation, mapped to {@link Composition#PRIMITIVE_QUICK_FALL} for unified
+         * use.
+         *
+         * @hide
+         */
+        // Internally this maps to the HAL constant CompositePrimitive::QUICK_FALL
         public static final int PRESET_QUICK_FALL = Composition.PRIMITIVE_QUICK_FALL;
 
         private final int mId;
