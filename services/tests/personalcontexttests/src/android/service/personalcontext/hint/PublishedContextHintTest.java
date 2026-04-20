@@ -19,6 +19,8 @@ package android.service.personalcontext.hint;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.content.ComponentName;
+import android.os.Binder;
+import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.RenderToken;
 import android.util.ArraySet;
@@ -69,6 +71,54 @@ public class PublishedContextHintTest {
         final BundleHint hint = new BundleHint.Builder().build();
         final BundleHint attributedHint1 = new BundleHint.Builder().build();
         final BundleHint attributedHint2 = new BundleHint.Builder().build();
+        final RenderToken renderToken1 = new RenderToken(UUID.randomUUID(), null);
+        final RenderToken renderToken2 = new RenderToken(UUID.randomUUID(), null);
+
+        final PublishedContextHint signedAttributedHint1 =
+                new PublishedContextHint.Builder(attributedHint1, key)
+                        .addRenderTokens(List.of(renderToken1, renderToken2))
+                        .build();
+
+        final PublishedContextHint signedAttributedHint2 =
+                new PublishedContextHint.Builder(attributedHint2, key)
+                        .addRenderTokens(List.of(renderToken1, renderToken2))
+                        .build();
+
+        final Parcel parcel = Parcel.obtain();
+        parcel.writeParcelable(new PublishedContextHintWrapper(
+                new PublishedContextHint.Builder(hint, key)
+                        .setOriginatingPackage(origin.getPackageName())
+                        .addRenderTokens(List.of(renderToken1, renderToken2))
+                        .addAttributionHint(signedAttributedHint1)
+                        .addAttributionHint(signedAttributedHint2)
+                        .build()), 0);
+
+        parcel.setDataPosition(0);
+
+        final PublishedContextHint signedHint =
+                parcel.readParcelable(/* loader= */ null, PublishedContextHintWrapper.class)
+                        .getPublishedContextHint();
+
+        parcel.recycle();
+
+        assertThat(signedHint.isSignatureValid(key)).isTrue();
+        assertThat(signedHint.getContextHint().getHintId()).isEqualTo(hint.getHintId());
+        assertThat(signedHint.getRenderTokens()).containsExactly(renderToken1, renderToken2);
+        assertThat(signedHint.getOriginatingPackage()).isEqualTo(origin.getPackageName());
+
+        checkPresence(signedHint, List.of(attributedHint1, attributedHint2));
+    }
+
+    @Test
+    public void testParcelAndUnparcelwithUnmarshallables() throws GeneralSecurityException {
+        final Bundle data = new Bundle();
+        data.putBinder("binder", new Binder());
+
+        final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
+        final ComponentName origin = new ComponentName("com.whatever", "com.whatever.Code");
+        final BundleHint hint = new BundleHint.Builder().setDataBundle(data).build();
+        final BundleHint attributedHint1 = new BundleHint.Builder().setDataBundle(data).build();
+        final BundleHint attributedHint2 = new BundleHint.Builder().setDataBundle(data).build();
         final RenderToken renderToken1 = new RenderToken(UUID.randomUUID(), null);
         final RenderToken renderToken2 = new RenderToken(UUID.randomUUID(), null);
 
