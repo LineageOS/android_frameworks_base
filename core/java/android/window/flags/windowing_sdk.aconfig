@@ -251,3 +251,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "restore_task_state_per_display"
+    description: "Restore the visible root task state per display when switching users"
+    bug: "502084379"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
