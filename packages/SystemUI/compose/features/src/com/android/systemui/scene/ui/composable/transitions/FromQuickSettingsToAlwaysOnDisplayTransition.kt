@@ -21,6 +21,7 @@ import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.qs.shared.ui.QuickSettings
+import com.android.systemui.qs.ui.composable.QuickSettingsScene
 import com.android.systemui.shade.ui.composable.Shade
 import com.android.systemui.shade.ui.composable.ShadeHeader
 import kotlin.time.Duration.Companion.milliseconds
@@ -37,7 +38,11 @@ fun TransitionBuilder.quickSettingsToAlwaysOnDisplayTransition() {
         fade(ShadeHeader.Elements.Clock)
         fade(ShadeHeader.Elements.ShadeCarrierGroup)
         fade(QuickSettings.Elements.BrightnessSlider)
+
+        // Fade out content in both read-only and edit modes
         fade(QuickSettings.Elements.QuickSettingsContent)
+        fade(QuickSettingsScene.Companion.InternalScenes.Edit.rootElementKey)
+
         fade(QuickSettings.Elements.FooterActions)
         fade(Notifications.Elements.HeadsUpNotificationPlaceholder)
         fade(Shade.Elements.BackgroundScrim)
