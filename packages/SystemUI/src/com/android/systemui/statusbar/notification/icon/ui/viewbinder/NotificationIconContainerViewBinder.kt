@@ -243,6 +243,7 @@ object NotificationIconContainerViewBinder {
                                         ) {
                                             if (it != sbiv.layoutParams) {
                                                 sbiv.layoutParams = it
+                                                sbiv.updateIconDimens()
                                             }
                                         }
                                     }
