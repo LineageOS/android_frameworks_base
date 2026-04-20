@@ -16,6 +16,7 @@
 
 package com.android.test.input
 
+import android.app.Activity
 import android.app.Instrumentation
 import android.app.UiAutomation
 import android.content.ClipData
@@ -23,6 +24,7 @@ import android.content.ClipDescription
 import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.os.Bundle
+import android.platform.test.annotations.DisabledOnRavenwood
 import android.view.DragEvent
 import android.view.DragEvent.ACTION_DRAG_ENDED
 import android.view.DragEvent.ACTION_DRAG_ENTERED
@@ -58,6 +60,10 @@ import org.junit.runner.RunWith
 
 /** Instrumentation test for Drag and Drop functionality. */
 @RunWith(AndroidJUnit4::class)
+@DisabledOnRavenwood(
+    blockedBy = [Activity::class],
+    reason = "Launching activities with ActivityScenarioRule is unsupported",
+)
 class DragDropTest {
     companion object {
         private const val TAG = "DragDropTest"

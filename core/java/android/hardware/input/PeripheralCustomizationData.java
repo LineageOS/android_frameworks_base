@@ -21,6 +21,7 @@ import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZAT
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 
@@ -31,6 +32,7 @@ import com.android.internal.util.DataClass;
  */
 @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
 @DataClass(genAidl = true)
+@RavenwoodKeepWholeClass
 public final class PeripheralCustomizationData implements Parcelable {
 
     private final int mVendorId;

@@ -22,6 +22,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.KeyEvent;
 
 import com.android.internal.util.DataClass;
@@ -34,6 +35,7 @@ import java.lang.annotation.RetentionPolicy;
  */
 @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
 @DataClass(genEqualsHashCode = true, genToString = true, genAidl = false)
+@RavenwoodKeepWholeClass
 public final class CustomizationTrigger implements Parcelable {
     /**
      * Key trigger type

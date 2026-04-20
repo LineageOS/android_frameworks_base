@@ -8,8 +8,12 @@ package {
     default_applicable_licenses: ["frameworks_base_license"],
 }
 
-java_defaults {
-    name: "InputTestsDefaults",
+android_test {
+    name: "InputTests",
+    defaults: [
+        // For ExtendedMockito dependencies.
+        "modules-utils-testable-device-config-defaults",
+    ],
     srcs: [
         "src/**/*.aidl",
         "src/**/*.java",
@@ -20,6 +24,7 @@ java_defaults {
     ],
     asset_dirs: ["assets"],
     platform_apis: true,
+    certificate: "platform",
     static_libs: [
         "android.view.flags-aconfig-java",
         "androidx.test.core",
@@ -29,6 +34,7 @@ java_defaults {
         "androidx.test.runner",
         "androidx.test.uiautomator_uiautomator",
         "collector-device-lib",
+        "compatibility-device-util-axt",
         "cts-input-lib",
         "cts-wm-util",
         "flag-junit",
@@ -42,7 +48,9 @@ java_defaults {
         "platform-compat-test-rules",
         "platform-test-annotations",
         "platform-screenshot-diff-core",
+        "ravenwood-junit",
         "services.core.unboosted",
+        "servicestests-utils",
         "testables",
         "testng",
         "truth",
@@ -55,36 +63,15 @@ java_defaults {
         "android.test.mock.stubs.system",
         "android.test.base.stubs.system",
     ],
-}
-
-android_test {
-    name: "InputTests",
-    defaults: [
-        "InputTestsDefaults",
-        // For ExtendedMockito dependencies.
-        "modules-utils-testable-device-config-defaults",
-    ],
-    certificate: "platform",
-    static_libs: [
-        "ravenwood-junit",
-        "compatibility-device-util-axt",
-        "servicestests-utils",
-    ],
     test_suites: ["device-tests"],
 }
 
 android_ravenwood_test {
     name: "InputTestsRavenwood",
-    build_resources: true,
-    defaults: [
-        "InputTestsDefaults",
-    ],
-    static_libs: [
-        "modules-utils-extended-mockito-rule",
-        "compatibility-device-util-axt-ravenwood",
-        "servicestests-utils-ravenwood",
-    ],
-    ravenizer: {
-        strip_mockito: true,
+    import: {
+        name: "InputTests",
     },
+    jni_libs: [
+        "libinputtests_jni",
+    ],
 }
