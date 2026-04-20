@@ -428,14 +428,12 @@ constructor(
     private val statusBarStateCallback =
         object : StatusBarStateController.StateListener {
             override fun onStateChanged(newState: Int) {
-                if (Flags.noShadeBlurOnDreamStart()) {
-                    if (
-                        existingStatusBarState == StatusBarState.KEYGUARD &&
-                            newState == StatusBarState.SHADE &&
-                            keyguardInteractor.isDreaming.value
-                    ) {
-                        return
-                    }
+                if (
+                    existingStatusBarState == StatusBarState.KEYGUARD &&
+                        newState == StatusBarState.SHADE &&
+                        keyguardInteractor.isDreaming.value
+                ) {
+                    return
                 }
 
                 existingStatusBarState = newState
