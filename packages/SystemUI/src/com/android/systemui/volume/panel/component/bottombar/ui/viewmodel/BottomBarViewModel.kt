@@ -21,6 +21,8 @@ import android.provider.Settings
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.DONE_BUTTON
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.SETTINGS_BUTTON
 import com.android.systemui.volume.panel.ui.VolumePanelUiEvent
 import com.android.systemui.volume.panel.ui.viewmodel.VolumePanelViewModel
 import javax.inject.Inject
@@ -35,7 +37,7 @@ constructor(
 ) {
 
     fun onDoneClicked() {
-        volumePanelViewModel.dismissPanel()
+        volumePanelViewModel.dismissPanel(DONE_BUTTON)
     }
 
     fun onSettingsClicked() {
@@ -45,7 +47,7 @@ constructor(
             /* onlyProvisioned = */ false,
             /* dismissShade = */ true,
             /* disallowEnterPictureInPictureWhileLaunching = */ false,
-            /* callback = */ { volumePanelViewModel.dismissPanel() },
+            /* callback = */ { volumePanelViewModel.dismissPanel(SETTINGS_BUTTON) },
             /* flags = */ Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
             /* animationController = */ null,
             /* userHandle = */ null,

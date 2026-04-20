@@ -21,6 +21,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmos
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.TEST
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -38,10 +39,10 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
     fun changeVisibility_changesVisibility() =
         with(kosmos) {
             testScope.runTest {
-                underTest.setVisible(false)
+                underTest.setVisible(false, TEST)
                 assertThat(underTest.globalState.value.isVisible).isFalse()
 
-                underTest.setVisible(true)
+                underTest.setVisible(true, TEST)
                 assertThat(underTest.globalState.value.isVisible).isTrue()
             }
         }

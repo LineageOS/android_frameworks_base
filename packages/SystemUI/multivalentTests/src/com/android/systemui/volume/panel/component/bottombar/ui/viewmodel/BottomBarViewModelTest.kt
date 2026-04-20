@@ -31,6 +31,7 @@ import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.capture
 import com.android.systemui.util.mockito.eq
 import com.android.systemui.volume.panel.data.repository.volumePanelGlobalStateRepository
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
 import com.android.systemui.volume.panel.ui.VolumePanelUiEvent
 import com.android.systemui.volume.panel.ui.viewmodel.volumePanelViewModel
 import com.google.common.truth.Truth.assertThat
@@ -56,7 +57,11 @@ class BottomBarViewModelTest : SysuiTestCase() {
 
     private val kosmos =
         testKosmos().apply {
-            volumePanelGlobalStateRepository.updateVolumePanelState { it.copy(isVisible = true) }
+            volumePanelGlobalStateRepository.updateVolumePanelState(
+                VolumePanelGlobalStateChangedSource.TEST
+            ) {
+                it.copy(isVisible = true)
+            }
         }
 
     private lateinit var underTest: BottomBarViewModel

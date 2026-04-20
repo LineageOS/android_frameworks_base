@@ -38,6 +38,8 @@ import com.android.systemui.volume.VolumePanelDialogManager
 import com.android.systemui.volume.dialog.domain.interactor.ExpandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.domain.model.VolumePanelRoute
 import com.android.systemui.volume.panel.domain.interactor.VolumePanelGlobalStateInteractor
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.DIALOG_DISMISSED
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.INTENT
 import com.android.systemui.volume.panel.ui.VolumePanelUiEvent
 import com.android.systemui.volume.panel.ui.composable.VolumePanelRoot
 import com.android.systemui.volume.panel.ui.viewmodel.VolumePanelViewModel
@@ -103,7 +105,7 @@ constructor(
     private fun showNewVolumePanel() {
         activityStarter.dismissKeyguardThenExecute(
             /* action = */ {
-                volumePanelGlobalStateInteractor.setVisible(true)
+                volumePanelGlobalStateInteractor.setVisible(true, INTENT)
                 false
             },
             /* cancel = */ {},
@@ -117,7 +119,7 @@ constructor(
                 LaunchedEffect(dialog) {
                     dialog.setOnDismissListener {
                         uiEventLogger.log(VolumePanelUiEvent.VOLUME_PANEL_GONE)
-                        volumePanelGlobalStateInteractor.setVisible(false)
+                        volumePanelGlobalStateInteractor.setVisible(false, DIALOG_DISMISSED)
                     }
                 }
 
