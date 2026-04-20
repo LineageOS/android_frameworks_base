@@ -1101,6 +1101,16 @@ flag {
 }
 
 flag {
+    name: "force_laptop_mode_landscape_rotation"
+    namespace: "lse_desktop_experience"
+    description: "Forces landscape rotation when PC enters laptop mode."
+    bug: "501209525"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fullscreen_key_ignores_bubble_bugfix"
     namespace: "lse_desktop_experience"
     description: "The fullscreen key does not apply the fullscreen state toggle if a a bubble is the focused task."
