@@ -28,7 +28,6 @@ import static com.android.internal.jank.InteractionJankMonitor.CUJ_NOTIFICATION_
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_SHADE_CLEAR_ALL;
 import static com.android.systemui.Flags.notificationDebugDrawing;
 import static com.android.systemui.Flags.physicalNotificationMovement;
-import static com.android.systemui.Flags.widerLandscapeNotifications;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
 import static com.android.systemui.dump.util.DumpUtilsKt.visibilityString;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_NEWS;
@@ -1029,16 +1028,11 @@ public class NotificationStackScrollLayout
     }
 
     private int calculateExtraSidePaddingToAlignToTile(int innerWidth) {
-        if (widerLandscapeNotifications()) {
-            // We can fit 8 small QS tiles on the screen in landscape, plus the padding between
-            // them. We want our side padding to essentially be one small QS tile on each side, plus
-            // the minimum padding that also applies to the QS tiles.
-            final int smallQsTileWidth = (innerWidth + mQsTilePadding) / 8 - mQsTilePadding;
-            return smallQsTileWidth + mQsTilePadding;
-        } else {
-            final int qsTileWidth = (innerWidth - mQsTilePadding * 3) / 4;
-            return qsTileWidth + mQsTilePadding;
-        }
+        // We can fit 8 small QS tiles on the screen in landscape, plus the padding between
+        // them. We want our side padding to essentially be one small QS tile on each side, plus
+        // the minimum padding that also applies to the QS tiles.
+        final int smallQsTileWidth = (innerWidth + mQsTilePadding) / 8 - mQsTilePadding;
+        return smallQsTileWidth + mQsTilePadding;
     }
 
     @VisibleForTesting
