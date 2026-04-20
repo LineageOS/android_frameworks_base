@@ -18,7 +18,6 @@ package com.android.systemui.dreams;
 
 import static android.service.dreams.Flags.dreamsSwitcherEdgeSwipeEnabled;
 import static android.service.dreams.Flags.dreamsSwitcherLongPressEnabled;
-import static android.service.dreams.Flags.dreamWakeRedirect;
 import static android.service.dreams.Flags.dreamsV2;
 
 import static com.android.systemui.Flags.glanceableHubAllowKeyguardWhenDreaming;
@@ -668,7 +667,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
     }
 
     private void updateRedirectWakeup() {
-        if (!mStarted || !dreamWakeRedirect()) {
+        if (!mStarted) {
             return;
         }
 
