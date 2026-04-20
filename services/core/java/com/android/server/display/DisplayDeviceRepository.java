@@ -136,7 +136,7 @@ class DisplayDeviceRepository implements DisplayAdapter.Listener {
             final DisplayDeviceInfo info = device.getDisplayDeviceInfoLocked();
 
             if (address.equals(info.address)
-                    || DisplayAddress.matchInternalDisplays(address, info.address)) {
+                    || DisplayAddress.matchDisplays(address, info.address)) {
                 return device;
             }
         }

@@ -29,7 +29,7 @@ private const val BITWISE_PORT = 0x12 and 0xFF
 @RunWith(TestParameterInjector::class)
 class DisplayAddressTest {
 
-    enum class MatchInternalDisplays(
+    enum class MatchDisplays(
         val physicalDisplayId1: Long,
         val port1: Int,
         val physicalDisplayId2: Long,
@@ -51,8 +51,8 @@ class DisplayAddressTest {
     }
 
     @Test
-    fun testMatchInternalDisplays_stablePhysicalMatch(
-        @TestParameter testCase: MatchInternalDisplays
+    fun testMatchDisplays_stablePhysicalMatch(
+        @TestParameter testCase: MatchDisplays
     ) {
         val address1 = DisplayAddress.fromPhysicalDisplayId(
             testCase.physicalDisplayId1, testCase.port1
@@ -63,12 +63,12 @@ class DisplayAddressTest {
 
         assertEquals(
             testCase.matches,
-            DisplayAddress.matchInternalDisplays(address1, address2)
+            DisplayAddress.matchDisplays(address1, address2)
         )
     }
 
     @Test
-    fun testMatchInternalDisplays_typeMismatch() {
+    fun testMatchDisplays_typeMismatch() {
         val physicalDisplayId1 = 123L
         // Creates Physical
         val address1 = DisplayAddress.fromPhysicalDisplayId(physicalDisplayId1)
@@ -79,7 +79,7 @@ class DisplayAddressTest {
         val address2 =
             DisplayAddress.fromPhysicalDisplayId(physicalDisplayId2, port2)
 
-        assertFalse(DisplayAddress.matchInternalDisplays(address1, address2))
+        assertFalse(DisplayAddress.matchDisplays(address1, address2))
     }
 
 

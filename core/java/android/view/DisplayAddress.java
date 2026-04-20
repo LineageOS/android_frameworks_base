@@ -134,7 +134,7 @@ public abstract class DisplayAddress implements Parcelable {
      *
      * @hide
      */
-    public static boolean matchInternalDisplays(DisplayAddress one, DisplayAddress two) {
+    public static boolean matchDisplays(DisplayAddress one, DisplayAddress two) {
         if (one instanceof StablePhysical oneStable
                 && two instanceof StablePhysical twoStable) {
             if (oneStable.getPhysicalDisplayId() == twoStable.getPhysicalDisplayId()) {
