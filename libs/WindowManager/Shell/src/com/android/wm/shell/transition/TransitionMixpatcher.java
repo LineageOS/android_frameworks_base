@@ -26,6 +26,7 @@ import static com.android.wm.shell.transition.Transitions.transitTypeToString;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.os.Binder;
 import android.os.IBinder;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -112,6 +113,9 @@ public class TransitionMixpatcher {
         /** Collects all the surfaces that need to be released when transition is finished. */
         final ArrayList<SurfaceControl> mCleanupSurfaces = new ArrayList<>();
 
+        /** Flag to track if this transition is entirely a Shell-side local animation. */
+        boolean mIsLocalAnimOnly = false;
+
         TransitionState(@NonNull IBinder transition) {
             mTransition = transition;
         }
@@ -184,6 +188,12 @@ public class TransitionMixpatcher {
     private final ArrayList<Runnable> mRunWhenIdleQueue = new ArrayList<>();
 
     private float mAnimScaleSetting = 1.0f;
+
+    /**
+     * The next ID to use for a local animation. These are negative to distinguish them
+     * from Window Manager transition IDs
+     */
+    private int mNextLocalAnimationDebugId = -1;
 
     /**
      * Set when calling animation impls so that we can detect when callbacks are synchronously
@@ -296,6 +306,33 @@ public class TransitionMixpatcher {
         pt.mInterest = interest;
         mPending.add(pt);
         return pt.mTransition;
+    }
+
+    /**
+     * Starts a local animation entirely within the Shell, bypassing the Window Manager,
+     * and using a specific TransitionAnimation through the LocalAnimationPlanner.
+     *
+     * @param info      The info containing leashes and changes for the transition.
+     * @param animation The animation to play for all changes.
+     */
+    public void startLocalAnimation(@NonNull TransitionInfo info,
+            @NonNull ITransitionAnimation animation) {
+        // Synthesize a local token since WM is not involved in this lifecycle.
+        final IBinder token = new Binder("LocalAnimation");
+        final TransitionState state = new TransitionState(token);
+        // Set unique negative ID for local animations
+        info.setDebugId(mNextLocalAnimationDebugId);
+        mNextLocalAnimationDebugId--;
+        ProtoLog.v(WM_SHELL_MIXPATCHER, "startLocalAnimation #%d: Synthesized token=%s, "
+                + "direct animation=%s", info.getDebugId(), token, animation.getDebugName());
+        state.mInterest = List.of(new LocalAnimationPlanner(animation));
+        state.mIsLocalAnimOnly = true;
+        mPending.add(state);
+        mMainExecutor.executeDelayed(() -> {
+            SurfaceControl.Transaction startT = new SurfaceControl.Transaction();
+            SurfaceControl.Transaction finishT = new SurfaceControl.Transaction();
+            onTransitionReady(token, info, startT, finishT);
+        }, 0);
     }
 
     void onTransitionReady(@NonNull IBinder transition, @NonNull TransitionInfo info,
@@ -605,6 +642,11 @@ public class TransitionMixpatcher {
             if (state.mStartT != null) {
                 // Clear (just in case) to remove any references.
                 state.mStartT.clear();
+            }
+            if (state.mIsLocalAnimOnly) {
+                ProtoLog.v(WM_SHELL_MIXPATCHER, "finished| local anim only #%d, skip notify WM",
+                        state.mDebugId);
+                continue;
             }
             for (int s = 0; s < state.mCleanupSurfaces.size(); ++s) {
                 state.mCleanupSurfaces.get(s).release();

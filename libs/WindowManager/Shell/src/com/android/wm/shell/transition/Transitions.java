@@ -1594,6 +1594,15 @@ public class Transitions implements RemoteCallable<Transitions>,
     }
 
     /**
+     * Public call to the Mixpatcher for starting a Shell-only local animation that bypasses the
+     * Window Manager.
+     */
+    public void startLocalAnimation(@NonNull TransitionInfo info,
+            @NonNull ITransitionAnimation animation) {
+        mMixpatcher.startLocalAnimation(info, animation);
+    }
+
+    /**
      * Adapter which presents the handler-based dispatch to the Mixpatcher as if it was a planner.
      *
      * It basically "plans" for all animations to be handled by a singular wrapper around handler
