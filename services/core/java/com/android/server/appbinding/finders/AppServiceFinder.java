@@ -88,6 +88,19 @@ public abstract class AppServiceFinder<TServiceType, TServiceInterfaceType exten
         return true;
     }
 
+    /**
+     * Returns the required {@link ServiceInfo} flags that a service must declare to be eligible for
+     * binding.
+     *
+     * <p>If a service does not define these required flags, the system will not bind to it.
+     *
+     * @param userId the user ID
+     * @return the required flags; default is 0 (no flags required)
+     */
+    protected int getRequiredServiceFlags(int userId) {
+        return 0;
+    }
+
     /** Human readable description of the type of apps; e.g. [Default SMS app] */
     @NonNull
     public abstract String getAppDescription();
