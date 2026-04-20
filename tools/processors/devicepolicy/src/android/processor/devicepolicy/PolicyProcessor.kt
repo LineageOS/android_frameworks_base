@@ -359,8 +359,6 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
             when (input) {
                 AllowedDpcTypes.ALLOWED -> result.add(dpcType)
                 AllowedDpcTypes.DISALLOWED -> {}
-                AllowedDpcTypes.SAME_AS_UNAFFILIATED ->
-                    printError(element, "$dpcType cannot be set to SAME_AS_UNAFFILIATED.")
                 else -> throw IllegalArgumentException("Invalid value for $dpcType: ${input}")
             }
         }
@@ -379,25 +377,18 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
             PolicyMetadata.DpcType.DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE,
             input.managedProfileOwnerOfPersonalOwnedDevice,
         )
-        addDpcType(
-            PolicyMetadata.DpcType.DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER,
-            input.unaffiliatedFullUserProfileOwner,
-        )
-
-        // affiliatedFullUserProfileOwner supports SAME_AS_UNAFFILIATED.
-        // Handle it separately.
-        when (input.affiliatedFullUserProfileOwner) {
-            AllowedDpcTypes.ALLOWED ->
+        when (input.fullUserProfileOwner) {
+            AllowedDpcTypes.ALLOWED -> {
+                result.add(PolicyMetadata.DpcType.DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER)
                 result.add(PolicyMetadata.DpcType.DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER)
-            AllowedDpcTypes.DISALLOWED -> {}
-            AllowedDpcTypes.SAME_AS_UNAFFILIATED -> {
-                if (input.unaffiliatedFullUserProfileOwner == AllowedDpcTypes.ALLOWED) {
-                    result.add(PolicyMetadata.DpcType.DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER)
-                }
             }
+            AllowedDpcTypes.ALLOWED_WHEN_AFFILIATED -> {
+                result.add(PolicyMetadata.DpcType.DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER)
+            }
+            AllowedDpcTypes.DISALLOWED -> {}
             else ->
                 throw IllegalArgumentException(
-                    "Invalid value for affiliatedFullUserProfileOwner: ${input.affiliatedFullUserProfileOwner}"
+                    "Invalid value for fullUserProfileOwner: ${input.fullUserProfileOwner}"
                 )
         }
 

@@ -17,8 +17,8 @@
 package android.app.admin;
 
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
+import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED_WHEN_AFFILIATED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
-import static android.processor.devicepolicy.AllowedDpcTypes.SAME_AS_UNAFFILIATED;
 
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
@@ -78,7 +78,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)))
+                                            fullUserProfileOwner = DISALLOWED)))
     public static final PolicyIdentifier<Boolean> SIMPLE_BOOLEAN_POLICY =
             new PolicyIdentifier<>("SIMPLE_BOOLEAN_POLICY");
 
@@ -120,7 +120,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             defaultValue = ENUM_ENTRY_2,
             intDef = SimpleEnumPolicyEnum.class,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -143,7 +143,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> SIMPLE_INTEGER_POLICY =
             new PolicyIdentifier<>("SIMPLE_INTEGER_POLICY");
@@ -164,7 +164,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @LongResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Long> SIMPLE_LONG_POLICY =
             new PolicyIdentifier<>("SIMPLE_LONG_POLICY");
@@ -185,7 +185,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             minValue = -100,
             maxValue = 100,
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
@@ -208,7 +208,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             minValue = 10,
             maxValue = 100,
             resolutionMechanism = @LongResolutionMechanism(custom = true))
@@ -231,7 +231,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @StringResolutionMechanism(custom = true))
     public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY =
             new PolicyIdentifier<>("SIMPLE_STRING_POLICY");
@@ -252,7 +252,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             unprintableCharactersAllowed = true,
             resolutionMechanism = @StringResolutionMechanism(custom = true))
     public static final PolicyIdentifier<String>
@@ -276,7 +276,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             maxLength = 10,
             resolutionMechanism = @StringResolutionMechanism(custom = true))
     public static final PolicyIdentifier<String> STRING_POLICY_WITH_MAX_LENGTH =
@@ -298,7 +298,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             pureWhitespaceAllowed = true,
             resolutionMechanism = @StringResolutionMechanism(custom = true))
     public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED =
@@ -321,7 +321,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             emptyStringAllowed = true,
             resolutionMechanism = @ListResolutionMechanism(custom = true))
     public static final PolicyIdentifier<List<String>> SIMPLE_STRING_LIST_POLICY =
@@ -344,7 +344,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             emptyStringAllowed = true,
             unprintableCharactersAllowed = true,
             resolutionMechanism = @ListResolutionMechanism(custom = true))
@@ -370,7 +370,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             maxStringLength = 10,
             resolutionMechanism = @ListResolutionMechanism(union = true))
     public static final PolicyIdentifier<List<String>> STRING_LIST_POLICY_WITH_MAX_LENGTH =
@@ -393,7 +393,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             emptyStringAllowed = true,
             pureWhitespaceAllowed = true,
             resolutionMechanism = @ListResolutionMechanism(custom = true))
@@ -417,7 +417,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @PackageResolutionMechanism(custom = true))
     public static final PolicyIdentifier<PackageIdentifier> SIMPLE_PACKAGE_POLICY =
             new PolicyIdentifier<>("SIMPLE_PACKAGE_POLICY");
@@ -438,7 +438,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             emptyListAllowed = false,
             resolutionMechanism = @ListResolutionMechanism(custom = true))
     public static final PolicyIdentifier<List<PackageIdentifier>> SIMPLE_PACKAGE_LIST_POLICY =
@@ -460,7 +460,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_DEFAULT_DEVICE_OWNER_ALLOWED =
             new PolicyIdentifier<>("TEST_DEFAULT_DEVICE_OWNER_ALLOWED");
@@ -482,7 +482,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_FINANCED_DEVICE_OWNER_ALLOWED =
             new PolicyIdentifier<>("TEST_FINANCED_DEVICE_OWNER_ALLOWED");
@@ -502,7 +502,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = DISALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer>
             TEST_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_ALLOWED =
@@ -526,7 +526,7 @@ public final class PolicyIdentifier<T> {
                                                     DISALLOWED,
                                             profileOwnerOnUser0 = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_PROFILE_OWNER_ON_USER0_ALLOWED =
             new PolicyIdentifier<>("TEST_PROFILE_OWNER_ON_USER0_ALLOWED");
@@ -547,7 +547,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_PROFILE_OWNER_ALLOWED =
             new PolicyIdentifier<>("TEST_PROFILE_OWNER_ALLOWED");
@@ -568,12 +568,12 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_PROFILE_OWNER_ON_USER_ALLOWED =
             new PolicyIdentifier<>("TEST_PROFILE_OWNER_ON_USER_ALLOWED");
 
-    /** Test policy verifying processing of AFFILIATED_PROFILE_OWNER_ON_USER allowed. */
+    /** Test policy verifying processing of ALLOWED_WHEN_AFFILIATED allowed. */
     @IntegerPolicyDefinition(
             base =
                     @PolicyDefinition(
@@ -589,15 +589,12 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED,
-                                            affiliatedFullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED_WHEN_AFFILIATED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_AFFILIATED_PROFILE_OWNER_ON_USER_ALLOWED =
             new PolicyIdentifier<>("TEST_AFFILIATED_PROFILE_OWNER_ON_USER_ALLOWED");
 
-    /**
-     * Test policy verifying processing of AFFILIATED_PROFILE_OWNER_ON_USER_SAME_AS_UNAFFILIATED.
-     */
+    /** Test policy verifying processing of fullUserProfileOwner DISALLOWED. */
     @IntegerPolicyDefinition(
             base =
                     @PolicyDefinition(
@@ -613,35 +610,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED,
-                                            affiliatedFullUserProfileOwner = SAME_AS_UNAFFILIATED)),
-            resolutionMechanism = @IntegerResolutionMechanism(custom = true))
-    public static final PolicyIdentifier<Integer>
-            TEST_AFFILIATED_PROFILE_OWNER_ON_USER_SAME_AS_UNAFFILIATED =
-                    new PolicyIdentifier<>(
-                            "TEST_AFFILIATED_PROFILE_OWNER_ON_USER_SAME_AS_UNAFFILIATED");
-
-    /**
-     * Test policy verifying processing of
-     * AFFILIATED_PROFILE_OWNER_ON_USER_SAME_AS_UNAFFILIATED_DISALLOWED.
-     */
-    @IntegerPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {
-                                1 // POLICY_SCOPE_USER
-                            },
-                            affectedResource = 1, // RESOURCE_DEVICE_WIDE
-                            // requiredPermission and requiredCrossUserPermission using the default
-                            // values.
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = DISALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice =
-                                                    DISALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED,
-                                            affiliatedFullUserProfileOwner = SAME_AS_UNAFFILIATED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer>
             TEST_AFFILIATED_PROFILE_OWNER_ON_USER_SAME_AS_UNAFFILIATED_DISALLOWED =
@@ -663,8 +632,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED,
-                                            affiliatedFullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED_WHEN_AFFILIATED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_MULTIPLE_DPC_TYPES_ALLOWED =
             new PolicyIdentifier<>("TEST_MULTIPLE_DPC_TYPES_ALLOWED");
@@ -687,7 +655,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             defaultValue = ENUM_ENTRY_2,
             intDef = SimpleEnumPolicyEnum.class,
             resolutionMechanism =
@@ -711,7 +679,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> FLAGGED_POLICY =
             new PolicyIdentifier<>("FLAGGED_POLICY");
@@ -734,7 +702,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             defaultValue = ENUM_ENTRY_2,
             intDef = SimpleEnumPolicyEnum.class,
             resolutionMechanism = @EnumResolutionMechanism(notCoexistable = true))
@@ -755,7 +723,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED),
+                                            fullUserProfileOwner = DISALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_DEVICE_CONTROLLER_ROLE_ALLOWED =
@@ -775,7 +743,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED),
+                                            fullUserProfileOwner = DISALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             resolutionMechanism = @IntegerResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> TEST_DEVICE_CONTROLLER_ROLE_DISALLOWED =

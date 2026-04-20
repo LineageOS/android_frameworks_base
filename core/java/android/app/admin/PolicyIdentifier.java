@@ -178,9 +178,8 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED,
-                                            affiliatedFullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED)),
             intDef = ScreenCaptureValue.class,
             defaultValue = SCREEN_CAPTURE_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -258,7 +257,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED,
                                             profileOwnerOnUser0 = ALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             intDef = AutoTimeValue.class,
@@ -300,7 +299,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
                                             profileOwnerOnUser0 = ALLOWED)),
             intDef = ManagedEsimOutgoingTransferPolicy.class,
             defaultValue = MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED,
@@ -344,7 +343,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED),
+                                            fullUserProfileOwner = DISALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             resolutionMechanism = @StringResolutionMechanism(custom = true),
             emptyStringAllowed = false)
@@ -372,7 +371,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             resolutionMechanism = @ListResolutionMechanism(union = true))
     public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_RESTRICTION_APPS =
             new PolicyIdentifier<>("CONTENT_RESTRICTION_APPS");
@@ -453,7 +452,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED,
                                             profileOwnerOnUser0 = ALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             intDef = AutoTimeZoneValue.class,
@@ -499,7 +498,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
                                             financedDeviceOwner = ALLOWED,
                                             profileOwnerOnUser0 = ALLOWED)),
             intDef = AppInstallValue.class,
@@ -545,7 +544,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
                                             financedDeviceOwner = ALLOWED,
                                             profileOwnerOnUser0 = ALLOWED)),
             intDef = AppUninstallValue.class,
@@ -596,7 +595,7 @@ public final class PolicyIdentifier<T> {
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                                             profileOwnerOnUser0 = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED)),
             intDef = EasterEggsValue.class,
             defaultValue = EASTER_EGGS_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -645,7 +644,7 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             financedDeviceOwner = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED)),
             intDef = FactoryResetValue.class,
             defaultValue = FACTORY_RESET_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -689,9 +688,8 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED,
-                                            affiliatedFullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED)),
             intDef = BluetoothSharingValue.class,
             defaultValue = BLUETOOTH_SHARING_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -743,7 +741,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED)),
             intDef = UniversalClipboardValue.class,
             defaultValue = UNIVERSAL_CLIPBOARD_ALLOWED,
             resolutionMechanism =
@@ -782,8 +780,8 @@ public final class PolicyIdentifier<T> {
      * content prevents screenshots and information about an app from being sent to a privileged app
      * such as the Assistant app.
      *
-     * <p>Note: This policy shares internal state with
-     * {@link android.os.UserManager#DISALLOW_ASSIST_CONTENT}. Using both simultaneously will cause
+     * <p>Note: This policy shares internal state with {@link
+     * android.os.UserManager#DISALLOW_ASSIST_CONTENT}. Using both simultaneously will cause
      * undefined behavior.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
@@ -800,7 +798,7 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            unaffiliatedFullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED)),
             intDef = AssistContentValue.class,
             defaultValue = ASSIST_CONTENT_ALLOWED,
             resolutionMechanism =

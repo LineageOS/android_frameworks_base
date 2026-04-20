@@ -372,7 +372,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Test policy verifying processing of AFFILIATED_PROFILE_OWNER_ON_USER allowed."
+  documentation: "Test policy verifying processing of ALLOWED_WHEN_AFFILIATED allowed."
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {
@@ -382,29 +382,6 @@ policy_metadata {
   }
   allowed_scopes: POLICY_SCOPE_USER
   affected_resource: RESOURCE_DEVICE_WIDE
-  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-}
-policy_metadata {
-  identifier {
-    field_name: "TEST_AFFILIATED_PROFILE_OWNER_ON_USER_SAME_AS_UNAFFILIATED"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
-  }
-  type {
-    class_name: "Integer"
-    package_name: "java.lang"
-  }
-  documentation: "Test policy verifying processing of AFFILIATED_PROFILE_OWNER_ON_USER_SAME_AS_UNAFFILIATED."
-  type_specific_metadata {
-    integer_metadata {
-      resolution_mechanism {
-        custom: true
-      }
-    }
-  }
-  allowed_scopes: POLICY_SCOPE_USER
-  affected_resource: RESOURCE_DEVICE_WIDE
-  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
 }
 policy_metadata {
@@ -417,7 +394,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Test policy verifying processing of\nAFFILIATED_PROFILE_OWNER_ON_USER_SAME_AS_UNAFFILIATED_DISALLOWED."
+  documentation: "Test policy verifying processing of fullUserProfileOwner DISALLOWED."
   type_specific_metadata {
     integer_metadata {
       resolution_mechanism {

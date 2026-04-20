@@ -138,8 +138,7 @@ class PolicyIdentifierCompiler() {
                     managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
                     managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                     profileOwnerOnUser0 = DISALLOWED,
-                    unaffiliatedFullUserProfileOwner = DISALLOWED,
-                    affiliatedFullUserProfileOwner = DISALLOWED),
+                    fullUserProfileOwner = DISALLOWED),
             allowedRoles = @AllowedRoles(
                     deviceController = DISALLOWED)
         """
