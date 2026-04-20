@@ -286,16 +286,6 @@ flag {
 }
 
 flag {
-    name: "unsuspend_not_suspended"
-    namespace: "enterprise"
-    description: "When admin unsuspends packages, pass previously not suspended packages to PM too"
-    bug: "378766314"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "headless_single_min_target_sdk"
     namespace: "enterprise"
     description: "Only allow DPCs targeting Android V to provision into single user mode"
