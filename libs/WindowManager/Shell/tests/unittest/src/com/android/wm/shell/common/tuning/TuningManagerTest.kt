@@ -77,13 +77,13 @@ class TuningManagerTest : ShellTestCase() {
         // ADB set override
         val out = StringWriter()
         tuningManager.onShellCommand(arrayOf("set", key, "999"), PrintWriter(out))
-        verify(baseConfig).invalidateCache(key) // Interaction check
+        verify(baseConfig, times(1)).invalidateCache(key) // Interaction check
 
         // Get again, should still be override value
         assertThat(tuningManager.getInt(key) { originalValue }).isEqualTo(999)
 
         // Reset ADB override
-        tuningManager.onShellCommand(arrayOf("reset"), PrintWriter(out))
+        tuningManager.onShellCommand(arrayOf("reset", key), PrintWriter(out))
         verify(baseConfig, times(2)).invalidateCache(key) // Called again on reset
 
         // Get again, should now fetch the *new* value from baseConfig
@@ -101,8 +101,8 @@ class TuningManagerTest : ShellTestCase() {
         tuningManager.onShellCommand(arrayOf("set", key1, "1"), PrintWriter(out))
         tuningManager.onShellCommand(arrayOf("set", key2, "val"), PrintWriter(out))
 
-        verify(baseConfig).invalidateCache(key1)
-        verify(baseConfig).invalidateCache(key2)
+        verify(baseConfig, times(1)).invalidateCache(key1)
+        verify(baseConfig, times(1)).invalidateCache(key2)
 
         // Setup baseConfig mock to return defaults
         whenever(baseConfig.getInt(argThat { this == key1 }, any())) doReturn 10
@@ -222,10 +222,10 @@ class TuningManagerTest : ShellTestCase() {
 
         val output = out.toString()
         assertThat(output).contains("Current tuning values:")
-        assertThat(output).contains("  boolKey = true (Boolean)") // Default
-        assertThat(output).contains("  floatKey = 4.56 (Float)") // Default
-        assertThat(output).contains("  intKey = 999 (Int)") // Override
-        assertThat(output).contains("  stringKey = overridden (String)") // Override
+        assertThat(output).contains("  boolKey = true (Boolean) [Default]")
+        assertThat(output).contains("  floatKey = 4.56 (Float) [Default]")
+        assertThat(output).contains("  intKey = 999 (Int) [ADB Override]")
+        assertThat(output).contains("  stringKey = overridden (String) [ADB Override]")
     }
 
     @Test
@@ -249,16 +249,15 @@ class TuningManagerTest : ShellTestCase() {
             PrintWriter(out),
         )
         assertThat(tuningManager.getInt(key) { initialDefault }).isEqualTo(overrideValue)
-        // baseConfig.getInt should not be called again here as it's overridden
+        verify(baseConfig, times(1)).invalidateCache(key)
 
         // Phase 3: Reset
         tuningManager.onShellCommand(arrayOf("reset", key), PrintWriter(out))
         verify(baseConfig, times(2)).invalidateCache(key)
 
         // Phase 4: Get after reset
-        // The mock will be called again, and the lambda should provide initialDefault
         assertThat(tuningManager.getInt(key) { initialDefault }).isEqualTo(initialDefault)
-        verify(baseConfig, times(2)).getInt(eq(key), any()) // Called again after reset
+        verify(baseConfig, times(2)).getInt(eq(key), any())
     }
 
     @Test
@@ -301,12 +300,12 @@ class TuningManagerTest : ShellTestCase() {
 
         tuningManager.onShellCommand(arrayOf("reset", key1), PrintWriter(out))
         assertThat(out.toString()).contains("Tuning value for 'int1' reset.")
-        verify(baseConfig, times(2)).invalidateCache(key1) // Called at set and reset
-        verify(baseConfig, times(1)).invalidateCache(key2) // Only called at set
 
-        assertThat(tuningManager.getInt(key1) { 1 }).isEqualTo(1) // Reset to default
-        assertThat(tuningManager.getString(key2, emptyList()) { "d" })
-            .isEqualTo("new") // Remains overridden
+        verify(baseConfig, times(2)).invalidateCache(key1)
+        verify(baseConfig, times(1)).invalidateCache(key2)
+
+        assertThat(tuningManager.getInt(key1) { 1 }).isEqualTo(1)
+        assertThat(tuningManager.getString(key2, emptyList()) { "d" }).isEqualTo("new")
     }
 
     @Test
@@ -332,5 +331,45 @@ class TuningManagerTest : ShellTestCase() {
         val result = tuningManager.onShellCommand(arrayOf("set", "key1"), PrintWriter(out))
         assertThat(result).isFalse()
         assertThat(out.toString()).contains("Usage: set <key> <value>")
+    }
+
+    @Test
+    fun onShellCommand_set_stringWithInvalidOption_printsError() {
+        val key = "testStringOptions"
+        val options = listOf("one", "two")
+        whenever(baseConfig.getString(eq(key), eq(options), any<() -> String>())).thenAnswer { inv
+            ->
+            inv.getArgument<() -> String>(2).invoke()
+        }
+        tuningManager.getString(key, options) { "one" }
+
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("set", key, "three"), pw)
+
+        val output = out.toString()
+        assertThat(output).contains("Error: Invalid value 'three' for key '$key'")
+        assertThat(output).contains("Allowed options are: $options")
+
+        assertThat(tuningManager.getString(key, options) { "one" }).isEqualTo("one")
+    }
+
+    @Test
+    fun onShellCommand_set_stringWithValidOption_appliesOverride() {
+        val key = "testStringOptions"
+        val options = listOf("one", "two")
+        whenever(baseConfig.getString(eq(key), eq(options), any<() -> String>())).thenAnswer { inv
+            ->
+            inv.getArgument<() -> String>(2).invoke()
+        }
+        tuningManager.getString(key, options) { "one" }
+
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("set", key, "two"), pw)
+
+        val output = out.toString()
+        assertThat(output).contains("Set testStringOptions = two (String)")
+        assertThat(tuningManager.getString(key, options) { "one" }).isEqualTo("two")
     }
 }
