@@ -62,7 +62,7 @@ constructor(
     private val mIncludePlaybackAndAppMetadata: Boolean,
     @Assisted private val mOnDialogEventListener: OnDialogEventListener?,
     @Assisted(USE_SYSTEM_COLORS) private val mUseSystemColors: Boolean = false,
-    private val context: Context,
+    @Assisted private val context: Context,
     private val mBroadcastSender: BroadcastSender,
     private val mUiEventLogger: UiEventLogger,
     private val systemUIDialogFactory: SystemUIDialog.Factory,
@@ -499,6 +499,7 @@ constructor(
     interface Factory {
 
         fun create(
+            @Assisted context: Context,
             @Assisted(ABOVE_STATUS_BAR) aboveStatusBar: Boolean,
             mMediaSwitchingController: MediaSwitchingController,
             @Assisted(INCLUDE_PLAYBACK_AND_APP_METADATA) includePlaybackAndAppMetadata: Boolean,
