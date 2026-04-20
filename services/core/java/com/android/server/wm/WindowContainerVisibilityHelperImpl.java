@@ -29,8 +29,6 @@ import android.annotation.Nullable;
 import android.graphics.Rect;
 import android.util.ArraySet;
 
-import com.android.window.flags.Flags;
-
 import java.util.function.Predicate;
 
 /**
@@ -235,8 +233,7 @@ final class WindowContainerVisibilityHelperImpl implements WindowContainerVisibi
                         if (adjacentVisibilityHelper.occludesParent()) {
                             return true;
                         } else {
-                            if (Flags.partialTranslucentActivityEmbedding() && i == 0
-                                    && current.asTask() != null && current.asTask().isLeafTask()
+                            if (i == 0 && current.asTask() != null && current.asTask().isLeafTask()
                                     && adjacentVisibilityHelper.containsOccludingTaskFragment()) {
                                 // For adjacent TFs in leaf Task (Activity Embedding), if any of the
                                 // adjacent TFs is occluding while there is no other sibling below,
@@ -427,8 +424,7 @@ final class WindowContainerVisibilityHelperImpl implements WindowContainerVisibi
                                 // return early if the adjacent TFs are opaque.
                                 return true;
                             } else {
-                                if (Flags.partialTranslucentActivityEmbedding() && i == 0
-                                        && container.asTask() != null
+                                if (i == 0 && container.asTask() != null
                                         && container.asTask().isLeafTask()
                                         && adjacentVisibilityHelper
                                         .containsOccludingTaskFragment()) {
