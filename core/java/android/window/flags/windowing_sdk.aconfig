@@ -228,6 +228,16 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
+    name: "update_focused_app_in_ae"
+    description: "Updating the last resumed activity and ensure the focused app is updated in AE."
+    bug: "500935806"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "windowing_sdk"
     name: "activity_start_interceptor_speedbumps"
     is_exported: true
     description: "Feature flag for Activity Start Interceptor Speedbumps"

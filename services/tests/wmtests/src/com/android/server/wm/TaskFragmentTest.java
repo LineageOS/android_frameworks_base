@@ -1053,6 +1053,46 @@ public class TaskFragmentTest extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_UPDATE_FOCUSED_APP_IN_AE)
+    public void testSetResumedActivity_updateFocusedAppInAe() {
+        // Setup two activities in ActivityEmbedding split.
+        final Task task = createTask(mDisplayContent);
+        final TaskFragment taskFragmentLeft = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        final TaskFragment taskFragmentRight = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        taskFragmentRight.setAdjacentTaskFragments(
+                new TaskFragment.AdjacentSet(taskFragmentLeft, taskFragmentRight));
+        final ActivityRecord appLeftTop = taskFragmentLeft.getTopMostActivity();
+        final ActivityRecord appRightTop = taskFragmentRight.getTopMostActivity();
+
+        // In order to simplify the test, set focus to the right one initially
+        taskFragmentRight.setResumedActivity(appRightTop, "test");
+        assertEquals(appRightTop, task.getDisplayContent().mFocusedApp);
+
+        // Mock transition controller to simulate an OPEN transition for the left activity with
+        // existence change
+        final TransitionController controller = taskFragmentLeft.mTransitionController;
+        final Transition transition = new Transition(android.view.WindowManager.TRANSIT_OPEN,
+                0 /* flags */, controller, controller.mSyncEngine);
+        final Transition.ChangeInfo info = new Transition.ChangeInfo(appLeftTop);
+        info.mExistenceChanged = true;
+        transition.mChanges.put(appLeftTop, info);
+
+        spyOn(controller);
+        doReturn(transition).when(controller).getCollectingTransition();
+
+        // Ensure the focused app is updated when the left activity resumes in adjacent TF
+        taskFragmentLeft.setResumedActivity(appLeftTop, "test");
+        assertEquals(appLeftTop, task.getDisplayContent().mFocusedApp);
+    }
+
+
+    @Test
     public void testTaskFragmentSmallestScreenWidthDp() {
         // Create an embedded TaskFragment in a Task.
         final Task task = createTask(mDisplayContent);
