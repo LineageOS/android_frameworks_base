@@ -87,10 +87,13 @@ internal fun HeadlineWithTransitionAtProgress(
     previewProgress: Float = 0f,
     isInitiatedByUserInput: Boolean = false,
 ) {
-    val viewModel = rememberViewModel(items, currentItemIndex)
-    FakeHeadline(viewModel)
+    val viewModel = rememberViewModel(items)
+    val targetSceneKey =
+        remember(currentItemIndex, viewModel) { viewModel.getCarouselTargetScene(currentItemIndex) }
+    val sceneState = rememberHeadlineCarouselSceneState(viewModel, targetSceneKey)
+    FakeHeadline(viewModel, sceneState = sceneState)
     LaunchedEffect(Unit) {
-        viewModel.state.uiBoundState!!.startTransition(
+        sceneState.state.uiBoundState!!.startTransition(
             fakeTransition(
                 fromScene = fromScene,
                 toScene = toScene,

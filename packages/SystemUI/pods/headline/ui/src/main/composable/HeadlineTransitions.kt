@@ -261,7 +261,7 @@ private fun TransitionBuilder.headlineTransition() {
                 element: ElementKey,
                 transition: TransitionState.Transition,
                 idleValue: Offset,
-            ): Offset = appearingPill().targetOffset(transition.fromContent)!!
+            ): Offset = disappearingPill().targetOffset(transition.fromContent)!!
         }
     }
     fractionRange(start = 0.5f) {
@@ -281,7 +281,7 @@ private fun TransitionBuilder.headlineTransition() {
                 element: ElementKey,
                 transition: TransitionState.Transition,
                 idleValue: Offset,
-            ): Offset = disappearingPill().targetOffset(transition.toContent)!!
+            ): Offset = appearingPill().targetOffset(transition.toContent)!!
         }
     }
     fractionRange(end = 0.5f) {

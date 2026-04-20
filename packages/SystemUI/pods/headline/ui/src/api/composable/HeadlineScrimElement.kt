@@ -31,7 +31,6 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
-import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 
 /**
  * Draws an alpha scrim around the [HeadlineViewModel.uiBounds] to prevent harsh overlaps.
@@ -100,13 +99,9 @@ private class HeadlineScrimNode(var headlineViewModel: HeadlineViewModel) :
     }
 }
 
-/**
- * The scrim should be drawn when all conditions are met:
- * - Headline is displayed;
- * - Headline's isn't on GoneScene;
- */
+/** The scrim should be drawn when Headline is displayed */
 private fun HeadlineViewModel.shouldDrawScrim(): Boolean {
-    return uiBounds != Rect.Zero && !state.isCurrentScene(GoneScene)
+    return uiBounds != Rect.Zero
 }
 
 private fun Rect.relativeTo(offset: Offset): Rect {

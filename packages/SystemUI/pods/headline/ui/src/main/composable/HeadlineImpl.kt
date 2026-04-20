@@ -106,15 +106,23 @@ public class HeadlineImpl @Inject constructor() : Headline {
 
 /** The top-level composable for the Headline UI. */
 @Composable
-public fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier) {
+fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier) {
+    val sceneState = rememberHeadlineCarouselSceneState(viewModel)
+    Headline(viewModel, sceneState, modifier)
+}
+
+@Composable
+fun Headline(
+    viewModel: HeadlineViewModel,
+    sceneState: HeadlineCarouselSceneState,
+    modifier: Modifier = Modifier,
+) {
     CompositionLocalProvider(
         LocalContentColor provides Color.White,
         LocalTextStyle provides MaterialTheme.typography.labelMedium,
     ) {
-        // TODO(b/498198479): Split the chips/briefs directly in the viewmodel/adapter
-        val chips = viewModel.chips
         SceneTransitionLayout(
-            state = viewModel.state,
+            state = sceneState.state,
             transitions = HeadlineTransitions,
             modifier =
                 modifier.onPlaced {
@@ -124,10 +132,7 @@ public fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier)
         ) {
             scene(GoneScene) { GoneScene() }
 
-            chips.forEachIndexed { i, item ->
-                val previousItem = i.takeIf { it > 0 }?.let { chips[it - 1] }
-                val nextItem = i.takeIf { it < chips.lastIndex }?.let { chips[it + 1] }
-
+            sceneState.allChipsScenes.forEachWithNeighbors { previousItem, item, nextItem ->
                 scene(
                     key = item.key.toSceneKey(),
                     userActions = userActions(previousItem, nextItem),
@@ -136,19 +141,31 @@ public fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier)
                         item,
                         previousItem,
                         nextItem,
-                        viewModel::onItemClicked,
-                        viewModel::onDotClicked,
-                        viewModel::iconView,
+                        onItemClicked = viewModel::onItemClicked,
+                        onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
+                        iconViewStore = viewModel::iconView,
                     )
                 }
             }
 
-            viewModel.briefs.forEach { item ->
+            sceneState.allBriefsScenes.forEach { item ->
                 scene(key = item.key.toSceneKey()) {
                     HeadlineBriefItemScene(item, viewModel::onItemClicked, viewModel::iconView)
                 }
             }
         }
+    }
+}
+
+private inline fun <T> List<T>.forEachWithNeighbors(
+    action: (previous: T?, current: T, next: T?) -> Unit
+) {
+    val size = this.size
+    for (i in 0 until size) {
+        val prev = if (i > 0) this[i - 1] else null
+        val curr = this[i]
+        val next = if (i < size - 1) this[i + 1] else null
+        action(prev, curr, next)
     }
 }
 
