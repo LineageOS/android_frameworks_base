@@ -1388,6 +1388,8 @@ public class OomAdjusterImpl extends OomAdjuster {
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making broadcast: " + app);
             }
+
+            // LINT.IfChange(computeOomAdjLSP_hasExecutingServices)
         } else if (psr.hasExecutingServices()) {
             // An app that is currently executing a service callback also
             // counts as being in the foreground.
@@ -1395,6 +1397,9 @@ public class OomAdjusterImpl extends OomAdjuster {
             schedGroup = psr.isExecServicesFg() ? SCHED_GROUP_DEFAULT : SCHED_GROUP_BACKGROUND;
             app.setAdjType("exec-service");
             procState = PROCESS_STATE_SERVICE;
+            // LINT.ThenChange(
+            //     ProcStateController.java:ProcessEdge_evaluateHasExecutingServicesPolicy)
+
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making exec-service: " + app);
             }

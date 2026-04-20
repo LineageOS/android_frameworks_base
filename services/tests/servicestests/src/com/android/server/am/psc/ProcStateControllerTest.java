@@ -20,6 +20,7 @@ import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
+import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 
@@ -407,6 +408,30 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluateHasExternalProcessHandlePolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateHasExecutingServicesPolicy_HasExecutingServices() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasExecutingServices(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasExecutingServicesPolicy(edge))
+                .isEqualTo(PROCESS_STATE_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_SERVICE);
+    }
+
+    @Test
+    public void testEvaluateHasExecutingServicesPolicy_NoExecutingServices() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasExecutingServices(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHasExecutingServicesPolicy(edge))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 }

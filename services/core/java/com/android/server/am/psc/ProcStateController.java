@@ -20,6 +20,7 @@ import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
+import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
 import android.annotation.NonNull;
@@ -215,6 +216,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateActiveInstrumentationPolicy(edge));
         result = Math.min(result, evaluateForegroundServicePolicy(edge, globalArgs));
         result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
+        result = Math.min(result, evaluateHasExecutingServicesPolicy(edge));
 
         // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
         result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
@@ -333,6 +335,23 @@ final class ProcStateController {
         return MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getHasExternalProcessHandles)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the process is currently executing a
+     * service.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_SERVICE} if the process has executing services,
+     *         otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasExecutingServicesPolicy)
+    static @ProcessState int evaluateHasExecutingServicesPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasExecutingServices()
+                ? PROCESS_STATE_SERVICE
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasExecutingServices)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to
