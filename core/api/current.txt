@@ -52890,7 +52890,7 @@ package android.view {
     method public android.view.Display.Mode[] getSupportedModes();
     method @FlaggedApi("com.android.server.display.feature.flags.enable_get_supported_refresh_rates") @NonNull public float[] getSupportedRefreshRates();
     method @Deprecated public int getWidth();
-    method @FlaggedApi("com.android.server.display.feature.flags.enable_has_arr_support") public boolean hasArrSupport();
+    method public boolean hasArrSupport();
     method public boolean isHdr();
     method public boolean isHdrSdrRatioAvailable();
     method @FlaggedApi("com.android.server.display.feature.flags.display_topology_api") public boolean isInternal();
