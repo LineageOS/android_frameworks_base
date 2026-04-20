@@ -39,65 +39,35 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     }
 
     @Override
-    public boolean installUserKeyPair(
+    public boolean installKeyPair(
             @NonNull byte[] pkcs8PrivateKey,
             @NonNull byte[] certificate,
             @Nullable byte[][] certificateChain,
-            @NonNull String alias,
-            int userId) {
-        return mService.installUserKeyPair(
-                pkcs8PrivateKey, certificate, certificateChain, alias, userId);
+            @NonNull KeyPairAlias keyPairAlias) {
+        return mService.installKeyPair(
+                pkcs8PrivateKey, certificate, certificateChain, keyPairAlias);
     }
 
     @Override
-    public boolean installDeviceKeyPair(
-            @NonNull byte[] pkcs8PrivateKey,
-            @NonNull byte[] certificate,
-            @Nullable byte[][] certificateChain,
-            @NonNull String alias) {
-        return mService.installDeviceKeyPair(pkcs8PrivateKey, certificate, certificateChain, alias);
-    }
-
-    @Override
-    public KeymasterCertificateChain generateUserKeyPair(
+    public KeymasterCertificateChain generateKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            int userId) throws ServiceSpecificException {
-        return mService.generateUserKeyPair(algorithm, keySpec, userId);
+            @NonNull KeyPairAlias keyPairAlias)
+            throws ServiceSpecificException {
+        return mService.generateKeyPair(algorithm, keySpec, keyPairAlias);
     }
 
     @Override
-    public KeymasterCertificateChain generateDeviceKeyPair(@NonNull String algorithm,
-            @NonNull KeyGenParameterSpec keySpec) throws ServiceSpecificException {
-        return mService.generateDeviceKeyPair(algorithm, keySpec);
-    }
-
-    @Override
-    public boolean setUserKeyPairCertificate(
-            @NonNull String alias,
+    public boolean setKeyPairCertificate(
             @NonNull byte[] clientCertificate,
             @NonNull byte[] clientCertificateChain,
-            int userId) {
-        return mService.setUserKeyPairCertificate(
-                alias, clientCertificate, clientCertificateChain, userId);
+            @NonNull KeyPairAlias keyPairAlias) {
+        return mService.setKeyPairCertificate(
+                clientCertificate, clientCertificateChain, keyPairAlias);
     }
 
     @Override
-    public boolean setDeviceKeyPairCertificate(
-            @NonNull String alias,
-            @NonNull byte[] clientCertificate,
-            @NonNull byte[] clientCertificateChain) {
-        return mService.setDeviceKeyPairCertificate(
-                alias, clientCertificate, clientCertificateChain);
-    }
-
-    @Override
-    public boolean setUserGrant(int uid, @NonNull String alias, int userId, boolean granted) {
-        return mService.setUserGrant(uid, alias, userId, granted);
-    }
-
-    @Override
-    public boolean setDeviceGrant(int uid, @NonNull String alias, boolean granted) {
-        return mService.setDeviceGrant(uid, alias, granted);
+    public boolean setGrant(int uid, @NonNull KeyPairAlias keyPairAlias, boolean granted) {
+        return mService.setGrant(uid, keyPairAlias, granted);
     }
 }

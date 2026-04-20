@@ -6406,23 +6406,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             final KeyChainManagerInternal keyChainLocalService =
                     LocalServices.getService(KeyChainManagerInternal.class);
 
-            if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
-                KeymasterCertificateChain result =
-                        keyChainLocalService.generateDeviceKeyPair(algorithm, keySpec);
-                keyChainLocalService.setDeviceGrant(
-                        caller.getUid(), keySpec.getKeystoreAlias(), /* granted= */ true);
-                return result;
-            } else {
-                KeymasterCertificateChain result =
-                        keyChainLocalService.generateUserKeyPair(
-                                algorithm, keySpec, caller.getUserId());
-                keyChainLocalService.setUserGrant(
-                        caller.getUid(),
-                        keySpec.getKeystoreAlias(),
-                        caller.getUserId(),
-                        /* granted= */ true);
-                return result;
-            }
+            KeyChainManagerInternal.KeyPairAlias keyPairAlias =
+                    new KeyChainManagerInternal.KeyPairAlias(
+                            keySpec.getKeystoreAlias(), caller.getUserId(), scope);
+            KeymasterCertificateChain result = keyChainLocalService.generateKeyPair(
+                    algorithm, keySpec, keyPairAlias);
+            keyChainLocalService.setGrant(caller.getUid(), keyPairAlias, /* granted= */ true);
+            return result;
         } catch (AssertionError e) {
             Slogf.e(LOG_TAG, "KeyChain error while generating a keypair", e);
         } finally {

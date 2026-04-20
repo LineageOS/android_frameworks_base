@@ -36,6 +36,7 @@ import android.security.IKeyChainService;
 import android.security.KeyChain;
 import android.security.KeyChain.KeyChainConnection;
 import android.security.KeyChainException;
+import android.security.KeyChainManager;
 import android.security.KeyStore2;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
@@ -173,29 +174,51 @@ public class KeyChainSystemService extends SystemService {
     }
 
     /**
-     * Delegates key pair installation to the per-user KeyChain app.
+     * Installs a key pair into the keychain for the specified scope.
      *
-     * @param userId The target user.
      * @return {@code true} on success.
      */
-    public boolean installUserKeyPair(@NonNull byte[] pkcs8PrivateKey, @NonNull byte[] certificate,
-            @Nullable byte[][] certificateChain, @NonNull String alias, int userId) {
+    public boolean installKeyPair(
+            @NonNull byte[] pkcs8PrivateKey,
+            @NonNull byte[] certificate,
+            @Nullable byte[][] certificateChain,
+            @NonNull KeyChainManagerInternal.KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return installDeviceKeyPair(
+                    pkcs8PrivateKey, certificate, certificateChain, keyPairAlias.alias);
+        } else {
+            return installUserKeyPair(
+                    pkcs8PrivateKey,
+                    certificate,
+                    certificateChain,
+                    keyPairAlias.alias,
+                    keyPairAlias.userId);
+        }
+    }
+
+    /** Delegates key pair installation to the per-user KeyChain app. */
+    private boolean installUserKeyPair(
+            @NonNull byte[] pkcs8PrivateKey,
+            @NonNull byte[] certificate,
+            @Nullable byte[][] certificateChain,
+            @NonNull String alias,
+            int userId) {
         // TODO(b/475733339): Implement user-scoped delegation to IKeyChainService
         Slog.i(TAG, "User-scoped installKeyPair not yet implemented.");
         return false;
     }
 
-    /**
-     * Installs a key pair into the device-wide keychain.
-     *
-     * @return {@code true} on success.
-     */
-    public boolean installDeviceKeyPair(@NonNull byte[] pkcs8PrivateKey,
-            @NonNull byte[] certificate, @Nullable byte[][] certificateChain,
+    /** Installs a key pair into the device-wide keychain. */
+    private boolean installDeviceKeyPair(
+            @NonNull byte[] pkcs8PrivateKey,
+            @NonNull byte[] certificate,
+            @Nullable byte[][] certificateChain,
             @NonNull String alias) {
         if (!Flags.enableDeviceCertificates()) {
-            Slog.w(TAG, "Device-scoped certificate installation requires "
-                    + "enable_device_certificates flag.");
+            Slog.w(
+                    TAG,
+                    "Device-scoped certificate installation requires "
+                            + "enable_device_certificates flag.");
             return false;
         }
         // TODO(b/476375280): Implement device-scoped install
@@ -204,16 +227,29 @@ public class KeyChainSystemService extends SystemService {
     }
 
     /**
-     * Delegates key pair generation to the per-user KeyChain app.
+     * Generates a key pair within KeyChain for the specified scope.
      *
-     * @param userId The target user.
      * @return The {@link KeymasterCertificateChain} for the generated key pair, or {@code null} if
      *     generation failed.
      */
-    public KeymasterCertificateChain generateUserKeyPair(
+    public KeymasterCertificateChain generateKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            int userId) throws ServiceSpecificException {
+            @NonNull KeyChainManagerInternal.KeyPairAlias keyPairAlias)
+            throws ServiceSpecificException {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return generateDeviceKeyPair(algorithm, keySpec);
+        } else {
+            return generateUserKeyPair(algorithm, keySpec, keyPairAlias.userId);
+        }
+    }
+
+    /**
+     * Delegates key pair generation to the per-user KeyChain app.
+     */
+    private KeymasterCertificateChain generateUserKeyPair(
+            @NonNull String algorithm, @NonNull KeyGenParameterSpec keySpec, int userId)
+            throws ServiceSpecificException {
         try {
             return withKeyChainService(
                     userId,
@@ -265,11 +301,8 @@ public class KeyChainSystemService extends SystemService {
 
     /**
      * Generates a key pair directly in the device-wide keychain.
-     *
-     * @return The {@link KeymasterCertificateChain} for the generated key pair, or {@code null} if
-     *     generation failed.
      */
-    public KeymasterCertificateChain generateDeviceKeyPair(
+    private KeymasterCertificateChain generateDeviceKeyPair(
             @NonNull String algorithm, @NonNull KeyGenParameterSpec keySpec)
             throws ServiceSpecificException {
         if (!Flags.enableDeviceCertificates()) {
@@ -363,14 +396,32 @@ public class KeyChainSystemService extends SystemService {
     }
 
     /**
-     * Delegates setting the key pair certificate to the per-user KeyChain app.
+     * Sets the certificate for a key pair in the keychain for the specified scope.
      *
-     * @param userId The target user.
      * @return {@code true} on success.
      */
-    public boolean setUserKeyPairCertificate(@NonNull String alias,
+    public boolean setKeyPairCertificate(
             @NonNull byte[] clientCertificate,
-            @Nullable byte[] clientCertificateChain, int userId) {
+            @Nullable byte[] clientCertificateChain,
+            @NonNull KeyChainManagerInternal.KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return setDeviceKeyPairCertificate(
+                    keyPairAlias.alias, clientCertificate, clientCertificateChain);
+        } else {
+            return setUserKeyPairCertificate(
+                    keyPairAlias.alias,
+                    clientCertificate,
+                    clientCertificateChain,
+                    keyPairAlias.userId);
+        }
+    }
+
+    /** Delegates setting the key pair certificate to the per-user KeyChain app. */
+    private boolean setUserKeyPairCertificate(
+            @NonNull String alias,
+            @NonNull byte[] clientCertificate,
+            @Nullable byte[] clientCertificateChain,
+            int userId) {
         // TODO(b/475733339): Implement user-scoped delegation to IKeyChainService
         Slog.i(TAG, "User-scoped setKeyPairCertificate not yet implemented.");
         return false;
@@ -378,10 +429,9 @@ public class KeyChainSystemService extends SystemService {
 
     /**
      * Sets the certificate for a key pair in the device-wide keychain.
-     *
-     * @return {@code true} on success.
      */
-    public boolean setDeviceKeyPairCertificate(@NonNull String alias,
+    private boolean setDeviceKeyPairCertificate(
+            @NonNull String alias,
             @NonNull byte[] clientCertificate,
             @Nullable byte[] clientCertificateChain) {
         if (!Flags.enableDeviceCertificates()) {
@@ -395,15 +445,31 @@ public class KeyChainSystemService extends SystemService {
     }
 
     /**
-     * Set a grant for the specified UID for an existing user-scoped key pair.
+     * Set a grant for the specified UID for an existing key pair for the specified scope.
      *
      * @return {@code true} on success.
      */
-    public boolean setUserGrant(int uid, @NonNull String alias, int userId, boolean granted) {
+    public boolean setGrant(
+            int uid,
+            @NonNull KeyChainManagerInternal.KeyPairAlias keyPairAlias,
+            boolean granted) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return setDeviceGrant(uid, keyPairAlias.alias, granted);
+        } else {
+            return setUserGrant(uid, keyPairAlias.alias, keyPairAlias.userId, granted);
+        }
+    }
+
+    /**
+     * Set a grant for the specified UID for an existing user-scoped key pair.
+     */
+    private boolean setUserGrant(int uid, @NonNull String alias, int userId, boolean granted) {
         try {
-            return withKeyChainService(userId, (keyChainService) -> {
-                return keyChainService.setGrant(uid, alias, granted);
-            });
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        return keyChainService.setGrant(uid, alias, granted);
+                    });
         } catch (KeyChainException e) {
             Slog.e(TAG, "Error setting user grant for alias: " + alias, e);
             return false;
@@ -427,15 +493,10 @@ public class KeyChainSystemService extends SystemService {
         return key;
     }
 
-    /**
-     * Set a grant for the specified UID for an existing device-wide key pair.
-     *
-     * @return {@code true} on success.
-     */
-    public boolean setDeviceGrant(int uid, @NonNull String alias, boolean granted) {
+    /** Set a grant for the specified UID for an existing device-wide key pair. */
+    private boolean setDeviceGrant(int uid, @NonNull String alias, boolean granted) {
         if (!Flags.enableDeviceCertificates()) {
-            Slog.w(TAG, "Device-scoped grant setting requires "
-                    + "enable_device_certificates flag.");
+            Slog.w(TAG, "Device-scoped grant setting requires enable_device_certificates flag.");
             return false;
         }
         if (alias.isEmpty()) {
