@@ -116,6 +116,7 @@ public class DesktopModeTouchEventListener
     private boolean mDragInterrupted;
     private boolean mLongClickDisabled;
     private int mDragPointerId = -1;
+    private int mLastIneligibleDisplayLogged = android.view.Display.INVALID_DISPLAY;
     private DesktopModeEventLogger.Companion.InputMethod mInputMethod =
             getInputMethodType(UNKNOWN_INPUT_METHOD);
     private int mCurrentPointerIconType = PointerIcon.TYPE_ARROW;
@@ -514,6 +515,9 @@ public class DesktopModeTouchEventListener
     }
 
     private void setIsDragging(@Nullable WindowDecorationWrapper decor, boolean isDragging) {
+        if (mIsDragging != isDragging) {
+            WdLog.logD(TAG, mTaskId, "setIsDragging: %b -> %b", mIsDragging, isDragging);
+        }
         mIsDragging = isDragging;
         if (decor == null) return;
         decor.setIsDragging(isDragging);
@@ -541,28 +545,21 @@ public class DesktopModeTouchEventListener
             case MotionEvent.ACTION_DOWN: {
                 if (dragAllowed) {
                     mDragPointerId = e.getPointerId(0);
+                    mLastIneligibleDisplayLogged = android.view.Display.INVALID_DISPLAY;
                     final Rect initialBounds = mDragPositioningCallback.onDragPositioningStart(
                             0 /* ctrlType */, e.getDisplayId(), e.getRawX(0),
                             e.getRawY(0), getInputMethodFromMotionEvent(e));
                     updateDragStatus(decoration, e);
                     mOnDragStartInitialBounds.set(initialBounds);
                     mCurrentBounds.set(initialBounds);
-                    WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
-                                    + "action=%s dispatched |onDragPositioningStart| "
-                                    + "dragAllowed=%b isDragging=%b mOnDragStartInitialBounds=%s "
-                                    + "mCurrentBounds=%s touchingButton=%b",
-                            viewName, MotionEvent.actionToString(e.getAction()), dragAllowed,
-                            mIsDragging, mOnDragStartInitialBounds, mCurrentBounds,
-                            touchingButton);
-                } else {
-                    WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
-                                    + "action=%s dragAllowed=%b isDragging=%b "
-                                    + "mOnDragStartInitialBounds=%s mCurrentBounds=%s "
-                                    + "touchingButton=%b",
-                            viewName, MotionEvent.actionToString(e.getAction()), dragAllowed,
-                            mIsDragging, mOnDragStartInitialBounds, mCurrentBounds,
-                            touchingButton);
                 }
+                WdLog.logD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
+                                + "action=%s dispatched |onDragPositioningStart| "
+                                + "dragAllowed=%b isDragging=%b mOnDragStartInitialBounds=%s "
+                                + "mCurrentBounds=%s touchingButton=%b",
+                        viewName, MotionEvent.actionToString(e.getAction()), dragAllowed,
+                        mIsDragging, mOnDragStartInitialBounds, mCurrentBounds,
+                        touchingButton);
                 // Do not consume input event if a button is touched, otherwise it would
                 // prevent the button's ripple effect from showing.
                 return !touchingButton;
@@ -570,7 +567,7 @@ public class DesktopModeTouchEventListener
             case ACTION_MOVE: {
                 // If a decor's resize drag zone is active, don't also try to reposition it.
                 if (decoration.isHandlingDragResize()) {
-                    WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
+                    WdLog.logD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
                                     + "action=%s handling drag resize, ignore",
                             viewName, MotionEvent.actionToString(e.getAction()));
                     break;
@@ -601,6 +598,7 @@ public class DesktopModeTouchEventListener
                 // Allow bounds update only when cursor is on desktop-mode displays.
                 // Otherwise, ignore the MOVE event and the window holds its current bounds.
                 if (inDesktopModeDisplay) {
+                    mLastIneligibleDisplayLogged = android.view.Display.INVALID_DISPLAY;
                     mCurrentBounds.set(mDragPositioningCallback.onDragPositioningMove(
                             e.getDisplayId(),
                             e.getRawX(dragPointerIdx),
@@ -611,9 +609,14 @@ public class DesktopModeTouchEventListener
                             viewName, MotionEvent.actionToString(e.getAction()),
                             inDesktopModeDisplay, mCurrentBounds);
                 } else {
-                    WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
-                                    + "action=%s not a desktop mode display, ignore",
-                            viewName, MotionEvent.actionToString(e.getAction()));
+                    if (mLastIneligibleDisplayLogged != e.getDisplayId()) {
+                        WdLog.logD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
+                                        + "action=%s displayId=%d is not an eligible drop target, "
+                                        + "ignoring move",
+                                viewName, MotionEvent.actionToString(e.getAction()),
+                                e.getDisplayId());
+                        mLastIneligibleDisplayLogged = e.getDisplayId();
+                    }
                 }
 
                 if (!isPinned(taskInfo)) {
@@ -648,7 +651,7 @@ public class DesktopModeTouchEventListener
                 }
                 final int dragPointerIdx = e.findPointerIndex(mDragPointerId);
                 if (!dragAllowed) {
-                    WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
+                    WdLog.logD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
                                     + "action=%s drag is not allowed, ignore",
                             viewName, MotionEvent.actionToString(e.getAction()));
                     return false;
@@ -657,7 +660,7 @@ public class DesktopModeTouchEventListener
                 final Rect newTaskBounds = mDragPositioningCallback.onDragPositioningEnd(
                         e.getDisplayId(),
                         e.getRawX(dragPointerIdx), e.getRawY(dragPointerIdx));
-                WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) action=%s "
+                WdLog.logD(TAG, mTaskId, "handleFreeformMotionEvent(%s) action=%s "
                                 + "dispatched |onDragPositioningEnd| newTaskBounds=%s",
                         viewName, MotionEvent.actionToString(e.getAction()), newTaskBounds);
 
@@ -704,7 +707,7 @@ public class DesktopModeTouchEventListener
                     t.apply();
                 }
                 if (!wasDragging) {
-                    WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
+                    WdLog.logD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
                                     + "action=%s was not dragging, ignore",
                             viewName, MotionEvent.actionToString(e.getAction()));
                     return false;
@@ -713,7 +716,7 @@ public class DesktopModeTouchEventListener
                     // We need the input event to not be consumed here to end the ripple
                     // effect on the touched button. We will reset drag state in the ensuing
                     // onClick call that results.
-                    WdLog.motionEventLogD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
+                    WdLog.logD(TAG, mTaskId, "handleFreeformMotionEvent(%s) "
                                     + "action=%s touching button, ignore",
                             viewName, MotionEvent.actionToString(e.getAction()));
                     return false;
