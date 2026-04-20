@@ -481,6 +481,40 @@ public class ComputerEngine implements Computer {
         mService = args.service;
     }
 
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    ComputerEngine(com.android.server.pm.Settings settings, UserManagerService userManager,
+                   PackageManagerServiceInjector injector, AppsFilterSnapshot appsFilter,
+                   int version) {
+        mSettings = new Settings(settings);
+        mVersion = version;
+        mIsolatedOwners = new WatchedSparseIntArray();
+        mPackages = new WatchedArrayMap<String, AndroidPackage>();
+        mInstrumentation = new WatchedArrayMap<ComponentName, ParsedInstrumentation>();
+        mSharedLibraries = null;
+        mLocalResolveComponentName = null;
+        mResolveActivity = null;
+        mWebInstantAppsDisabled = new WatchedSparseBooleanArray();
+        mLocalInstantAppInstallerActivity = null;
+        mInstantAppInstallerInfo = null;
+        mInstantAppRegistry = null;
+        mLocalAndroidApplication = null;
+        mAppsFilter = appsFilter;
+        mFrozenPackages = new WatchedArrayMap<>();
+        mAppPredictionServicePackage = null;
+        mContext = null;
+        mUserManager = userManager;
+        mPermissionManager = null;
+        mApexManager = null;
+        mInjector = injector;
+        mComponentResolver = null;
+        mInstantAppResolverConnection = null;
+        mDefaultAppProvider = null;
+        mDomainVerificationManager = null;
+        mExternalSourcesPolicy = null;
+        mCrossProfileIntentResolverEngine = null;
+        mService = null;
+    }
+
     @Override
     public int getVersion() {
         return mVersion;
@@ -1499,8 +1533,9 @@ public class ComputerEngine implements Computer {
             return null;
         }
 
-        if ((flags & MATCH_UNINSTALLED_PACKAGES) != 0
-                && ps.isSystem()) {
+        if (!Flags.systemAppNotReturnedIfNotInstalledForUser()
+                && (flags & MATCH_UNINSTALLED_PACKAGES) != 0 && ps.isSystem()) {
+            Slog.d(TAG, "generatePackageInfo: Adding MATCH_ANY_USER flag for system app.");
             flags |= MATCH_ANY_USER;
         }
 
@@ -4705,7 +4740,9 @@ public class ComputerEngine implements Computer {
             for (PackageStateInternal ps : packageStates.values()) {
                 ApplicationInfo ai;
                 long effectiveFlags = flags;
-                if (ps.isSystem()) {
+                if (!Flags.systemAppNotReturnedIfNotInstalledForUser() && ps.isSystem()) {
+                    Slog.d(TAG, "getInstalledApplications: Adding MATCH_ANY_USER flag for system"
+                            + " app.");
                     effectiveFlags |= PackageManager.MATCH_ANY_USER;
                 }
                 if (ps.getPkg() != null) {

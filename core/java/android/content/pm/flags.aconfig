@@ -388,3 +388,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "system_app_not_returned_if_not_installed_for_user"
+    namespace: "package_manager_service"
+    description: "PackageManager#getInstalledPackages and PackageManager#getInstalledApplications don't return system app not installed for user"
+    bug: "383067236"
+}

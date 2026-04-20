@@ -924,10 +924,19 @@ public class PackageInfoUtils {
             return false;
         }
 
-        // If available for the target user, or trying to match uninstalled packages and it's
-        // a system app.
+        boolean isSystemAppAndMatchUninstalledOrHidden =
+                pkgSetting.isSystem() && matchUninstalledOrHidden(flags);
+
+        if (!Flags.systemAppNotReturnedIfNotInstalledForUser()
+                && isSystemAppAndMatchUninstalledOrHidden) {
+            Slog.d(TAG, "checkUseInstalledOrHidden: will return true for system app.");
+        }
+
+        // If available for the target user, or if systemAppNotReturnedIfNotInstalledForUser flag
+        // is disabled trying to match uninstalled packages and it's a system app.
         return PackageUserStateUtils.isAvailable(state, flags)
-                || (pkgSetting.isSystem() && matchUninstalledOrHidden(flags));
+                || (!Flags.systemAppNotReturnedIfNotInstalledForUser()
+                && isSystemAppAndMatchUninstalledOrHidden);
     }
 
     private static boolean checkUseInstalledOrHidden(long flags,
