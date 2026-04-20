@@ -90,3 +90,12 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+flag {
+    namespace: "personal_context"
+    name: "service_client_cleanup"
+    description: "Enables new cleanup logic for personal context service connection"
+    bug: "500877107"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}

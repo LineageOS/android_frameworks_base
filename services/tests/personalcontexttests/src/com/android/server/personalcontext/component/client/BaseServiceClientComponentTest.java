@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -36,6 +37,9 @@ import android.os.IBinder;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.util.Slog;
 
@@ -46,6 +50,7 @@ import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -61,6 +66,9 @@ import java.util.concurrent.Executor;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class BaseServiceClientComponentTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private Context mContext;
@@ -143,13 +151,8 @@ public class BaseServiceClientComponentTest {
                 mUserHandle,
                 mFakeExecutor,
                 mTestHandler);
-        component.runOp();
-        mFakeExecutor.runAll();
-        final ArgumentCaptor<ServiceConnection> connectionCaptor = ArgumentCaptor.forClass(
-                ServiceConnection.class);
-        verify(mContext).bindServiceAsUser(any(), connectionCaptor.capture(), anyInt(), any());
-        connectionCaptor.getValue().onServiceConnected(mock(ComponentName.class),
-                testServiceBinder.asBinder());
+        ServiceConnection connection = connectToService(component);
+        connection.onServiceConnected(mock(ComponentName.class), testServiceBinder.asBinder());
 
         // Ensure request was made, capture callback
         mFakeExecutor.runAll();
@@ -193,9 +196,8 @@ public class BaseServiceClientComponentTest {
                 .isEqualTo(serviceInfo.getComponentName());
     }
 
-
     @Test
-    public void startAgainAfterExceptionInOnServiceConnected() throws RemoteException {
+    public void startAgainAfterExceptionInOnServiceConnected() {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = "com.foo.bar";
         serviceInfo.name = "baz";
@@ -215,15 +217,10 @@ public class BaseServiceClientComponentTest {
         };
 
         // First attempt, opening the connection.
-        component.runOp();
-        mFakeExecutor.runAll();
-        final ArgumentCaptor<ServiceConnection> connectionCaptor = ArgumentCaptor.forClass(
-                ServiceConnection.class);
-        verify(mContext).bindServiceAsUser(any(), connectionCaptor.capture(), anyInt(), any());
+        ServiceConnection connection = connectToService(component);
 
         // Simulate connection and exception in initializeClient
-        connectionCaptor.getValue().onServiceConnected(mock(ComponentName.class),
-                mock(IBinder.class));
+        connection.onServiceConnected(mock(ComponentName.class), mock(IBinder.class));
         mFakeExecutor.runAll();
 
         // Second attempt
@@ -265,6 +262,58 @@ public class BaseServiceClientComponentTest {
         // bindServiceAsUser should be called twice
         verify(mContext, org.mockito.Mockito.times(2))
                 .bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
+    @EnableFlags(Flags.FLAG_SERVICE_CLIENT_CLEANUP)
+    @Test
+    public void testPendingCallbacksClearedOnBindFailure() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final Stack<IOpCallback> receivedCallbacks = new Stack<>();
+
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.push(opCallback);
+            }
+        };
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // Attempt a connection.
+        ServiceConnection connection = connectToService(component);
+
+        // Connection fails.
+        connection.onBindingDied(mock(ComponentName.class));
+        mFakeExecutor.runAll();
+
+        // Connect again, succeeds this time.
+        clearInvocations(mContext);
+        ServiceConnection connection2 = connectToService(component);
+        connection2.onServiceConnected(mock(ComponentName.class), testServiceBinder.asBinder());
+        mFakeExecutor.runAll();
+
+        // Original call was cleared when the connection failed, only the callback from the second
+        // connection is run.
+        assertThat(receivedCallbacks).hasSize(1);
+    }
+
+    private ServiceConnection connectToService(TestServiceClientComponent component) {
+        component.runOp();
+        mFakeExecutor.runAll();
+        final ArgumentCaptor<ServiceConnection> connectionCaptor = ArgumentCaptor.forClass(
+                ServiceConnection.class);
+        verify(mContext).bindServiceAsUser(any(), connectionCaptor.capture(), anyInt(), any());
+        return connectionCaptor.getValue();
     }
 
     private static class FakeExecutor implements Executor {
