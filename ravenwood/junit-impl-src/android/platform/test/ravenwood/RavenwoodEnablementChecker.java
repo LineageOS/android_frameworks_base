@@ -65,6 +65,11 @@ import java.util.regex.Pattern;
  *   only the tests that are mathing it would be executed. For example,
  *   running with RAVENWOOD_FORCE_FILTER_REGEX='(MyTestClass1|MyTestClass2#testFoo)' would
  *   execute all tests in MyTestClass1, and only testFoo() in MyTestClass2.
+ *
+ *   Note however, RAVENWOOD_FORCE_FILTER_REGEX still won't override enablement policy files.
+ *   To override it, prefix it with an '@'. For example:
+ *   RAVENWOOD_FORCE_FILTER_REGEX='@(MyTestClass1|MyTestClass2#testFoo)', which will execute
+ *   MyTestClass1 and MyTestClass2#testFoo, even if they're disabled in the policy file.
  */
 public abstract class RavenwoodEnablementChecker {
     private static final String TAG = RavenwoodInternalUtils.TAG;
@@ -323,7 +328,7 @@ public abstract class RavenwoodEnablementChecker {
                 chain.add(new SkipAllMethodsPolicyChecker());
             }
 
-            var forceOverride = overridingPattern != null && overridingPattern.startsWith("!");
+            var forceOverride = overridingPattern != null && overridingPattern.startsWith("@");
             if (forceOverride) {
                 // If the override pattern starts with a "!", we ignore the enablement file and
                 // just run what's specified.
