@@ -66,6 +66,7 @@
             android:layout_marginTop="2dp"
             style="@style/TextAppearance"
             android:focusable="false"
+            android:accessibilityLiveRegion="polite"
             android:textColor="?android:attr/textColorSecondary"/>
 
     </LinearLayout>
@@ -79,6 +80,7 @@
         android:layout_marginStart="24dp"
         android:background="@android:color/transparent"
         android:clickable="false"
+        android:focusable="false"
         android:importantForAccessibility="no"
         android:contentDescription="@null"/>
 
