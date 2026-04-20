@@ -23,6 +23,8 @@ import static android.app.AutomaticZenRule.TYPE_SCHEDULE_TIME;
 import static android.app.AutomaticZenRule.TYPE_THEATER;
 import static android.app.AutomaticZenRule.TYPE_UNKNOWN;
 import static android.app.Flags.FLAG_BACKUP_RESTORE_LOGGING;
+import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.NotificationLoggingConstants.DATA_TYPE_ZEN_CONFIG;
 import static android.app.NotificationLoggingConstants.DATA_TYPE_ZEN_RULES;
 import static android.app.NotificationManager.AUTOMATIC_RULE_STATUS_ACTIVATED;
@@ -306,7 +308,8 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
         return FlagsParameterization.allCombinationsOf(
                 FLAG_BACKUP_RESTORE_LOGGING,
                 android.service.notification.Flags
-                        .FLAG_SPLIT_SOUND_VIBRATION_FOR_NOTIFICATION_BREAKTHROUGH);
+                        .FLAG_SPLIT_SOUND_VIBRATION_FOR_NOTIFICATION_BREAKTHROUGH,
+                FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
     }
 
     public ZenModeHelperTest(FlagsParameterization flags) {
@@ -4364,6 +4367,10 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
         // inspect the consolidated policy, which should match the device default settings.
         assertThat(ZenAdapters.notificationPolicyToZenPolicy(mZenModeHelper.mConsolidatedPolicy))
                 .isEqualTo(mZenModeHelper.getDefaultZenPolicy());
+
+        if (nmContextualDisplayLaunch()) {
+            assertThat(mZenModeHelper.mActiveModeIds).containsExactly(id);
+        }
     }
 
     @Test
@@ -4406,6 +4413,10 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
         assertThat(mZenModeHelper.mConsolidatedPolicy.allowRepeatCallers()).isFalse();  // custom
         assertThat(mZenModeHelper.mConsolidatedPolicy.showBadges()).isFalse();  // custom
         assertThat(mZenModeHelper.mConsolidatedPolicy.showFullScreenIntents()).isTrue();  // custom
+
+        if (nmContextualDisplayLaunch()) {
+            assertThat(mZenModeHelper.mActiveModeIds).containsExactly(id);
+        }
     }
 
     @Test
@@ -4466,6 +4477,10 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
                 .isFalse();  // custom stricter
         assertThat(mZenModeHelper.mConsolidatedPolicy.showBadges()).isFalse();  // custom stricter
         assertThat(mZenModeHelper.mConsolidatedPolicy.showPeeking()).isFalse(); // default
+
+        if (nmContextualDisplayLaunch()) {
+            assertThat(mZenModeHelper.mActiveModeIds).containsExactly(id, id2);
+        }
     }
 
     @Test
@@ -4514,6 +4529,10 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
 
         // rule 2 should override rule 1
         assertFalse(mZenModeHelper.mConsolidatedPolicy.allowPriorityChannels());
+
+        if (nmContextualDisplayLaunch()) {
+            assertThat(mZenModeHelper.mActiveModeIds).containsExactly(id, id2);
+        }
     }
 
     @Test
@@ -4562,6 +4581,79 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
         assertThat(mZenModeHelper.mConsolidatedPolicy.allowMessages()).isTrue(); // default
         assertThat(mZenModeHelper.mConsolidatedPolicy.allowConversations()).isTrue();  // default
         assertThat(mZenModeHelper.mConsolidatedPolicy.allowRepeatCallers()).isTrue(); // default
+
+        if (nmContextualDisplayLaunch()) {
+            // only INTERRUPTION_FILTER_PRIORITY rule should be considered an "active mode"
+            assertThat(mZenModeHelper.mActiveModeIds).containsExactly(rule1Id);
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testActiveModeIds_includesManualMode() {
+        setupZenConfig();
+
+        // turn on manual zen mode
+        mZenModeHelper.setManualZenMode(UserHandle.CURRENT, ZEN_MODE_IMPORTANT_INTERRUPTIONS, null,
+                ORIGIN_USER_IN_SYSTEMUI, "", "someCaller", SYSTEM_UID);
+
+        // manual mode should now be included in active mode IDs
+        assertThat(mZenModeHelper.mActiveModeIds).containsExactly(ZenModeConfig.MANUAL_RULE_ID);
+
+        // check that it is removed once turned off
+        mZenModeHelper.setManualZenMode(UserHandle.CURRENT, Global.ZEN_MODE_OFF, null,
+                ORIGIN_SYSTEM, "", null, SYSTEM_UID);
+        assertThat(mZenModeHelper.mActiveModeIds).doesNotContain(ZenModeConfig.MANUAL_RULE_ID);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testActiveModeIds_manualAndAutomatic() {
+        setupZenConfig();
+
+        // Add two automatic rules; enabled, but not active
+        AutomaticZenRule zenRule = new AutomaticZenRule("name",
+                null,
+                new ComponentName(CUSTOM_PKG_NAME, "ScheduleConditionProvider"),
+                ZenModeConfig.toScheduleConditionId(new ScheduleInfo()),
+                null,
+                NotificationManager.INTERRUPTION_FILTER_PRIORITY, true);
+        String id = mZenModeHelper.addAutomaticZenRule(UserHandle.CURRENT,
+                mContext.getPackageName(), zenRule, ORIGIN_SYSTEM, "test", SYSTEM_UID);
+
+        AutomaticZenRule zenRule2 = new AutomaticZenRule("name2",
+                null,
+                new ComponentName(CUSTOM_PKG_NAME, "ScheduleConditionProvider"),
+                ZenModeConfig.toScheduleConditionId(new ScheduleInfo()),
+                null,
+                NotificationManager.INTERRUPTION_FILTER_PRIORITY, true);
+        String id2 = mZenModeHelper.addAutomaticZenRule(UserHandle.CURRENT,
+                mContext.getPackageName(), zenRule2, ORIGIN_SYSTEM, "test2", SYSTEM_UID);
+
+        // so far, no active modes
+        assertThat(mZenModeHelper.mActiveModeIds).isEmpty();
+
+        // enable only rule 2
+        mZenModeHelper.setAutomaticZenRuleState(UserHandle.CURRENT, id2,
+                new Condition(zenRule2.getConditionId(), "", STATE_TRUE), ORIGIN_SYSTEM,
+                SYSTEM_UID);
+        assertThat(mZenModeHelper.mActiveModeIds).containsExactly(id2);
+
+        // enable manual mode as well
+        mZenModeHelper.setManualZenMode(UserHandle.CURRENT, ZEN_MODE_IMPORTANT_INTERRUPTIONS, null,
+                ORIGIN_USER_IN_SYSTEMUI, "", "someCaller", SYSTEM_UID);
+        assertThat(mZenModeHelper.mActiveModeIds).containsExactly(ZenModeConfig.MANUAL_RULE_ID,
+                id2);
+
+        // disable rule 2, enable rule 1
+        mZenModeHelper.setAutomaticZenRuleState(UserHandle.CURRENT, id2,
+                new Condition(zenRule2.getConditionId(), "", STATE_FALSE), ORIGIN_SYSTEM,
+                SYSTEM_UID);
+        mZenModeHelper.setAutomaticZenRuleState(UserHandle.CURRENT, id,
+                new Condition(zenRule.getConditionId(), "", STATE_TRUE), ORIGIN_SYSTEM,
+                SYSTEM_UID);
+
+        assertThat(mZenModeHelper.mActiveModeIds).containsExactly(ZenModeConfig.MANUAL_RULE_ID, id);
     }
 
     @Test

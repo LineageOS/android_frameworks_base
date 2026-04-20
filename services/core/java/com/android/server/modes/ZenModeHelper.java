@@ -18,6 +18,7 @@ package com.android.server.modes;
 
 import static android.app.AutomaticZenRule.TYPE_DRIVING;
 import static android.app.AutomaticZenRule.TYPE_UNKNOWN;
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.NotificationLoggingConstants.DATA_TYPE_ZEN_CONFIG;
 import static android.app.NotificationLoggingConstants.ERROR_XML_PARSING;
 import static android.app.NotificationManager.AUTOMATIC_RULE_STATUS_ACTIVATED;
@@ -223,6 +224,12 @@ public class ZenModeHelper {
     private String[] mListenerHintsExemptPackages;
     private String[] mPriorityAndHintsExemptPackages;
 
+    // List of currently-active modes, updated at the same time as mConsolidatedPolicy. These are
+    // used for NotificationRules specifying that a notification should break through a particular
+    // set of modes.
+    @GuardedBy("mConfigLock")
+    @VisibleForTesting protected List<String> mActiveModeIds;
+
     public ZenModeHelper(Context context, Looper looper, Clock clock,
             ConditionProviders conditionProviders,
             SystemUiSystemPropertiesFlags.FlagResolver flagResolver,
@@ -299,7 +306,12 @@ public class ZenModeHelper {
 
     public boolean shouldIntercept(NotificationRecord record) {
         synchronized (mConfigLock) {
-            return mFiltering.shouldIntercept(mZenMode, mConsolidatedPolicy, record);
+            if (nmContextualDisplayLaunch()) {
+                return mFiltering.shouldIntercept(mZenMode, mConsolidatedPolicy, record,
+                        mActiveModeIds);
+            } else {
+                return mFiltering.shouldIntercept(mZenMode, mConsolidatedPolicy, record, null);
+            }
         }
     }
 
@@ -2231,11 +2243,25 @@ public class ZenModeHelper {
             String reason) {
         synchronized (mConfigLock) {
             if (mConfig == null) return;
+
+            if (nmContextualDisplayLaunch()) {
+                // re-populate active mode ids from scratch whenever re-evaluating the policy
+                if (mActiveModeIds == null) {
+                    mActiveModeIds = new ArrayList<>();
+                } else {
+                    mActiveModeIds.clear();
+                }
+            }
+
             ZenPolicy policy = new ZenPolicy();
             ZenDeviceEffects.Builder deviceEffectsBuilder = new ZenDeviceEffects.Builder();
             if (mConfig.isManualActive()) {
                 applyCustomPolicy(mConfig, policy, mConfig.manualRule, true);
                 deviceEffectsBuilder.add(mConfig.manualRule.zenDeviceEffects);
+
+                if (nmContextualDisplayLaunch()) {
+                    mActiveModeIds.add(ZenModeConfig.MANUAL_RULE_ID);
+                }
             }
 
             for (ZenRule automaticRule : mConfig.automaticRules.values()) {
@@ -2245,6 +2271,14 @@ public class ZenModeHelper {
                     // restrictive INTERRUPTION_FILTER but a more lenient ZenPolicy!
                     if (automaticRule.zenMode != Global.ZEN_MODE_OFF) {
                         applyCustomPolicy(mConfig, policy, automaticRule, false);
+
+                        if (nmContextualDisplayLaunch()) {
+                            // also ignore these zen rules when accounting for which modes are
+                            // active as far as NotificationRules are concerned; something here
+                            // shouldn't affect whether a notification can break through other
+                            // active modes
+                            mActiveModeIds.add(automaticRule.id);
+                        }
                     }
                     deviceEffectsBuilder.add(automaticRule.zenDeviceEffects);
                 }

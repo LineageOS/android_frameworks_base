@@ -27,6 +27,7 @@ import static android.service.notification.Adjustment.KEY_BREAKTHROUGH_ALL_MODES
 import static android.service.notification.Adjustment.KEY_HIGHLIGHT;
 import static android.service.notification.Adjustment.KEY_IMPORTANCE;
 import static android.service.notification.Adjustment.KEY_LIGHT;
+import static android.service.notification.Adjustment.KEY_MODE_BREAKTHROUGH_LIST;
 import static android.service.notification.Adjustment.KEY_NOT_CONVERSATION;
 import static android.service.notification.Adjustment.KEY_SOUND;
 import static android.service.notification.Adjustment.KEY_SUMMARIZATION;
@@ -106,6 +107,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -1543,6 +1545,131 @@ public class NotificationRecordTest extends UiServiceTestCase {
 
         record.applyAdjustments();
         assertThat(record.shouldBreakthroughAllModes()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testModeBreakthrough_noModes() {
+        StatusBarNotification sbn = getNotification(PKG_O, true /* noisy */,
+                true /* defaultSound */, false /* buzzy */, false /* defaultBuzz */,
+                true /* lights */, false /* defaultLights */, null /* group */);
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, channel);
+
+        // irrelevant-to-modes adjustment
+        Bundle bundle = new Bundle();
+        bundle.putInt(KEY_LIGHT, Color.GREEN);
+        Adjustment adjustment = new Adjustment(
+                PKG_O, record.getKey(), bundle, "", record.getUserId());
+        adjustment.setOriginatingRuleId(101);
+        record.addAdjustment(adjustment);
+
+        record.applyAdjustments();
+
+        // no modes in breakthrough list; should not break through
+        assertThat(record.shouldBreakthroughActiveModes(List.of("mode_name"))).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testModeBreakthrough_singleMode() {
+        StatusBarNotification sbn = getNotification(PKG_O, true /* noisy */,
+                true /* defaultSound */, false /* buzzy */, false /* defaultBuzz */,
+                true /* lights */, false /* defaultLights */, null /* group */);
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, channel);
+
+        Bundle bundle = new Bundle();
+        ArrayList<String> modes = new ArrayList<>();
+        modes.add("mode_name");
+        bundle.putStringArrayList(KEY_MODE_BREAKTHROUGH_LIST, modes);
+        Adjustment adjustment = new Adjustment(
+                PKG_O, record.getKey(), bundle, "", record.getUserId());
+        adjustment.setOriginatingRuleId(101);
+        record.addAdjustment(adjustment);
+
+        record.applyAdjustments();
+
+        // if no active modes: "should not" break through -- defaults to false with insufficient
+        // relevant info
+        assertThat(record.shouldBreakthroughActiveModes(new ArrayList<>())).isFalse();
+
+        // if the only active mode matches: should break through
+        assertThat(record.shouldBreakthroughActiveModes(List.of("mode_name"))).isTrue();
+
+        // if the matching mode is active, but other modes are as well, should not break through
+        assertThat(
+                record.shouldBreakthroughActiveModes(List.of("mode_name", "other_mode"))).isFalse();
+
+        // if the mode to breakthrough is not active, but other modes are, should not break through
+        assertThat(record.shouldBreakthroughActiveModes(List.of("other_mode"))).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testModeBreakthrough_multipleModes_oneAdjustment() {
+        StatusBarNotification sbn = getNotification(PKG_O, true /* noisy */,
+                true /* defaultSound */, false /* buzzy */, false /* defaultBuzz */,
+                true /* lights */, false /* defaultLights */, null /* group */);
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, channel);
+
+        Bundle bundle = new Bundle();
+        ArrayList<String> modes = new ArrayList<>();
+        modes.add("mode_name");
+        modes.add("also_this_one");
+        bundle.putStringArrayList(KEY_MODE_BREAKTHROUGH_LIST, modes);
+        Adjustment adjustment = new Adjustment(
+                PKG_O, record.getKey(), bundle, "", record.getUserId());
+        adjustment.setOriginatingRuleId(101);
+        record.addAdjustment(adjustment);
+
+        record.applyAdjustments();
+
+        // if the only active mode is in the list: should break through
+        assertThat(record.shouldBreakthroughActiveModes(List.of("mode_name"))).isTrue();
+        assertThat(record.shouldBreakthroughActiveModes(List.of("also_this_one"))).isTrue();
+
+        // if any active mode is not in the list: should not break through
+        assertThat(
+                record.shouldBreakthroughActiveModes(List.of("mode_name", "other_mode"))).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testModeBreakthrough_multipleModes_multipleAdjustments() {
+        StatusBarNotification sbn = getNotification(PKG_O, true /* noisy */,
+                true /* defaultSound */, false /* buzzy */, false /* defaultBuzz */,
+                true /* lights */, false /* defaultLights */, null /* group */);
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, channel);
+
+        // from rule 101: break through mode_one and mode_two
+        Bundle bundle1 = new Bundle();
+        ArrayList<String> modes1 = new ArrayList<>();
+        modes1.add("mode_one");
+        modes1.add("mode_two");
+        bundle1.putStringArrayList(KEY_MODE_BREAKTHROUGH_LIST, modes1);
+        Adjustment adjustment1 = new Adjustment(
+                PKG_O, record.getKey(), bundle1, "", record.getUserId());
+        adjustment1.setOriginatingRuleId(101);
+        record.addAdjustment(adjustment1);
+
+        // from rule 102: break through mode_two and mode_three
+        Bundle bundle2 = new Bundle();
+        ArrayList<String> modes2 = new ArrayList<>();
+        modes2.add("mode_two");
+        modes2.add("mode_three");
+        bundle2.putStringArrayList(KEY_MODE_BREAKTHROUGH_LIST, modes2);
+        Adjustment adjustment2 = new Adjustment(
+                PKG_O, record.getKey(), bundle2, "", record.getUserId());
+        adjustment2.setOriginatingRuleId(102);
+        record.addAdjustment(adjustment2);
+
+        record.applyAdjustments();
+
+        // expected list is the merge: mode_one, mode_two, mode_three
+        assertThat(
+                record.shouldBreakthroughActiveModes(List.of("mode_one", "mode_three"))).isTrue();
+        assertThat(record.shouldBreakthroughActiveModes(List.of("mode_two"))).isTrue();
+        assertThat(
+                record.shouldBreakthroughActiveModes(List.of("not_in_list", "mode_one"))).isFalse();
     }
 
     @Test

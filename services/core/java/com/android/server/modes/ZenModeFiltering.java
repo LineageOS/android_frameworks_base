@@ -22,6 +22,7 @@ import static android.service.notification.ZenPolicy.CONVERSATION_SENDERS_ANYONE
 
 import static com.android.server.notification.NotificationRecord.CRITICALITY_NORMAL;
 
+import android.annotation.Nullable;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.ComponentName;
@@ -45,6 +46,7 @@ import com.android.server.notification.ValidateNotificationPeople;
 
 import java.io.PrintWriter;
 import java.util.Date;
+import java.util.List;
 
 public class ZenModeFiltering {
     private static final String TAG = ZenModeHelper.TAG;
@@ -159,10 +161,11 @@ public class ZenModeFiltering {
     }
 
     /**
-     * Whether to intercept the notification based on the policy
+     * Whether to intercept the notification based on the policy and, if relevant, the list of
+     * modes that are active.
      */
     public boolean shouldIntercept(int zen, NotificationManager.Policy policy,
-            NotificationRecord record) {
+            NotificationRecord record, @Nullable List<String> activeModes) {
         if (zen == ZEN_MODE_OFF) {
             return false;
         }
@@ -172,10 +175,14 @@ public class ZenModeFiltering {
             maybeLogInterceptDecision(record, false, "criticalNotification");
             return false;
         }
-        if (nmContextualDisplayLaunch() && record.shouldBreakthroughAllModes()) {
-            // This notification matches some NotificationRule indicating it should not be filtered.
-            maybeLogInterceptDecision(record, false, "ruleBreakthrough");
-            return false;
+        if (nmContextualDisplayLaunch()) {
+            if (record.shouldBreakthroughAllModes() || record.shouldBreakthroughActiveModes(
+                    activeModes)) {
+                // This notification matches some NotificationRule indicating it should break
+                // through all or the currently-active modes.
+                maybeLogInterceptDecision(record, false, "ruleBreakthrough");
+                return false;
+            }
         }
 
         switch (zen) {
