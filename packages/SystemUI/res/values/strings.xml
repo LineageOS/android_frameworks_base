@@ -135,6 +135,12 @@
     <!-- Prompt for the USB dialog's cancel button [CHAR LIMIT=20] -->
     <string name="usb_device_dialog_cancel_button">Cancel</string>
 
+    <!-- Prompt for the USB device dialog. Used as UsbDevice name if it doesn't have product name and has manufacturer name [CHAR LIMIT=NONE] -->
+    <string name="usb_device_name_unknown_with_manufacturer_name">Unknown device from <xliff:g id="manufacturer_name" example="Google">%1$s</xliff:g></string>
+
+    <!-- Prompt for the USB device dialog. Used as UsbDevice name if it doesn't have product name and manufacturer name (vendor and product IDs are displayed in hexadecimal) [CHAR LIMIT=NONE] -->
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id">Unknown device [<xliff:g id="vendor_id" example="8087">%1$04X</xliff:g>:<xliff:g id="product_id" example="0033">%2$04X</xliff:g>]</string>
+
     <!-- View button label for USB dialogs.  [CHAR LIMIT=15] -->
     <string name="label_view">View</string>
 
