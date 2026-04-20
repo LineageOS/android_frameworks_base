@@ -54,8 +54,11 @@ import javax.inject.Inject
  */
 class AutofillRendererService
 @Inject
-constructor(private val context: Context, private val autofillManager: AutofillManager?) :
-    InsightRendererService() {
+constructor(
+    private val context: Context,
+    private val autofillManager: AutofillManager?,
+    private val autofillRemoteAppRenderer: AutofillRemoteAppRenderer,
+) : InsightRendererService() {
 
     override fun onInitializeFilter(): InsightFilter {
         return InsightFilter.Builder()
@@ -68,6 +71,8 @@ constructor(private val context: Context, private val autofillManager: AutofillM
             // TODO(b/490164951): remove once there's a proper API for this
             // BundleInsight is used to signal there are no suggestions so that autofill framework
             // can stop waiting for a response from personal context.
+            // TODO(b/503850554): BundleInsight is also used to trigger autofill remote app
+            // actions from personal context.
             .addInsightType(BundleInsight::class.java)
             .build()
     }
@@ -81,6 +86,12 @@ constructor(private val context: Context, private val autofillManager: AutofillM
         }
 
         if (publishedContextInsight.insight is BundleInsight) {
+            if (
+                autofillRemoteAppRenderer.onRender(publishedContextInsight.insight as BundleInsight)
+            ) {
+                return
+            }
+
             // BundleInsight represents no suggestions being produced.
             findAutofillHint(publishedContextInsight.insight)?.let { autofillHint ->
                 // TODO(b/490164951): remove once there's a proper API for this
