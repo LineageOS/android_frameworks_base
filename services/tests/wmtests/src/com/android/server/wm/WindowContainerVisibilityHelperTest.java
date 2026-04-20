@@ -46,12 +46,9 @@ import android.annotation.NonNull;
 import android.app.WindowConfiguration;
 import android.graphics.Rect;
 import android.os.Binder;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.MediumTest;
-
-import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -657,13 +654,8 @@ public class WindowContainerVisibilityHelperTest extends WindowTestsBase {
         // Make one non-filling.
         topAdjacentTaskFragment1.getTopMostActivity().setOccludesParent(false);
 
-        if (Flags.partialTranslucentActivityEmbedding()) {
-            assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
-                    bottomTask.getVisibility(null /* starting */));
-        } else {
-            assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
-                    bottomTask.getVisibility(null /* starting */));
-        }
+        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
+                bottomTask.getVisibility(null /* starting */));
     }
 
     @Test
@@ -750,32 +742,25 @@ public class WindowContainerVisibilityHelperTest extends WindowTestsBase {
         sandwichTaskFragment.getTopMostActivity().visibleIgnoringKeyguard = false;
 
         // The task behind remains invisible because the bottom most adjacent set contains opaque TF
-        if (Flags.partialTranslucentActivityEmbedding()) {
-            assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
-                    bottomTask.getVisibility(null /* starting */));
-        } else {
-            assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
-                    bottomTask.getVisibility(null /* starting */));
-        }
+        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
+                bottomTask.getVisibility(null /* starting */));
         // The sandwiched task fragment should be invisible
         assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
                 sandwichTaskFragment.getVisibility(null /* starting */));
 
-        if (Flags.partialTranslucentActivityEmbedding()) {
-            // Makes both adjacent TFs translucent.
-            topAdjacentTaskFragment2.getTopMostActivity().setOccludesParent(false);
-            topAdjacentTaskFragment1.getTopMostActivity().setOccludesParent(false);
-            sandwichTaskFragment.getTopMostActivity().setVisible(true);
-            sandwichTaskFragment.getTopMostActivity().visibleIgnoringKeyguard = true;
+        // Makes both adjacent TFs translucent.
+        topAdjacentTaskFragment2.getTopMostActivity().setOccludesParent(false);
+        topAdjacentTaskFragment1.getTopMostActivity().setOccludesParent(false);
+        sandwichTaskFragment.getTopMostActivity().setVisible(true);
+        sandwichTaskFragment.getTopMostActivity().visibleIgnoringKeyguard = true;
 
-            // The task behind remains invisible because the sandwich TF is opaque in between the
-            // bottom most adjacent set
-            assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
-                    bottomTask.getVisibility(null /* starting */));
-            // The sandwiched task fragment should be visible behind the translucent task fragment.
-            assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
-                    sandwichTaskFragment.getVisibility(null /* starting */));
-        }
+        // The task behind remains invisible because the sandwich TF is opaque in between the
+        // bottom most adjacent set
+        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
+                bottomTask.getVisibility(null /* starting */));
+        // The sandwiched task fragment should be visible behind the translucent task fragment.
+        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
+                sandwichTaskFragment.getVisibility(null /* starting */));
     }
 
     @Test
@@ -1191,7 +1176,6 @@ public class WindowContainerVisibilityHelperTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PARTIAL_TRANSLUCENT_ACTIVITY_EMBEDDING)
     public void testPartialTranslucentAdjTaskFragments_bottomMost_opaque() {
         final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(true).build();
         rootTask.setBounds(0, 0, 1000, 1000);
@@ -1212,7 +1196,6 @@ public class WindowContainerVisibilityHelperTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PARTIAL_TRANSLUCENT_ACTIVITY_EMBEDDING)
     public void testPartialTranslucentAdjTaskFragments_notBottomMost_translucent() {
         final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(true).build();
         rootTask.setBounds(0, 0, 1000, 1000);

@@ -2726,11 +2726,7 @@ public class TaskTests extends WindowTestsBase {
         final ActivityManager.RunningTaskInfo info = new ActivityManager.RunningTaskInfo();
         task.fillTaskInfo(info);
 
-        if (Flags.partialTranslucentActivityEmbedding()) {
-            assertFalse(info.isActivityStackTransparent);
-        } else {
-            assertTrue(info.isActivityStackTransparent);
-        }
+        assertFalse(info.isActivityStackTransparent);
     }
 
     @Test
