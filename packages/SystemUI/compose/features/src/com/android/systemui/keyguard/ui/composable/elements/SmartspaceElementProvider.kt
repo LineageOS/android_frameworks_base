@@ -145,6 +145,11 @@ constructor(
     ): View {
         val dateView =
             smartspaceController.buildAndConnectDateView(ctx, isLargeClock) as LinearLayout
+        // This still lets child views to be accessible, it just removes the root View of
+        // this hierarchy from the tree of accessibility nodes, reducing the number of nodes to
+        // one so the accessibility number based navigation doesn't see two numbers, one next to
+        // this View and one next to its IcuDateTextView child.
+        dateView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         callback(dateView)
         return dateView
     }
