@@ -1612,6 +1612,36 @@ public class DisplayRotationTests {
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_ENABLE_AUTO_ROTATE_ON_SLATE_STATE,
+            Flags.FLAG_FORCE_LAPTOP_MODE_LANDSCAPE_ROTATION})
+    public void testLaptopModeForcesLandscapeOnPc() throws Exception {
+        WindowTestsBase.setFieldValue(sMockWm, "mIsPc", true);
+
+        mBuilder.setIsLaptop(true);
+        mBuilder.build();
+        configureDisplayRotation(SCREEN_ORIENTATION_LANDSCAPE, true, true);
+
+        // 1. Start in SLATE mode and lock to PORTRAIT
+        mTarget.foldStateChanged(DeviceStateController.DeviceStateEnum.SLATE);
+        freezeRotation(Surface.ROTATION_270);
+        assertEquals(Surface.ROTATION_270, mTarget.getUserRotation());
+
+        // 2. Switch to LID_OPEN (laptop) mode
+        mTarget.foldStateChanged(DeviceStateController.DeviceStateEnum.LID_OPEN);
+        if (mUserRotationObserver != null) {
+            mUserRotationObserver.onChange(false);
+        }
+
+        // 3. Verify it forces LANDSCAPE (mLandscapeRotation)
+        assertEquals(mTarget.mLandscapeRotation, mTarget.getUserRotation());
+        assertEquals(mTarget.mLandscapeRotation, mTarget.rotationForOrientation(
+                SCREEN_ORIENTATION_UNSPECIFIED, mTarget.mLandscapeRotation));
+
+        WindowTestsBase.setFieldValue(sMockWm, "mIsPc", false);
+    }
+
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_AUTO_ROTATE_ON_SLATE_STATE)
     public void testRestoreSettings_updatesLaptopMode() throws Exception {
         mBuilder.setIsLaptop(true);

@@ -2029,6 +2029,12 @@ public class DisplayRotation {
             if (mCurrentState == DeviceStateController.DeviceStateEnum.SLATE) {
                 setFixedToUserRotation(IWindowManager.FIXED_TO_USER_ROTATION_DISABLED);
             } else {
+                if (mService.mIsPc
+                        && mCurrentState == DeviceStateController.DeviceStateEnum.LID_OPEN
+                        && com.android.window.flags.Flags.forceLaptopModeLandscapeRotation()) {
+                    setUserRotation(WindowManagerPolicy.USER_ROTATION_LOCKED, mLandscapeRotation,
+                            "LaptopController");
+                }
                 setFixedToUserRotation(IWindowManager.FIXED_TO_USER_ROTATION_DEFAULT);
             }
             updateOrientationListenerLw();
