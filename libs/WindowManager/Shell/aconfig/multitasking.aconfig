@@ -131,6 +131,13 @@ flag {
 }
 
 flag {
+    name: "enable_shell_hierarchy"
+    namespace: "multitasking"
+    description: "Shell hierarchy infrastructure only"
+    bug: "463244845"
+}
+
+flag {
     name: "enable_shell_modes"
     namespace: "multitasking"
     description: "Shell hierarchy and modes infrastructure"

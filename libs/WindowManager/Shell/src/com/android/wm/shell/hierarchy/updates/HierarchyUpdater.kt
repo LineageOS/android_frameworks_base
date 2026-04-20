@@ -93,7 +93,7 @@ class HierarchyUpdater(
     init {
         if (Flags.enableShellModes()) {
             shellInit.addInitCallback(this::onInit, this)
-        } else {
+        } else if (Flags.enableShellHierarchy()) {
             shellInit.addInitCallback(this::onInitNoModes, this)
         }
     }
