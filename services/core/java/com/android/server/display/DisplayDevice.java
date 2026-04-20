@@ -433,7 +433,14 @@ public abstract class DisplayDevice {
     public final void setSurfaceLocked(SurfaceControl.Transaction t, Surface surface) {
         if (mCurrentSurface != surface) {
             mCurrentSurface = surface;
-            t.setDisplaySurface(mDisplayToken, surface);
+            try {
+                t.setDisplaySurface(mDisplayToken, surface);
+            } catch (IllegalArgumentException e) {
+                // The native call failed, likely because the buffer producer is no longer valid.
+                // This can happen if the app owning the Surface has died. Prevents DMS crashes.
+                Slog.e(TAG, "Failed to set display surface for " + mUniqueId + ": "
+                        + e.getMessage());
+            }
         }
     }
 
