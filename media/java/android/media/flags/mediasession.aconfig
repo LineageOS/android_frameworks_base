@@ -17,15 +17,6 @@ flag {
 }
 
 flag {
-  name: "sessionless_vol_key_zero_cooldown"
-  namespace: "media_solutions"
-  description: "Decrease the 'cooldown' (time since last audio playback) for routing volume "
-               "keys to a foreground session-less app (instead of an active remote session) "
-               "from infinity to zero."
-  bug: "432003816"
-}
-
-flag {
   name: "remove_audioplayerstatemonitor_static_memoization"
   namespace: "media_solutions"
   description: "Remove the static memoization from AudioPlayerStateMonitor.getInstance(Context)."
