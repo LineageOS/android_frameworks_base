@@ -5422,6 +5422,7 @@ public class SizeCompatTests extends WindowTestsBase {
         final float minAspect = 1.5f;
         prepareLimitedBounds(mActivity, maxAspect, minAspect,
                 ActivityInfo.SCREEN_ORIENTATION_NOSENSOR, true /* isUnresizable */);
+        clearInvocations(mActivity);
 
         assertTrue(ActivityRecord.canBeUniversalResizeable(mActivity.info.applicationInfo,
                 mWm, true /* isLargeScreen */, false /* forActivity */));
@@ -5429,6 +5430,12 @@ public class SizeCompatTests extends WindowTestsBase {
         assertTrue(mActivity.isResizeable());
         assertFalse(mActivity.shouldCreateAppCompatDisplayInsets());
         assertEquals(SCREEN_ORIENTATION_UNSPECIFIED, mActivity.getOverrideOrientation());
+        // Same request should be no-op even if the override orientation is different.
+        assertEquals(SCREEN_ORIENTATION_UNSPECIFIED, mActivity.setOrientation(
+                ActivityInfo.SCREEN_ORIENTATION_NOSENSOR, null /* requesting */));
+        verify(mActivity, never()).onConfigurationChanged(any());
+        verify(mActivity, never()).onDescendantOrientationChanged(any());
+
         assertEquals(mActivity.getTask().getBounds(), mActivity.getBounds());
         final AppCompatAspectRatioPolicy aspectRatioPolicy = mActivity.mAppCompatController
                 .getAspectRatioPolicy();
