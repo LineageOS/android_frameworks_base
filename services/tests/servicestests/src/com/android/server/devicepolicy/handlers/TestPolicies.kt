@@ -178,6 +178,7 @@ object ListOfStringPolicy {
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
+            /* maxListLength= */ Integer.MAX_VALUE,
         )
     val anyTransportValue: PolicyValueTransport =
         PolicyValueTransport.listOfStringField(listOf("anyValue"))
@@ -203,6 +204,7 @@ fun ListPolicyMetadata<String>.copy(
     pureWhitespaceAllowed: Boolean? = null,
     maxStringLength: Int? = null,
     emptyListAllowed: Boolean? = null,
+    maxListLength: Int? = null,
     resolutionMechanism: ResolutionMechanismMetadata<List<String>>? = null,
 ) =
     ListPolicyMetadata(
@@ -228,6 +230,7 @@ fun ListPolicyMetadata<String>.copy(
         ),
         /* resolutionMechanism= */ resolutionMechanism ?: this.resolutionMechanism,
         /* emptyListAllowed= */ emptyListAllowed ?: this.isEmptyListAllowed,
+        /* maxListLength= */ maxListLength ?: this.maxListLength,
     )
 
 // A sample int policy that can be used in the tests.
@@ -354,6 +357,7 @@ object ListOfPackagePolicy {
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
+            /* maxListLength= */ Integer.MAX_VALUE,
         )
     val anyTransportValue: PolicyValueTransport =
         PolicyValueTransport.listOfPackageField(
@@ -376,6 +380,7 @@ fun ListPolicyMetadata<PackageIdentifier>.copy(
     requiredCrossUserPermission: String? = null,
     allowedDpcTypes: Set<Int>? = null,
     emptyListAllowed: Boolean? = null,
+    maxListLength: Int? = null,
 ) =
     ListPolicyMetadata(
         /* id= */ id ?: this.id,
@@ -392,4 +397,5 @@ fun ListPolicyMetadata<PackageIdentifier>.copy(
         ),
         /* resolutionMechanism= */ null,
         /* emptyListAllowed= */ emptyListAllowed ?: this.isEmptyListAllowed,
+        /* maxListLength= */ maxListLength ?: this.maxListLength,
     )

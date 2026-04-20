@@ -362,7 +362,8 @@ public class Policies {
                 /* maxLength= */ Integer.MAX_VALUE
             ),
             /* resolutionMechanism= */ null,
-            /* emptyListAllowed= */ false
+            /* emptyListAllowed= */ false,
+            /* maxListLength= */ Integer.MAX_VALUE
         ));
         policies.add(new StringPolicyMetadata(
             /* id= */ STRING_POLICY_WITH_MAX_LENGTH,
@@ -421,7 +422,8 @@ public class Policies {
                 /* resolutionMechanism= */ null
             ),
             /* resolutionMechanism= */ null,
-            /* emptyListAllowed= */ false
+            /* emptyListAllowed= */ false,
+            /* maxListLength= */ Integer.MAX_VALUE
         ));
         return policies;
     }

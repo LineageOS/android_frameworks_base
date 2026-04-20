@@ -61,7 +61,45 @@ class ListOfPackageGeneratorTest {
                             /* resolutionMechanism= */ null
                         ),
                         /* resolutionMechanism= */ null,
-                        /* emptyListAllowed= */ false
+                        /* emptyListAllowed= */ false,
+                        /* maxListLength= */ Integer.MAX_VALUE
+                    ));
+                """,
+        )
+    }
+
+    @Test
+    fun test_maxListLength_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                listOfPackageTestPolicy("test.package.PolicyContainer.MY_TEST_PACKAGE_LIST_POLICY")
+                    .apply { typeSpecificMetadataBuilder.listMetadataBuilder.maxListLength = 20 }
+                    .addAllAllowedScopes(listOf(PolicyMetadata.PolicyScope.POLICY_SCOPE_DEVICE))
+                    .setAffectedResource(PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE)
+            )
+
+        javaFile.assertContainsPolicy(
+            includes =
+                listOf("android.app.admin.PolicyIdentifier", "android.app.admin.PackageIdentifier"),
+            staticImports = listOf("test.package.PolicyContainer.MY_TEST_PACKAGE_LIST_POLICY"),
+            code =
+                """
+                    policies.add(new ListPolicyMetadata<PackageIdentifier>(
+                        /* id= */ MY_TEST_PACKAGE_LIST_POLICY,
+                        /* elementMetadata= */ new PackagePolicyMetadata(
+                            /* id= */ new PolicyIdentifier<PackageIdentifier>(MY_TEST_PACKAGE_LIST_POLICY.getId() + "#elements"),
+                            /* allowedScopes= */ Set.of(
+                                2
+                            ),
+                            /* affectedResource= */ 1,
+                            /* requiredPermission= */ null,
+                            /* requiredCrossUserPermission= */ null,
+                            /* allowedDpcTypes= */ Set.of(),
+                            /* resolutionMechanism= */ null
+                        ),
+                        /* resolutionMechanism= */ null,
+                        /* emptyListAllowed= */ false,
+                        /* maxListLength= */ 20
                     ));
                 """,
         )
@@ -95,7 +133,8 @@ class ListOfPackageGeneratorTest {
                           /* resolutionMechanism= */ null
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<PackageIdentifier>>(),
-                      /* emptyListAllowed= */ false
+                      /* emptyListAllowed= */ false,
+                      /* maxListLength= */ Integer.MAX_VALUE
                   ));
                 """,
         )

@@ -64,7 +64,8 @@ class ListOfStringGeneratorTest {
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ null,
-                      /* emptyListAllowed= */ false
+                      /* emptyListAllowed= */ false,
+                      /* maxListLength= */ Integer.MAX_VALUE
                   ));
                 """,
         )
@@ -101,7 +102,8 @@ class ListOfStringGeneratorTest {
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ null,
-                      /* emptyListAllowed= */ false
+                      /* emptyListAllowed= */ false,
+                      /* maxListLength= */ Integer.MAX_VALUE
                   ));
                 """,
         )
@@ -148,7 +150,56 @@ class ListOfStringGeneratorTest {
                           /* maxLength= */ 10
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
-                      /* emptyListAllowed= */ false
+                      /* emptyListAllowed= */ false,
+                      /* maxListLength= */ Integer.MAX_VALUE
+                  ));
+                """,
+        )
+    }
+
+    @Test
+    fun test_maxListLength_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                listOfStringTestPolicy(
+                        "test.package.PolicyContainer.STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH"
+                    )
+                    .apply {
+                        addAllowedScopes(PolicyMetadata.PolicyScope.POLICY_SCOPE_USER)
+                        affectedResource = PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE
+                        typeSpecificMetadataBuilder.listMetadataBuilder.apply {
+                            maxListLength = 20
+                            resolutionMechanismBuilder.union = true
+                        }
+                    }
+            )
+
+        javaFile.assertContainsPolicy(
+            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.String"),
+            staticImports =
+                listOf("test.package.PolicyContainer.STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH"),
+            code =
+                """
+                  policies.add(new ListPolicyMetadata<String>(
+                      /* id= */ STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH,
+                      /* elementMetadata= */ new StringPolicyMetadata(
+                          /* id= */ new PolicyIdentifier<String>(STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH.getId() + "#elements"),
+                          /* allowedScopes= */ Set.of(
+                              1
+                          ),
+                          /* affectedResource= */ 1,
+                          /* requiredPermission= */ null,
+                          /* requiredCrossUserPermission= */ null,
+                          /* allowedDpcTypes= */ Set.of(),
+                          /* resolutionMechanism= */ null,
+                          /* emptyStringAllowed= */ false,
+                          /* unprintableCharactersAllowed= */ false,
+                          /* pureWhitespaceAllowed= */ false,
+                          /* maxLength= */ Integer.MAX_VALUE
+                      ),
+                      /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
+                      /* emptyListAllowed= */ false,
+                      /* maxListLength= */ 20
                   ));
                 """,
         )
@@ -185,7 +236,8 @@ class ListOfStringGeneratorTest {
                           /* maxLength= */ Integer.MAX_VALUE
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
-                      /* emptyListAllowed= */ false
+                      /* emptyListAllowed= */ false,
+                      /* maxListLength= */ Integer.MAX_VALUE
                   ));
                 """,
         )

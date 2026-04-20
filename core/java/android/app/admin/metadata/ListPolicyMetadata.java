@@ -32,12 +32,14 @@ import java.util.List;
 public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
     @NonNull private final PolicyMetadata<T> mElementMetadata;
     private final boolean mEmptyListAllowed;
+    private final int mMaxListLength;
 
     public ListPolicyMetadata(
             @NonNull PolicyIdentifier<List<T>> id,
             @NonNull PolicyMetadata<T> elementMetadata,
             @Nullable ResolutionMechanismMetadata<List<T>> resolutionMechanism,
-            boolean emptyListAllowed) {
+            boolean emptyListAllowed,
+            int maxListLength) {
         super(
                 id,
                 elementMetadata.getAllowedScopes(),
@@ -49,6 +51,7 @@ public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
 
         mElementMetadata = elementMetadata;
         mEmptyListAllowed = emptyListAllowed;
+        mMaxListLength = maxListLength;
     }
 
     @NonNull
@@ -58,5 +61,9 @@ public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
 
     public boolean isEmptyListAllowed() {
         return mEmptyListAllowed;
+    }
+
+    public int getMaxListLength() {
+        return mMaxListLength;
     }
 }
