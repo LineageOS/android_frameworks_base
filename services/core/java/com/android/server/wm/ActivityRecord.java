@@ -324,6 +324,7 @@ import android.window.WindowOnBackInvokedDispatcher;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.NotGuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.ResolverActivity;
 import com.android.internal.content.ReferrerIntent;
@@ -421,6 +422,7 @@ final class ActivityRecord extends WindowToken {
     private static final int DESTROY_TIMEOUT = 10 * 1000;
 
     final ActivityTaskManagerService mAtmService;
+    @NonNull
     final ActivityCallerState mCallerState;
     @NonNull
     final ActivityInfo info; // activity info provided by developer in AndroidManifest
@@ -1849,15 +1851,76 @@ final class ActivityRecord extends WindowToken {
         return mCallerState.isShareIdentityEnabled(callerToken);
     }
 
-    void computeInitialCallerInfo() {
-        computeCallerInfo(initialCallerInfoAccessToken, intent, launchedFromUid,
+    /**
+     * Do **not** call this method since it can cause deadlocks. Instead, precompute the caller info
+     * via {@link ActivityCallerState#computeCallerInfo(ActivityTaskManagerService, Intent, int,
+     * String, boolean)} and call {@link #validateAndAddPrecomputedInitialCallerInfo} once the
+     * activity launch is confirmed. This method should be removed with the removal of
+     * {@link android.security.Flags#fixWmDeadlockInContentUriPermissionApis()}.
+     *
+     * @deprecated Precompute caller info via {@link ActivityCallerState#computeCallerInfo(
+     * ActivityTaskManagerService, Intent, int, String, boolean)} and call
+     * {@link #validateAndAddPrecomputedInitialCallerInfo} once the activity launch is confirmed.
+     */
+    @Deprecated
+    @NotGuardedBy("mWmService.mGlobalLock")
+    void computeAndAddInitialCallerInfo() {
+        if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
+            Slog.w(TAG, "Skipping computeAndAddInitialCallerInfo to prevent a deadlock. Caller info"
+                    + " should be precomputed and added once the activity launch is confirmed.");
+            return;
+        }
+        computeAndAddCallerInfo(initialCallerInfoAccessToken, intent, launchedFromUid,
                 launchedFromPackage, mShareIdentity);
     }
 
-    void computeCallerInfo(IBinder callerToken, Intent intent, int callerUid,
+    /**
+     * This method must be called after {@link #mShareIdentity} is available with the
+     * {@code callerInfo} precomputed via
+     * {@link ActivityCallerState#computeCallerInfo(ActivityTaskManagerService, Intent, int, String,
+     * boolean)}.
+     *
+     * <p>Note that {@code isCallerShareIdentityEnabled} was most likely unavailable during
+     * computation of {@code callerInfo}, so it's not taken into account for matching.
+     */
+    void validateAndAddPrecomputedInitialCallerInfo(ActivityCallerState.CallerInfo callerInfo) {
+        validateAndAddPrecomputedCallerInfo(initialCallerInfoAccessToken, callerInfo, intent,
+                launchedFromUid, launchedFromPackage, mShareIdentity);
+    }
+
+    /**
+     * Do **not** call this method since it can cause deadlocks. Instead, precompute the caller info
+     * via {@link ActivityCallerState#computeCallerInfo(ActivityTaskManagerService, Intent, int,
+     * String, boolean)} and call {@link #validateAndAddPrecomputedCallerInfo} once the activity
+     * launch is confirmed. This method should be removed with the removal of
+     * {@link android.security.Flags#fixWmDeadlockInContentUriPermissionApis()}.
+     *
+     * @deprecated Precompute caller info via {@link ActivityCallerState#computeCallerInfo(
+     * ActivityTaskManagerService, Intent, int, String, boolean)} and call
+     * {@link #validateAndAddPrecomputedCallerInfo} once the activity launch is confirmed.
+     */
+    @Deprecated
+    @NotGuardedBy("mWmService.mGlobalLock")
+    void computeAndAddCallerInfo(IBinder callerToken, Intent intent, int callerUid,
             String callerPackageName, boolean isCallerShareIdentityEnabled) {
-        mCallerState.computeCallerInfo(callerToken, intent, callerUid, callerPackageName,
+        if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
+            Slog.w(TAG, "Skipping computeAndAddCallerInfo to prevent a deadlock. Caller info should"
+                    + " be precomputed and added once the activity launch is confirmed.");
+            return;
+        }
+        mCallerState.computeAndAddCallerInfo(callerToken, intent, callerUid, callerPackageName,
                 isCallerShareIdentityEnabled);
+    }
+
+    /**
+     * Note that {@code isCallerShareIdentityEnabled} was most likely unavailable during computation
+     * of {@code callerInfo}, so it's not taken into account for matching.
+     */
+    void validateAndAddPrecomputedCallerInfo(IBinder callerToken,
+            ActivityCallerState.CallerInfo callerInfo, Intent intent, int callerUid,
+            String callerPackageName, boolean isCallerShareIdentityEnabled) {
+        mCallerState.validateAndAddPrecomputedCallerInfo(callerToken, intent, callerUid,
+                callerPackageName, isCallerShareIdentityEnabled, callerInfo);
     }
 
     boolean checkContentUriPermission(IBinder callerToken, GrantUri grantUri, int modeFlags) {
@@ -3544,7 +3607,7 @@ final class ActivityRecord extends WindowToken {
             IBinder callerToken = new Binder();
             if (android.security.Flags.contentUriPermissionApis()) {
                 try {
-                    resultTo.computeCallerInfo(callerToken, resultData, this.getUid(),
+                    resultTo.computeAndAddCallerInfo(callerToken, resultData, this.getUid(),
                             mAtmService.getPackageManager().getNameForUid(this.getUid()),
                             /* isShareIdentityEnabled */ false);
                     // Result callers cannot share their identity via
@@ -4974,7 +5037,7 @@ final class ActivityRecord extends WindowToken {
         if (android.security.Flags.contentUriPermissionApis()
                 && !mCallerState.hasCaller(callerToken)) {
             try {
-                computeCallerInfo(callerToken, data, callingUid,
+                computeAndAddCallerInfo(callerToken, data, callingUid,
                         mAtmService.getPackageManager().getNameForUid(callingUid),
                         false /* isShareIdentityEnabled */);
                 // Result callers cannot share their identity via
@@ -5082,10 +5145,20 @@ final class ActivityRecord extends WindowToken {
      * method will be called at the proper time.
      */
     final void deliverNewIntentLocked(int callingUid, Intent intent, NeededUriGrants intentGrants,
-            String referrer, boolean isShareIdentityEnabled, int userId, int recipientAppId) {
-        IBinder callerToken = new Binder();
+            String referrer, boolean isShareIdentityEnabled, int userId, int recipientAppId,
+            ActivityCallerState.CallerInfo callerInfo) {
+        final IBinder callerToken = new Binder();
         if (android.security.Flags.contentUriPermissionApis()) {
-            computeCallerInfo(callerToken, intent, callingUid, referrer, isShareIdentityEnabled);
+            if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
+                // The CallerInfo was precomputed outside the WM lock before ActivityOptions were
+                // processed. Now that the lock is held, options are parsed, and the launch is
+                // confirmed, we finalize the CallerInfo, applying the correct share-identity state.
+                validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, intent, callingUid,
+                        referrer, isShareIdentityEnabled);
+            } else {
+                computeAndAddCallerInfo(callerToken, intent, callingUid, referrer,
+                        isShareIdentityEnabled);
+            }
         }
         // The activity now gets access to the data associated with this Intent.
         mAtmService.mUgmInternal.grantUriPermissionUncheckedFromIntent(intentGrants,
@@ -9155,7 +9228,7 @@ final class ActivityRecord extends WindowToken {
         }
 
         if (android.security.Flags.contentUriPermissionApis()) {
-            ActivityCallerState.CallerInfo initialCallerInfo = mCallerState.getCallerInfoOrNull(
+            ActivityCallerState.CallerInfo initialCallerInfo = mCallerState.getCallerInfo(
                     initialCallerInfoAccessToken);
             if (initialCallerInfo != null) {
                 out.startTag(null, TAG_INITIAL_CALLER_INFO);

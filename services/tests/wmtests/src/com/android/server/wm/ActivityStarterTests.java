@@ -1329,7 +1329,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 .setUserId(10)
                 .build();
 
-        final int result = starter.recycleTask(task, null, null, null);
+        final int result = starter.recycleTask(task, null, null, null, null);
         assertThat(result == START_SUCCESS).isTrue();
         assertThat(starter.mAddingToTask).isTrue();
     }
@@ -1352,7 +1352,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         doReturn(launchRootTask).when(starter).getOrCreateRootTask(eq(starter.mStartActivity),
                 anyInt(), eq(task), any());
 
-        starter.recycleTask(task, topActivity, task, null);
+        starter.recycleTask(task, topActivity, task, null, null);
         assertThat(rootTask == task.getRootTask()).isTrue();
     }
 
@@ -2140,6 +2140,6 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 null /* voiceInteractor */, 0 /* startFlags */,
                 options, inTask, inTaskFragment,
                 BalVerdict.ALLOW_PRIVILEGED,
-                null /* intentGrants */, -1 /* realCallingUid */);
+                null /* intentGrants */, -1 /* realCallingUid */, null /* resolvedCallerInfo */);
     }
 }
