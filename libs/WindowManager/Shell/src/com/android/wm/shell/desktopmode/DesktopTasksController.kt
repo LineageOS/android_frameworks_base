@@ -1684,15 +1684,13 @@ class DesktopTasksController(
                 .toBundle(),
         )
 
-        if (Flags.updateDesktopScrimOnMoveTaskToDesk()) {
-            desktopScrimController.updateDesktopScrimIfNeeded(
-                targetDisplayId,
-                userId,
-                excludeTaskId = taskId,
-                targetDeskId = deskId,
-                pendingTaskBounds = initialBounds,
-            )
-        }
+        desktopScrimController.updateDesktopScrimIfNeeded(
+            targetDisplayId,
+            userId,
+            excludeTaskId = taskId,
+            targetDeskId = deskId,
+            pendingTaskBounds = initialBounds,
+        )
 
         val transition: IBinder
         if (targetTransition != null) {
@@ -5133,7 +5131,7 @@ class DesktopTasksController(
             )
         val taskBounds = addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
         wct.reorder(task.token, /* onTop= */ true, /* includingParents= */ true)
-        if (Flags.updateDesktopScrimOnMoveTaskToDesk() && taskBounds != null) {
+        if (taskBounds != null) {
             val repository = userRepositories.getProfile(task.userId)
             desktopScrimController.updateDesktopScrimIfNeeded(
                 repository.getDisplayForDesk(deskId),

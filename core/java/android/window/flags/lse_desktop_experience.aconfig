@@ -1351,16 +1351,6 @@ flag {
 }
 
 flag {
-    name: "update_desktop_scrim_on_move_task_to_desk"
-    namespace: "lse_desktop_experience"
-    description: "Updates the desktop scrim when a task is moved to desktop."
-    bug: "489912261"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "update_desktop_scrim_when_locked_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fixes the issue that desktop scrim effect not get updated when device locked and unlocked."
