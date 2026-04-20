@@ -436,9 +436,6 @@ public final class StrictMode {
             new ThreadLocal<>();
     private static final ThreadLocal<Executor> sThreadViolationExecutor = new ThreadLocal<>();
 
-    private static final BackgroundActivityLaunchCallback BACKGROUND_ACTIVITY_LAUNCH_CALLBACK =
-            new BackgroundActivityLaunchCallback();
-
     /**
      * When #{@link ThreadPolicy.Builder#penaltyListener} is enabled, the listener is called on the
      * provided executor when a Thread violation occurs.
@@ -2311,17 +2308,31 @@ public final class StrictMode {
         }
     }
 
+    /** Each process should only have one singleton callback */
+    private static volatile BackgroundActivityLaunchCallback sBackgroundActivityLaunchCallback;
+
     private static void registerBackgroundActivityLaunchCallback() {
-        try {
-            IActivityTaskManager service = ActivityTaskManager.getService();
-            if (service != null) {
-                service.registerBackgroundActivityStartCallback(
-                        BACKGROUND_ACTIVITY_LAUNCH_CALLBACK);
+        if (sBackgroundActivityLaunchCallback == null) {
+            synchronized (StrictMode.class) {
+                if (sBackgroundActivityLaunchCallback != null) {
+                    return;
+                }
+                sBackgroundActivityLaunchCallback = new BackgroundActivityLaunchCallback();
             }
-        } catch (DeadObjectException e) {
-            // ignore
-        } catch (RemoteException e) {
-            Log.e(TAG, "RemoteException handling StrictMode violation", e);
+            // The remote call should not be part of the synchronized block
+            try {
+                IActivityTaskManager service = ActivityTaskManager.getService();
+                if (service != null) {
+                    service.registerBackgroundActivityStartCallback(
+                            sBackgroundActivityLaunchCallback);
+                }
+            } catch (DeadObjectException e) {
+                sBackgroundActivityLaunchCallback = null;
+                // ignore
+            } catch (RemoteException e) {
+                sBackgroundActivityLaunchCallback = null;
+                Log.e(TAG, "RemoteException handling StrictMode violation", e);
+            }
         }
     }
 
