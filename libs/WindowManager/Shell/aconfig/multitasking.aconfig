@@ -288,16 +288,6 @@ flag {
 }
 
 flag {
-    name: "fix_bubbles_stashing_on_home"
-    namespace: "multitasking"
-    description: "Fixes a bug where bubbles could be stashed on launcher home"
-    bug: "487360955"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fix_bubbled_task_height"
     namespace: "multitasking"
     description: "Fixes bubbled task being short after device is folded"
