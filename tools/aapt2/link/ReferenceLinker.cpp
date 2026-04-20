@@ -175,6 +175,8 @@ std::unique_ptr<Item> ReferenceLinkerTransformer::ParseValueWithAttribute(
         transformed = util::make_unique<String>(pool_->MakeRef(string_builder.to_string()));
       }
     }
+    transformed->SetFlag(value->GetFlag());
+    transformed->SetFlagStatus(value->GetFlagStatus());
 
     if (transformed) {
       return transformed;
