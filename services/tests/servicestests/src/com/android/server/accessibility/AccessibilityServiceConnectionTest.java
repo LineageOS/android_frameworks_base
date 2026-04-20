@@ -374,9 +374,6 @@ public class AccessibilityServiceConnectionTest {
     }
 
     @Test
-    @EnableFlags(
-            com.android.server.accessibility.Flags
-                    .FLAG_KEY_EVENT_DISPATCHER_FIX_FLUSH_RACE_CONDITION)
     public void unbindLocked_eventuallyFlushesPendingKeysByTimeout() {
         // 1. Setup a real dispatcher instead of a mock for this test
         final int msgSendFrameworkKeyEvent = 42;
