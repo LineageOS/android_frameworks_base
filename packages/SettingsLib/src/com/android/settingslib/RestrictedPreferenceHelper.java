@@ -407,8 +407,31 @@ public class RestrictedPreferenceHelper {
         return checkAdminRestrictionEnforced(mRestriction, UserHandle.myUserId());
     }
 
+    /**
+     * Checks if the restriction represented by the given user restriction is enforced by an admin
+     * on the current running user and returns that admin. If not, returns null.
+     *
+     * @param context context to get the DevicePolicyManager service.
+     * @param userRestriction constant from {@link android.os.UserManager}
+     * @param userId user to check the restriction for.
+     */
+    @Nullable
+    public static EnforcingAdmin checkAdminRestrictionEnforced(Context context,
+            @NonNull String userRestriction, int userId) {
+        if(TextUtils.isEmpty(userRestriction)) {
+            return null;
+        }
+        return checkAdminRestrictionEnforced(context,
+                Restriction.ofUserRestriction(userRestriction), userId);
+    }
+
     private EnforcingAdmin checkAdminRestrictionEnforced(Restriction restriction, int userId) {
-        final DevicePolicyManager dpm = mContext.getSystemService(DevicePolicyManager.class);
+        return checkAdminRestrictionEnforced(mContext, restriction, userId);
+    }
+
+    private static EnforcingAdmin checkAdminRestrictionEnforced(Context context,
+            Restriction restriction, int userId) {
+        final DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
         if (dpm == null) {
             return null;
         }
