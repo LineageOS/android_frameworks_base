@@ -1071,9 +1071,9 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
         }
 
         // Select the same created-by-organizer root task from the source if possible.
-        final Task candidateLaunchRoot = getCandidateLaunchRootFromOrganizedSource(sourceTask,
+        final Task candidateSourceRoot = getCandidateLaunchRootFromOrganizedSource(sourceTask,
                 candidateTask, windowingMode, activityType);
-        if (candidateLaunchRoot != null && candidateTask != null) {
+        if (candidateSourceRoot != null && candidateTask != null) {
             final Task preservedRootTask = candidateTask.getPreservedRootTaskIfEnabled();
             if (preservedRootTask != null) {
                 // Reuse the existing root task if it should be preserved.
@@ -1088,7 +1088,18 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
                 }
             }
         }
-        return candidateLaunchRoot;
+        if (com.android.window.flags.Flags.skipIncompatibleRootTaskFromSource()) {
+            // Only use the candidate launch root from the source if it's compatible with the
+            // launching windowing mode and activity type.
+            if (candidateSourceRoot != null &&
+                candidateSourceRoot.isCompatible(windowingMode, activityType)) {
+                return candidateSourceRoot;
+            } else {
+                return null;
+            }
+        } else {
+            return candidateSourceRoot;
+        }
     }
 
     @Nullable
@@ -1130,9 +1141,7 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
         if (com.android.window.flags.Flags.enableBubbleRootTask()) {
             final Task parentTask = sourceTask.getParent().asTask();
             if (parentTask != null && parentTask.mCreatedByOrganizer
-                    && parentTask.getTaskDisplayArea() == this
-                    && (!com.android.window.flags.Flags.skipIncompatibleRootTaskFromSource()
-                        || parentTask.isCompatible(windowingMode, activityType))) {
+                    && parentTask.getTaskDisplayArea() == this) {
                 return parentTask;
             }
         }
