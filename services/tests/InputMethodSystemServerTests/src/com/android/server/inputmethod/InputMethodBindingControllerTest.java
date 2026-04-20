@@ -18,13 +18,18 @@ package com.android.server.inputmethod;
 
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 
+import static com.android.server.inputmethod.InputMethodBindingController.BACKGROUND_BIND_FLAGS;
+import static com.android.server.inputmethod.InputMethodBindingController.CONNECTION_BIND_FLAGS;
+import static com.android.server.inputmethod.InputMethodBindingController.VISIBLE_BIND_FLAGS;
+
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
@@ -67,13 +72,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
-
 @RunWith(AndroidJUnit4.class)
 @Ignore("b/502748175")
 public class InputMethodBindingControllerTest extends InputMethodManagerServiceTestBase {
@@ -88,17 +86,6 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
 
     private InputMethodBindingController mBindingController;
     private Instrumentation mInstrumentation;
-    // Remove flag Context.BIND_SCHEDULE_LIKE_TOP_APP, Context.BIND_ALMOST_PERCEPTIBLE and
-    // Context.BIND_ALLOW_FREEZE because in tests we are not calling from system.
-    private static final Context.BindServiceFlags CONNECTION_BIND_FLAGS =
-            Context.BindServiceFlags.of(
-                    InputMethodBindingController.IME_CONNECTION_BIND_FLAGS.getValue()
-                            & ~Context.BIND_SCHEDULE_LIKE_TOP_APP
-                            & ~Context.BIND_ALMOST_PERCEPTIBLE);
-    private static final Context.BindServiceFlags BACKGROUND_BIND_FLAGS =
-            Context.BindServiceFlags.of(
-                    InputMethodBindingController.IME_BACKGROUND_BIND_FLAGS.getValue()
-                            & ~Context.BIND_ALLOW_FREEZE);
 
     private final DeviceFlagsValueProvider mFlagsValueProvider = new DeviceFlagsValueProvider();
 
@@ -114,8 +101,20 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
 
         synchronized (ImfLock.class) {
             mBindingController = new InputMethodBindingController(mUserId,
-                    mInputMethodManagerService, CONNECTION_BIND_FLAGS, BACKGROUND_BIND_FLAGS);
+                    mInputMethodManagerService);
         }
+
+        doAnswer(invocation -> {
+            final var flags = invocation.getArgument(2);
+            if (flags.equals(CONNECTION_BIND_FLAGS)
+                    || flags.equals(BACKGROUND_BIND_FLAGS)
+                    || flags.equals(VISIBLE_BIND_FLAGS)) {
+                return true;
+            }
+            throw new IllegalArgumentException("Unexpected flags: " + flags);
+        }).when(mContext).bindServiceAsUser(any(Intent.class), any(ServiceConnection.class),
+                any(Context.BindServiceFlags.class), any(UserHandle.class));
+        doNothing().when(mContext).unbindService(any(ServiceConnection.class));
     }
 
     @After
@@ -264,23 +263,14 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             curToken = mBindingController.getCurToken();
         }
 
-        final var latch = new CountDownLatch(1);
-        final InputBindResult result = callOnMainSync(() -> {
-            synchronized (ImfLock.class) {
-                mBindingController.setLatchForTesting(latch);
-                return mBindingController.bindIme();
-            }
-        });
+        final InputBindResult result;
+        synchronized (ImfLock.class) {
+            result = mBindingController.bindIme();
+        }
 
         assertThat(result).isNotNull();
         assertThat(result.result).isEqualTo(InputBindResult.ResultCode.ERROR_IME_NOT_CONNECTED);
         assertThat(result.id).isNull();
-
-        // onServiceConnected() should not happen.
-        boolean completed = latch.await(NEGATIVE_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
-        if (completed) {
-            fail("onServiceConnected() should not be called again");
-        }
 
         // Verify the connection and token are kept.
         synchronized (ImfLock.class) {
@@ -379,8 +369,7 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             assertThat(result.result).isEqualTo(
                     InputBindResult.ResultCode.SUCCESS_WAITING_IME_BINDING);
             verify(mContext, times(1)).bindServiceAsUser(any(Intent.class),
-                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS),
-                    any(UserHandle.class));
+                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
         }
     }
 
@@ -425,8 +414,7 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             mBindingController.setImeVisibleOrReconnect();
 
             verify(mContext, times(1)).bindServiceAsUser(any(Intent.class),
-                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS),
-                    any(UserHandle.class));
+                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
         }
     }
 
@@ -523,8 +511,8 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
                 verify(mContext, times(2)).unbindService(any(ServiceConnection.class));
                 // Binds main connection again.
                 verify(mContext, times(2)).bindServiceAsUser(
-                        any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                        eq(CONNECTION_BIND_FLAGS) /* flags */, any(UserHandle.class) /* user */);
+                        any(Intent.class), any(ServiceConnection.class),
+                        eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
                 // ImeToken is first set when bound, and set again when made active.
                 verify(mMockWindowManagerInternal, times(2)).setImeWindowToken(
                         eq(curToken), eq(mBindingController.getCurDisplayId()));
@@ -532,8 +520,8 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
                 verify(mContext, never()).unbindService(any(ServiceConnection.class));
                 // No further binds from setActive (just one from previous binding).
                 verify(mContext, times(1)).bindServiceAsUser(
-                        any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                        eq(CONNECTION_BIND_FLAGS) /* flags */, any(UserHandle.class) /* user */);
+                        any(Intent.class), any(ServiceConnection.class),
+                        eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
                 verify(mMockWindowManagerInternal, times(1)).setImeWindowToken(
                         eq(curToken), eq(mBindingController.getCurDisplayId()));
             }
@@ -573,8 +561,8 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             } else {
                 verify(mContext, never()).unbindService(any(ServiceConnection.class));
                 verify(mContext, never()).bindServiceAsUser(
-                        any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                        any(Context.BindServiceFlags.class), any(UserHandle.class) /* user */);
+                        any(Intent.class), any(ServiceConnection.class),
+                        any(Context.BindServiceFlags.class), any(UserHandle.class));
                 verify(mMockWindowManagerInternal, never()).setImeWindowToken(
                         any(IBinder.class) /* token */, anyInt() /* displayId */);
             }
@@ -602,20 +590,24 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
         assertThat(info.getId()).isEqualTo(TEST_IME_ID);
         assertThat(info.getServiceName()).isEqualTo(TEST_SERVICE_NAME);
 
-        // Bind input method with main connection. It is called on another thread because we should
-        // wait for onServiceConnected() to finish.
-        final var latch = new CountDownLatch(1);
-        InputBindResult result = callOnMainSync(() -> {
-            synchronized (ImfLock.class) {
-                mBindingController.setLatchForTesting(latch);
-                return mBindingController.bindIme();
-            }
-        });
+        // Bind input method with main connection.
+        InputBindResult result;
+        synchronized (ImfLock.class) {
+            result = mBindingController.bindIme();
+        }
 
         final int numBinds = wasBound ? 2 : 1;
-        verify(mContext, times(numBinds)).bindServiceAsUser(any(Intent.class) /* service */,
-                any(ServiceConnection.class) /* conn */, eq(CONNECTION_BIND_FLAGS) /* flags */,
-                any(UserHandle.class) /* user */);
+        ArgumentCaptor<ServiceConnection> connCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        verify(mContext, times(numBinds)).bindServiceAsUser(any(Intent.class),
+                connCaptor.capture(), eq(CONNECTION_BIND_FLAGS),
+                any(UserHandle.class));
+        if (!wasBound) {
+            verify(mContext, times(1)).bindServiceAsUser(
+                    argThat(intent -> intent.getComponent().equals(info.getComponent())),
+                    any(ServiceConnection.class), eq(CONNECTION_BIND_FLAGS),
+                    any(UserHandle.class));
+        }
         assertThat(result).isNotNull();
         assertThat(result.result).isEqualTo(InputBindResult.ResultCode.SUCCESS_WAITING_IME_BINDING);
         assertThat(result.id).isEqualTo(info.getId());
@@ -642,11 +634,11 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
                         eq(TYPE_INPUT_METHOD), eq(curDisplayId), isNull() /* options */);
             }
         }
-        // Wait for onServiceConnected()
-        boolean completed = latch.await(TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
-        if (!completed) {
-            fail("Timed out waiting for onServiceConnected()");
-        }
+        // Trigger onServiceConnected()
+        ServiceConnection mainConnection = connCaptor.getValue();
+        assertNotNull(mainConnection);
+        ComponentName componentName = new ComponentName(PACKAGE_NAME, TEST_SERVICE_NAME);
+        mainConnection.onServiceConnected(componentName, mMockInputMethodBinder);
 
         // Verify onServiceConnected() is called and bound successfully.
         synchronized (ImfLock.class) {
@@ -672,19 +664,15 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
         assertThat(info.getId()).isEqualTo(TEST_IME_ID);
         assertThat(info.getServiceName()).isEqualTo(TEST_SERVICE_NAME);
 
-        // Bind input method with main connection. It is called on another thread because we should
-        // wait for onServiceConnected() to finish.
-        final var latch = new CountDownLatch(1);
-        InputBindResult result = callOnMainSync(() -> {
-            synchronized (ImfLock.class) {
-                mBindingController.setLatchForTesting(latch);
-                return mBindingController.bindIme();
-            }
-        });
+        // Bind input method with main connection.
+        InputBindResult result;
+        synchronized (ImfLock.class) {
+            result = mBindingController.bindIme();
+        }
 
         verify(mContext, never()).bindServiceAsUser(
-                any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                eq(CONNECTION_BIND_FLAGS) /* flags */, any(UserHandle.class) /* user */);
+                any(Intent.class), any(ServiceConnection.class),
+                eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
         assertThat(result.result).isEqualTo(InputBindResult.ResultCode.ERROR_NO_IME);
         assertThat(result.id).isNull();
         synchronized (ImfLock.class) {
@@ -698,11 +686,6 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
                     any(Bundle.class) /* options */);
             verify(mMockWindowManagerInternal, never()).setImeWindowToken(
                     any(IBinder.class) /* token */, anyInt() /* displayId */);
-        }
-        // Wait for onServiceConnected()
-        boolean completed = latch.await(NEGATIVE_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
-        if (completed) {
-            fail("onServiceConnected() should not be received for inactive bindings");
         }
 
         synchronized (ImfLock.class) {
@@ -718,16 +701,13 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
     }
 
     private void testSetImeVisibleOrReconnect() {
-        mInstrumentation.runOnMainSync(() -> {
-            synchronized (ImfLock.class) {
-                mBindingController.setImeVisibleOrReconnect();
-            }
-        });
+        synchronized (ImfLock.class) {
+            mBindingController.setImeVisibleOrReconnect();
+        }
         // Bind input method with visible connection
         verify(mContext, times(1)).bindServiceAsUser(
-                any(Intent.class) /* service */, any(ServiceConnection.class) /* conn */,
-                eq(InputMethodBindingController.IME_VISIBLE_BIND_FLAGS) /* flags */,
-                any(UserHandle.class) /* user */);
+                any(Intent.class), any(ServiceConnection.class),
+                eq(VISIBLE_BIND_FLAGS), any(UserHandle.class));
         synchronized (ImfLock.class) {
             assertThat(mBindingController.hasVisibleConnection()).isTrue();
         }
@@ -740,11 +720,9 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             curToken = mBindingController.getCurToken();
             curDisplayId = mBindingController.getCurDisplayId();
         }
-        mInstrumentation.runOnMainSync(() -> {
-            synchronized (ImfLock.class) {
-                mBindingController.unbindIme();
-            }
-        });
+        synchronized (ImfLock.class) {
+            mBindingController.unbindIme();
+        }
 
         synchronized (ImfLock.class) {
             // Unbind both main connection and visible connection
@@ -776,21 +754,6 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
 
     @Test
     public void testStaleConnectionDoesNotTriggerInitialize() {
-        final List<ServiceConnection> capturedConnections = new ArrayList<>();
-        // Capture all ServiceConnections passed to bindServiceAsUser for mImeConnectionBindFlags
-        doAnswer(invocation -> {
-            capturedConnections.add(invocation.getArgument(1));
-            return true;
-        }).when(mContext).bindServiceAsUser(any(Intent.class), any(ServiceConnection.class),
-                eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
-        // Also mock unbind if we captured the invocation above.
-        doAnswer(invocation -> {
-            if (capturedConnections.contains(invocation.getArgument(0))) {
-                return true;
-            }
-            return invocation.callRealMethod();
-        }).when(mContext).unbindService(any(ServiceConnection.class));
-
         // First bind attempt
         synchronized (ImfLock.class) {
             mBindingController.setSelectedDisplayId(Display.DEFAULT_DISPLAY);
@@ -798,8 +761,12 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
 
             mBindingController.bindIme();
         }
-        assertThat(capturedConnections).hasSize(1);
-        ServiceConnection conn1 = capturedConnections.get(0);
+        ArgumentCaptor<ServiceConnection> connCaptor1 =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        verify(mContext, times(1)).bindServiceAsUser(any(Intent.class), connCaptor1.capture(),
+                eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
+        ServiceConnection conn1 = connCaptor1.getValue();
+        assertThat(conn1).isNotNull();
 
         // Unbind, and second bind attempt
         synchronized (ImfLock.class) {
@@ -808,8 +775,12 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
         }
 
         // bindIme() should have created a new main connection.
-        assertThat(capturedConnections).hasSize(2);
-        ServiceConnection conn2 = capturedConnections.get(1);
+        ArgumentCaptor<ServiceConnection> connCaptor2 =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        verify(mContext, times(2)).bindServiceAsUser(any(Intent.class), connCaptor2.capture(),
+                eq(CONNECTION_BIND_FLAGS), any(UserHandle.class));
+        ServiceConnection conn2 = connCaptor2.getAllValues().get(1);
+        assertThat(conn2).isNotNull();
         assertThat(conn1).isNotSameInstanceAs(conn2);
 
         // Simulate a stale onServiceConnected from the first attempt arriving now.
@@ -828,19 +799,5 @@ public class InputMethodBindingControllerTest extends InputMethodManagerServiceT
             verify(mInputMethodManagerService, times(1))
                     .initializeImeLocked(any(), any(), anyInt());
         }
-    }
-
-    private static <V> V callOnMainSync(Callable<V> callable) {
-        AtomicReference<V> result = new AtomicReference<>();
-        InstrumentationRegistry.getInstrumentation()
-                .runOnMainSync(
-                        () -> {
-                            try {
-                                result.set(callable.call());
-                            } catch (Exception e) {
-                                throw new RuntimeException("Exception was thrown", e);
-                            }
-                        });
-        return result.get();
     }
 }
