@@ -124,7 +124,10 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                     callStats.cpuTimeSumMicros, callStats.cpuTimeSumSquaredMicros,
                     /* secondsWithAtLeast125Calls = */ 0,
                     /* secondsWithAtLeast250Calls = */ 0, EMPTY_HISTOGRAM,
-                    /* is_blocking_main_thread = */ false, /* client_process_state = */ 0);
+                    /* is_blocking_main_thread = */ false, /* client_process_state = */ 0,
+                    /* parcelSizeSum = */ 0L,
+                    /* parcelsWithAtLeast100KibData = */ 0,
+                    /* parcelSizeCount = */ 0);
         }
     }
 
@@ -305,7 +308,8 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                     aggregatedStats.mSecondsWithAtLeast125Calls,
                     aggregatedStats.mSecondsWithAtLeast250Calls,
                     aggregatedStats.getLatencyHistogram(), key.isBlockingMainThread(),
-                    key.clientProcessState());
+                    key.clientProcessState(), aggregatedStats.mParcelSizeSum,
+                    aggregatedStats.mParcelsWithOver100KibData, aggregatedStats.mParcelSizeCount);
             mDroppedStatsTracker.addTotalReported(aggregatedStats.mCallCount);
         }
     }
@@ -388,6 +392,9 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         // For call stats
         int mSecondsWithAtLeast10Calls;
         int mSecondsWithAtLeast50Calls;
+        long mParcelSizeSum;
+        int mParcelsWithOver100KibData;
+        int mParcelSizeCount;
 
         /**
          * Histogram state inlined to avoid object and array overhead.
@@ -432,6 +439,9 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
             if (stats.durationCount >= 50) {
                 mSecondsWithAtLeast50Calls++;
             }
+            mParcelSizeSum += stats.parcelSizeSum;
+            mParcelsWithOver100KibData += stats.parcelsWithOver100KibData;
+            mParcelSizeCount += stats.parcelSizeCount;
 
             if (binderStatsV3()) {
                 addSamplesToHistogram(stats.durationBinIndices);

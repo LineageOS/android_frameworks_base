@@ -119,6 +119,9 @@ public class BinderStatsConsumerServiceTest {
         builder.writeIntArray(new int[0]);
         builder.writeBoolean(/* isBlockingMainThread= */ false);
         builder.writeInt(/* clientProcessState= */ 0);
+        builder.writeLong(/* parcelSizeSum = */ 0);
+        builder.writeInt(/* parcelsWithAtLeast100KibData = */ 0);
+        builder.writeInt(/* parcelSizeCount = */ 0);
         return builder.usePooledBuffer().build();
     }
 
@@ -153,6 +156,9 @@ public class BinderStatsConsumerServiceTest {
         builder.writeIntArray(expectedHistogram);
         builder.writeBoolean(stat.isBlockingMainThread);
         builder.writeInt(stat.clientProcessState);
+        builder.writeLong(stat.parcelSizeSum * ((long) aggregationCount));
+        builder.writeInt(stat.parcelsWithOver100KibData * aggregationCount);
+        builder.writeInt((int) (stat.parcelSizeCount * aggregationCount));
         return builder.usePooledBuffer().build();
     }
 
@@ -239,6 +245,50 @@ public class BinderStatsConsumerServiceTest {
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
 
         StatsEvent expectedEvent = buildSingleSecondBinderCallsStats(stats[0], 1, new int[0]);
+        AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
+        AtomsProto.Atom actualAtom =
+                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
+        assertEquals(expectedAtom, actualAtom);
+    }
+
+    @Test
+    public void testReportSingleSecondGranularityStats_parcelAggregation() throws Exception {
+        SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
+        stats[0] = new SingleSecondBinderStats();
+        stats[0].clientUid = 1000;
+        stats[0].interfaceDescriptor = "com.example.IFoo";
+        stats[0].aidlMethod = "bar";
+        stats[0].callCount = 10;
+        stats[0].durationMicrosSum = 100;
+        stats[0].durationMicrosSquaredSum = 112;
+        stats[0].cpuTimeCount = 5;
+        stats[0].cpuTimeMicrosSum = 50;
+        stats[0].cpuTimeMicrosSquaredSum = 250;
+        stats[0].parcelSizeSum = 1024;
+        stats[0].parcelSizeCount = 1;
+        stats[0].parcelsWithOver100KibData = 0;
+        stats[0].durationCount = 3;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            stats[0].durationBinIndices = new byte[] {1, 5, 10};
+        }
+        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+
+        flushStats();
+
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
+
+        int[] expectedHistogram;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            expectedHistogram = new int[100];
+            expectedHistogram[1] = 2;
+            expectedHistogram[5] = 2;
+            expectedHistogram[10] = 2;
+        } else {
+            expectedHistogram = new int[0];
+        }
+        StatsEvent expectedEvent =
+                buildSingleSecondBinderCallsStats(stats[0], 2, expectedHistogram);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
         AtomsProto.Atom actualAtom =
                 StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
