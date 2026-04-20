@@ -5962,7 +5962,7 @@ public class AudioService extends IAudioService.Stub
                 // TODO(b/430617085): Handle SCO stream type outside of lambda and remove following
                 //   check since it might be obsolete
                 if ((absDev == AudioSystem.DEVICE_OUT_BLUETOOTH_SCO
-                        || absDev == AudioSystem.DEVICE_IN_BLUETOOTH_SCO_HEADSET)
+                        || absDev == AudioSystem.DEVICE_OUT_BLUETOOTH_SCO_HEADSET)
                         && mMode.get() != MODE_ASSISTANT_CONVERSATION) {
                     newStreamType = AudioManager.STREAM_VOICE_CALL;
                 }
