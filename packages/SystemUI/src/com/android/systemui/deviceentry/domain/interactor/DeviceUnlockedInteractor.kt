@@ -35,6 +35,7 @@ import com.android.systemui.keyguard.domain.interactor.BiometricUnlockInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.LockAfterDelayInteractor
+import com.android.systemui.keyguard.domain.interactor.LockAfterDelayInteractor.LockType
 import com.android.systemui.keyguard.domain.interactor.TrustInteractor
 import com.android.systemui.keyguard.shared.model.AuthenticationFlags
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
@@ -43,7 +44,6 @@ import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.power.domain.interactor.PowerInteractor
-import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.scene.domain.SceneFrameworkTableLog
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor
@@ -374,42 +374,17 @@ constructor(
                                 .flatMapLatestConflated {
                                     (isAsleep, lastSleepReason, launchGestureTriggered) ->
                                     if (isAsleep) {
-                                        if (lastSleepReason == WakeSleepReason.POWER_BUTTON) {
-                                            if (
-                                                !launchGestureTriggered &&
-                                                    authenticationInteractor
-                                                        .getPowerButtonInstantlyLocks()
-                                            ) {
-                                                flowOf(
-                                                    LockImmediately(
-                                                        "locked instantly from power button"
-                                                    )
-                                                )
-                                            } else {
-                                                flowOf(
-                                                    ExpectLockWithDelay(
-                                                        "lock with delay from power button"
-                                                    )
-                                                )
-                                            }
-                                        } else if (
-                                            lastSleepReason == WakeSleepReason.SLEEP_BUTTON
-                                        ) {
-                                            flowOf(
-                                                LockImmediately(
-                                                    "locked instantly from sleep button"
-                                                )
+                                        val lockAction =
+                                            lockAfterDelayInteractor.determineLockActionOnSleep(
+                                                lastSleepReason,
+                                                launchGestureTriggered,
                                             )
-                                        } else if (lastSleepReason == WakeSleepReason.FOLD) {
-                                            flowOf(LockImmediately("locked instantly from fold"))
-                                        } else if (lastSleepReason == WakeSleepReason.LID_CLOSE) {
-                                            flowOf(
-                                                LockImmediately("locked instantly from lid close")
-                                            )
-                                        } else if (lastSleepReason == WakeSleepReason.TIMEOUT) {
-                                            flowOf(ExpectLockWithDelay("screen timeout with delay"))
+                                        if (lockAction.type == LockType.LOCK_IMMEDIATELY) {
+                                            flowOf(LockImmediately(lockAction.reason))
+                                        } else if (lockAction.type == LockType.LOCK_AFTER_DELAY) {
+                                            flowOf(ExpectLockWithDelay(lockAction.reason))
                                         } else {
-                                            flowOf(ExpectLockWithDelay("unknown sleep reason"))
+                                            emptyFlow<LockEvent>()
                                         }
                                     } else {
                                         emptyFlow<LockEvent>()
@@ -445,12 +420,7 @@ constructor(
             }
 
             is ExpectLockWithDelay -> {
-                if (lockAfterDelayInteractor.delayLockIsImmediate()) {
-                    Log.i(TAG, "lock timeout is 0, so locking immediately due to \"$debugReason\"")
-                    repository.deviceUnlockStatus.value = DeviceUnlockStatus(false, null)
-                } else {
-                    Log.i(TAG, "waiting for lock timeout due to \"$debugReason\"")
-                }
+                Log.i(TAG, "waiting for lock timeout due to \"$debugReason\"")
             }
         }
     }

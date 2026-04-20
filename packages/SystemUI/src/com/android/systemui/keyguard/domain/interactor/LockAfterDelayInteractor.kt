@@ -34,7 +34,6 @@ import com.android.systemui.keyguard.data.repository.KeyguardRepository
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.shared.model.WakeSleepReason
-import com.android.systemui.power.shared.model.WakefulnessModel
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
@@ -120,10 +119,15 @@ constructor(
                     if (it.isAwake()) {
                         ensureTimerStopped("awake")
                     } else {
-                        if (wakefulnessStateTriggersDelayedLock(it) && !delayLockIsImmediate()) {
-                            ensureTimerRunning("falling asleep")
+                        val lockAction =
+                            determineLockActionOnSleep(
+                                it.lastSleepReason,
+                                it.powerButtonLaunchGestureTriggered,
+                            )
+                        if (lockAction.type == LockType.LOCK_AFTER_DELAY) {
+                            ensureTimerRunning("falling asleep - ${lockAction.reason}")
                         } else {
-                            ensureTimerStopped("not relevant")
+                            ensureTimerStopped("not relevant - ${lockAction.reason}")
                         }
                     }
                 }
@@ -301,31 +305,77 @@ constructor(
     }
 
     /**
-     * Determines whether a wakefulness event should start the "lock after screen timeout" timer.
+     * Determines which lock action should be taken when the device goes to sleep due to
+     * [lastSleepReason].
      */
-    suspend fun wakefulnessStateTriggersDelayedLock(wakefulness: WakefulnessModel): Boolean {
-        if (!wakefulness.isAsleep()) {
-            return false
-        }
+    suspend fun determineLockActionOnSleep(
+        lastSleepReason: WakeSleepReason,
+        powerButtonLaunchGestureTriggered: Boolean,
+    ): LockActionOnSleep {
+        when (lastSleepReason) {
+            WakeSleepReason.TIMEOUT -> return delayLock("screen timeout")
 
-        if (wakefulness.lastSleepReason == WakeSleepReason.TIMEOUT) {
-            return true
-        }
+            WakeSleepReason.POWER_BUTTON -> {
+                if (powerButtonLaunchGestureTriggered) {
+                    // Waking up soon - no need to delay lock.
+                    return LockActionOnSleep(LockType.DO_NOT_LOCK, "power button gesture")
+                }
 
-        if (wakefulness.lastSleepReason == WakeSleepReason.POWER_BUTTON) {
-            if (wakefulness.powerButtonLaunchGestureTriggered) {
-                // Waking up soon - no need to delay lock.
-                return false
+                if (authenticationInteractor.getPowerButtonInstantlyLocks()) {
+                    return LockActionOnSleep(LockType.LOCK_IMMEDIATELY, "power button")
+                } else {
+                    return delayLock("power button")
+                }
             }
 
-            if (authenticationInteractor.getPowerButtonInstantlyLocks()) {
-                // Instant lock - no need to delay lock.
-                return false
-            }
-            return true
+            WakeSleepReason.SLEEP_BUTTON ->
+                return LockActionOnSleep(LockType.LOCK_IMMEDIATELY, "sleep button")
+
+            WakeSleepReason.FOLD -> return LockActionOnSleep(LockType.LOCK_IMMEDIATELY, "fold")
+
+            WakeSleepReason.LID_CLOSE ->
+                return LockActionOnSleep(LockType.LOCK_IMMEDIATELY, "lid close")
+
+            else -> return delayLock("other sleep reason ${lastSleepReason.name}")
+        }
+    }
+
+    /**
+     * Returns a [LockActionOnSleep] representing a delayed lock due to the given [reason].
+     *
+     * Falls back to a [LockType.LOCK_IMMEDIATELY] if the lock delay is 0.
+     */
+    private suspend fun delayLock(reason: String): LockActionOnSleep {
+        if (delayLockIsImmediate()) {
+            return LockActionOnSleep(
+                LockType.LOCK_IMMEDIATELY,
+                "lock instantly (timeout is 0) due to $reason",
+            )
         }
 
-        return false
+        return LockActionOnSleep(LockType.LOCK_AFTER_DELAY, "lock with delay due to $reason")
+    }
+
+    /**
+     * Represents the lock action that should be taken when the device goes to sleep.
+     *
+     * @param type The type of lock action to take.
+     * @param reason A description of why this lock action was chosen for logging.
+     */
+    data class LockActionOnSleep(val type: LockType, val reason: String)
+
+    enum class LockType {
+        /** The device should lock instantly. */
+        LOCK_IMMEDIATELY,
+
+        /**
+         * The device should lock after a delay. The "lock after delayed timeout" timer should
+         * start.
+         */
+        LOCK_AFTER_DELAY,
+
+        /** The wakefulness change was not relevant for locking - the device should not lock. */
+        DO_NOT_LOCK,
     }
 
     companion object {
