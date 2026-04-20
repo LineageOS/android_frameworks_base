@@ -1497,11 +1497,6 @@ public class DisplayContentTests extends WindowTestsBase {
         dc.setRemoteInsetsController(createDisplayWindowInsetsController());
         final DisplayContent anotherDc = createNewDisplay();
 
-        // Make this display the user's main display
-        final int displayId = dc.getDisplayId();
-        doReturn(0).when(mWm.mUmInternal).getUserAssignedToDisplay(displayId);
-        doReturn(displayId).when(mWm.mUmInternal).getMainDisplayAssignedToUser(0);
-
         // Focus on this display, no input target
         dc.setImeInputTarget(null);
         spyOn(mWm.mRoot);
@@ -1511,6 +1506,14 @@ public class DisplayContentTests extends WindowTestsBase {
 
         // Focus on another display, no input target on this display
         doReturn(anotherDc).when(mWm.mRoot).getTopFocusedDisplayContent();
+
+        // Setup anotherDc to use dc (display 0) as fallback display for IME
+        anotherDc.setImeFallbackDisplayId(dc.getDisplayId());
+        spyOn(mWm.mDisplayWindowSettings);
+        doReturn(DISPLAY_IME_POLICY_FALLBACK_DISPLAY).when(mWm.mDisplayWindowSettings)
+                .getImePolicyLocked(anotherDc);
+        anotherDc.setImeInputTarget(mock(WindowState.class));
+
         assertEquals("Control target should be remote insets when focus is on another display",
                 dc.mRemoteInsetsControlTarget,
                 dc.computeImeControlTarget());
@@ -3379,6 +3382,7 @@ public class DisplayContentTests extends WindowTestsBase {
         displayInfo.ownerUid = uid2;
         final DisplayContent dc = createNewDisplay(displayInfo);
         int displayId = dc.getDisplayId();
+        clearInvocations(mWm.mUmInternal);
 
         assertTrue(dc.hasAccess(uid2));
 

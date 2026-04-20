@@ -738,6 +738,12 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
     private final ImeContainer mImeContainer = new ImeContainer(mWmService);
 
     /**
+     * The display ID that should be used as a fallback for IME if this display doesn't show it
+     * locally.
+     */
+    private int mImeFallbackDisplayId = INVALID_DISPLAY;
+
+    /**
      * The {@link WindowContainer} whose surface is used to reparent the {@link #mImeContainer}'s
      * surface.
      *
@@ -4713,8 +4719,20 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 && target.getDisplayContent().getImePolicy() == DISPLAY_IME_POLICY_LOCAL) {
             return target;
         }
-        final DisplayContent defaultDc = getUserMainDisplayContent();
-        return defaultDc.mRemoteInsetsControlTarget;
+        final DisplayContent fallbackDc = getImeFallbackDisplayContent();
+        return fallbackDc.mRemoteInsetsControlTarget;
+    }
+
+    private DisplayContent getImeFallbackDisplayContent() {
+        if (mImeFallbackDisplayId != INVALID_DISPLAY) {
+            final DisplayContent fallbackDc = mWmService.mRoot
+                    .getDisplayContent(mImeFallbackDisplayId);
+            if (fallbackDc != null) {
+                return fallbackDc;
+            }
+        }
+        // Visible background users may have other than DEFAULT_DISPLAY marked as their main display
+        return getUserMainDisplayContent();
     }
 
     private DisplayContent getUserMainDisplayContent() {
@@ -4766,14 +4784,28 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         return mImeParent;
     }
 
-    // IMPORTANT: When introducing new dependencies in this method, make sure that
-    // changes to those result in RootWindowContainer.updateDisplayImePolicyCache()
+    // IMPORTANT: When introducing new dependencies in this method or getImeFallbackDisplayId(),
+    // make sure that changes to those result in RootWindowContainer.updateDisplayImePolicyCache()
     // being called.
     @DisplayImePolicy int getImePolicy() {
         if (!isTrusted()) {
             return DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
         }
         return mWmService.mDisplayWindowSettings.getImePolicyLocked(this);
+    }
+
+    int getImeFallbackDisplayId() {
+        if (mImeFallbackDisplayId != INVALID_DISPLAY) {
+            return mImeFallbackDisplayId;
+        }
+        return getUserMainDisplayContent().getDisplayId();
+    }
+
+    void setImeFallbackDisplayId(int fallbackDisplayId) {
+        if (mImeFallbackDisplayId != fallbackDisplayId) {
+            mImeFallbackDisplayId = fallbackDisplayId;
+            mWmService.mRoot.updateDisplayImePolicyCache();
+        }
     }
 
     /** @see WindowManagerInternal#onToggleImeRequested */
@@ -4917,27 +4949,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             // because the secondary display uses fallback IME policy
             // If the focused display is using THIS RICT as its fallback, we must not override
             // its visibility state.
-            // For MUMD case, we don't have a top focused display so, we need to go through all
-            // displays and check for displays that have fallback ime policy that rely on current
-            // display content to show IME using RICT.
-            final int userId = mWmService.mUmInternal.getUserAssignedToDisplay(mDisplayId);
-            boolean isUsedByFallbackDisplay = false;
-            if (mVisibleBackgroundUserEnabled) {
-                final int[] displays = mWmService.mUmInternal.getDisplaysAssignedToUser(userId);
-                if (displays != null) {
-                    for (int displayId : displays) {
-                        final DisplayContent dc = mWmService.mRoot.getDisplayContent(displayId);
-                        if (isUsedAsFallbackDisplayForIme(dc)) {
-                            isUsedByFallbackDisplay = true;
-                            break;
-                        }
-                    }
-                }
-            } else {
-                final DisplayContent topFocusedDc = mWmService.mRoot.getTopFocusedDisplayContent();
-                isUsedByFallbackDisplay = isUsedAsFallbackDisplayForIme(topFocusedDc);
-            }
-            if (!isUsedByFallbackDisplay) {
+            if (!isUsedAsFallbackDisplayForIme()) {
                 mImeControlTarget.setImeInputTargetRequestedVisibility(false /* visible */,
                         null /* statsToken */);
             }
@@ -4947,11 +4959,44 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         }
     }
 
+    /**
+     * Returns {@code true} if this display is used as fallback to show IME by any active display.
+     *
+     * @see DISPLAY_IME_POLICY_FALLBACK_DISPLAY
+     */
+    boolean isUsedAsFallbackDisplayForIme() {
+        if (mVisibleBackgroundUserEnabled) {
+            // For MUMD case, we don't have a top focused display so, we need to go through all
+            // displays and check for displays that have fallback ime policy that rely on current
+            // display content to show IME using RICT.
+            final int userId = mWmService.mUmInternal.getUserAssignedToDisplay(mDisplayId);
+            final int[] displays = mWmService.mUmInternal.getDisplaysAssignedToUser(userId);
+            if (displays != null) {
+                for (int displayId : displays) {
+                    final DisplayContent dc = mWmService.mRoot.getDisplayContent(displayId);
+                    if (isUsedAsFallbackDisplayForIme(dc)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        } else {
+            final DisplayContent topFocusedDc = mWmService.mRoot.getTopFocusedDisplayContent();
+            return isUsedAsFallbackDisplayForIme(topFocusedDc);
+        }
+    }
+
+    /**
+     * Returns {@code true} if this display is used as fallback to show IME by the provided display
+     * content.
+     *
+     * @see DISPLAY_IME_POLICY_FALLBACK_DISPLAY
+     */
     boolean isUsedAsFallbackDisplayForIme(@Nullable DisplayContent dc) {
         return dc != null && dc != this
                 && dc.getImePolicy() == DISPLAY_IME_POLICY_FALLBACK_DISPLAY
                 && dc.getImeInputTarget() != null
-                && dc.getUserMainDisplayContent() == this;
+                && dc.getImeFallbackDisplayContent() == this;
     }
 
     /**
@@ -5302,8 +5347,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 mInsetsStateController.getImeSourceProvider()
                         .reportImeDrawnForOrganizerIfNeeded(mImeControlTarget);
             }
+            final int displayId = getDisplayId();
             mWmService.mH.post(
-                    () -> InputMethodManagerInternal.get().onImeParentChanged(getDisplayId()));
+                    () -> InputMethodManagerInternal.get().onImeParentChanged(displayId));
         } else if (mImeControlTarget != null && mImeControlTarget == mImeLayeringTarget) {
             // Even if the IME parent is not changed, the IME layering target belonging to
             // the parent may have changes. Then attempt to reassign if the IME control target is
@@ -5332,11 +5378,8 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             // multi-windowing mode, return null target until the next input target updated.
             // The control target could be the RemoteInsetsControlTarget if the focussed
             // view is on a virtual display that can not show the IME (and therefore it will
-            // be shown on the default display)
-            final boolean isFocusedOnAnotherDisplay =
-                    mWmService.mRoot.getTopFocusedDisplayContent() != this;
-            if (isFocusedOnAnotherDisplay && mRemoteInsetsControlTarget != null
-                    && isUserMainDisplay()) {
+            // be shown on the fallback display which is generally default display)
+            if (isUsedAsFallbackDisplayForIme() && mRemoteInsetsControlTarget != null) {
                 return mRemoteInsetsControlTarget;
             }
             return null;
@@ -5349,16 +5392,6 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         } else {
             return imeInputTargetWindow;
         }
-    }
-
-    /**
-     * Returns {@code true} if {@link #mDisplayId} corresponds to the user's main display.
-     *
-     * <p>Visible background users may have other than DEFAULT_DISPLAY marked as their main display.
-     */
-    private boolean isUserMainDisplay() {
-        final int userId = mWmService.mUmInternal.getUserAssignedToDisplay(mDisplayId);
-        return mDisplayId == mWmService.mUmInternal.getMainDisplayAssignedToUser(userId);
     }
 
     /**

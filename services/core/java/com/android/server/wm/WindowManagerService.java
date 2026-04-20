@@ -667,6 +667,13 @@ public class WindowManagerService extends IWindowManager.Stub
             new ArrayMap<>());
 
     /**
+     * Mapping of displayId to its IME fallback displayId.
+     * Note that this can be accessed without holding the lock.
+     */
+    volatile Map<Integer, Integer> mDisplayImeFallbackDisplayCache = Collections.unmodifiableMap(
+            new ArrayMap<>());
+
+    /**
      * Windows whose surface should be destroyed.
      */
     final ArrayList<WindowState> mDestroySurface = new ArrayList<>();
@@ -8288,6 +8295,20 @@ public class WindowManagerService extends IWindowManager.Stub
         return displayImePolicyCache.get(displayId);
     }
 
+    int getImeFallbackDisplayId(int displayId) {
+        // No need to check calling permission, since this API is currently internal only. If we
+        // make it public, we should also add checks for permission.
+        final Map<Integer, Integer> displayImeFallbackDisplayCache =
+                mDisplayImeFallbackDisplayCache;
+        if (!displayImeFallbackDisplayCache.containsKey(displayId)) {
+            ProtoLog.w(WM_ERROR,
+                    "Attempted to get IME fallback display of a display that does not exist: %d",
+                    displayId);
+            return INVALID_DISPLAY;
+        }
+        return displayImeFallbackDisplayCache.get(displayId);
+    }
+
     @Override
     public void setDisplayImePolicy(int displayId, @DisplayImePolicy int imePolicy) {
         if (!checkCallingPermission(INTERNAL_SYSTEM_WINDOW, "setDisplayImePolicy()")) {
@@ -8308,6 +8329,34 @@ public class WindowManagerService extends IWindowManager.Stub
                 }
 
                 mDisplayWindowSettings.setDisplayImePolicy(displayContent, imePolicy);
+
+                displayContent.reconfigureDisplayLocked();
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
+        }
+    }
+
+    void setFallbackDisplayForImeOnDisplay(int displayId, int fallbackDisplayId) {
+        if (!checkCallingPermission(INTERNAL_SYSTEM_WINDOW,
+                "setFallbackDisplayForImeOnDisplay()")) {
+            throw new SecurityException("Requires INTERNAL_SYSTEM_WINDOW permission");
+        }
+        final long origId = Binder.clearCallingIdentity();
+        try {
+            synchronized (mGlobalLock) {
+                final DisplayContent displayContent = getDisplayContentOrCreate(displayId, null);
+                if (displayContent == null) {
+                    ProtoLog.w(WM_ERROR, "Attempted to set IME fallback display to a display"
+                            + " that does not exist: %d", displayId);
+                    return;
+                }
+                if (!displayContent.isTrusted()) {
+                    throw new SecurityException("Attempted to set IME fallback display to an "
+                            + "untrusted virtual display: " + displayId);
+                }
+
+                displayContent.setImeFallbackDisplayId(fallbackDisplayId);
 
                 displayContent.reconfigureDisplayLocked();
             }
@@ -9224,6 +9273,17 @@ public class WindowManagerService extends IWindowManager.Stub
         @Override
         public @DisplayImePolicy int getDisplayImePolicy(int displayId) {
             return WindowManagerService.this.getDisplayImePolicy(displayId);
+        }
+
+        @Override
+        public int getImeFallbackDisplayId(int displayId) {
+            return WindowManagerService.this.getImeFallbackDisplayId(displayId);
+        }
+
+        @Override
+        public void setFallbackDisplayForImeOnDisplay(int displayId, int fallbackDisplayId) {
+            WindowManagerService.this.setFallbackDisplayForImeOnDisplay(displayId,
+                    fallbackDisplayId);
         }
 
         @Override

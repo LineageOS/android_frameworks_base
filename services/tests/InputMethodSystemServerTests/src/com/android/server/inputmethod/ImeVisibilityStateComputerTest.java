@@ -27,8 +27,6 @@ import static android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeTargetWindowState;
-import static com.android.server.inputmethod.InputMethodManagerService.FALLBACK_DISPLAY_ID;
-import static com.android.server.inputmethod.InputMethodManagerService.ImeDisplayValidator;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -68,6 +66,7 @@ import org.mockito.ArgumentCaptor;
 public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTestBase {
     private ImeVisibilityStateComputer mComputer;
     private int mImeDisplayPolicy = DISPLAY_IME_POLICY_LOCAL;
+    private int mImeFallbackDisplayId = DEFAULT_DISPLAY;
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -91,8 +90,18 @@ public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTes
 
             @NonNull
             @Override
-            public ImeDisplayValidator getImeValidator() {
-                return displayId -> mImeDisplayPolicy;
+            public InputMethodManagerService.ImeDisplayValidator getImeValidator() {
+                return new InputMethodManagerService.ImeDisplayValidator() {
+                    @Override
+                    public int getDisplayImePolicy(int displayId) {
+                        return mImeDisplayPolicy;
+                    }
+
+                    @Override
+                    public int getFallbackDisplayId(int displayId) {
+                        return mImeFallbackDisplayId;
+                    }
+                };
             }
 
             @UserIdInt
@@ -207,7 +216,11 @@ public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTes
             mImeDisplayPolicy = DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
             imeDisplayId = mComputer.computeImeDisplayId(10 /* displayId */);
             assertThat(mComputer.getImePolicy().isImeHiddenByDisplayPolicy()).isFalse();
-            assertThat(imeDisplayId).isEqualTo(FALLBACK_DISPLAY_ID);
+            assertThat(imeDisplayId).isEqualTo(DEFAULT_DISPLAY);
+
+            mImeFallbackDisplayId = 20;
+            imeDisplayId = mComputer.computeImeDisplayId(10 /* displayId */);
+            assertThat(imeDisplayId).isEqualTo(20);
         }
     }
 
