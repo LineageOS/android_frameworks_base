@@ -242,8 +242,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             // Don't explicitly set to freeform if task is launching in full-screen in desktop-first
             // container, as it should already inherit freeform by default if undefined.
             requestFullscreen |= task.getWindowingMode() == WINDOWING_MODE_FULLSCREEN;
-            if (Flags.enableDesktopFirstExemptedSourceBugfix() && hasLaunchWindowingMode
-                    && outParams.mWindowingMode != WINDOWING_MODE_FULLSCREEN) {
+            if (hasLaunchWindowingMode && outParams.mWindowingMode != WINDOWING_MODE_FULLSCREEN) {
                 // The windowing mode is already resolved to non-fullscreen by other policy.
                 requestFullscreen = false;
             }
@@ -425,35 +424,29 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                 && source.getTask() == task
                 && (!Flags.enableDesktopFirstPolicyRelaunchBugfix() || activity != source);
         if (isFullscreenRelaunch) {
-            if (Flags.enableDesktopFirstExemptedSourceBugfix()) {
-                final boolean isSourceExempt = mDesktopModeCompatPolicy
-                        .isTopActivityExemptFromDesktopWindowing(source.mActivityComponent,
-                                source.isNoDisplay(), !source.occludesParent(),
-                                task.getNonFinishingActivityCount(), source.mUserId, source.info,
-                                source.getActivityType());
-                if (!isSourceExempt) {
-                    // Fullscreen relaunch is not a target of desktop-first policy.
-                    appendLog("desktop-first-but-fullscreen-relaunch");
-                    return WINDOWING_MODE_FULLSCREEN;
-                }
-
-                ActivityRecord rootActivity = task.getRootActivity();
-                if (rootActivity != null
-                        && mDesktopModeCompatPolicy.isPartOfDefaultHomePackageOrNoHomeAvailable(
-                                rootActivity.mActivityComponent.getPackageName(),
-                                rootActivity.mUserId,
-                                rootActivity.mActivityComponent.getClassName())) {
-                    appendLog("desktop-first-but-fullscreen-relaunch-from-home");
-                    return WINDOWING_MODE_FULLSCREEN;
-                }
-
-                // Fullscreen relaunch but the source activity was exempted from desktop, so we
-                // continue to evaluate the desktop-first policy.
-            } else {
+            final boolean isSourceExempt = mDesktopModeCompatPolicy
+                    .isTopActivityExemptFromDesktopWindowing(source.mActivityComponent,
+                            source.isNoDisplay(), !source.occludesParent(),
+                            task.getNonFinishingActivityCount(), source.mUserId, source.info,
+                            source.getActivityType());
+            if (!isSourceExempt) {
                 // Fullscreen relaunch is not a target of desktop-first policy.
                 appendLog("desktop-first-but-fullscreen-relaunch");
                 return WINDOWING_MODE_FULLSCREEN;
             }
+
+            ActivityRecord rootActivity = task.getRootActivity();
+            if (rootActivity != null
+                    && mDesktopModeCompatPolicy.isPartOfDefaultHomePackageOrNoHomeAvailable(
+                            rootActivity.mActivityComponent.getPackageName(),
+                            rootActivity.mUserId,
+                            rootActivity.mActivityComponent.getClassName())) {
+                appendLog("desktop-first-but-fullscreen-relaunch-from-home");
+                return WINDOWING_MODE_FULLSCREEN;
+            }
+
+            // Fullscreen relaunch but the source activity was exempted from desktop, so we
+            // continue to evaluate the desktop-first policy.
         }
 
         if (Flags.enableDesktopFirstPolicyFullscreenRefocusBugfix()) {
