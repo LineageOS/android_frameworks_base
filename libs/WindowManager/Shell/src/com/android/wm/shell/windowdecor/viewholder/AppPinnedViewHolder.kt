@@ -15,17 +15,24 @@
  */
 package com.android.wm.shell.windowdecor.viewholder
 
-import android.app.ActivityManager
+import android.app.ActivityManager.RunningTaskInfo
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.net.Uri
+import android.provider.Settings
+import android.util.Log
+import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageButton
 import androidx.annotation.DimenRes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.toArgb
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
+import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.DrawableInsets
 import com.android.wm.shell.windowdecor.common.OPACITY_100
@@ -34,6 +41,7 @@ import com.android.wm.shell.windowdecor.common.OPACITY_65
 import com.android.wm.shell.windowdecor.common.Theme
 import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
+import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
 import com.android.wm.shell.windowdecor.viewholder.AppPinnedViewHolder.AppPinnedData
 
 /**
@@ -42,19 +50,16 @@ import com.android.wm.shell.windowdecor.viewholder.AppPinnedViewHolder.AppPinned
  */
 class AppPinnedViewHolder(
     override val rootView: View,
-    onTouchListener: View.OnTouchListener,
-    onGenericMotionEventListener: View.OnGenericMotionListener,
-    onOpenSettings: View.OnClickListener,
-    onCloseWindow: View.OnClickListener,
+    private val windowDecorationActions: WindowDecorationActions,
+    gestureInterceptor: WindowDecorLinearLayout.GestureInterceptor,
+    onTouchListener: View.OnTouchListener? = null,
+    onGenericMotionEventListener: View.OnGenericMotionListener? = null,
     decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) : WindowDecorationViewHolder<AppPinnedData>() {
 
-    data class AppPinnedData(
-        val taskInfo: ActivityManager.RunningTaskInfo,
-        val hasGlobalFocus: Boolean,
-    ) : Data()
+    data class AppPinnedData(val taskInfo: RunningTaskInfo, val hasGlobalFocus: Boolean) : Data()
 
-    private val captionView: View = rootView.requireViewById(R.id.pinned_caption)
+    private val captionView: WindowDecorLinearLayout = rootView.requireViewById(R.id.pinned_caption)
     private val captionHandle: View = rootView.requireViewById(R.id.caption_handle)
     private val settingsButton = rootView.requireViewById<ImageButton>(R.id.settings_button)
     private val closeButton = rootView.requireViewById<ImageButton>(R.id.close_window)
@@ -63,15 +68,47 @@ class AppPinnedViewHolder(
     private val darkColors = dynamicDarkColorScheme(rootView.context)
     private val lightColors = dynamicLightColorScheme(rootView.context)
 
+    private lateinit var taskInfo: RunningTaskInfo
+
     init {
-        captionView.setOnTouchListener(onTouchListener)
-        captionView.setOnGenericMotionListener(onGenericMotionEventListener)
-        captionHandle.setOnTouchListener(onTouchListener)
-        settingsButton.setOnClickListener(onOpenSettings)
-        closeButton.setOnClickListener(onCloseWindow)
+        if (Flags.useGestureInterceptorForPinnedWindows()) {
+            captionView.setGestureInterceptor(gestureInterceptor)
+            val onTouch =
+                View.OnTouchListener { _, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                        windowDecorationActions.onCaptionViewReceivedInteraction(taskInfo)
+                    }
+                    return@OnTouchListener false
+                }
+            settingsButton.setOnTouchListener(onTouch)
+            closeButton.setOnTouchListener(onTouch)
+        } else {
+            captionView.setOnTouchListener(onTouchListener)
+            captionView.setOnGenericMotionListener(onGenericMotionEventListener)
+            captionHandle.setOnTouchListener(onTouchListener)
+        }
+
+        if (Flags.useGestureInterceptorForPinnedWindows()) {
+            settingsButton.throttleFirstClicks(CLICK_DELAY) {
+                getSettingsIntent()?.let {
+                    windowDecorationActions.onOpenIntent(taskInfo.taskId, it)
+                }
+            }
+            closeButton.throttleFirstClicks(CLICK_DELAY) {
+                windowDecorationActions.onClose(taskInfo)
+            }
+        } else {
+            settingsButton.setOnClickListener {
+                getSettingsIntent()?.let {
+                    windowDecorationActions.onOpenIntent(taskInfo.taskId, it)
+                }
+            }
+            closeButton.setOnClickListener { windowDecorationActions.onClose(taskInfo) }
+        }
     }
 
     override fun bindData(data: AppPinnedData) {
+        taskInfo = data.taskInfo
         // by default pinned windows are always dark, unless the app explicitly sets a transparent
         // caption bar, in which case we use the best color scheme based on the background color's
         // luminance.
@@ -144,7 +181,7 @@ class AppPinnedViewHolder(
         rootView.context.resources.getDimensionPixelSize(res)
 
     override fun setTaskFocusState(taskFocusState: Boolean) {
-        (captionView as WindowDecorLinearLayout).setTaskFocusState(taskFocusState)
+        captionView.setTaskFocusState(taskFocusState)
     }
 
     override fun onHandleMenuOpened() = Unit
@@ -152,4 +189,20 @@ class AppPinnedViewHolder(
     override fun onHandleMenuClosed() = Unit
 
     override fun close() {}
+
+    private fun getSettingsIntent(): Intent? {
+        val packageName = taskInfo.baseActivity?.packageName
+        if (packageName == null) {
+            Log.e(TAG, "Unable to find package name for the current window!")
+            return null
+        }
+        return Intent(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS)
+            .setData(Uri.fromParts("package", packageName, null))
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    private companion object {
+        const val TAG = "AppPinnedViewHolder"
+        const val CLICK_DELAY = 500L
+    }
 }

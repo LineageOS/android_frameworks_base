@@ -1176,6 +1176,7 @@ constructor(
                     displayController,
                     onTouchListener = gestureInterceptor,
                     onGenericMotionEventListener = onGenericMotionListener,
+                    gestureInterceptor,
                     windowDecorationActions,
                     taskResourceLoader,
                     taskOrganizer,

@@ -46,6 +46,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
+import com.android.window.flags.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController;
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger;
@@ -261,9 +262,13 @@ public class DesktopModeTouchEventListener
         WdLog.motionEventLogD(TAG, mTaskId, "%s(%s) isTouchscreen=%b longClickDisabled=%b",
                 tag, viewName, touchscreenSource, mLongClickDisabled);
 
+        final boolean isPinnedViewTouched =
+                Flags.useGestureInterceptorForPinnedWindows()
+                    && (id == R.id.settings_button || id == R.id.pinned_caption);
         if (id != R.id.caption_handle && id != R.id.desktop_mode_caption
                 && id != R.id.open_menu_button && id != R.id.close_window
-                && id != R.id.maximize_window && id != R.id.minimize_window) {
+                && id != R.id.maximize_window && id != R.id.minimize_window
+                && !isPinnedViewTouched) {
             WdLog.motionEventLogD(TAG, mTaskId, "%s(%s) unsupported view, ignoring", tag,
                     viewName);
             return null;
