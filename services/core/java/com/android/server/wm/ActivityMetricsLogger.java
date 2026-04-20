@@ -76,7 +76,6 @@ import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLAS
 import static com.android.server.wm.ActivityTaskManagerInternal.APP_TRANSITION_RECENTS_ANIM;
 import static com.android.server.wm.ActivityTaskManagerInternal.APP_TRANSITION_TIMEOUT;
 import static com.android.server.wm.EventLogTags.WM_ACTIVITY_LAUNCH_TIME;
-import static com.android.window.flags.Flags.inheritConsecutiveLaunchCallerUid;
 import static com.android.window.flags.Flags.trampolineTracing;
 
 import android.annotation.NonNull;
@@ -841,8 +840,6 @@ class ActivityMetricsLogger {
      */
     int getOriginatorForConsecutiveLaunch(@Nullable ActivityRecord caller,
             @Nullable ActivityInfo callingActivityInfo, int callingUid) {
-        if (!inheritConsecutiveLaunchCallerUid()) return callingUid;
-
         if (caller == null || caller.packageName == null) return callingUid;
         if (callingActivityInfo == null) return callingUid;
         if (!caller.packageName.equals(callingActivityInfo.packageName)) return callingUid;

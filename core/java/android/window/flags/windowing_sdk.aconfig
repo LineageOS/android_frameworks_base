@@ -157,17 +157,6 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "inherit_consecutive_launch_caller_uid"
-    description: "Allows the original caller UID to be inherited from a previous launching state when a consecutive launch is detected."
-    bug: "477475375"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-
-flag {
-    namespace: "windowing_sdk"
     name: "fix_multi_window_task_focus_change"
     description: "Avoid changing focus to a lower z-ordering multi-window task"
     bug: "479335798"
