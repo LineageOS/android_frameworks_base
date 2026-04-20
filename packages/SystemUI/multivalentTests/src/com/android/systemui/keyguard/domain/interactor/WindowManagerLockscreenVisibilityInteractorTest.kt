@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_LOCKSCREEN_GONE_VISIBILITY_RACE_FIX
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
@@ -48,6 +49,7 @@ import com.android.systemui.scene.data.repository.HideOverlay
 import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.Transition
 import com.android.systemui.scene.data.repository.setSceneTransition
+import com.android.systemui.scene.data.repository.setTransition
 import com.android.systemui.scene.data.repository.unlockDevice
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -1429,6 +1431,152 @@ class WindowManagerLockscreenVisibilityInteractorTest : SysuiTestCase() {
             assertThat(lockscreenVisibility).isTrue()
 
             setSceneTransition(Idle(Scenes.Gone), unlockDevice = true)
+            assertThat(lockscreenVisibility).isFalse()
+        }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_LOCKSCREEN_GONE_VISIBILITY_RACE_FIX)
+    fun lockscreenVisibility_remainsVisibleDuringLsGone_ktfDelayed() =
+        kosmos.runTest {
+            enableSingleShade()
+            runCurrent()
+
+            // Start on Lockscreen with KTF state set to FINISHED from DOZING
+            setTransition(
+                sceneTransition = Idle(Scenes.Lockscreen),
+                stateTransition =
+                    TransitionStep(
+                        from = KeyguardState.DOZING,
+                        to = KeyguardState.LOCKSCREEN,
+                        transitionState = TransitionState.FINISHED,
+                    ),
+            )
+
+            val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
+            val currentKeyguardState by
+                collectLastValue(keyguardTransitionInteractor.currentKeyguardState)
+            val startedStep by
+                collectLastValue(keyguardTransitionInteractor.startedKeyguardTransitionStep)
+
+            assertThat(lockscreenVisibility).isTrue()
+            assertThat(currentKeyguardState).isEqualTo(KeyguardState.LOCKSCREEN)
+            assertThat(startedStep?.to).isEqualTo(KeyguardState.LOCKSCREEN)
+
+            // Start scene transition to Gone, but DELAY KTF update
+            setSceneTransition(
+                Transition(from = Scenes.Lockscreen, to = Scenes.Gone),
+                unlockDevice = true,
+            )
+
+            // At this point, scene is transitioning to Gone, but KTF is still at DOZING ->
+            // LOCKSCREEN.
+            // Assert that KTF state is STILL stale!
+            assertThat(currentKeyguardState).isEqualTo(KeyguardState.LOCKSCREEN)
+            assertThat(startedStep?.to).isEqualTo(KeyguardState.LOCKSCREEN)
+
+            // Due to the filter in lockscreenToGoneLsVisibility, it should ignore the stale state
+            // and retain the previous 'true' value.
+            assertThat(lockscreenVisibility).isTrue()
+
+            // Now simulate KTF updating to LOCKSCREEN -> UNDEFINED
+            fakeKeyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = KeyguardState.LOCKSCREEN,
+                    to = KeyguardState.UNDEFINED,
+                    transitionState = TransitionState.STARTED,
+                )
+            )
+            runCurrent()
+
+            // Assert that KTF state has now updated!
+            assertThat(startedStep?.to).isEqualTo(KeyguardState.UNDEFINED)
+            assertThat(currentKeyguardState).isEqualTo(KeyguardState.LOCKSCREEN)
+
+            // It should still be true (we are not waking up, we are transitioning from awake
+            // lockscreen)
+            assertThat(lockscreenVisibility).isTrue()
+        }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_LOCKSCREEN_GONE_VISIBILITY_RACE_FIX)
+    fun lockscreenVisibility_remainsHiddenDuringAodToGone() =
+        kosmos.runTest {
+            enableSingleShade()
+            runCurrent()
+
+            // Start on Lockscreen in AOD
+            setTransition(
+                sceneTransition = Idle(Scenes.Lockscreen),
+                stateTransition =
+                    TransitionStep(
+                        from = KeyguardState.LOCKSCREEN,
+                        to = KeyguardState.AOD,
+                        transitionState = TransitionState.FINISHED,
+                    ),
+            )
+
+            val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
+
+            // Start scene transition to Gone
+            setSceneTransition(
+                Transition(from = Scenes.Lockscreen, to = Scenes.Gone),
+                unlockDevice = true,
+            )
+
+            // Simulate KTF updating to AOD -> UNDEFINED
+            fakeKeyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = KeyguardState.AOD,
+                    to = KeyguardState.UNDEFINED,
+                    transitionState = TransitionState.STARTED,
+                )
+            )
+            runCurrent()
+
+            // It should be false (we are waking up from AOD directly to Gone)
+            assertThat(lockscreenVisibility).isFalse()
+        }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_LOCKSCREEN_GONE_VISIBILITY_RACE_FIX)
+    fun lockscreenVisibility_remainsHiddenDuringDozingToGone() =
+        kosmos.runTest {
+            enableSingleShade()
+            runCurrent()
+
+            // Start on Lockscreen in DOZING
+            setTransition(
+                sceneTransition = Idle(Scenes.Lockscreen),
+                stateTransition =
+                    TransitionStep(
+                        from = KeyguardState.LOCKSCREEN,
+                        to = KeyguardState.DOZING,
+                        transitionState = TransitionState.FINISHED,
+                    ),
+            )
+
+            val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
+
+            // Start scene transition to Gone
+            setSceneTransition(
+                Transition(from = Scenes.Lockscreen, to = Scenes.Gone),
+                unlockDevice = true,
+            )
+
+            // Simulate KTF updating to DOZING -> UNDEFINED
+            fakeKeyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = KeyguardState.DOZING,
+                    to = KeyguardState.UNDEFINED,
+                    transitionState = TransitionState.STARTED,
+                )
+            )
+            runCurrent()
+
+            // It should be false (we are waking up from DOZING directly to Gone)
             assertThat(lockscreenVisibility).isFalse()
         }
 
