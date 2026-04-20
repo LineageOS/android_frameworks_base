@@ -199,7 +199,6 @@ public final class DisplayPowerControllerTest {
                     .setStrictness(Strictness.LENIENT)
                     .spyStatic(SystemProperties.class)
                     .spyStatic(BatteryStatsService.class)
-                    .spyStatic(ActivityManager.class)
                     .build();
 
     @Rule
@@ -238,8 +237,6 @@ public final class DisplayPowerControllerTest {
                 SystemProperties.set(anyString(), any()));
         doAnswer((Answer<IBatteryStats>) invocationOnMock -> mMockBatteryStats)
                 .when(BatteryStatsService::getService);
-        doAnswer((Answer<Boolean>) invocationOnMock -> false)
-                .when(ActivityManager::isLowRamDeviceStatic);
 
         setUpSensors();
         mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
@@ -2976,6 +2973,11 @@ public final class DisplayPowerControllerTest {
                 SensorManager sensorManager, Resources resources,
                 DisplayDeviceConfig displayDeviceConfig) {
             return mDisplayWhiteBalanceControllerMock;
+        }
+
+        @Override
+        boolean isColorFadeEnabled(Context context) {
+            return true;
         }
 
         @Override
