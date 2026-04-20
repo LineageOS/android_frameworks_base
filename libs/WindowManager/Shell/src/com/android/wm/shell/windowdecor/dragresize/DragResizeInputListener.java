@@ -32,17 +32,25 @@ import static com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeomet
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
+import android.content.res.Resources;
+import android.database.ContentObserver;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.Region;
+import android.graphics.drawable.Drawable;
 import android.hardware.input.InputManager;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.Trace;
+import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.SparseArray;
 import android.view.Choreographer;
+import android.view.ContextThemeWrapper;
 import android.view.IWindowSession;
 import android.view.InputChannel;
 import android.view.InputDevice;
@@ -305,8 +313,9 @@ public class DragResizeInputListener implements AutoCloseable {
      * An input event receiver to handle motion events on the task's corners and edges for
      * drag-resizing, as well as keeping the input sink updated.
      */
-    private static class TaskResizeInputEventReceiver extends InputEventReceiver implements
-            DragDetector.MotionEventHandler {
+    @VisibleForTesting
+    class TaskResizeInputEventReceiver extends InputEventReceiver
+            implements DragDetector.MotionEventHandler {
         @NonNull private final Context mContext;
         private final InputManager mInputManager;
         @NonNull private final DragPositioningCallback mCallback;
@@ -332,11 +341,10 @@ public class DragResizeInputListener implements AutoCloseable {
         private int mLastCursorType = PointerIcon.TYPE_DEFAULT;
 
         /**
-         * Cache for custom "no-resize" {@link PointerIcon} objects, keyed by their resource ID.
-         * These icons are shown when a task reaches its minimum or maximum size constraints
-         * during a drag-resize operation.
+         * Manager for custom "no-resize" {@link PointerIcon} objects. It listens for system pointer
+         * settings changes and refreshes the themed icons accordingly.
          */
-        private final SparseArray<PointerIcon> mNoResizePointerIconCache = new SparseArray<>(4);
+        private final ThemedCustomPointerIconManager mThemedCustomPointerIconManager;
 
         /**
          * Whether the current task bounds during a drag-resize operation violate any size
@@ -377,6 +385,8 @@ public class DragResizeInputListener implements AutoCloseable {
             mDragDetector = new DragDetector(this, 0 /* holdToDragMinDurationMs */,
                     ViewConfiguration.get(mContext).getScaledTouchSlop());
             mPreDragEventConduit = preDragEventConduit;
+
+            mThemedCustomPointerIconManager = new ThemedCustomPointerIconManager(mContext, handler);
 
             mOnDisposed = onDisposed;
         }
@@ -624,26 +634,20 @@ public class DragResizeInputListener implements AutoCloseable {
             PointerIcon icon = null;
             if (mIsViolatingSizeConstraints) {
                 // If size constraints are violated, use a "no-resize" version of the current cursor
-                int iconResId = switch (mLastCursorType) {
+                final int iconResId = switch (mLastCursorType) {
                     case PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW ->
-                            R.drawable.pointer_no_resize_horizontal_double_arrow_vector_icon;
+                            R.drawable.pointer_no_resize_horizontal_double_arrow_vector;
                     case PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW ->
-                            R.drawable.pointer_no_resize_vertical_double_arrow_vector_icon;
+                            R.drawable.pointer_no_resize_vertical_double_arrow_vector;
                     case PointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW ->
-                            R.drawable.pointer_no_resize_top_left_diagonal_double_arrow_vector_icon;
-                    case PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW -> {
-                        yield R.drawable
-                                .pointer_no_resize_top_right_diagonal_double_arrow_vector_icon;
-                    }
-                    default -> 0;
+                            R.drawable.pointer_no_resize_top_left_diagonal_double_arrow_vector;
+                    case PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW ->
+                            R.drawable.pointer_no_resize_top_right_diagonal_double_arrow_vector;
+                    default -> Resources.ID_NULL;
                 };
 
-                if (iconResId != 0) {
-                    icon = mNoResizePointerIconCache.get(iconResId);
-                    if (icon == null) {
-                        icon = PointerIcon.load(mContext.getResources(), iconResId);
-                        mNoResizePointerIconCache.put(iconResId, icon);
-                    }
+                if (iconResId != Resources.ID_NULL) {
+                    icon = mThemedCustomPointerIconManager.getThemedPointerIcon(iconResId);
                 }
             }
 
@@ -700,8 +704,136 @@ public class DragResizeInputListener implements AutoCloseable {
         @Override
         public void dispose() {
             super.dispose();
+            mThemedCustomPointerIconManager.dispose();
             if (mOnDisposed != null) {
                 mOnDisposed.run();
+            }
+        }
+
+        /**
+         * Manager for custom {@link PointerIcon}s that supports system theming and scaling.
+         * It listens for pointer settings changes and manages a cache of themed icons.
+         */
+        @VisibleForTesting
+        static class ThemedCustomPointerIconManager {
+            private final Context mContext;
+            private final Handler mHandler;
+            private final SparseArray<PointerIcon> mCustomPointerIconCache = new SparseArray<>(4);
+
+            /**
+             * Observer that watches for changes to the system settings of pointer icons (scale,
+             * fill style and stroke style) and clears the icon cache when they change.
+             */
+            private final ContentObserver mSettingsObserver;
+
+            private float mPointerScale;
+            private int mPointerFillStyle;
+            private int mPointerStrokeStyle;
+
+            ThemedCustomPointerIconManager(@NonNull Context context, @NonNull Handler handler) {
+                mContext = context;
+                mHandler = handler;
+                mSettingsObserver = new ContentObserver(mHandler) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        ProtoLog.v(WM_SHELL_DESKTOP_MODE,
+                                "%s: Pointer settings changed, clearing cache", TAG);
+                        // Refresh the settings and clear the cache when system settings change.
+                        updateSettingsValue();
+                        mCustomPointerIconCache.clear();
+                    }
+                };
+                mContext.getContentResolver().registerContentObserver(
+                        Settings.System.getUriFor(Settings.System.POINTER_SCALE),
+                        /* notifyForDescendants= */ false, mSettingsObserver, UserHandle.USER_ALL);
+                mContext.getContentResolver().registerContentObserver(
+                        Settings.System.getUriFor(Settings.System.POINTER_FILL_STYLE),
+                        /* notifyForDescendants= */ false, mSettingsObserver, UserHandle.USER_ALL);
+                mContext.getContentResolver().registerContentObserver(
+                        Settings.System.getUriFor(Settings.System.POINTER_STROKE_STYLE),
+                        /* notifyForDescendants= */ false, mSettingsObserver, UserHandle.USER_ALL);
+                updateSettingsValue();
+            }
+
+            /**
+             * Updates the cached pointer settings from {@link Settings.System}.
+             */
+            private void updateSettingsValue() {
+                if (!Flags.enableNoResizeCursor()) {
+                    return;
+                }
+
+                mPointerScale = Settings.System.getFloatForUser(mContext.getContentResolver(),
+                        Settings.System.POINTER_SCALE, 1f, UserHandle.USER_CURRENT);
+                mPointerFillStyle = Settings.System.getIntForUser(mContext.getContentResolver(),
+                        Settings.System.POINTER_FILL_STYLE, 0, UserHandle.USER_CURRENT);
+                mPointerStrokeStyle = Settings.System.getIntForUser(mContext.getContentResolver(),
+                        Settings.System.POINTER_STROKE_STYLE, 0, UserHandle.USER_CURRENT);
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE,
+                        "%s: Pointer settings updated: scale=%f, fillStyle=%d, strokeStyle=%d",
+                        TAG, mPointerScale, mPointerFillStyle, mPointerStrokeStyle);
+            }
+
+            /**
+             * Generates a themed and scaled {@link PointerIcon} from the given vector resource.
+             *
+             * @param vectorResId the resource ID of the vector drawable.
+             * @return the themed and scaled {@link PointerIcon}.
+             */
+            @NonNull
+            PointerIcon getThemedPointerIcon(int vectorResId) {
+                PointerIcon icon = mCustomPointerIconCache.get(vectorResId);
+                if (icon != null) {
+                    return icon;
+                }
+
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE,
+                        "%s: Generating themed pointer icon for resId %d", TAG, vectorResId);
+                int fillStyleResId = PointerIcon.vectorFillStyleToResource(mPointerFillStyle);
+                int strokeStyleResId = PointerIcon.vectorStrokeStyleToResource(mPointerStrokeStyle);
+
+                // Create a themed context to apply pointer icon styles.
+                final Context themedContext = new ContextThemeWrapper(mContext,
+                        mContext.getTheme());
+                themedContext.getTheme().applyStyle(fillStyleResId, /* force= */ true);
+                themedContext.getTheme().applyStyle(strokeStyleResId, /* force= */ true);
+
+                final Drawable drawable = themedContext.getDrawable(vectorResId);
+                final int width = (int) (drawable.getIntrinsicWidth() * mPointerScale);
+                final int height = (int) (drawable.getIntrinsicHeight() * mPointerScale);
+
+                // Draw the vector into a bitmap with the applied scale.
+                final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                final Canvas canvas = new Canvas(bitmap);
+                drawable.setBounds(0, 0, width, height);
+                drawable.draw(canvas);
+
+                // Hotspot is at the center of the icon.
+                final float hotSpotX = width / 2.0f;
+                final float hotSpotY = height / 2.0f;
+
+                icon = PointerIcon.create(bitmap, hotSpotX, hotSpotY);
+                mCustomPointerIconCache.put(vectorResId, icon);
+                return icon;
+            }
+
+            /**
+             * Returns whether the custom pointer icon cache is empty.
+             */
+            @VisibleForTesting
+            boolean isCacheEmpty() {
+                return mCustomPointerIconCache.size() == 0;
+            }
+
+            /**
+             * Disposes of the manager by unregistering the settings observer and clearing the
+             * icon cache.
+             */
+            void dispose() {
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Disposing ThemedCustomPointerIconManager",
+                        TAG);
+                mContext.getContentResolver().unregisterContentObserver(mSettingsObserver);
+                mCustomPointerIconCache.clear();
             }
         }
     }
