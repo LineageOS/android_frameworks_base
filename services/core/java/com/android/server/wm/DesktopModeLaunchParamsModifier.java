@@ -472,22 +472,20 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                     /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
             );
 
-            if (Flags.enableDesktopFirstMultipleLaunchRootBugfix()) {
-                final Task launchRootCandidateUndefined = taskDisplayArea.getLaunchRootTask(
-                        WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_STANDARD,
-                        /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
-                );
-                if (launchRootCandidateFreeform != launchRootCandidateUndefined
-                        && launchRootCandidateUndefined != null
-                        && launchRootCandidateUndefined.mCreatedByOrganizer) {
-                    // If a different launch root for WINDOWING_MODE_UNDEFINED is available, use it.
-                    // This usually happens on CTS runs with TestTaskOrganizer.
-                    Slog.w(TAG, "Multiple launch root detected. Skip entering desktop for " + task
-                            + ", launchRootCandidateUndefined=" + launchRootCandidateUndefined
-                            + ", launchRootCandidateFreeform=" + launchRootCandidateFreeform);
-                    appendLog("desktop-first-but-undefined-launch-root-exists");
-                    return WINDOWING_MODE_UNDEFINED;
-                }
+            final Task launchRootCandidateUndefined = taskDisplayArea.getLaunchRootTask(
+                    WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_STANDARD,
+                    /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
+            );
+            if (launchRootCandidateFreeform != launchRootCandidateUndefined
+                    && launchRootCandidateUndefined != null
+                    && launchRootCandidateUndefined.mCreatedByOrganizer) {
+                // If a different launch root for WINDOWING_MODE_UNDEFINED is available, use it.
+                // This usually happens on CTS runs with TestTaskOrganizer.
+                Slog.w(TAG, "Multiple launch root detected. Skip entering desktop for " + task
+                        + ", launchRootCandidateUndefined=" + launchRootCandidateUndefined
+                        + ", launchRootCandidateFreeform=" + launchRootCandidateFreeform);
+                appendLog("desktop-first-but-undefined-launch-root-exists");
+                return WINDOWING_MODE_UNDEFINED;
             }
 
             final boolean isAnyDeskActive = launchRootCandidateFreeform != null

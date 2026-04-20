@@ -328,16 +328,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_first_multiple_launch_root_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Fixes an issue where multiple launch roots are detected for desktop-first tasks."
-    bug: "481612837"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_first_policy_fullscreen_refocus_bugfix"
     namespace: "lse_desktop_experience"
     description: "Enables a bugfix to make desktop-first policy correctly handle fullscreen refocus."
