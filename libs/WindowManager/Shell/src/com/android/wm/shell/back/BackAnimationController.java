@@ -28,6 +28,7 @@ import static android.window.TransitionInfo.FLAG_IS_WALLPAPER;
 import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 import static android.window.TransitionInfo.FLAG_SHOW_WALLPAPER;
 
+import static com.android.window.flags.Flags.predictiveBackTransitionFastGestureFix;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_PREDICTIVE_BACK_HOME;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BACK_PREVIEW;
 
@@ -986,6 +987,9 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
             // Supposed it is in post commit animation state, and start the timeout to watch
             // if the animation is ready.
             mShellExecutor.executeDelayed(mAnimationTimeoutRunnable, mMaxAnimationDuration);
+            if (predictiveBackTransitionFastGestureFix()) {
+                mBackTransitionHandler.mCloseTransitionRequested = triggerBack;
+            }
             return;
         }
         startPostCommitAnimation();
@@ -1827,6 +1831,10 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
                         st.reparent(c.getLeash(), closingLeash);
                     }
                 }
+            }
+            // Kick-start animation if it hasn't started yet due to a fast gesture.
+            if (predictiveBackTransitionFastGestureFix() && !mPostCommitAnimationInProgress) {
+                kickStartAnimation();
             }
             st.apply();
             // mApps must exists
