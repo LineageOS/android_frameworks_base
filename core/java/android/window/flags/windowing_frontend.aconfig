@@ -567,3 +567,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "predictive_back_transition_fast_gesture_fix"
+    namespace: "windowing_frontend"
+    description: "Fix BackTransitionHandler does not handle close transition if animation didn't start before gesture finish."
+    bug: "503263177"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
