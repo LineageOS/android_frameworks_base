@@ -19,6 +19,7 @@ package com.android.server.devicepolicy.handlers
 import android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE
 import android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER
 import android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER
+import android.app.admin.PackageIdentifier
 import android.app.admin.PolicyIdentifier
 import android.app.admin.metadata.PolicyMetadata
 import android.app.admin.metadata.ResolutionMechanismMetadata
@@ -175,7 +176,7 @@ open class PolicyDefinitionFactoryTest {
         val policyDefinition =
             createPolicyDefinition(
                 metadata,
-                { builder -> builder.setResolutionMechanism(ListUnion.STRING).build() },
+                { builder -> builder.get().setResolutionMechanism(ListUnion.STRING).build() },
             )
 
         assertThat(policyDefinition?.getResolutionMechanism()?.toString())
@@ -194,10 +195,20 @@ open class PolicyDefinitionFactoryTest {
             assertFailsWith<IllegalStateException> {
                 createPolicyDefinition(
                     metadata,
-                    { builder -> builder.setResolutionMechanism(MostRecent()).build() },
+                    { builder -> builder.get().setResolutionMechanism(MostRecent()).build() },
                 )
             }
 
         assertThat(error.message).contains("Resolution mechanism of MY_POLICY is set twice")
+    }
+
+    @Test
+    fun getPolicyDefinition_listOfPackageIdentifier_noSerializer_notThrowError() {
+        val metadata =
+            ListOfPackagePolicy.metadata.copy(
+                id = PolicyIdentifier<List<PackageIdentifier>>("MY_LIST_OF_PACKAGE_POLICY")
+            )
+        val policyDefinition = createPolicyDefinition(metadata, { builder -> null })
+        assertThat(policyDefinition).isNull()
     }
 }

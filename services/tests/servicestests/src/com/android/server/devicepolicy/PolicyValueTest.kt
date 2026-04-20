@@ -16,7 +16,6 @@
 
 package com.android.server.devicepolicy
 
-import android.app.admin.ListOfPackagePolicyValue
 import android.app.admin.ListOfStringPolicyValue
 import android.app.admin.PackageIdentifier
 import android.app.admin.PackagePolicyValue
@@ -82,32 +81,6 @@ class PolicyValueTest {
 
         val parcel = toParcel(original)
         val parsed = PackagePolicyValue.CREATOR.createFromParcel(parcel)
-
-        assertThat(parsed).isEqualTo(original)
-    }
-
-    @Test
-    fun serialize_emptyPackageList_matches() {
-        val original = ListOfPackagePolicyValue(listOf())
-
-        val parcel = toParcel(original)
-        val parsed = ListOfPackagePolicyValue.CREATOR.createFromParcel(parcel)
-
-        assertThat(parsed).isEqualTo(original)
-    }
-
-    @Test
-    fun serialize_testPackageList_matches() {
-        val original =
-            ListOfPackagePolicyValue(
-                listOf(
-                    PackageIdentifier("first.test.package.name"),
-                    PackageIdentifier("second.test.package.name"),
-                )
-            )
-
-        val parcel = toParcel(original)
-        val parsed = ListOfPackagePolicyValue.CREATOR.createFromParcel(parcel)
 
         assertThat(parsed).isEqualTo(original)
     }
