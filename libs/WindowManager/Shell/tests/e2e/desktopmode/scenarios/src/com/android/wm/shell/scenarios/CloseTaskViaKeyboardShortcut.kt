@@ -18,11 +18,9 @@ package com.android.wm.shell.scenarios
 
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.traces.parsers.WindowManagerStateHelper
-import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import androidx.test.uiautomator.UiDevice
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
-import com.android.server.wm.flicker.helpers.KeyEventHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import com.android.window.flags.Flags
 import org.junit.After
@@ -34,13 +32,11 @@ abstract class CloseTaskViaKeyboardShortcut : TestScenarioBase() {
     private val wmHelper = WindowManagerStateHelper(getInstrumentation())
     private val device = UiDevice.getInstance(getInstrumentation())
     private val testApp = DesktopModeAppHelper(SimpleAppHelper(getInstrumentation()))
-    private val keyEventHelper = KeyEventHelper(getInstrumentation())
 
     @Test
     open fun closeTaskViaKeyboardShortcut() {
         testApp.enterDesktopMode(wmHelper, device)
-        keyEventHelper.press(KeyEvent.KEYCODE_W, KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON)
-        wmHelper.StateSyncBuilder().withWindowSurfaceDisappeared(testApp).waitForAndVerify()
+        testApp.closeDesktopAppViaShortcut(wmHelper)
     }
 
     @After

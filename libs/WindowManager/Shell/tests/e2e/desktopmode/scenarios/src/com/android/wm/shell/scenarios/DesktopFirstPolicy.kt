@@ -137,7 +137,9 @@ abstract class DesktopFirstPolicy(
             notificationAppHelper.postNotification(wmHelper)
             // Close the notification app after the setup. Otherwise, the next open would be
             // "refocus" instead of "new launch".
-            DesktopModeAppHelper(notificationAppHelper).closeDesktopApp(wmHelper, device)
+            // Here we use keyboard shortcut because HUNs may conflict with the close button on the
+            // caption.
+            DesktopModeAppHelper(notificationAppHelper).closeDesktopAppViaShortcut(wmHelper)
         } else if (launchSource == LaunchSource.HOME_SHORTCUT) {
             // Ensure the target app shortcut is on the workspace
             if (tapl.workspace.tryGetWorkspaceAppIcon(targetApp.appName) == null) {

@@ -43,6 +43,7 @@ import android.view.KeyEvent.KEYCODE_EQUALS
 import android.view.KeyEvent.KEYCODE_LEFT_BRACKET
 import android.view.KeyEvent.KEYCODE_MINUS
 import android.view.KeyEvent.KEYCODE_RIGHT_BRACKET
+import android.view.KeyEvent.KEYCODE_W
 import android.view.KeyEvent.META_CTRL_ON
 import android.view.KeyEvent.META_META_ON
 import android.view.WindowInsets
@@ -404,6 +405,21 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val caption = getCaptionForTheApp(wmHelper, device)
         val closeButton = caption?.children?.find { it.resourceName.endsWith(CLOSE_BUTTON) }
         closeButton?.click()
+
+        wmHelper
+            .StateSyncBuilder()
+            .withAppTransitionIdle(displayId)
+            .withWindowSurfaceDisappeared(innerHelper, displayId)
+            .waitForAndVerify()
+    }
+
+    /** Close a desktop app by using the keyboard shortcut META+CTRL+W. */
+    fun closeDesktopAppViaShortcut(
+        wmHelper: WindowManagerStateHelper,
+    ) {
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
+        val keyEventHelper = KeyEventHelper(getInstrumentation())
+        keyEventHelper.press(KEYCODE_W, META_META_ON or META_CTRL_ON)
 
         wmHelper
             .StateSyncBuilder()
