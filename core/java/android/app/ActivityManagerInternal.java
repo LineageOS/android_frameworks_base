@@ -31,6 +31,8 @@ import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManager.RestrictionLevel;
 import android.app.AnrTypes.AnrType;
+import android.app.ApplicationExitInfo.Reason;
+import android.app.ApplicationExitInfo.SubReason;
 import android.app.assist.ActivityId;
 import android.content.ComponentName;
 import android.content.IIntentReceiver;
@@ -376,8 +378,14 @@ public abstract class ActivityManagerInternal {
     /** Kill the processes in the list due to their tasks been removed. */
     public abstract void killProcessesForRemovedTask(ArrayList<Object> procsToKill);
 
-    /** Kill the process immediately. */
-    public abstract void killProcess(String processName, int uid, String reason);
+    /**
+     * Kill the process immediately.
+     *
+     * @param subReason The sub-reason for the kill to be reported in
+     *                  {@link ApplicationExitInfo#getSubReason}.
+     */
+    public abstract void killProcess(String processName, int uid, String reason,
+            @SubReason int subReason);
 
     /** Kill the process immediately, by pid, with the specified exit reasons. */
     public abstract void killProcess(int pid, int reason, int subReason, @NonNull String reasonStr);
@@ -1444,15 +1452,19 @@ public abstract class ActivityManagerInternal {
             int userId);
 
     /**
-     * It is similar {@link IActivityManager#killApplication(String, int, int, String, int)} but
-     * it immediately stop the package.
+     * It is similar to {@link IActivityManager#killApplication(String, int, int, String, int, int)}
+     * but it immediately stops the package.
      *
      * <p>Note: Do not call this method from inside PMS's lock, otherwise it'll run into
      * watchdog reset.
+     *
+     * @param exitInfoSubReason The sub-reason for the kill to be reported in
+     *                  {@link ApplicationExitInfo#getSubReason}.
      * @hide
      */
     public abstract void killApplicationSync(String pkgName, int appId,
-            @CanBeALL @UserIdInt int userId, String reason, int exitInfoReason);
+            @CanBeALL @UserIdInt int userId, String reason,
+            @Reason int exitInfoReason, @SubReason int exitInfoSubReason);
 
     /**
      * Queries the offset data for a given method on a process.

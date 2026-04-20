@@ -1004,7 +1004,7 @@ public class SizeCompatTests extends WindowTestsBase {
         verify(mActivity).restartProcessIfVisible();
         waitHandlerIdle(mAtm.mH);
         verify(mAtm.mAmInternal).killProcess(
-                eq(mActivity.app.mName), eq(mActivity.app.mUid), anyString());
+                eq(mActivity.app.mName), eq(mActivity.app.mUid), anyString(), anyInt());
     }
 
     /**

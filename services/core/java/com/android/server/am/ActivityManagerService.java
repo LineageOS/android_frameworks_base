@@ -291,6 +291,7 @@ import android.app.AppOpsManager.AttributionFlags;
 import android.app.AppOpsManagerInternal.CheckOpsDelegate;
 import android.app.ApplicationErrorReport;
 import android.app.ApplicationExitInfo;
+import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
 import android.app.ApplicationStartInfo;
 import android.app.ApplicationThreadConstants;
@@ -1712,7 +1713,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                 TAG, "Death received in " + this
                 + " for thread " + mAppThread.asBinder());
             synchronized (mGlobalLock) {
-                appDiedLocked(mApp, mPid, mAppThread, true, null);
+                appDiedLocked(mApp, mPid, mAppThread, true, null,
+                        ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.SUBREASON_UNKNOWN);
             }
         }
     }
@@ -2016,10 +2018,11 @@ public class ActivityManagerService extends IActivityManager.Stub
                         SomeArgs args = (SomeArgs) msg.obj;
                         String pkg = (String) args.arg1;
                         String reason = (String) args.arg2;
-                        int exitInfoReason = (int) args.arg3;
+                        int exitInfoReason = args.argi1;
+                        int exitInfoSubReason = args.argi2;
                         args.recycle();
                         forceStopPackageLocked(pkg, appId, false, false, true, false,
-                                false, false, userId, reason, exitInfoReason);
+                                false, false, userId, reason, exitInfoReason, exitInfoSubReason);
                     }
                 } break;
                 case KILL_APP_ZYGOTE_MSG: {
@@ -2629,7 +2632,9 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         mIntentFirewall = injector.getIntentFirewall();
         mProcessStats = new ProcessStatsService(this, mContext.getCacheDir());
-        mCpHelper = new ContentProviderHelper(this, false);
+        // Set createProviderMap to true to allow test environments to invoke
+        // ContentProviderHelper methods without crashing.
+        mCpHelper = new ContentProviderHelper(this, true /* createProviderMap */);
         mServices = mInjector.getActiveServices(this);
         mSystemThread = null;
         mUiHandler = injector.getUiHandler(null /* service */);
@@ -4220,14 +4225,36 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
+    /**
+     * Handle the death of the process represented by {@code app}.
+     *
+     * @param app The {@link ProcessRecord} instance corresponding to the process that died.
+     * @param reason A human-readable string describing the reason for the death.
+     */
     @GuardedBy("this")
     final void appDiedLocked(ProcessRecord app, String reason) {
-        appDiedLocked(app, app.getPid(), app.getThread(), false, reason);
+        appDiedLocked(app, app.getPid(), app.getThread(), false /* fromBinderDied */, reason,
+                ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.SUBREASON_UNKNOWN);
     }
 
+    /**
+     * Handle the death of the process represented by {@code app}.
+     *
+     * @param app The {@link ProcessRecord} instance corresponding to the process that died.
+     * @param pid The ID of the process that died.
+     * @param thread The {@link IApplicationThread} of the process that died.
+     * @param fromBinderDied Indicates if this is originating from
+     *                       {@link android.os.IBinder.DeathRecipient}.
+     * @param reason A human-readable string describing the reason for the death.
+     * @param exitInfoReason The reason to be reported in
+     *                       {@link android.app.ApplicationExitInfo#getReason()}.
+     * @param exitInfoSubReason The sub-reason to be reported in
+     *                          {@link android.app.ApplicationExitInfo#getSubReason()}.
+     */
     @GuardedBy("this")
     final void appDiedLocked(ProcessRecord app, int pid, IApplicationThread thread,
-            boolean fromBinderDied, String reason) {
+            boolean fromBinderDied, String reason, @Reason int exitInfoReason,
+            @SubReason int exitInfoSubReason) {
         // First check if this ProcessRecord is actually active for the pid.
         final ProcessRecord curProc;
         synchronized (mPidsSelfLocked) {
@@ -4258,8 +4285,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (!app.isKilled()) {
             if (!fromBinderDied) {
                 killProcessQuiet(pid);
-                mProcessList.noteAppKill(app, ApplicationExitInfo.REASON_OTHER,
-                        ApplicationExitInfo.SUBREASON_UNKNOWN, reason);
+                mProcessList.noteAppKill(app, exitInfoReason, exitInfoSubReason, reason);
             }
             app.killProcessGroupIfNecessaryLocked(true, reason);
             synchronized (mProcLock) {
@@ -4781,7 +4807,7 @@ public class ActivityManagerService extends IActivityManager.Stub
      */
     @Override
     public void killApplication(String pkg, int appId, @CanBeALL @UserIdInt int userId,
-            String reason, int exitInfoReason) {
+            String reason, @Reason int exitInfoReason, @SubReason int exitInfoSubReason) {
         if (pkg == null) {
             return;
         }
@@ -4800,7 +4826,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             SomeArgs args = SomeArgs.obtain();
             args.arg1 = pkg;
             args.arg2 = reason;
-            args.arg3 = exitInfoReason;
+            args.argi1 = exitInfoReason;
+            args.argi2 = exitInfoSubReason;
             msg.obj = args;
             mHandler.sendMessage(msg);
         } else {
@@ -5155,7 +5182,8 @@ public class ActivityManagerService extends IActivityManager.Stub
         int minOomAdj = evenImportantServices ? INVALID_ADJ : FOREGROUND_APP_ADJ;
         return forceStopPackageInternalLocked(null, -1, false, false,
                 true, false, false, false, userId, reasonString,
-                ApplicationExitInfo.REASON_USER_STOPPED, minOomAdj);
+                ApplicationExitInfo.REASON_USER_STOPPED,
+                ApplicationExitInfo.SUBREASON_UNKNOWN, minOomAdj);
     }
 
     @GuardedBy("this")
@@ -5169,14 +5197,30 @@ public class ActivityManagerService extends IActivityManager.Stub
                 evenPersistent, uninstalling, packageStateStopped, userId, reasonString, reason);
     }
 
+    /**
+     * This is a variant of {@link #forceStopPackageLocked(String, int, boolean, boolean,
+     * boolean, boolean, boolean, boolean, int, String, int, int)} that always uses {@link
+     * ApplicationExitInfo#SUBREASON_UNKNOWN}.
+     */
     @GuardedBy("this")
     final boolean forceStopPackageLocked(String packageName, int appId,
             boolean callerWillRestart, boolean purgeCache, boolean doit,
             boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
             @CanBeALL @UserIdInt int userId, String reasonString, int reason) {
+        return forceStopPackageLocked(packageName, appId, callerWillRestart, purgeCache, doit,
+                evenPersistent, uninstalling, packageStateStopped, userId, reasonString,
+                reason, ApplicationExitInfo.SUBREASON_UNKNOWN);
+    }
+
+    @GuardedBy("this")
+    final boolean forceStopPackageLocked(String packageName, int appId,
+            boolean callerWillRestart, boolean purgeCache, boolean doit,
+            boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
+            @CanBeALL @UserIdInt int userId, String reasonString, int reason,
+            @SubReason int subReason) {
         return forceStopPackageInternalLocked(packageName, appId, callerWillRestart, purgeCache,
                 doit, evenPersistent, uninstalling, packageStateStopped, userId, reasonString,
-                reason, INVALID_ADJ);
+                reason, subReason, INVALID_ADJ);
     }
 
     @GuardedBy("this")
@@ -5184,7 +5228,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             boolean callerWillRestart, boolean purgeCache, boolean doit,
             boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
             @CanBeALL @UserIdInt int userId, String reasonString, int reason,
-            @OomAdjust int minOomAdj) {
+            @SubReason int subReason, @OomAdjust int minOomAdj) {
         int i;
 
         if (userId == UserHandle.USER_ALL && packageName == null) {
@@ -5215,11 +5259,9 @@ public class ActivityManagerService extends IActivityManager.Stub
             // becomes visible when killing its other processes with visible activities.
             didSomething = mAtmInternal.onForceStopPackage(
                     packageName, doit, evenPersistent, userId);
-            int subReason;
-            if (reason == ApplicationExitInfo.REASON_USER_REQUESTED) {
+            if (subReason == ApplicationExitInfo.SUBREASON_UNKNOWN
+                    && reason == ApplicationExitInfo.REASON_USER_REQUESTED) {
                 subReason = ApplicationExitInfo.SUBREASON_FORCE_STOP;
-            } else {
-                subReason = ApplicationExitInfo.SUBREASON_UNKNOWN;
             }
 
             didSomething |= mProcessList.killPackageProcessesLSP(packageName, appId, userId,
@@ -18324,12 +18366,14 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
-        public void killProcess(String processName, int uid, String reason) {
+        public void killProcess(String processName, int uid, String reason,
+                @SubReason int subReason) {
             synchronized (mGlobalLock) {
                 final ProcessRecord proc = getProcessRecordLocked(processName, uid);
                 if (proc != null) {
                     mProcessList.removeProcessLocked(proc, false /* callerWillRestart */,
-                            true /* allowRestart */,  ApplicationExitInfo.REASON_OTHER, reason);
+                            true /* allowRestart */, ApplicationExitInfo.REASON_OTHER,
+                            subReason, reason);
                 }
             }
         }
@@ -19489,7 +19533,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         @Override
         public void killApplicationSync(String pkgName, int appId, @CanBeALL @UserIdInt int userId,
-                String reason, int exitInfoReason) {
+                String reason, @Reason int exitInfoReason, @SubReason int exitInfoSubReason) {
             if (pkgName == null) {
                 return;
             }
@@ -19503,7 +19547,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                         /* callerWillRestart= */ false, /*purgeCache= */ false,
                         /* doit= */ true, /* evenPersistent= */ false,
                         /* uninstalling= */ false, /* packageStateStopped= */ false,
-                        userId, reason, exitInfoReason);
+                        userId, reason, exitInfoReason, exitInfoSubReason);
             }
         }
 

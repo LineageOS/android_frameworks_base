@@ -65,6 +65,8 @@ import android.app.ActivityManagerInternal;
 import android.app.AppOpsManager;
 import android.app.AppOpsManagerInternal;
 import android.app.ApplicationExitInfo;
+import android.app.ApplicationExitInfo.Reason;
+import android.app.ApplicationExitInfo.SubReason;
 import android.app.ApplicationPackageManager;
 import android.app.BroadcastOptions;
 import android.app.IActivityManager;
@@ -3186,12 +3188,14 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         onChanged();
     }
 
-    void killApplication(String pkgName, @AppIdInt int appId, String reason, int exitInfoReason) {
-        killApplication(pkgName, appId, USER_ALL, reason, exitInfoReason);
+    void killApplication(String pkgName, @AppIdInt int appId, String reason,
+            @Reason int exitInfoReason, @SubReason int exitInfoSubReason) {
+        killApplication(pkgName, appId, USER_ALL, reason, exitInfoReason, exitInfoSubReason);
     }
 
     void killApplication(String pkgName, @AppIdInt int appId,
-            @CanBeALL @UserIdInt int userId, String reason, int exitInfoReason) {
+            @CanBeALL @UserIdInt int userId, String reason,
+            @Reason int exitInfoReason, @SubReason int exitInfoSubReason) {
         // Request the ActivityManager to kill the process(only for existing packages)
         // so that we do not end up in a confused state while the user is still using the older
         // version of the application while the new one gets installed.
@@ -3200,7 +3204,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             IActivityManager am = ActivityManager.getService();
             if (am != null) {
                 try {
-                    am.killApplication(pkgName, appId, userId, reason, exitInfoReason);
+                    am.killApplication(pkgName, appId, userId, reason,
+                            exitInfoReason, exitInfoSubReason);
                 } catch (RemoteException e) {
                 }
             }
@@ -3210,17 +3215,19 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     }
 
     void killApplicationSync(String pkgName, @AppIdInt int appId,
-            @CanBeALL @UserIdInt int userId, String reason, int exitInfoReason) {
+            @CanBeALL @UserIdInt int userId, String reason,
+            @Reason int exitInfoReason, @SubReason int exitInfoSubReason) {
         ActivityManagerInternal mAmi = LocalServices.getService(ActivityManagerInternal.class);
         if (Thread.holdsLock(mLock) || mAmi == null) {
             // holds PM's lock, go back killApplication to avoid it run into watchdog reset.
             Slog.e(TAG, "Holds PM's lock, unable kill application synchronized");
-            killApplication(pkgName, appId, userId, reason, exitInfoReason);
+            killApplication(pkgName, appId, userId, reason, exitInfoReason, exitInfoSubReason);
         } else {
             KillAppBlocker blocker = new KillAppBlocker();
             try {
                 blocker.register();
-                mAmi.killApplicationSync(pkgName, appId, userId, reason, exitInfoReason);
+                mAmi.killApplicationSync(pkgName, appId, userId, reason, exitInfoReason,
+                        exitInfoSubReason);
                 blocker.waitAppProcessGone(mAmi, snapshotComputer(), mUserManager, pkgName);
             } finally {
                 blocker.unregister();
@@ -3229,14 +3236,15 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     }
 
     void stopAndKillApplication(String pkgName, @AppIdInt int appId,
-            @CanBeALL @UserIdInt int userId, String reason, int exitInfoReason) {
+            @CanBeALL @UserIdInt int userId, String reason,
+            @Reason int exitInfoReason, @SubReason int exitInfoSubReason) {
         ActivityManagerInternal ami = LocalServices.getService(ActivityManagerInternal.class);
         ActivityTaskManagerInternal atmi =
                 LocalServices.getService(ActivityTaskManagerInternal.class);
         if (Thread.holdsLock(mLock) || ami == null || atmi == null) {
             // holds PM's lock, go back killApplication to avoid it run into watchdog reset.
             Slog.e(TAG, "Holds PM's lock, unable kill application synchronized");
-            killApplication(pkgName, appId, userId, reason, exitInfoReason);
+            killApplication(pkgName, appId, userId, reason, exitInfoReason, exitInfoSubReason);
         } else {
             // We set timeout for shared-uid with running siblings to 3 seconds
             SharedUidProcessStatus sharedUidStatus = SharedUidProcessStatus.from(snapshotComputer(),
@@ -3268,7 +3276,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     Slog.w(TAG, "Timeout " + timeoutMs + "ms reached waiting for " + pkgName
                             + " to be gone. Force killing now.");
                     killApplication(pkgName, appId, userId, reason + " (force-kill)",
-                            exitInfoReason);
+                            exitInfoReason, exitInfoSubReason);
                 }
             } finally {
                 blocker.unregister();
@@ -4696,23 +4704,26 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     }
 
     public PackageFreezer freezePackage(String packageName, @CanBeALL @UserIdInt int userId,
-            String killReason, int exitInfoReason, InstallRequest request) {
-        return freezePackage(packageName, userId, killReason, exitInfoReason, request,
-                /* waitAppKilled= */ false);
+            String killReason, @Reason int exitInfoReason, @SubReason int exitInfoSubReason,
+            InstallRequest request) {
+        return freezePackage(packageName, userId, killReason, exitInfoReason,
+                exitInfoSubReason, request, /* waitAppKilled= */ false);
     }
 
-    private PackageFreezer freezePackage(String packageName, @CanBeALL @UserIdInt int userId,
-            String killReason, int exitInfoReason, InstallRequest request, boolean waitAppKilled) {
-        return new PackageFreezer(packageName, userId, killReason, this, exitInfoReason, request,
-                waitAppKilled);
+    @VisibleForTesting
+    PackageFreezer freezePackage(String packageName, @CanBeALL @UserIdInt int userId,
+            String killReason, @Reason int exitInfoReason, @SubReason int exitInfoSubReason,
+            InstallRequest request, boolean waitAppKilled) {
+        return new PackageFreezer(packageName, userId, killReason, this, exitInfoReason,
+                exitInfoSubReason, request, waitAppKilled);
     }
 
     public PackageFreezer freezePackageForDelete(String packageName, int userId, int deleteFlags,
-            String killReason, int exitInfoReason) {
+            String killReason, @Reason int exitInfoReason, @SubReason int exitInfoSubReason) {
         if ((deleteFlags & PackageManager.DELETE_DONT_KILL_APP) != 0) {
             return new PackageFreezer(this, null /* request */);
         } else {
-            return freezePackage(packageName, userId, killReason, exitInfoReason,
+            return freezePackage(packageName, userId, killReason, exitInfoReason, exitInfoSubReason,
                     null /* request */);
         }
     }
@@ -5152,7 +5163,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     final boolean succeeded;
                     try (PackageFreezer freezer = freezePackage(packageName, userId,
                             "clearApplicationUserData",
-                            ApplicationExitInfo.REASON_USER_REQUESTED, null /* request */,
+                            ApplicationExitInfo.REASON_USER_REQUESTED,
+                            ApplicationExitInfo.SUBREASON_APP_DATA_CLEARED,
+                            null /* request */,
                             /* waitAppKilled= */ true)) {
                         try (PackageManagerTracedLock installLock = mInstallLock.acquireLock()) {
                             succeeded = clearApplicationUserDataLIF(snapshotComputer(), packageName,
@@ -6357,7 +6370,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
                 if (hidden) {
                     killApplication(packageName, newPackageState.getAppId(), userId, "hiding pkg",
-                            ApplicationExitInfo.REASON_OTHER);
+                            ApplicationExitInfo.REASON_OTHER,
+                            ApplicationExitInfo.SUBREASON_PACKAGE_HIDDEN);
                     mBroadcastHelper.sendApplicationHiddenForUser(
                             packageName, newPackageState, userId,
                             /* packageSender= */ PackageManagerService.this);

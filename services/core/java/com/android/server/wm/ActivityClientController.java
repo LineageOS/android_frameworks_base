@@ -75,6 +75,7 @@ import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
+import android.app.ApplicationExitInfo;
 import android.app.FullscreenRequestHandler.RequestAllowMode;
 import android.app.FullscreenRequestHandler.RequestResult;
 import android.app.HandoffActivityData;
@@ -300,7 +301,7 @@ class ActivityClientController extends IActivityClientController.Stub {
             // immediately if it is still the top one.
             mTaskSupervisor.removeRestartTimeouts(r);
             mService.mAmInternal.killProcess(restartingName, restartingUid,
-                    "restartActivityProcess");
+                    "restartActivityProcess", ApplicationExitInfo.SUBREASON_UNKNOWN);
         }
         mService.mAmInternal.trimApplications();
 

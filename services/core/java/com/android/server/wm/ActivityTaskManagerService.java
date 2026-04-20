@@ -5951,7 +5951,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     private void killApplicationAsync(String packageName, int appId, int userId,
             String reason, int reasonCode) {
         mH.post(() -> mAmInternal.killApplicationSync(packageName, appId, userId,
-                reason, reasonCode));
+                reason, reasonCode, ApplicationExitInfo.SUBREASON_UNKNOWN));
     }
 
     void setBooting(boolean booting) {
@@ -7611,7 +7611,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         mAmInternal.killApplicationSync(packageName, appId,
                                 userId,
                                 "stopPackageTimeout",
-                                ApplicationExitInfo.REASON_PACKAGE_UPDATED);
+                                ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                                ApplicationExitInfo.SUBREASON_UNKNOWN);
                     }, STOP_TIMEOUT);
                 }
             }

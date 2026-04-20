@@ -24,6 +24,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.FallbackCategoryProvider
 import android.content.pm.FeatureInfo
+import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
 import android.content.pm.Signature
@@ -38,6 +39,7 @@ import android.os.SystemProperties
 import android.os.UserHandle
 import android.os.UserManager
 import android.os.incremental.IncrementalManager
+import android.os.storage.StorageManager
 import android.provider.DeviceConfig
 import android.util.ArrayMap
 import android.util.ArraySet
@@ -221,6 +223,8 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
         val installer: Installer = mock()
         val displayMetrics: DisplayMetrics = mock()
         val domainVerificationManagerInternal: DomainVerificationManagerInternal = mock()
+        val storageManager: StorageManager = mock()
+        val packageManager: PackageManager = mock()
         val handler = TestHandler(null)
         val defaultAppProvider: DefaultAppProvider = mock()
         val backgroundHandler = TestHandler(null)
@@ -320,6 +324,9 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
             mocks.packageInstallerService }
         whenever(mocks.injector.updateOwnershipHelper) { mocks.updateOwnershipHelper }
         whenever(mocks.injector.getSystemService(AppOpsManager::class.java)) { mocks.appOpsManager }
+        whenever(mocks.injector.getSystemService(StorageManager::class.java)) {
+            mocks.storageManager }
+        whenever(mocks.context.packageManager).thenReturn(mocks.packageManager)
         wheneverStatic { SystemConfig.getInstance() }.thenReturn(mocks.systemConfig)
         whenever(mocks.systemConfig.availableFeatures).thenReturn(DEFAULT_AVAILABLE_FEATURES_MAP)
         whenever(mocks.systemConfig.sharedLibraries).thenReturn(DEFAULT_SHARED_LIBRARIES_LIST)

@@ -62,6 +62,8 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityThread;
 import android.app.ApplicationExitInfo;
+import android.app.ApplicationExitInfo.Reason;
+import android.app.ApplicationExitInfo.SubReason;
 import android.app.BackgroundStartPrivileges;
 import android.app.IApplicationThread;
 import android.app.ProfilerInfo;
@@ -710,7 +712,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                 synchronized (mAtm.mGlobalLock) {
                     task.removeImmediately("rapid-activity-launch");
                 }
-                mAtm.mAmInternal.killProcess(mName, mUid, "rapidActivityLaunch");
+                mAtm.mAmInternal.killProcess(mName, mUid, "rapidActivityLaunch",
+                        ApplicationExitInfo.SUBREASON_UNKNOWN);
             });
         }
     }
@@ -1721,10 +1724,11 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         }
     }
 
-    void appDied(String reason) {
+    void appDied(String reason, @Reason int exitInfoReason, @SubReason int exitInfoSubReason) {
         // Posting on handler so WM lock isn't held when we call into AM.
         final Message m = PooledLambda.obtainMessage(
-                WindowProcessListener::appDied, mListener, reason);
+                WindowProcessListener::appDied, mListener, reason, exitInfoReason,
+                exitInfoSubReason);
         mAtm.mH.sendMessage(m);
     }
 

@@ -1748,7 +1748,8 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
                 appId,
                 uid,
                 "killDueToPackageUpdate",
-                ApplicationExitInfo.REASON_PACKAGE_UPDATED
+                ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                ApplicationExitInfo.SUBREASON_UNKNOWN
         );
     }
 

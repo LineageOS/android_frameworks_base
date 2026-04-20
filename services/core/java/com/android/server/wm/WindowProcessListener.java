@@ -16,6 +16,8 @@
 
 package com.android.server.wm;
 
+import android.app.ApplicationExitInfo.Reason;
+import android.app.ApplicationExitInfo.SubReason;
 import android.util.proto.ProtoOutputStream;
 import android.view.RemoteAnimationAdapter;
 
@@ -64,7 +66,7 @@ public interface WindowProcessListener {
             long versionCode);
 
     /** App died :(...oh well */
-    void appDied(String reason);
+    void appDied(String reason, @Reason int exitInfoReason, @SubReason int exitInfoSubReason);
     void dumpDebug(ProtoOutputStream proto, long fieldId);
 
     /**

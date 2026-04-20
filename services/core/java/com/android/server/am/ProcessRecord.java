@@ -1848,9 +1848,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     @Override
-    public void appDied(String reason) {
+    public void appDied(String reason, @Reason int exitInfoReason,
+            @SubReason int exitInfoSubReason) {
         synchronized (mService) {
-            mService.appDiedLocked(this, reason);
+            mService.appDiedLocked(this, mPid, mThread, false /* fromBinderDied */, reason,
+                    exitInfoReason, exitInfoSubReason);
         }
     }
 

@@ -21,6 +21,8 @@ import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.ApplicationExitInfo.Reason;
+import android.app.ApplicationExitInfo.SubReason;
 import android.content.pm.PackageManager;
 import android.os.UserHandle;
 
@@ -50,7 +52,6 @@ final class PackageFreezer implements AutoCloseable {
      * {@link PackageManager#INSTALL_DONT_KILL_APP} or
      * {@link PackageManager#DELETE_DONT_KILL_APP}.
      */
-
     PackageFreezer(PackageManagerService pm, @Nullable InstallRequest request) {
         mPm = pm;
         mPackageName = null;
@@ -64,19 +65,22 @@ final class PackageFreezer implements AutoCloseable {
     }
 
     PackageFreezer(String packageName, @CanBeALL @UserIdInt int userId, String killReason,
-            PackageManagerService pm, int exitInfoReason, @Nullable InstallRequest request,
-            boolean waitAppKilled) {
-        this(packageName, userId, killReason, pm, exitInfoReason, request, waitAppKilled, false);
+            PackageManagerService pm, @Reason int exitInfoReason, @SubReason int exitInfoSubReason,
+            @Nullable InstallRequest request, boolean waitAppKilled) {
+        this(packageName, userId, killReason, pm, exitInfoReason, exitInfoSubReason,
+                request, waitAppKilled, false);
     }
 
     PackageFreezer(String packageName, @CanBeALL @UserIdInt int userId, String killReason,
-            PackageManagerService pm, int exitInfoReason, @Nullable InstallRequest request) {
-        this(packageName, userId, killReason, pm, exitInfoReason, request, false, false);
+            PackageManagerService pm, @Reason int exitInfoReason, @SubReason int exitInfoSubReason,
+            @Nullable InstallRequest request) {
+        this(packageName, userId, killReason, pm, exitInfoReason, exitInfoSubReason,
+                request, false, false);
     }
 
     PackageFreezer(String packageName, @CanBeALL @UserIdInt int userId, String killReason,
-            PackageManagerService pm, int exitInfoReason, @Nullable InstallRequest request,
-            boolean waitAppKilled, boolean waitAppStopped) {
+            PackageManagerService pm, @Reason int exitInfoReason, @SubReason int exitInfoSubReason,
+            @Nullable InstallRequest request, boolean waitAppKilled, boolean waitAppStopped) {
         mPm = pm;
         mPackageName = packageName;
         mInstallRequest = request;
@@ -98,13 +102,13 @@ final class PackageFreezer implements AutoCloseable {
             fetchAndSaveAppState(ps.getAppId(), userId);
             if (waitAppStopped) {
                 mPm.stopAndKillApplication(ps.getPackageName(), ps.getAppId(), userId, killReason,
-                        exitInfoReason);
+                        exitInfoReason, exitInfoSubReason);
             } else if (waitAppKilled) {
                 mPm.killApplicationSync(ps.getPackageName(), ps.getAppId(), userId, killReason,
-                        exitInfoReason);
+                        exitInfoReason, exitInfoSubReason);
             } else {
                 mPm.killApplication(ps.getPackageName(), ps.getAppId(), userId, killReason,
-                        exitInfoReason);
+                        exitInfoReason, exitInfoSubReason);
             }
         }
         mCloseGuard.open("close");

@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager.RunningAppProcessInfo.Importance;
 import android.app.AnrTypes.AnrType;
+import android.content.pm.PackageManager;
 import android.icu.text.SimpleDateFormat;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
@@ -624,6 +625,55 @@ public final class ApplicationExitInfo implements Parcelable {
      */
     public static final int SUBREASON_EXCESSIVE_ENQUEUED_BROADCASTS_COUNT = 49;
 
+    /**
+     * The process was killed because the storage volume it was on was being mounted; this
+     * would be set only when the reason is {@link #REASON_OTHER}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_VOLUME_MOUNT = 50;
+
+    /**
+     * The process was killed because the storage volume it was on was being unmounted; this
+     * would be set only when the reason is {@link #REASON_OTHER}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_VOLUME_UNMOUNT = 51;
+
+    /**
+     * The process was killed because its package was hidden (via
+     * {@link PackageManager#setApplicationHiddenSettingAsUser}); this would be set only
+     * when the reason is {@link #REASON_OTHER}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_PACKAGE_HIDDEN = 52;
+
+    /**
+     * The process was killed because its package was deleted (e.g., uninstalled by the
+     * user or the system); this would be set only when the reason is {@link #REASON_OTHER}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_PACKAGE_DELETED = 53;
+
+    /**
+     * The process was killed because its package was moved between storage volumes; this would
+     * be set only when the reason is {@link #REASON_USER_REQUESTED}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_PACKAGE_MOVED = 54;
+
+    /**
+     * The process was killed because its data was being cleared; this would
+     * be set only when the reason is {@link #REASON_USER_REQUESTED}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_APP_DATA_CLEARED = 55;
+
     // If there is any OEM code which involves additional app kill reasons, it should
     // be categorized in {@link #REASON_OTHER}, with subreason code starting from 1000.
 
@@ -850,6 +900,12 @@ public final class ApplicationExitInfo implements Parcelable {
         SUBREASON_ANR_TYPE_START_FOREGROUND_SERVICE,
         SUBREASON_ANR_TYPE_SYSTEM_SERVER_WATCHDOG_TIMEOUT,
         SUBREASON_EXCESSIVE_ENQUEUED_BROADCASTS_COUNT,
+        SUBREASON_VOLUME_MOUNT,
+        SUBREASON_VOLUME_UNMOUNT,
+        SUBREASON_PACKAGE_HIDDEN,
+        SUBREASON_PACKAGE_DELETED,
+        SUBREASON_PACKAGE_MOVED,
+        SUBREASON_APP_DATA_CLEARED,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SubReason {
@@ -1699,6 +1755,18 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "SYSTEM SERVER WATCHDOG TIMEOUT ANR";
             case SUBREASON_EXCESSIVE_ENQUEUED_BROADCASTS_COUNT:
                 return "EXCESSIVE_ENQUEUED_BROADCASTS_COUNT";
+            case SUBREASON_VOLUME_MOUNT:
+                return "VOLUME MOUNT";
+            case SUBREASON_VOLUME_UNMOUNT:
+                return "VOLUME UNMOUNT";
+            case SUBREASON_PACKAGE_HIDDEN:
+                return "PACKAGE HIDDEN";
+            case SUBREASON_PACKAGE_DELETED:
+                return "PACKAGE DELETED";
+            case SUBREASON_PACKAGE_MOVED:
+                return "PACKAGE MOVED";
+            case SUBREASON_APP_DATA_CLEARED:
+                return "APP DATA CLEARED";
             case SUBREASON_UNKNOWN:
             default:
                 return "UNKNOWN";

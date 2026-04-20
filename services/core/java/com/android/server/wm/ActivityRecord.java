@@ -222,6 +222,7 @@ import android.annotation.Size;
 import android.app.Activity;
 import android.app.ActivityManager.TaskDescription;
 import android.app.ActivityOptions;
+import android.app.ApplicationExitInfo;
 import android.app.HandoffActivityData;
 import android.app.HandoffActivityParams;
 import android.app.IApplicationThread;
@@ -9086,7 +9087,8 @@ final class ActivityRecord extends WindowToken {
                     }
                     wpc = app;
                 }
-                mAtmService.mAmInternal.killProcess(wpc.mName, wpc.mUid, "resetConfig");
+                mAtmService.mAmInternal.killProcess(wpc.mName, wpc.mUid, "resetConfig",
+                        ApplicationExitInfo.SUBREASON_UNKNOWN);
             });
             return true;
         }

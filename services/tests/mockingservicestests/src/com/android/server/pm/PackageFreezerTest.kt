@@ -40,6 +40,7 @@ class PackageFreezerTest {
         const val TEST_PACKAGE = "com.android.test.package"
         const val TEST_REASON = "test reason"
         const val TEST_EXIT_REASON = 1
+        const val TEST_EXIT_SUB_REASON = 2
         const val TEST_USER_ID = 0
     }
 
@@ -92,18 +93,18 @@ class PackageFreezerTest {
     fun setup() {
         rule.system().stageNominalSystemState()
         pms = spy(createPackageManagerService(TEST_PACKAGE))
-        whenever(pms.killApplication(any(), any(), any(), any(), any()))
-        whenever(pms.killApplicationSync(any(), any(), any(), any(), any()))
-        whenever(pms.stopAndKillApplication(any(), any(), any(), any(), any()))
+        whenever(pms.killApplication(any(), any(), any(), any(), any(), any()))
+        whenever(pms.killApplicationSync(any(), any(), any(), any(), any(), any()))
+        whenever(pms.stopAndKillApplication(any(), any(), any(), any(), any(), any()))
     }
 
     @Test
     fun freezePackage() {
         val freezer = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, null /* request */)
+                TEST_EXIT_REASON, TEST_EXIT_SUB_REASON, null /* request */)
         verify(pms, times(1))
             .killApplication(eq(TEST_PACKAGE), any(), eq(TEST_USER_ID), eq(TEST_REASON),
-                    eq(TEST_EXIT_REASON))
+                    eq(TEST_EXIT_REASON), eq(TEST_EXIT_SUB_REASON))
 
         assertThrowContainsMessage(SecurityException::class, frozenMessage(TEST_PACKAGE)) {
             checkPackageStartable()
@@ -116,12 +117,12 @@ class PackageFreezerTest {
     @Test
     fun freezePackage_twice() {
         val freezer1 = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, null  /* request */)
+                TEST_EXIT_REASON, TEST_EXIT_SUB_REASON, null /* request */)
         val freezer2 = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, null  /* request */)
+                TEST_EXIT_REASON, TEST_EXIT_SUB_REASON, null /* request */)
         verify(pms, times(2))
             .killApplication(eq(TEST_PACKAGE), any(), eq(TEST_USER_ID), eq(TEST_REASON),
-                    eq(TEST_EXIT_REASON))
+                    eq(TEST_EXIT_REASON), eq(TEST_EXIT_SUB_REASON))
 
         assertThrowContainsMessage(SecurityException::class, frozenMessage(TEST_PACKAGE)) {
             checkPackageStartable()
@@ -138,11 +139,11 @@ class PackageFreezerTest {
 
     @Test
     fun freezePackage_withoutClosing() {
-        var freezer: PackageFreezer? = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, null  /* request */)
+        var freezer: PackageFreezer? = PackageFreezer(TEST_PACKAGE, TEST_USER_ID,
+                TEST_REASON, pms, TEST_EXIT_REASON, TEST_EXIT_SUB_REASON, null /* request */)
         verify(pms, times(1))
             .killApplication(eq(TEST_PACKAGE), any(), eq(TEST_USER_ID), eq(TEST_REASON),
-                    eq(TEST_EXIT_REASON))
+                    eq(TEST_EXIT_REASON), eq(TEST_EXIT_SUB_REASON))
 
         assertThrowContainsMessage(SecurityException::class, frozenMessage(TEST_PACKAGE)) {
             checkPackageStartable()
@@ -159,10 +160,11 @@ class PackageFreezerTest {
     fun freezePackage_waitAppKilled() {
         // This constructor should result in a call to killApplicationSync
         val freezer = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, null /* request */, true /* waitAppKilled */)
+                TEST_EXIT_REASON, TEST_EXIT_SUB_REASON,
+            null /* request */, true /* waitAppKilled */)
         verify(pms, times(1))
                 .killApplicationSync(eq(TEST_PACKAGE), any(), eq(TEST_USER_ID), eq(TEST_REASON),
-                        eq(TEST_EXIT_REASON))
+                        eq(TEST_EXIT_REASON), eq(TEST_EXIT_SUB_REASON))
 
         assertThrowContainsMessage(SecurityException::class, frozenMessage(TEST_PACKAGE)) {
             checkPackageStartable()
@@ -176,11 +178,11 @@ class PackageFreezerTest {
     fun freezePackage_waitAppStopped() {
         // This constructor should result in a call to stopAndKillApplication
         val freezer = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, null /* request */, false /* waitAppKilled */,
-                true /* waitAppStopped */)
+                TEST_EXIT_REASON, TEST_EXIT_SUB_REASON,
+                null /* request */, false /* waitAppKilled */, true /* waitAppStopped */)
         verify(pms, times(1))
                 .stopAndKillApplication(eq(TEST_PACKAGE), any(), eq(TEST_USER_ID), eq(TEST_REASON),
-                        eq(TEST_EXIT_REASON))
+                        eq(TEST_EXIT_REASON), eq(TEST_EXIT_SUB_REASON))
 
         assertThrowContainsMessage(SecurityException::class, frozenMessage(TEST_PACKAGE)) {
             checkPackageStartable()
@@ -196,12 +198,12 @@ class PackageFreezerTest {
         // an InstallRequest is provided without waitAppStopped.
         val installRequest = mock(InstallRequest::class.java)
         val freezer = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, installRequest)
+                TEST_EXIT_REASON, TEST_EXIT_SUB_REASON, installRequest)
 
         // Verify killApplication is called and metrics are started correctly.
         verify(pms, times(1))
             .killApplication(eq(TEST_PACKAGE), any(), eq(TEST_USER_ID), eq(TEST_REASON),
-                    eq(TEST_EXIT_REASON))
+                    eq(TEST_EXIT_REASON), eq(TEST_EXIT_SUB_REASON))
         verify(installRequest, times(1)).onFreezeStarted()
         verify(installRequest, never()).onStopAndKillStarted()
 
@@ -222,12 +224,12 @@ class PackageFreezerTest {
         // an InstallRequest is provided with waitAppKilled but not waitAppStopped.
         val installRequest = mock(InstallRequest::class.java)
         val freezer = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, installRequest, true /* waitAppKilled */)
+                TEST_EXIT_REASON, TEST_EXIT_SUB_REASON, installRequest, true /* waitAppKilled */)
 
         // Verify killApplicationSync is called and metrics are started correctly.
         verify(pms, times(1))
                 .killApplicationSync(eq(TEST_PACKAGE), any(), eq(TEST_USER_ID), eq(TEST_REASON),
-                        eq(TEST_EXIT_REASON))
+                        eq(TEST_EXIT_REASON), eq(TEST_EXIT_SUB_REASON))
         verify(installRequest, times(1)).onFreezeStarted()
         verify(installRequest, never()).onStopAndKillStarted()
 
@@ -248,13 +250,13 @@ class PackageFreezerTest {
         // an InstallRequest is provided and waitAppStopped is true.
         val installRequest = mock(InstallRequest::class.java)
         val freezer = PackageFreezer(TEST_PACKAGE, TEST_USER_ID, TEST_REASON, pms,
-                TEST_EXIT_REASON, installRequest, false /* waitAppKilled */,
+                TEST_EXIT_REASON, TEST_EXIT_SUB_REASON, installRequest, false /* waitAppKilled */,
                 true /* waitAppStopped */)
 
         // Verify stopAndKillApplication is called and metrics are started correctly.
         verify(pms, times(1))
                 .stopAndKillApplication(eq(TEST_PACKAGE), any(), eq(TEST_USER_ID), eq(TEST_REASON),
-                        eq(TEST_EXIT_REASON))
+                        eq(TEST_EXIT_REASON), eq(TEST_EXIT_SUB_REASON))
         verify(installRequest, times(1)).onFreezeStarted()
         verify(installRequest, times(1)).onStopAndKillStarted()
 
@@ -277,9 +279,9 @@ class PackageFreezerTest {
 
         // Verify metrics are started, but no kill calls are made.
         verify(installRequest, times(1)).onFreezeStarted()
-        verify(pms, never()).killApplication(any(), any(), any(), any(), any())
-        verify(pms, never()).killApplicationSync(any(), any(), any(), any(), any())
-        verify(pms, never()).stopAndKillApplication(any(), any(), any(), any(), any())
+        verify(pms, never()).killApplication(any(), any(), any(), any(), any(), any())
+        verify(pms, never()).killApplicationSync(any(), any(), any(), any(), any(), any())
+        verify(pms, never()).stopAndKillApplication(any(), any(), any(), any(), any(), any())
 
         // Closing should complete the metrics.
         freezer.close()
