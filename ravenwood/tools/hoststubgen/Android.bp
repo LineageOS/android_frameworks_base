@@ -40,10 +40,10 @@ filegroup_defaults {
 // This library contains the standard hoststubgen annotations.
 // This is only for the prototype. The productionized version is "ravenwood-annotations".
 java_library {
-    name: "hoststubgen-annotations",
+    name: "hoststubgen-test-annotations",
     defaults: ["ravenwood-internal-only-visibility-java"],
     srcs: [
-        "annotations-src/**/*.java",
+        "tests/src-test-annotations/**/*.java",
     ],
     host_supported: true,
 
@@ -52,29 +52,12 @@ java_library {
 
 // This library contains helper classes used in the host side test environment at runtime.
 java_library {
-    name: "hoststubgen-helper-runtime",
+    name: "hoststubgen-runtime-helper",
     defaults: ["ravenwood-internal-only-visibility-java"],
-    srcs: ["helper-runtime-src/**/*.java"],
+    srcs: ["src-runtime-helper/**/*.java"],
     libs: ["junit"],
     sdk_version: "core_current",
     host_supported: true,
-}
-
-// For sharing the code with other tools
-java_library_host {
-    name: "hoststubgen-lib",
-    defaults: ["ravenwood-internal-only-visibility-java"],
-    srcs: ["lib/**/*.kt"],
-    static_libs: [
-        "hoststubgen-helper-runtime",
-        "junit",
-        "ow2-asm",
-        "ow2-asm-analysis",
-        "ow2-asm-commons",
-        "ow2-asm-tree",
-        "ow2-asm-util",
-        "apache-commons-compress",
-    ],
 }
 
 // Host-side stub generator tool.

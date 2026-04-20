@@ -15,7 +15,7 @@ android_ravenwood_test {
         "androidx.annotation_annotation",
         "androidx.test.ext.junit",
         "androidx.test.rules",
-        "hoststubgen-helper-runtime",
+        "hoststubgen-runtime-helper",
         "ow2-asm",
         "guava",
         "truth",

@@ -14,7 +14,7 @@ java_library {
     host_supported: true,
     srcs: ["tiny-framework/src/**/*.java"],
     static_libs: [
-        "hoststubgen-annotations",
+        "hoststubgen-test-annotations",
     ],
     visibility: ["//frameworks/base/ravenwood/tools/hoststubgen:__subpackages__"],
 }
@@ -105,7 +105,7 @@ java_library_host {
 
     libs: [
         "hoststubgen-test-tiny-framework",
-        "hoststubgen-helper-runtime",
+        "hoststubgen-runtime-helper",
     ],
     static_libs: [
         "junit",
@@ -124,7 +124,7 @@ java_test_host {
     test_config: "AndroidTest-host.xml",
     static_libs: [
         "hoststubgen-test-tiny-test-lib",
-        "hoststubgen-helper-runtime",
+        "hoststubgen-runtime-helper",
         "hoststubgen-test-tiny-framework-host",
     ],
     test_suites: ["general-tests"],

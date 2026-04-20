@@ -108,7 +108,7 @@ java_library {
     name: "ravenwood-common-utils",
     host_supported: true,
     sdk_version: "core_current",
-    srcs: ["common-src/**/*.java"],
+    srcs: ["runtime/src-ravenwood-common/**/*.java"],
     static_libs: ["modules-utils-ravenwood"],
     libs: [
         "junit",
@@ -121,7 +121,7 @@ java_library {
 // libcore-fake should be explicitly built against the host JDK, so use java_library_host.
 java_library_host {
     name: "ravenwood-libcore.host",
-    srcs: ["libcore-fake/**/*.java"],
+    srcs: ["runtime/src-ravenwood-libcore-fake/**/*.java"],
     libs: [
         "app-compat-annotations",
         "framework-annotations-lib",
@@ -160,8 +160,8 @@ java_library {
         ":framework-configinfrastructure-ravenwood-sources",
         ":framework-ravenwood-sources",
         ":services.fakes-sources",
-        "junit-impl-src/**/*.java",
-        "junit-src/**/*.java",
+        "runtime/src-ravenwood-junit-impl/**/*.java",
+        "runtime/src-ravenwood-junit-common/**/*.java",
     ],
     static_libs: [
         "ravenwood-deps",
@@ -176,7 +176,7 @@ java_library {
     libs: [
         "framework-minus-apex.ravenwood",
         "framework-updatable.ravenwood",
-        "hoststubgen-helper-runtime",
+        "hoststubgen-runtime-helper",
         "ravenwood-framework",
         "services.core.ravenwood",
         "objenesis",
@@ -200,8 +200,8 @@ java_device_for_host {
 java_library {
     name: "ravenwood-junit",
     srcs: [
-        "junit-src/**/*.java",
-        "junit-stub-src/**/*.java",
+        "runtime/src-ravenwood-junit-common/**/*.java",
+        "runtime/src-ravenwood-junit-stub/**/*.java",
     ],
     sdk_version: "core_current",
     static_libs: ["ravenwood-common-utils"],
@@ -219,7 +219,7 @@ java_library {
 java_library {
     name: "ravenwood-framework",
     srcs: [
-        "framework-src/**/*.java",
+        "runtime/src-framework-example/**/*.java",
     ],
     libs: [
         "framework-minus-apex.ravenwood",
@@ -250,7 +250,7 @@ cc_defaults {
 cc_library_host_shared {
     name: "libravenwood_initializer",
     defaults: ["ravenwood_jni_defaults"],
-    srcs: ["runtime-jni/ravenwood_initializer.cpp"],
+    srcs: ["runtime/ravenwood-runtime-jni/ravenwood_initializer.cpp"],
 }
 
 cc_library_host_shared {
@@ -261,8 +261,8 @@ cc_library_host_shared {
         "-DNATIVE_HELPER_EMULATE_ART_UTF_CHARS=1",
     ],
     srcs: [
-        "runtime-jni/ravenwood_os_constants.cpp",
-        "runtime-jni/ravenwood_runtime.cpp",
+        "runtime/ravenwood-runtime-jni/ravenwood_os_constants.cpp",
+        "runtime/ravenwood-runtime-jni/ravenwood_runtime.cpp",
     ],
     shared_libs: [
         "libbase",
@@ -598,7 +598,7 @@ android_ravenwood_libgroup {
         },
     ],
     libs: [
-        "hoststubgen-helper-runtime",
+        "hoststubgen-runtime-helper",
         "ravenwood-framework",
         "ravenwood-junit-impl",
     ],
