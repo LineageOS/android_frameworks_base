@@ -147,7 +147,7 @@ fun Kosmos.createPerDisplayInstanceRepository(
         instanceProvider = fakePerDisplayInstanceProviderWithSetupAndTeardown,
         lifecycleManager = overrideLifecycleManager,
         mainContext = mainThreadContext,
-        bgApplicationScope = testScope.backgroundScope + bgThreadContext,
+        coroutineScope = testScope.backgroundScope + bgThreadContext,
         displayRepository = displayRepository,
         initCallback = perDisplayDumpHelper,
         createInstanceEagerly = createInstanceEagerly,

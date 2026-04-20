@@ -23,9 +23,11 @@ import com.android.systemui.cursorposition.data.repository.MultiDisplayCursorPos
 import com.android.systemui.cursorposition.data.repository.SingleDisplayCursorPositionRepository
 import com.android.systemui.cursorposition.data.repository.SingleDisplayCursorPositionRepositoryFactory
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import kotlinx.coroutines.CoroutineScope
 
 @Module
 abstract class CursorPositionModule {
@@ -41,9 +43,14 @@ abstract class CursorPositionModule {
             repositoryFactory:
                 PerDisplayInstanceRepositoryImpl.Factory<SingleDisplayCursorPositionRepository>,
             instanceProvider: SingleDisplayCursorPositionRepositoryFactory,
+            @Background bgApplicationScope: CoroutineScope,
         ): PerDisplayRepository<SingleDisplayCursorPositionRepository> {
             val debugName = "CursorPositionRepositoryPerDisplayRepo"
-            return repositoryFactory.create(debugName, instanceProvider)
+            return repositoryFactory.create(
+                debugName = debugName,
+                instanceProvider = instanceProvider,
+                coroutineScope = bgApplicationScope,
+            )
         }
     }
 }

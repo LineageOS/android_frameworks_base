@@ -21,6 +21,7 @@ import com.android.app.displaylib.PerDisplayInstanceRepositoryImpl
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Default
 import com.android.systemui.display.dagger.ReferenceSysUIDisplaySubcomponent
 import com.android.systemui.statusbar.CommandQueue
@@ -46,6 +47,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
+import kotlinx.coroutines.CoroutineScope
 
 /** Similar in purpose to [StatusBarModule], but scoped only to phones */
 @Module(
@@ -159,10 +161,12 @@ interface StatusBarPhoneModule {
             repositoryFactory:
                 PerDisplayInstanceRepositoryImpl.Factory<StatusBarIconRefreshInteractor>,
             instanceProvider: StatusBarIconRefreshPerDisplayInstanceProvider,
+            @Background bgApplicationScope: CoroutineScope,
         ): PerDisplayRepository<StatusBarIconRefreshInteractor> {
             return repositoryFactory.create(
                 debugName = "StatusBarIconRefreshInteractor",
                 instanceProvider,
+                coroutineScope = bgApplicationScope,
             )
         }
     }

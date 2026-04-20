@@ -19,11 +19,13 @@ package com.android.systemui.display.data.repository
 import com.android.app.displaylib.PerDisplayInstanceRepositoryImpl
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.display.flags.DisplayComponentRepositoryFlag.isEagerInitializationEnabled
 import dagger.Module
 import dagger.Provides
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 
 @SysUISingleton
 class DisplayComponentInstanceProvider
@@ -47,12 +49,14 @@ object DisplayComponentRepository {
     fun provideDisplayComponentRepository(
         repositoryFactory: PerDisplayInstanceRepositoryImpl.Factory<SystemUIDisplaySubcomponent>,
         instanceProvider: DisplayComponentInstanceProvider,
+        @Background bgApplicationScope: CoroutineScope,
     ): PerDisplayRepository<SystemUIDisplaySubcomponent> {
         return repositoryFactory.create(
             debugName = "DisplayComponentInstanceProvider",
             instanceProvider,
             createInstanceEagerly = isEagerInitializationEnabled(),
             mainThreadForDefaultDisplayEagerlyCreation = true,
+            coroutineScope = bgApplicationScope,
         )
     }
 }
