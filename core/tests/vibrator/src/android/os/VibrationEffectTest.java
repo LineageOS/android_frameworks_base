@@ -43,6 +43,7 @@ import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -305,6 +306,82 @@ public class VibrationEffectTest {
                 () -> builder.addEvents(200, effect.getEvents()));
         assertThrows(IllegalStateException.class,
                 () -> builder.setRepeatingEffect(200, effect, 1000));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testIsTimelineAnchored() {
+        VibrationEffect timelineAnchored = new VibrationEffect.Builder(
+                VibrationEffect.createWaveform(
+                        new long[]{0, 100}, new int[]{100, 0}, -1)).build();
+        VibrationEffect notTimelineAnchored = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .compose();
+
+        assertTrue(((VibrationEffect.Composed) timelineAnchored).isTimelineAnchored());
+        assertFalse(((VibrationEffect.Composed) notTimelineAnchored).isTimelineAnchored());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
+    public void testCreateRepeatingEffect_withMixedTimelineAnchoredEffects_enabled() {
+        // Timeline-anchored effect (non-legacy)
+        VibrationEffect anchored = new VibrationEffect.Builder(
+                VibrationEffect.createWaveform(
+                        new long[]{100}, new int[]{100}, -1))
+                .build();
+        // Not timeline-anchored effect (legacy)
+        VibrationEffect legacy = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .compose();
+
+        assertTrue(((VibrationEffect.Composed) anchored).isTimelineAnchored());
+        assertFalse(((VibrationEffect.Composed) legacy).isTimelineAnchored());
+
+        // Preamble non-legacy, repeating legacy
+        VibrationEffect mixed1 = VibrationEffect.createRepeatingEffect(anchored, legacy);
+        // Preamble legacy, repeating non-legacy
+        VibrationEffect mixed2 = VibrationEffect.createRepeatingEffect(legacy, anchored);
+
+        assertTrue(((VibrationEffect.Composed) mixed1).isTimelineAnchored());
+        assertTrue(((VibrationEffect.Composed) mixed2).isTimelineAnchored());
+
+        // Check that the legacy segments are now anchored (startTime >= 0)
+        // mixed1: [anchored(0), legacy(converted)]
+        assertThat(((VibrationEffect.Composed) mixed1).getSegments().get(1).getStartTimeMillis())
+                .isEqualTo(100L);
+        assertThat(((VibrationEffect.Composed) mixed1).getRepeatingDurationMillis())
+                .isEqualTo(12L); // estimated duration of CLICK primitive
+        // mixed2: [legacy(converted), anchored(100)]
+        assertThat(((VibrationEffect.Composed) mixed2).getSegments().get(1).getStartTimeMillis())
+                .isEqualTo(12L);
+        assertThat(((VibrationEffect.Composed) mixed2).getRepeatingDurationMillis())
+                .isEqualTo(100L); // duration of waveform
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
+    public void testCreateRepeatingEffect_withMixedTimelineAnchoredEffects_disabled() {
+        mSetFlagsRule.disableFlags(Flags.FLAG_COMPOSITION_API);
+
+        // Manually create a timeline-anchored effect since createWaveform won't do it with flag off
+        VibrationEffect anchored = new VibrationEffect.Composed(
+                Arrays.asList(new StepSegment(0.5f, 0, 10).applyStartTime(0)), -1);
+        VibrationEffect legacy = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .compose();
+
+        assertTrue(((VibrationEffect.Composed) anchored).isTimelineAnchored());
+        assertFalse(((VibrationEffect.Composed) legacy).isTimelineAnchored());
+
+        VibrationEffect mixed = VibrationEffect.createRepeatingEffect(anchored, legacy);
+
+        // Resulting effect should have the anchored preamble's segment first
+        assertTrue(((VibrationEffect.Composed) mixed).isTimelineAnchored());
+
+        // But the legacy part should NOT have been converted (startTime should remain -1)
+        assertThat(((VibrationEffect.Composed) mixed).getSegments().get(1).getStartTimeMillis())
+                .isEqualTo(-1L);
     }
 
     @Test
@@ -1392,6 +1469,11 @@ public class VibrationEffectTest {
     }
 
     private void doTestApplyRepeatingWithNonRepeatingOriginal(@NotNull VibrationEffect original) {
+        doTestApplyRepeatingWithNonRepeatingOriginal(original, 0);
+    }
+
+    private void doTestApplyRepeatingWithNonRepeatingOriginal(@NotNull VibrationEffect original,
+            long estimatedDuration) {
         assertTrue(original instanceof VibrationEffect.Composed);
         assertTrue(original.getDuration() != Long.MAX_VALUE);
         int loopDelayMs = 123;
@@ -1401,18 +1483,55 @@ public class VibrationEffectTest {
         VibrationEffect loopingOriginal = VibrationEffect.createRepeatingEffect(original);
         assertEquals(Long.MAX_VALUE, loopingOriginal.getDuration());
         assertEquals(loopingOriginal, original.applyRepeatingIndefinitely(true, 0));
-
         List<VibrationEffectSegment> repeatingSegments = new ArrayList<>(
                 ((VibrationEffect.Composed) original).getSegments());
         repeatingSegments.add(new StepSegment(0, loopDelayMs));
 
-        VibrationEffect loopingWithDelay = new VibrationEffect.Composed(repeatingSegments, 0);
-        loopingWithDelay.validate();
-        assertEquals(Long.MAX_VALUE, loopingWithDelay.getDuration());
-        assertEquals(loopingWithDelay, original.applyRepeatingIndefinitely(true, loopDelayMs));
+        if (!Flags.compositionApi()
+                || !((VibrationEffect.Composed) original).isTimelineAnchored()) {
+            VibrationEffect loopingWithDelay = new VibrationEffect.Composed(repeatingSegments, 0);
+            loopingWithDelay.validate();
+            assertEquals(Long.MAX_VALUE, loopingWithDelay.getDuration());
+            assertEquals(loopingWithDelay, original.applyRepeatingIndefinitely(true, loopDelayMs));
+        } else {
+            VibrationEffect loopingWithDelay = new VibrationEffect.Composed(repeatingSegments, 0,
+                    estimatedDuration + loopDelayMs);
+            loopingWithDelay.validate();
+            assertEquals(Long.MAX_VALUE, loopingWithDelay.getDuration());
+            assertEquals(loopingWithDelay, original.applyRepeatingIndefinitely(true, loopDelayMs));
+        }
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testApplyRepeatingIndefinitely_nonRepeatingOriginal_compositionApi() {
+        VibrationEffect oneshot = VibrationEffect.createOneShot(100, DEFAULT_AMPLITUDE);
+        doTestApplyRepeatingWithNonRepeatingOriginal(oneshot, 100);
+
+        VibrationEffect predefined = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK);
+        doTestApplyRepeatingWithNonRepeatingOriginal(predefined, 12);
+
+        VibrationEffect primitives = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 1, 100)
+                .compose();
+        doTestApplyRepeatingWithNonRepeatingOriginal(primitives, 12 + 5);
+
+        VibrationEffect legacyWaveform = VibrationEffect.createWaveform(
+                new long[]{1, 2, 3}, new int[]{1, 2, 3}, -1);
+        doTestApplyRepeatingWithNonRepeatingOriginal(legacyWaveform, 1 + 2 + 3);
+
+        // Test a mix of segments ending in a delay, for completeness.
+        doTestApplyRepeatingWithNonRepeatingOriginal(VibrationEffect.startComposition()
+                .addEffect(oneshot)
+                .addEffect(predefined)
+                .addEffect(primitives)
+                .addEffect(legacyWaveform)
+                .compose(), 100 + 12 + 5 + 6);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_COMPOSITION_API)
     public void testApplyRepeatingIndefinitely_nonRepeatingOriginal() {
         VibrationEffect oneshot = VibrationEffect.createOneShot(100, DEFAULT_AMPLITUDE);
         doTestApplyRepeatingWithNonRepeatingOriginal(oneshot);
