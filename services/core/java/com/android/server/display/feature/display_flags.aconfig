@@ -36,6 +36,16 @@ flag {
 }
 
 flag {
+    name: "skip_transition_phase_for_docked_device_state"
+    namespace: "display_manager"
+    description: "Skip the transition phase when entering the docked device state."
+    bug: "435397963"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fast_hdr_transitions"
     namespace: "display_manager"
     description: "Feature flag for fast transitions into/out of HDR"
