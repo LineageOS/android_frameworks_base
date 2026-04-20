@@ -133,14 +133,8 @@ constructor(
                         Configuration.ORIENTATION_LANDSCAPE
                 if (capture == null) {
                     capture =
-                        if (Flags.dreamOverlayBouncerSwipeDirectionFiltering()) {
-                            (abs(distanceY.toDouble()) > abs(distanceX.toDouble()) &&
-                                distanceY > 0) && touchAvailable
-                        } else {
-                            // If the user scrolling favors a vertical direction, begin capturing
-                            // scrolls.
-                            abs(distanceY.toDouble()) > abs(distanceX.toDouble())
-                        }
+                        (abs(distanceY.toDouble()) > abs(distanceX.toDouble()) &&
+                            distanceY > 0) && touchAvailable
                     if (capture == true) {
                         // Set legacy shade tracking when opening bouncer, same as lock screen does.
                         // This prevents issues with the bouncer swipe getting cancelled/stuck

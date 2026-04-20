@@ -374,34 +374,6 @@ public class BouncerSwipeTouchHandlerTest extends SysuiTestCase {
                         1,
                         2)).isTrue();
     }
-
-    /**
-     * Makes sure swiping down doesn't change the expansion amount.
-     */
-    @Test
-    @DisableFlags(Flags.FLAG_DREAM_OVERLAY_BOUNCER_SWIPE_DIRECTION_FILTERING)
-    public void testSwipeDown_doesNotSetExpansion() {
-        mTouchHandler.onSessionStart(mTouchSession);
-        ArgumentCaptor<GestureDetector.OnGestureListener> gestureListenerCaptor =
-                ArgumentCaptor.forClass(GestureDetector.OnGestureListener.class);
-        verify(mTouchSession).registerGestureListener(gestureListenerCaptor.capture());
-
-        final OnGestureListener gestureListener = gestureListenerCaptor.getValue();
-
-        final float percent = .15f;
-        final float distanceY = SCREEN_HEIGHT_PX * percent;
-
-        // Swiping down near the bottom of the screen where the touch initiation region is.
-        final MotionEvent event1 = MotionEvent.obtain(0, 0, MotionEvent.ACTION_MOVE,
-                0, SCREEN_HEIGHT_PX - distanceY, 0);
-        final MotionEvent event2 = MotionEvent.obtain(0, 0, MotionEvent.ACTION_MOVE,
-                0, SCREEN_HEIGHT_PX, 0);
-
-        assertThat(gestureListener.onScroll(event1, event2, 0, -distanceY)).isTrue();
-
-        verify(mScrimController, never()).expand(any());
-    }
-
     /**
      * Ensures expansion does not happen for swipes when touch is not available.
      */
@@ -426,8 +398,7 @@ public class BouncerSwipeTouchHandlerTest extends SysuiTestCase {
      * Makes sure swiping down when bouncer initially hidden doesn't change the expansion amount.
      */
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_OVERLAY_BOUNCER_SWIPE_DIRECTION_FILTERING)
-    public void testSwipeDown_whenBouncerInitiallyHidden_doesNotSetExpansion_directionFiltering() {
+    public void testSwipeDown_whenBouncerInitiallyHidden_doesNotSetExpansion() {
         mTouchHandler.onSessionStart(mTouchSession);
         ArgumentCaptor<GestureDetector.OnGestureListener> gestureListenerCaptor =
                 ArgumentCaptor.forClass(GestureDetector.OnGestureListener.class);
@@ -821,9 +792,7 @@ public class BouncerSwipeTouchHandlerTest extends SysuiTestCase {
         verify(mTouchSession).registerGestureListener(gestureListenerCaptor.capture());
         verify(mTouchSession).registerInputListener(inputListenerCaptor.capture());
 
-        // Simulate a swipe down, which is not captured when direction filtering is on.
-        mSetFlagsRule.enableFlags(Flags.FLAG_DREAM_OVERLAY_BOUNCER_SWIPE_DIRECTION_FILTERING);
-
+        // Simulate a swipe down.
         final float percent = .15f;
         final float distanceY = SCREEN_HEIGHT_PX * percent;
         final MotionEvent event1 = MotionEvent.obtain(0, 0, MotionEvent.ACTION_MOVE,
