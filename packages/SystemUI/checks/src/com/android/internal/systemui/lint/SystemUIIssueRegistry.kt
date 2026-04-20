@@ -42,6 +42,7 @@ class SystemUIIssueRegistry : IssueRegistry() {
                 ExposeFlowFromUiLayerDetector.ISSUE,
                 FlowDetector.SHARED_FLOW_CREATION,
                 IncludeRunWithAnnotationDetector.ISSUE,
+                KosmosFixturePackageDetector.ISSUE,
                 MainThreadCoroutineScopeDetector.ISSUE,
                 MissingApacheLicenseDetector.ISSUE,
                 NonInjectedMainThreadDetector.ISSUE,
