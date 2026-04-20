@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 The Android Open Source Project
+ * Copyright (C) 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,31 +17,32 @@
 package android.companion.virtual.computercontrol;
 
 /**
- * Interface for managing the per agent per target consent for Computer Control.
+ * Interface for managing computer control automation consent.
  *
  * @hide
  */
 interface IComputerControlConsentManager {
     /**
-     * Adds a package to the automatable app list for the agent.
+     * Sets the consent state for the agent application to automate the target application.
      */
     @EnforcePermission("MANAGE_COMPUTER_CONTROL_CONSENT")
-    void addAppToAutomatableAppListForAgent(int agentUid, String agentPackageName, String packageName);
+    void setUserConsent(int agentUid, String agentPackageName, String targetPackageName, int consentState);
 
     /**
-     * Remove a package from the automatable app list for the agent.
+     * Returns the current consent state for the agent to automate the target application.
+     * Returns 0 (DEFAULT) if no explicit consent has been set for this target package.
+     */
+    int getUserConsent(int agentUid, String agentPackageName, String targetPackageName);
+
+    /**
+     * Resets all user consents for the given agent to the default state.
      */
     @EnforcePermission("MANAGE_COMPUTER_CONTROL_CONSENT")
-    void removeAppFromAutomatableAppListForAgent(int agentUid, String agentPackageName, String packageName);
+    void clearAllUserConsents(int agentUid, String agentPackageName);
 
     /**
-     * Clears the automatable app list for the agent.
+     * Returns a map of target packages to their current consent states for the given agent.
+     * The map only contains target applications for which the user has explicitly provided a consent.
      */
-    @EnforcePermission("MANAGE_COMPUTER_CONTROL_CONSENT")
-    void clearAutomatableAppListForAgent(int agentUid, String agentPackageName);
-
-    /**
-     * Returns the automatable app list for the agent.
-     */
-    String[] getAutomatableAppListForAgent(int agentUid, String agentPackageName);
+    Map getUserConsents(int agentUid, String agentPackageName);
 }

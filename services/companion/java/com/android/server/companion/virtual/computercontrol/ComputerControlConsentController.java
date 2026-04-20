@@ -21,7 +21,7 @@ import static com.android.server.companion.virtual.computercontrol.utils.Compute
 import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -31,7 +31,6 @@ import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.UserHandle;
 import android.util.ArrayMap;
-import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -40,8 +39,8 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
+import java.util.Collections;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Executor;
 
 /**
@@ -65,9 +64,9 @@ final class ComputerControlConsentController {
     private ConsentRevocationListener mConsentRevocationListener = (uid, pkg) -> {};
 
     // List of automatable apps per agent package uid, package name.
-    // Maps: Agent UID -> (Agent Package Name -> Set of Target Package Names)
-    @GuardedBy("mPerAgentAutomatableAppList")
-    private final SparseArray<Map<String, Set<String>>> mPerAgentAutomatableAppList =
+    // Maps: Agent UID -> (Agent Package Name -> (Target Package Name -> Consent State))
+    @GuardedBy("mPerAgentUserConsents")
+    private final SparseArray<Map<String, Map<String, Integer>>> mPerAgentUserConsents =
             new SparseArray<>();
 
     ComputerControlConsentController(@NonNull Context context, @NonNull Executor executor) {
@@ -100,11 +99,11 @@ final class ComputerControlConsentController {
         }
 
         mBackgroundExecutor.execute(() -> {
-            SparseArray<Map<String, Set<String>>> automatableApps =
+            SparseArray<Map<String, Map<String, Integer>>> automatableApps =
                     mDataStore.readAutomatableAppList();
-            synchronized (mPerAgentAutomatableAppList) {
+            synchronized (mPerAgentUserConsents) {
                 for (int i = 0; i < automatableApps.size(); i++) {
-                    mPerAgentAutomatableAppList.put(automatableApps.keyAt(i),
+                    mPerAgentUserConsents.put(automatableApps.keyAt(i),
                             automatableApps.valueAt(i));
                 }
             }
@@ -134,105 +133,86 @@ final class ComputerControlConsentController {
         }, intentFilter);
     }
 
-    /**
-     * Returns whether the given {@code agentUid} and {@code agentPackageName} have consent to
-     * automate the {@code targetPackage}
-     */
-    boolean doesAgentHaveConsentToAutomateTargetApp(int agentUid, @Nullable String agentPackageName,
-            @Nullable String targetPackage) {
-        if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-            return true;
+    /** Returns a map of target packages to their current consent states for the given agent. */
+    Map<String, Integer> getUserConsents(int agentUid, @NonNull String agentPackageName) {
+        synchronized (mPerAgentUserConsents) {
+            final Map<String, Map<String, Integer>> agentMap =
+                    mPerAgentUserConsents.get(agentUid);
+            if (agentMap == null) {
+                return Collections.emptyMap();
+            }
+            final Map<String, Integer> targetMap = agentMap.get(agentPackageName);
+            if (targetMap == null) {
+                return Collections.emptyMap();
+            }
+            Map<String, Integer> result = new ArrayMap<>();
+            result.putAll(targetMap);
+            return result;
         }
-        if (targetPackage == null || agentPackageName == null) {
-            return false;
-        }
+    }
 
+    /** Sets the consent state for the agent to automate the target app. */
+    void setUserConsent(int agentUid, @NonNull String agentPackageName,
+            @NonNull String targetPackageName, int consentState) {
+        synchronized (mPerAgentUserConsents) {
+            Map<String, Map<String, Integer>> agentMap = mPerAgentUserConsents.get(agentUid);
+            if (agentMap == null) {
+                agentMap = new ArrayMap<>();
+                mPerAgentUserConsents.put(agentUid, agentMap);
+            }
+            Map<String, Integer> targetMap = agentMap.get(agentPackageName);
+            if (targetMap == null) {
+                targetMap = new ArrayMap<>();
+                agentMap.put(agentPackageName, targetMap);
+            }
+            boolean wasAllowed = targetMap.getOrDefault(targetPackageName,
+                    ComputerControlConsentManager.DEFAULT)
+                    != ComputerControlConsentManager.NOT_ALLOWED;
+            targetMap.put(targetPackageName, consentState);
+            scheduleWritePerAgentConsentData();
+            if (wasAllowed && consentState == ComputerControlConsentManager.NOT_ALLOWED) {
+                mConsentRevocationListener.onConsentRevoked(agentUid, agentPackageName);
+            }
+        }
+    }
+
+    /** Returns the current consent state for the agent to automate the target application. */
+    int getUserConsent(int agentUid, @NonNull String agentPackageName,
+            @NonNull String targetPackageName) {
+        if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
+            return ComputerControlConsentManager.ALLOWED;
+        }
         // Allow test agents to automate test targets regardless of formal consent records.
         final PackageManager pm = getPackageManagerForUser(UserHandle.getUserId(agentUid));
         if (isTestAgent(agentUid, agentPackageName, pm, mPermissionManager)) {
-            final ApplicationInfo targetAppInfo = getApplicationInfo(targetPackage, pm);
+            final ApplicationInfo targetAppInfo = getApplicationInfo(targetPackageName, pm);
             if (targetAppInfo != null && isPackageTestOnly(targetAppInfo)) {
-                Slog.i(TAG, "doesAgentHaveConsentToAutomateTargetApp: Allowing test automation "
-                        + "for test agent " + agentPackageName + " on target " + targetPackage);
-                return true;
+                Slog.i(TAG, "getUserConsent: Allowing test automation "
+                        + "for test agent " + agentPackageName + " on target " + targetPackageName);
+                return ComputerControlConsentManager.ALLOWED;
             }
         }
-        synchronized (mPerAgentAutomatableAppList) {
-            final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
+
+        synchronized (mPerAgentUserConsents) {
+            final Map<String, Map<String, Integer>> agentMap =
+                    mPerAgentUserConsents.get(agentUid);
             if (agentMap == null) {
-                return false;
+                return ComputerControlConsentManager.DEFAULT;
             }
-            final Set<String> allowList = agentMap.get(agentPackageName);
-            return allowList != null && allowList.contains(targetPackage);
+            final Map<String, Integer> targetMap = agentMap.get(agentPackageName);
+            if (targetMap == null) {
+                return ComputerControlConsentManager.DEFAULT;
+            }
+            return targetMap.getOrDefault(targetPackageName,
+                    ComputerControlConsentManager.DEFAULT);
         }
     }
 
-    /** Returns the list of automatable apps for the given agent. */
-    String[] getAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
-        synchronized (mPerAgentAutomatableAppList) {
-            final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
-            if (agentMap == null) {
-                return new String[0];
-            }
-            final Set<String> allowlist = agentMap.get(agentPackageName);
-            if (allowlist == null) {
-                return new String[0];
-            }
-            return allowlist.toArray(new String[0]);
-        }
-    }
-
-    /** Adds the given package to the automatable app list for the given agent. */
-    void addAppToAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName,
-            @NonNull String packageName) {
-        synchronized (mPerAgentAutomatableAppList) {
-            Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
-            if (agentMap == null) {
-                agentMap = new ArrayMap<>();
-                mPerAgentAutomatableAppList.put(agentUid, agentMap);
-            }
-            Set<String> allowlist = agentMap.get(agentPackageName);
-            if (allowlist == null) {
-                allowlist = new ArraySet<>();
-                agentMap.put(agentPackageName, allowlist);
-            }
-            allowlist.add(packageName);
-            scheduleWritePerAgentConsentData();
-            // No callback on addition.
-        }
-    }
-
-    /** Removes the given package from the automatable app list for the given agent. */
-    void removeAppFromAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName,
-            @NonNull String packageName) {
-        synchronized (mPerAgentAutomatableAppList) {
-            final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
-            if (agentMap == null) {
-                return;
-            }
-            final Set<String> allowlist = agentMap.get(agentPackageName);
-            if (allowlist == null) {
-                return;
-            }
-            boolean changed = allowlist.remove(packageName);
-            if (!changed) {
-                return;
-            }
-            if (allowlist.isEmpty()) {
-                agentMap.remove(agentPackageName);
-                if (agentMap.isEmpty()) {
-                    mPerAgentAutomatableAppList.remove(agentUid);
-                }
-            }
-            scheduleWritePerAgentConsentData();
-            mConsentRevocationListener.onConsentRevoked(agentUid, agentPackageName);
-        }
-    }
-
-    /** Clears the automatable app list for the given agent. */
-    void clearAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
-        synchronized (mPerAgentAutomatableAppList) {
-            final Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(agentUid);
+    /** Resets all user consents for the given agent to the default state. */
+    void clearAllUserConsents(int agentUid, @NonNull String agentPackageName) {
+        synchronized (mPerAgentUserConsents) {
+            final Map<String, Map<String, Integer>> agentMap =
+                    mPerAgentUserConsents.get(agentUid);
             if (agentMap == null) {
                 return;
             }
@@ -241,7 +221,7 @@ final class ComputerControlConsentController {
             }
             agentMap.remove(agentPackageName);
             if (agentMap.isEmpty()) {
-                mPerAgentAutomatableAppList.remove(agentUid);
+                mPerAgentUserConsents.remove(agentUid);
             }
             scheduleWritePerAgentConsentData();
             mConsentRevocationListener.onConsentRevoked(agentUid, agentPackageName);
@@ -250,30 +230,30 @@ final class ComputerControlConsentController {
 
     private void handlePackageRemoval(@NonNull String packageName, int uid) {
         final int userId = UserHandle.getUserId(uid);
-        synchronized (mPerAgentAutomatableAppList) {
+        synchronized (mPerAgentUserConsents) {
             boolean changed = false;
             // If the removed package was an agent, remove it from the agent map
-            Map<String, Set<String>> agentMap = mPerAgentAutomatableAppList.get(uid);
+            Map<String, Map<String, Integer>> agentMap = mPerAgentUserConsents.get(uid);
             if (agentMap != null) {
                 if (agentMap.remove(packageName) != null) {
                     changed = true;
                     mConsentRevocationListener.onConsentRevoked(uid, packageName);
                 }
                 if (agentMap.isEmpty()) {
-                    mPerAgentAutomatableAppList.remove(uid);
+                    mPerAgentUserConsents.remove(uid);
                 }
             }
 
             // If the removed package was a target app, notify all agents of that user
             // that might have had consent for it.
-            for (int i = 0; i < mPerAgentAutomatableAppList.size(); i++) {
-                final int agentUid = mPerAgentAutomatableAppList.keyAt(i);
+            for (int i = 0; i < mPerAgentUserConsents.size(); i++) {
+                final int agentUid = mPerAgentUserConsents.keyAt(i);
                 if (UserHandle.getUserId(agentUid) == userId) {
-                    Map<String, Set<String>> map = mPerAgentAutomatableAppList.valueAt(i);
-                    for (Map.Entry<String, Set<String>> entry : map.entrySet()) {
+                    Map<String, Map<String, Integer>> map = mPerAgentUserConsents.valueAt(i);
+                    for (Map.Entry<String, Map<String, Integer>> entry : map.entrySet()) {
                         String agentPackageName = entry.getKey();
-                        Set<String> targets = entry.getValue();
-                        if (targets.remove(packageName)) {
+                        Map<String, Integer> targetMap = entry.getValue();
+                        if (targetMap.remove(packageName) != null) {
                             changed = true;
                             mConsentRevocationListener.onConsentRevoked(agentUid, agentPackageName);
                         }
@@ -288,14 +268,17 @@ final class ComputerControlConsentController {
 
     private void scheduleWritePerAgentConsentData() {
         // Create a copy of the data to write, to avoid holding the lock during I/O.
-        final SparseArray<Map<String, Set<String>>> automatableAppsCopy = new SparseArray<>();
-        synchronized (mPerAgentAutomatableAppList) {
-            for (int i = 0; i < mPerAgentAutomatableAppList.size(); i++) {
-                int key = mPerAgentAutomatableAppList.keyAt(i);
-                Map<String, Set<String>> value = mPerAgentAutomatableAppList.valueAt(i);
-                Map<String, Set<String>> valueCopy = new ArrayMap<>();
-                for (Map.Entry<String, Set<String>> entry : value.entrySet()) {
-                    valueCopy.put(entry.getKey(), new ArraySet<>(entry.getValue()));
+        final SparseArray<Map<String, Map<String, Integer>>> automatableAppsCopy =
+                new SparseArray<>();
+        synchronized (mPerAgentUserConsents) {
+            for (int i = 0; i < mPerAgentUserConsents.size(); i++) {
+                int key = mPerAgentUserConsents.keyAt(i);
+                Map<String, Map<String, Integer>> value = mPerAgentUserConsents.valueAt(i);
+                Map<String, Map<String, Integer>> valueCopy = new ArrayMap<>();
+                for (Map.Entry<String, Map<String, Integer>> entry : value.entrySet()) {
+                    Map<String, Integer> targetCopy = new ArrayMap<>();
+                    targetCopy.putAll(entry.getValue());
+                    valueCopy.put(entry.getKey(), targetCopy);
                 }
                 automatableAppsCopy.put(key, valueCopy);
             }

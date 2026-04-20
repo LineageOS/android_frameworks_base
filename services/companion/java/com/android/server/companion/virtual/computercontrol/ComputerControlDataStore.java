@@ -17,10 +17,10 @@
 package com.android.server.companion.virtual.computercontrol;
 
 import android.annotation.NonNull;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.os.Environment;
 import android.os.UserHandle;
 import android.util.ArrayMap;
-import android.util.ArraySet;
 import android.util.AtomicFile;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -38,7 +38,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Manages persistent data for computer control.
@@ -56,6 +55,7 @@ class ComputerControlDataStore {
     private static final String ATTR_AGENT_UID = "uid";
     private static final String ATTR_AGENT_PACKAGE = "package";
     private static final String ATTR_TARGET_PACKAGE = "package";
+    private static final String ATTR_TARGET_CONSENT = "consent";
 
     private final AtomicFile mAtomicFile;
 
@@ -74,11 +74,12 @@ class ComputerControlDataStore {
     /**
      * Reads the automatable apps list from disk.
      *
-     * @return A map of agent UID to a map of agent package name to a set of target package names.
+     * @return A map of agent UID to a map of agent package name to a map of target package name to
+     * consent state.
      */
     @NonNull
-    synchronized SparseArray<Map<String, Set<String>>> readAutomatableAppList() {
-        SparseArray<Map<String, Set<String>>> automatableApps = new SparseArray<>();
+    synchronized SparseArray<Map<String, Map<String, Integer>>> readAutomatableAppList() {
+        SparseArray<Map<String, Map<String, Integer>>> automatableApps = new SparseArray<>();
         if (!mAtomicFile.exists()) {
             return automatableApps;
         }
@@ -103,11 +104,11 @@ class ComputerControlDataStore {
     /**
      * Writes the automatable apps list to disk.
      *
-     * @param automatableApps A map of agent UID to a map of agent package name to a set of target
-     *                        package names.
+     * @param automatableApps A map of agent UID to a map of agent package name to a map of target
+     *                        package name to consent state.
      */
     synchronized void writeAutomatableAppList(
-            @NonNull SparseArray<Map<String, Set<String>>> automatableApps) {
+            @NonNull SparseArray<Map<String, Map<String, Integer>>> automatableApps) {
         FileOutputStream stream = null;
         try {
             stream = mAtomicFile.startWrite();
@@ -117,10 +118,10 @@ class ComputerControlDataStore {
 
             for (int i = 0; i < automatableApps.size(); i++) {
                 int agentUid = automatableApps.keyAt(i);
-                Map<String, Set<String>> agentMap = automatableApps.valueAt(i);
-                for (Map.Entry<String, Set<String>> packageEntry : agentMap.entrySet()) {
+                Map<String, Map<String, Integer>> agentMap = automatableApps.valueAt(i);
+                for (Map.Entry<String, Map<String, Integer>> packageEntry : agentMap.entrySet()) {
                     String agentPackageName = packageEntry.getKey();
-                    Set<String> targetPackages = packageEntry.getValue();
+                    Map<String, Integer> targetPackages = packageEntry.getValue();
                     writeAgentAutomatableListToXml(serializer, agentUid, agentPackageName,
                             targetPackages);
                 }
@@ -138,7 +139,7 @@ class ComputerControlDataStore {
     }
 
     private void readAllAgentDataFromXml(TypedXmlPullParser parser,
-            SparseArray<Map<String, Set<String>>> automatableApps)
+            SparseArray<Map<String, Map<String, Integer>>> automatableApps)
             throws XmlPullParserException, IOException {
         final int outerDepth = parser.getDepth();
         int type;
@@ -154,11 +155,11 @@ class ComputerControlDataStore {
     }
 
     private void readAgentAutomatableListFromXml(TypedXmlPullParser parser,
-            SparseArray<Map<String, Set<String>>> automatableApps)
+            SparseArray<Map<String, Map<String, Integer>>> automatableApps)
             throws XmlPullParserException, IOException {
         int agentUid = parser.getAttributeInt(null, ATTR_AGENT_UID);
         String agentPackageName = parser.getAttributeValue(null, ATTR_AGENT_PACKAGE);
-        Set<String> targetPackages = new ArraySet<>();
+        Map<String, Integer> targetPackages = new ArrayMap<>();
 
         final int outerDepth = parser.getDepth();
         int type;
@@ -169,14 +170,16 @@ class ComputerControlDataStore {
             }
             if (TAG_TARGET.equals(parser.getName())) {
                 String targetPackage = parser.getAttributeValue(null, ATTR_TARGET_PACKAGE);
+                int consent = parser.getAttributeInt(null, ATTR_TARGET_CONSENT,
+                        ComputerControlConsentManager.ALLOWED);
                 if (targetPackage != null) {
-                    targetPackages.add(targetPackage);
+                    targetPackages.put(targetPackage, consent);
                 }
             }
         }
 
         if (agentPackageName != null && !targetPackages.isEmpty()) {
-            Map<String, Set<String>> agentMap = automatableApps.get(agentUid);
+            Map<String, Map<String, Integer>> agentMap = automatableApps.get(agentUid);
             if (agentMap == null) {
                 agentMap = new ArrayMap<>();
                 automatableApps.put(agentUid, agentMap);
@@ -186,14 +189,15 @@ class ComputerControlDataStore {
     }
 
     private void writeAgentAutomatableListToXml(TypedXmlSerializer serializer, int agentUid,
-            String agentPackageName, Set<String> targetPackages) throws IOException {
+            String agentPackageName, Map<String, Integer> targetPackages) throws IOException {
         serializer.startTag(null, TAG_AGENT);
         serializer.attributeInt(null, ATTR_AGENT_UID, agentUid);
         serializer.attribute(null, ATTR_AGENT_PACKAGE, agentPackageName);
 
-        for (String targetPackage : targetPackages) {
+        for (Map.Entry<String, Integer> entry : targetPackages.entrySet()) {
             serializer.startTag(null, TAG_TARGET);
-            serializer.attribute(null, ATTR_TARGET_PACKAGE, targetPackage);
+            serializer.attribute(null, ATTR_TARGET_PACKAGE, entry.getKey());
+            serializer.attributeInt(null, ATTR_TARGET_CONSENT, entry.getValue());
             serializer.endTag(null, TAG_TARGET);
         }
 

@@ -211,8 +211,8 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
             sendResult(Activity.RESULT_CANCELED);
             return;
         }
-        computerControlConsentManager.addAppToAutomatableAppListForAgent(mAgentUid,
-                mAgentPackageName, mTargetPackageName);
+        computerControlConsentManager.setUserConsent(mAgentUid,
+                mAgentPackageName, mTargetPackageName, ComputerControlConsentManager.ALLOWED);
         sendResult(Activity.RESULT_OK);
     }
 

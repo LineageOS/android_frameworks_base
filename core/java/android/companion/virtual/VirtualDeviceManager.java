@@ -101,6 +101,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -1796,44 +1797,46 @@ public final class VirtualDeviceManager {
         }
 
         @Override
-        public void addAppToAutomatableAppListForAgent(int agentUid,
-                @NonNull String agentPackageName,
-                @NonNull String packageName) {
+        public void setUserConsent(int agentUid, @NonNull String agentPackageName,
+                @NonNull String targetPackageName,
+                @ComputerControlConsentManager.ConsentState int consentState) {
             try {
-                mConsentManager.addAppToAutomatableAppListForAgent(agentUid, agentPackageName,
-                        packageName);
+                mConsentManager.setUserConsent(agentUid, agentPackageName, targetPackageName,
+                        consentState);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
         }
 
         @Override
-        public void removeAppFromAutomatableAppListForAgent(int agentUid,
-                @NonNull String agentPackageName,
-                @NonNull String packageName) {
+        @ComputerControlConsentManager.ConsentState
+        public int getUserConsent(int agentUid, @NonNull String agentPackageName,
+                @NonNull String targetPackageName) {
             try {
-                mConsentManager.removeAppFromAutomatableAppListForAgent(agentUid, agentPackageName,
-                        packageName);
+                return mConsentManager.getUserConsent(agentUid, agentPackageName,
+                        targetPackageName);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
         }
 
         @Override
-        public void clearAutomatableAppListForAgent(int agentUid,
+        public void clearAllUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
             try {
-                mConsentManager.clearAutomatableAppListForAgent(agentUid, agentPackageName);
+                mConsentManager.clearAllUserConsents(agentUid, agentPackageName);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
         }
 
         @Override
-        public String[] getAutomatableAppListForAgent(int agentUid,
+        @NonNull
+        public Map<String, Integer> getUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
             try {
-                return mConsentManager.getAutomatableAppListForAgent(agentUid, agentPackageName);
+                return (Map<String, Integer>) mConsentManager.getUserConsents(agentUid,
+                        agentPackageName);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
