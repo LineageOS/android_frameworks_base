@@ -35,6 +35,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.keyguard.ui.composable.elements.notificationStackElementProvider
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.motion.createSysUiComposeMotionTestRule
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
@@ -126,6 +127,7 @@ class QuickSettingsShadeTransitionTest() : SysuiTestCase() {
             notificationStackScrollView = { notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,
+            notificationStackElementProvider = { kosmos.notificationStackElementProvider },
             viewModelFactory =
                 object : GoneUserActionsViewModel.Factory {
                     override fun create(): GoneUserActionsViewModel {

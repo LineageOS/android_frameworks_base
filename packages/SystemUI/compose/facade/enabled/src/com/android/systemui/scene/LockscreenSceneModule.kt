@@ -26,6 +26,7 @@ import com.android.systemui.keyguard.ui.composable.LockscreenContent
 import com.android.systemui.keyguard.ui.composable.LockscreenScene
 import com.android.systemui.keyguard.ui.composable.elements.ElementProviderModule
 import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
+import com.android.systemui.keyguard.ui.composable.elements.NotificationStackModule
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenBehindScrimViewModel
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenContentViewModel
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenFrontScrimViewModel
@@ -36,7 +37,7 @@ import dagger.Provides
 import dagger.multibindings.IntoSet
 import javax.inject.Provider
 
-@Module(includes = [ElementProviderModule::class])
+@Module(includes = [ElementProviderModule::class, NotificationStackModule::class])
 interface LockscreenSceneModule {
 
     @Binds @IntoSet fun lockscreenScene(scene: LockscreenScene): Scene

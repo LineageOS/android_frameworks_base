@@ -36,6 +36,7 @@ import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.fakeFeatureFlagsClassic
+import com.android.systemui.keyguard.ui.composable.elements.notificationStackElementProvider
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.controls.shared.model.MediaData
@@ -277,6 +278,7 @@ class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
             notificationStackScrollView = { kosmos.notificationScrollView },
             notificationsPlaceholderViewModelFactory =
                 kosmos.notificationsPlaceholderViewModelFactory,
+            notificationStackElementProvider = { kosmos.notificationStackElementProvider },
             viewModelFactory =
                 object : GoneUserActionsViewModel.Factory {
                     override fun create(): GoneUserActionsViewModel {
