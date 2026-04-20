@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.settingslib.volume.domain.interactor.AudioModeInteractor
-import com.android.systemui.Flags
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
@@ -172,7 +171,7 @@ constructor(
                 } ?: dialog.show()
 
                 // contentManager is created after dialog.show and dialog is shown
-                if (showDialog || !Flags.fixDialogAnimCollapseFlicker()) {
+                if (showDialog) {
                     contentManager = dialogDelegate.contentManager
                     contentManager.bind(
                         contentView = dialog.requireViewById(R.id.root),
