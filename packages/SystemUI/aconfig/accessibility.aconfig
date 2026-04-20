@@ -10,16 +10,6 @@ flag {
 }
 
 flag {
-    name: "edt_not_allowed_on_status_bar"
-    namespace: "accessibility"
-    description: "Prevents EDT from applying to the status bar and incorrectly inverting icons"
-    bug: "482405546"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "floating_menu_adjust_cutout_avoidance"
     namespace: "accessibility"
     description: "Makes cutout avoidance behave less erratically with larger menus."
