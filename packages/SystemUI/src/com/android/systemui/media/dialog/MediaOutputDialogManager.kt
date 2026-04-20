@@ -16,21 +16,18 @@
 
 package com.android.systemui.media.dialog
 
-import android.content.Context
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.view.View
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
-import com.android.systemui.shade.ShadeDisplayAware
 import javax.inject.Inject
 
 /** Manager to create and show a [MediaOutputDialogDelegate]. */
 open class MediaOutputDialogManager
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     private val mediaSwitchingControllerFactory: MediaSwitchingController.Factory,
     private val mediaOutputDialogDelegateFactory: MediaOutputDialogDelegate.Factory,
@@ -136,7 +133,6 @@ constructor(
 
         val controller =
             mediaSwitchingControllerFactory.create(
-                context,
                 packageName,
                 userHandle,
                 token,
@@ -145,7 +141,6 @@ constructor(
 
         val delegate =
             mediaOutputDialogDelegateFactory.create(
-                context,
                 aboveStatusBar,
                 controller,
                 includePlaybackAndAppMetadata,
