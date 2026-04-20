@@ -288,16 +288,6 @@ flag {
 }
 
 flag {
-    name: "disable_screen_off_low_light_behavior"
-    namespace: "systemui"
-    description: "Makes the screen off low light behavior do nothing"
-    bug: "444624435"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "dismiss_action_does_not_run_cancel_action"
     namespace: "systemui"
     description: "Don't run the cancel action if the dismiss action is successfully run."
