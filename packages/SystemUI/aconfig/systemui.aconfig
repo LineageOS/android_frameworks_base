@@ -899,17 +899,6 @@ flag {
 }
 
 flag {
-    name: "launcher_proxy_service_short_reconnect"
-    namespace: "systemui"
-    description: "Marks previous launcher proxy service as cleanup when it gets disconnected"
-            " the connection to the service had time to get established."
-    bug: "459609903"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "lockscreen_blur_for_notifications"
     namespace: "systemui"
     description: "Enable lockscreen blur for notifications"
