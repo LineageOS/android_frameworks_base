@@ -558,8 +558,9 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         PeripheralCustomizationController getPeripheralCustomizationController(
-                InputDeviceRemapper inputDeviceRemapper) {
-            return new PeripheralCustomizationController(mContext, inputDeviceRemapper);
+                InputDeviceRemapper inputDeviceRemapper, InputDataStore inputDataStore) {
+            return new PeripheralCustomizationController(mContext, inputDeviceRemapper, mIoLooper,
+                    inputDataStore);
         }
     }
 
@@ -602,7 +603,7 @@ public class InputManagerService extends IInputManager.Stub
         mInputDeviceRemapper = new InputDeviceRemapper(mContext, mNative, injector.getLooper(),
                 injector.getIoLooper(), mInputDataStore);
         mPeripheralCustomizationController = injector
-                .getPeripheralCustomizationController(mInputDeviceRemapper);
+                .getPeripheralCustomizationController(mInputDeviceRemapper, mInputDataStore);
         mKeyboardGlyphManager = new KeyboardGlyphManager(mContext, injector.getLooper());
         mPointerIconCache = new PointerIconCache(mContext, mNative);
 

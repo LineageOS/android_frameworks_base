@@ -47,6 +47,25 @@ class TestDataStore {
         return inputDataStore
     }
 
+    fun loadPeripheralCustomizations(
+        userId: Int,
+        vendorId: Int,
+        productId: Int,
+    ): List<PeripheralCustomizationRecord> {
+        val persistedData = PeripheralCustomizationPersistedData(vendorId, productId)
+        return inputDataStore.loadData(userId, persistedData)
+    }
+
+    fun savePeripheralCustomizations(
+        userId: Int,
+        vendorId: Int,
+        productId: Int,
+        records: List<PeripheralCustomizationRecord>,
+    ) {
+        val persistedData = PeripheralCustomizationPersistedData(vendorId, productId)
+        inputDataStore.saveData(userId, records, persistedData)
+    }
+
     fun clear() {
         fakeFileInjector.clear()
     }
