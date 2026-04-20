@@ -2221,12 +2221,10 @@ public class LockSettingsService extends ILockSettings.Stub {
     }
 
     private void onPostLockCredentialChanged(LockscreenCredential newCredential, int userId) {
-        if (android.security.Flags.moveNotifyLockCredentialCalls()) {
-            LocalServices.getService(WindowManagerInternal.class).reportPasswordChanged(userId);
-            if (android.security.Flags.appLockApis()) {
-                LocalServices.getService(PackageManagerInternal.class)
-                        .reportLockCredentialChanged(userId);
-            }
+        LocalServices.getService(WindowManagerInternal.class).reportPasswordChanged(userId);
+        if (android.security.Flags.appLockApis()) {
+            LocalServices.getService(PackageManagerInternal.class)
+                    .reportLockCredentialChanged(userId);
         }
         updatePasswordHistory(newCredential, userId);
         mContext.getSystemService(TrustManager.class).reportEnabledTrustAgentsChanged(userId);
@@ -2861,14 +2859,6 @@ public class LockSettingsService extends ILockSettings.Stub {
         mHandler.post(
                 () -> {
                     mInjector.getDevicePolicyManager().reportPasswordChanged(newMetrics, userId);
-                    if (!android.security.Flags.moveNotifyLockCredentialCalls()) {
-                        LocalServices.getService(WindowManagerInternal.class)
-                                .reportPasswordChanged(userId);
-                        if (android.security.Flags.appLockApis()) {
-                            LocalServices.getService(PackageManagerInternal.class)
-                                    .reportLockCredentialChanged(userId);
-                        }
-                    }
                 });
     }
 

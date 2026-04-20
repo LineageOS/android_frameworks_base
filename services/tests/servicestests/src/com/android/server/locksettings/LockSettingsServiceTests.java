@@ -111,7 +111,6 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     @Test
     @EnableFlags({
         android.security.Flags.FLAG_APP_LOCK_APIS,
-        android.security.Flags.FLAG_MOVE_NOTIFY_LOCK_CREDENTIAL_CALLS,
     })
     public void testSetPasswordPrimaryUser() throws RemoteException {
         setAndVerifyCredential(PRIMARY_USER_ID, newPassword("password"));
@@ -120,7 +119,6 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     @Test
     @DisableFlags({
         android.security.Flags.FLAG_APP_LOCK_APIS,
-        android.security.Flags.FLAG_MOVE_NOTIFY_LOCK_CREDENTIAL_CALLS,
     })
     public void testSetPasswordPrimaryUser_flagsOff() throws RemoteException {
         setAndVerifyCredential(PRIMARY_USER_ID, newPassword("password"));
