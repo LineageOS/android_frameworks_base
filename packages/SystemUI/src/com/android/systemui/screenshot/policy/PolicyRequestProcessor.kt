@@ -28,7 +28,6 @@ import android.view.WindowManager.TAKE_SCREENSHOT_FULLSCREEN
 import android.view.WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE
 import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
 import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
-import com.android.systemui.Flags.screenshotDisableLongScreenshotForSystemShade
 import com.android.systemui.Flags.screenshotExcludeLayers
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
@@ -65,8 +64,7 @@ class PolicyRequestProcessor(
         val screenshotData =
             if (
                 screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled ||
-                    (screenshotDisableLongScreenshotForSystemShade() &&
-                        displayContent.systemUiState.shadeExpanded)
+                    displayContent.systemUiState.shadeExpanded
             ) {
                 Log.d(TAG, "Suppressing long screenshot")
                 original.copy(suppressLongScreenshot = true)
