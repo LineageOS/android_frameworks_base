@@ -968,11 +968,7 @@ public interface ImeTracker {
                             useSeparatedThread ? 0 : 1, jankContext.getHostPackageName()));
 
             Runnable task = () -> InteractionJankMonitor.getInstance().begin(builder);
-            if (Flags.fixJankTrackerImeAnimationDelay()) {
-                jankContext.getDisplayContext().getMainThreadHandler().post(task);
-            } else {
-                task.run();
-            }
+            jankContext.getDisplayContext().getMainThreadHandler().post(task);
         }
 
         /**
