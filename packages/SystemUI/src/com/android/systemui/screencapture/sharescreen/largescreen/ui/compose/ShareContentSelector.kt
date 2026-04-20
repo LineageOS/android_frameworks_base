@@ -72,18 +72,33 @@ fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val selectedItem by targetsViewModel.selectedTarget
+            val requesterHint = shareScreenViewModel.requesterHint
             Text(
                 text =
-                    stringResource(
-                        when (targetsViewModel) {
-                            is AppContentsViewModel -> R.string.screen_share_tab_sharing_title
-                            is RecentTasksViewModel ->
-                                R.string.screen_share_app_window_sharing_title
-                            is DisplaysViewModel ->
-                                R.string.screen_share_entire_screen_sharing_title
-                            else -> throw IllegalArgumentException("Unknown TargetsViewModel type")
-                        }
-                    ),
+                    when (targetsViewModel) {
+                        is AppContentsViewModel ->
+                            requesterHint?.let {
+                                stringResource(
+                                    R.string.screen_share_tab_sharing_title_with_hint,
+                                    it,
+                                )
+                            } ?: stringResource(R.string.screen_share_tab_sharing_title)
+                        is RecentTasksViewModel ->
+                            requesterHint?.let {
+                                stringResource(
+                                    R.string.screen_share_app_window_sharing_title_with_hint,
+                                    it,
+                                )
+                            } ?: stringResource(R.string.screen_share_app_window_sharing_title)
+                        is DisplaysViewModel ->
+                            requesterHint?.let {
+                                stringResource(
+                                    R.string.screen_share_entire_screen_sharing_title_with_hint,
+                                    it,
+                                )
+                            } ?: stringResource(R.string.screen_share_entire_screen_sharing_title)
+                        else -> throw IllegalArgumentException("Unknown TargetsViewModel type")
+                    },
                 modifier =
                     Modifier.padding(horizontal = 4.dp).fillMaxWidth().semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
