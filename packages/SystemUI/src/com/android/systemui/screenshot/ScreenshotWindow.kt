@@ -27,6 +27,7 @@ import android.view.SurfaceControl.Transaction
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewRootImpl
+import android.view.ViewTreeObserver
 import android.view.ViewTreeObserver.OnWindowAttachListener
 import android.view.Window
 import android.view.WindowInsets
@@ -104,13 +105,20 @@ constructor(context: Context, @Assisted private val display: Display) {
             // ignore system bar insets for the purpose of window layout
             setOnApplyWindowInsetsListener { _, _ -> WindowInsets.CONSUMED }
         }
-        whenWindowAttached {
-            decorView.post {
-                decorView.viewRootImpl.surfaceControl?.let {
-                    Transaction().setCompositionFilterFlag(it, FLAG_SCREENSHOT_UI).apply()
+
+        decorView
+            .getViewTreeObserver()
+            .addOnPreDrawListener(
+                object : ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        decorView.getViewTreeObserver().removeOnPreDrawListener(this)
+                        decorView.viewRootImpl?.surfaceControl?.let {
+                            Transaction().setCompositionFilterFlag(it, FLAG_SCREENSHOT_UI).apply()
+                        }
+                        return true
+                    }
                 }
-            }
-        }
+            )
     }
 
     fun whenWindowAttached(action: Runnable) {
