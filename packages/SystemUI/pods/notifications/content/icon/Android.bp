@@ -66,3 +66,8 @@ java_library {
         "com.android.systemui.notifications.content.icon_main",
     ],
 }
+
+filegroup {
+    name: "com.android.systemui.notifications.content.icon_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
+}
