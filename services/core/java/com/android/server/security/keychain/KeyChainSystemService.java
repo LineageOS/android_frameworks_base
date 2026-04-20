@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.security;
+package com.android.server.security.keychain;
 
 import static android.os.PowerWhitelistManager.REASON_KEY_CHAIN;
 
@@ -182,7 +182,7 @@ public class KeyChainSystemService extends SystemService {
             @NonNull byte[] pkcs8PrivateKey,
             @NonNull byte[] certificate,
             @Nullable byte[][] certificateChain,
-            @NonNull KeyChainManagerInternal.KeyPairAlias keyPairAlias) {
+            @NonNull KeyPairAlias keyPairAlias) {
         if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
             return installDeviceKeyPair(
                     pkcs8PrivateKey, certificate, certificateChain, keyPairAlias.alias);
@@ -235,7 +235,7 @@ public class KeyChainSystemService extends SystemService {
     public KeymasterCertificateChain generateKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            @NonNull KeyChainManagerInternal.KeyPairAlias keyPairAlias)
+            @NonNull KeyPairAlias keyPairAlias)
             throws ServiceSpecificException {
         if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
             return generateDeviceKeyPair(algorithm, keySpec);
@@ -403,7 +403,7 @@ public class KeyChainSystemService extends SystemService {
     public boolean setKeyPairCertificate(
             @NonNull byte[] clientCertificate,
             @Nullable byte[] clientCertificateChain,
-            @NonNull KeyChainManagerInternal.KeyPairAlias keyPairAlias) {
+            @NonNull KeyPairAlias keyPairAlias) {
         if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
             return setDeviceKeyPairCertificate(
                     keyPairAlias.alias, clientCertificate, clientCertificateChain);
@@ -451,7 +451,7 @@ public class KeyChainSystemService extends SystemService {
      */
     public boolean setGrant(
             int uid,
-            @NonNull KeyChainManagerInternal.KeyPairAlias keyPairAlias,
+            @NonNull KeyPairAlias keyPairAlias,
             boolean granted) {
         if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
             return setDeviceGrant(uid, keyPairAlias.alias, granted);
