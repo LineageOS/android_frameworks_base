@@ -70,6 +70,7 @@ class DesktopModeShellCommandHandler(
             "clearRememberedBounds" -> runClearRememberedBounds(args, pw)
             "clearAllRememberedBounds" -> runClearAllRememberedBounds(args, pw)
             "peek" -> runPeekHomeScreen(args, pw)
+            "unpeek" -> runUnpeekHomeScreen(args, pw)
             else -> printInvalidCommandAndShowHelp(args, pw)
         }
     }
@@ -311,10 +312,24 @@ class DesktopModeShellCommandHandler(
             return false
         }
         if (desktopHomeScreenPeekController.isPeeking()) {
-            desktopHomeScreenPeekController.unpeek()
+            pw.println("Already peeking.")
+            return false
         } else {
             desktopHomeScreenPeekController.peek()
         }
+        return true
+    }
+
+    private fun runUnpeekHomeScreen(args: Array<String>, pw: PrintWriter): Boolean {
+        if (!Flags.enableHomeScreenPeeking()) {
+            pw.println("Not supported.")
+            return false
+        }
+        if (!desktopHomeScreenPeekController.isPeeking()) {
+            pw.println("Not peeking.")
+            return false
+        }
+        desktopHomeScreenPeekController.unpeek()
         return true
     }
 
@@ -358,5 +373,7 @@ class DesktopModeShellCommandHandler(
         pw.println("$prefix  Clears the remembered bounds for all packages.")
         pw.println("$prefix peek")
         pw.println("$prefix  Peeks the home screen by moving desktop tasks to sides of the screen.")
+        pw.println("$prefix unpeek")
+        pw.println("$prefix  Unpeeks the home screen by restoring desktop tasks to their original positions.")
     }
 }

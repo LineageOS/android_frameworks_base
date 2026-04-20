@@ -89,7 +89,7 @@ abstract class DesktopHomeScreenPeekBase(
         testApp: DesktopModeAppHelper,
     ) {
         device.waitForIdle()
-        instrumentation.uiAutomation.executeShellCommand("wm shell desktopmode peek")
+        instrumentation.uiAutomation.executeShellCommand("wm shell desktopmode unpeek")
         val desktopState = DesktopState.fromContext(instrumentation.context)
         wmHelper
             .StateSyncBuilder()
