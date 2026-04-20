@@ -9673,7 +9673,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun startLaunchTransition_maximizedTaskBounds_desktopScrimIsApplied() {
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         val task = setUpFreeformTask(bounds = stableBounds)
@@ -9693,7 +9692,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun startLaunchTransition_unmaximizedTaskBounds_desktopScrimIsNotApplied() {
         val task = setUpFreeformTask(bounds = TASK_BOUNDS)
 
@@ -9712,7 +9710,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun startLaunchTransition_maximizedRequestedTaskBounds_desktopScrimIsApplied() {
         val task = setUpFreeformTask(bounds = TASK_BOUNDS)
 
@@ -9732,7 +9729,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun startLaunchTransition_unmaximizedRequestedTaskBounds_desktopScrimIsNotApplied() {
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         val task = setUpFreeformTask(bounds = stableBounds)
@@ -9752,7 +9748,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun startLaunchTransition_maximizedTaskExists_desktopScrimIsApplied() {
         // Set up an existing maximized task.
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
@@ -9775,7 +9770,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun startLaunchTransition_flexibleLaunchSize_desktopScrimIsNotUpdated() {
         val task = setUpFreeformTask(bounds = TASK_BOUNDS)
 
@@ -10835,7 +10829,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun handleFreeformTaskPlacement_launchingMaximizedTask_desktopScrimIsApplied() {
         val task = setUpFreeformTask(bounds = TASK_BOUNDS, addToRepository = false)
 
@@ -10854,7 +10847,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun handleFreeformTaskPlacement_launchingUnmaximizedTask_desktopScrimIsNotApplied() {
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         val task = setUpFreeformTask(bounds = stableBounds, addToRepository = false)
@@ -10873,7 +10865,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_DESKTOP_TASK_LAUNCH)
     fun handleFreeformTaskPlacement_maximizedTaskExists_desktopScrimIsApplied() {
         // Set up an existing maximized task.
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }

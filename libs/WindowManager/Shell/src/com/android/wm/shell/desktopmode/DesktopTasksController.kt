@@ -2418,14 +2418,6 @@ class DesktopTasksController(
         } else {
             moveTaskToFront(task, remoteTransition, unminimizeReason)
         }
-        if (
-            !Flags.updateDesktopScrimWhenMoveTaskToFrontBugfix() ||
-                Flags.updateDesktopScrimOnDesktopTaskLaunch() ||
-                task == null
-        ) {
-            return
-        }
-        desktopScrimController.updateDesktopScrimIfNeeded(task.displayId, userId)
     }
 
     /**
@@ -2682,7 +2674,7 @@ class DesktopTasksController(
 
             // Update desktop scrim if the task bounds after launch can be predicted. This does not
             // cover all scenarios, but addresses issues like b/489912400.
-            if (Flags.updateDesktopScrimOnDesktopTaskLaunch() && !flexibleLaunchSize) {
+            if (!flexibleLaunchSize) {
                 val finalTaskBounds =
                     if (requestedTaskBounds != null && !requestedTaskBounds.isEmpty()) {
                         requestedTaskBounds
@@ -4810,16 +4802,14 @@ class DesktopTasksController(
             }
             addPendingTaskLimitTransition(transition, targetDeskId, task.taskId)
 
-            if (Flags.updateDesktopScrimOnDesktopTaskLaunch()) {
-                val finalTaskBounds = bounds ?: task.configuration.windowConfiguration.bounds
-                desktopScrimController.updateDesktopScrimIfNeeded(
-                    targetDisplayId,
-                    userId,
-                    excludeTaskId = task.taskId,
-                    targetDeskId = targetDeskId,
-                    pendingTaskBounds = finalTaskBounds,
-                )
-            }
+            val finalTaskBounds = bounds ?: task.configuration.windowConfiguration.bounds
+            desktopScrimController.updateDesktopScrimIfNeeded(
+                targetDisplayId,
+                userId,
+                excludeTaskId = task.taskId,
+                targetDeskId = targetDeskId,
+                pendingTaskBounds = finalTaskBounds,
+            )
         }
 
         if (!wct.isEmpty) {
