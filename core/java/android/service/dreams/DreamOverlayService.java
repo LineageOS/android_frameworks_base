@@ -102,9 +102,7 @@ public abstract class DreamOverlayService extends Service {
 
         @Override
         public void onWakeRequested() {
-            if (Flags.dreamWakeRedirect()) {
-                applyToDream(DreamOverlayService::onWakeRequested);
-            }
+            applyToDream(DreamOverlayService::onWakeRequested);
         }
 
         private void requestExit() {
@@ -141,7 +139,7 @@ public abstract class DreamOverlayService extends Service {
         mExecutor.execute(() -> {
             endDreamInternal(mCurrentClient);
             mCurrentClient = client;
-            if (Flags.dreamWakeRedirect() && mCurrentRedirectToWake != null) {
+            if (mCurrentRedirectToWake != null) {
                 mCurrentClient.redirectWake(mCurrentRedirectToWake);
             }
 
@@ -289,12 +287,7 @@ public abstract class DreamOverlayService extends Service {
      * @param redirect {@code true} if waking up should be redirected. {@code false} otherwise.
      * @hide
      */
-    @FlaggedApi(Flags.FLAG_DREAM_WAKE_REDIRECT)
     public final void redirectWake(boolean redirect) {
-        if (!Flags.dreamWakeRedirect()) {
-            return;
-        }
-
         mCurrentRedirectToWake = redirect;
 
         if (mCurrentClient == null) {
