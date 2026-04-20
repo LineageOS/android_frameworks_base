@@ -3891,7 +3891,6 @@ public final class ViewRootImpl implements ViewParent,
      */
     @VisibleForTesting
     public boolean dispatchesApplyInsetsDuringAnimationProgress() {
-        // TODOb(b/463899193): introduce device config to disable synchronized insets animation.
         return com.android.window.flags.Flags.syncedInsetsAnimation()
                 // The synced animation might take more resources, thus disabling on low-end devices
                 && ActivityManager.isHighEndGfx()

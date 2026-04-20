@@ -143,6 +143,9 @@
     <!-- Flag to disable all transition animations -->
     <bool name="config_disableTransitionAnimation">false</bool>
 
+    <!-- Flag to disable synchronized insets animations -->
+    <bool name="config_disableSynchronizedInsetsAnimation">false</bool>
+
     <!-- The duration (in milliseconds) of a short animation. -->
     <integer name="config_shortAnimTime">200</integer>
 

@@ -2069,6 +2069,7 @@ public class ViewRootImplTest {
         mView = new View(sContext);
         attachViewToWindow(mView);
         mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
 
         // 1. All conditions met (no ongoing user animation etc)
         assertTrue(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
@@ -2150,6 +2151,7 @@ public class ViewRootImplTest {
         mView = new View(sContext);
         attachViewToWindow(mView);
         mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
 
         final WindowInsets animatingInsets = new WindowInsets.Builder()
                 .setSystemWindowInsets(Insets.of(0, 0, 0, 50))
@@ -2190,6 +2192,7 @@ public class ViewRootImplTest {
         mView = new View(sContext);
         attachViewToWindow(mView);
         mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
 
         // 2. Mock the InsetsState object passed to the method
         // InsetsController.calculateVisibleInsets delegates to state.calculateVisibleInsets
@@ -2235,6 +2238,7 @@ public class ViewRootImplTest {
         mView = new View(sContext);
         attachViewToWindow(mView);
         mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
 
         final WindowInsets animatingInsets = new WindowInsets.Builder()
                 .setSystemWindowInsets(Insets.of(0, 0, 0, 50))
