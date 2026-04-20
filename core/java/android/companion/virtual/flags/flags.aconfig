@@ -309,3 +309,10 @@ flag {
     description: "Enable CPU-based color conversion fallback for devices lacking GL_EXT_YUV_target"
     bug: "500649660"
 }
+
+flag {
+    name: "virtual_camera_fmq_metadata"
+    namespace: "virtual_devices"
+    description: "Enable Fast Message Queue (FMQ) for efficient camera metadata transfer."
+    bug: "500649660"
+}
