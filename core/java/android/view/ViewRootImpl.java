@@ -7799,12 +7799,10 @@ public final class ViewRootImpl implements ViewParent,
             mAttachInfo.mThreadedRenderer.notifyExpensiveFrame();
         }
 
-        if (canControlTouchModeApi()
-                && !mWindowAttributes.canControlTouchMode()
-                && mWindowAttributes.type == TYPE_INPUT_METHOD) {
+        if (canControlTouchModeApi() && !mWindowAttributes.canChangeGlobalTouchMode()) {
             if (DBG) {
                 Log.d("touchmode",
-                        "TouchMode toggling is prevented due to canControlTouchMode is false");
+                        "TouchMode toggling is prevented due to canChangeGlobalTouchMode is false");
             }
             return false;
         }
@@ -7831,12 +7829,10 @@ public final class ViewRootImpl implements ViewParent,
         if (DBG) Log.d("touchmode", "ensureTouchModeLocally(" + inTouchMode + "), current "
                 + "touch mode is " + mAttachInfo.mInTouchMode);
 
-        if (canControlTouchModeApi()
-                && !mWindowAttributes.canControlTouchMode()
-                && mWindowAttributes.type == TYPE_INPUT_METHOD) {
+        if (canControlTouchModeApi() && !mWindowAttributes.canChangeGlobalTouchMode()) {
             if (DBG) {
                 Log.d("touchmode",
-                        "TouchMode toggling is prevented due to canControlTouchMode is false");
+                        "TouchMode toggling is prevented due to canChangeGlobalTouchMode is false");
             }
             return false;
         }
