@@ -24,6 +24,7 @@ import android.view.InputDevice.SOURCE_MOUSE
 import android.view.InputDevice.SOURCE_TOUCHPAD
 import android.view.MotionEvent
 import com.android.app.displaylib.PerDisplayInstanceProviderWithTeardown
+import com.android.hardware.input.Flags
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.dagger.SysUISingleton
@@ -128,7 +129,24 @@ constructor(
                     event is MotionEvent &&
                         (event.source == SOURCE_MOUSE || event.source == SOURCE_TOUCHPAD)
                 ) {
-                    val cursorEvent = CursorPosition(event.x, event.y, event.displayId)
+                    val cursorEvent =
+                        if (Flags.enableContextualCursorDesktopEntrypoints()) {
+                            val eventSource =
+                                if (event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
+                                    SOURCE_TOUCHPAD
+                                } else {
+                                    SOURCE_MOUSE
+                                }
+                            CursorPosition(
+                                event.x,
+                                event.y,
+                                event.displayId,
+                                eventSource,
+                                event.actionMasked,
+                            )
+                        } else {
+                            CursorPosition(event.x, event.y, event.displayId)
+                        }
                     channel.trySendWithFailureLogging(cursorEvent, TAG)
                 }
             }
