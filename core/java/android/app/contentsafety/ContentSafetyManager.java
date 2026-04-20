@@ -16,6 +16,7 @@
 
 package android.app.contentsafety;
 
+import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2;
 import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
 
 import android.Manifest;
@@ -33,11 +34,13 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
+import android.os.IpcDataCache;
 import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.util.Log;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.infra.AndroidFuture;
 
 import java.lang.annotation.ElementType;
@@ -45,6 +48,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,10 +72,38 @@ public final class ContentSafetyManager {
     private final IContentSafetyManager mService;
     private final Context mContext;
 
+    // IpcDataCache Configuration
+    private static final int MAX_CACHE_SIZE = 1; // We only cache one item: the list of types.
+    private static final String CACHE_MODULE = "contentsafety";
+    private static final String CACHE_API_NAME = "get_supported_mime_types";
+
+    private final IpcDataCache<Void, List<String>> mMimeTypesCache;
+
+    // QueryHandler: Called on cache miss to fetch data from the ContentSafetyService.
+    private final IpcDataCache.QueryHandler<Void, List<String>> mMimeTypesQueryHandler =
+            new IpcDataCache.QueryHandler<Void, List<String>>() {
+                @Override
+                public List<String> apply(Void query) {
+                    try {
+                        // Cache miss
+                        return mService.getSupportedMimeTypes();
+                    } catch (RemoteException e) {
+                        Log.e(TAG, "Failed to fetch MIME types from service", e);
+                        throw e.rethrowFromSystemServer();
+                    }
+                }
+            };
+
     /** @hide */
     public ContentSafetyManager(Context context, IContentSafetyManager service) {
         mContext = context;
         mService = service;
+        mMimeTypesCache = new IpcDataCache<>(
+                MAX_CACHE_SIZE,
+                IpcDataCache.MODULE_SYSTEM,
+                CACHE_MODULE,
+                CACHE_API_NAME,
+                mMimeTypesQueryHandler);
     }
 
     /**
@@ -376,6 +408,29 @@ public final class ContentSafetyManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Returns a list of supported MIME types.
+     *
+     * @return the list of supported MIME types.
+     */
+    @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
+    @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
+    @NonNull
+    public List<String> getSupportedMimeTypes() {
+        List<String> result = mMimeTypesCache.query(null);
+        return result != null ? result : Collections.emptyList();
+    }
+
+    /**
+     * Clears the in-process cache for supported MIME types.
+     * @hide
+     */
+    @VisibleForTesting
+    public static void clearCache() {
+        IpcDataCache.invalidateCache(IpcDataCache.MODULE_SYSTEM, CACHE_MODULE);
+        Log.d(TAG, "MIME types cache invalidated");
     }
 
     /**

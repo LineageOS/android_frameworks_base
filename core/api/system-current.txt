@@ -2521,6 +2521,7 @@ package android.app.contentsafety {
     method @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteSandboxedServicePackageName();
     method @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteServicePackageName();
     method @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteSettingsServicePackageName();
+    method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public java.util.List<String> getSupportedMimeTypes();
     method @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public void requestCheckContent(int, @NonNull java.util.Map<Integer, java.util.List<android.os.ParcelFileDescriptor>>, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.Map<Integer, java.util.List<Integer>>>);
     method @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public void requestIsFeatureEnabled(int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, android.app.contentsafety.FeatureException>);
     field public static final int CONTENT_SAFETY_CHECK_CONTENT_CANCELLED = 9; // 0x9
@@ -14644,6 +14645,7 @@ package android.service.contentsafety {
     ctor public ContentSafetyService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onGetFeatureRequest(int, @Nullable android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<java.util.Map<String, android.os.ParcelFileDescriptor>, android.service.contentsafety.ContentSafetyException>);
+    method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @NonNull public java.util.List<String> onGetSupportedMimeTypes();
     method public abstract void onNotifySandboxedServiceConnected();
     method public abstract void onNotifySandboxedServiceDisconnected();
     method public abstract void onNotifySettingsServiceConnected();

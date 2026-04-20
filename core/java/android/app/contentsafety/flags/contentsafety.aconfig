@@ -8,3 +8,11 @@ flag {
     bug: "432774294"
     is_exported: true
 }
+
+flag {
+    name: "content_safety_api_v2"
+    namespace: "ondevicesafety"
+    description: "Expand ContentSafetyManager APIs."
+    bug: "485957176"
+    is_exported: true
+}

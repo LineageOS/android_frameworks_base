@@ -78,12 +78,18 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * This is the system service for handling calls on the {@link ContentSafetyManager}. This service
@@ -114,6 +120,7 @@ public class ContentSafetyManagerService extends SystemService {
     private ComponentName mContentSafetyComponentName;
     private ComponentName mContentSafetySettingsComponentName;
     private final Executor mResourceClosingExecutor = Executors.newCachedThreadPool();
+    private final ExecutorService mExecutor = Executors.newCachedThreadPool();
 
     private final Context mContext;
     protected final Object mLock = new Object();
@@ -403,6 +410,51 @@ public class ContentSafetyManagerService extends SystemService {
                         isRun ? "successfully" : "failed to be "));
     }
 
+    private List<String> getSupportedMimeTypesInternal()
+            throws RemoteException {
+        if (!android.app.contentsafety.flags.Flags.contentSafetyApiV2()) {
+            return Collections.emptyList();
+        }
+        ensureRemoteContentSafetyServicesInitialized();
+
+        if (!mIsServiceEnabled) {
+            return Collections.emptyList();
+        }
+
+        Callable<List<String>> remoteCallTask = () -> {
+            AtomicReference<List<String>> resultHolder = new AtomicReference<>();
+
+            boolean isRun = mRemoteContentSafetyService.run(service -> {
+                try {
+                    List<String> types = service.getSupportedMimeTypes();
+                    if (types != null) {
+                        resultHolder.set(Collections.unmodifiableList(new ArrayList<>(types)));
+                    } else {
+                        resultHolder.set(Collections.emptyList());
+                    }
+                } catch (Exception e) {
+                    resultHolder.set(Collections.emptyList());
+                }
+            });
+
+            if (isRun) {
+                List<String> result = resultHolder.get();
+                return result != null ? result : Collections.emptyList();
+            } else {
+                return Collections.emptyList();
+            }
+        };
+
+        Future<List<String>> future = mExecutor.submit(remoteCallTask);
+
+        try {
+            return future.get(getIdleTimeoutMsContentService(), TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            future.cancel(true);
+            return Collections.emptyList();
+        }
+    }
+
     private void onShellCommandInternal(
             Binder bClass,
             FileDescriptor in,
@@ -467,6 +519,13 @@ public class ContentSafetyManagerService extends SystemService {
                     throws RemoteException {
                 mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
                 isFeatureEnabledInternal(featureType, cancellationSignalFuture, callback);
+            }
+
+            @Override
+            @PermissionManuallyEnforced
+            public List<String> getSupportedMimeTypes() throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                return getSupportedMimeTypesInternal();
             }
 
             @Override
