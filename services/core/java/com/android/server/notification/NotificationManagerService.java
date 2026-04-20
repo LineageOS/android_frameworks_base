@@ -5953,21 +5953,69 @@ public class NotificationManagerService extends SystemService {
         @EnforcePermission(android.Manifest.permission.ACCESS_NOTIFICATIONS)
         public StatusBarNotification[] getActiveNotificationsWithAttribution(String callingPkg,
                 String callingAttributionTag) {
-            // enforce() will ensure the calling uid has the correct permission
             getActiveNotificationsWithAttribution_enforcePermission();
+            return getActiveNotificationsWithAttributionForUser(callingPkg, callingAttributionTag,
+                    ActivityManager.getCurrentUser());
+        }
+
+        @Override
+        @EnforcePermission(android.Manifest.permission.ACCESS_NOTIFICATIONS)
+        public StatusBarNotification[] getActiveNotificationsWithAttributionForUser(
+                String callingPkg, String callingAttributionTag, int userId) {
+            getActiveNotificationsWithAttributionForUser_enforcePermission();
 
             ArrayList<StatusBarNotification> tmp = new ArrayList<>();
             int uid = Binder.getCallingUid();
 
-            ArrayList<Integer> currentUsers = new ArrayList<>();
-            currentUsers.add(USER_ALL);
+            if (userId == UserHandle.USER_CURRENT) {
+                userId = ActivityManager.getCurrentUser();
+            }
+
+            final int finalUserId = userId;
+
+            int callingUserId = UserHandle.getUserId(uid);
+
+            // Check if target user is self or profile of self
+            ArrayList<Integer> profilesOfCaller = new ArrayList<>();
             Binder.withCleanCallingIdentity(() -> {
-                for (int user : mUm.getProfileIds(ActivityManager.getCurrentUser(), false)) {
-                    currentUsers.add(user);
+                for (int user : mUm.getProfileIds(callingUserId, false)) {
+                    profilesOfCaller.add(user);
                 }
             });
 
-            // noteOp will check to make sure the callingPkg matches the uid
+            boolean canAccessTargetUser = false;
+            if (profilesOfCaller.contains(finalUserId)) {
+                canAccessTargetUser = true;
+            }
+
+            // Check strict criteria for cross-user access
+            if (!canAccessTargetUser) {
+                boolean isSystemOrSystemUi = isCallerSystemOrSystemUi();
+                boolean holdsInteractAcrossUsers = getContext().checkCallingPermission(
+                                Manifest.permission.INTERACT_ACROSS_USERS)
+                        == PackageManager.PERMISSION_GRANTED
+                        || getContext().checkCallingPermission(
+                                Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+                        == PackageManager.PERMISSION_GRANTED;
+
+                if (isSystemOrSystemUi && holdsInteractAcrossUsers) {
+                    canAccessTargetUser = true;
+                }
+            }
+
+            if (!canAccessTargetUser) {
+                throw new SecurityException(
+                        "Caller cannot access notifications for user " + finalUserId);
+            }
+
+            ArrayList<Integer> usersToRetrieve = new ArrayList<>();
+            usersToRetrieve.add(USER_ALL);
+            Binder.withCleanCallingIdentity(() -> {
+                for (int user : mUm.getProfileIds(finalUserId, false)) {
+                    usersToRetrieve.add(user);
+                }
+            });
+
             int mode = mAppOps.noteOpNoThrow(AppOpsManager.OP_ACCESS_NOTIFICATIONS, uid, callingPkg,
                         callingAttributionTag, null);
             if (mode == MODE_ALLOWED || mode == MODE_DEFAULT) {
@@ -5975,7 +6023,7 @@ public class NotificationManagerService extends SystemService {
                     final int N = mNotificationList.size();
                     for (int i = 0; i < N; i++) {
                         final StatusBarNotification sbn = mNotificationList.get(i).getSbn();
-                        if (currentUsers.contains(sbn.getUserId())) {
+                        if (usersToRetrieve.contains(sbn.getUserId())) {
                             tmp.add(sbn);
                         }
                     }
