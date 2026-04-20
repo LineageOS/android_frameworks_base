@@ -236,7 +236,7 @@ flag {
     name: "enable_clipping_remembered_bounds_bugfix"
     namespace: "lse_desktop_experience"
     description: "Enables clipping of remembered bounds to the stable bounds."
-    bug: "391869747"
+    bug: "491561662"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
