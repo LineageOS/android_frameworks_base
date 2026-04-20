@@ -19,7 +19,6 @@ package android.view;
 import static com.android.text.flags.Flags.handwritingCursorPosition;
 import static com.android.text.flags.Flags.handwritingTrackDisabled;
 import static com.android.text.flags.Flags.handwritingUnsupportedMessage;
-import static com.android.text.flags.Flags.handwritingUnsupportedShowSoftInputFix;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -244,9 +243,8 @@ public class HandwritingInitiator {
                             if (!candidateView.hasFocus()) {
                                 requestFocusWithoutReveal(candidateView);
                             }
-                            if (!handwritingUnsupportedShowSoftInputFix()
-                                    || (candidateView instanceof TextView tv
-                                            && tv.getShowSoftInputOnFocus())) {
+                            if (candidateView instanceof TextView tv
+                                    && tv.getShowSoftInputOnFocus()) {
                                 mImm.showSoftInput(candidateView, 0);
                             }
                             mState.mHandled = true;
