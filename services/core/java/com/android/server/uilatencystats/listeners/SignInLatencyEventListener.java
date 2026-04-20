@@ -106,16 +106,12 @@ public final class SignInLatencyEventListener implements UiLatencyEventListener 
                             duration);
 
                     if (duration > mPerfettoTriggerThreshold.toMillis()) {
-                        mPerfettoTrigger.trigger(
-                                getPerfettoTriggerName("LockscreenUnlockingToLauncherShown"));
+                        mPerfettoTrigger.trigger(UiLatencyEventListener.getPerfettoTriggerName(
+                                "LockscreenUnlockingToLauncherShown"));
                     }
                 }
             }
         }
-    }
-
-    String getPerfettoTriggerName(String statName) {
-        return "com.android.server.uilatencystats-" + statName;
     }
 
     @VisibleForTesting

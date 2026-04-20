@@ -35,4 +35,9 @@ public interface UiLatencyEventListener {
      * @param event The event that occurred.
      */
     void onEvent(Event event);
+
+    /** Util function for getting a trigger name from UiLatencyEventListener implementers. */
+    static String getPerfettoTriggerName(String statName) {
+        return "com.android.server.uilatencystats-" + statName;
+    }
 }
