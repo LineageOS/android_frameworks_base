@@ -107,16 +107,6 @@ flag {
 }
 
 flag {
-  name: "fix_jank_tracker_ime_animation_delay"
-  namespace: "input_method"
-  description: "Fix IME inset animation delay because of IME Jank Tracker"
-  bug: "483298748"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "force_hide_for_stale_window"
   namespace: "input_method"
   description: "Preventing stale IME surface by force hiding IME on start input with a stale window"
