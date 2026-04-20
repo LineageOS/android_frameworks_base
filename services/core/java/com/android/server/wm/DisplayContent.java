@@ -4915,12 +4915,46 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             // TODO(b/421886264) Verify the case when the current display policy doesn't allow
             //  showing the IME and use default display remoteInsetsControlTarget instead.
             // The IME is not visible by definition of WindowInsets.Type.defaultVisible()
-            mImeControlTarget.setImeInputTargetRequestedVisibility(false /* visible */,
-                    null /* statsToken */);
+
+            // Race condition when switching focused displays but the RICT has to stay active
+            // because the secondary display uses fallback IME policy
+            // If the focused display is using THIS RICT as its fallback, we must not override
+            // its visibility state.
+            // For MUMD case, we don't have a top focused display so, we need to go through all
+            // displays and check for displays that have fallback ime policy that rely on current
+            // display content to show IME using RICT.
+            final int userId = mWmService.mUmInternal.getUserAssignedToDisplay(mDisplayId);
+            boolean isUsedByFallbackDisplay = false;
+            if (mVisibleBackgroundUserEnabled) {
+                final int[] displays = mWmService.mUmInternal.getDisplaysAssignedToUser(userId);
+                if (displays != null) {
+                    for (int displayId : displays) {
+                        final DisplayContent dc = mWmService.mRoot.getDisplayContent(displayId);
+                        if (isUsedAsFallbackDisplayForIme(dc)) {
+                            isUsedByFallbackDisplay = true;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                final DisplayContent topFocusedDc = mWmService.mRoot.getTopFocusedDisplayContent();
+                isUsedByFallbackDisplay = isUsedAsFallbackDisplayForIme(topFocusedDc);
+            }
+            if (!isUsedByFallbackDisplay) {
+                mImeControlTarget.setImeInputTargetRequestedVisibility(false /* visible */,
+                        null /* statsToken */);
+            }
         }
         if (refreshImeSecureFlag(getPendingTransaction())) {
             mWmService.requestTraversal();
         }
+    }
+
+    boolean isUsedAsFallbackDisplayForIme(@Nullable DisplayContent dc) {
+        return dc != null && dc != this
+                && dc.getImePolicy() == DISPLAY_IME_POLICY_FALLBACK_DISPLAY
+                && dc.getImeInputTarget() != null
+                && dc.getUserMainDisplayContent() == this;
     }
 
     /**
