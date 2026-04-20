@@ -17,7 +17,6 @@
 package android.service.personalcontext.hint;
 
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.os.Parcel;
@@ -28,12 +27,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * Parcelable version of PublishedContextHint.
- */
-// TODO(b/516534291): Mark this as deprecated.
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+/** Parcelable version of PublishedContextHint. */
 @TestApi
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class PublishedContextHintWrapper implements Parcelable {
     private final PublishedContextHint mHint;
 
@@ -66,7 +62,6 @@ public final class PublishedContextHintWrapper implements Parcelable {
      * Utility method to unwrap a collection of {@link PublishedContextHint} into a list of
      * {@link ContextHint}.
      */
-    @Hide
     @NonNull
     public static List<PublishedContextHint> unwrapList(
             @NonNull Collection<PublishedContextHintWrapper> wrappers) {

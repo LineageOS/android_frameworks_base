@@ -24,7 +24,6 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -278,8 +277,8 @@ public abstract class ContextHint {
     /**
      * Return the {@link Bundle} representation of this hint's data for writing to a {@link
      * ContextHintWrapper}.
+     * @hide
      */
-    @TestApi
     @NonNull
     public Bundle toBundle() {
         final Bundle b = new Bundle();
@@ -324,8 +323,8 @@ public abstract class ContextHint {
 
     /**
      * Unbundles a hint into the correct subclass of hint based on the hint type.
+     * @hide
      */
-    @TestApi
     @NonNull
     public static ContextHint createHintFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {

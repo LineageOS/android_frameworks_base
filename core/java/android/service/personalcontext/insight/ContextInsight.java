@@ -22,7 +22,6 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.os.Bundle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
@@ -277,8 +276,8 @@ public abstract class ContextInsight {
 
     /**
      * Return the {@link Bundle} representation of this insight's data.
+     * @hide
      */
-    @TestApi
     @NonNull
     public Bundle toBundle() {
         return toBundle(/* includeHints= */ true);
@@ -332,8 +331,8 @@ public abstract class ContextInsight {
 
     /**
      * Unbundles an insight into the correct subclass of insight based on the insight type.
+     * @hide
      */
-    @TestApi
     @NonNull
     public static ContextInsight createInsightFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {
