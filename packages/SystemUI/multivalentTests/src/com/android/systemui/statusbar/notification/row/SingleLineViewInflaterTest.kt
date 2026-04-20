@@ -567,7 +567,7 @@ class SingleLineViewInflaterTest : SysuiTestCase() {
 
     private fun getBitmap(context: Context, resId: Int): Bitmap {
         val largeIconDimension =
-            context.resources.getDimension(R.dimen.conversation_single_line_avatar_size)
+            context.resources.getDimension(R.dimen.notification_2025_single_line_avatar_size)
         val d = context.resources.getDrawable(resId)
         val b =
             Bitmap.createBitmap(

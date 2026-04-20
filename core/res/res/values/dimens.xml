@@ -952,7 +952,6 @@
     <!-- The maximum size of the grayscale icon -->
     <dimen name="notification_grayscale_icon_max_size">256dp</dimen>
 
-    <dimen name="messaging_avatar_size">48dp</dimen>
     <!-- size of the face pile icons (2025 redesign version) -->
     <dimen name="notification_2025_face_pile_avatar_size">24dp</dimen>
     <!-- size of the compact face pile -->

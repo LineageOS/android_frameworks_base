@@ -71,7 +71,8 @@ public class PeopleHelper {
      */
     public void init(Context context) {
         mContext = context;
-        mAvatarSize = context.getResources().getDimensionPixelSize(R.dimen.messaging_avatar_size);
+        mAvatarSize = context.getResources().getDimensionPixelSize(
+                R.dimen.notification_2025_icon_circle_size);
         mTextPaint.setTextAlign(Paint.Align.CENTER);
         mTextPaint.setAntiAlias(true);
     }

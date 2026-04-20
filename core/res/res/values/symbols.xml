@@ -4440,7 +4440,6 @@
   <java-symbol type="drawable" name="notification_2025_conversation_icon_background" />
   <java-symbol type="drawable" name="notification_icon_circle" />
   <java-symbol type="drawable" name="notification_progress_icon_background" />
-  <java-symbol type="dimen" name="messaging_avatar_size" />
   <java-symbol type="dimen" name="messaging_group_sending_progress_size" />
   <java-symbol type="dimen" name="messaging_image_rounding" />
   <java-symbol type="dimen" name="messaging_image_min_size" />
@@ -4946,6 +4945,7 @@
   <java-symbol type="dimen" name="importance_ring_size" />
   <java-symbol type="dimen" name="notification_2025_conversation_icon_badge_size" />
   <java-symbol type="dimen" name="notification_2025_icon_circle_padding" />
+  <java-symbol type="dimen" name="notification_2025_icon_circle_size" />
 
   <!-- Intent resolver and share sheet -->
   <java-symbol type="string" name="resolver_personal_tab" />
