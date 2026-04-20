@@ -163,6 +163,13 @@ flag {
 }
 
 flag {
+    name: "freezer_aware_input_manager"
+    namespace: "input"
+    description: "Make InputManagerService freezer aware to suppress notifications to frozen processes"
+    bug: "486310613"
+}
+
+flag {
     name: "enable_poem_input_customization"
     namespace: "input"
     description: "Guards the API for peripheral input customization which allows OEMs to build customization apps"

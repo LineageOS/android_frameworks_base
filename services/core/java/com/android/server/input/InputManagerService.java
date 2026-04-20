@@ -225,6 +225,7 @@ public class InputManagerService extends IInputManager.Stub
     private static final int MSG_DELIVER_TABLET_MODE_CHANGED = 3;
     private static final int MSG_CURRENT_USER_CHANGED = 4;
     private static final int MSG_SYSTEM_READY = 5;
+    private static final int MSG_DELIVER_PENDING_INPUT_DEVICES_CHANGED = 6;
 
     private static final int DEFAULT_VIBRATION_MAGNITUDE = 192;
 
@@ -1296,6 +1297,22 @@ public class InputManagerService extends IInputManager.Stub
         }
     }
 
+    @GuardedBy("mInputDevicesLock")
+    private int[] getDeviceIdAndGenerationLocked() {
+        final int numDevices = mInputDevices.length;
+        int[] deviceIdAndGeneration = new int[numDevices * 2];
+        for (int i = 0; i < numDevices; i++) {
+            final InputDevice inputDevice = mInputDevices[i];
+            deviceIdAndGeneration[i * 2] = inputDevice.getId();
+            deviceIdAndGeneration[i * 2 + 1] = inputDevice.getGeneration();
+            if (DEBUG) {
+                Log.d(TAG, "device " + inputDevice.getId() + " generation "
+                        + inputDevice.getGeneration());
+            }
+        }
+        return deviceIdAndGeneration;
+    }
+
     // Must be called on handler.
     private void deliverInputDevicesChanged(InputDevice[] oldInputDevices) {
         // Scan for changes.
@@ -1314,17 +1331,7 @@ public class InputManagerService extends IInputManager.Stub
                         mInputDevicesChangedListeners.valueAt(i));
             }
 
-            final int numDevices = mInputDevices.length;
-            deviceIdAndGeneration = new int[numDevices * 2];
-            for (int i = 0; i < numDevices; i++) {
-                final InputDevice inputDevice = mInputDevices[i];
-                deviceIdAndGeneration[i * 2] = inputDevice.getId();
-                deviceIdAndGeneration[i * 2 + 1] = inputDevice.getGeneration();
-                if (DEBUG) {
-                    Log.d(TAG, "device " + inputDevice.getId() + " generation "
-                            + inputDevice.getGeneration());
-                }
-            }
+            deviceIdAndGeneration = getDeviceIdAndGenerationLocked();
         }
 
         // Notify listeners.
@@ -2607,7 +2614,8 @@ public class InputManagerService extends IInputManager.Stub
 
     // Native callback.
     @SuppressWarnings("unused")
-    private void notifyInputDevicesChanged(InputDevice[] inputDevices) {
+    @VisibleForTesting
+    void notifyInputDevicesChanged(InputDevice[] inputDevices) {
         mHandler.post(() -> {
             // Input device change can possibly change configuration, so notify window manager to
             // update its configuration.
@@ -4025,6 +4033,9 @@ public class InputManagerService extends IInputManager.Stub
                 case MSG_DELIVER_INPUT_DEVICES_CHANGED:
                     deliverInputDevicesChanged((InputDevice[])msg.obj);
                     break;
+                case MSG_DELIVER_PENDING_INPUT_DEVICES_CHANGED:
+                    deliverPendingInputDevicesChanged((InputDevicesChangedListenerRecord) msg.obj);
+                    break;
                 case MSG_RELOAD_DEVICE_ALIASES:
                     reloadDeviceAliases();
                     break;
@@ -4102,13 +4113,23 @@ public class InputManagerService extends IInputManager.Stub
         }
     }
 
-    private final class InputDevicesChangedListenerRecord implements DeathRecipient {
+    private final class InputDevicesChangedListenerRecord implements DeathRecipient,
+            IBinder.FrozenStateChangeCallback {
         private final int mPid;
         private final IInputDevicesChangedListener mListener;
+        private boolean mFrozen;
+        private boolean mShouldNotifyWhenUnfrozen;
 
         public InputDevicesChangedListenerRecord(int pid, IInputDevicesChangedListener listener) {
             mPid = pid;
             mListener = listener;
+            if (com.android.hardware.input.Flags.freezerAwareInputManager()) {
+                try {
+                    listener.asBinder().addFrozenStateChangeCallback(Runnable::run, this);
+                } catch (RemoteException | UnsupportedOperationException e) {
+                    // Ignore, not supported on all platforms or binders
+                }
+            }
         }
 
         @Override
@@ -4120,6 +4141,18 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         public void notifyInputDevicesChanged(int[] info) {
+            synchronized (this) {
+                if (mFrozen) {
+                    mShouldNotifyWhenUnfrozen = true;
+                    return;
+                }
+                // If the process unfreezes, onFrozenStateChanged schedules
+                // deliverPendingInputDevicesChanged on the handler thread. If a new event arrives
+                // while unfrozen BEFORE deliverPendingInputDevicesChanged executes on the handler,
+                // this call delivers the complete latest state immediately. Reset the flag to
+                // false so the scheduled handler task skips delivering a duplicate event.
+                mShouldNotifyWhenUnfrozen = false;
+            }
             try {
                 mListener.onInputDevicesChanged(info);
             } catch (RemoteException ex) {
@@ -4128,6 +4161,42 @@ public class InputManagerService extends IInputManager.Stub
                 binderDied();
             }
         }
+
+        @Override
+        public void onFrozenStateChanged(@NonNull IBinder who, int state) {
+            boolean shouldNotify = false;
+            synchronized (this) {
+                mFrozen = (state == IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+                if (!mFrozen && mShouldNotifyWhenUnfrozen) {
+                    shouldNotify = true;
+                }
+            }
+            if (shouldNotify) {
+                mHandler.obtainMessage(MSG_DELIVER_PENDING_INPUT_DEVICES_CHANGED, this)
+                        .sendToTarget();
+            }
+        }
+    }
+
+    private void deliverPendingInputDevicesChanged(InputDevicesChangedListenerRecord record) {
+        int[] deviceIdAndGeneration;
+        synchronized (mInputDevicesLock) {
+            // Check if the listener was unregistered or died while a message was pending in
+            // handler queue.
+            if (mInputDevicesChangedListeners.get(record.mPid) != record) {
+                return;
+            }
+
+            synchronized (record) {
+                if (!record.mShouldNotifyWhenUnfrozen) {
+                    return;
+                }
+                record.mShouldNotifyWhenUnfrozen = false;
+            }
+
+            deviceIdAndGeneration = getDeviceIdAndGenerationLocked();
+        }
+        record.notifyInputDevicesChanged(deviceIdAndGeneration);
     }
 
     private final class TabletModeChangedListenerRecord implements DeathRecipient {
