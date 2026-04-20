@@ -218,6 +218,7 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
         // TODO(b/478792808): Remove suppression
         @SuppressWarnings("ProtoLogNonConstantFormat")
         private fun logD(msg: String, vararg arguments: Any?) {
+            // protolog:skip-transform
             ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
         }
 
@@ -309,6 +310,7 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
         // TODO(b/478792808): Remove suppression
         @SuppressWarnings("ProtoLogNonConstantFormat")
         private fun logD(msg: String, vararg arguments: Any?) {
+            // protolog:skip-transform
             ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
         }
 

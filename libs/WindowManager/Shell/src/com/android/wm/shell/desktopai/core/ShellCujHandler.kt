@@ -32,6 +32,7 @@ class ShellCujHandler @Inject constructor(private val contextService: IUserConte
         // Context collection phase
         val contextQuery = cujConfig.contextQueryFactory.create(triggerEvent)
         val contextData = contextService.getContext(contextQuery)
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_AI, "$TAG: CujHandlerRegistry: %s", contextData)
         // TODO(b/477202336): Use context Data
     }

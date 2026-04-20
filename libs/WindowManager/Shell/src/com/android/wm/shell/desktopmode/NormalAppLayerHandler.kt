@@ -80,6 +80,7 @@ class NormalAppLayerHandler(
         @SuppressWarnings("ProtoLogNonConstantFormat")
         @JvmStatic
         internal fun logV(message: String, vararg args: Any?) {
+            // protolog:skip-transform
             ProtoLog.v(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
         }
 
@@ -87,6 +88,7 @@ class NormalAppLayerHandler(
         @SuppressWarnings("ProtoLogNonConstantFormat")
         @JvmStatic
         internal fun logW(message: String, vararg args: Any?) {
+            // protolog:skip-transform
             ProtoLog.w(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
         }
 
@@ -94,6 +96,7 @@ class NormalAppLayerHandler(
         @SuppressWarnings("ProtoLogNonConstantFormat")
         @JvmStatic
         internal fun logE(message: String, vararg args: Any?) {
+            // protolog:skip-transform
             ProtoLog.e(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
         }
     }

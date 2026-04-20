@@ -69,6 +69,7 @@ class ActivityLetterboxLifecycleEventFactory(
                 mainWindowHasRoundedCorners = change.mainWindowHasRoundedCorners(),
             )
         }
+        // protolog:skip-transform
         ProtoLog.w(WM_SHELL_APP_COMPAT, "$TAG: Task not found for taskId: %d", taskId)
         return null
     }

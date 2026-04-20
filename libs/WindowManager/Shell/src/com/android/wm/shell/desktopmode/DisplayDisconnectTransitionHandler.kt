@@ -114,6 +114,7 @@ class DisplayDisconnectTransitionHandler(
     ): Boolean {
         var reparentDisplay = displayChange.disconnectReparentDisplay
         if (reparentDisplay == INVALID_DISPLAY) {
+            // protolog:skip-transform
             ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: handleRequest: no reparent display; returning")
             return false
         }

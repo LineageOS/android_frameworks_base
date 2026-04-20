@@ -83,7 +83,10 @@ data class CompatUILayout(
 // TODO(b/478792808): Remove suppression
 @SuppressWarnings("ProtoLogNonConstantFormat")
 class CompatUISpec(
-    val log: (String) -> Unit = { str -> ProtoLog.v(ShellProtoLogGroup.WM_SHELL_COMPAT_UI, str) },
+    val log: (String) -> Unit = { str ->
+        // protolog:skip-transform
+        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_COMPAT_UI, str)
+    },
     // Unique name for the component. It's used for debug and for generating the
     // unique component identifier in the system.
     val name: String,
