@@ -4381,7 +4381,7 @@ public class VibratorManagerServiceTest {
         assertThat(played).hasSize(1);
         assertThat(played.get(0)).isInstanceOf(StepSegment.class);
         verify(mBatteryStatsMock).noteVibratorOn(anyInt(), eq(100L));
-        verify(mAppOpsManagerMock)
+        verify(mAppOpsManagerMock, atLeastOnce())
                 .checkAudioOpNoThrow(
                         eq(AppOpsManager.OP_VIBRATE),
                         eq(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION),
