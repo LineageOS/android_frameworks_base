@@ -106,6 +106,7 @@ final class TestGraphElements {
             mCurProcState = builder.mCurProcState;
             mServices = builder.mServices;
             mProviders = builder.mProviders;
+            setHasStartedServices(builder.mHasStartedServices);
         }
 
         @Override
@@ -279,6 +280,7 @@ final class TestGraphElements {
             private Object mForcingToImportant = null;
             private int mMaxAdj = UNKNOWN_ADJ;
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
+            private boolean mHasStartedServices = false;
             private final ArrayList<TestServiceRecord> mServices = new ArrayList<>();
             private final ArrayList<TestProcessProviderRecord> mProviders = new ArrayList<>();
 
@@ -379,6 +381,11 @@ final class TestGraphElements {
 
             Builder withCurProcState(@ProcessState int procState) {
                 mCurProcState = procState;
+                return this;
+            }
+
+            Builder withHasStartedServices(boolean hasStartedServices) {
+                mHasStartedServices = hasStartedServices;
                 return this;
             }
 
