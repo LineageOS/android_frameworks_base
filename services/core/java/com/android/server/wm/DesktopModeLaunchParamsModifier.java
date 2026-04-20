@@ -356,8 +356,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return true;
         }
 
-        if (DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_POLICY_IN_LPM.isTrue()
-                && taskDisplayArea.inFreeformWindowingMode()) {
+        if (taskDisplayArea.inFreeformWindowingMode()) {
             // The display is in desktop-first mode but non-freeform mode is requested.
             return false;
         }
@@ -402,10 +401,6 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             @Nullable ActivityRecord source,
             @Nullable ActivityOptions options,
             @NonNull TaskDisplayArea taskDisplayArea) {
-        if (!DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_POLICY_IN_LPM.isTrue()) {
-            return WINDOWING_MODE_UNDEFINED;
-        }
-
         if (!taskDisplayArea.inFreeformWindowingMode()) {
             // The display is in touch-first mode.
             return WINDOWING_MODE_UNDEFINED;

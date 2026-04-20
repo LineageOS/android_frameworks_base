@@ -348,16 +348,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_first_policy_in_lpm"
-    namespace: "lse_desktop_experience"
-    description: "Enables desktop-first policy in DesktopModeLaunchParamsModifier."
-    bug: "427828063"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_first_policy_no_active_desk_bugfix"
     namespace: "lse_desktop_experience"
     description: "Enables a bugfix to make desktop-first policy correctly handle the case where there is no active desk."

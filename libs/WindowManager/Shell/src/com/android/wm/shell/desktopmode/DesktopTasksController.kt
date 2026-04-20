@@ -4570,29 +4570,10 @@ class DesktopTasksController(
                 // If there is an active desk on the target display, then it is already in desktop
                 // windowing so the new task should also be placed in desktop windowing.
                 anyDeskActive -> true
-                DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX.isTrue ||
-                    DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_POLICY_IN_LPM.isTrue ->
-                    // Here we have no desk activated, but check if we really want to force a task
-                    // into desktop.
-                    if (rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(targetDisplayId)) {
-                        if (DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_POLICY_IN_LPM.isTrue) {
-                            // Fully trust the LPM's decision under desktop-first mode.
-                            true
-                        } else {
-                            // In desktop-first mode, we force to activate desk only when the
-                            // desktop-first policy can be applied.
-                            shouldForceEnterDesktop
-                        }
-                    } else {
-                        // In touch-first mode, new tasks should be forced into desktop, while known
-                        // desktop tasks should be moved outside of desktop.
-                        !isKnownDesktopTask
-                    }
-                // If there is some desk on target display and it's been marked as a "desktop-first"
-                // display, activate the desk and place the task in desktop windowing.
-                shouldForceEnterDesktop -> true
-                // New tasks should be forced into desktop, while known desktop tasks should be
-                // moved outside of desktop.
+                // Fully trust the LPM's decision under desktop-first mode.
+                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(targetDisplayId) -> true
+                // In touch-first mode, new tasks should be forced into desktop, while known
+                // desktop tasks should be moved outside of desktop.
                 else -> !isKnownDesktopTask
             }
 
@@ -4970,7 +4951,7 @@ class DesktopTasksController(
 
         val repository = userRepositories.getProfile(openingTask.userId)
         val isDesktopFirst = rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(targetDisplayId)
-        if (DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_POLICY_IN_LPM.isTrue && isDesktopFirst) {
+        if (isDesktopFirst) {
             // The desktop-first policy has to be considered already in
             // `DesktopModeLaunchParamsModifier`.
             return false
