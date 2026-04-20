@@ -34,15 +34,17 @@ constructor(@ShadeDisplayAware private val resources: Resources, private val the
     QSTileDataToStateMapper<ColorInversionTileModel> {
     override fun map(config: QSTileConfig, data: ColorInversionTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
-            val iconRes: Int
+            val iconResId: Int
             if (data.isEnabled) {
                 activationState = QSTileState.ActivationState.ACTIVE
-                iconRes = R.drawable.qs_invert_colors_icon_on
+                iconResId = R.drawable.qs_invert_colors_icon_on
             } else {
                 activationState = QSTileState.ActivationState.INACTIVE
-                iconRes = R.drawable.qs_invert_colors_icon_off
+                iconResId = R.drawable.qs_invert_colors_icon_off
             }
-            icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
+            if (iconResId != config.uiConfig.iconRes) {
+                icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+            }
             contentDescription = label
             supportedActions =
                 setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK)
