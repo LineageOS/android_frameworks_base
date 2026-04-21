@@ -27,7 +27,6 @@ import com.android.internal.widget.NotificationRowIconView.ICON_TYPE_SMALL_ICON
 import com.android.internal.widget.NotificationRowIconView.IconType
 import com.android.internal.widget.NotificationRowIconView.NotificationIconProvider
 import com.android.systemui.notifications.content.icon.AppIconProvider
-import com.android.systemui.notifications.content.icon.BridgedIconProvider
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.NotifRemoteViewsFactory

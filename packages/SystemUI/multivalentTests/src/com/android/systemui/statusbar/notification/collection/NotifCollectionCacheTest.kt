@@ -14,13 +14,15 @@
  * limitations under the License.
  */
 
-package com.android.systemui.notifications.content.icon
+package com.android.systemui.statusbar.notification.collection
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.util.time.FakeSystemClock
 import com.google.common.truth.Truth.assertThat
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,17 +84,17 @@ class NotifCollectionCacheTest : SysuiTestCase() {
         assertThat(underTest.getLives(B)).isEqualTo(2)
         // First purge run removes a ︎♥︎
         underTest.purge(listOf(A, C))
-        assertThat(underTest.cache[B]).isNotNull()
+        assertNotNull(underTest.cache[B])
         assertThat(underTest.getLives(B)).isEqualTo(1)
         // Second purge run done too early does nothing to B
         systemClock.advanceTime(100L)
         underTest.purge(listOf(A, C))
-        assertThat(underTest.cache[B]).isNotNull()
+        assertNotNull(underTest.cache[B])
         assertThat(underTest.getLives(B)).isEqualTo(1)
         // Purge done after timeout (200ms) clears B
         systemClock.advanceTime(100L)
         underTest.purge(listOf(A, C))
-        assertThat(underTest.cache[B]).isNull()
+        assertNull(underTest.cache[B])
     }
 
     @Test
@@ -158,24 +160,24 @@ class NotifCollectionCacheTest : SysuiTestCase() {
         assertThat(multiLivesCache.getLives(B)).isEqualTo(4)
         // First purge run removes a ︎♥︎
         multiLivesCache.purge(listOf(A, C))
-        assertThat(multiLivesCache.cache[B]).isNotNull()
+        assertNotNull(multiLivesCache.cache[B])
         assertThat(multiLivesCache.getLives(B)).isEqualTo(3)
         // Second purge run done too early does nothing to B
         multiLivesCache.purge(listOf(A, C))
-        assertThat(multiLivesCache.cache[B]).isNotNull()
+        assertNotNull(multiLivesCache.cache[B])
         assertThat(multiLivesCache.getLives(B)).isEqualTo(3)
         // Staggered purge runs remove further ︎♥︎
         systemClock.advanceTime(100L)
         multiLivesCache.purge(listOf(A, C))
-        assertThat(multiLivesCache.cache[B]).isNotNull()
+        assertNotNull(multiLivesCache.cache[B])
         assertThat(multiLivesCache.getLives(B)).isEqualTo(2)
         systemClock.advanceTime(100L)
         multiLivesCache.purge(listOf(A, C))
-        assertThat(multiLivesCache.cache[B]).isNotNull()
+        assertNotNull(multiLivesCache.cache[B])
         assertThat(multiLivesCache.getLives(B)).isEqualTo(1)
         systemClock.advanceTime(100L)
         multiLivesCache.purge(listOf(A, C))
-        assertThat(multiLivesCache.cache[B]).isNull()
+        assertNull(multiLivesCache.cache[B])
     }
 
     @Test
@@ -195,9 +197,9 @@ class NotifCollectionCacheTest : SysuiTestCase() {
         // Purge immediately removes entry
         noLivesCache.purge(listOf(A, C))
 
-        assertThat(noLivesCache.cache[A]).isNotNull()
-        assertThat(noLivesCache.cache[B]).isNull()
-        assertThat(noLivesCache.cache[C]).isNotNull()
+        assertNotNull(noLivesCache.cache[A])
+        assertNull(noLivesCache.cache[B])
+        assertNotNull(noLivesCache.cache[C])
     }
 
     @Test

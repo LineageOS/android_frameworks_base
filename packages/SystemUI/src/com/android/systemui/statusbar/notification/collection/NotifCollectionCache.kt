@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.notifications.content.icon
+package com.android.systemui.statusbar.notification.collection
 
 import android.annotation.SuppressLint
 import com.android.internal.annotations.VisibleForTesting

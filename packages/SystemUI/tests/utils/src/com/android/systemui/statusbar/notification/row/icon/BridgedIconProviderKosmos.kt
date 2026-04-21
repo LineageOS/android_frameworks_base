@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.notifications.content.icon
+package com.android.systemui.statusbar.notification.row.icon
 
 import android.graphics.Color
 import androidx.core.graphics.drawable.toDrawable

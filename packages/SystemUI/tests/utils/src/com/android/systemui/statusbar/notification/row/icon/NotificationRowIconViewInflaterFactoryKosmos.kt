@@ -18,8 +18,6 @@ package com.android.systemui.statusbar.notification.row.icon
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.notifications.content.icon.appIconProvider
-import com.android.systemui.notifications.content.icon.bridgedIconProvider
-import com.android.systemui.notifications.content.icon.notificationIconStyleProvider
 
 val Kosmos.notificationRowIconViewInflaterFactory: NotificationRowIconViewInflaterFactory by
     Kosmos.Fixture {

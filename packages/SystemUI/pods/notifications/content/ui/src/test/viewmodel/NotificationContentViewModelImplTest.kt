@@ -33,8 +33,8 @@ import androidx.test.filters.SmallTest
 import com.android.internal.widget.mockImageResolver
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notifications.content.icon.mockAppIconProvider
-import com.android.systemui.notifications.content.icon.mockNotificationIconStyleProvider
 import com.android.systemui.notifications.content.ui.shared.model.NotificationIconModel
+import com.android.systemui.statusbar.notification.row.icon.mockNotificationIconStyleProvider
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -136,12 +136,7 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
 
     @Test
     fun testIcon_SmallIcon() {
-        whenever(
-                kosmos.mockNotificationIconStyleProvider.shouldShowAppIcon(
-                    any<StatusBarNotification>(),
-                    any<Context>(),
-                )
-            )
+        whenever(kosmos.mockNotificationIconStyleProvider.shouldShowAppIcon(any(), any()))
             .thenReturn(false)
         val notification =
             Notification.Builder(applicationContext, "channelId")
@@ -155,12 +150,7 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
 
     @Test
     fun testIcon_AppIcon() {
-        whenever(
-                kosmos.mockNotificationIconStyleProvider.shouldShowAppIcon(
-                    any<StatusBarNotification>(),
-                    any<Context>(),
-                )
-            )
+        whenever(kosmos.mockNotificationIconStyleProvider.shouldShowAppIcon(any(), any()))
             .thenReturn(true)
         val notification =
             Notification.Builder(applicationContext, "channelId")

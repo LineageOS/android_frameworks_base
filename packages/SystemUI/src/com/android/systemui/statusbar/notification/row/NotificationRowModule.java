@@ -17,11 +17,21 @@
 package com.android.systemui.statusbar.notification.row;
 
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
+import com.android.systemui.statusbar.notification.row.icon.AppIconHelper;
+import com.android.systemui.statusbar.notification.row.icon.AppIconHelperImpl;
+import com.android.systemui.statusbar.notification.row.icon.AppIconProviderImpl;
+import com.android.systemui.statusbar.notification.row.icon.BridgedIconProvider;
+import com.android.systemui.statusbar.notification.row.icon.BridgedIconProviderImpl;
+import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProviderImpl;
 
 import dagger.Binds;
 import dagger.Module;
 
-/** Dagger Module containing notification row and view inflation implementations. */
+/**
+ * Dagger Module containing notification row and view inflation implementations.
+ */
 @Module
 public abstract class NotificationRowModule {
 
@@ -54,4 +64,31 @@ public abstract class NotificationRowModule {
     @Binds
     @SysUISingleton
     public abstract HeadsUpStyleProvider provideHeadsUpStyleManager(HeadsUpStyleProviderImpl impl);
+
+    /**
+     * Provides app icon helper instance.
+     */
+    @Binds
+    @SysUISingleton
+    public abstract AppIconHelper provideAppIconHelper(AppIconHelperImpl impl);
+
+    /**
+     * Provides app icon provider instance.
+     */
+
+    @Binds
+    @SysUISingleton
+    public abstract AppIconProvider provideAppIconProvider(AppIconProviderImpl impl);
+
+    @Binds
+    @SysUISingleton
+    public abstract BridgedIconProvider provideBridgedIconProvider(BridgedIconProviderImpl impl);
+
+    /**
+     * Provides notification icon style provider instance.
+     */
+    @Binds
+    @SysUISingleton
+    public abstract NotificationIconStyleProvider provideNotificationIconStyleProvider(
+            NotificationIconStyleProviderImpl impl);
 }
