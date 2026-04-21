@@ -99,6 +99,8 @@ import static com.android.server.audio.SoundDoseHelper.ACTION_CHECK_MUSIC_ACTIVE
 import static com.android.server.utils.EventLogger.Event.ALOGE;
 import static com.android.server.utils.EventLogger.Event.ALOGI;
 import static com.android.server.utils.EventLogger.Event.ALOGW;
+import static com.android.systemui.shared.Flags.notificationSoundEnabledPreference;
+
 
 import android.Manifest;
 import android.annotation.EnforcePermission;
@@ -833,6 +835,7 @@ public class AudioService extends IAudioService.Stub
     private final boolean mUseFixedVolume;
     private final boolean mRingerModeAffectsAlarm;
     private final boolean mUseVolumeGroupAliases;
+    private final boolean mShowNotificationSoundPreference;
 
     private final TvVolumeKeyBatchingState mTvVolumeKeyBatchingState;
 
@@ -1582,6 +1585,10 @@ public class AudioService extends IAudioService.Stub
 
         mUseVolumeGroupAliases = mContext.getResources().getBoolean(
                 com.android.internal.R.bool.config_handleVolumeAliasesUsingVolumeGroups);
+
+        mShowNotificationSoundPreference = notificationSoundEnabledPreference()
+                && mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_showNotificationSoundPreference);
 
         int tvLongPressVolumeKeysPerAdjustment = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_tvLongPressVolumeKeysPerAdjustment);
@@ -2999,6 +3006,10 @@ public class AudioService extends IAudioService.Stub
                 || streamType == AudioSystem.STREAM_BLUETOOTH_SCO;
     }
 
+    private int getRingerModeAffectedStreamsForSingleVolume() {
+        return mShowNotificationSoundPreference ? (1 << AudioSystem.STREAM_NOTIFICATION) : 0;
+    }
+
     private void dumpStreamStates(PrintWriter pw) {
         pw.println("\nStream volumes (device: index)");
         int numStreamTypes = AudioSystem.getNumStreamTypes();
@@ -3071,7 +3082,7 @@ public class AudioService extends IAudioService.Stub
         }
 
         if (mIsSingleVolume) {
-            mRingerModeAffectedStreams = 0;
+            mRingerModeAffectedStreams = getRingerModeAffectedStreamsForSingleVolume();
         } else {
             if (isInCommunication()) {
                 dtmfStreamAlias = AudioSystem.STREAM_VOICE_CALL;
@@ -7118,7 +7129,9 @@ public class AudioService extends IAudioService.Stub
     }
 
     private void setRingerMode(int ringerMode, String caller, boolean external) {
-        if (mUseFixedVolume || mIsSingleVolume || mUseVolumeGroupAliases) {
+        if (mUseFixedVolume
+                || (mIsSingleVolume && !mShowNotificationSoundPreference)
+                || mUseVolumeGroupAliases) {
             return;
         }
         if (caller == null || caller.length() == 0) {
@@ -8628,7 +8641,7 @@ public class AudioService extends IAudioService.Stub
                  (1 << AudioSystem.STREAM_SYSTEM)|(1 << AudioSystem.STREAM_SYSTEM_ENFORCED)),
                  UserHandle.USER_CURRENT);
         if (mIsSingleVolume) {
-            ringerModeAffectedStreams = 0;
+            ringerModeAffectedStreams = getRingerModeAffectedStreamsForSingleVolume();
         } else if (mRingerModeDelegate != null) {
             ringerModeAffectedStreams = mRingerModeDelegate
                     .getRingerModeAffectedStreams(ringerModeAffectedStreams);
@@ -12206,6 +12219,12 @@ public class AudioService extends IAudioService.Stub
 
             mContentResolver.registerContentObserver(Settings.Secure.getUriFor(
                     Settings.Secure.VOICE_INTERACTION_SERVICE), false, this);
+
+            if (mShowNotificationSoundPreference) {
+                mContentResolver.registerContentObserver(Settings.System.getUriFor(
+                        Settings.System.NOTIFICATION_SOUND_ENABLED),
+                        false, this, UserHandle.USER_ALL);
+            }
         }
 
         @Override
@@ -12226,6 +12245,14 @@ public class AudioService extends IAudioService.Stub
                 readDockAudioSettings(mContentResolver);
                 updateMasterMono(mContentResolver);
                 updateMasterBalance(mContentResolver);
+                if (mShowNotificationSoundPreference) {
+                    boolean enabled = Settings.System.getIntForUser(mContentResolver,
+                            Settings.System.NOTIFICATION_SOUND_ENABLED,
+                            0, UserHandle.USER_CURRENT) != 0;
+                    setRingerModeInternal(enabled ? AudioManager.RINGER_MODE_NORMAL
+                                    : AudioManager.RINGER_MODE_SILENT,
+                            "NotificationSoundSetting");
+                }
             }
 
             synchronized (mSurroundLock) {

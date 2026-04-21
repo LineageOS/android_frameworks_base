@@ -6030,6 +6030,15 @@ public final class Settings {
         public static final Uri NOTIFICATION_SOUND_CACHE_URI = getUriFor(NOTIFICATION_SOUND_CACHE);
 
         /**
+         * Whether notification sounds are enabled.
+         *
+         * The value 1 - enable, 0 - disable
+         * @hide
+         */
+        @Readable
+        public static final String NOTIFICATION_SOUND_ENABLED = "notification_sound_enabled";
+
+        /**
          * When enabled, notifications attention effects: sound, vibration, flashing
          * will have a cooldown timer.
          *

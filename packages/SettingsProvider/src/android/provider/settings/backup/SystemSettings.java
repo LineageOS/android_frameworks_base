@@ -87,6 +87,7 @@ public class SystemSettings {
                 Settings.System.RINGTONE,
                 Settings.System.LOCK_TO_APP_ENABLED,
                 Settings.System.NOTIFICATION_SOUND,
+                Settings.System.NOTIFICATION_SOUND_ENABLED,
                 Settings.System.ACCELEROMETER_ROTATION,
                 Settings.System.SHOW_BATTERY_PERCENT,
                 Settings.System.ALARM_VIBRATION_INTENSITY,
