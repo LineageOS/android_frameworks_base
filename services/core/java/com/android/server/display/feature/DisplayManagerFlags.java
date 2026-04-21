@@ -16,7 +16,6 @@
 
 package com.android.server.display.feature;
 
-import android.content.Context;
 import android.os.Build;
 import android.os.SystemProperties;
 import android.text.TextUtils;
@@ -62,10 +61,6 @@ public class DisplayManagerFlags {
     private final FlagState mUseFusionProxSensor = new FlagState(
             Flags.FLAG_USE_FUSION_PROX_SENSOR,
             Flags::useFusionProxSensor
-    );
-    private final FlagState mNormalBrightnessForDozeParameter = new FlagState(
-            Flags.FLAG_NORMAL_BRIGHTNESS_FOR_DOZE_PARAMETER,
-            Flags::normalBrightnessForDozeParameter
     );
     private final FlagState mBlockAutobrightnessChangesOnStylusUsage = new FlagState(
             Flags.FLAG_BLOCK_AUTOBRIGHTNESS_CHANGES_ON_STYLUS_USAGE,
@@ -153,14 +148,6 @@ public class DisplayManagerFlags {
 
     public String getUseFusionProxSensorFlagName() {
         return mUseFusionProxSensor.getName();
-    }
-
-    /**
-     * @return Whether the useDozeBrightness parameter should be used
-     */
-    public boolean isNormalBrightnessForDozeParameterEnabled(Context context) {
-        return mNormalBrightnessForDozeParameter.isEnabled() && context.getResources().getBoolean(
-                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy);
     }
 
     /**
@@ -268,7 +255,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mFastHdrTransitions);
         pw.println(" " + mSensorBasedBrightnessThrottling);
         pw.println(" " + mUseFusionProxSensor);
-        pw.println(" " + mNormalBrightnessForDozeParameter);
         pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
         pw.println(" " + mHasArrSupport);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);

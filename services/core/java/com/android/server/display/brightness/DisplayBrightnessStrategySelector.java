@@ -356,7 +356,8 @@ public class DisplayBrightnessStrategySelector {
         // 1. The target `state` isDozeState
         // 2. There's no exception (useNormalBrightnessForDoze)
         boolean normalBrightnessExceptionCheck =
-                !mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)
+                !mContext.getResources().getBoolean(
+                        R.bool.config_allowNormalBrightnessForDozePolicy)
                         || !displayPowerRequest.useNormalBrightnessForDoze || Display.isDozeState(
                         targetDisplayState);
 

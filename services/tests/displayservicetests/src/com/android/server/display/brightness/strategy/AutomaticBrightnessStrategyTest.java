@@ -95,6 +95,7 @@ public class AutomaticBrightnessStrategyTest {
         mContext = spy(new ContextWrapper(ApplicationProvider.getApplicationContext()));
         final MockContentResolver resolver = mSettingsProviderRule.mockContentResolver(mContext);
         when(mContext.getContentResolver()).thenReturn(resolver);
+        when(mContext.getResources()).thenReturn(mMockResources);
         mDefaultScreenAutoBrightnessAdjustment = Settings.System.getFloat(
                 mContext.getContentResolver(),
                 Settings.System.SCREEN_AUTO_BRIGHTNESS_ADJ, Float.NaN);
@@ -571,8 +572,9 @@ public class AutomaticBrightnessStrategyTest {
 
         reset(mAutomaticBrightnessController);
         when(mAutomaticBrightnessController.isInIdleMode()).thenReturn(false);
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
-                true);
+        when(mMockResources.getBoolean(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy))
+                .thenReturn(true);
         policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_DOZE;
 
         // Validate interaction when automaticBrightnessController is in non-idle mode, display

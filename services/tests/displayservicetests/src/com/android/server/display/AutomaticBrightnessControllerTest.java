@@ -38,7 +38,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.hardware.Sensor;
 import android.hardware.SensorEventListener;
@@ -48,11 +47,11 @@ import android.os.Handler;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.test.TestLooper;
+import android.testing.TestableContext;
 import android.util.MathUtils;
 import android.util.SparseArray;
 import android.view.Display;
 
-import androidx.test.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
@@ -65,6 +64,7 @@ import com.android.server.testutils.OffsettableClock;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -93,9 +93,12 @@ public class AutomaticBrightnessControllerTest {
     private static final float EPSILON = BrightnessSynchronizer.EPSILON;
     private OffsettableClock mClock = new OffsettableClock();
     private TestLooper mTestLooper;
-    private Context mContext;
     private AutomaticBrightnessController mController;
     private Sensor mLightSensor;
+
+    @Rule
+    public final TestableContext mContext = new TestableContext(
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getContext());
 
     @Mock SensorManager mSensorManager;
     @Mock BrightnessMappingStrategy mBrightnessMappingStrategy;
@@ -119,7 +122,6 @@ public class AutomaticBrightnessControllerTest {
         MockitoAnnotations.initMocks(this);
 
         mLightSensor = createSensor(Sensor.TYPE_LIGHT, "Light Sensor");
-        mContext = InstrumentationRegistry.getContext();
         setupController(INVALID_LUX,
                 BrightnessMappingStrategy.INVALID_NITS, /* applyDebounce= */ false,
                 /* useHorizon= */ true);
@@ -1228,10 +1230,9 @@ public class AutomaticBrightnessControllerTest {
     }
 
     @Test
-    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeFalse_scaleScreenOn()
-            throws Exception {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
-                true);
+    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeFalse_scaleScreenOn() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy, true);
 
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
@@ -1265,10 +1266,9 @@ public class AutomaticBrightnessControllerTest {
     }
 
     @Test
-    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeTrue_notScaleScreenOn()
-            throws Exception {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
-                true);
+    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeTrue_notScaleScreenOn() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy, true);
 
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
@@ -1301,10 +1301,9 @@ public class AutomaticBrightnessControllerTest {
     }
 
     @Test
-    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeTrue_scaleScreenDoze()
-            throws Exception {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
-                true);
+    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeTrue_scaleScreenDoze() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy, true);
 
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
