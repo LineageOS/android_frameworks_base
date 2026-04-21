@@ -401,6 +401,22 @@ public class ContentProviderHelper {
                 if (singleton) {
                     userId = UserHandle.USER_SYSTEM;
                 }
+
+                // If the provider is a system user only provider, then we should not allow it to be
+                // used by other users.
+
+                // This check is done after resolving singleton and correcting the userId to SYSTEM
+                // for accidental (not recommended) cases where component has both systemUserOnly
+                // and singleton flags set.
+                if (android.multiuser.Flags.enableSystemUserOnlyForServicesAndProviders()
+                        && userId != UserHandle.USER_SYSTEM
+                        && mService.isSystemUserOnly(cpi.flags)) {
+                    Slog.w(TAG, "Content provider " + cpi.getComponentName().flattenToShortString()
+                            + " is only available for the SYSTEM user, target userId is: "
+                            + userId);
+                    return null; // Prevents the startProcessLocked() call that follows.
+                }
+
                 cpi.applicationInfo = mService.getAppInfoForUser(cpi.applicationInfo, userId);
                 checkTime(startTime, "getContentProviderImpl: got app info for user");
 
