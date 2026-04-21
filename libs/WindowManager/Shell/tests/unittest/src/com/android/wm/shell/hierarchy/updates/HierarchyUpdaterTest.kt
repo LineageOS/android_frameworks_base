@@ -425,7 +425,8 @@ class HierarchyUpdaterTest : ShellTestCase() {
         // Create a new root task
         val wct = WindowContainerToken.createProxy("test")
         val taskInfo = ActivityManager.RunningTaskInfo().apply { token = wct }
-        val appearedInfo = TaskAppearedInfo(taskInfo, mock<SurfaceControl>())
+        val originalLeash = mock<SurfaceControl>()
+        val appearedInfo = TaskAppearedInfo(taskInfo, originalLeash)
         updater.handleCreateRootTask(appearedInfo, "test")
 
         // Ensure that a task container was added
@@ -433,6 +434,10 @@ class HierarchyUpdaterTest : ShellTestCase() {
         assertThat(container).isNotNull()
         assertThat(container!!.props).isInstanceOf(TaskContainerProperties::class.java)
         assertThat(container.parent).isEqualTo(displayArea)
+
+        // Verify that the leash is a copy, not the original instance
+        assertThat(container.leash).isNotNull()
+        assertThat(container.leash).isNotSameInstanceAs(originalLeash)
     }
 
     @Test
