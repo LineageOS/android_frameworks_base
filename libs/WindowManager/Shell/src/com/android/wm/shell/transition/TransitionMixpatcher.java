@@ -185,6 +185,12 @@ public class TransitionMixpatcher {
 
     private float mAnimScaleSetting = 1.0f;
 
+    /**
+     * Set when calling animation impls so that we can detect when callbacks are synchronously
+     * re-entrant.
+     */
+    private boolean mReEntrant = false;
+
     void setAnimScaleSetting(float scale) {
         mAnimScaleSetting = scale;
     }
@@ -250,6 +256,15 @@ public class TransitionMixpatcher {
     private int findAnimatingContainer(@NonNull WindowContainerToken token) {
         for (int i = 0; i < mContainers.size(); ++i) {
             if (mContainers.get(i).mContainer.equals(token)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private int findTransitionPlaying(@NonNull ITransitionAnimation animation) {
+        for (int i = 0; i < mPlaying.size(); ++i) {
+            if (mPlaying.get(i).mAnimations.contains(animation)) {
                 return i;
             }
         }
@@ -433,10 +448,25 @@ public class TransitionMixpatcher {
         if (!detaches.isEmpty()) {
             for (int i = 0; i < detaches.size(); ++i) {
                 final ArrayList<WindowContainerToken> containers = detaches.valueAt(i);
+                // Skip if the animation was (prematurely) finished during detach.
+                if (findTransitionPlaying(detaches.keyAt(i)) < 0) {
+                    ProtoLog.w(WM_SHELL_MIXPATCHER, "transferring| skip %s since %s finished "
+                            + "mid-detach", containers, detaches.keyAt(i).getDebugName());
+                    continue;
+                }
                 ProtoLog.v(WM_SHELL_MIXPATCHER, "transferring| %s from %s to #%d", containers,
                         detaches.keyAt(i).getDebugName(), state.mDebugId);
                 state.mPlan.mPendingDetachments.addAll(containers);
-                final DetachResult result = detaches.keyAt(i).detach(containers, state.mStartT);
+                if (mReEntrant) {
+                    throw new IllegalStateException("Nested re-entry!");
+                }
+                mReEntrant = true;
+                final DetachResult result;
+                try {
+                    result = detaches.keyAt(i).detach(containers, state.mStartT);
+                } finally {
+                    mReEntrant = false;
+                }
                 if (result.isDone()) {
                     state.mPlan.detachPending(containers, result.resultNow());
                 } else {
@@ -487,9 +517,17 @@ public class TransitionMixpatcher {
             ProtoLog.v(WM_SHELL_MIXPATCHER, "animating #%d| start %s", transit.mDebugId,
                     anim.getDebugName());
 
-            anim.setAnimScaleSetting(mAnimScaleSetting);
-            anim.start(start.mAnims.valueAt(i), startStates,
-                    (finishT) -> mMainExecutor.execute(() -> onFinish(anim, finishT)));
+            if (mReEntrant) {
+                throw new IllegalStateException("Nested re-entry!");
+            }
+            mReEntrant = true;
+            try {
+                anim.setAnimScaleSetting(mAnimScaleSetting);
+                anim.start(start.mAnims.valueAt(i), startStates,
+                        (finishT) -> onFinish(anim, finishT));
+            } finally {
+                mReEntrant = false;
+            }
         }
         if (start.mAnims.isEmpty()) {
             // There weren't any animations, so there will be no onFinish callback. This means
@@ -510,17 +548,12 @@ public class TransitionMixpatcher {
     private void onFinish(@NonNull ITransitionAnimation animation,
             @Nullable SurfaceControl.Transaction finishT) {
         mMainExecutor.assertCurrentThread();
-        int transitIdx = -1;
-        for (int i = 0; i < mPlaying.size(); ++i) {
-            if (mPlaying.get(i).mAnimations.remove(animation)) {
-                transitIdx = i;
-                break;
-            }
-        }
+        final int transitIdx = findTransitionPlaying(animation);
         if (transitIdx < 0) {
             throw new IllegalStateException("All animations must be associated with a transition");
         }
         final TransitionState transit = mPlaying.get(transitIdx);
+        transit.mAnimations.remove(animation);
         ProtoLog.v(WM_SHELL_MIXPATCHER, "animating #%d| finished %s", transit.mDebugId,
                 animation.getDebugName());
         // stop tracking containers in this animation
@@ -530,8 +563,19 @@ public class TransitionMixpatcher {
         }
         // Don't finish transition if it still has playing animations
         if (!transit.mAnimations.isEmpty()) return;
+        if (mReEntrant) {
+            // Avoid disrupting the order of transition state changes mid state-change. Animation
+            // states have been updated by this point so nothing should treat the animations as
+            // still active.
+            mMainExecutor.executeDelayed(() -> finishTransition(transit), 0);
+        } else {
+            finishTransition(transit);
+        }
+    }
+
+    private void finishTransition(@NonNull TransitionState transit) {
         ProtoLog.v(WM_SHELL_MIXPATCHER, "finished| #%d", transit.mDebugId);
-        mPlaying.remove(transitIdx);
+        mPlaying.remove(transit);
         mFinished.add(transit);
         checkAllFinished();
     }
@@ -598,7 +642,7 @@ public class TransitionMixpatcher {
         mRunWhenIdleQueue.clear();
     }
 
-    private class InvisiblesPlanner implements ITransitionPlanner {
+    private static class InvisiblesPlanner implements ITransitionPlanner {
         @Nullable
         @Override
         public void plan(@NonNull AnimationPlan plan, @NonNull TransitionInfo fullInfo,
@@ -616,7 +660,7 @@ public class TransitionMixpatcher {
                         || change.hasAllFlags(TransitionInfo.FLAGS_IS_OCCLUDED_NO_ANIMATION)) {
                     // Extract the change because it should be invisible in the animation.
                     if (nullAnim == null) {
-                        nullAnim = new NoAnimation(mMainExecutor);
+                        nullAnim = new NoAnimation();
                     }
                     plan.setAnimation(change.getContainer(), nullAnim);
                 }
@@ -643,7 +687,7 @@ public class TransitionMixpatcher {
                     || (info.getFlags() & TransitionInfo.FLAG_SYNC) != 0)) {
                 return;
             }
-            ITransitionAnimation sleepAnim = new NoAnimation(mMainExecutor);
+            ITransitionAnimation sleepAnim = new NoAnimation();
             final TransitionInfo.Change sleepChg = new TransitionInfo.Change(mSleepProxy,
                     new SurfaceControl.Builder().setName("SleepProxy").build());
             info.addChange(sleepChg);

@@ -17,52 +17,29 @@
 package com.android.wm.shell.transition;
 
 import android.annotation.NonNull;
-import android.graphics.RectF;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
 import android.window.WindowAnimationState;
 import android.window.WindowContainerToken;
 
-import com.android.wm.shell.common.ShellExecutor;
-
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * An animation impl that doesn't do anything besides finish immediately.
  */
 public class NoAnimation implements ITransitionAnimation {
-    private TransitionInfo mInfo = null;
-    private final ShellExecutor mFinishExecutor;
-
-    public NoAnimation(@NonNull ShellExecutor finishExecutor) {
-        mFinishExecutor = finishExecutor;
-    }
-
     @NonNull
     @Override
     public DetachResult detach(@NonNull List<WindowContainerToken> containers,
             @NonNull SurfaceControl.Transaction startTransaction) {
-        final ArrayList<WindowAnimationState> states = new ArrayList<>(containers.size());
-        for (int i = 0; i < containers.size(); ++i) {
-            final WindowAnimationState state = new WindowAnimationState();
-            state.bounds = new RectF(mInfo.getChange(containers.get(i)).getEndAbsBounds());
-            state.scale = 1.f;
-            state.timestamp = System.currentTimeMillis();
-            states.add(state);
-        }
-        return new DetachResult(states);
+        throw new IllegalStateException("NoAnim finishes immediately, so no valid time for detach");
     }
 
     @Override
     public void start(@NonNull TransitionInfo info,
             @NonNull List<WindowAnimationState> from,
             @NonNull IFinishedCallback onFinished) {
-        mInfo = info;
-        mFinishExecutor.executeDelayed(() -> {
-            mInfo = null;
-            onFinished.onFinished(null /* finishT */);
-        }, 0);
+        onFinished.onFinished(null /* finishT */);
     }
 
     @NonNull

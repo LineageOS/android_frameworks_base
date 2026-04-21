@@ -80,7 +80,7 @@ public class ActivityPlanner implements ITransitionPlanner {
             Animation a = loadSimpleActivityAnimation(type, change);
 
             if (a == null) {
-                plan.setAnimation(change.getContainer(), new NoAnimation(mMainExecutor));
+                plan.setAnimation(change.getContainer(), new NoAnimation());
                 continue;
             }
 

@@ -59,7 +59,7 @@ public class KeyguardTransitionPlanner implements ITransitionPlanner {
                 new SurfaceControl.Builder().setName("KGProxy").build());
         info.addChange(kgChange);
         // TODO: proper keyguard animations
-        ITransitionAnimation kgAnim = new NoAnimation(mMainExecutor);
+        ITransitionAnimation kgAnim = new NoAnimation();
         plan.setAnimation(kgChange.getContainer(), kgAnim);
         ProtoLog.v(WM_SHELL_MIXPATCHER, "Build keyguard proxy in transition #%d",
                 info.getDebugId());
