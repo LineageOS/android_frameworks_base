@@ -21,6 +21,8 @@ import android.app.admin.DevicePolicyResources
 import android.content.Context
 import android.graphics.Bitmap
 import android.security.Flags.enableWeaverWarmup
+import android.security.Flags.secureLockDevice
+import android.security.Flags.secureLockDeviceFlexiglass
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
@@ -53,10 +55,13 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor
+import com.android.systemui.securelockdevice.ui.viewmodel.SecureLockDeviceBiometricAuthContentViewModel
 import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import com.android.systemui.user.ui.viewmodel.UserSwitcherViewModel
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
+import dagger.Lazy
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -72,6 +77,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -100,6 +106,8 @@ constructor(
     private val userLockedInteractor: UserLockedInteractor,
     private val userLogoutInteractor: UserLogoutInteractor,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
+    private val secureLockDeviceInteractor: Lazy<SecureLockDeviceInteractor>,
+    val secureLockDeviceViewModelFactory: SecureLockDeviceBiometricAuthContentViewModel.Factory,
     val foldPostureViewModelFactory: FoldPostureViewModel.Factory,
 ) : HydratedActivatable(enableEnqueuedActivations = enableWeaverWarmup()) {
     private val _selectedUserImage = MutableStateFlow<Bitmap?>(null)
@@ -237,6 +245,14 @@ constructor(
             .hydratedStateOf(
                 initialValue = authMethodViewModel?.readyToTryAuthenticate?.value ?: false
             )
+
+    val shouldShowSecureLockDeviceBiometricAuth: Boolean by
+        if (secureLockDevice() && secureLockDeviceFlexiglass()) {
+                secureLockDeviceInteractor.get().shouldShowBiometricAuth
+            } else {
+                flowOf(false)
+            }
+            .hydratedStateOf("shouldShowSecureLockDeviceBiometricAuth", false)
 
     /**
      * Whether the splitting the UI around the fold seam (where the hinge is on a foldable device)

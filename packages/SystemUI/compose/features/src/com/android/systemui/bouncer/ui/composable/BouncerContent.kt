@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -128,6 +129,7 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.fold.ui.viewmodel.FoldPostureViewModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
+import com.android.systemui.securelockdevice.ui.composable.SecureLockDeviceContent
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import kotlin.math.abs
 import kotlin.math.max
@@ -245,26 +247,33 @@ private fun ContentScope.StandardLayout(
             }
         },
         belowFold = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    InputArea(
-                        viewModel = viewModel,
-                        pinButtonRowVerticalSpacing = 12.dp,
-                        centerPatternDotsVertically = false,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
-                }
-
+            if (viewModel.shouldShowSecureLockDeviceBiometricAuth) {
+                SecureLockDeviceContent(
+                    viewModelFactory = viewModel.secureLockDeviceViewModelFactory,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    DynamicSpacer(height = 32.dp)
-                    ActionArea(viewModel = viewModel, modifier = Modifier)
-                    DynamicSpacer(height = 48.dp)
+                    Box(modifier = Modifier.weight(1f)) {
+                        InputArea(
+                            viewModel = viewModel,
+                            pinButtonRowVerticalSpacing = 12.dp,
+                            centerPatternDotsVertically = false,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        DynamicSpacer(height = 32.dp)
+                        ActionArea(viewModel = viewModel, modifier = Modifier)
+                        DynamicSpacer(height = 48.dp)
+                    }
                 }
             }
         },

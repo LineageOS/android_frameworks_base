@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +77,7 @@ import com.android.systemui.bouncer.shared.model.SecureLockDeviceBouncerActionBu
 import com.android.systemui.deviceentry.ui.binder.UdfpsAccessibilityOverlayBinder
 import com.android.systemui.deviceentry.ui.view.UdfpsAccessibilityOverlay
 import com.android.systemui.deviceentry.ui.viewmodel.AlternateBouncerUdfpsAccessibilityOverlayViewModel
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.securelockdevice.ui.viewmodel.SecureLockDeviceBiometricAuthContentViewModel
 import com.android.systemui.util.ui.compose.LottieColorUtils
@@ -87,10 +89,23 @@ private val TO_GONE_DURATION = 500.milliseconds
 
 @Composable
 fun SecureLockDeviceContent(
+    viewModelFactory: SecureLockDeviceBiometricAuthContentViewModel.Factory,
+    modifier: Modifier = Modifier,
+) {
+    SecureLockDeviceContent(
+        rememberViewModel(traceName = "SecureLockDeviceBiometricAuthContentViewModel") {
+            viewModelFactory.create()
+        },
+        modifier,
+    )
+}
+
+@Composable
+@VisibleForTesting
+fun SecureLockDeviceContent(
     viewModel: SecureLockDeviceBiometricAuthContentViewModel,
     modifier: Modifier = Modifier,
 ) {
-
     val view = LocalView.current
 
     val interactionJankMonitor: InteractionJankMonitor = viewModel.interactionJankMonitor
@@ -278,8 +293,12 @@ private fun BiometricIconLottie(
             clipSpec = LottieClipSpec.Frame(min = minFrame),
         )
 
-    if (progress == 1f) {
-        viewModel.onIconAnimationFinished()
+    val isIconAnimationComplete: Boolean by remember { derivedStateOf { progress == 1f } }
+
+    LaunchedEffect(isIconAnimationComplete) {
+        if (isIconAnimationComplete) {
+            viewModel.onIconAnimationFinished()
+        }
     }
 
     LottieAnimation(

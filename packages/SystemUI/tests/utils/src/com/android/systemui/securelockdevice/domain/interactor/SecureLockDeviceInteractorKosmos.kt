@@ -26,6 +26,7 @@ import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInterac
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.log.logcatLogBuffer
+import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.securelockdevice.data.repository.secureLockDeviceRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 
@@ -43,5 +44,6 @@ val Kosmos.secureLockDeviceInteractor by
             authenticationPolicyManager = authenticationPolicyManager,
             selectedUserInteractor = selectedUserInteractor,
             keyguardTransitionInteractor = { keyguardTransitionInteractor },
+            sceneInteractor = { sceneInteractor },
         )
     }
