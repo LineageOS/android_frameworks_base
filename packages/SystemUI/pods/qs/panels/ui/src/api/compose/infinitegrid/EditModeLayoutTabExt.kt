@@ -18,7 +18,7 @@ package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent
 
 fun Modifier.qsShadeComponentsTag(component: QsShadeComponent): Modifier {
     return testTag(qsShadeComponentsToTestTag(component))

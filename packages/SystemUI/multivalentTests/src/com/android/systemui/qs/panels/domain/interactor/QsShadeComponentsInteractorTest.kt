@@ -27,14 +27,13 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.qs.flags.QsLayoutMode
 import com.android.systemui.qs.panels.data.repository.defaultQsShadeComponentsRepository
-import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent.BRIGHTNESS
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent.MEDIA
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
-import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent.BRIGHTNESS
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent.MEDIA
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent.TILES_GRID
+import com.android.systemui.qs.panels.ui.model.QsShadeComponentOrdering
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -50,7 +49,7 @@ class QsShadeComponentsInteractorTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        (kosmos.underTest as Activatable).activateIn(kosmos.testScope)
+        kosmos.underTest.activateIn(kosmos.testScope)
     }
 
     @Test

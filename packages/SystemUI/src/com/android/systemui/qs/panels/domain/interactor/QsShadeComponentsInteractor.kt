@@ -17,45 +17,45 @@
 package com.android.systemui.qs.panels.domain.interactor
 
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.qs.flags.QsLayoutMode
 import com.android.systemui.qs.panels.data.repository.DefaultQsShadeComponentsRepository
-import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent
-import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent
+import com.android.systemui.qs.panels.ui.model.QsShadeComponentOrdering
 import javax.inject.Inject
 
-class QsShadeComponentsInteractorImpl
+class QsShadeComponentsInteractor
 @Inject
 constructor(
     private val defaultQsShadeComponentsRepository: DefaultQsShadeComponentsRepository,
     private val preferencesInteractor: QSPreferencesInteractor,
-) : HydratedActivatable(), QsShadeComponentsInteractor {
+) : HydratedActivatable() {
 
     /** [QsShadeComponent]s for single shade. */
-    override val qsSingleShadeComponents: QsShadeComponentOrdering by
+    val qsSingleShadeComponents: QsShadeComponentOrdering by
         preferencesInteractor.qsSingleShadeComponents.hydratedStateOf(
             defaultQsShadeComponentsRepository.defaultSingleShadeComponents
         )
 
     /** [QsShadeComponent]s for dual shade. */
-    override val qsDualShadeComponents: QsShadeComponentOrdering by
+    val qsDualShadeComponents: QsShadeComponentOrdering by
         preferencesInteractor.qsDualShadeComponents.hydratedStateOf(
             defaultQsShadeComponentsRepository.defaultDualShadeComponents
         )
 
     /** Set [QsShadeComponent]s for single shade. */
-    override fun setQsSingleShadeComponents(ordering: QsShadeComponentOrdering) {
+    fun setQsSingleShadeComponents(ordering: QsShadeComponentOrdering) {
         if (!QsLayoutMode.isEnabled) return
         preferencesInteractor.setQsSingleShadeComponents(ordering)
     }
 
     /** Set [QsShadeComponent]s for dual shade. */
-    override fun setQsDualShadeComponents(ordering: QsShadeComponentOrdering) {
+    fun setQsDualShadeComponents(ordering: QsShadeComponentOrdering) {
         if (!QsLayoutMode.isEnabled) return
         preferencesInteractor.setQsDualShadeComponents(ordering)
     }
 
     /** Reset all [QsShadeComponent]s to default. */
-    override fun resetAllToDefault() {
+    fun resetAllToDefault() {
         if (!QsLayoutMode.isEnabled) return
 
         preferencesInteractor.setQsDualShadeComponents(

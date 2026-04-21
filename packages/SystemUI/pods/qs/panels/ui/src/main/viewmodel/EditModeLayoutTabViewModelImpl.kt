@@ -21,10 +21,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent.BRIGHTNESS
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent.MEDIA
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent.BRIGHTNESS
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent.MEDIA
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent.TILES_GRID
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel.DragState
 import javax.inject.Inject
 
