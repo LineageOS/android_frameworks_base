@@ -27,6 +27,7 @@ import dagger.Module
 import java.io.PrintWriter
 import java.util.stream.Stream
 import javax.inject.Inject
+import kotlin.streams.asSequence
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -35,8 +36,8 @@ import kotlinx.coroutines.flow.StateFlow
  * from the top of the screen.
  */
 interface HeadsUpManager : Dumpable {
-    /** The stream of all current notifications managed by this manager. */
-    val allEntries: Stream<NotificationEntry>
+    /** The stream of all current alerts managed by this manager. */
+    val allEntries: Stream<AlertModel>
 
     /** Add a listener to receive callbacks onHeadsUpGoingAway. */
     fun addHeadsUpPhoneListener(listener: OnHeadsUpPhoneListenerChange)
@@ -73,7 +74,7 @@ interface HeadsUpManager : Dumpable {
     fun getEarliestRemovalTime(key: String?): Long
 
     /** Returns the top Heads Up Notification, which appears to show at first. */
-    fun getTopEntry(): NotificationEntry?
+    fun getTopEntry(): AlertModel?
 
     /**
      * Gets the touchable region needed for heads up notifications. Returns null if no touchable
@@ -89,7 +90,7 @@ interface HeadsUpManager : Dumpable {
      */
     fun hasNotifications(): Boolean = false
 
-    /** Returns if HeadsUpManager tracks a different NotificationEntry instance for same key. */
+    /** Returns if HeadsUpManager tracks a different AlertingAdapter instance for same key. */
     fun hasMismatchedEntry(entry: NotificationEntry): Boolean
 
     /** Returns whether there are any pinned Heads Up Notifications or not. */
@@ -170,7 +171,7 @@ interface HeadsUpManager : Dumpable {
      * Sets whether an entry's guts are exposed and therefore it should stick in the heads up area
      * if it's pinned until it's hidden again.
      */
-    fun setGutsShown(entry: NotificationEntry, gutsShown: Boolean)
+    fun setGutsShown(key: String, gutsShown: Boolean)
 
     /** Sets whether the auto-dismiss timer for a heads-up notification is paused. */
     fun setHeadsUpDismissTimerPaused(entryKey: String, paused: Boolean)
@@ -184,10 +185,10 @@ interface HeadsUpManager : Dumpable {
     /**
      * Notifies that a remote input textbox in notification gets active or inactive.
      *
-     * @param entry The entry of the target notification.
+     * @param key Key for the alerting notification.
      * @param remoteInputActive True to notify active, False to notify inactive.
      */
-    fun setRemoteInputActive(entry: NotificationEntry, remoteInputActive: Boolean)
+    fun setRemoteInputActive(key: String, remoteInputActive: Boolean)
 
     /**
      * Sets the tracking-heads-up flag. If the flag is true, HeadsUpManager doesn't remove the entry
@@ -202,7 +203,7 @@ interface HeadsUpManager : Dumpable {
      * Notes that the user took an action on an entry that might indirectly cause the system or the
      * app to remove the notification.
      *
-     * @param entry the key of the entry that might be indirectly removed by the user's action
+     * @param entryKey the key of the entry that might be indirectly removed by the user's action
      * @see
      *   com.android.systemui.statusbar.notification.collection.coordinator.HeadsUpCoordinator.mActionPressListener
      * @see .canRemoveImmediately
@@ -222,7 +223,6 @@ interface HeadsUpManager : Dumpable {
      * Called when posting a new notification that should alert the user and appear on screen. Adds
      * the notification to be managed.
      *
-     * @param entry entry to show
      * @param isFromUserOpenAction true if the notification being pinned is a request from the user
      *   or false if it's a result of the system handling some notification update.
      */
@@ -247,8 +247,12 @@ interface HeadsUpManager : Dumpable {
      */
     fun updateNotification(key: String, requestedPinnedStatus: PinnedStatus)
 
-    fun onEntryAnimatingAwayEnded(entry: NotificationEntry)
+    fun onAlertAnimatingAwayEnded(entry: NotificationEntry)
 }
+
+/** All current notification-backed alerts. */
+val HeadsUpManager.allNotificationAlerts: Sequence<AlertingAdapter>
+    get() = allEntries.asSequence().filterIsInstance<AlertingNotificationEntryImpl>()
 
 /** Sets the animation state of the HeadsUpManager. */
 interface AnimationStateHandler {
@@ -267,7 +271,7 @@ interface OnHeadsUpPhoneListenerChange {
 
 /* No op impl of HeadsUpManager. */
 class HeadsUpManagerEmptyImpl @Inject constructor() : HeadsUpManager {
-    override val allEntries = Stream.empty<NotificationEntry>()
+    override val allEntries: Stream<AlertModel> = Stream.empty()
 
     override fun addHeadsUpPhoneListener(listener: OnHeadsUpPhoneListenerChange) {}
 
@@ -327,13 +331,13 @@ class HeadsUpManagerEmptyImpl @Inject constructor() : HeadsUpManager {
 
     override fun setExpanded(key: String, row: ExpandableNotificationRow, expanded: Boolean) {}
 
-    override fun setGutsShown(entry: NotificationEntry, gutsShown: Boolean) {}
+    override fun setGutsShown(key: String, gutsShown: Boolean) {}
 
     override fun setHeadsUpDismissTimerPaused(entryKey: String, paused: Boolean) {}
 
     override fun setHeadsUpAnimatingAway(headsUpAnimatingAway: Boolean) {}
 
-    override fun setRemoteInputActive(entry: NotificationEntry, remoteInputActive: Boolean) {}
+    override fun setRemoteInputActive(key: String, remoteInputActive: Boolean) {}
 
     override fun setTrackingHeadsUp(tracking: Boolean) {}
 
@@ -343,7 +347,7 @@ class HeadsUpManagerEmptyImpl @Inject constructor() : HeadsUpManager {
 
     override fun shouldSwallowClick(key: String): Boolean = false
 
-    override fun showNotification(entry: NotificationEntry, isPinnedByUser: Boolean) {}
+    override fun showNotification(entry: NotificationEntry, isFromUserOpenAction: Boolean) {}
 
     override fun snooze() {}
 
@@ -351,7 +355,7 @@ class HeadsUpManagerEmptyImpl @Inject constructor() : HeadsUpManager {
 
     override fun updateNotification(key: String, requestedPinnedStatus: PinnedStatus) {}
 
-    override fun onEntryAnimatingAwayEnded(entry: NotificationEntry) {}
+    override fun onAlertAnimatingAwayEnded(entry: NotificationEntry) {}
 }
 
 @Module

@@ -59,7 +59,7 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
 
     public void setPickedChild(
             ExpandableNotificationRow pickedChild, String reason) {
-        debugLog( reason + " => setPicked");
+        debugLog(reason + " => setPicked");
         mPickedChild = pickedChild;
         mPickedReason = reason;
     }
@@ -116,11 +116,14 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
                 } else if (child == null && !mCallback.isExpanded()) {
                     // Over home screen:
                     // Touch was outside visible HUN but we still want to capture it.
-                    NotificationEntry topEntry = mHeadsUpManager.getTopEntry();
-                    if (topEntry != null && topEntry.isRowPinned()) {
-                        setPickedChild(topEntry.getRow(), "Intercept DOWN outside HUN");
-                        mTouchingHeadsUpView = true;
-                        eventStr += " outside HUN";
+                    final AlertModel topEntry = mHeadsUpManager.getTopEntry();
+                    if (topEntry != null) {
+                        final NotificationEntry notifEntry = topEntry.getEntry();
+                        if (notifEntry != null && notifEntry.isRowPinned()) {
+                            setPickedChild(notifEntry.getRow(), "Intercept DOWN outside HUN");
+                            mTouchingHeadsUpView = true;
+                            eventStr += " outside HUN";
+                        }
                     }
                 }
                 break;
@@ -307,7 +310,7 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
                         eventStr = "ACTION_UP";
                     }
                     endMotion();
-                    setTrackingHeadsUp(false," Touch UP swipe complete");
+                    setTrackingHeadsUp(false, " Touch UP swipe complete");
                     break;
             }
             debugLog("Touch => " + eventStr + " => TRUE");

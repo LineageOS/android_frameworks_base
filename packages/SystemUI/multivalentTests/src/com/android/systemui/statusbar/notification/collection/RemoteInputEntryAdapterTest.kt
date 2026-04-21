@@ -41,6 +41,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyString
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -248,11 +249,11 @@ class RemoteInputEntryAdapterTest : SysuiTestCase() {
 
     fun setRemoteInputActive(headsUpManager: HeadsUpManager, isActive: Boolean) {
         val headsUpManager: HeadsUpManager = mock()
-        val mockEntry: NotificationEntry = mock()
+        val mockEntry: NotificationEntry = mock { on { key }.doReturn("key") }
         underTest = (factory.create(mockEntry) as NotificationEntryAdapter).remoteInputEntryAdapter
 
         underTest.setRemoteInputActive(headsUpManager, true)
 
-        verify(headsUpManager).setRemoteInputActive(mockEntry, true)
+        verify(headsUpManager).setRemoteInputActive("key", true)
     }
 }

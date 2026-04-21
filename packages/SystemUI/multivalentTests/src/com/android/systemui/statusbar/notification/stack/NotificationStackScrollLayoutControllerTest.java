@@ -35,7 +35,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import android.metrics.LogMaker;
@@ -221,7 +220,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         row.setHeadsUpAnimatingAway(true);
 
         // Then: mHeadsUpManager.onEntryAnimatingAwayEnded is not called
-        verify(mKosmos.getMockHeadsUpManager(), never()).onEntryAnimatingAwayEnded(any());
+        verify(mKosmos.getMockHeadsUpManager(), never()).onAlertAnimatingAwayEnded(any());
     }
 
     @Test
@@ -241,7 +240,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         row.setHeadsUpAnimatingAway(false);
 
         // Then: mHeadsUpManager.onEntryAnimatingAwayEnded is called
-        verify(mKosmos.getMockHeadsUpManager()).onEntryAnimatingAwayEnded(entry);
+        verify(mKosmos.getMockHeadsUpManager()).onAlertAnimatingAwayEnded(entry);
     }
     @Test
     public void testOnDensityOrFontScaleChanged_reInflatesFooterViews() {

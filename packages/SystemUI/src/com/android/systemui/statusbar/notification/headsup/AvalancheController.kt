@@ -15,7 +15,6 @@
  */
 package com.android.systemui.statusbar.notification.headsup
 
-import android.app.Notification
 import android.os.Handler
 import androidx.annotation.VisibleForTesting
 import com.android.internal.logging.UiEvent
@@ -234,25 +233,14 @@ constructor(
         return result
     }
 
-    private fun HeadsUpEntry.hasFullScreenIntent(): Boolean {
-        return this.mEntry?.sbn?.notification?.fullScreenIntent != null
-    }
+    private fun HeadsUpEntry.hasFullScreenIntent(): Boolean = mEntry.hasFullScreenIntent
 
     /**
      * Determines if the notification is for a critical call that must display on top of an active
      * input notification. The call isOngoing check is for a special case of incoming calls where
      * the call is not yet answered (see b/164291424).
      */
-    private fun HeadsUpEntry.isCriticalCall(): Boolean {
-        val notificationEntry = this.mEntry ?: return false
-        val notification = notificationEntry.sbn.notification
-        val isIncomingCall =
-            notification.isStyle(Notification.CallStyle::class.java) &&
-                notification.extras.getInt(Notification.EXTRA_CALL_TYPE) ==
-                    Notification.CallStyle.CALL_TYPE_INCOMING
-        return isIncomingCall ||
-            (notificationEntry.sbn.isOngoing && Notification.CATEGORY_CALL == notification.category)
-    }
+    private fun HeadsUpEntry.isCriticalCall(): Boolean = mEntry.isCriticalCallNotif
 
     /**
      * Run or ignore Runnable for given HeadsUpEntry. If entry was never shown, ignore and delete

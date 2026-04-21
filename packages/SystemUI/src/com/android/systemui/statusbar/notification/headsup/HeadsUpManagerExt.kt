@@ -16,21 +16,21 @@
 
 package com.android.systemui.statusbar.notification.headsup
 
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Returns a [Flow] that emits events whenever a [NotificationEntry] enters or exists the "heads up"
- * state.
+ * Returns a [Flow] that emits events whenever a notifications enters or exists the "heads up"
+ * alerting state.
  */
-val HeadsUpManager.headsUpEvents: Flow<Pair<NotificationEntry, Boolean>>
+val HeadsUpManager.headsUpNotificationEvents: Flow<Pair<NotificationEntry, Boolean>>
     get() = conflatedCallbackFlow {
         val listener =
             object : OnHeadsUpChangedListener {
-                override fun onHeadsUpStateChanged(entry: NotificationEntry, isHeadsUp: Boolean) {
-                    trySend(entry to isHeadsUp)
+                override fun onHeadsUpStateChanged(alert: AlertModel, isHeadsUp: Boolean) {
+                    alert.entry?.let { trySend(it to isHeadsUp) }
                 }
             }
         addListener(listener)

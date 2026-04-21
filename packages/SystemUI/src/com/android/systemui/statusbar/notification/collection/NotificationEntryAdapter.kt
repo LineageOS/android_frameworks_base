@@ -154,7 +154,7 @@ class NotificationEntryAdapter(
     }
 
     override fun setInlineControlsShown(currentlyVisible: Boolean) {
-        headsUpManager.setGutsShown(entry, currentlyVisible)
+        headsUpManager.setGutsShown(entry.key, currentlyVisible)
     }
 
     override fun isBlockable(): Boolean {
@@ -257,7 +257,7 @@ class NotificationEntryAdapter(
     }
 
     override fun onEntryAnimatingAwayEnded() {
-        headsUpManager.onEntryAnimatingAwayEnded(entry)
+        headsUpManager.onAlertAnimatingAwayEnded(entry)
     }
 
     override fun registerFutureDismissal(): Runnable {

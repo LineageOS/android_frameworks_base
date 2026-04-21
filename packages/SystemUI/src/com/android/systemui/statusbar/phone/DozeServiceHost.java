@@ -58,6 +58,7 @@ import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.statusbar.SysuiStatusBarStateController;
 import com.android.systemui.statusbar.notification.NotificationWakeUpCoordinator;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
+import com.android.systemui.statusbar.notification.headsup.AlertModel;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener;
 import com.android.systemui.statusbar.policy.BatteryController;
@@ -633,7 +634,9 @@ public final class DozeServiceHost implements DozeHost {
 
     final OnHeadsUpChangedListener mOnHeadsUpChangedListener = new OnHeadsUpChangedListener() {
         @Override
-        public void onHeadsUpStateChanged(NotificationEntry entry, boolean isHeadsUp) {
+        public void onHeadsUpStateChanged(@NonNull AlertModel alert, boolean isHeadsUp) {
+            final NotificationEntry entry = alert.getEntry();
+            if (entry == null) return;
             if (mStatusBarStateController.isDozing() && isHeadsUp) {
                 entry.setPulseSuppressed(false);
                 fireNotificationPulse(entry);

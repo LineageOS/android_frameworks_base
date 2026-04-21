@@ -163,6 +163,7 @@ import com.android.systemui.statusbar.notification.PropertyAnimator;
 import com.android.systemui.statusbar.notification.ViewGroupFadeHelper;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor;
+import com.android.systemui.statusbar.notification.headsup.AlertModel;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpTouchHelper;
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener;
@@ -425,7 +426,7 @@ public final class NotificationPanelViewController implements
     /**
      * This flow would track whether the brightness mirror should be showing, but aware of the
      * alpha transitions of NPV.
-     *
+     * <p>
      * When the repository flow emits true, this will also emit true (and start the alpha animation
      * of NPV to go to 0f). However, when the repository emits false, this will first animate the
      * alpha to 1f, and then emit false. This guarantees that the mirror is always showing while
@@ -899,7 +900,7 @@ public final class NotificationPanelViewController implements
         mTapAgainViewController.init();
         mShadeHeaderController.init();
         mShadeHeaderController.setShadeCollapseAction(
-                () -> collapse(/* delayed= */ false , /* speedUpFactor= */ 1.0f));
+                () -> collapse(/* delayed= */ false, /* speedUpFactor= */ 1.0f));
 
         // Dreaming->Lockscreen
         collectFlow(mView, mDreamingToLockscreenTransitionViewModel.getLockscreenAlpha(),
@@ -3477,19 +3478,21 @@ public final class NotificationPanelViewController implements
         }
 
         @Override
-        public void onHeadsUpPinned(NotificationEntry entry) {
-            if (!isKeyguardShowing()) {
+        public void onHeadsUpPinned(AlertModel alert) {
+            final NotificationEntry entry = alert.getEntry();
+            if (entry != null && !isKeyguardShowing()) {
                 mNotificationStackScrollLayoutController.generateHeadsUpAnimation(entry, true);
             }
         }
 
         @Override
-        public void onHeadsUpUnPinned(NotificationEntry entry) {
+        public void onHeadsUpUnPinned(AlertModel alert) {
             // When we're unpinning the notification via active edge they remain heads-upped,
             // we need to make sure that an animation happens in this case, otherwise the
-            // notification
-            // will stick to the top without any interaction.
-            if (isFullyCollapsed() && entry.isRowHeadsUp() && !isKeyguardShowing()) {
+            // notification will stick to the top without any interaction.
+            final NotificationEntry entry = alert.getEntry();
+            if (entry != null && isFullyCollapsed() && entry.isRowHeadsUp()
+                    && !isKeyguardShowing()) {
                 mNotificationStackScrollLayoutController.generateHeadsUpAnimation(entry, false);
                 entry.setHeadsUpIsVisible();
             }
