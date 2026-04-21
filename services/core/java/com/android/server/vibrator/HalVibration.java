@@ -62,7 +62,12 @@ final class HalVibration extends Vibration {
 
     HalVibration(@NonNull VibrationSession.CallerInfo callerInfo,
             @NonNull CombinedVibration effect) {
-        super(callerInfo);
+        this(callerInfo, effect, new VibrationClock.Default());
+    }
+
+    HalVibration(@NonNull VibrationSession.CallerInfo callerInfo,
+            @NonNull CombinedVibration effect, VibrationClock clock) {
+        super(callerInfo, clock);
         mOriginalEffect = effect;
         mEffectToPlay = effect;
         mScaleLevel = VibrationScaler.SCALE_NONE;

@@ -20,7 +20,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.vibrator.IVibratorManager;
 import android.os.CombinedVibration;
-import android.os.SystemClock;
 import android.os.Trace;
 import android.os.VibrationEffect;
 import android.os.vibrator.PrebakedSegment;
@@ -49,7 +48,7 @@ final class StartCombinedVibrationStep extends Step {
     private long mVibratorsOnMaxDuration;
 
     StartCombinedVibrationStep(VibrationStepConductor conductor, CombinedVibration vibration) {
-        super(conductor, SystemClock.uptimeMillis());
+        super(conductor, conductor.clock.uptimeMillis());
         this.vibration = vibration;
     }
 
@@ -127,7 +126,7 @@ final class StartCombinedVibrationStep extends Step {
         }
 
         AbstractVibratorStep[] steps = new AbstractVibratorStep[vibratorCount];
-        long vibrationStartTime = SystemClock.uptimeMillis();
+        long vibrationStartTime = conductor.clock.uptimeMillis();
         for (int i = 0; i < vibratorCount; i++) {
             steps[i] = conductor.nextVibrateStep(vibrationStartTime,
                     conductor.getVibrators().get(effectMapping.vibratorIdAt(i)),

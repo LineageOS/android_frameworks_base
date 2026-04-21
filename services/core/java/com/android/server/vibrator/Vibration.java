@@ -48,15 +48,22 @@ abstract class Vibration {
 
     public final long id;
     public final VibrationSession.CallerInfo callerInfo;
-    public final VibrationStats stats = new VibrationStats();
+    public final VibrationStats stats;
 
+    private final VibrationClock mClock;
     private VibrationSession.Status mStatus;
 
     Vibration(@NonNull VibrationSession.CallerInfo callerInfo) {
+        this(callerInfo, new VibrationClock.Default());
+    }
+
+    Vibration(@NonNull VibrationSession.CallerInfo callerInfo, VibrationClock clock) {
         Objects.requireNonNull(callerInfo);
         mStatus = VibrationSession.Status.RUNNING;
         this.id = sNextVibrationId.getAndIncrement();
         this.callerInfo = callerInfo;
+        this.mClock = clock;
+        this.stats = new VibrationStats(mClock);
     }
 
     VibrationSession.Status getStatus() {

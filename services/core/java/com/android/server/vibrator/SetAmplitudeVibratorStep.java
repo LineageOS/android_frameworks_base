@@ -17,7 +17,6 @@
 package com.android.server.vibrator;
 
 import android.annotation.NonNull;
-import android.os.SystemClock;
 import android.os.Trace;
 import android.os.VibrationEffect;
 import android.os.vibrator.StepSegment;
@@ -56,7 +55,7 @@ final class SetAmplitudeVibratorStep extends AbstractComposedVibratorStep {
         }
 
         try {
-            long now = SystemClock.uptimeMillis();
+            long now = conductor.clock.uptimeMillis();
             long latency = now - startTime;
             if (VibrationThread.DEBUG) {
                 Slog.d(VibrationThread.TAG,

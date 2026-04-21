@@ -170,6 +170,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     private final PowerManager.WakeLock mWakeLock;
     private final IBatteryStats mBatteryStatsService;
     private final VibratorFrameworkStatsLogger mFrameworkStatsLogger;
+    private final VibrationClock mClock;
     private final Handler mHandler;
     private final VibrationThread mVibrationThread;
     private final AppOpsManager mAppOps;
@@ -333,6 +334,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         mInjector = injector;
         mHandler = injector.createHandler(Looper.myLooper());
         mFrameworkStatsLogger = injector.getFrameworkStatsLogger(mHandler);
+        mClock = injector.getClock();
 
         mVibrationConfig = new VibrationConfig(context.getResources());
         mVibrationSettings = new VibrationSettings(mContext, mHandler, mVibrationConfig);
@@ -856,7 +858,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
         DeviceAdapter deviceAdapter = new DeviceAdapter(mVibrationSettings, sessionVibrators);
         VendorVibrationSession session = new VendorVibrationSession(callerInfo, mHandler,
-                mVendorVibrationSessionCallbacks, deviceAdapter, callback);
+                mVendorVibrationSessionCallbacks, mDeviceAdapter, callback, mClock);
 
         if (attrs.isFlagSet(VibrationAttributes.FLAG_INVALIDATE_SETTINGS_CACHE)) {
             // Force update of user settings before checking if this vibration effect should
@@ -1340,7 +1342,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         return new VibrationStepConductor(vib, isInSession, mVibrationSettings,
                 deviceAdapter, mVibrationScaler, mFrameworkStatsLogger,
-                requestVibrationParamsFuture, mVibrationThreadCallbacks);
+                requestVibrationParamsFuture, mVibrationThreadCallbacks, mClock);
     }
 
     private Status startVibrationOnInputDevicesLocked(HalVibration vib) {
@@ -1366,7 +1368,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     private void logAndRecordSessionAttempt(CallerInfo callerInfo, Status status) {
         logAndRecordVibration(
                 new VendorVibrationSession.DebugInfoImpl(status, callerInfo,
-                        SystemClock.uptimeMillis(), System.currentTimeMillis(),
+                        mClock.uptimeMillis(), mClock.currentTimeMillis(),
                         /* startTime= */ 0, /* endUptime= */ 0, /* endTime= */ 0,
                         /* endedByVendor= */ false, /* vibrations= */ null));
     }
@@ -1944,6 +1946,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return new VibratorControllerHolder();
         }
 
+        VibrationClock getClock() {
+            return new VibrationClock.Default();
+        }
+
         boolean isServiceDeclared(String name) {
             return ServiceManager.isDeclared(name);
         }
@@ -2200,7 +2206,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                         return;
                     }
                     // Create Vibration.Stats as close to the request as possible, for tracking.
-                    HalVibration vib = new HalVibration(callerInfo, effect);
+                    HalVibration vib = new HalVibration(callerInfo, effect, mClock);
                     if (!Flags.removeHidlSupport()) {
                         vib.fillFallbacks(mVibrationSettings::getFallbackEffect);
                     }
@@ -3002,7 +3008,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 // Create Vibration.Stats as close to the received request as possible, for
                 // tracking.
                 ExternalVibrationSession session = new ExternalVibrationSession(vib,
-                        mExternalVibrationCallbacks);
+                        mExternalVibrationCallbacks, mClock);
                 // Mute the request until we run all the checks and accept the vibration.
                 session.muteScale();
                 boolean waitForCompletion = false;
