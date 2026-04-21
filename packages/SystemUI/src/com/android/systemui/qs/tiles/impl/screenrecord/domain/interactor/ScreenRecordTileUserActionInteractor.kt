@@ -74,7 +74,6 @@ constructor(
                     if (screenCaptureRecordFeaturesInteractor.shouldShowNewRecordingToolbar) {
                         if (screenRecordState is ScreenRecordModel.DoingNothing) {
                             withContext(mainDispatcher) {
-                                // TODO(b/412723197): pass actual params here.
                                 activityStarter.executeRunnableDismissingKeyguard(
                                     {
                                         screenCaptureUiInteractor.show(
