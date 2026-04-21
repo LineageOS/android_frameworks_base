@@ -372,16 +372,6 @@ flag {
 }
 
 flag {
-   name: "enable_efficient_display_repository"
-   namespace: "systemui"
-   description: "Decide whether to use the new implementation of DisplayRepository that minimizes binder calls and background lock contention."
-   bug: "345472038"
-   metadata {
-     purpose: PURPOSE_BUGFIX
-   }
-}
-
-flag {
     name: "enable_inset_focus_rings"
     namespace: "systemui"
     description: "Decides whether to enable inset focus rings in the global actions dialog."
