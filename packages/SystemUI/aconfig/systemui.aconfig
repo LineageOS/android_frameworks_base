@@ -171,16 +171,6 @@ flag {
 }
 
 flag {
-  name: "communal_hub_cancel_add_widget"
-  namespace: "systemui"
-  description: "Enable cancel button to cancel adding a new widget to the communal hub"
-  bug: "424268360"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "communal_responsive_grid"
   namespace: "systemui"
   description: "Enables responsive grid on glanceable hub"
