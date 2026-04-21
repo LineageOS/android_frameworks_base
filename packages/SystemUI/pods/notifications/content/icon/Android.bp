@@ -15,9 +15,7 @@
 
 package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
-    default_visibility: [
-        ":__subpackages__",
-    ],
+    default_visibility: [":__subpackages__"],
 }
 
 java_library {
@@ -25,47 +23,5 @@ java_library {
     defaults: ["sysui_api"],
     static_libs: [
         "androidx.annotation_annotation",
-        "com.android.systemui.util.time_api",
-        "SystemUILogLib",
-        "com.android.systemui.dump.util_api",
-    ],
-}
-
-java_library {
-    name: "com.android.systemui.notifications.content.icon_main",
-    defaults: ["sysui_main"],
-    srcs: ["src/main/**/*.kt"],
-    static_libs: [
-        "com.android.systemui.notifications.content.icon_api",
-        "com.android.systemui.dump_api",
-        "com.android.systemui.dump.util_api",
-        "com.android.systemui.shade_api",
-        "com.android.systemui.util.dimens_api",
-        "com.android.systemui.util.time_api",
-        "SystemUISharedLib",
-        "SystemUILogLib",
-        "SettingsLib",
-        "androidx.annotation_annotation",
-        "iconloader_base",
-    ],
-    visibility: [
-        "//vendor:__subpackages__",
-    ],
-}
-
-java_library {
-    name: "com.android.systemui.notifications.content.icon_dagger",
-    defaults: ["sysui_dagger"],
-    static_libs: [
-        "com.android.systemui.notifications.content.icon_main",
-    ],
-}
-
-java_library {
-    name: "com.android.systemui.notifications.content.icon_testlib",
-    defaults: ["sysui_testlib"],
-    srcs: ["src/test/**/*.kt"],
-    static_libs: [
-        "com.android.systemui.notifications.content.icon_main",
     ],
 }
