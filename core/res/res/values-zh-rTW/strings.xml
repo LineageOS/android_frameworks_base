@@ -57,6 +57,16 @@
     <string name="ColpMmi" msgid="4736462893284419302">"連接的線路 ID"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"連接的線路 ID 限制"</string>
     <string name="CfMmi" msgid="8390012691099787178">"來電轉接"</string>
+    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
+    <skip />
+    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
+    <skip />
+    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
+    <skip />
+    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
+    <skip />
+    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
+    <skip />
     <string name="CwMmi" msgid="3164609577675404761">"來電等待"</string>
     <string name="BaMmi" msgid="7205614070543372167">"通話限制"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"變更密碼"</string>
@@ -1740,7 +1750,7 @@
     <string name="data_usage_rapid_title" msgid="2950192123248740375">"高行動數據用量"</string>
     <string name="data_usage_rapid_body" msgid="3886676853263693432">"你的應用程式數據用量比平常多"</string>
     <string name="data_usage_rapid_app_body" msgid="5425779218506513861">"「<xliff:g id="APP">%s</xliff:g>」的數據用量比平常多"</string>
-    <string name="ssl_certificate" msgid="5690020361307261997">"安全性憑證"</string>
+    <string name="ssl_certificate" msgid="5690020361307261997">"安全憑證"</string>
     <string name="ssl_certificate_is_valid" msgid="7293675884598527081">"憑證有效。"</string>
     <string name="issued_to" msgid="5975877665505297662">"發布至："</string>
     <string name="common_name" msgid="1486334593631798443">"常用名稱："</string>

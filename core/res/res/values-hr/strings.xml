@@ -58,6 +58,16 @@
     <string name="ColpMmi" msgid="4736462893284419302">"ID povezane linije"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Ograničenje ID-a povezane linije"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Preusmjeravanje poziva"</string>
+    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
+    <skip />
+    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
+    <skip />
+    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
+    <skip />
+    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
+    <skip />
+    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
+    <skip />
     <string name="CwMmi" msgid="3164609577675404761">"Poziv na čekanju"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Zabrana poziva"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Promjena zaporke"</string>
@@ -2672,8 +2682,8 @@
     <string name="face_dangling_notification_msg" product="desktop" msgid="5982979430103820891">"Vaš model lica više se ne prepoznaje. Ponovno postavite otključavanje pomoću lica."</string>
     <string name="biometric_dangling_notification_action_set_up" msgid="8246885009807817961">"Postavi"</string>
     <string name="biometric_dangling_notification_action_not_now" msgid="8095249216864443491">"Ne sad"</string>
-    <string name="bg_user_sound_notification_title_alarm" msgid="5251678483393143527">"Alarm za korisnika <xliff:g id="USER_NAME">%s</xliff:g>"</string>
-    <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Promijenite korisnika"</string>
+    <string name="bg_user_sound_notification_title_alarm" msgid="5251678483393143527">"Alarm korisnika <xliff:g id="USER_NAME">%s</xliff:g>"</string>
+    <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Promijeni korisnika"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Isključi zvuk"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Dodirnite za isključivanje zvuka"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Preglednik"</string>

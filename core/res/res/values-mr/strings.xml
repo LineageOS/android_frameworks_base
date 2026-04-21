@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"कनेक्ट केलेला रेखा आयडी"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"कनेक्ट केलेला रेखा आयडी प्रतिबंध"</string>
     <string name="CfMmi" msgid="8390012691099787178">"कॉल फॉरवर्डिंग"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"कॉल फॉरवर्डिंग\nनेहमी फॉरवर्ड करा"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"कॉल फॉरवर्डिंग\nव्यग्र असताना"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"कॉल फॉरवर्डिंग\nउत्तर न दिल्यास"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"कॉल फॉरवर्डिंग\nपोहोचण्यायोग्य नसताना"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"कॉल फॉरवर्डिंग\nसशर्त कॉल फॉरवर्डिंग"</string>
     <string name="CwMmi" msgid="3164609577675404761">"कॉल प्रतीक्षा"</string>
     <string name="BaMmi" msgid="7205614070543372167">"कॉल सोडून"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"पासवर्ड बदल"</string>

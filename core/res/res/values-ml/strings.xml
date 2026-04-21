@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"കണക്‌റ്റുചെയ്‌തിരിക്കുന്ന ലൈൻ ഐഡി"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"കണക്‌റ്റുചെയ്‌തിരിക്കുന്ന ലൈൻ ഐഡി നിയന്ത്രണം"</string>
     <string name="CfMmi" msgid="8390012691099787178">"കോൾ ഫോർവേഡിംഗ്"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"കോൾ കൈമാറ്റം\nഎപ്പോഴും കൈമാറുക"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"കോൾ കൈമാറ്റം\nതിരക്കിലായിരിക്കുമ്പോൾ"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"കോൾ കൈമാറ്റം\nമറുപടിയില്ലാത്തപ്പോൾ"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"കോൾ കൈമാറ്റം\nപരിധിക്ക് പുറത്തായിരിക്കുമ്പോൾ"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"കോൾ കൈമാറ്റം\nകണ്ടീഷണൽ കോൾ കൈമാറ്റം"</string>
     <string name="CwMmi" msgid="3164609577675404761">"കോൾ വെയ്‌റ്റിംഗ്"</string>
     <string name="BaMmi" msgid="7205614070543372167">"കോൾ നിരോധിക്കൽ"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"പാസ്‌വേഡ് മാറ്റം"</string>

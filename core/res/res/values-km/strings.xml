@@ -57,6 +57,16 @@
     <string name="ColpMmi" msgid="4736462893284419302">"បាន​ភ្ជាប់​លេខ​សម្គាល់​បន្ទាត់"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"បាន​ភ្ជាប់​ការ​ដាក់កម្រិត​លេខ​សម្គាល់​បន្ទាត់"</string>
     <string name="CfMmi" msgid="8390012691099787178">"បញ្ជូន​ការ​ហៅ​បន្ត"</string>
+    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
+    <skip />
+    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
+    <skip />
+    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
+    <skip />
+    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
+    <skip />
+    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
+    <skip />
     <string name="CwMmi" msgid="3164609577675404761">"រង់ចាំ​ការ​ហៅ"</string>
     <string name="BaMmi" msgid="7205614070543372167">"រារាំង​ការ​ហៅ"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"ប្ដូរ​ពាក្យ​សម្ងាត់"</string>

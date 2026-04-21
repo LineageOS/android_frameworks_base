@@ -58,6 +58,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"ID povezane linije"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Ograničenje ID-a povezane linije"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Preusmeravanje poziva"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Preusmeravanje poziva\nUvek prosleđuj"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Preusmeravanje poziva\nKada je zauzeto"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Preusmeravanje poziva\nKada nema odgovora"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Preusmeravanje poziva\nKada sam nedostupan/na"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Preusmeravanje poziva\nUslovno preusmeravanje poziva"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Poziv na čekanju"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Ograničavanje poziva"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Promena lozinke"</string>

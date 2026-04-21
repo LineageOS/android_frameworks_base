@@ -58,6 +58,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"ID de linha ligada"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Restrição de ID de linha ligada"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Encaminhamento de chamadas"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Encaminhamento de chamadas\nEncaminhar sempre"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Encaminhamento de chamadas\nQuando estiver ocupado"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Encaminhamento de chamadas\nQuando não atender"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Encaminhamento de chamadas\nQuando estiver inacessível"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Encaminhamento de chamadas\nEncaminhamento de chamadas condicional"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Chamada em espera"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Barramento de chamadas"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Alteração de palavra-passe"</string>
