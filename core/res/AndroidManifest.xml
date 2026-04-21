@@ -3895,7 +3895,7 @@
          @FlaggedApi(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
          -->
     <permission android:name="android.permission.MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE"
-        android:protectionLevel="signature|setup"
+        android:protectionLevel="signature|privileged|development"
         android:featureFlag="android.app.admin.flags.multi_user_management_device_provisioning" />
 
     <!-- @SystemApi @hide Allows an application to call APIs that allow it to query and manage
