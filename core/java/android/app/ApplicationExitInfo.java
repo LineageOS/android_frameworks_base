@@ -715,6 +715,14 @@ public final class ApplicationExitInfo implements Parcelable {
      */
     public static final int SUBREASON_CONFIG_RESET_RESTART = 60;
 
+    /**
+     * The process was killed because the client app interacting with the content provider
+     * process noticed it is not available and informed the system.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_PROVIDER_CLIENT_REPORTED_DEATH = 61;
+
     // If there is any OEM code which involves additional app kill reasons, it should
     // be categorized in {@link #REASON_OTHER}, with subreason code starting from 1000.
 
@@ -952,6 +960,7 @@ public final class ApplicationExitInfo implements Parcelable {
         SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT,
         SUBREASON_RAPID_ACTIVITY_LAUNCH,
         SUBREASON_CONFIG_RESET_RESTART,
+        SUBREASON_PROVIDER_CLIENT_REPORTED_DEATH,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SubReason {
@@ -1823,6 +1832,8 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "RAPID ACTIVITY LAUNCH";
             case SUBREASON_CONFIG_RESET_RESTART:
                 return "CONFIG CHANGE RESTART";
+            case SUBREASON_PROVIDER_CLIENT_REPORTED_DEATH:
+                return "PROVIDER CLIENT REPORTED DEATH";
             case SUBREASON_UNKNOWN:
             default:
                 return "UNKNOWN";

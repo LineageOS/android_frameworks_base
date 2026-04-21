@@ -38,6 +38,8 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_START_SERVICE;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_STOP_SERVICE;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UID_IDLE;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UNBIND_SERVICE;
+import static android.app.ApplicationExitInfo.REASON_OTHER;
+import static android.app.ApplicationExitInfo.SUBREASON_UNKNOWN;
 import static android.app.ForegroundServiceTypePolicy.FGS_TYPE_POLICY_CHECK_DEPRECATED;
 import static android.app.ForegroundServiceTypePolicy.FGS_TYPE_POLICY_CHECK_DISABLED;
 import static android.app.ForegroundServiceTypePolicy.FGS_TYPE_POLICY_CHECK_OK;
@@ -6556,7 +6558,8 @@ public final class ActiveServices {
                 created = true;
             } catch (DeadObjectException e) {
                 Slog.w(TAG, "Application dead when creating service " + r);
-                mAm.appDiedLocked(app, "Died when creating service");
+                mAm.appDiedLocked(app, "Died when creating service",
+                        REASON_OTHER, SUBREASON_UNKNOWN);
                 throw e;
             } finally {
                 if (!created) {
