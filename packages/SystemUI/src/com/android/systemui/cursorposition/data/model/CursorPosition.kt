@@ -16,6 +16,11 @@
 
 package com.android.systemui.cursorposition.data.model
 
+import android.view.InputDevice.SOURCE_MOUSE
+import android.view.InputDevice.SOURCE_TOUCHPAD
+import android.view.InputDevice.SOURCE_UNKNOWN
+import android.view.MotionEvent.ACTION_DOWN
+
 /**
  * Represents the position of cursor hotspot on the screen. Hotspot is the specific pixel that
  * signifies the location of the pointer's interaction with the user interface. By default, hotspot
@@ -26,5 +31,13 @@ package com.android.systemui.cursorposition.data.model
  * @property y The y-coordinate of the cursor hotspot, relative to the top-left corner of the
  *   screen.
  * @property displayId The display on which the cursor is located.
+ * @property source The source of input device, either [SOURCE_MOUSE] or [SOURCE_TOUCHPAD] if set.
+ * @property action The action associated with this cursor position.
  */
-data class CursorPosition(val x: Float, val y: Float, val displayId: Int)
+data class CursorPosition(
+    val x: Float,
+    val y: Float,
+    val displayId: Int,
+    val source: Int = SOURCE_UNKNOWN,
+    val action: Int = ACTION_DOWN,
+)
