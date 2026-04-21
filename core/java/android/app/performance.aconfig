@@ -47,3 +47,11 @@ flag {
     description: "Enables a callback that warns an application when it is at risk of an ANR."
     bug: "459887078"
 }
+
+flag {
+    name: "memory_limiter_app_exitinfo"
+    namespace: "system_performance"
+    is_exported: true
+    description: "The memory limiter kills with an explicit exit-info reason."
+    bug: "502575138"
+}
