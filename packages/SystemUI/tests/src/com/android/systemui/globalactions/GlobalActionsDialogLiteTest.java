@@ -108,6 +108,8 @@ import com.android.systemui.util.settings.FakeGlobalSettings;
 import com.android.systemui.util.settings.FakeSettings;
 import com.android.systemui.util.settings.SecureSettings;
 
+import kotlinx.coroutines.test.TestScope;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -119,8 +121,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-
-import kotlinx.coroutines.test.TestScope;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -569,13 +569,19 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                 GlobalActionType.POWER,
                 GlobalActionType.RESTART
         ));
-        // make sure lockdown action will NOT be shown
-        setShouldDisplayLockdown(false);
+        // make sure lockdown action will NOT be shown (state != NOT_REQUIRED)
+        // but keep method secure so it doesn't return false early.
+        when(mUserTracker.getUserInfo()).thenReturn(mockCurrentUser(0));
+        when(mKeyguardStateController.isMethodSecure()).thenReturn(true);
+        when(mLockPatternUtils.getStrongAuthForUser(anyInt()))
+                .thenReturn(
+                        LockPatternUtils.StrongAuthTracker
+                                .STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN);
         GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
         final var latch = new CountDownLatch(1);
         globalActionsDialogLite.setDismissLatchForTesting(latch);
 
-        globalActionsDialogLite.showOrHideDialog(false, true, null, Display.DEFAULT_DISPLAY);
+        globalActionsDialogLite.showOrHideDialog(true, true, null, Display.DEFAULT_DISPLAY);
         // Clear the dismiss override so we don't have behavior after dismissing the dialog
         assertThat(globalActionsDialogLite.mDelegate).isNotNull();
         assertThat(globalActionsDialogLite.mDelegate.mCurrentDialog).isNotNull();
@@ -587,6 +593,56 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                 GlobalActionsDialogLite.RestartAction.class);
         assertThat(globalActionsDialogLite.mOverflowItems).isEmpty();
         assertThat(globalActionsDialogLite.mPowerItems).isEmpty();
+
+        // Hide dialog
+        globalActionsDialogLite.showOrHideDialog(true, true, null, Display.DEFAULT_DISPLAY);
+
+        mTestableLooper.processAllMessages();
+        final boolean completed = latch.await(TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+        if (!completed) {
+            fail("Timed out waiting for delegate to be dismissed");
+        }
+        assertThat(globalActionsDialogLite.mDelegate).isNull();
+    }
+
+    @Test
+    public void testCreateActionItems_strongAuthRequiredButKeyguardNotShowing_showsLockdown()
+            throws InterruptedException {
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING))
+                .thenReturn(true);
+        setMaxShownPowerItems(4);
+        mRepository.setPossibleGlobalActions(
+                List.of(
+                        GlobalActionType.EMERGENCY,
+                        GlobalActionType.LOCKDOWN,
+                        GlobalActionType.POWER,
+                        GlobalActionType.RESTART));
+        // make sure lockdown action would normally NOT be shown (state != NOT_REQUIRED)
+        // but keep method secure so it doesn't return false early.
+        when(mUserTracker.getUserInfo()).thenReturn(mockCurrentUser(0));
+        when(mKeyguardStateController.isMethodSecure()).thenReturn(true);
+        when(mLockPatternUtils.getStrongAuthForUser(anyInt()))
+                .thenReturn(
+                        LockPatternUtils.StrongAuthTracker
+                                .STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN);
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        final var latch = new CountDownLatch(1);
+        globalActionsDialogLite.setDismissLatchForTesting(latch);
+
+        // Show dialog with keyguard NOT showing
+        globalActionsDialogLite.showOrHideDialog(false, true, null, Display.DEFAULT_DISPLAY);
+        // Clear the dismiss override so we don't have behavior after dismissing the dialog
+        assertThat(globalActionsDialogLite.mDelegate).isNotNull();
+        assertThat(globalActionsDialogLite.mDelegate.mCurrentDialog).isNotNull();
+        globalActionsDialogLite.mDelegate.mCurrentDialog.setDismissOverride(null);
+
+        // Assert that lockdown IS shown
+        assertItemsOfType(
+                globalActionsDialogLite.mItems,
+                GlobalActionsDialogLite.EmergencyAction.class,
+                GlobalActionsDialogLite.LockDownAction.class,
+                GlobalActionsDialogLite.ShutDownAction.class,
+                GlobalActionsDialogLite.RestartAction.class);
 
         // Hide dialog
         globalActionsDialogLite.showOrHideDialog(false, true, null, Display.DEFAULT_DISPLAY);
