@@ -464,6 +464,13 @@ flag {
 }
 
 flag {
+    name: "enable_material_focus_rings"
+    namespace: "systemui"
+    description: "Enable Material focus rings globally."
+    bug: "504987728"
+}
+
+flag {
     name: "enable_minmode"
     namespace: "systemui"
     description: "Enables MinMode feature"
