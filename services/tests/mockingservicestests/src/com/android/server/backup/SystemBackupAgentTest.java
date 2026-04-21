@@ -27,7 +27,7 @@ import android.annotation.NonNull;
 import android.app.backup.BackupAnnotations.OperationType;
 import android.app.backup.BackupDataInput;
 import android.app.backup.BackupHelper;
-import android.app.backup.BackupHelperWithLogger;
+import android.app.backup.BackupHelperInternal;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.UserHandle;
@@ -40,8 +40,6 @@ import android.util.ArraySet;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
-
-import com.android.server.backup.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -192,7 +190,7 @@ public class SystemBackupAgentTest {
         mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
                 OperationType.UNKNOWN);
 
-        for (BackupHelperWithLogger helper : mSystemBackupAgent.mAddedHelpers) {
+        for (BackupHelperInternal helper : mSystemBackupAgent.mAddedHelpers) {
             assertThat(helper.isLoggerSet()).isFalse();
         }
     }
@@ -206,7 +204,7 @@ public class SystemBackupAgentTest {
         mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
                 OperationType.UNKNOWN);
 
-        for (BackupHelperWithLogger helper : mSystemBackupAgent.mAddedHelpers) {
+        for (BackupHelperInternal helper : mSystemBackupAgent.mAddedHelpers) {
             assertThat(helper.isLoggerSet()).isTrue();
         }
     }
@@ -276,13 +274,13 @@ public class SystemBackupAgentTest {
 
     private class TestableSystemBackupAgent extends SystemBackupAgent {
         final Set<String> mAddedHelpersKey = new ArraySet<>();
-        final Set<BackupHelperWithLogger> mAddedHelpers = new ArraySet<>();
+        final Set<BackupHelperInternal> mAddedHelpers = new ArraySet<>();
 
         @Override
         public void addHelper(String keyPrefix, BackupHelper helper) {
             mAddedHelpersKey.add(keyPrefix);
-            if (helper instanceof BackupHelperWithLogger) {
-                mAddedHelpers.add((BackupHelperWithLogger) helper);
+            if (helper instanceof BackupHelperInternal) {
+                mAddedHelpers.add((BackupHelperInternal) helper);
             }
         }
 

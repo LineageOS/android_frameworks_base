@@ -40,7 +40,7 @@ import java.util.zip.InflaterInputStream;
  *
  * @hide
  */
-public abstract class BlobBackupHelper extends BackupHelperWithLogger {
+public abstract class BlobBackupHelper extends BackupHelperInternal {
     private static final String TAG = "BlobBackupHelper";
     private static final boolean DEBUG = false;
 

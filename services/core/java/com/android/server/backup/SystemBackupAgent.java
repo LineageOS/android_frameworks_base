@@ -21,7 +21,7 @@ import android.app.backup.BackupAgentHelper;
 import android.app.backup.BackupAnnotations.BackupDestination;
 import android.app.backup.BackupAnnotations.OperationType;
 import android.app.backup.BackupDataInput;
-import android.app.backup.BackupHelperWithLogger;
+import android.app.backup.BackupHelperInternal;
 import android.app.backup.BackupRestoreEventLogger;
 import android.app.backup.FullBackup;
 import android.app.backup.FullBackupDataOutput;
@@ -266,7 +266,7 @@ public class SystemBackupAgent extends BackupAgentHelper {
         }
     }
 
-    private void addHelperIfEligibleForUser(String keyPrefix, BackupHelperWithLogger helper) {
+    private void addHelperIfEligibleForUser(String keyPrefix, BackupHelperInternal helper) {
         if (isHelperEligibleForUser(keyPrefix)) {
             addHelper(keyPrefix, helper);
             if (Flags.enableMetricsSystemBackupAgents()) {
