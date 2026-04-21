@@ -986,9 +986,9 @@ public class RemoteViewsTest {
         assertEquals(0, rv.estimateIconMemoryUsage());
         assertEquals(0, rv.estimateTotalBitmapMemoryUsage());
 
-        rv.setBitmap(R.id.view, "", b1);
+        rv.setBitmap(R.id.view, "setImageBitmap", b1);
         rv.setImageViewBitmap(R.id.view, b1); // second instance of b1 is cached
-        rv.setBitmap(R.id.view, "", b2);
+        rv.setBitmap(R.id.view, "setImageBitmap", b2);
         assertEquals(b1Memory + b2Memory, rv.estimateMemoryUsage());
         assertEquals(0, rv.estimateIconMemoryUsage());
         assertEquals(b1Memory + b2Memory, rv.estimateTotalBitmapMemoryUsage());
@@ -1015,7 +1015,7 @@ public class RemoteViewsTest {
 
         // Landscape and portrait using same bitmaps get deduplicated.
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv.setBitmap(R.id.view, "", b1);
+        rv.setBitmap(R.id.view, "setImageBitmap", b1);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         RemoteViews landscapePortraitViews = new RemoteViews(rv, rv);
         assertEquals(b1Memory, landscapePortraitViews.estimateMemoryUsage());
@@ -1024,7 +1024,7 @@ public class RemoteViewsTest {
                 landscapePortraitViews.estimateTotalBitmapMemoryUsage());
 
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv.setBitmap(R.id.view, "", b3);
+        rv.setBitmap(R.id.view, "setImageBitmap", b3);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b4));
         landscapePortraitViews = new RemoteViews(rv, rv2);
         assertEquals(b1Memory + b3Memory, landscapePortraitViews.estimateMemoryUsage());
@@ -1046,7 +1046,7 @@ public class RemoteViewsTest {
 
         // Sized views using same bitmaps get deduplicated.
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv.setBitmap(R.id.view, "", b1);
+        rv.setBitmap(R.id.view, "setImageBitmap", b1);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         RemoteViews sizedViews = new RemoteViews(
                 Map.of(new SizeF(0f, 0f), rv, new SizeF(1f, 1f), rv));
@@ -1055,7 +1055,7 @@ public class RemoteViewsTest {
         assertEquals(b1Memory + b2Memory, sizedViews.estimateTotalBitmapMemoryUsage());
 
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv.setBitmap(R.id.view, "", b3);
+        rv.setBitmap(R.id.view, "setImageBitmap", b3);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b4));
         sizedViews = new RemoteViews(Map.of(new SizeF(0f, 0f), rv, new SizeF(1f, 1f), rv2));
         assertEquals(b1Memory + b3Memory, sizedViews.estimateMemoryUsage());
@@ -1072,7 +1072,7 @@ public class RemoteViewsTest {
         int b2Memory = b2.getAllocationByteCount();
 
         final RemoteViews rv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv1.setBitmap(R.id.view, "", b1);
+        rv1.setBitmap(R.id.view, "setImageBitmap", b1);
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
         rv2.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
@@ -1091,7 +1091,7 @@ public class RemoteViewsTest {
         int b2Memory = b2.getAllocationByteCount();
 
         final RemoteViews rv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv1.setBitmap(R.id.view, "", b1);
+        rv1.setBitmap(R.id.view, "setImageBitmap", b1);
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
         rv2.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
@@ -1344,8 +1344,8 @@ public class RemoteViewsTest {
         }
 
         @RemotableViewMethod
-        public void setCustomBitmap(Bitmap bitmap) {
-            setImageBitmap(bitmap);
+        public void setCustomBitmap(Icon icon) {
+            setImageIcon(icon);
         }
     }
 
@@ -1419,11 +1419,13 @@ public class RemoteViewsTest {
         java.lang.reflect.Field mActionsField = RemoteViews.class.getDeclaredField("mActions");
         mActionsField.setAccessible(true);
         java.util.List<?> actions = (java.util.List<?>) mActionsField.get(restored);
-        Object action1 = actions.get(0);
-        assertThat(action1.getClass().getSimpleName()).isEqualTo("ImageReflectionAction");
-
         Object action2 = actions.get(1);
         assertThat(action2.getClass().getSimpleName()).isEqualTo("ImageReflectionAction");
+
+        java.lang.reflect.Field mMethodNameField =
+                action2.getClass().getDeclaredField("mMethodName");
+        mMethodNameField.setAccessible(true);
+        assertThat(mMethodNameField.get(action2)).isEqualTo("setCustomBitmap");
         java.lang.reflect.Field mValueField = action2.getClass().getDeclaredField("mLocalImage");
         mValueField.setAccessible(true);
         Object value2 = mValueField.get(action2);

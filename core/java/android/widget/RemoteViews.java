@@ -2096,8 +2096,6 @@ public class RemoteViews implements Parcelable, Filter {
                 return CharSequence.class;
             case BaseReflectionAction.URI:
                 return Uri.class;
-            case BaseReflectionAction.BITMAP:
-                return Bitmap.class;
             case BaseReflectionAction.BUNDLE:
                 return Bundle.class;
             case BaseReflectionAction.INTENT:
@@ -2752,10 +2750,6 @@ public class RemoteViews implements Parcelable, Filter {
             this(viewId, methodName, mImageCache.getImageId(icon));
         }
 
-        ImageReflectionAction(@IdRes int viewId, String methodName, Bitmap bitmap) {
-            this(viewId, methodName, mImageCache.getImageId(bitmap));
-        }
-
         ImageReflectionAction(Parcel in) {
             mViewId = in.readInt();
             mMethodName = in.readString8();
@@ -2776,15 +2770,10 @@ public class RemoteViews implements Parcelable, Filter {
             LocalImage image = mImageCache.getLocalImage(mImageId);
             if (image == null) return;
 
-            if (image.isConvertedFromBitmap()) {
-                ReflectionAction ra = new ReflectionAction(mViewId, mMethodName,
-                        BaseReflectionAction.BITMAP, image.getBitmap());
-                ra.apply(root, rootParent, params);
-            } else {
-                ReflectionAction ra = new ReflectionAction(mViewId, mMethodName,
-                        BaseReflectionAction.ICON, image.getIcon());
-                ra.apply(root, rootParent, params);
-            }
+            String methodName = "setImageBitmap".equals(mMethodName) ? "setImageIcon" : mMethodName;
+            ReflectionAction ra = new ReflectionAction(mViewId, methodName,
+                    BaseReflectionAction.ICON, image.getIcon());
+            ra.apply(root, rootParent, params);
         }
 
         @Override
@@ -2947,7 +2936,6 @@ public class RemoteViews implements Parcelable, Filter {
         // ICON actions are never stored in the list of actions.
         // They are only used locally to implement ImageReflectionAction, which
         // eliminates duplicates using ImageCache.
-        static final int BITMAP = 12;
         static final int BUNDLE = 13;
         static final int INTENT = 14;
         static final int COLOR_STATE_LIST = 15;
@@ -3158,9 +3146,6 @@ public class RemoteViews implements Parcelable, Filter {
                 case URI:
                     this.mValue = in.readTypedObject(Uri.CREATOR);
                     break;
-                case BITMAP:
-                    this.mValue = in.readTypedObject(Bitmap.CREATOR);
-                    break;
                 case BUNDLE:
                     // Because we use Parcel.allowSquashing() when writing, and that affects
                     //  how the contents of Bundles are written, we need to ensure the bundle is
@@ -3255,7 +3240,6 @@ public class RemoteViews implements Parcelable, Filter {
                     out.writeInt(BlendMode.toValue((BlendMode) this.mValue));
                     break;
                 case URI:
-                case BITMAP:
                 case INTENT:
                 case COLOR_STATE_LIST:
                 case ICON:
@@ -3365,13 +3349,6 @@ public class RemoteViews implements Parcelable, Filter {
                         out.write(RemoteViewsProto.ReflectionAction.URI_VALUE,
                                 ((Uri) this.mValue).toString());
                         break;
-                    case BITMAP:
-                        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                        ((Bitmap) this.mValue).compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100,
-                                bytes);
-                        out.write(RemoteViewsProto.ReflectionAction.BITMAP_VALUE,
-                                bytes.toByteArray());
-                        break;
                     case BLEND_MODE:
                         out.write(RemoteViewsProto.ReflectionAction.BLEND_MODE_VALUE,
                                 BlendMode.toValue((BlendMode) this.mValue));
@@ -3470,12 +3447,6 @@ public class RemoteViews implements Parcelable, Filter {
                         values.put(RemoteViewsProto.ReflectionAction.URI_VALUE,
                                 in.readString(RemoteViewsProto.ReflectionAction.URI_VALUE));
                         break;
-                    case (int) RemoteViewsProto.ReflectionAction.BITMAP_VALUE:
-                        byte[] bitmapData = in.readBytes(
-                                RemoteViewsProto.ReflectionAction.BITMAP_VALUE);
-                        values.put(RemoteViewsProto.ReflectionAction.BITMAP_VALUE,
-                                BitmapFactory.decodeByteArray(bitmapData, 0, bitmapData.length));
-                        break;
                     case (int) RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE:
                         values.put(RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE,
                                 createColorStateListFromProto(in,
@@ -3568,9 +3539,6 @@ public class RemoteViews implements Parcelable, Filter {
                     case URI:
                         value = Uri.parse(
                                 (String) values.get(RemoteViewsProto.ReflectionAction.URI_VALUE));
-                        break;
-                    case BITMAP:
-                        value = (Bitmap) values.get(RemoteViewsProto.ReflectionAction.BITMAP_VALUE);
                         break;
                     case BLEND_MODE:
                         value = (BlendMode) values.get(
@@ -8335,8 +8303,12 @@ public class RemoteViews implements Parcelable, Filter {
      * @param value The value to pass to the method.
      */
     public void setBitmap(@IdRes int viewId, String methodName, Bitmap value) {
+        if (!"setImageBitmap".equals(methodName)) {
+            Log.w(LOG_TAG, "setBitmap: methodName must be setImageBitmap, not " + methodName);
+            return;
+        }
         int imageId = mImageCache.getImageId(value);
-        addAction(new ImageReflectionAction(viewId, methodName, imageId));
+        addAction(new ImageReflectionAction(viewId, "setImageIcon", imageId));
     }
 
     /**
