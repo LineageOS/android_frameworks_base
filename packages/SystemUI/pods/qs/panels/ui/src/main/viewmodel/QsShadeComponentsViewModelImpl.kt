@@ -16,20 +16,21 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
+import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.qs.panels.domain.interactor.QsShadeComponentsInteractor
-import com.android.systemui.qs.panels.ui.model.QsShadeComponentOrdering
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
-class QsShadeComponentsViewModel
+class QsShadeComponentsViewModelImpl
 @AssistedInject
 constructor(
     private val interactor: QsShadeComponentsInteractor,
     @Assisted private val isDualShade: Boolean,
-) : HydratedActivatable() {
-    val qsShadeComponents: QsShadeComponentOrdering
+) : HydratedActivatable(), QsShadeComponentsViewModel {
+    override val qsShadeComponents: QsShadeComponentOrdering
         get() =
             if (isDualShade) {
                 interactor.qsDualShadeComponents
@@ -37,7 +38,7 @@ constructor(
                 interactor.qsSingleShadeComponents
             }
 
-    fun setQsShadeComponents(ordering: QsShadeComponentOrdering) {
+    override fun setQsShadeComponents(ordering: QsShadeComponentOrdering) {
         if (isDualShade) {
             interactor.setQsDualShadeComponents(ordering)
         } else {
@@ -46,11 +47,11 @@ constructor(
     }
 
     override suspend fun onActivated() {
-        interactor.activate()
+        (interactor as? Activatable)?.activate()
     }
 
     @AssistedFactory
-    interface Factory {
-        fun create(isDualShade: Boolean): QsShadeComponentsViewModel
+    interface Factory : QsShadeComponentsViewModel.Factory {
+        override fun create(isDualShade: Boolean): QsShadeComponentsViewModelImpl
     }
 }

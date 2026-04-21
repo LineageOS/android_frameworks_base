@@ -22,6 +22,8 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTabs
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTabsImpl
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModelImpl
+import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModelImpl
 import dagger.Binds
 import dagger.Module
 
@@ -35,4 +37,9 @@ public interface PanelsUIModule {
     public fun bindEditModeLayoutTabViewModel(
         impl: EditModeLayoutTabViewModelImpl
     ): EditModeLayoutTabViewModel
+
+    @Binds
+    public fun bindQsShadeComponentsViewModelFactory(
+        impl: QsShadeComponentsViewModelImpl.Factory
+    ): QsShadeComponentsViewModel.Factory
 }

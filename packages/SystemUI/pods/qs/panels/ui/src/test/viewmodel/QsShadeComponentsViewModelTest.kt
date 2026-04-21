@@ -24,14 +24,15 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.lifecycle.activateIn
-import com.android.systemui.qs.flags.QsLayoutMode
 import com.android.systemui.qs.panels.data.repository.defaultQsShadeComponentsRepository
 import com.android.systemui.qs.panels.domain.interactor.qsShadeComponentsInteractor
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.BRIGHTNESS
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.MEDIA
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.TILES_GRID
-import com.android.systemui.qs.panels.ui.model.QsShadeComponentOrdering
+import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.BRIGHTNESS
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.MEDIA
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -46,11 +47,9 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
     @DisableFlags(QsLayoutMode.FLAG_NAME)
     fun qsShadeComponents_flagDisabled_returnsDefaultList() =
         kosmos.runTest {
-            val viewModelSingle =
-                QsShadeComponentsViewModel(qsShadeComponentsInteractor, isDualShade = false)
-            val viewModelDual =
-                QsShadeComponentsViewModel(qsShadeComponentsInteractor, isDualShade = true)
-            qsShadeComponentsInteractor.activateIn(testScope)
+            val viewModelSingle = qsShadeComponentsViewModelFactory.create(isDualShade = false)
+            val viewModelDual = qsShadeComponentsViewModelFactory.create(isDualShade = true)
+            (qsShadeComponentsInteractor as Activatable).activateIn(testScope)
 
             assertThat(viewModelSingle.qsShadeComponents)
                 .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
@@ -62,9 +61,8 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     fun qsShadeComponents_dualShade_returnsDualComponents() =
         kosmos.runTest {
-            val underTest =
-                QsShadeComponentsViewModel(qsShadeComponentsInteractor, isDualShade = true)
-            underTest.activateIn(testScope)
+            val underTest = qsShadeComponentsViewModelFactory.create(isDualShade = true)
+            (underTest as Activatable).activateIn(testScope)
 
             val components = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
             qsShadeComponentsInteractor.setQsDualShadeComponents(components)
@@ -76,9 +74,8 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     fun qsShadeComponents_singleShade_returnsSingleComponents() =
         kosmos.runTest {
-            val underTest =
-                QsShadeComponentsViewModel(qsShadeComponentsInteractor, isDualShade = false)
-            underTest.activateIn(testScope)
+            val underTest = qsShadeComponentsViewModelFactory.create(isDualShade = false)
+            (underTest as Activatable).activateIn(testScope)
 
             val components = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
             qsShadeComponentsInteractor.setQsSingleShadeComponents(components)
@@ -90,9 +87,8 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     fun setQsShadeComponents_dualShade_updatesDualComponents() =
         kosmos.runTest {
-            val underTest =
-                QsShadeComponentsViewModel(qsShadeComponentsInteractor, isDualShade = true)
-            underTest.activateIn(testScope)
+            val underTest = qsShadeComponentsViewModelFactory.create(isDualShade = true)
+            (underTest as Activatable).activateIn(testScope)
 
             val components = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
             underTest.setQsShadeComponents(components)
@@ -104,9 +100,8 @@ class QsShadeComponentsViewModelTest : SysuiTestCase() {
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     fun setQsShadeComponents_singleShade_updatesSingleComponents() =
         kosmos.runTest {
-            val underTest =
-                QsShadeComponentsViewModel(qsShadeComponentsInteractor, isDualShade = false)
-            underTest.activateIn(testScope)
+            val underTest = qsShadeComponentsViewModelFactory.create(isDualShade = false)
+            (underTest as Activatable).activateIn(testScope)
 
             val components = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
             underTest.setQsShadeComponents(components)
