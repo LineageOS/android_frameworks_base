@@ -17,8 +17,10 @@
 package com.android.systemui.statusbar.notification.row;
 
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.statusbar.notification.row.icon.BridgedIconProvider;
 import com.android.systemui.statusbar.notification.row.icon.BridgedIconProviderImpl;
+import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProviderImpl;
 
 import dagger.Binds;
 import dagger.Module;
@@ -61,4 +63,12 @@ public abstract class NotificationRowModule {
     @Binds
     @SysUISingleton
     public abstract BridgedIconProvider provideBridgedIconProvider(BridgedIconProviderImpl impl);
+
+    /**
+     * Provides notification icon style provider instance.
+     */
+    @Binds
+    @SysUISingleton
+    public abstract NotificationIconStyleProvider provideNotificationIconStyleProvider(
+            NotificationIconStyleProviderImpl impl);
 }
