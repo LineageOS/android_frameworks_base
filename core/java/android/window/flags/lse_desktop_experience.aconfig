@@ -170,16 +170,6 @@ flag {
 }
 
 flag {
-    name: "enable_app_restart_after_update_split_screen"
-    namespace: "lse_desktop_experience"
-    description: "Enables the app restart after update feature for split screen."
-    bug: "484324706"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_attach_drag_indicator_to_desk"
     namespace: "lse_desktop_experience"
     description: "Attaches MultiDisplayDragMoveIndicatorSurface to the desk hierarchy to ensure correct layering."
