@@ -6455,6 +6455,12 @@ final class ActivityRecord extends WindowToken {
         if (!attachedToProcess()) {
             return;
         }
+        // Reset firstWindowDrawn state before stopped. This is more accurate than resetting in
+        // activityStopped, because the activity could get resumed right after stopping request is
+        // sent (e.g. screen off-on quickly).
+        if (com.android.window.flags.Flags.resetFirstWindowDrawnOnStopping()) {
+            resetVisibleDrawingState();
+        }
         resumeKeyDispatchingLocked();
         ProtoLog.v(WM_DEBUG_STATES, "Moving to STOPPING: %s (stop requested)", this);
 
@@ -6533,11 +6539,7 @@ final class ActivityRecord extends WindowToken {
         }
 
         mAppStopped = true;
-        firstWindowDrawn = false;
-        if (isClientVisible()) {
-            // Though this is usually unlikely to happen, still make sure the client is invisible.
-            setClientVisible(false);
-        }
+        resetVisibleDrawingState();
         destroySurfaces();
         // Remove any starting window that was added for this app if they are still around.
         removeStartingWindow();
@@ -6556,6 +6558,13 @@ final class ActivityRecord extends WindowToken {
             mAtmService.updatePreviousProcess(this);
         }
         mTaskSupervisor.checkReadyForSleepLocked();
+    }
+
+    private void resetVisibleDrawingState() {
+        firstWindowDrawn = false;
+        if (isClientVisible()) {
+            setClientVisible(false);
+        }
     }
 
     void addToStopping(boolean scheduleIdle, String reason) {

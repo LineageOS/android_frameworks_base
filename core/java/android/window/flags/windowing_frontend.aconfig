@@ -549,6 +549,16 @@ flag {
 }
 
 flag {
+    name: "reset_first_window_drawn_on_stopping"
+    namespace: "windowing_frontend"
+    description: "Reset firstWindowDrawn state when an activity becomes stopping to prevent premature starting window removal in parallel activity scenarios."
+    bug: "504877276"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "affect_system_bar_during_transition"
     namespace: "windowing_frontend"
     description: "Use visibleRequest to determine whether an activity will affect SystemUI properties."

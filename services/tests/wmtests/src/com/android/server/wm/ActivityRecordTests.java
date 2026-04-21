@@ -1853,6 +1853,20 @@ public class ActivityRecordTests extends WindowTestsBase {
         assertNotNull(activity.getAppCompatDisplayInsets());
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_RESET_FIRST_WINDOW_DRAWN_ON_STOPPING)
+    public void testResetFirstWindowDrawnOnStopping() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        activity.firstWindowDrawn = true;
+        activity.setState(RESUMED, "test");
+
+        activity.stopIfPossible();
+
+        assertEquals(STOPPING, activity.getState());
+        assertFalse("firstWindowDrawn should be reset when moving to STOPPING",
+                activity.firstWindowDrawn);
+    }
+
     /**
      * Verify destroy activity request completes successfully.
      */
