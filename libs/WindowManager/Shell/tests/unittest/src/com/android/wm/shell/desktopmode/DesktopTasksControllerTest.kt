@@ -11093,6 +11093,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                     isVisible = active,
                     bounds,
                 )
+                whenever(desksOrganizer.getDeskIdFromTaskInfo(task)).thenReturn(deskId)
             } else {
                 taskRepository.addTask(displayId, task.taskId, isVisible = active, bounds)
             }
