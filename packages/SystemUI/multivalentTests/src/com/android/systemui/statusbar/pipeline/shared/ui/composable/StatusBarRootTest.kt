@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.flags.Flags as ViewFlags
 import android.widget.FrameLayout
@@ -33,6 +32,9 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
+import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
+import com.android.systemui.flags.fake
+import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.scene.ui.view.mockShadeRootView
@@ -41,7 +43,6 @@ import com.android.systemui.statusbar.notification.icon.ui.viewbinder.connectedD
 import com.android.systemui.statusbar.phone.ui.DarkIconManager
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.phone.ui.statusBarIconController
-import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.defaultDisplayHomeStatusBarViewModelFactory
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.displayAwareHeadlineViewModelImplFactory
@@ -50,6 +51,7 @@ import com.android.systemui.statusbar.ui.viewmodel.statusBarRegionSamplingViewMo
 import com.android.systemui.testKosmosNew
 import com.android.wm.shell.scrolltotop.fakeScrollToTop
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -60,13 +62,17 @@ import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@DisableFlags(StatusBarMobileIconKairos.FLAG_NAME)
 class StatusBarRootTest : SysuiTestCase() {
+    private val kosmos =
+        testKosmosNew().apply {
+            featureFlagsClassic.fake.setDefault(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
+        }
 
-    @get:Rule val composeTestRule = createComposeRule()
-
-    private val kosmos = testKosmosNew()
-    private val testScope = kosmos.testScope
+    @get:Rule
+    val composeTestRule =
+        createComposeRule(
+            effectContext = kosmos.testScope.coroutineContext[TestCoroutineScheduler]!!
+        )
 
     private val darkIconManagerFactory = mock<DarkIconManager.Factory>()
     private val tintedIconManagerFactory = mock<TintedIconManager.Factory>()

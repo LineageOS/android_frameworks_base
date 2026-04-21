@@ -30,9 +30,11 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.flags.Flags
+import com.android.systemui.flags.fake
+import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.Kosmos
@@ -49,6 +51,7 @@ import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -57,14 +60,19 @@ import org.junit.runner.RunWith
 @TestableLooper.RunWithLooper
 @EnableSceneContainer
 @DisableFlags(FLAG_DUAL_SHADE)
-// TODO(b/494578600) Remove DisableFlags once fixed
-@DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
 @SystemUiIntegrationTest
 /** Tests for dismissing the Universal Media Object (UMO) by swiping it in the shade. */
 class DismissUmoTest : IntegrationTestBase() {
 
     private fun Kosmos.runTest(body: suspend TestScope.() -> Unit) =
         this.testScope.runTest { body() }
+
+    @Before
+    fun setup() {
+        kosmos.apply {
+            featureFlagsClassic.fake.setDefault(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
+        }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test

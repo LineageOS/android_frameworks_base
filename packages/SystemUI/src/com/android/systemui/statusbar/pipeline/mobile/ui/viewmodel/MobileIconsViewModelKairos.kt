@@ -33,7 +33,6 @@ import com.android.systemui.kairos.allOf
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.flatMap
-import com.android.systemui.kairos.flatten
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.mapValues
 import com.android.systemui.kairos.stateOf
@@ -57,9 +56,9 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMob
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.util.composable.kairos.toComposeState
-import com.android.systemui.util.lifecycle.kairos.KairosBuilder
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import com.android.systemui.util.lifecycle.kairos.buildColdConflatedFlow
-import com.android.systemui.util.lifecycle.kairos.kairosBuilder
+import com.android.systemui.util.lifecycle.kairos.buildIncremental
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
 import javax.inject.Inject
@@ -82,7 +81,7 @@ constructor(
     private val constants: ConnectivityConstants,
     private val logFactory: TableLogBufferFactory,
     private val context: Context,
-) : KairosBuilder by kairosBuilder() {
+) : BaseKairosActivatableWithBuilder() {
 
     val activeSubscriptionId: State<Int?> =
         interactor.activeDataIconInteractor.map { it?.subscriptionId }
@@ -92,19 +91,12 @@ constructor(
             subscriptions.map { it.subscriptionId }
         }
 
-    val icons: Incremental<Int, MobileIconViewModelKairos> = buildIncremental {
-        interactor.icons
-            .mapValues { (subId, icon) -> buildSpec { commonViewModel(subId, icon) } }
-            .applyLatestSpecForKey(name = nameTag("MobileIconsViewModelKairos.icons"))
-    }
-
-    /** Whether the mobile sub that's displayed first visually is showing its network type icon. */
-    val firstMobileSubShowingNetworkTypeIcon: State<Boolean> = buildState {
-        combine(subscriptionIds.map { it.lastOrNull() }, icons) { lastId, icons ->
-                icons[lastId]?.networkTypeIcon?.map { it != null } ?: stateOf(false)
-            }
-            .flatten()
-    }
+    val icons: Incremental<Int, MobileIconViewModelKairos> =
+        builder.buildIncremental(name = "icons") {
+            interactor.icons
+                .mapValues { (subId, icon) -> buildSpec { commonViewModel(subId, icon) } }
+                .applyLatestSpecForKey(name = nameTag("MobileIconsViewModelKairos.icons"))
+        }
 
     private val iconsAreAllVisible: State<Boolean> =
         icons.flatMap { icons ->
@@ -114,7 +106,7 @@ constructor(
     val isStackable: State<Boolean> = allOf(iconsAreAllVisible, interactor.isStackable)
 
     @SuppressLint("FlowExposedFromViewModel") // not consumed by compose
-    val isStackableFlow: Flow<Boolean> = buildColdConflatedFlow(isStackable)
+    val isStackableFlow: Flow<Boolean> = builder.buildColdConflatedFlow(isStackable)
 
     @Deprecated("Access view-models directly from \"icons\" property instead.")
     fun viewModelForSub(

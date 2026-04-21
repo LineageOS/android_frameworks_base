@@ -110,7 +110,6 @@ class QuickSettingsEditSceneMotionTest : SysuiTestCase() {
         )
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @Ignore("b/490473248")
     fun expandQSTile_recordNeighborTilesSizeAndPositions() {
         motionTestRule.runTest(60.seconds) {

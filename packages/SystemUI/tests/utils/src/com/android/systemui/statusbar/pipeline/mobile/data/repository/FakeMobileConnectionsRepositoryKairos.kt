@@ -22,6 +22,7 @@ import android.telephony.TelephonyManager
 import com.android.settingslib.SignalIcon
 import com.android.settingslib.mobile.MobileMappings
 import com.android.settingslib.mobile.TelephonyIcons
+import com.android.systemui.kairos.Incremental
 import com.android.systemui.kairos.MutableEvents
 import com.android.systemui.kairos.MutableState
 import com.android.systemui.kairos.State
@@ -34,14 +35,13 @@ import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.mobile.util.MobileMappingsProxy
-import com.android.systemui.util.lifecycle.kairos.KairosBuilder
-import com.android.systemui.util.lifecycle.kairos.kairosBuilder
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 
 // TODO(b/261632894): remove this in favor of the real impl or DemoMobileConnectionsRepositoryKairos
 class FakeMobileConnectionsRepositoryKairos(
     val tableLogBuffer: TableLogBuffer,
     mobileMappings: MobileMappingsProxy = FakeMobileMappingsProxy(),
-) : MobileConnectionsRepositoryKairos, KairosBuilder by kairosBuilder() {
+) : MobileConnectionsRepositoryKairos, BaseKairosActivatableWithBuilder() {
 
     val GSM_KEY = mobileMappings.toIconKey(GSM)
     val LTE_KEY = mobileMappings.toIconKey(LTE)
@@ -63,15 +63,16 @@ class FakeMobileConnectionsRepositoryKairos(
 
     override val subscriptions = MutableState(emptyList<SubscriptionModel>())
 
-    override val mobileConnectionsBySubId = buildIncremental {
-        subscriptions
-            .map { it.associate { sub -> sub.subscriptionId to Unit } }
-            .asIncremental()
-            .mapValues { (subId, _) ->
-                buildSpec { FakeMobileConnectionRepositoryKairos(subId, tableLogBuffer) }
-            }
-            .applyLatestSpecForKey()
-    }
+    override val mobileConnectionsBySubId: Incremental<Int, FakeMobileConnectionRepositoryKairos> =
+        builder.buildIncremental {
+            subscriptions
+                .map { it.associate { sub -> sub.subscriptionId to Unit } }
+                .asIncremental()
+                .mapValues { (subId, _) ->
+                    buildSpec { FakeMobileConnectionRepositoryKairos(subId, tableLogBuffer) }
+                }
+                .applyLatestSpecForKey()
+        }
 
     private val _activeMobileDataSubscriptionId = MutableState<Int?>(null)
     override val activeMobileDataSubscriptionId: State<Int?> = _activeMobileDataSubscriptionId

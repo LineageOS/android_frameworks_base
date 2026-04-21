@@ -17,7 +17,6 @@
 package com.android.systemui.shade.ui.motion
 
 import android.content.res.mainResources
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.MotionTest
 import android.testing.TestableLooper.RunWithLooper
 import androidx.compose.runtime.Composable
@@ -33,7 +32,6 @@ import com.android.compose.animation.scene.featureOfElement
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
@@ -181,7 +179,6 @@ class BouncerOverlayToGoneSceneTransitionTest : SysuiTestCase() {
         )
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeUpFromLockScreenToBouncerAndUnlockToGoneScene_recordingBouncerAndLockScreenContentAplha() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()

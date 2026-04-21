@@ -37,8 +37,7 @@ import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.demo.DemoMobileConnectionsRepositoryKairos
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.prod.MobileConnectionsRepositoryKairosImpl
-import com.android.systemui.util.lifecycle.kairos.KairosBuilder
-import com.android.systemui.util.lifecycle.kairos.kairosBuilder
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import dagger.Binds
 import dagger.Provides
@@ -64,7 +63,7 @@ import kotlinx.coroutines.channels.awaitClose
  * ```
  *
  * NOTE: because the UI layer for mobile icons relies on a nested-repository structure, it is likely
- * that we will have to drain the subscription list whenever demo mode changes. Otherwise if a real
+ * that we will have to drain the subscription list whenever demo mode changes. Otherwise, if a real
  * subscription list [1] is replaced with a demo subscription list [1], the view models will not see
  * a change (due to `distinctUntilChanged`) and will not refresh their data providers to the demo
  * implementation.
@@ -76,46 +75,48 @@ constructor(
     private val realRepository: MobileConnectionsRepositoryKairosImpl,
     private val demoRepositoryFactory: DemoMobileConnectionsRepositoryKairos.Factory,
     demoModeController: DemoModeController,
-) : MobileConnectionsRepositoryKairos, KairosBuilder by kairosBuilder() {
+) : MobileConnectionsRepositoryKairos, BaseKairosActivatableWithBuilder() {
 
-    private val isDemoMode: State<Boolean> = buildState {
-        conflatedCallbackFlow {
-                val callback =
-                    object : DemoMode {
-                        override fun dispatchDemoCommand(command: String?, args: Bundle?) {
-                            // Nothing, we just care about on/off
+    private val isDemoMode: State<Boolean> =
+        builder.buildState {
+            conflatedCallbackFlow {
+                    val callback =
+                        object : DemoMode {
+                            override fun dispatchDemoCommand(command: String?, args: Bundle?) {
+                                // Nothing, we just care about on/off
+                            }
+
+                            override fun onDemoModeStarted() {
+                                trySend(true)
+                            }
+
+                            override fun onDemoModeFinished() {
+                                trySend(false)
+                            }
                         }
 
-                        override fun onDemoModeStarted() {
-                            trySend(true)
-                        }
-
-                        override fun onDemoModeFinished() {
-                            trySend(false)
-                        }
-                    }
-
-                demoModeController.addCallback(callback)
-                awaitClose { demoModeController.removeCallback(callback) }
-            }
-            .toState(
-                demoModeController.isInDemoMode,
-                nameTag("MobileRepositorySwitcherKairos.isDemoMode"),
-            )
-    }
+                    demoModeController.addCallback(callback)
+                    awaitClose { demoModeController.removeCallback(callback) }
+                }
+                .toState(
+                    demoModeController.isInDemoMode,
+                    nameTag("MobileRepositorySwitcherKairos.isDemoMode"),
+                )
+        }
 
     // Convenient definition flow for the currently active repo (based on demo mode or not)
     @VisibleForTesting
-    val activeRepo: State<MobileConnectionsRepositoryKairos> = buildState {
-        isDemoMode.mapLatestBuild(nameTag("MobileRepositorySwitcherKairos.activeRepo")) { demoMode
-            ->
-            if (demoMode) {
-                activated { demoRepositoryFactory.create() }
-            } else {
-                realRepository
+    val activeRepo: State<MobileConnectionsRepositoryKairos> =
+        builder.buildState {
+            isDemoMode.mapLatestBuild(nameTag("MobileRepositorySwitcherKairos.activeRepo")) {
+                demoMode ->
+                if (demoMode) {
+                    activated { demoRepositoryFactory.create() }
+                } else {
+                    realRepository
+                }
             }
         }
-    }
 
     override val mobileConnectionsBySubId: Incremental<Int, MobileConnectionRepositoryKairos> =
         activeRepo.map { it.mobileConnectionsBySubId }.switchIncremental()

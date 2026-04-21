@@ -52,7 +52,10 @@ internal class FullNameTag(val name: Lazy<String>, val operatorName: String) : N
     override fun toString(): String = "Name(name=${name.value}, operatorName=$operatorName)"
 }
 
-@JvmInline internal value class PartialNameTag(val name: () -> String) : NameTag
+@JvmInline
+internal value class PartialNameTag(val name: () -> String) : NameTag {
+    override fun toString(): String = name()
+}
 
 internal sealed interface NameData : NameTag
 

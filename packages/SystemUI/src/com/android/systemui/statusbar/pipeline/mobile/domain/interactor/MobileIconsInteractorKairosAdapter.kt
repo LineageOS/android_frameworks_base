@@ -43,8 +43,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconMod
 import com.android.systemui.statusbar.pipeline.mobile.util.MobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.policy.data.repository.UserSetupRepository
-import com.android.systemui.util.lifecycle.kairos.KairosBuilder
-import com.android.systemui.util.lifecycle.kairos.kairosBuilder
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
@@ -70,17 +69,18 @@ constructor(
     mobileMappingsProxy: MobileMappingsProxy,
     private val userSetupRepo: UserSetupRepository,
     private val logFactory: TableLogBufferFactory,
-) : MobileIconsInteractor, KairosBuilder by kairosBuilder() {
+) : MobileIconsInteractor, BaseKairosActivatableWithBuilder() {
 
-    private val interactorsBySubIdK = buildIncremental {
-        kairosInteractor.icons
-            .mapValues { (subId, interactor) ->
-                buildSpec { MobileIconInteractorKairosAdapter(interactor) }
-            }
-            .applyLatestSpecForKey(
-                name = nameTag("MobileIconsInteractorKairosAdapter.interactorsBySubIdK")
-            )
-    }
+    private val interactorsBySubIdK =
+        builder.buildIncremental {
+            kairosInteractor.icons
+                .mapValues { (subId, interactor) ->
+                    buildSpec { MobileIconInteractorKairosAdapter(interactor) }
+                }
+                .applyLatestSpecForKey(
+                    name = nameTag("MobileIconsInteractorKairosAdapter.interactorsBySubIdK")
+                )
+        }
 
     private val interactorsBySubId: StateFlow<Map<Int, MobileIconInteractor>> =
         interactorsBySubIdK

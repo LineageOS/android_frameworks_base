@@ -46,7 +46,7 @@ constructor(
     private val kairosNetwork: KairosNetwork,
 ) : StackedMobileIconViewModel, ExclusiveActivatable() {
 
-    private val builder = kairosBuilder()
+    private val builder = kairosBuilder("StackedMobileIconViewModelKairos")
 
     private val isStackable: Boolean by
         builder.hydratedComposeStateOf(

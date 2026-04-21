@@ -24,6 +24,7 @@ import com.android.systemui.kosmos.defaultTestTimeout
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import kotlin.time.Duration
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -31,7 +32,9 @@ import kotlinx.coroutines.test.runTest
 val Kosmos.kairos: KairosNetwork by Fixture { applicationCoroutineScope.launchKairosNetwork() }
 
 fun Kosmos.activateKairosActivatable(activatable: KairosActivatable) {
-    applicationCoroutineScope.launch { kairos.activateSpec { activatable.run { activate() } } }
+    applicationCoroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+        kairos.activateSpec { activatable.run { activate() } }
+    }
 }
 
 fun <T : KairosActivatable> ActivatedKairosFixture(block: Kosmos.() -> T) = Fixture {

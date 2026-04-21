@@ -17,7 +17,6 @@
 package com.android.systemui.shade.ui.motion
 
 import android.content.res.mainResources
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.MotionTest
 import android.testing.TestableLooper.RunWithLooper
 import androidx.compose.runtime.Composable
@@ -31,7 +30,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.flags.EnableSceneContainer
@@ -137,7 +135,6 @@ class QuickSettingsSceneToGoneSceneTransitionTest : SysuiTestCase() {
         )
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeUpFromQSToGoneScene_recordingQSContentYCoordinate() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()
@@ -179,7 +176,6 @@ class QuickSettingsSceneToGoneSceneTransitionTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeUpFromQSNotCrossingThreshold_recordingQSPanelYCoordinate() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()

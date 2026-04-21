@@ -16,7 +16,6 @@
 
 package com.android.systemui.shade.ui.motion
 
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.MotionTest
 import android.testing.TestableLooper.RunWithLooper
 import androidx.compose.runtime.Composable
@@ -33,7 +32,6 @@ import com.android.compose.animation.scene.featureOfElement
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.authController
 import com.android.systemui.bouncer.ui.composable.Bouncer
@@ -217,7 +215,6 @@ class BouncerOverlayTransitionsMotionTest : SysuiTestCase() {
         )
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     @Ignore("b/489632440")
     fun swipeUpFromLockscreenToBouncer_recordBouncerOverlayElementsState() {
         motionTestRule.runTest(60.seconds) {

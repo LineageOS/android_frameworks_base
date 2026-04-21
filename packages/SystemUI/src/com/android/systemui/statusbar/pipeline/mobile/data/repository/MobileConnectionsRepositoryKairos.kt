@@ -68,7 +68,9 @@ interface MobileConnectionsRepositoryKairos {
     /**
      * True if the device currently has a carrier merged connection.
      *
-     * See [CarrierMergedConnectionRepository] for more info.
+     * See
+     * [CarrierMergedConnectionRepositoryKairos][com.android.systemui.statusbar.pipeline.mobile.data.repository.prod.CarrierMergedConnectionRepositoryKairos]
+     * for more info.
      */
     val hasCarrierMergedConnection: State<Boolean>
 
@@ -99,8 +101,9 @@ interface MobileConnectionsRepositoryKairos {
      * Can the device make emergency calls using the device-based service state? This field is only
      * useful when all known active subscriptions are OOS and not emergency call capable.
      *
-     * Specifically, this checks every [ServiceState] of the device, and looks for any that report
-     * [ServiceState.isEmergencyOnly].
+     * Specifically, this checks every [ServiceState][android.telephony.ServiceState] of the device,
+     * and looks for any that report
+     * [ServiceState.isEmergencyOnly][android.telephony.ServiceState.isEmergencyOnly].
      *
      * This is an eager flow, and re-evaluates whenever ACTION_SERVICE_STATE is sent for subId = -1.
      */

@@ -25,8 +25,7 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.util.lifecycle.kairos.KairosBuilder
-import com.android.systemui.util.lifecycle.kairos.kairosBuilder
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -62,9 +61,9 @@ class KairosCoreStartableTest : SysuiTestCase() {
             assertThat(collectCount).isEqualTo(1)
         }
 
-    private class TestActivatable(network: KairosNetwork) : KairosBuilder by kairosBuilder() {
+    private class TestActivatable(network: KairosNetwork) : BaseKairosActivatableWithBuilder() {
         private val emitter = MutableSharedFlow<Unit>()
-        private val events = buildEvents { emitter.toEvents() }
+        private val events = builder.buildEvents { emitter.toEvents() }
 
         val coldFlow = events.toColdConflatedFlow(network)
 

@@ -275,11 +275,42 @@ fun <T> MutableState(initialValue: Lazy<T>, name: NameTag? = null): MutableState
  *
  * @sample com.android.systemui.kairos.KairosSamples.stateLoop
  */
-class StateLoop<A> : State<A>() {
+class StateLoop<A>
+private constructor(
+    internal val nameData: NameData,
+    uninitializedErrorMessage: () -> String,
+    private val alreadySetErrorMessage: () -> String,
+) : State<A>() {
 
-    private val nameData: NameData = NameTaggingDisabled
+    /**
+     * A forward-reference to a [State]. Useful for recursive definitions.
+     *
+     * This reference can be used like a standard [State], but will throw an error if its [loopback]
+     * is unset before it is [observed][BuildScope.observe] or [sampled][TransactionScope.sample].
+     *
+     * Note that it is safe to invoke [TransactionScope.sampleDeferred] before [loopback] is set,
+     * provided the returned [DeferredValue] is not [queried][DeferredValue.value].
+     *
+     * @sample com.android.systemui.kairos.KairosSamples.stateLoop
+     */
+    companion object {
+        /** Returns a new [StateLoop] with optional debugging information. */
+        operator fun <A> invoke(
+            name: NameTag? = null,
+            uninitializedErrorMessage: (() -> String)? = null,
+            alreadySetErrorMessage: (() -> String)? = null,
+        ): StateLoop<A> {
+            val nameData = name.toNameData("StateLoop")
+            return StateLoop(
+                nameData,
+                uninitializedErrorMessage ?: { "StateLoop($nameData) accessed before initialized" },
+                alreadySetErrorMessage ?: { "StateLoop($nameData) has already been set." },
+            )
+        }
+    }
 
-    private val deferred = CompletableLazy<State<A>>()
+    private val deferred =
+        CompletableLazy<State<A>>(uninitializedErrorMessage = uninitializedErrorMessage)
 
     override val init: Init<StateImpl<A>> =
         init(nameData) { deferred.value.init.connect(initScope = this) }
@@ -291,7 +322,7 @@ class StateLoop<A> : State<A>() {
     var loopback: State<A>? = null
         set(value) {
             value?.let {
-                check(!deferred.isInitialized()) { "StateLoop.loopback has already been set." }
+                check(!deferred.isInitialized()) { alreadySetErrorMessage() }
                 deferred.setValue(value)
                 field = value
             }

@@ -65,8 +65,8 @@ import com.android.systemui.testKosmos
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Rule
 import org.junit.Ignore
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.motion.compose.ComposeRecordingSpec
@@ -119,7 +119,6 @@ class QuickSettingsElementTransitionTest : SysuiTestCase() {
         MutableStateFlow<ObservableTransitionState>(ObservableTransitionState.Idle(Scenes.Gone))
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeLeftInQSTilePanel_QSTileTransitsToNextPage() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()
@@ -172,7 +171,6 @@ class QuickSettingsElementTransitionTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
     fun swipeLeftInQSTilePanel_QSTileXCoordinateOnOverscroll() {
         motionTestRule.runTest(60.seconds) {
             kosmos.enableSingleShade()

@@ -26,10 +26,12 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
+import com.android.systemui.flags.fake
+import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
@@ -53,14 +55,15 @@ import org.junit.runner.RunWith
 @TestableLooper.RunWithLooper
 @EnableSceneContainer
 @DisableFlags(FLAG_DUAL_SHADE)
-// TODO(b/494578600) Remove DisableFlags once fixed
-@DisableFlags(Flags.FLAG_STATUS_BAR_MOBILE_ICON_KAIROS)
 @SystemUiIntegrationTest
 class SwipeDownToMediaTest : IntegrationTestBase() {
 
     @Before
     fun setup() {
-        kosmos.setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
+        kosmos.apply {
+            featureFlagsClassic.fake.setDefault(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
+            setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
