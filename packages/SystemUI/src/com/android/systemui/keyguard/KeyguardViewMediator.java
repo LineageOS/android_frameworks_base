@@ -269,15 +269,6 @@ public class KeyguardViewMediator implements CoreStartable,
     private static final String DELAYED_LOCK_PROFILE_ACTION =
             "com.android.internal.policy.impl.PhoneWindowManager.DELAYED_LOCK";
 
-    /**
-     * String extra key passed in the bundle of {@link IKeyguardService#doKeyguardTimeout(Bundle)}
-     * if the value is {@code true}, indicates to keyguard that the device should show the
-     * glanceable hub upon locking. If the hub is already visible, the device should go to sleep.
-     *
-     * Mirrored from PhoneWindowManager which sends the extra.
-     */
-    public static final String EXTRA_TRIGGER_HUB = "extra_trigger_hub";
-
     private static final String SYSTEMUI_PERMISSION = "com.android.systemui.permission.SELF";
 
     // used for handler messages
@@ -2557,17 +2548,6 @@ public class KeyguardViewMediator implements CoreStartable,
      * Enable the keyguard if the settings are appropriate.
      */
     private void doKeyguardLocked(Bundle options, boolean resetState) {
-        // If the power button behavior requests to open the glanceable hub.
-        if (options != null && options.getBoolean(EXTRA_TRIGGER_HUB)) {
-            // If the hub is not available, go to sleep instead of locking. This can happen
-            // because the power button behavior does not check all possible reasons the hub
-            // might be disabled.
-            Log.d(TAG, "going to sleep due to power button press");
-            mPM.goToSleep(android.os.SystemClock.uptimeMillis(),
-                    PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, 0);
-            return;
-        }
-
         if (!SceneContainerFlag.isEnabled()) {
             int currentUserId = mSelectedUserInteractor.getSelectedUserId();
             if (options != null && options.getBinder(LOCK_ON_USER_SWITCH_CALLBACK) != null) {

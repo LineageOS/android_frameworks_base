@@ -42,11 +42,9 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_DISPLAY_SWITCH;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_UNKNOWN;
 import static com.android.server.flags.Flags.FLAG_RESET_KEYGUARD_FIRST_STATE_DISPATCH_ON_SERVICE_CONNECTED;
-import static com.android.server.policy.PhoneWindowManager.EXTRA_TRIGGER_HUB;
 import static com.android.server.policy.PhoneWindowManager.MULTI_PRESS_POWER_BRIGHTNESS_BOOST;
 import static com.android.server.policy.PhoneWindowManager.SHORT_PRESS_POWER_DREAM_OR_AWAKE_OR_SLEEP;
 import static com.android.server.policy.PhoneWindowManager.SHORT_PRESS_POWER_GO_TO_SLEEP;
-import static com.android.server.policy.PhoneWindowManager.SHORT_PRESS_POWER_HUB_OR_DREAM_OR_SLEEP;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -429,100 +427,6 @@ public class PhoneWindowManagerTests {
         mPhoneWindowManager.setSwitchingUser(false);
 
         verify(mStatusBarManagerInternal, never()).dismissKeyboardShortcutsMenu();
-    }
-
-    @Test
-    public void powerPress_hubOrDreamOrSleep_goesToSleepFromDream() {
-        when(mDisplayPolicy.isAwake()).thenReturn(true);
-        when(mLockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false);
-        initPhoneWindowManager();
-
-        // Set power button behavior.
-        Settings.Global.putInt(mContext.getContentResolver(),
-                Settings.Global.POWER_BUTTON_SHORT_PRESS, SHORT_PRESS_POWER_HUB_OR_DREAM_OR_SLEEP);
-        mPhoneWindowManager.updateSettings();
-
-        // Device is dreaming.
-        when(mDreamManagerInternal.isDreaming()).thenReturn(true);
-
-        // Power button pressed.
-        int eventTime = 0;
-        mPhoneWindowManager.powerPress(eventTime, 1, 0);
-
-        // Device goes to sleep.
-        verify(mPowerManager).goToSleep(eventTime, PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, 0);
-    }
-
-    @Test
-    public void powerPress_hubOrDreamOrSleep_noDreamManager_noCrash() {
-        mLocalServiceKeeperRule.overrideLocalService(DreamManagerInternal.class,
-                null);
-
-        when(mDisplayPolicy.isAwake()).thenReturn(true);
-        when(mLockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false);
-        initPhoneWindowManager();
-
-        // Set power button behavior.
-        Settings.Global.putInt(mContext.getContentResolver(),
-                Settings.Global.POWER_BUTTON_SHORT_PRESS, SHORT_PRESS_POWER_HUB_OR_DREAM_OR_SLEEP);
-        mPhoneWindowManager.updateSettings();
-
-        // Power button pressed. Make sure no crash occurs
-        int eventTime = 0;
-        mPhoneWindowManager.powerPress(eventTime, 1, 0);
-    }
-
-    @Test
-    public void powerPress_hubOrDreamOrSleep_hubAvailableLocks() {
-        when(mDisplayPolicy.isAwake()).thenReturn(true);
-        when(mLockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false);
-        mContext.getTestablePermissions().setPermission(android.Manifest.permission.DEVICE_POWER,
-                PERMISSION_GRANTED);
-        initPhoneWindowManager();
-
-        // Set power button behavior.
-        Settings.Global.putInt(mContext.getContentResolver(),
-                Settings.Global.POWER_BUTTON_SHORT_PRESS, SHORT_PRESS_POWER_HUB_OR_DREAM_OR_SLEEP);
-        mPhoneWindowManager.updateSettings();
-
-        // Set up hub prerequisites.
-        Settings.Secure.putInt(mContext.getContentResolver(),
-                Settings.Secure.GLANCEABLE_HUB_ENABLED, 1);
-        when(mUserManagerInternal.isUserUnlocked(any(Integer.class))).thenReturn(true);
-        when(mDreamManagerInternal.dreamConditionActive()).thenReturn(true);
-
-        // Power button pressed.
-        int eventTime = 0;
-        mPhoneWindowManager.powerPress(eventTime, 1, 0);
-
-        // Lock requested with the proper bundle options.
-        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
-        verify(mPhoneWindowManager).lockNow(bundleCaptor.capture());
-        assertThat(bundleCaptor.getValue().getBoolean(EXTRA_TRIGGER_HUB)).isTrue();
-    }
-
-    @Test
-    public void powerPress_hubOrDreamOrSleep_hubNotAvailableDreams() {
-        when(mDisplayPolicy.isAwake()).thenReturn(true);
-        when(mLockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false);
-        initPhoneWindowManager();
-
-        // Set power button behavior.
-        Settings.Global.putInt(mContext.getContentResolver(),
-                Settings.Global.POWER_BUTTON_SHORT_PRESS, SHORT_PRESS_POWER_HUB_OR_DREAM_OR_SLEEP);
-        mPhoneWindowManager.updateSettings();
-
-        // Hub is not available.
-        Settings.Secure.putInt(mContext.getContentResolver(),
-                Settings.Secure.GLANCEABLE_HUB_ENABLED, 0);
-        when(mDreamManagerInternal.canStartDreaming(any(Boolean.class))).thenReturn(true);
-
-        // Power button pressed.
-        int eventTime = 0;
-        mPhoneWindowManager.powerPress(eventTime, 1, 0);
-
-        // Dream is requested.
-        verify(mDreamManagerInternal).requestDream();
     }
 
     @Test
