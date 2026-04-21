@@ -392,6 +392,52 @@ public final class HidDevice implements AutoCloseable {
     }
 
     /**
+     * Get a feature report from the HID device.
+     *
+     * <p>The device must be opened first before calling this method.
+     *
+     * <p>On success, {@code callback.onResult} is called with the retrieved {@link Report}.
+     * On failure, {@code callback.onError} is called with one of the following:
+     * <ul>
+     *     <li>{@link IllegalStateException}: If the device is not open.</li>
+     *     <li>{@link IOException}: If the underlying hardware device could not be accessed
+     *         or the system service returned a failure.</li>
+     *     <li>{@link SecurityException}: If the caller lacks the required permission.</li>
+     * </ul>
+     *
+     * @param reportId the feature report to get.
+     * @param executor the executor on which the callback will be invoked.
+     * @param callback the callback object to be used to notify of the report or an error.
+     */
+    @RequiresPermission(Manifest.permission.ACCESS_HID)
+    public void getFeatureReport(int reportId,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Report, Exception> callback) {
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        if (!isOpen()) {
+            notifyCallbackOfError(executor, callback,
+                    new IllegalStateException("Device is not open"));
+            return;
+        }
+        BackgroundThread.getExecutor().execute(() -> {
+            try {
+                HidReport report = mService.getFeatureReport(mInfo, reportId);
+                notifyCallbackOfResult(executor, callback, Report.fromHidReport(report));
+            } catch (ServiceSpecificException e) {
+                // TODO(b/506193916): Map ServiceSpecificException to more matching exception.
+                // Currently, all ServiceSpecificExceptions during get feature report are treated
+                // as IOException to reflect a general failure to get feature report.
+                notifyCallbackOfError(executor, callback,
+                        new IOException("Failed to get feature report", e));
+            } catch (Exception e) {
+                notifyCallbackOfError(executor, callback, e);
+            }
+        });
+    }
+
+    /**
      * Releases all system resources and closes the connection to the HID device.
      *
      * <p>This method is synchronous and idempotent; calling it on an already closed
@@ -461,6 +507,34 @@ public final class HidDevice implements AutoCloseable {
     }
 
     /**
+     * Dispatches the successful open result to a single callback on its executor.
+     */
+    private <T> void notifyCallbackOfResult(
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<T, Exception> callback,
+            @NonNull T result) {
+        try {
+            executor.execute(() -> callback.onResult(result));
+        } catch (RuntimeException e) {
+            Log.e(TAG, "User-provided executor failed for " + getDeviceLogId(), e);
+        }
+    }
+
+    /**
+     * Dispatches an error to a single callback on its executor.
+     */
+    private <T> void notifyCallbackOfError(
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<T, Exception> callback,
+            @NonNull Exception error) {
+        try {
+            executor.execute(() -> callback.onError(error));
+        } catch (RuntimeException e) {
+            Log.e(TAG, "User-provided executor failed for " + getDeviceLogId(), e);
+        }
+    }
+
+    /**
      * Dispatches the successful open result to the provided list of callbacks.
      *
      * <p>Each callback is invoked on its associated {@link Executor}. If an executor
@@ -471,15 +545,11 @@ public final class HidDevice implements AutoCloseable {
      * @param callbacks The list of executor-callback pairs to be notified.
      * @param result The successfully opened {@link HidDevice} instance.
      */
-    private void notifyCallbacksOfResult(
-            @NonNull List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacks,
-            @NonNull HidDevice result) {
-        for (Pair<Executor, OutcomeReceiver<HidDevice, Exception>> request : callbacks) {
-            try {
-                request.first.execute(() -> request.second.onResult(result));
-            } catch (RuntimeException e) {
-                Log.e(TAG, "User-provided executor failed for " + getDeviceLogId(), e);
-            }
+    private <T> void notifyCallbacksOfResult(
+            @NonNull List<Pair<Executor, OutcomeReceiver<T, Exception>>> callbacks,
+            @NonNull T result) {
+        for (Pair<Executor, OutcomeReceiver<T, Exception>> request : callbacks) {
+            notifyCallbackOfResult(request.first, request.second, result);
         }
     }
 
@@ -493,15 +563,11 @@ public final class HidDevice implements AutoCloseable {
      * @param callbacks The list of executor-callback pairs to be notified.
      * @param error The exception representing the failure to be delivered.
      */
-    private void notifyCallbacksOfError(
-            @NonNull List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacks,
+    private <T> void notifyCallbacksOfError(
+            @NonNull List<Pair<Executor, OutcomeReceiver<T, Exception>>> callbacks,
             @NonNull Exception error) {
-        for (Pair<Executor, OutcomeReceiver<HidDevice, Exception>> request : callbacks) {
-            try {
-                request.first.execute(() -> request.second.onError(error));
-            } catch (RuntimeException e) {
-                Log.e(TAG, "User-provided executor failed for " + getDeviceLogId(), e);
-            }
+        for (Pair<Executor, OutcomeReceiver<T, Exception>> request : callbacks) {
+            notifyCallbackOfError(request.first, request.second, error);
         }
     }
 
