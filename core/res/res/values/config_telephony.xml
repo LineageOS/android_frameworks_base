@@ -626,7 +626,10 @@
          The sha256_digest must be a 64-character hexadecimal string in uppercase
          with no colons.
     -->
-    <string-array name="config_messaging_read_restriction_allowlist" translatable="false"></string-array>
+    <string-array name="config_messaging_read_restriction_allowlist" translatable="false">
+        <!-- CBR has permissions to write messages into Telephony DB, therefore it also requires the restricted read access. -->
+        <item>com.google.android.cellbroadcastreceiver</item>
+    </string-array>
     <java-symbol type="array" name="config_messaging_read_restriction_allowlist" />
 
     <!-- These values are the base defaults and are intended to be overridden by device-specific overlays in device/<oem>/<device>/overlay/frameworks/base/core/res/res/values/config_telephony.xml -->
