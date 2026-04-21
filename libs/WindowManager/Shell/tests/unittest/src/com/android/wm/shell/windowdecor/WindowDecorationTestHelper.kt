@@ -146,7 +146,7 @@ object WindowDecorationTestHelper {
         val viewHostSupplier = TestWindowDecorViewHostSupplier(scope)
         val decoration =
             DefaultWindowDecoration(
-                taskInfo = taskInfo,
+                initialTaskInfo = taskInfo,
                 taskSurface = SurfaceControl(),
                 context = context,
                 userContext = context,
@@ -295,7 +295,7 @@ object WindowDecorationTestHelper {
         /** Relayouts the window decoration. */
         fun relayout(taskInfo: RunningTaskInfo) {
             defaultWindowDecoration.relayout(
-                taskInfo = taskInfo,
+                targetTaskInfo = taskInfo,
                 startT = StubTransaction(),
                 finishT = StubTransaction(),
                 applyStartTransactionOnDraw = true,

@@ -245,7 +245,7 @@ class WindowDecoration2Tests : ShellTestCase() {
             }
 
         override fun relayout(
-            taskInfo: RunningTaskInfo,
+            targetTaskInfo: RunningTaskInfo,
             hasGlobalFocus: Boolean,
             displayExclusionRegion: Region,
         ) {}

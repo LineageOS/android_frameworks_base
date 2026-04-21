@@ -151,7 +151,7 @@ abstract class WindowDecoration2<T>(
 
     /** Updates the window decorations when limited information is available. */
     abstract fun relayout(
-        taskInfo: RunningTaskInfo,
+        targetTaskInfo: RunningTaskInfo,
         hasGlobalFocus: Boolean,
         displayExclusionRegion: Region,
     )
