@@ -93,8 +93,8 @@ import static android.view.contentprotection.flags.Flags.createAccessibilityOver
 import static com.android.hardware.input.Flags.useEventDisplayIdForKeyWakeup;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_DISPLAY_SWITCH;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_UNKNOWN;
-import static com.android.server.policy.Flags.wearKeyguardDrawnTimeoutOnBootConfig;
 import static com.android.server.policy.Flags.brightnessDialogOverrideToast;
+import static com.android.server.policy.Flags.wearKeyguardDrawnTimeoutOnBootConfig;
 import static com.android.server.policy.SingleKeyGestureEvent.ACTION_CANCEL;
 import static com.android.server.policy.SingleKeyGestureEvent.ACTION_COMPLETE;
 import static com.android.server.policy.SingleKeyGestureEvent.ACTION_START;
@@ -230,7 +230,6 @@ import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto;
 import com.android.internal.os.RoSystemProperties;
 import com.android.internal.policy.IKeyguardDismissCallback;
-import com.android.internal.policy.IKeyguardService;
 import com.android.internal.policy.IShortcutService;
 import com.android.internal.policy.KeyInterceptionInfo;
 import com.android.internal.policy.PhoneWindow;
@@ -309,6 +308,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     static final int SHORT_PRESS_POWER_CLOSE_IME_OR_GO_HOME = 5;
     static final int SHORT_PRESS_POWER_LOCK_OR_SLEEP = 6;
     static final int SHORT_PRESS_POWER_DREAM_OR_SLEEP = 7;
+    /** @deprecated Use {@link #SHORT_PRESS_POWER_DREAM_OR_SLEEP} instead. */
     static final int SHORT_PRESS_POWER_HUB_OR_DREAM_OR_SLEEP = 8;
     static final int SHORT_PRESS_POWER_DREAM_OR_AWAKE_OR_SLEEP = 9;
 
@@ -388,13 +388,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     static public final String SYSTEM_DIALOG_REASON_ASSIST = "assist";
 
     public static final String TRACE_WAIT_FOR_ALL_WINDOWS_DRAWN_METHOD = "waitForAllWindowsDrawn";
-
-    /**
-     * String extra key passed in the bundle of {@link IKeyguardService#doKeyguardTimeout(Bundle)}
-     * if the value is {@code true}, indicates to keyguard that the device should show the
-     * glanceable hub upon locking. If the hub is already visible, the device should go to sleep.
-     */
-    public static final String EXTRA_TRIGGER_HUB = "extra_trigger_hub";
 
     private static final int POWER_BUTTON_SUPPRESSION_DELAY_DEFAULT_MILLIS = 800;
 
@@ -1186,46 +1179,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     break;
                 }
                 case SHORT_PRESS_POWER_HUB_OR_DREAM_OR_SLEEP: {
-                    // With this power button behavior, the following behavior is expected from each
-                    // system space on a power button short press:
-                    // - Unlocked: go to hub if available, dream if not, screen off if neither
-                    // - Lock screen, hub, or dream: go to screen off
-                    // - Screen off: go to hub if available, dream if not, lock screen if enabled,
-                    //               unlocked if lockscreen is disabled
-                    // TODO(b/394657933): consolidate policy into SysUI
-                    final boolean hubEnabled = Settings.Secure.getIntForUser(
-                            mContext.getContentResolver(), Settings.Secure.GLANCEABLE_HUB_ENABLED,
-                            1, mCurrentUserId) == 1;
-
-                    final DreamManagerInternal dreamManagerInternal = getDreamManagerInternal();
-                    if (dreamManagerInternal == null) {
-                        break;
-                    }
-
-                    if (dreamManagerInternal.isDreaming() || isKeyguardShowing()) {
-                        // If the device is already dreaming or on keyguard, go to sleep.
-                        sleepDefaultDisplayFromPowerButton(eventTime, 0);
-                        break;
-                    }
-
-                    // Check isLockScreenDisabled to exclude NONE lock screen option, which cannot
-                    // show hub.
-                    boolean keyguardAvailable = !mLockPatternUtils.isLockScreenDisabled(
-                            mCurrentUserId);
-                    if (mUserManagerInternal.isUserUnlocked(mCurrentUserId) && hubEnabled
-                            && keyguardAvailable && dreamManagerInternal.dreamConditionActive()) {
-                        // If the hub can be launched, send a message to keyguard.
-                        Bundle options = new Bundle();
-                        options.putBoolean(EXTRA_TRIGGER_HUB, true);
-                        lockNow(options);
-                    } else {
-                        // If the hub cannot be run, attempt to dream instead.
-                        attemptToDreamOrAwakeFromShortPowerButtonPress(
-                                /* isScreenOn */ true,
-                                /* awakeWhenDream */ false,
-                                /* noDreamAction */
-                                () -> sleepDefaultDisplayFromPowerButton(eventTime, 0));
-                    }
+                    Slog.d(TAG, "Option 8 for config_shortPressOnPowerBehavior is deprecated. "
+                            + "Ignoring power press. Please use one of the other options.");
                     break;
                 }
                 case SHORT_PRESS_POWER_DREAM_OR_AWAKE_OR_SLEEP: {
@@ -1289,7 +1244,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     private void attemptToDreamOrAwakeFromShortPowerButtonPress(
             boolean isScreenOn, boolean awakeWhenDream, Runnable noDreamAction) {
         if (mShortPressOnPowerBehavior != SHORT_PRESS_POWER_DREAM_OR_SLEEP
-                && mShortPressOnPowerBehavior != SHORT_PRESS_POWER_HUB_OR_DREAM_OR_SLEEP
                 && mShortPressOnPowerBehavior != SHORT_PRESS_POWER_DREAM_OR_AWAKE_OR_SLEEP) {
             // If the power button behavior isn't one that should be able to trigger the dream, give
             // up.
@@ -6624,6 +6578,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 return "SHORT_PRESS_POWER_GO_HOME";
             case SHORT_PRESS_POWER_CLOSE_IME_OR_GO_HOME:
                 return "SHORT_PRESS_POWER_CLOSE_IME_OR_GO_HOME";
+            case SHORT_PRESS_POWER_LOCK_OR_SLEEP:
+                return "SHORT_PRESS_POWER_LOCK_OR_SLEEP";
+            case SHORT_PRESS_POWER_DREAM_OR_SLEEP:
+                return "SHORT_PRESS_POWER_DREAM_OR_SLEEP";
+            case SHORT_PRESS_POWER_DREAM_OR_AWAKE_OR_SLEEP:
+                return "SHORT_PRESS_POWER_DREAM_OR_AWAKE_OR_SLEEP";
             default:
                 return Integer.toString(behavior);
         }

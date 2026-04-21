@@ -1226,7 +1226,7 @@
             5 - Dismiss IME if shown. Otherwise go to home
             6 - Lock if keyguard enabled or go to sleep (doze)
             7 - Dream if possible or go to sleep (doze)
-            8 - Go to glanceable hub or dream if possible, or sleep if neither is available (doze)
+            8 - This option is deprecated.
             9 - Go to dream if device is not dreaming, stop dream if device is dreaming, or sleep if
                 neither is available (doze)
     -->
