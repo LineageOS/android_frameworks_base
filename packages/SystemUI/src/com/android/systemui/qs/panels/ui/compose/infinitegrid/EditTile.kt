@@ -220,6 +220,7 @@ import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
 import com.android.systemui.qs.shared.model.groupAndSort
 import com.android.systemui.qs.ui.compose.borderOnFocus
+import com.android.systemui.qs.ui.compose.roundBorderOnFocus
 import com.android.systemui.res.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -294,6 +295,7 @@ fun DefaultEditTileGrid(
                         containerColor = LocalAndroidColorScheme.current.surfaceEffect1,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ),
+                modifier = Modifier.roundBorderOnFocus(),
             ) {
                 Icon(
                     Undo,
