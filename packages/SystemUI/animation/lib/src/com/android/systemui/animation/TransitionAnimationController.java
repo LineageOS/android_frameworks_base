@@ -494,4 +494,13 @@ public class TransitionAnimationController {
             runner.cancel();
         }
     }
+
+     /**
+     * Get the handler associated with this controller.
+     *
+     * @return the handler associated with this controller.
+     */
+    public Handler getHandler() {
+        return mHandler;
+    }
 }
