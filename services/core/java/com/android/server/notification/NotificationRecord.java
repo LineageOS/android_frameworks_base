@@ -326,6 +326,13 @@ public final class NotificationRecord {
     // Whether this notification is a real call incoming notification.
     private boolean mIsRealCallIncomingNotification = false;
 
+    // Whether this notification should (as determined by a HIGHLIGHT_AND_ALERT notification rule)
+    // bypass all mode filtering, and the rule ID from that adjustment.
+    // TODO: b/479575690 - add parameter for the list of modes it is allowed to break through for
+    //                     cases where the answer is not "all of them"
+    private boolean mShouldBreakthroughAllModes = false;
+    private int mBreakthroughAllModesReason = 0;
+
     public NotificationRecord(Context context, StatusBarNotification sbn,
             NotificationChannel channel) {
         this.sbn = sbn;
@@ -733,6 +740,8 @@ public final class NotificationRecord {
         pw.println(prefix + "mUserVisOverride=" + getPackageVisibilityOverride());
         pw.println(prefix + "hasSummarization=" + (mSummarization != null));
         pw.println(prefix + "bundleType=" + getBundleType());
+        pw.println(prefix + "mShouldBreakthroughAllModes=" + mShouldBreakthroughAllModes);
+        pw.println(prefix + "mBreakthroughAllModesReason=" + mBreakthroughAllModesReason);
     }
 
     private void dumpNotification(PrintWriter pw, String prefix, Notification notification,
@@ -893,7 +902,9 @@ public final class NotificationRecord {
         calculateNotificationChannel();
         mSound = calculateSound();
         mLight = calculateLights();
-        // TODO(b/479575690): implement modes integration
+        mShouldBreakthroughAllModes = false;
+        mBreakthroughAllModesReason = 0;
+        // TODO(b/479575690): implement modes integration for specific mode IDs
     }
 
     public Adjustment getMatchingRulesAdjustment() {
@@ -1117,7 +1128,11 @@ public final class NotificationRecord {
                 if (nmContextualDisplayLaunch()
                         && signals.containsKey(KEY_BREAKTHROUGH_ALL_MODES)
                         && !keysToSkip.contains(KEY_BREAKTHROUGH_ALL_MODES)) {
-                    // TODO(b/479575690): implement modes integration
+                    boolean shouldBreakthrough = signals.getBoolean(KEY_BREAKTHROUGH_ALL_MODES);
+                    setBreakthroughAllModes(shouldBreakthrough, adjustment.getOriginatingRuleId());
+                    EventLogTags.writeNotificationAdjusted(getKey(), KEY_BREAKTHROUGH_ALL_MODES,
+                            String.valueOf(shouldBreakthrough));
+                    signals.remove(KEY_BREAKTHROUGH_ALL_MODES);
                 }
                 if (nmContextualDisplayLaunch()
                         && signals.containsKey(KEY_MODE_BREAKTHROUGH_LIST)
@@ -1304,6 +1319,24 @@ public final class NotificationRecord {
 
     int getInitialImportanceExplanationCode() {
         return mInitialImportanceExplanationCode;
+    }
+
+    /**
+     * Set whether this record should break through all active modes, along with the ID of the
+     * NotificationRule that indicates it should break through.
+     */
+    @VisibleForTesting
+    public void setBreakthroughAllModes(boolean shouldBreakthrough, int ruleId) {
+        mShouldBreakthroughAllModes = shouldBreakthrough;
+        mBreakthroughAllModesReason = ruleId;
+    }
+
+    /**
+     * Returns whether this record should break through all active modes (as determined by an
+     * applicable NotificationRule).
+     */
+    public boolean shouldBreakthroughAllModes() {
+        return mShouldBreakthroughAllModes;
     }
 
     public CharSequence getImportanceExplanation() {

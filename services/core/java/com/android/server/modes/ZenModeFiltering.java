@@ -16,8 +16,10 @@
 
 package com.android.server.modes;
 
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.provider.Settings.Global.ZEN_MODE_OFF;
 import static android.service.notification.ZenPolicy.CONVERSATION_SENDERS_ANYONE;
+
 import static com.android.server.notification.NotificationRecord.CRITICALITY_NORMAL;
 
 import android.app.Notification;
@@ -170,6 +172,12 @@ public class ZenModeFiltering {
             maybeLogInterceptDecision(record, false, "criticalNotification");
             return false;
         }
+        if (nmContextualDisplayLaunch() && record.shouldBreakthroughAllModes()) {
+            // This notification matches some NotificationRule indicating it should not be filtered.
+            maybeLogInterceptDecision(record, false, "ruleBreakthrough");
+            return false;
+        }
+
         switch (zen) {
             case Global.ZEN_MODE_NO_INTERRUPTIONS:
                 // #notevenalarms
