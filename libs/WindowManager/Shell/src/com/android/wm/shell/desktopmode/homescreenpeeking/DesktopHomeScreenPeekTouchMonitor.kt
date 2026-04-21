@@ -74,9 +74,15 @@ class DesktopHomeScreenPeekTouchMonitor(
 
     private val peekStateListener =
         object : OnPeekStateChangeListener {
-            override fun onPeekFinished() = shellExecutor.execute { updateRegion(enable = true) }
+            override fun onPeekFinished(displayId: Int) {
+                if (displayId != this@DesktopHomeScreenPeekTouchMonitor.displayId) return
+                shellExecutor.execute { updateRegion(enable = true) }
+            }
 
-            override fun onUnpeekStarted() = shellExecutor.execute { updateRegion(enable = false) }
+            override fun onUnpeekStarted(displayId: Int) {
+                if (displayId != this@DesktopHomeScreenPeekTouchMonitor.displayId) return
+                shellExecutor.execute { updateRegion(enable = false) }
+            }
         }
 
     /** Initializes the touch monitor and starts listening to peek state changes. */

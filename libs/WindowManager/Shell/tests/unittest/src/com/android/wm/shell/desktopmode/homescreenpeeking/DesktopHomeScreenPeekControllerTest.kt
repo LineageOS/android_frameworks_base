@@ -154,7 +154,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         peekController.peek()
 
         assertTrue(peekController.isPeeking())
-        verify(peekListener).onPeekStarted()
+        verify(peekListener).onPeekStarted(DEFAULT_DISPLAY)
     }
 
     @Test

@@ -29,10 +29,12 @@ import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopScrimListener
 import com.android.wm.shell.sysui.OverviewVisibilityChangeListener
 import com.android.wm.shell.sysui.ShellController
+import com.android.wm.shell.sysui.ShellInit
 import java.util.concurrent.Executor
 
 /** Handle enabling and disabling the desktop scrim effect. */
@@ -43,7 +45,12 @@ class DesktopScrimController(
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val keyguardManager: KeyguardManager,
     @ShellMainThread private val mainExecutor: ShellExecutor,
-) : KeyguardManager.KeyguardLockedStateListener, OverviewVisibilityChangeListener {
+    private val shellInit: ShellInit,
+    private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
+) :
+    KeyguardManager.KeyguardLockedStateListener,
+    OverviewVisibilityChangeListener,
+    DesktopHomeScreenPeekState.OnPeekStateChangeListener {
     private val mDesktopScrimListeners = ArrayMap<DesktopScrimListener, Executor>()
 
     private val wallpaperService: IWallpaperManager =
@@ -61,6 +68,9 @@ class DesktopScrimController(
         }
         if (Flags.handleOverviewDesktopScrimBugfix()) {
             shellController.addOverviewVisibilityChangeListener(this)
+        }
+        if (Flags.enableHomeScreenPeeking()) {
+            shellInit.addInitCallback({ desktopHomeScreenPeekState.addListener(this) }, this)
         }
     }
 
@@ -103,17 +113,26 @@ class DesktopScrimController(
         ignoreVisibility: Boolean = false,
     ) {
         val applyLightOutEffect =
-            if (Flags.fixWallpaperDimIssues26q2()) {
-                desktopTasksController.isAnyTaskMaximizedOrDoubleTiled(
-                    displayId,
-                    userId,
-                    excludeTaskId,
-                    targetDeskId,
-                    pendingTaskBounds,
-                    ignoreVisibility,
-                )
-            } else {
-                desktopTasksController.isAnyTaskMaximizedOrSnapped(displayId, userId, excludeTaskId)
+            when {
+                Flags.enableHomeScreenPeeking() &&
+                    desktopHomeScreenPeekState.isPeeking(displayId) -> false
+
+                Flags.fixWallpaperDimIssues26q2() ->
+                    desktopTasksController.isAnyTaskMaximizedOrDoubleTiled(
+                        displayId,
+                        userId,
+                        excludeTaskId,
+                        targetDeskId,
+                        pendingTaskBounds,
+                        ignoreVisibility,
+                    )
+
+                else ->
+                    desktopTasksController.isAnyTaskMaximizedOrSnapped(
+                        displayId,
+                        userId,
+                        excludeTaskId,
+                    )
             }
         updateDesktopScrim(displayId, applyLightOutEffect)
     }
@@ -174,6 +193,14 @@ class DesktopScrimController(
 
     override fun onOverviewShown(displayId: Int) {
         updateDesktopScrim(displayId, false)
+    }
+
+    override fun onPeekStarted(displayId: Int) {
+        updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+    }
+
+    override fun onUnpeekFinished(displayId: Int) {
+        updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
     }
 
     /** Response to a task size toggle event, to update the scrim effect when needed. */
