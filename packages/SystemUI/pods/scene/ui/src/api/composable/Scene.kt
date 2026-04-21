@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.lifecycle.Activatable
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Defines interface for classes that can describe a "scene".
@@ -50,6 +51,16 @@ public interface Scene : Activatable, ActionableContent {
      * which pieces of work should run ahead of time and which should run just in time.
      */
     public val alwaysCompose: Boolean
+
+    /**
+     * Indicates whether this scene's userActions have been initialized.
+     *
+     * This is a workaround to ensure that scenes are composed *after* their userActions have been
+     * populated before composition is potentially paused due to SceneWindowRootView invisibility.
+     *
+     * TODO(b/505426111): Remove this when userActions are ready on first frame.
+     */
+    val userActionsInitialized: StateFlow<Boolean>
 
     @Composable public fun ContentScope.Content(modifier: Modifier)
 }
