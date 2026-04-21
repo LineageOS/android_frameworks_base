@@ -1145,9 +1145,11 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
     @Override
     public boolean snapToHalfScreen(@NonNull RunningTaskInfo taskInfo,
-            @NonNull Rect currentDragBounds, @NonNull SnapPosition position) {
+            @NonNull Rect currentDragBounds, @NonNull SnapPosition position,
+            int destinationDisplayId) {
         return mDesktopTilingDecorViewModel.snapToHalfScreen(taskInfo,
-                mWindowDecorByTaskId.get(taskInfo.taskId), position, currentDragBounds, null);
+                mWindowDecorByTaskId.get(taskInfo.taskId), position, currentDragBounds,
+                destinationDisplayId, null);
     }
 
     @Override
@@ -1155,7 +1157,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             @NotNull Rect currentDragBounds, @NotNull SnapPosition position) {
         return mDesktopTilingDecorViewModel.snapToHalfScreen(taskInfo,
                 mWindowDecorByTaskId.get(taskInfo.taskId), position, currentDragBounds,
-                currentDragBounds);
+                taskInfo.displayId, currentDragBounds);
     }
 
     @Override

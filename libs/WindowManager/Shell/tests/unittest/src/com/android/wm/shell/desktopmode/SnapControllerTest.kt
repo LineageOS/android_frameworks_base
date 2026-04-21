@@ -55,8 +55,9 @@ class SnapControllerTest : ShellTestCase() {
         val taskInfo = ActivityManager.RunningTaskInfo()
         val bounds = Rect()
         val position = DesktopTasksController.SnapPosition.LEFT
-        snapController.snapToHalfScreen(taskInfo, bounds, position)
-        verify(snapEventHandler).snapToHalfScreen(taskInfo, bounds, position)
+        val displayId = 1
+        snapController.snapToHalfScreen(taskInfo, bounds, position, displayId)
+        verify(snapEventHandler).snapToHalfScreen(taskInfo, bounds, position, displayId)
     }
 
     @Test

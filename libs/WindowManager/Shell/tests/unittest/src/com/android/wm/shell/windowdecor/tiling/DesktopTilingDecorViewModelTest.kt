@@ -37,6 +37,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
@@ -96,6 +97,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
     private val configuration: Configuration = mock()
     private val jankMonitor: InteractionJankMonitor = mock()
     private val decorThemeUtilFactory: DecorThemeUtil.Factory = mock()
+    private val desksOrganizer: DesksOrganizer = mock()
     private lateinit var desktopTilingDecorViewModel: DesktopTilingDecorViewModel
     @Captor private lateinit var callbackCaptor: ArgumentCaptor<Runnable>
 
@@ -125,6 +127,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
                 shellController,
                 jankMonitor,
                 decorThemeUtilFactory,
+                desksOrganizer,
             )
         whenever(contextMock.createContextAsUser(any(), any())).thenReturn(contextMock)
         whenever(displayControllerMock.getDisplayLayout(any())).thenReturn(displayLayout)
@@ -150,17 +153,19 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
         whenever(desktopRepository.getActiveDeskId(task2.displayId)).thenReturn(2)
         desktopTilingDecorViewModel.currentUserId = 1
         desktopTilingDecorViewModel.snapToHalfScreen(
-            task1,
-            windowDecorationMock,
-            DesktopTasksController.SnapPosition.LEFT,
-            BOUNDS,
+            taskInfo = task1,
+            windowDecoration = windowDecorationMock,
+            position = DesktopTasksController.SnapPosition.LEFT,
+            currentBounds = BOUNDS,
+            destinationDisplayId = task1.displayId,
         )
         assertThat(desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.size()).isEqualTo(1)
         desktopTilingDecorViewModel.snapToHalfScreen(
-            task2,
-            windowDecorationMock,
-            DesktopTasksController.SnapPosition.LEFT,
-            BOUNDS,
+            taskInfo = task2,
+            windowDecoration = windowDecorationMock,
+            position = DesktopTasksController.SnapPosition.LEFT,
+            currentBounds = BOUNDS,
+            destinationDisplayId = task2.displayId,
         )
         assertThat(desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.get(1).size())
             .isEqualTo(2)
@@ -179,20 +184,22 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
 
         // Snap task 1 on display 1.
         desktopTilingDecorViewModel.snapToHalfScreen(
-            task1,
-            windowDecorationMock,
-            DesktopTasksController.SnapPosition.LEFT,
-            BOUNDS,
+            taskInfo = task1,
+            windowDecoration = windowDecorationMock,
+            position = DesktopTasksController.SnapPosition.LEFT,
+            currentBounds = BOUNDS,
+            destinationDisplayId = task1.displayId,
         )
         // Assert only one user handler list is created.
         assertThat(desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.size()).isEqualTo(1)
 
         // Snap task 2 on display 2.
         desktopTilingDecorViewModel.snapToHalfScreen(
-            task2,
-            windowDecorationMock,
-            DesktopTasksController.SnapPosition.LEFT,
-            BOUNDS,
+            taskInfo = task2,
+            windowDecoration = windowDecorationMock,
+            position = DesktopTasksController.SnapPosition.LEFT,
+            currentBounds = BOUNDS,
+            destinationDisplayId = task2.displayId,
         )
 
         // Assert that two handlers, one for each display is created.
@@ -206,10 +213,11 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
         desktopTilingDecorViewModel.onUserChange(newUser)
         // Snap a new task after user change.
         desktopTilingDecorViewModel.snapToHalfScreen(
-            task2,
-            windowDecorationMock,
-            DesktopTasksController.SnapPosition.LEFT,
-            BOUNDS,
+            taskInfo = task2,
+            windowDecoration = windowDecorationMock,
+            position = DesktopTasksController.SnapPosition.LEFT,
+            currentBounds = BOUNDS,
+            destinationDisplayId = task2.displayId,
         )
 
         // Assert two handler lists exist now, one for each user.
@@ -228,10 +236,11 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
         whenever(desktopRepository.getActiveDeskId(1)).thenReturn(1)
         // Snap task 1 on display 1.
         desktopTilingDecorViewModel.snapToHalfScreen(
-            task1,
-            windowDecorationMock,
-            DesktopTasksController.SnapPosition.LEFT,
-            BOUNDS,
+            taskInfo = task1,
+            windowDecoration = windowDecorationMock,
+            position = DesktopTasksController.SnapPosition.LEFT,
+            currentBounds = BOUNDS,
+            destinationDisplayId = task1.displayId,
         )
         // Assert only one user handler list is created.
         assertThat(desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.size()).isEqualTo(1)
@@ -242,10 +251,11 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
 
         // Snap task 2 on desk2 2.
         desktopTilingDecorViewModel.snapToHalfScreen(
-            task2,
-            windowDecorationMock,
-            DesktopTasksController.SnapPosition.LEFT,
-            BOUNDS,
+            taskInfo = task2,
+            windowDecoration = windowDecorationMock,
+            position = DesktopTasksController.SnapPosition.LEFT,
+            currentBounds = BOUNDS,
+            destinationDisplayId = task2.displayId,
         )
 
         // Assert that two handlers, one for each desk is created.
@@ -460,6 +470,19 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
         desktopTilingDecorViewModel.onDeskSwitchAnimationEnded(displayId = 1, deskId = 2)
 
         verify(decoration2).showDividerBar(isTilingVisibleAfterRecents = false)
+    }
+
+    @Test
+    fun getCurrentActiveOrDefaultDeskForDisplay_noActiveDesk_returnsDefaultDesk() {
+        val displayId = 1
+        val defaultDeskId = 10
+        whenever(desktopRepository.getActiveDeskId(displayId)).thenReturn(null)
+        whenever(desktopRepository.getDefaultDeskId(displayId)).thenReturn(defaultDeskId)
+
+        assertEquals(
+            defaultDeskId,
+            desktopTilingDecorViewModel.getCurrentActiveOrDefaultDeskForDisplay(displayId),
+        )
     }
 
     companion object {

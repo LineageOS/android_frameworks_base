@@ -50,6 +50,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.transition.FocusTransitionObserver
@@ -70,7 +71,6 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.Captor
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.capture
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -127,6 +127,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     private val mainExecutor: ShellExecutor = mock()
     private val configuration: Configuration = mock()
     private val jankMonitor: InteractionJankMonitor = mock()
+    private val desksOrganizer: DesksOrganizer = mock()
     private lateinit var tilingDecoration: DesktopTilingWindowDecoration
     private lateinit var desktopState: FakeDesktopState
 
@@ -163,6 +164,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
                 shellController,
                 jankMonitor,
                 decorThemeUtilFactory = decorThemeUtilFactory,
+                desksOrganizer = desksOrganizer,
             )
         whenever(context.createContextAsUser(any(), any())).thenReturn(context)
         whenever(userRepositories.current).thenReturn(desktopRepository)
@@ -300,7 +302,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
 
         verify(toggleResizeDesktopTaskTransitionHandler, times(1))
             .startTransition(capture(wctCaptor), any(), any(), eq(true))
-        verify(returnToDragStartAnimator, times(1)).start(any(), any(), any(), any(), anyOrNull())
+        verify(returnToDragStartAnimator, times(1)).start(any(), any(), any(), any(), any())
         for (change in wctCaptor.value.changes) {
             val bounds = change.value.configuration.windowConfiguration.bounds
             val leftBounds = getLeftTaskBounds()
@@ -1188,6 +1190,43 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         val destinationWidth = stableBounds.width() / 2
         val rightBound = stableBounds.left + destinationWidth - split_divider_width / 2
         return Rect(stableBounds.left, stableBounds.top, rightBound, stableBounds.bottom)
+    }
+
+    @Test
+    fun taskTiled_crossDisplay_reparented() {
+        val task1 = createVisibleTask()
+        task1.displayId = 1 // Task is on a different display
+
+        val stableBounds = STABLE_BOUNDS_MOCK
+        whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(stableBounds)
+        }
+        whenever(context.resources).thenReturn(resources)
+        whenever(displayController.getDisplayContext(any())).thenReturn(context)
+        whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
+
+        tilingDecoration.onAppTiled(
+            task1,
+            windowDecoration,
+            DesktopTasksController.SnapPosition.LEFT,
+            BOUNDS,
+            destinationBoundsOverride = null,
+        )
+
+        verify(desksOrganizer).moveTaskToDesk(any(), eq(deskId), eq(task1), any())
+        verify(toggleResizeDesktopTaskTransitionHandler)
+            .startTransition(capture(wctCaptor), any(), any(), eq(true))
+        val wct = wctCaptor.value
+        // Ensure reorder is called including parents
+        val reorderOp =
+            wct.hierarchyOps.find {
+                it.getType() == WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REORDER &&
+                    it.getContainer() == task1.token.asBinder() &&
+                    it.getToTop() &&
+                    it.includingParents()
+            }
+        assertThat(reorderOp).isNotNull()
     }
 
     private fun createVisibleTask() =
