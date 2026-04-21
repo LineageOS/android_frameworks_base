@@ -23,6 +23,7 @@ import android.annotation.StringDef;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentResolver;
 import android.graphics.Bitmap;
+import android.graphics.BitmapCache;
 import android.graphics.BitmapFactory;
 import android.media.browse.MediaBrowser;
 import android.media.session.MediaController;
@@ -1016,7 +1017,7 @@ public final class MediaMetadata implements Parcelable {
             int width = (int) (bmp.getWidth() * scale);
             StrictMode.noteSlowCall("Downscaling oversized MediaMetadata Bitmap");
             // Downscale directly to ashmem in anticipation of parceling.
-            return Bitmap.createScaledAshmemBitmap(bmp, width, height, true);
+            return BitmapCache.getShared(bmp, width, height);
         }
     }
 }
