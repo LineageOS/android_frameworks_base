@@ -91,8 +91,8 @@
     <string name="find_hub_active" product="default" msgid="8884083861904230143">"אפשר לאתר את הטלפון הזה באמצעות השירות \"מרכז המכשירים שלי\" גם כשהוא כבוי"</string>
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"אפשר לאתר את הטאבלט הזה באמצעות השירות \"מרכז המכשירים שלי\" גם כשהוא כבוי"</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"אפשר לאתר את המכשיר הזה באמצעות השירות \"מרכז המכשירים שלי\" גם כשהוא כבוי"</string>
-    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"הצגה של שעון, תמונות או תחזית מזג האוויר כשהטלפון נטען"</string>
-    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"הצגה של שעון, תמונות או תחזית מזג האוויר כשהטאבלט נטען"</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"מה להציג בזמן הטעינה: שעון, תמונות, או תחזית מזג האוויר?"</string>
+    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"מה להציג בזמן הטעינה: שעון, תמונות או תחזית מזג האוויר?"</string>
     <string name="dream_setup_description" product="device" msgid="3098487756905462324">"הצגה של שעון, תמונות או תחזית מזג האוויר כשהמכשיר נטען"</string>
     <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"הצגה של שעון, תמונות או תחזית מזג האוויר כשהמכשיר נטען"</string>
     <string name="accessibility_retry_face_auth" product="default" msgid="92100916134164459">"ניסיון חוזר לפתוח בזיהוי פנים"</string>

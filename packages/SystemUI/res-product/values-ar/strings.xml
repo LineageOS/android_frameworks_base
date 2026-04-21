@@ -91,7 +91,7 @@
     <string name="find_hub_active" product="default" msgid="8884083861904230143">"يمكنك تحديد مكان هذا الهاتف باستخدام تطبيق \"مركز العثور\" حتى عندما يكون مُطفأً"</string>
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"يمكنك تحديد مكان هذا الجهاز اللوحي باستخدام تطبيق \"مركز العثور\" حتى عندما يكون مُطفأً"</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"يمكنك تحديد مكان هذا الجهاز باستخدام تطبيق \"مركز العثور\" حتى عندما يكون مُطفأً"</string>
-    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"يمكنك عرض ساعة أو صور أو معلومات عن الطقس عندما يكون هاتفك قيد الشحن"</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"يمكنك عرض الساعة أو صور أو حالة الطقس بينما يتم شحن هاتفك"</string>
     <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"يمكنك عرض ساعة أو صور أو معلومات عن الطقس عندما يكون جهازك اللوحي قيد الشحن"</string>
     <string name="dream_setup_description" product="device" msgid="3098487756905462324">"يمكنك عرض ساعة أو صور أو معلومات عن الطقس عندما يكون جهازك قيد الشحن"</string>
     <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"يمكنك عرض ساعة أو صور أو معلومات عن الطقس عندما يكون جهازك قيد الشحن"</string>
