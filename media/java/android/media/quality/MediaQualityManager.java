@@ -503,6 +503,71 @@ public final class MediaQualityManager {
     }
 
     /**
+     * Gets the static Dolby Audio Processing capabilities of the device.
+     *
+     * <p>This includes information like the supported sound modes and whether features
+     * like Atmos, Volume Leveler, and Surround Virtualizer are supported by the hardware.
+     * This information is static and is not expected to change at runtime.
+     *
+     * @return A {@link DolbyAudioProcessingCapabilities} object describing the hardware's
+     * Dolby Audio Processing capabilities, or {@code null} if the information is not available.
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+    @Nullable
+    public DolbyAudioProcessingCapabilities getDolbyAudioProcessingCapabilities() {
+        try {
+            return mService.getDolbyAudioProcessingCapabilities(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets the current Dolby Audio Processing settings.
+     *
+     * <p>This returns the current sound mode and the enabled state of features like
+     * Atmos, Volume Leveler, and Surround Virtualizer.
+     *
+     * @return A {@link DolbyAudioProcessingSettings} object containing the current settings for
+     * Dolby Audio Processing, or {@code null} if the settings are not available.
+     *
+     * @hide
+     */
+    @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+    @Nullable
+    public DolbyAudioProcessingSettings getDolbyAudioProcessingSettings() {
+        try {
+            return mService.getDolbyAudioProcessingSettings(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets the current Dolby Audio Processing settings.
+     *
+     * <p>This updates the sound mode and the enabled state of features like
+     * Atmos, Volume Leveler, and Surround Virtualizer for the device.
+     *
+     * @param settings A {@link DolbyAudioProcessingSettings} object containing the desired
+     * configurations, or {@code null} to use default settings.
+     *
+     * @hide
+     */
+    @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+    public void setDolbyAudioProcessingSettings(@Nullable DolbyAudioProcessingSettings settings) {
+        try {
+            mService.setDolbyAudioProcessingSettings(settings, mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Checks if a specific display panel technology is supported by the device.
      * <p>
      * This is a blocking call and should not be called on the main thread.

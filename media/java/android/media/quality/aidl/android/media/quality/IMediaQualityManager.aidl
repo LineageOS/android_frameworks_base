@@ -17,6 +17,8 @@
 package android.media.quality;
 
 import android.media.quality.AmbientBacklightSettings;
+import android.media.quality.DolbyAudioProcessingCapabilities;
+import android.media.quality.DolbyAudioProcessingSettings;
 import android.media.quality.EqualizerCapabilities;
 import android.media.quality.EqualizerSettings;
 import android.media.quality.IActiveProcessingPictureListener;
@@ -104,4 +106,8 @@ interface IMediaQualityManager {
     EqualizerCapabilities getEqualizerCapabilities(int userId);
     EqualizerSettings getEqualizerSettings(int userId);
     void setEqualizerSettings(in EqualizerSettings Settings, int userId);
+
+    DolbyAudioProcessingCapabilities getDolbyAudioProcessingCapabilities(int userId);
+    DolbyAudioProcessingSettings getDolbyAudioProcessingSettings(int userId);
+    void setDolbyAudioProcessingSettings(in DolbyAudioProcessingSettings settings, int userId);
 }

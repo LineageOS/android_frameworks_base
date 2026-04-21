@@ -2776,6 +2776,68 @@ public class MediaQualityContract {
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
         public static final String PARAMETER_PAN_FADE_ENABLE = "pan_fade_enable";
 
+        /** @hide */
+        @Retention(RetentionPolicy.SOURCE)
+        @IntDef(prefix = "DOLBY_SOUND_MODE_", value = {
+                DOLBY_SOUND_MODE_GAME,
+                DOLBY_SOUND_MODE_MOVIE,
+                DOLBY_SOUND_MODE_MUSIC,
+                DOLBY_SOUND_MODE_NEWS,
+                DOLBY_SOUND_MODE_STADIUM,
+                DOLBY_SOUND_MODE_STANDARD,
+                DOLBY_SOUND_MODE_USER
+        })
+        public @interface DolbySoundMode {}
+
+        /**
+         * Dolby Sound Mode: Optimized for gaming content.
+         * @hide
+         */
+        @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+        public static final int DOLBY_SOUND_MODE_GAME = 0;
+
+        /**
+         * Dolby Sound Mode: Optimized for movies.
+         * @hide
+         */
+        @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+        public static final int DOLBY_SOUND_MODE_MOVIE = 1;
+
+        /**
+         * Dolby Sound Mode: Optimized for music.
+         * @hide
+         */
+        @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+        public static final int DOLBY_SOUND_MODE_MUSIC = 2;
+
+        /**
+         * Dolby Sound Mode: Optimized for news and dialogue.
+         * @hide
+         */
+        @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+        public static final int DOLBY_SOUND_MODE_NEWS = 3;
+
+        /**
+         * Dolby Sound Mode: Simulates a stadium environment.
+         * @hide
+         */
+        @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+        public static final int DOLBY_SOUND_MODE_STADIUM = 4;
+
+        /**
+         * Dolby Sound Mode: Standard/Neutral profile.
+         * @hide
+         */
+        @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+        public static final int DOLBY_SOUND_MODE_STANDARD = 5;
+
+        /**
+         * Dolby Sound Mode: User-customized settings.
+         * @hide
+         */
+        @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+        public static final int DOLBY_SOUND_MODE_USER = 6;
+
         private SoundQuality() {
         }
     }
