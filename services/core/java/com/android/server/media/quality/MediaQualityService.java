@@ -51,6 +51,8 @@ import android.media.quality.AmbientBacklightMetadata;
 import android.media.quality.AmbientBacklightSettings;
 import android.media.quality.DolbyAudioProcessingCapabilities;
 import android.media.quality.DolbyAudioProcessingSettings;
+import android.media.quality.DtsVirtualXCapabilities;
+import android.media.quality.DtsVirtualXSettings;
 import android.media.quality.EqualizerSettings;
 import android.media.quality.IActiveProcessingPictureListener;
 import android.media.quality.IAmbientBacklightCallback;
@@ -2200,6 +2202,99 @@ public class MediaQualityService extends SystemService {
                             }
                         } catch (RemoteException e) {
                             Slog.e(TAG, "Failed to set dolby settings to HAL", e);
+                        }
+                    }
+                }
+            });
+        }
+
+        @Override
+        public DtsVirtualXCapabilities getDtsVirtualXCapabilities(int userId) {
+            if (DEBUG) {
+                Slog.d(TAG, "getDtsVirtualXCapabilities");
+            }
+            int callingUid = Binder.getCallingUid();
+            int callingPid = Binder.getCallingPid();
+            if (!hasGlobalSoundQualityServicePermission(callingUid, callingPid)) {
+                Slog.e(TAG, "getDtsVirtualXCapabilities: "
+                        + "no permission to get dts capabilities");
+                mMqManagerNotifier.notifyOnSoundProfileError(
+                        null, SoundProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
+                return null;
+            }
+
+            if (mMediaQuality != null) {
+                try {
+                    android.hardware.tv.mediaquality.DtsVirtualXCapabilities halCaps =
+                            mMediaQuality.getDtsVirtualXCapabilities();
+                    return MediaQualityUtils
+                            .convertToFrameworkDtsVirtualXCapabilities(halCaps);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to get dts capabilities from HAL", e);
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public DtsVirtualXSettings getDtsVirtualXSettings(int userId) {
+            if (DEBUG) {
+                Slog.d(TAG, "getDtsVirtualXSettings");
+            }
+            int callingUid = Binder.getCallingUid();
+            int callingPid = Binder.getCallingPid();
+            if (!hasGlobalSoundQualityServicePermission(callingUid, callingPid)) {
+                Slog.e(TAG, "getDtsVirtualXSettings: no permission to get dts settings");
+                mMqManagerNotifier.notifyOnSoundProfileError(
+                        null, SoundProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
+                return null;
+            }
+
+            if (mMediaQuality != null) {
+                try {
+                    android.hardware.tv.mediaquality.DtsVirtualX halSettings =
+                            mMediaQuality.getDtsVirtualXSettings();
+                    return MediaQualityUtils
+                            .convertToFrameworkDtsVirtualXSettings(halSettings);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to get dts settings from HAL", e);
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public void setDtsVirtualXSettings(DtsVirtualXSettings settings, int userId) {
+            if (DEBUG) {
+                Slog.d(TAG, "setDtsVirtualXSettings");
+            }
+            int callingUid = Binder.getCallingUid();
+            int callingPid = Binder.getCallingPid();
+
+            mHandler.post(() -> {
+                if (!hasGlobalSoundQualityServicePermission(callingUid, callingPid)) {
+                    Slog.e(TAG, "setDtsVirtualXSettings: "
+                            + "no permission to set dts settings");
+                    mMqManagerNotifier.notifyOnSoundProfileError(
+                            null, SoundProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
+                    return;
+                }
+
+                if (settings == null) {
+                    Slog.e(TAG, "setDtsVirtualXSettings: provided settings is null");
+                    return;
+                }
+
+                synchronized (mSoundProfileLock) {
+                    if (mMediaQuality != null) {
+                        try {
+                            android.hardware.tv.mediaquality.DtsVirtualX halSettings =
+                                    MediaQualityUtils.convertToHalDtsVirtualX(settings);
+                            if (halSettings != null) {
+                                mMediaQuality.setDtsVirtualXSettings(halSettings);
+                            }
+                        } catch (RemoteException e) {
+                            Slog.e(TAG, "Failed to set dts settings to HAL", e);
                         }
                     }
                 }

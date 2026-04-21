@@ -42,6 +42,8 @@ import android.hardware.tv.mediaquality.ThreeDMode;
 import android.hardware.tv.mediaquality.VendorParamCapability;
 import android.media.quality.DolbyAudioProcessingCapabilities;
 import android.media.quality.DolbyAudioProcessingSettings;
+import android.media.quality.DtsVirtualXCapabilities;
+import android.media.quality.DtsVirtualXSettings;
 import android.media.quality.EqualizerBand;
 import android.media.quality.EqualizerCapabilities;
 import android.media.quality.EqualizerSettings;
@@ -2859,6 +2861,61 @@ public final class MediaQualityUtils {
         }
 
         return halDetail;
+    }
+
+    /**
+     * Converts HAL DtsVirtualXCapabilities to framework DtsVirtualXCapabilities.
+     */
+    public static DtsVirtualXCapabilities convertToFrameworkDtsVirtualXCapabilities(
+            android.hardware.tv.mediaquality.DtsVirtualXCapabilities halCaps) {
+        if (halCaps == null) return null;
+
+        DtsVirtualXCapabilities frameworkCaps = new DtsVirtualXCapabilities();
+        frameworkCaps.isTbHdxSupported = halCaps.isTbHdxSupported;
+        frameworkCaps.isLimiterSupported = halCaps.isLimiterSupported;
+        frameworkCaps.isTruSurroundXSupported = halCaps.isTruSurroundXSupported;
+        frameworkCaps.isTruVolumeHdSupported = halCaps.isTruVolumeHdSupported;
+        frameworkCaps.isDialogClaritySupported = halCaps.isDialogClaritySupported;
+        frameworkCaps.isDefinitionSupported = halCaps.isDefinitionSupported;
+        frameworkCaps.isHeightSupported = halCaps.isHeightSupported;
+        return frameworkCaps;
+    }
+
+    /**
+     * Converts HAL DtsVirtualX to framework DtsVirtualXSettings.
+     */
+    public static DtsVirtualXSettings convertToFrameworkDtsVirtualXSettings(
+            android.hardware.tv.mediaquality.DtsVirtualX halSettings) {
+        if (halSettings == null) return null;
+
+        DtsVirtualXSettings settings = new DtsVirtualXSettings();
+        settings.tbHdx = halSettings.tbHdx;
+        settings.limiter = halSettings.limiter;
+        settings.truSurroundX = halSettings.truSurroundX;
+        settings.truVolumeHd = halSettings.truVolumeHd;
+        settings.dialogClarity = halSettings.dialogClarity;
+        settings.definition = halSettings.definition;
+        settings.height = halSettings.height;
+        return settings;
+    }
+
+    /**
+     * Converts framework DtsVirtualXSettings to HAL DtsVirtualX.
+     */
+    public static android.hardware.tv.mediaquality.DtsVirtualX convertToHalDtsVirtualX(
+            DtsVirtualXSettings frameworkSettings) {
+        if (frameworkSettings == null) return null;
+
+        android.hardware.tv.mediaquality.DtsVirtualX halSettings =
+                new android.hardware.tv.mediaquality.DtsVirtualX();
+        halSettings.tbHdx = frameworkSettings.tbHdx;
+        halSettings.limiter = frameworkSettings.limiter;
+        halSettings.truSurroundX = frameworkSettings.truSurroundX;
+        halSettings.truVolumeHd = frameworkSettings.truVolumeHd;
+        halSettings.dialogClarity = frameworkSettings.dialogClarity;
+        halSettings.definition = frameworkSettings.definition;
+        halSettings.height = frameworkSettings.height;
+        return halSettings;
     }
 
     /**
