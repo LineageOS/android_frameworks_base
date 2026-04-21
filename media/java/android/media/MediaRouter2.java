@@ -4843,7 +4843,7 @@ public final class MediaRouter2 {
      *
      * <p>This method throws if called after any calls to {@link #getInstance}.
      *
-     * <p>You must also call {@link #clearInstrumentation()} after a test to ensure two tests don't
+     * <p>You must also call {@link #resetStateForTesting()} after a test to ensure two tests don't
      * share state with each other.
      *
      * @hide
@@ -4866,15 +4866,19 @@ public final class MediaRouter2 {
     }
 
     /**
-     * Clears any active MediaRouter service instrumentation done by {@link #instrument}.
+     * Clears all MediaRouter internal state, including any instrumentation set by {@link
+     * #instrument}.
      *
      * <p>You must call this in-between tests to prevent them from sharing state.
      *
      * @hide
      */
-    public static void clearInstrumentation() {
+    public static void resetStateForTesting() {
         sServiceInstrumentation = null;
         synchronized (sRouterLock) {
+            if (sInstance != null && sInstance.mStub != null) {
+                throw new IllegalStateException("Test hasn't finished cleaning up.");
+            }
             sInstance = null;
         }
         synchronized (sSystemRouterLock) {
