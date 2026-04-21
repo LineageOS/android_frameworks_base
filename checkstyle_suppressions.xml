@@ -8,4 +8,5 @@
 
     <!-- This is a polyglot source, must use C++ compatible syntax. -->
     <suppress files="services/core/java/com/android/server/media/metrics/Allowlist.java" checks="ArrayTypeStyle" />
+    <suppress files="android/hardware/hid/HidDevice\.java" checks="LineLength" />
 </suppressions>

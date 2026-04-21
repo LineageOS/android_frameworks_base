@@ -11974,6 +11974,7 @@ package android.content {
     field public static final String GRAMMATICAL_INFLECTION_SERVICE = "grammatical_inflection";
     field public static final String HARDWARE_PROPERTIES_SERVICE = "hardware_properties";
     field public static final String HEALTHCONNECT_SERVICE = "healthconnect";
+    field @FlaggedApi("com.android.hardware.input.hid_api") public static final String HID_SERVICE = "hid";
     field public static final String INPUT_METHOD_SERVICE = "input_method";
     field public static final String INPUT_SERVICE = "input";
     field public static final String IPSEC_SERVICE = "ipsec";
@@ -21950,8 +21951,28 @@ package android.hardware.display {
 
 package android.hardware.hid {
 
+  @FlaggedApi("com.android.hardware.input.hid_api") public final class HidDevice implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public String getName();
+    method @NonNull public String getPhysicalAddress();
+    method public int getProductId();
+    method @NonNull public byte[] getReportDescriptor();
+    method public int getTransport();
+    method @NonNull public String getUniqueId();
+    method public int getVendorId();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.hid.HidDevice> CREATOR;
+    field public static final int TRANSPORT_BLUETOOTH = 5; // 0x5
+    field public static final int TRANSPORT_I2C = 24; // 0x18
+    field public static final int TRANSPORT_SPI = 28; // 0x1c
+    field public static final int TRANSPORT_UNKNOWN = 0; // 0x0
+    field public static final int TRANSPORT_USB = 3; // 0x3
+    field public static final int TRANSPORT_VIRTUAL = 6; // 0x6
+  }
+
   @FlaggedApi("com.android.hardware.input.hid_api") public final class HidManager {
     method public boolean canEnumerateDevices();
+    method @NonNull @RequiresPermission(android.Manifest.permission.ACCESS_HID) @WorkerThread public java.util.List<android.hardware.hid.HidDevice> getDevices();
   }
 
 }
