@@ -64,7 +64,7 @@
                     android:id="@+id/ethernet_layout"
                     android:baselineAligned="false"
                     android:layout_height="@dimen/internet_dialog_wifi_network_height"
-                    style="@style/InternetDialog.Network"
+                    style="@style/InternetDetails.Network"
                     android:background="@drawable/settingslib_entry_bg_on"
                     android:visibility="gone">
 
@@ -111,7 +111,7 @@
 
                     <LinearLayout
                         android:id="@+id/turn_on_mobile_layout"
-                        style="@style/InternetDialog.Network"
+                        style="@style/InternetDetails.Network"
                         android:baselineAligned="false"
                         android:layout_height="@dimen/tile_details_toggle_row_height"
                         android:clickable="false"
@@ -159,7 +159,7 @@
                     <LinearLayout
                         android:id="@+id/mobile_connected_layout"
                         android:baselineAligned="false"
-                        style="@style/InternetDialog.Network">
+                        style="@style/InternetDetails.Network">
 
                         <FrameLayout
                             android:layout_width="wrap_content"
@@ -220,11 +220,11 @@
                     android:id="@+id/secondary_mobile_network_stub"
                     android:inflatedId="@+id/secondary_mobile_network_layout"
                     android:layout="@layout/qs_dialog_secondary_mobile_network"
-                    style="@style/InternetDialog.Network" />
+                    style="@style/InternetDetails.Network" />
 
                 <LinearLayout
                     android:id="@+id/turn_on_wifi_layout"
-                    style="@style/InternetDialog.Network"
+                    style="@style/InternetDetails.Network"
                     android:baselineAligned="false"
                     android:layout_height="@dimen/internet_dialog_wifi_network_height"
                     android:gravity="center"
@@ -280,7 +280,7 @@
 
                 <LinearLayout
                     android:id="@+id/wifi_connected_layout"
-                    style="@style/InternetDialog.Network"
+                    style="@style/InternetDetails.Network"
                     android:baselineAligned="false"
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/internet_dialog_wifi_network_height"
@@ -363,7 +363,7 @@
 
             <LinearLayout
                 android:id="@+id/see_all_layout"
-                style="@style/InternetDialog.Network"
+                style="@style/InternetDetails.Network"
                 android:layout_marginTop="@dimen/tile_details_entry_gap"
                 android:layout_height="@dimen/tile_details_entry_height"
                 android:paddingStart="20dp">
@@ -401,7 +401,7 @@
 
             <LinearLayout
                 android:id="@+id/add_network_button"
-                style="@style/InternetDialog.Network"
+                style="@style/InternetDetails.Network"
                 android:background="@drawable/settingslib_entry_bg_off_end"
                 android:layout_marginTop="@dimen/tile_details_entry_gap"
                 android:layout_height="64dp"
@@ -441,7 +441,7 @@
 
             <LinearLayout
                 android:id="@+id/wifi_scan_notify_layout"
-                style="@style/InternetDialog.Network"
+                style="@style/InternetDetails.Network"
                 android:layout_height="wrap_content"
                 android:clickable="false"
                 android:focusable="false"
