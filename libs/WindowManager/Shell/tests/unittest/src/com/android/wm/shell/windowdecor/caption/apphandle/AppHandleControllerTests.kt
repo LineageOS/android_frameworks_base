@@ -19,6 +19,7 @@ package com.android.wm.shell.windowdecor.caption.apphandle
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.assist.AssistContent
 import android.os.Looper
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
@@ -34,6 +35,7 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.apptoweb.AppToWebRepositoryImpl
 import com.android.wm.shell.apptoweb.AssistContentRequester
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
@@ -51,11 +53,14 @@ import com.android.wm.shell.windowdecor.WindowDecoration2.RelayoutParams
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.TestWindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
+import com.android.wm.shell.windowdecor.caption.CaptionController
 import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionType
 import com.android.wm.shell.windowdecor.caption.verifyHandleMenuCreated
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -101,6 +106,7 @@ class AppHandleControllerTests : ShellTestCase() {
     private val mockFocusTransitionObserver = mock<FocusTransitionObserver>()
     private val mockPinnedLayerController = mock<PinnedLayerController>()
     private val mockDesktopTasksController = mock<DesktopTasksController>()
+    private val mockLockTaskChangeListener = mock<LockTaskChangeListener>()
 
     private val testDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
     private val testHandler = TestHandler(Looper.getMainLooper())
@@ -118,6 +124,8 @@ class AppHandleControllerTests : ShellTestCase() {
             recentsTransitionHandler = mock(),
         )
     private val decorThemeUtilFactory = DecorThemeUtil.Factory()
+    private var isStatusBarVisible = true
+    private var isKeyguardVisibleAndOccluded = false
 
     private lateinit var userRepositories: DesktopUserRepositories
     private lateinit var appToWebRepository: AppToWebRepositoryImpl
@@ -161,9 +169,12 @@ class AppHandleControllerTests : ShellTestCase() {
         whenever(mockDisplayController.getDisplay(anyInt())).thenReturn(mockDisplay)
         whenever(mockDisplay.cutout).thenReturn(null)
         whenever(mockViewHostSupplier.acquire(any(), any())).thenReturn(mockViewHost)
+        whenever(mockLockTaskChangeListener.isTaskLocked).thenReturn(false)
         shellInit.init()
 
         taskInfo = createFullscreenTask()
+        isStatusBarVisible = true
+        isKeyguardVisibleAndOccluded = false
         appHandleController = createAppHandleController(taskInfo).apply { relayout(taskInfo) }
     }
 
@@ -197,6 +208,64 @@ class AppHandleControllerTests : ShellTestCase() {
         mockHandleMenuFactory.verifyHandleMenuCreated(appToWebData = { it == null })
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun shouldShowCaption_forceShow_returnsTrue() {
+        isStatusBarVisible = false
+        val params =
+            RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionType.APP_HANDLE,
+                shouldForceShowCaption = true,
+            )
+        val result = appHandleController.relayout(params)
+        assertTrue(result.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun shouldShowCaption_taskLocked_returnsFalse() {
+        whenever(mockLockTaskChangeListener.isTaskLocked).thenReturn(true)
+        val params =
+            RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionType.APP_HANDLE,
+                shouldForceShowCaption = false,
+            )
+        val result = appHandleController.relayout(params)
+        assertFalse(result.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun shouldShowCaption_keyguardVisibleAndOccluded_returnsFalse() {
+        isKeyguardVisibleAndOccluded = true
+        val params =
+            RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionType.APP_HANDLE,
+                shouldForceShowCaption = false,
+            )
+        val result = appHandleController.relayout(params)
+        assertFalse(result.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun shouldShowCaption_statusBarNotVisible_returnsFalse() {
+        isStatusBarVisible = false
+        val params =
+            RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionType.APP_HANDLE,
+                shouldForceShowCaption = false,
+            )
+        val result = appHandleController.relayout(params)
+        assertFalse(result.isCaptionVisible)
+    }
+
     private fun createAppHandleController(taskInfo: RunningTaskInfo) =
         AppHandleController(
             taskInfo = taskInfo,
@@ -206,7 +275,6 @@ class AppHandleControllerTests : ShellTestCase() {
             displayController = mockDisplayController,
             taskResourceLoader = testTaskResourceLoader,
             splitScreenController = mockSplitScreenController,
-            desktopUserRepositories = userRepositories,
             taskOrganizer = mockTaskOrganizer,
             taskSurface = taskSurface,
             decorationSurface = decorationSurface,
@@ -229,11 +297,28 @@ class AppHandleControllerTests : ShellTestCase() {
             pinnedLayerController = mockPinnedLayerController,
             desktopTasksController = mockDesktopTasksController,
             decorThemeUtilFactory = decorThemeUtilFactory,
+            statusBarVisibilityFunction = { isStatusBarVisible },
+            lockTaskChangeListener = mockLockTaskChangeListener,
+            keyguardVisibleAndOccludedFunction = { isKeyguardVisibleAndOccluded },
         )
 
     private fun AppHandleController.relayout(taskInfo: RunningTaskInfo) {
         relayout(
             params = RelayoutParams(taskInfo, CaptionType.APP_HANDLE),
+            parentContainer = decorationSurface,
+            display = mock(),
+            decorWindowContext = context,
+            startT = StubTransaction(),
+            finishT = StubTransaction(),
+            wct = WindowContainerTransaction(),
+        )
+    }
+
+    private fun AppHandleController.relayout(
+        params: RelayoutParams
+    ): CaptionController.CaptionRelayoutResult {
+        return relayout(
+            params = params,
             parentContainer = decorationSurface,
             display = mock(),
             decorWindowContext = context,

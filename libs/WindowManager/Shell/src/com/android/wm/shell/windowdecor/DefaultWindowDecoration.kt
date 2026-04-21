@@ -592,7 +592,10 @@ constructor(
         val shouldSetBackground = desktopConfig.shouldSetBackground(targetTaskInfo)
 
         val isCaptionVisible =
-            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
+            if (Flags.enableDelegateShouldShowCaptionToController()) {
+                // Caption visibility is delegated to the caption controller themselves
+                false
+            } else if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
                 shouldShowCaption(targetTaskInfo, captionType)
             } else {
                 shouldShowCaption(targetTaskInfo, captionType, lockTaskChangeListener.isTaskLocked)
@@ -619,6 +622,9 @@ constructor(
                 captionType == CaptionController.CaptionType.APP_HEADER &&
                 isRecentsTransitionRunning
 
+        // Force controllers to show caption when dragging
+        val forceCaptionShow = Flags.enableDelegateShouldShowCaptionToController() && isDragging
+
         return RelayoutParams(
             runningTaskInfo = targetTaskInfo,
             captionType = captionType,
@@ -642,6 +648,7 @@ constructor(
             inSyncWithTransition = inSyncWithTransition,
             isDecorationSurfaceNeeded = isDecorationSurfaceNeeded,
             shouldUpdateCaptionView = !skipCaptionViewUpdate,
+            shouldForceShowCaption = forceCaptionShow,
         )
     }
 
@@ -1151,7 +1158,6 @@ constructor(
                     displayController,
                     taskResourceLoader,
                     splitScreenController,
-                    desktopUserRepositories,
                     taskOrganizer,
                     taskSurface,
                     checkNotNull(decorationContainerSurface) {
@@ -1174,6 +1180,9 @@ constructor(
                     focusTransitionObserver,
                     pinnedLayerController,
                     desktopTasksController,
+                    { isStatusBarVisible },
+                    lockTaskChangeListener,
+                    { isKeyguardVisibleAndOccluded },
                     decorThemeUtilFactory,
                 )
             }

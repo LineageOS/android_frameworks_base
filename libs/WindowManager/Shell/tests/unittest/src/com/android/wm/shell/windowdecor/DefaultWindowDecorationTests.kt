@@ -130,6 +130,18 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun shouldForceShowCaption_isDragging_returnsTrue() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        decoration.isDragging = true
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.shouldForceShowCaption)
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun isCaptionVisible_onTaskDrag_returnsTrue() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()

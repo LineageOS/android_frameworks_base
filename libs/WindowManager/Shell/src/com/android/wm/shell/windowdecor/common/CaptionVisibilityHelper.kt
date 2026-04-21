@@ -24,6 +24,7 @@ import android.view.WindowManager
 import android.window.DesktopExperienceFlags
 import android.window.DesktopExperienceFlags.ENABLE_PROJECTED_DISPLAY_DESKTOP_MODE
 import com.android.internal.policy.DesktopModeCompatPolicy
+import com.android.window.flags.Flags
 import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.LockTaskChangeListener
@@ -71,6 +72,15 @@ class CaptionVisibilityHelper(
         display: Display,
         isKeyguardVisibleAndOccluded: Boolean,
     ): Boolean {
+        if (
+            DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+                Flags.enableDelegateShouldShowCaptionToController() &&
+                !taskInfo.isVisible
+        ) {
+            // Caption should not be created and maintained if task is not visible
+            return false
+        }
+
         if (taskInfo.windowingMode == WINDOWING_MODE_FREEFORM) {
             return true
         }

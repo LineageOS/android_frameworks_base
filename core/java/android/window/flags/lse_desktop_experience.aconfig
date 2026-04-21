@@ -274,6 +274,16 @@ flag {
 }
 
 flag {
+    name: "enable_delegate_should_show_caption_to_controller"
+    namespace: "lse_desktop_experience"
+    description: "Moves caption visibility logic to the caption controller implementations. "
+    bug: "503763965"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_app_handle_animation"
     namespace: "lse_desktop_experience"
     description: "Enables the animation that occurs when the app handle of a task in immersive mode is shown or hidden."

@@ -92,8 +92,11 @@ object DesktopTestHelpers {
     fun createFullscreenTaskWithBaseActivity(
         displayId: Int = DEFAULT_DISPLAY,
         componentName: ComponentName = ComponentName("com.test.dummypackage", "TestClass"),
+        isVisible: Boolean = true,
     ): RunningTaskInfo =
-        createFullscreenTaskBuilder(displayId).build().apply { baseActivity = componentName }
+        createFullscreenTaskBuilder(displayId).setVisible(isVisible).build().apply {
+            baseActivity = componentName
+        }
 
     /** Create a task with the desktop wallpaper activity in it. */
     fun createDesktopWallpaperActivityTask(displayId: Int = DEFAULT_DISPLAY): RunningTaskInfo =
