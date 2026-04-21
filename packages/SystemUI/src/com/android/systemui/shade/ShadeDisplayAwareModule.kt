@@ -39,6 +39,7 @@ import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractorI
 import com.android.systemui.common.ui.view.ChoreographerUtils
 import com.android.systemui.common.ui.view.ChoreographerUtilsImpl
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.display.data.repository.DisplayTypeRepository
 import com.android.systemui.display.data.repository.ShadeDisplayTypeRepository
 import com.android.systemui.display.domain.interactor.DisplayTypeInteractor
@@ -70,6 +71,7 @@ import dagger.Provides
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
 import javax.inject.Qualifier
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -201,8 +203,9 @@ object ShadeDisplayAwareModule {
         factory: ConfigurationRepositoryImpl.Factory,
         @ShadeDisplayAware configurationController: ConfigurationController,
         @ShadeDisplayAware context: Context,
+        @Application applicationScope: CoroutineScope,
     ): ConfigurationRepository {
-        return factory.create(context, configurationController)
+        return factory.create(context, configurationController, applicationScope)
     }
 
     @SysUISingleton
