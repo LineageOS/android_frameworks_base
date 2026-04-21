@@ -17,6 +17,8 @@
 package com.android.systemui.statusbar.notification.row;
 
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.statusbar.notification.row.icon.BridgedIconProvider;
+import com.android.systemui.statusbar.notification.row.icon.BridgedIconProviderImpl;
 
 import dagger.Binds;
 import dagger.Module;
@@ -54,4 +56,9 @@ public abstract class NotificationRowModule {
     @Binds
     @SysUISingleton
     public abstract HeadsUpStyleProvider provideHeadsUpStyleManager(HeadsUpStyleProviderImpl impl);
+
+
+    @Binds
+    @SysUISingleton
+    public abstract BridgedIconProvider provideBridgedIconProvider(BridgedIconProviderImpl impl);
 }

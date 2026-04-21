@@ -28,10 +28,6 @@ interface IconModule {
 
     @Binds
     @SysUISingleton
-    fun bindBridgedIconProvider(impl: BridgedIconProviderImpl): BridgedIconProvider
-
-    @Binds
-    @SysUISingleton
     fun bindNotificationIconStyleProvider(
         impl: NotificationIconStyleProviderImpl
     ): NotificationIconStyleProvider
