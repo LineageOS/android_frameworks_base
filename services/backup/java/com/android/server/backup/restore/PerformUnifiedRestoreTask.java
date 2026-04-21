@@ -31,8 +31,6 @@ import static com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME;
 import android.annotation.Nullable;
 import android.app.ApplicationThreadConstants;
 import android.app.IBackupAgent;
-import android.app.job.JobInfo;
-import android.app.job.JobScheduler;
 import android.app.backup.BackupDataInput;
 import android.app.backup.BackupDataOutput;
 import android.app.backup.BackupManagerMonitor;
@@ -40,6 +38,8 @@ import android.app.backup.BackupTransport;
 import android.app.backup.IBackupManagerMonitor;
 import android.app.backup.IRestoreObserver;
 import android.app.backup.RestoreDescription;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -1070,9 +1070,19 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
     }
 
     // state RESTORE_FINISHED : provide the "no more data" signpost callback at the end
-    private void restoreFinished() {
+    @VisibleForTesting
+    void restoreFinished() {
         Slog.d(TAG, "restoreFinished packageName=" + mCurrentPackage.packageName);
+
+        if (Flags.enableSkipRestoreFinishedWhenNullAgent() && mAgent == null) {
+            Slog.d(TAG, "No agent to finalize restore for " + mCurrentPackage.packageName);
+            keyValueAgentCleanup();
+            executeNextState(UnifiedRestoreState.RUNNING_QUEUE);
+            return;
+        }
+
         try {
+
             long restoreAgentFinishedTimeoutMillis =
                     mAgentTimeoutParameters.getRestoreAgentFinishedTimeoutMillis();
             backupManagerService.prepareOperationTimeout(
@@ -1615,6 +1625,11 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
     @VisibleForTesting
     void initiateOneRestoreForTesting(PackageInfo app, long appVersionCode) {
         initiateOneRestore(app, appVersionCode);
+    }
+
+    @VisibleForTesting
+    void setCurrentPackageForTesting(PackageInfo packageInfo) {
+        mCurrentPackage = packageInfo;
     }
 
     // restore observer support
