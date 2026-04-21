@@ -189,7 +189,6 @@ import com.android.systemui.Flags
 import com.android.systemui.Flags.communalHubCancelAddWidget
 import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.Flags.communalWidgetPopulationOptimization
-import com.android.systemui.Flags.communalWidgetResizing
 import com.android.systemui.communal.domain.model.CommunalContentModel
 import com.android.systemui.communal.shared.model.CommunalContentSize
 import com.android.systemui.communal.shared.model.CommunalScenes
@@ -744,7 +743,7 @@ private fun ResizableItemFrameWrapper(
     onResize: (info: ResizeInfo) -> Unit = {},
     content: @Composable (modifier: Modifier) -> Unit,
 ) {
-    if (!communalWidgetResizing() || viewModel == null) {
+    if (viewModel == null) {
         content(modifier)
     } else {
         ResizableItemFrame(
@@ -1745,10 +1744,7 @@ private fun WidgetContent(
                             }
                         val actions = mutableListOf(deleteAction)
 
-                        if (
-                            communalWidgetResizing() &&
-                                resizeableItemFrameViewModel?.canShrink() == true
-                        ) {
+                        if (resizeableItemFrameViewModel?.canShrink() == true) {
                             actions.add(
                                 CustomAccessibilityAction(shrinkWidgetLabel) {
                                     coroutineScope.launch {
@@ -1759,10 +1755,7 @@ private fun WidgetContent(
                             )
                         }
 
-                        if (
-                            communalWidgetResizing() &&
-                                resizeableItemFrameViewModel?.canExpand() == true
-                        ) {
+                        if (resizeableItemFrameViewModel?.canExpand() == true) {
                             actions.add(
                                 CustomAccessibilityAction(expandWidgetLabel) {
                                     coroutineScope.launch {

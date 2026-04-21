@@ -205,13 +205,6 @@ flag {
 }
 
 flag {
-  name: "communal_widget_resizing"
-  namespace: "systemui"
-  description: "Allow resizing of widgets on glanceable hub"
-  bug: "368053818"
-}
-
-flag {
     name: "compose_bouncer"
     namespace: "systemui"
     description: "Use the new compose bouncer in SystemUI"

@@ -32,7 +32,6 @@ import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_COMMUNAL_RESPONSIVE_GRID
-import com.android.systemui.Flags.FLAG_COMMUNAL_WIDGET_RESIZING
 import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.data.repository.fakePackageChangeRepository
@@ -1005,7 +1004,6 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
         }
 
     @Test
-    @EnableFlags(FLAG_COMMUNAL_WIDGET_RESIZING)
     @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
     fun updateWidgetSpanY_updatesWidgetInDaoAndRequestsBackup_fixed() =
         kosmos.runTest {
@@ -1022,7 +1020,7 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
         }
 
     @Test
-    @EnableFlags(FLAG_COMMUNAL_WIDGET_RESIZING, FLAG_COMMUNAL_RESPONSIVE_GRID)
+    @EnableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
     fun updateWidgetSpanY_updatesWidgetInDaoAndRequestsBackup_responsive() =
         kosmos.runTest {
             val widgetId = 1
