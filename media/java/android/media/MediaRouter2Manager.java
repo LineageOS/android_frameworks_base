@@ -16,6 +16,7 @@
 
 package android.media;
 
+import static android.media.MediaRouter2.ROUTING_TYPES_REMOTE;
 import static android.media.MediaRouter2.SCANNING_STATE_NOT_SCANNING;
 import static android.media.MediaRouter2.SCANNING_STATE_WHILE_INTERACTIVE;
 import static android.media.RoutingChangeInfo.ENTRY_POINT_PROXY_ROUTER_UNSPECIFIED;
@@ -43,6 +44,7 @@ import android.util.Log;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
+import com.android.media.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -69,6 +71,7 @@ import java.util.stream.Collectors;
 public final class MediaRouter2Manager {
     private static final String TAG = "MR2Manager";
     private static final Object sLock = new Object();
+
     /** @hide */
     @VisibleForTesting
     public static final int TRANSFER_TIMEOUT_MS = 30_000;
@@ -174,7 +177,12 @@ public final class MediaRouter2Manager {
     public void registerScanRequest() {
         if (mScanRequestCount.getAndIncrement() == 0) {
             try {
-                mMediaRouterService.updateScanningState(mClient, SCANNING_STATE_WHILE_INTERACTIVE);
+                // MR2Manager doesn't support privileged routing types (only REMOTE). For privileged
+                // routing support, clients should use MR2.
+                int[] routingTypes =
+                        Flags.enableMirroringInMediaRouter2() ? ROUTING_TYPES_REMOTE : new int[0];
+                mMediaRouterService.updateScanningState(
+                        mClient, SCANNING_STATE_WHILE_INTERACTIVE, routingTypes);
             } catch (RemoteException ex) {
                 throw ex.rethrowFromSystemServer();
             }
@@ -201,7 +209,9 @@ public final class MediaRouter2Manager {
                 })
                 == 0) {
             try {
-                mMediaRouterService.updateScanningState(mClient, SCANNING_STATE_NOT_SCANNING);
+                // routingTypes are ignored while not scanning.
+                mMediaRouterService.updateScanningState(
+                        mClient, SCANNING_STATE_NOT_SCANNING, /* routingTypes= */ new int[0]);
             } catch (RemoteException ex) {
                 throw ex.rethrowFromSystemServer();
             }
