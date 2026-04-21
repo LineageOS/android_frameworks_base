@@ -24,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.approachLayout
@@ -237,6 +239,7 @@ private fun ContentScope.HeadlinePill(
         modifier =
             modifier
                 .element(item.key.toPillElementKey())
+                .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
                 .clip(CircleShape)
                 .background(color = Color.Black)
                 .clickable(enabled = isClickable, onClickLabel = clickLabel) {
@@ -326,6 +329,7 @@ private fun ContentScope.DotIndicator(
     val alpha = remember { Animatable(targetValue(isShown)) }
     val scale = remember { Animatable(targetValue(isShown)) }
     val motionScheme = MaterialTheme.motionScheme
+    val outlineColor = MaterialTheme.colorScheme.outline
     LaunchedEffect(isShown) {
         val targetValue = targetValue(isShown)
         launch { alpha.animateTo(targetValue, motionScheme.defaultEffectsSpec()) }
@@ -339,10 +343,13 @@ private fun ContentScope.DotIndicator(
             }
             .size(DotIndicatorSize)
             .drawBehind {
+                val radius = size.minDimension / 2f * scale.value
+                drawCircle(color = Color.Black, radius = radius, alpha = alpha.value)
                 drawCircle(
-                    color = Color.Black,
-                    radius = size.minDimension / 2f * scale.value,
+                    color = outlineColor,
+                    radius = radius,
                     alpha = alpha.value,
+                    style = Stroke(OutlineWidth.toPx()),
                 )
             }
     )
@@ -647,5 +654,6 @@ private val HeadlineHeight: Dp = 36.dp
 private val IconSize: Dp = 20.dp
 private val DotIndicatorSize = 8.dp
 private val DotIndicatorOffset = DotIndicatorSize * 1.5f
+private val OutlineWidth: Dp = 1.dp
 private val GoneSceneSize = 30.dp
 @IdRes private val StatusBarIconViewId = View.generateViewId()
