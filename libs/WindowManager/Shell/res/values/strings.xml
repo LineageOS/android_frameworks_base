@@ -415,4 +415,9 @@
 
     <!-- Text to show during package update. -->
     <string name="package_update_text">Updating...</string>
+
+    <!-- Announce for talkback when device enter tablet mode -->
+    <string name="enter_tablet_mode_text">Switched to tablet mode</string>
+    <!-- Announce for talkback when device exits tablet mode -->
+    <string name="exit_tablet_mode_text">Switched to desktop mode</string>
 </resources>

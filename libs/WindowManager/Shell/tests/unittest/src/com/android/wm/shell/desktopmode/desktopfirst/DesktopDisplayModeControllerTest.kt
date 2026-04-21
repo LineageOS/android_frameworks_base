@@ -36,6 +36,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.IWindowManager
 import android.view.InputDevice
 import android.view.WindowManager.TRANSIT_CHANGE
+import android.view.accessibility.AccessibilityManager
 import android.window.DisplayAreaInfo
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
@@ -97,6 +98,7 @@ class DesktopDisplayModeControllerTest(
     private val transitions = mock<Transitions>()
     private val rootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
     private val mockWindowManager = mock<IWindowManager>()
+    private val mockAccessibilityManager = mock<AccessibilityManager>()
     private val shellTaskOrganizer = mock<ShellTaskOrganizer>()
     private val desktopWallpaperActivityTokenProvider =
         mock<DesktopWallpaperActivityTokenProvider>()
@@ -149,6 +151,7 @@ class DesktopDisplayModeControllerTest(
                 transitions,
                 rootTaskDisplayAreaOrganizer,
                 mockWindowManager,
+                mockAccessibilityManager,
                 shellTaskOrganizer,
                 desktopWallpaperActivityTokenProvider,
                 inputManager,
@@ -365,9 +368,7 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @EnableFlags(
-        DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    )
+    @EnableFlags(DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     fun onUserChange_updatesWindowingMode() {
         val initRunnableCaptor = argumentCaptor<Runnable>()
         verify(shellInit).addInitCallback(initRunnableCaptor.capture(), same(controller))
