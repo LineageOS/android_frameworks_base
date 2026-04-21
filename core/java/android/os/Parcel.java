@@ -5781,7 +5781,7 @@ public final class Parcel {
     /**
      * Reads an array set.
      *
-     * @param loader The class loader to use.
+     * @param loader The class loader to use, or null to use the default class loader.
      *
      * @hide
      */
