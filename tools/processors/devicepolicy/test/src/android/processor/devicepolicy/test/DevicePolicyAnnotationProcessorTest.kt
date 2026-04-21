@@ -178,6 +178,65 @@ class DevicePolicyAnnotationProcessorTest {
     }
 
     @Test
+    fun test_duplicatePolicyNameInDifferentClasses_failsToCompile() {
+        val classA =
+            compiler.buildPolicyIdentifier(
+                """
+                    /**
+                     * Policy in ClassA
+                     */
+                    @BooleanPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { 1 },
+                                    affectedResource = 1,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            )
+                    )
+                    public static final PolicyIdentifier<Boolean> MY_POLICY =
+                        new PolicyIdentifier<>("MY_POLICY");
+                """,
+                packageName = "android.app.admin.policies",
+                className = "ClassA",
+            )
+        val classB =
+            compiler.buildPolicyIdentifier(
+                """
+                    /**
+                     * Policy in ClassB
+                     */
+                    @BooleanPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { 1 },
+                                    affectedResource = 1,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            )
+                    )
+                    public static final PolicyIdentifier<Boolean> MY_POLICY =
+                        new PolicyIdentifier<>("MY_POLICY");
+                """,
+                packageName = "android.app.admin.policies",
+                className = "ClassB",
+            )
+        val policyIdentifier =
+            JavaFileObjects.forSourceString(
+                POLICY_IDENTIFIER_LOCATION,
+                loadTextResource(POLICY_IDENTIFIER_JAVA),
+            )
+        val requiredSources =
+            REQUIRED_SOURCE_FILES.map { JavaFileObjects.forResource(it) }.toTypedArray()
+
+        compiler.compileExpectError(
+            classA,
+            classB,
+            policyIdentifier,
+            *requiredSources,
+            expectedError =
+                "Duplicate policy names found: android.app.admin.policies.ClassA.MY_POLICY, " +
+                    "android.app.admin.policies.ClassB.MY_POLICY",
+        )
+    }
+
+    @Test
     fun test_invalidType_failsToCompile() {
         compiler.compileExpectError(
             """

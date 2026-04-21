@@ -86,6 +86,8 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
                 )
                 .flatten()
 
+        validatePolicyNamesAreUnique(roundEnvironment, policies)
+
         try {
             writePolicies(policies)
         } catch (e: FilerException) {
@@ -145,4 +147,31 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
     private fun printError(element: Element, message: String) {
         processingEnv.messager.printMessage(Diagnostic.Kind.ERROR, message, element)
     }
+
+    private fun validatePolicyNamesAreUnique(
+        roundEnvironment: RoundEnvironment,
+        policies: List<PolicyMetadata>,
+    ) {
+        val policyNames = mutableSetOf<String>()
+        for (policy in policies) {
+            // Cannot have duplicate policy names even across different
+            // namespaces.
+            //
+            // e.g. `android.app.admin.policies.MyGroupA.MY_POLICY` and
+            // `android.app.admin.policies.MyGroupB.MY_POLICY` are not allowed.
+            if (!policyNames.add(policy.identifier.fieldName)) {
+                val duplicates = policies.filter {
+                    it.identifier.fieldName == policy.identifier.fieldName
+                }
+                processingEnv.messager.printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Duplicate policy names found: " +
+                        "${duplicates.map { fullPolicyName(it) }.joinToString(", ")}",
+                )
+            }
+        }
+    }
+
+    private fun fullPolicyName(policy: PolicyMetadata) =
+        "${policy.identifier.packageName}.${policy.identifier.className}.${policy.identifier.fieldName}"
 }

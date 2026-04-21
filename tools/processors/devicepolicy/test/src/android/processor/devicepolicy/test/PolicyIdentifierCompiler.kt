@@ -29,7 +29,6 @@ import javax.tools.JavaFileObject
 import javax.tools.StandardLocation.SOURCE_OUTPUT
 import kotlin.jvm.optionals.getOrNull
 import kotlin.reflect.KClass
-import org.junit.Assert.assertNotNull
 
 // Helper class to test compilation of a PolicyIdentifier file.
 class PolicyIdentifierCompiler() {
@@ -77,15 +76,20 @@ class PolicyIdentifierCompiler() {
         return compilation
     }
 
-    private fun buildPolicyIdentifier(policies: String): JavaFileObject =
+    fun buildPolicyIdentifier(
+        policies: String,
+        packageName: String = "android.app.admin",
+        className: String = "PolicyIdentifier",
+    ): JavaFileObject =
         JavaFileObjects.forSourceLines(
-            "android.app.admin.PolicyIdentifier",
+            "$packageName.$className",
             """
-                package android.app.admin;
+                package $packageName;
 
                 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
                 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
+                import android.app.admin.PolicyIdentifier;
                 import android.annotation.IntDef;
                 import android.processor.devicepolicy.AllowedDpcTypes;
                 import android.processor.devicepolicy.AllowedRoles;
@@ -109,7 +113,7 @@ class PolicyIdentifierCompiler() {
                 import java.lang.annotation.RetentionPolicy;
                 import java.util.List;
 
-                public final class PolicyIdentifier<T> {
+                public final class $className<T> {
                     // Allow using the constants without having to build DevicePolicyManager
                     // in our tests.
                     public static final int POLICY_SCOPE_USER = 1;
@@ -119,7 +123,7 @@ class PolicyIdentifierCompiler() {
                     public static final int RESOURCE_PER_USER = 2;
 
                     // We don't actually do anything with this.
-                    public PolicyIdentifier(String id) {}
+                    public $className(String id) {}
 
                     ${policies.trimIndent()}
                 }
