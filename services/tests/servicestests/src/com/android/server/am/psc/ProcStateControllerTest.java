@@ -20,6 +20,7 @@ import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
+import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
@@ -432,6 +433,30 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluateHasExecutingServicesPolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateReceivingBroadcastPolicy_Receiving() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withReceivingBroadcast(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateReceivingBroadcastPolicy(edge))
+                .isEqualTo(PROCESS_STATE_RECEIVER);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_RECEIVER);
+    }
+
+    @Test
+    public void testEvaluateReceivingBroadcastPolicy_NotReceiving() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withReceivingBroadcast(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateReceivingBroadcastPolicy(edge))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 }
