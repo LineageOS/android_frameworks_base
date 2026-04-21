@@ -112,6 +112,8 @@ public class DisplayWhiteBalanceFactory {
         final float highLightAmbientColorTemperatureStrong = getFloat(resources,
                 com.android.internal.R.dimen
                 .config_displayWhiteBalanceHighLightAmbientColorTemperatureStrong);
+        final boolean highLightAmbientDisabled = resources.getBoolean(
+                com.android.internal.R.bool.config_displayWhiteBalanceHighLightAmbientDisabled);
         final float[] ambientColorTemperatures = getFloatArray(resources,
                 com.android.internal.R.array.config_displayWhiteBalanceAmbientColorTemperatures);
         final float[] displayColorTemperatures = getFloatArray(resources,
@@ -136,7 +138,7 @@ public class DisplayWhiteBalanceFactory {
                 displayWhiteBalanceHighLightAmbientBrightnessesStrong,
                 displayWhiteBalanceHighLightAmbientBiases,
                 displayWhiteBalanceHighLightAmbientBiasesStrong, highLightAmbientColorTemperature,
-                highLightAmbientColorTemperatureStrong,
+                highLightAmbientColorTemperatureStrong, highLightAmbientDisabled,
                 ambientColorTemperatures, displayColorTemperatures, strongAmbientColorTemperatures,
                 strongDisplayColorTemperatures, lightModeAllowed);
         brightnessSensor.setCallbacks(controller);

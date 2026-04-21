@@ -384,3 +384,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "white_balance_controller_highlight_disabled"
+    namespace: "display_manager"
+    description: "Disable white balance controller at peak highlight"
+    bug: "493095072"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
