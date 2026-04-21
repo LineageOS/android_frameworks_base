@@ -4198,7 +4198,6 @@ public class MockingOomAdjusterTests {
      */
     @SuppressWarnings("GuardedBy")
     @Test
-    @EnableFlags(Flags.FLAG_PERCEPTIBLE_TASKS)
     @DesktopTest(cujs = {"b/429993976"})
     public void testPerceptibleAdjustment() {
         ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
@@ -4245,7 +4244,6 @@ public class MockingOomAdjusterTests {
      */
     @SuppressWarnings("GuardedBy")
     @Test
-    @EnableFlags(Flags.FLAG_PERCEPTIBLE_TASKS)
     @DesktopTest(cujs = {"b/429993976"})
     public void testUpdateOomAdjPerceptible() {
         ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
