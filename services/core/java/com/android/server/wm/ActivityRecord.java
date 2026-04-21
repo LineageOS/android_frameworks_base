@@ -715,13 +715,6 @@ final class ActivityRecord extends WindowToken {
     boolean mLastImeShown;
 
     /**
-     * A flag to determine if this AR is in the process of closing or entering PIP. This is needed
-     * to help AR know that the app is in the process of closing but hasn't yet started closing on
-     * the WM side.
-     */
-    private boolean mWillCloseOrEnterPip;
-
-    /**
      * App Compat Facade
      */
     @NonNull
@@ -3459,18 +3452,6 @@ final class ActivityRecord extends WindowToken {
             default:
                 return false;
         }
-    }
-
-    /**
-     * Sets if this {@link ActivityRecord} is in the process of closing or entering PIP.
-     * {@link #mWillCloseOrEnterPip}}
-     */
-    void setWillCloseOrEnterPip(boolean willCloseOrEnterPip) {
-        mWillCloseOrEnterPip = willCloseOrEnterPip;
-    }
-
-    boolean willCloseOrEnterPip() {
-        return mWillCloseOrEnterPip;
     }
 
     /**

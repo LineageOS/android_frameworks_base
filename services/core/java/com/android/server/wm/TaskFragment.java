@@ -1467,9 +1467,6 @@ class TaskFragment extends WindowContainer<WindowContainer> {
                         isTop ? HostingRecord.HOSTING_TYPE_NEXT_TOP_ACTIVITY
                                 : HostingRecord.HOSTING_TYPE_NEXT_ACTIVITY);
             }
-            if (lastResumed != null) {
-                lastResumed.setWillCloseOrEnterPip(true);
-            }
             return true;
         } else if (mResumedActivity == next && next.isState(RESUMED)
                 && taskDisplayArea.allResumedActivitiesComplete()) {
@@ -1948,7 +1945,6 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         ProtoLog.v(WM_DEBUG_STATES, "Complete pause: %s", prev);
 
         if (prev != null) {
-            prev.setWillCloseOrEnterPip(false);
             prev.supportsEnterPipOnTaskSwitch = false;
             final boolean wasStopping = prev.isState(STOPPING);
             prev.setState(PAUSED, "completePausedLocked");
