@@ -32,9 +32,10 @@ import android.view.View.OnLongClickListener
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
-import com.android.wm.shell.windowdecor.DragPositioningCallbackUtility.DragEventListener
-import com.android.wm.shell.windowdecor.DragResizeWindowGeometry.DisabledEdge
 import com.android.wm.shell.windowdecor.common.ExclusionRegionListener
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility.DragEventListener
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge
+import com.android.wm.shell.windowdecor.dragresize.TaskPositioner
 
 /**
  * Temporary class that acts as an interface between three captions:

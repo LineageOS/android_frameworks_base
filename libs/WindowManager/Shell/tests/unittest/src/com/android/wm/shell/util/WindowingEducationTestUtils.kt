@@ -22,7 +22,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Rect
 import com.android.wm.shell.desktopmode.CaptionState
 import com.android.wm.shell.desktopmode.education.data.WindowingEducationProto
-import com.android.wm.shell.windowdecor.viewholder.AppHandleIdentifier
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleIdentifier
 import org.mockito.kotlin.mock
 
 /**

@@ -225,11 +225,9 @@ import com.android.wm.shell.unfold.qualifier.UnfoldShellTransition;
 import com.android.wm.shell.unfold.qualifier.UnfoldTransition;
 import com.android.wm.shell.windowdecor.CaptionWindowDecorViewModel;
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel;
-import com.android.wm.shell.windowdecor.FluidTaskResizer;
-import com.android.wm.shell.windowdecor.MultiDisplayTaskMover;
-import com.android.wm.shell.windowdecor.VeiledTaskResizer;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer;
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleNotifier;
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper;
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil;
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader;
@@ -238,10 +236,12 @@ import com.android.wm.shell.windowdecor.common.viewhost.DefaultWindowDecorViewHo
 import com.android.wm.shell.windowdecor.common.viewhost.PooledWindowDecorViewHostSupplier;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier;
+import com.android.wm.shell.windowdecor.dragresize.FluidTaskResizer;
+import com.android.wm.shell.windowdecor.dragresize.MultiDisplayTaskMover;
+import com.android.wm.shell.windowdecor.dragresize.VeiledTaskResizer;
 import com.android.wm.shell.windowdecor.education.DesktopWindowingEducationPromoController;
 import com.android.wm.shell.windowdecor.education.DesktopWindowingEducationTooltipController;
 import com.android.wm.shell.windowdecor.tiling.DesktopTilingDecorViewModel;
-import com.android.wm.shell.windowdecor.viewholder.AppHandleNotifier;
 
 import com.google.android.msdl.domain.MSDLPlayer;
 

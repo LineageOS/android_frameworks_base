@@ -53,6 +53,7 @@ import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.caption.CaptionController
+import com.android.wm.shell.windowdecor.dragresize.TaskDragResizer
 import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 import com.android.wm.shell.windowdecor.extension.isVisible
 import kotlinx.coroutines.CoroutineScope

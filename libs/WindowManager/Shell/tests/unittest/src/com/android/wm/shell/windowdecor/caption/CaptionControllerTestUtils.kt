@@ -27,7 +27,7 @@ import org.mockito.kotlin.verify
  * Verifies a handle menu was created the given number of times matching the given [appToWebData]
  * matcher.
  */
-fun HandleMenu.HandleMenuFactory.verifyHandleMenuCreated(
+public fun HandleMenu.HandleMenuFactory.verifyHandleMenuCreated(
     times: Int = 1,
     appToWebData: ArgumentMatcher<HandleMenu.AppToWebData> =
         ArgumentMatcher<HandleMenu.AppToWebData> { true },

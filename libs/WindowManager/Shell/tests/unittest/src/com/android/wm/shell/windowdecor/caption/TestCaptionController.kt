@@ -24,7 +24,6 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
-import com.android.wm.shell.windowdecor.viewholder.WindowDecorationViewHolder
 import kotlinx.coroutines.CoroutineScope
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever

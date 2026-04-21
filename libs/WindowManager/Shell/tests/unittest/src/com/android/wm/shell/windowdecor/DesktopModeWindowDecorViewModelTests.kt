@@ -81,6 +81,8 @@ import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel.DefaultWindowDecorationActions
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility
 import com.google.common.truth.Truth.assertThat
 import java.util.ArrayList
 import junit.framework.Assert.assertFalse

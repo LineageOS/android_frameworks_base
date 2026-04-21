@@ -21,7 +21,7 @@ import android.graphics.Rect
 import com.android.wm.shell.desktopmode.CaptionState.AppHandle
 import com.android.wm.shell.desktopmode.CaptionState.AppHeader
 import com.android.wm.shell.desktopmode.CaptionState.NoCaption
-import com.android.wm.shell.windowdecor.viewholder.AppHandleIdentifier
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleIdentifier
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
