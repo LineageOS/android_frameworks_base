@@ -377,6 +377,7 @@ class RootTaskDesksOrganizer(
         deskId: Int,
         task: TaskInfo,
         minimized: Boolean,
+        toTop: Boolean,
     ) {
         logV("moveTaskToDesk task=%d desk=%d minimized=%b", task.taskId, deskId, minimized)
         val root = deskRootsByDeskId[deskId] ?: error("Root not found for desk: $deskId")
@@ -385,7 +386,7 @@ class RootTaskDesksOrganizer(
         }
         wct.setWindowingMode(task.token, WINDOWING_MODE_UNDEFINED)
         if (!minimized) {
-            wct.reparent(task.token, root.taskInfo.token, /* onTop= */ true)
+            wct.reparent(task.token, root.taskInfo.token, toTop)
         } else {
             minimizeTaskInner(
                 wct = wct,
