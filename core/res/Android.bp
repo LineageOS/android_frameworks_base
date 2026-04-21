@@ -102,6 +102,20 @@ genrule {
         "$(location soong_zip) -o $(out) -C $$RES_DIR -D $$RES_DIR",
 }
 
+genrule {
+    name: "framework-res-dynamiccolors-zip",
+    tools: [
+        "monet_dynamiccolors_generator",
+        "soong_zip",
+    ],
+    out: ["framework-res-dynamiccolors.zip"],
+    cmd: "mkdir -p $(genDir)/res/values && " +
+        "mkdir -p $(genDir)/res/values-night && " +
+        "$(location monet_dynamiccolors_generator) core light > $(genDir)/res/values/colors_dynamic.xml && " +
+        "$(location monet_dynamiccolors_generator) core dark > $(genDir)/res/values-night/colors_dynamic.xml && " +
+        "$(location soong_zip) -o $(out) -C $(genDir)/res -D $(genDir)/res",
+}
+
 android_app {
     name: "framework-res",
     use_resource_processor: false,
@@ -141,6 +155,7 @@ android_app {
 
     resource_zips: [
         ":remote-color-resources-arsc-zip",
+        ":framework-res-dynamiccolors-zip",
     ],
 
     // Create package-export.apk, which other packages can use to get
