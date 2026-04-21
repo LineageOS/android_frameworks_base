@@ -173,10 +173,6 @@ class WallpaperData {
     // be useful after the issue is resolved as well.
     BindSource mBindSource = BindSource.UNKNOWN;
 
-    // map of which -> File
-    private final SparseArray<File> mWallpaperFiles = new SparseArray<>();
-    private final SparseArray<File> mCropFiles = new SparseArray<>();
-
     /**
      * Mapping of {@link ScreenOrientation} -> crop hint. The crop hints are relative to the
      * original image stored in {@link #getWallpaperFile()}.
@@ -231,21 +227,12 @@ class WallpaperData {
 
     File getWallpaperFile() {
         String fileName = mWhich == FLAG_LOCK ? WALLPAPER_LOCK_ORIG : WALLPAPER;
-        return getFile(mWallpaperFiles, fileName);
+        return new File(getWallpaperDir(userId), fileName);
     }
 
     File getCropFile() {
         String fileName = mWhich == FLAG_LOCK ? WALLPAPER_LOCK_CROP : WALLPAPER_CROP;
-        return getFile(mCropFiles, fileName);
-    }
-
-    private File getFile(SparseArray<File> map, String fileName) {
-        File result = map.get(mWhich);
-        if (result == null) {
-            result = new File(getWallpaperDir(userId), fileName);
-            map.put(userId, result);
-        }
-        return result;
+        return new File(getWallpaperDir(userId), fileName);
     }
 
     @NonNull
