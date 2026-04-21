@@ -14,17 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.systemui.qs.panels.data
+package com.android.systemui.qs.panels.ui.model
 
-import com.android.systemui.qs.panels.data.repository.DefaultQsShadeComponentsRepository
-import com.android.systemui.qs.panels.data.repository.DefaultQsShadeComponentsRepositoryImpl
-import dagger.Binds
-import dagger.Module
-
-@Module
-public interface PanelsDataModule {
-    @Binds
-    public fun bindDefaultQsShadeComponentsRepository(
-        impl: DefaultQsShadeComponentsRepositoryImpl
-    ): DefaultQsShadeComponentsRepository
+/** Represents a movable part of the QS shade. */
+enum class QsShadeComponent {
+    BRIGHTNESS,
+    TILES_GRID,
+    MEDIA,
 }

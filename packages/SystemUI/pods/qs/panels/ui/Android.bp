@@ -22,15 +22,12 @@ android_library {
     name: "com.android.systemui.qs.panels.ui_api",
     defaults: ["sysui_api"],
     package_name: "com.android.systemui.qs.panels.ui",
-    static_libs: [
-        "androidx.compose.runtime_runtime",
-    ],
+    static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
         // go/keep-sorted start
         "SystemUI-res",
         "androidx.compose.ui_ui",
         "com.android.systemui.common.ui.icons_api",
-        "com.android.systemui.qs.panels.shared_api",
         // go/keep-sorted end
     ],
 }
@@ -46,8 +43,6 @@ java_library {
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui-util",
         "com.android.systemui.common.ui.icons_api",
-        "com.android.systemui.lifecycle_api",
-        "com.android.systemui.qs.panels.domain_api",
         "com.android.systemui.qs.panels.ui_api",
         // go/keep-sorted end
     ],
@@ -61,16 +56,6 @@ java_library {
     ],
 }
 
-java_library {
-    name: "com.android.systemui.qs.panels.ui_testlib",
-    defaults: ["sysui_testlib"],
-    static_libs: [
-        "com.android.systemui.qs.panels.data_api",
-        "com.android.systemui.qs.panels.shared_api",
-        "com.android.systemui.qs.panels.ui_main",
-    ],
-}
-
 android_library {
     name: "com.android.systemui.qs.panels.ui_preview",
     package_name: "com.android.systemui.qs.panels.ui.preview",
@@ -79,7 +64,6 @@ android_library {
         // go/keep-sorted start
         "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
-        "com.android.systemui.qs.panels.shared_api",
         "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.qs.panels.ui_main",
         // go/keep-sorted end

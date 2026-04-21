@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.dp
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.common.ui.icons.DragHandle
-import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.ui.model.QsShadeComponent
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel
 import javax.inject.Inject
 import kotlin.math.roundToInt

@@ -16,20 +16,13 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
-import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.qs.panels.domain.interactor.qsShadeComponentsInteractor
 
-/**
- * Viewmodel for managing the components within the Quick Settings shade. Instances are created for
- * either the single or dual shade using the [Factory].
- */
-interface QsShadeComponentsViewModel {
-    /** The current ordering of components in the shade. */
-    val qsShadeComponents: QsShadeComponentOrdering
-
-    /** Updates the ordering of components in the shade. */
-    fun setQsShadeComponents(ordering: QsShadeComponentOrdering)
-
-    interface Factory {
-        fun create(isDualShade: Boolean): QsShadeComponentsViewModel
+val Kosmos.qsShadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory by
+    Kosmos.Fixture {
+        object : QsShadeComponentsViewModel.Factory {
+            override fun create(isDualShade: Boolean): QsShadeComponentsViewModel =
+                QsShadeComponentsViewModel(qsShadeComponentsInteractor, isDualShade)
+        }
     }
-}

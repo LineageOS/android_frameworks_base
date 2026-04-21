@@ -14,11 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.systemui.qs.panels.shared.model
+package com.android.systemui.qs.panels.data.repository
 
-/** Represents a movable part of the QS shade. */
-enum class QsShadeComponent {
-    BRIGHTNESS,
-    TILES_GRID,
-    MEDIA,
-}
+import com.android.systemui.kosmos.Kosmos
+
+var Kosmos.defaultQsShadeComponentsRepository: DefaultQsShadeComponentsRepository by
+    Kosmos.Fixture { DefaultQsShadeComponentsRepository() }
