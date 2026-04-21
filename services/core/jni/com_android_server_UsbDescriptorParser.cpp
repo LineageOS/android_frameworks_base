@@ -63,13 +63,19 @@ jstring JNICALL Java_com_android_server_usb_descriptors_UsbDescriptorParser_getD
         return NULL;
     }
 
-    char* data = usb_device_get_string(device, stringId, USB_CONTROL_TRANSFER_TIMEOUT_MS);
+    void* raw_data = NULL;
+    size_t raw_len = 0;
+    int ret = usb_device_get_string_ucs2(device, stringId, USB_CONTROL_TRANSFER_TIMEOUT_MS,
+                                         &raw_data, &raw_len);
 
     jstring j_str = NULL;
 
-    if (data != NULL) {
-        j_str = env->NewStringUTF(data);
-        free(data);
+    if (ret >= 0 && raw_data != NULL && raw_len >= 2) {
+        jsize num_chars = raw_len / 2;
+        j_str = env->NewString((const jchar*)raw_data, num_chars);
+    }
+    if (raw_data != NULL) {
+        free(raw_data);
     }
 
     usb_device_close(device);
