@@ -16,8 +16,6 @@
 
 package com.android.server.accessibility;
 
-import static com.android.server.accessibility.Flags.keyEventDispatcherFixFlushRaceCondition;
-
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.AccessibilityTrace;
@@ -332,9 +330,7 @@ class UiAutomationManager {
 
         @Override
         public void resetLocked() {
-            if (keyEventDispatcherFixFlushRaceCondition()) {
-                mSystemSupport.getKeyEventDispatcher().flush(mUiAutomationService);
-            }
+            mSystemSupport.getKeyEventDispatcher().flush(mUiAutomationService);
             super.resetLocked();
         }
 
