@@ -951,7 +951,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     ) :
         DesktopFullscreenRequestHandler(
             shellInit,
-            DesktopModeAnimationConfig(context),
+            DesktopModeAnimationConfig(context, displayController),
             desktopUserRepositories,
             desksOrganizer,
             desksController,

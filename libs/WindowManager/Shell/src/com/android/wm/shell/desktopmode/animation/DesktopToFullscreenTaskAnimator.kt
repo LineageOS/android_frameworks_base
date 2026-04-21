@@ -70,7 +70,7 @@ class DesktopToFullscreenTaskAnimator(
 
         val updateTransaction = transactionSupplier()
         ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds).apply {
-            duration = animationConfig.toFullscreenDuration
+            duration = animationConfig.getToFullscreenDuration(task.displayId)
             addUpdateListener { animation ->
                 val rect = animation.animatedValue as Rect
                 updateTransaction

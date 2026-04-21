@@ -17,32 +17,71 @@
 package com.android.wm.shell.desktopmode.animation
 
 import android.content.Context
+import android.util.SparseArray
+import android.view.Display
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.shared.R
 import javax.inject.Inject
 
 /** Configuration for desktop mode animations. */
 @WMSingleton
-class DesktopModeAnimationConfig @Inject constructor(private val context: Context) {
+class DesktopModeAnimationConfig
+@Inject
+constructor(private val context: Context, private val displayController: DisplayController) {
+
+    private val configs = SparseArray<CachedConfig>()
+
+    init {
+        displayController.addDisplayWindowListener(
+            object : DisplayController.OnDisplaysChangedListener {
+                override fun onDisplayRemoved(displayId: Int) {
+                    configs.remove(displayId)
+                }
+            }
+        )
+    }
+
+    /** Returns the duration for the toggle resize animation on the specified display. */
+    fun getToggleResizeDuration(displayId: Int = Display.DEFAULT_DISPLAY): Long =
+        getDisplayConfig(displayId).toggleResizeDuration
+
+    /** Returns the duration for the enter desktop animation on the specified display. */
+    fun getToDesktopDuration(displayId: Int = Display.DEFAULT_DISPLAY): Long =
+        getDisplayConfig(displayId).toDesktopDuration
+
     /**
-     * Durations for various desktop mode animations.
-     *
-     * We use [LazyThreadSafetyMode.NONE] because these properties are simple resource lookups that
-     * are idempotent and we don't need the overhead of synchronization. This also improves test
-     * coverage by removing untestable synchronized bytecode branches.
+     * Returns the duration for the exit desktop (to fullscreen) animation on the specified display.
      */
-    val toggleResizeDuration: Long by
-        lazy(LazyThreadSafetyMode.NONE) {
+    fun getToFullscreenDuration(displayId: Int = Display.DEFAULT_DISPLAY): Long =
+        getDisplayConfig(displayId).toFullscreenDuration
+
+    private fun getDisplayConfig(displayId: Int): CachedConfig {
+        var config = configs.get(displayId)
+        if (config == null) {
+            val displayContext =
+                if (displayId == Display.DEFAULT_DISPLAY) {
+                    context
+                } else {
+                    val display = displayController.getDisplay(displayId)
+                    if (display != null) {
+                        context.createDisplayContext(display)
+                    } else {
+                        context
+                    }
+                }
+            config = CachedConfig(displayContext)
+            configs.put(displayId, config)
+        }
+        return config
+    }
+
+    private class CachedConfig(context: Context) {
+        val toggleResizeDuration: Long =
             context.resources.getInteger(R.integer.desktop_mode_toggle_resize_duration_ms).toLong()
-        }
-
-    val toDesktopDuration: Long by
-        lazy(LazyThreadSafetyMode.NONE) {
+        val toDesktopDuration: Long =
             context.resources.getInteger(R.integer.to_desktop_animation_duration_ms).toLong()
-        }
-
-    val toFullscreenDuration: Long by
-        lazy(LazyThreadSafetyMode.NONE) {
+        val toFullscreenDuration: Long =
             context.resources.getInteger(R.integer.to_fullscreen_animation_duration_ms).toLong()
-        }
+    }
 }

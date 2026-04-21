@@ -104,7 +104,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
         handler =
             DesktopFullscreenRequestHandler(
                 shellInit,
-                DesktopModeAnimationConfig(mContext),
+                DesktopModeAnimationConfig(mContext, displayController),
                 desktopUserRepositories,
                 desksOrganizer,
                 desksController,

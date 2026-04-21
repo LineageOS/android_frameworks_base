@@ -116,7 +116,7 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
 
         mExitDesktopTaskTransitionHandler = new ExitDesktopTaskTransitionHandler(mTransitions,
                 mContext, mInteractionJankMonitor, mHandler, mDisplayController,
-                new DesktopModeAnimationConfig(mContext));
+                new DesktopModeAnimationConfig(mContext, mDisplayController));
         mPoint = new Point(0, 0);
     }
 

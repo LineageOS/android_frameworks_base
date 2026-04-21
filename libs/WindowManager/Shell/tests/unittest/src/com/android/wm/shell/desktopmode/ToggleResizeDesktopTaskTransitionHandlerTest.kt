@@ -28,6 +28,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.shared.R
@@ -57,6 +58,7 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
     private val interactionJankMonitor = mock<InteractionJankMonitor>()
     private val desktopTasksTransitionObserver = mock<DesktopTasksTransitionObserver>()
     private val onTaskResizeAnimationListener = mock<OnTaskResizeAnimationListener>()
+    private val mockDisplayController = mock<DisplayController>()
 
     private lateinit var transitionHandler: ToggleResizeDesktopTaskTransitionHandler
 
@@ -71,7 +73,7 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
 
         transitionHandler =
             ToggleResizeDesktopTaskTransitionHandler(
-                DesktopModeAnimationConfig(mContext),
+                DesktopModeAnimationConfig(mContext, mockDisplayController),
                 transitions,
                 transactionSupplier,
                 interactionJankMonitor,

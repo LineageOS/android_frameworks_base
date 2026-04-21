@@ -104,7 +104,8 @@ class ToggleResizeDesktopTaskTransitionHandler(
     ): Boolean {
         val change = findRelevantChange(info) ?: return false
         val leash = change.leash
-        val taskId = checkNotNull(change.taskInfo).taskId
+        val taskInfo = checkNotNull(change.taskInfo)
+        val taskId = taskInfo.taskId
         val startBounds = initialBounds ?: change.startAbsBounds
         val endBounds = change.endAbsBounds
 
@@ -123,7 +124,7 @@ class ToggleResizeDesktopTaskTransitionHandler(
 
         boundsAnimator =
             ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds)
-                .setDuration(animationConfig.toggleResizeDuration)
+                .setDuration(animationConfig.getToggleResizeDuration(taskInfo.displayId))
                 .apply {
                     addListener(
                         onEnd = {
