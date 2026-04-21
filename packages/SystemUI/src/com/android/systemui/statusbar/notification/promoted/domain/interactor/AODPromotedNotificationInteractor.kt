@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.notification.promoted.domain.interactor
 
-import com.android.systemui.Flags.adaptiveLowFreqModeOnAod
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.dump.util.asIndenting
@@ -95,23 +94,19 @@ constructor(
 
     /** Whether to use low frequency mode for Chronometers. */
     val useLowFrequencyMode: Flow<Boolean> =
-        if (!adaptiveLowFreqModeOnAod()) {
-            flowOf(true)
-        } else {
-            keyguardInteractor.isDozing
-                .flatMapLatest { isDozing ->
-                    if (isDozing) {
-                        flow {
-                            emit(false)
-                            delay(aodLowFrequencyModeDelayMs.value)
-                            emit(true)
-                        }
-                    } else {
-                        flowOf(false)
+        keyguardInteractor.isDozing
+            .flatMapLatest { isDozing ->
+                if (isDozing) {
+                    flow {
+                        emit(false)
+                        delay(aodLowFrequencyModeDelayMs.value)
+                        emit(true)
                     }
+                } else {
+                    flowOf(false)
                 }
-                .distinctUntilChanged()
-        }
+            }
+            .distinctUntilChanged()
 
     val isPresent: Flow<Boolean> = content.map { it != null }.dumpWhileCollecting("isPresent")
 
