@@ -154,6 +154,7 @@ import android.os.Message;
 import android.os.OutcomeReceiver;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.PerfettoCategories;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -229,6 +230,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.Preconditions;
@@ -28698,22 +28700,27 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /** To be used only for debugging purposes. */
     private void printStackStrace(String name) {
-        Log.d(VIEW_LOG_TAG, "---- ST:" + name);
-
-        StringBuilder sb = new StringBuilder();
         StackTraceElement[] stackTraceElements = Thread.currentThread().getStackTrace();
-        int startIndex = 1;
-        int endIndex = Math.min(stackTraceElements.length, startIndex + 20); // max 20 entries.
-        for (int i = startIndex; i < endIndex; i++) {
-            StackTraceElement s = stackTraceElements[i];
-            sb.append(s.getMethodName())
-                    .append("(")
-                    .append(s.getFileName())
-                    .append(":")
-                    .append(s.getLineNumber())
-                    .append(") <- ");
+        Log.d(VIEW_LOG_TAG, "---- ST:" + name);
+        if (android.os.Flags.perfettoSdkTracingV3()
+                && PerfettoCategories.DEBUG_RELAYOUT.isEnabled()) {
+            PerfettoTrace.expensiveDebugCallStack(
+                    PerfettoCategories.DEBUG_RELAYOUT, name, stackTraceElements).emit();
+        } else {
+            StringBuilder sb = new StringBuilder();
+            int startIndex = 1;
+            int endIndex = Math.min(stackTraceElements.length, startIndex + 20);
+            for (int i = startIndex; i < endIndex; i++) {
+                StackTraceElement s = stackTraceElements[i];
+                sb.append(s.getMethodName())
+                        .append("(")
+                        .append(s.getFileName())
+                        .append(":")
+                        .append(s.getLineNumber())
+                        .append(") <- ");
+            }
+            Log.d(VIEW_LOG_TAG, name + ": " + sb);
         }
-        Log.d(VIEW_LOG_TAG, name + ": " + sb);
     }
     /**
      * Call this when something has changed which has invalidated the

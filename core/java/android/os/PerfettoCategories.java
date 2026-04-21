@@ -89,6 +89,10 @@ public final class PerfettoCategories {
      * NOTE: Do not add new categories which are dupes of atrace categories.
      */
     @NonNull
+    public static final PerfettoTrace.Category DEBUG_RELAYOUT =
+            new PerfettoTrace.Category("debug.relayout");
+
+    @NonNull
     public static final List<PerfettoTrace.Category> ALL_CATEGORIES =
             Collections.unmodifiableList(Arrays.asList(
                     // go/keep-sorted start
@@ -97,6 +101,7 @@ public final class PerfettoCategories {
                     BITMAP_CATEGORY,
                     BROADCASTS_CATEGORY,
                     CC_CATEGORY,
+                    DEBUG_RELAYOUT,
                     FREEZER_CATEGORY,
                     JOB_SCHEDULER_CATEGORY,
                     MQ_CATEGORY,
