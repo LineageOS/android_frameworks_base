@@ -50,7 +50,7 @@ import com.android.systemui.mediaprojection.permission.ScreenShareMode
 import com.android.systemui.mediaprojection.permission.ScreenShareOption
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
-import com.android.systemui.screenrecord.data.repository.ScreenRecordingStartStopRepository
+import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -65,7 +65,7 @@ class ScreenRecordPermissionContentManager(
     private val controller: ScreenRecordUxController,
     private val activityStarter: ActivityStarter,
     private val onStartRecordingClicked: Runnable?,
-    private val screenRecordingStartStopRepository: ScreenRecordingStartStopRepository,
+    private val screenRecordingServiceRepository: ScreenRecordingServiceRepository,
 ) :
     BaseMediaProjectionPermissionContentManager(
         createOptionList(displayManager),
@@ -83,7 +83,7 @@ class ScreenRecordPermissionContentManager(
         @Assisted controller: ScreenRecordUxController,
         activityStarter: ActivityStarter,
         @Assisted onStartRecordingClicked: Runnable?,
-        screenRecordingStartStopRepository: ScreenRecordingStartStopRepository,
+        ScreenRecordingServiceRepository: ScreenRecordingServiceRepository,
     ) : this(
         hostUserHandle,
         hostUid,
@@ -93,7 +93,7 @@ class ScreenRecordPermissionContentManager(
         controller,
         activityStarter,
         onStartRecordingClicked,
-        screenRecordingStartStopRepository,
+        ScreenRecordingServiceRepository,
     )
 
     @AssistedFactory
@@ -223,7 +223,7 @@ class ScreenRecordPermissionContentManager(
             DELAY_MS,
             INTERVAL_MS,
             {
-                screenRecordingStartStopRepository.startRecording(
+                screenRecordingServiceRepository.startRecording(
                     ScreenRecordingParameters(
                         captureTarget = captureTarget,
                         audioSource = audioMode,
@@ -232,7 +232,7 @@ class ScreenRecordPermissionContentManager(
                     )
                 )
             },
-            { screenRecordingStartStopRepository.stopRecording(StopReason.STOP_UNKNOWN) },
+            { screenRecordingServiceRepository.stopRecording(StopReason.STOP_UNKNOWN) },
         )
     }
 

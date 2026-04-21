@@ -44,11 +44,9 @@ import com.android.systemui.res.R
 import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
 import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepositoryImpl
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
-import com.android.systemui.screenrecord.data.repository.LegacyScreenRecordingStartStopRepository
 import com.android.systemui.screenrecord.data.repository.ScreenRecordRepository
 import com.android.systemui.screenrecord.data.repository.ScreenRecordRepositoryImpl
 import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
-import com.android.systemui.screenrecord.data.repository.ScreenRecordingStartStopRepository
 import com.android.systemui.settings.UserTracker
 import dagger.Binds
 import dagger.Lazy
@@ -119,21 +117,6 @@ interface ScreenRecordModule {
                     screenRecordPermissionContentManagerFactory,
                 )
             }
-        }
-
-        @Provides
-        @SysUISingleton
-        fun provideScreenRecordingStartStopRepository(
-            legacyScreenRecordingStartStopRepository:
-                Lazy<LegacyScreenRecordingStartStopRepository>,
-            screenRecordingServiceRepository: Lazy<ScreenRecordingServiceRepository>,
-        ): ScreenRecordingStartStopRepository {
-            return if (Flags.thinScreenRecordingService()) {
-                    screenRecordingServiceRepository
-                } else {
-                    legacyScreenRecordingStartStopRepository
-                }
-                .get()
         }
 
         @Provides

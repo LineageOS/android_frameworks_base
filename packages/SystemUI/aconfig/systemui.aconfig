@@ -1834,16 +1834,6 @@ flag {
 }
 
 flag {
-    name: "thin_screen_recording_service"
-    namespace: "systemui"
-    description: "Fix screen recording on hsum enabled devices"
-    bug: "368579013"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "touchpad_gesture_tutorial_bug_fixes"
     namespace: "systemui"
     description: "Fixes the touchpad gesture tutorial to ensure the latest gesture and "
