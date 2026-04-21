@@ -226,6 +226,37 @@ public class ThemeSettingsManagerTests {
     }
 
     @Test
+    public void setSettings_clearsLegacyAccentColorWhenSwitchingFromPresetToWallpaper()
+            throws Exception {
+        // 1. Initial state: PRESET with 2 colors (generates legacy accent_color)
+        ThemeSettings preset = new ThemeSettings.Builder()
+                .setThemeStyle(ThemeStyle.TONAL_SPOT)
+                .setColorSource(FieldColorSource.VALUE_PRESET)
+                .setSeedColors(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE))
+                .build();
+        mManager.setSettings(mUserId, mContentResolver, preset);
+
+        String jsonWithLegacy = Settings.Secure.getStringForUser(mContentResolver,
+                Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, mUserId);
+        assertThat(new JSONObject(jsonWithLegacy).has(
+                ThemeSettingsManager.OVERLAY_CATEGORY_ACCENT_COLOR)).isTrue();
+
+        // 2. Update to HOME_WALLPAPER
+        ThemeSettings wallpaper = new ThemeSettings.Builder()
+                .setThemeStyle(ThemeStyle.TONAL_SPOT)
+                .setColorSource(FieldColorSource.VALUE_HOME_WALLPAPER)
+                .setSeedColors(Color.valueOf(Color.RED))
+                .build();
+        mManager.setSettings(mUserId, mContentResolver, wallpaper);
+
+        // 3. Verify legacy key is gone
+        String finalJson = Settings.Secure.getStringForUser(mContentResolver,
+                Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, mUserId);
+        assertThat(new JSONObject(finalJson).has(
+                ThemeSettingsManager.OVERLAY_CATEGORY_ACCENT_COLOR)).isFalse();
+    }
+
+    @Test
     public void setAndGetSettings_persistsAndReadsCorrectly() {
         // Test Wallpaper case
         ThemeSettings originalWallpaper = new ThemeSettings.Builder()

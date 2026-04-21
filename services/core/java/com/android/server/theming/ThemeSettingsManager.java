@@ -498,6 +498,10 @@ public class ThemeSettingsManager {
                 // If we have a second seed, it goes to accent_color. Otherwise, primary.
                 Color secondary = palettes.size() > 1 ? palettes.get(1) : primary;
                 putSetting(json, OVERLAY_CATEGORY_ACCENT_COLOR, secondary);
+            } else {
+                // If it is not a preset, we must remove the legacy accent color to prevent
+                // it from being merged back into the seed color list during migration.
+                putSetting(json, OVERLAY_CATEGORY_ACCENT_COLOR, null);
             }
 
             return json.toString();
