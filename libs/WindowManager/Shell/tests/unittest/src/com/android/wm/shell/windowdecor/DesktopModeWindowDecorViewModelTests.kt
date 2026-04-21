@@ -473,6 +473,21 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
+    fun testOnDecorMaximizedOrRestored_isPinned_doesNothing() {
+        val windowDecorationActions = createDefaultWindowActions()
+        val decor = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
+        whenever(mockPinnedLayerController.isPinned(decor.taskInfo.taskId)).thenReturn(true)
+
+        windowDecorationActions.onMaximizeOrRestore(
+            decor.taskInfo.taskId,
+            ToggleTaskSizeInteraction.AmbiguousSource.HEADER_BUTTON,
+            InputMethod.UNKNOWN_INPUT_METHOD,
+        )
+
+        verify(mockDesktopTasksController, never()).toggleDesktopTaskSize(any(), any())
+    }
+
+    @Test
     fun testOnDecorMaximizedOrRestored_togglesTaskSize_maximizeFromMaximizedSize() {
         val windowDecorationActions = createDefaultWindowActions()
         val decor = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
