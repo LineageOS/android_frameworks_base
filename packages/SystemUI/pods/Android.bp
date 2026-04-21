@@ -104,7 +104,6 @@ filegroup {
         ":com.android.systemui.brightness_fixtureFiles",
         ":com.android.systemui.dump_fixtureFiles",
         ":com.android.systemui.headline.ui_fixtureFiles",
-        ":com.android.systemui.notifications.content.icon_fixtureFiles",
         ":com.android.systemui.notifications.intelligence.rules.ui_fixtureFiles",
         ":com.android.systemui.notifications.intelligence.rules_fixtureFiles",
         ":com.android.systemui.notifications.visualalerts.briefs.domain_fixtureFiles",
