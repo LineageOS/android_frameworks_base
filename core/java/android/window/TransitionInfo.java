@@ -175,7 +175,7 @@ public final class TransitionInfo implements Parcelable {
     /** This change represents that the task has changes always on top state. */
     public static final int FLAG_ALWAYS_ON_TOP = 1 << 24;
 
-    /** This change represents that the task has changes always on top state. */
+    /** This change represents that the task has changed interactivity state. */
     public static final int FLAG_CHANGED_INTERACTIVE = 1 << 25;
 
     /** The first unused bit. This can be used by remotes to attach custom flags to this change. */
