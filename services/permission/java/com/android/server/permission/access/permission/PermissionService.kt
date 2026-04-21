@@ -588,23 +588,40 @@ class PermissionService(private val service: AccessCheckingService) :
             }
         }
 
-        // PackageManagerInternal.getPackage(int) already checks package visibility and enforces
-        // that instant apps can't see shared UIDs. Note that on the contrary,
-        // PackageManagerInternal.getPackage(String) doesn't perform any checks.
-        val androidPackage = packageManagerInternal.getPackage(uid)
-        if (androidPackage != null) {
-            // Note that PackageManagerInternal.getPackageStateInternal() is not filtered.
-            val packageState =
-                packageManagerInternal.getPackageStateInternal(androidPackage.packageName)
-            if (packageState == null) {
-                Slog.e(
-                    LOG_TAG,
-                    "checkUidPermission: PackageState not found for AndroidPackage" +
-                        " $androidPackage",
-                )
-                return PackageManager.PERMISSION_DENIED
+        val appId = UserHandle.getAppId(uid)
+        val packageState =
+            if (Flags.checkUidPermissionNonInstalledAppsEnabled()) {
+                val packageNames = service.getState { state.externalState.appIdPackageNames[appId] }
+                val callingUid = Binder.getCallingUid()
+                packageManagerLocal.withFilteredSnapshot(callingUid, userId).use { snapshot ->
+                    packageNames?.firstNotNullOfOrNullIndexed { _, packageName ->
+                        snapshot.getPackageState(packageName)
+                    }
+                }
+            } else {
+                // PackageManagerInternal.getPackage(int) already checks package visibility and
+                // enforces that instant apps can't see shared UIDs. Note that on the contrary,
+                // PackageManagerInternal.getPackage(String) doesn't perform any checks.
+                val androidPackage = packageManagerInternal.getPackage(uid)
+                if (androidPackage != null) {
+                    // Note that PackageManagerInternal.getPackageStateInternal() is not filtered.
+                    val packageState =
+                        packageManagerInternal.getPackageStateInternal(androidPackage.packageName)
+                    if (packageState == null) {
+                        Slog.e(
+                            LOG_TAG,
+                            "checkUidPermission: PackageState not found for AndroidPackage" +
+                                " $androidPackage",
+                        )
+                        return PackageManager.PERMISSION_DENIED
+                    }
+                    packageState
+                } else {
+                    null
+                }
             }
 
+        if (packageState != null) {
             val isPermissionGranted =
                 service.getState {
                     isPermissionGranted(packageState, userId, permissionName, deviceId)
@@ -616,26 +633,19 @@ class PermissionService(private val service: AccessCheckingService) :
             }
         }
 
-        return if (isSystemUidPermissionGranted(uid, permissionName)) {
+        return if (isSystemAppIdPermissionGranted(appId, permissionName)) {
             PackageManager.PERMISSION_GRANTED
         } else {
             PackageManager.PERMISSION_DENIED
         }
     }
 
-    /** Internal implementation that should only be called by [checkUidPermission]. */
-    private fun isSystemUidPermissionGranted(uid: Int, permissionName: String): Boolean {
-        val uidPermissions = systemConfig.systemPermissions[uid] ?: return false
-        if (permissionName in uidPermissions) {
+    private fun isSystemAppIdPermissionGranted(appId: Int, permissionName: String): Boolean {
+        val appIdPermissions = systemConfig.systemPermissions[appId] ?: return false
+        if (permissionName in appIdPermissions) {
             return true
         }
-
-        val fullerPermissionName = FULLER_PERMISSIONS[permissionName]
-        if (fullerPermissionName != null && fullerPermissionName in uidPermissions) {
-            return true
-        }
-
-        return false
+        return getFullerPermission(permissionName).let { it != null && it in appIdPermissions }
     }
 
     override fun checkPermission(
@@ -2677,7 +2687,7 @@ class PermissionService(private val service: AccessCheckingService) :
                             it != null && isBpfMapPermissionGranted(appId, userId, isInstantApp, it)
                         }
                 } else {
-                    isSystemUidPermissionGranted(appId, permissionName)
+                    isSystemAppIdPermissionGranted(appId, permissionName)
                 }
             if (isGranted) {
                 permissionBits = permissionBits or (1 shl index)

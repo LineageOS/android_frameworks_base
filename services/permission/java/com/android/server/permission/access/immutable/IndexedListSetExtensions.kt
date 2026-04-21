@@ -37,6 +37,15 @@ inline fun <T> IndexedListSet<T>.anyIndexed(predicate: (Int, T) -> Boolean): Boo
 @Suppress("NOTHING_TO_INLINE")
 inline fun <T> IndexedListSet<T>.first(): T = elementAt(0)
 
+inline fun <T, R : Any> IndexedListSet<T>.firstNotNullOfOrNullIndexed(
+    transform: (Int, T) -> R?
+): R? {
+    forEachIndexed { index, element ->
+        transform(index, element)?.let { return it }
+    }
+    return null
+}
+
 inline fun <T> IndexedListSet<T>.forEachIndexed(action: (Int, T) -> Unit) {
     for (index in 0 until size) {
         action(index, elementAt(index))

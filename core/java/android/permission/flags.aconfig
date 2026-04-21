@@ -730,6 +730,16 @@ flag {
 }
 
 flag {
+    name: "check_uid_permission_non_installed_apps_enabled"
+    namespace: "permissions"
+    description: "Support uninstalled packages in checkUidPermission() by switching from PackageManagerInternal to PackageManagerLocal for better consistency with the BPF map."
+    bug: "503088465"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "use_clipboard_calling_uid"
     namespace: "permissions"
     description: "Whether clipboard service should use the proper calling uid rather than a synthesized per user uid for authentication."
