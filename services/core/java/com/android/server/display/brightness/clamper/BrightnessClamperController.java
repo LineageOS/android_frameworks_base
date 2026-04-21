@@ -20,8 +20,6 @@ import static android.service.notification.Flags.applyBrightnessClampingForModes
 import static android.service.notification.Flags.enableBrightnessClampingForBedtime;
 import static android.view.Display.STATE_ON;
 
-import static com.android.server.display.feature.flags.Flags.refactorNormalBrightnessModeController;
-
 import android.annotation.FloatRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -368,9 +366,7 @@ public class BrightnessClamperController {
             if (flags.isMinmodeCapBrightnessEnabled()) {
                 modifiers.add(new BrightnessMinModeModifier(handler, context, listener, data));
             }
-            if (refactorNormalBrightnessModeController()) {
-                modifiers.add(new BrightnessMaxLuxModifier(handler, listener, data));
-            }
+            modifiers.add(new BrightnessMaxLuxModifier(handler, listener, data));
             return modifiers;
         }
 

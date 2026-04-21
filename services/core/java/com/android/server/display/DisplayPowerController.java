@@ -383,7 +383,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     private final ColorDisplayServiceInternal mCdsi;
     private float[] mNitsRange;
 
-    private final BrightnessRangeController mBrightnessRangeController;
+    private final HighBrightnessModeController mHbmController;
 
     private final BrightnessClamperController mBrightnessClamperController;
 
@@ -562,11 +562,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             }
         };
 
-        HighBrightnessModeController hbmController = createHbmControllerLocked(hbmMetadata,
-                modeChangeCallback);
-
-        mBrightnessRangeController = mInjector.getBrightnessRangeController(hbmController,
-                modeChangeCallback, mDisplayDeviceConfig);
+        mHbmController = createHbmControllerLocked(hbmMetadata, modeChangeCallback);
+        mHbmController.disableHdrBoost();
 
         mDisplayBrightnessController =
                 new DisplayBrightnessController(context, mDisplayId,
@@ -951,7 +948,10 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         setAnimatorConfig(/* isIdle= */ false);
 
         mDisplayBrightnessController.onDisplayChanged(mDisplayDeviceConfig);
-        mBrightnessRangeController.loadFromConfig(hbmMetadata, token, info, mDisplayDeviceConfig);
+        mHbmController.setHighBrightnessModeMetadata(hbmMetadata);
+        mHbmController.resetHbmData(info.width, info.height, token, info.uniqueId,
+                mDisplayDeviceConfig.getHighBrightnessModeData(),
+                mDisplayDeviceConfig::getHdrBrightnessFromSdr);
         if (mDisplayWhiteBalanceController != null) {
             mDisplayWhiteBalanceController.onDisplayChanged(mDisplayDeviceConfig);
         }
@@ -1148,7 +1148,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     brighteningLightDebounceIdle, darkeningLightDebounceIdle,
                     autoBrightnessResetAmbientLuxAfterWarmUp, ambientBrightnessThresholds,
                     screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
-                    screenBrightnessThresholdsIdle, mContext, mBrightnessRangeController,
+                    screenBrightnessThresholdsIdle, mContext, mHbmController,
                     mBrightnessClamperController, mDisplayDeviceConfig.getAmbientHorizonShort(),
                     mDisplayDeviceConfig.getAmbientHorizonLong(), userLux, userNits, mFlags);
             mDisplayBrightnessController.setUpAutoBrightness(
@@ -1272,7 +1272,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     private void cleanupHandlerThreadAfterStop() {
         clearDisplayBrightnessFollowers();
         mDisplayPowerProximityStateController.cleanup();
-        mBrightnessRangeController.stop();
+        mHbmController.stop();
         mBrightnessClamperController.stop();
         mDisplayBrightnessReporter.stop();
         mHandler.removeCallbacksAndMessages(null);
@@ -1397,10 +1397,9 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                         ? AutomaticBrightnessController.AUTO_BRIGHTNESS_OFF_DUE_TO_DISPLAY_STATE
                         : AutomaticBrightnessController.AUTO_BRIGHTNESS_DISABLED;
 
-        mBrightnessRangeController.setAutoBrightnessEnabled(autoBrightnessState);
+        mHbmController.setAutoBrightnessEnabled(autoBrightnessState);
         mBrightnessClamperController.setAutoBrightnessState(autoBrightnessState);
-        mBrightnessClamperController.setIsHbmAllowed(
-                mBrightnessRangeController.isHbmCurrentlyAllowed());
+        mBrightnessClamperController.setIsHbmAllowed(mHbmController.isHbmCurrentlyAllowed());
 
         boolean updateScreenBrightnessSetting =
                 displayBrightnessState.shouldUpdateScreenBrightnessSetting();
@@ -1444,9 +1443,9 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             // even if they range changes what it means in absolute terms.
             mDisplayBrightnessController.updateScreenBrightnessSetting(
                     unthrottledBrightnessState,
-                    Math.max(mBrightnessRangeController.getCurrentBrightnessMin(),
+                    Math.max(mHbmController.getCurrentBrightnessMin(),
                             clampedState.getMinBrightness()),
-                    Math.min(mBrightnessRangeController.getCurrentBrightnessMax(),
+                    Math.min(mHbmController.getCurrentBrightnessMax(),
                             clampedState.getMaxBrightness()));
         }
 
@@ -1455,8 +1454,10 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         // here instead of having HbmController listen to the brightness setting because certain
         // brightness sources (such as an app override) are not saved to the setting, but should be
         // reflected in HBM calculations.
-        mBrightnessRangeController.onBrightnessChanged(brightnessState, unthrottledBrightnessState,
-                clampedState);
+        mHbmController.onHdrBoostApplied(
+                clampedState.getHdrBrightness() != DisplayBrightnessState.BRIGHTNESS_NOT_SET);
+        mHbmController.onBrightnessChanged(brightnessState, unthrottledBrightnessState,
+                clampedState.getBrightnessMaxReason());
 
         // Initial HDR value to be replaced with calculated HDR value if one exists.
         float hdrBrightness = brightnessState;
@@ -1521,14 +1522,14 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 // customAnimationRate and reason also handled by HdrBrightnessModifier
                 animateValue = clampedState.getHdrBrightness();
                 hdrBrightness = animateValue;
-            } else if (mBrightnessRangeController.getHighBrightnessMode()
+            } else if (mHbmController.getHighBrightnessMode()
                     == BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR
                     && (mBrightnessReasonTemp.getModifier() & BrightnessReason.MODIFIER_DIMMED) == 0
                     && (mBrightnessReasonTemp.getModifier() & BrightnessReason.MODIFIER_LOW_POWER)
                     == 0) {
                 // We want to scale HDR brightness level with the SDR level, we also need to restore
                 // SDR brightness immediately when entering dim or low power mode.
-                animateValue = mBrightnessRangeController.getHdrBrightnessValue();
+                animateValue = mHbmController.getHdrBrightnessValue();
                 hdrBrightness = animateValue;
                 mBrightnessReasonTemp.addModifier(BrightnessReason.MODIFIER_HDR);
             }
@@ -1626,7 +1627,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 mDisplayBrightnessController.convertToAdjustedNits(brightnessState));
         mTempBrightnessEvent.setHdrNits(
                 mDisplayBrightnessController.convertToAdjustedNits(hdrBrightness));
-        final float hbmMax = mBrightnessRangeController.getCurrentBrightnessMax();
+        final float hbmMax = mHbmController.getCurrentBrightnessMax();
         final float clampedMax = Math.min(clampedState.getMaxBrightness(), hbmMax);
         final float brightnessOnAvailableScale = MathUtils.constrainedMap(0.0f, 1.0f,
                 clampedState.getMinBrightness(), clampedMax,
@@ -1646,7 +1647,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         mTempBrightnessEvent.setBrightnessMin(clampedState.getMinBrightness());
         mTempBrightnessEvent.setBrightnessMax(clampedMax);
         mTempBrightnessEvent.setHbmMax(hbmMax);
-        mTempBrightnessEvent.setHbmMode(mBrightnessRangeController.getHighBrightnessMode());
+        mTempBrightnessEvent.setHbmMode(mHbmController.getHighBrightnessMode());
         mTempBrightnessEvent.setFlags(mTempBrightnessEvent.getFlags()
                 | (mIsRbcActive ? BrightnessEvent.FLAG_RBC : 0)
                 | (mPowerRequest.lowPowerMode ? BrightnessEvent.FLAG_LOW_POWER_MODE : 0)
@@ -1895,10 +1896,10 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                             : BrightnessInfo.BRIGHTNESS_MAX_REASON_NONE;
             BrightnessReason brightnessReason = state != null ? state.getBrightnessReason()
                     : new BrightnessReason(BrightnessReason.REASON_UNKNOWN);
-            final float minBrightness = Math.max(stateMin, Math.min(
-                    mBrightnessRangeController.getCurrentBrightnessMin(), stateMax));
-            final float maxBrightness = Math.min(
-                    mBrightnessRangeController.getCurrentBrightnessMax(), stateMax);
+            final float minBrightness = Math.clamp(mHbmController.getCurrentBrightnessMin(),
+                    stateMin, stateMax);
+            final float maxBrightness = Math.min(mHbmController.getCurrentBrightnessMax(),
+                    stateMax);
             boolean changed = false;
 
             changed |=
@@ -1915,10 +1916,10 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                             maxBrightness);
             changed |=
                     mCachedBrightnessInfo.checkAndSetInt(mCachedBrightnessInfo.hbmMode,
-                            mBrightnessRangeController.getHighBrightnessMode());
+                            mHbmController.getHighBrightnessMode());
             changed |=
                     mCachedBrightnessInfo.checkAndSetFloat(mCachedBrightnessInfo.hbmTransitionPoint,
-                            mBrightnessRangeController.getTransitionPoint());
+                            mHbmController.getTransitionPoint());
             changed |=
                     mCachedBrightnessInfo.checkAndSetInt(mCachedBrightnessInfo.brightnessMaxReason,
                             maxReason);
@@ -2159,8 +2160,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         if (Float.isNaN(value)) {
             value = PowerManager.BRIGHTNESS_MIN;
         }
-        return MathUtils.constrain(value, mBrightnessRangeController.getCurrentBrightnessMin(),
-                mBrightnessRangeController.getCurrentBrightnessMax());
+        return MathUtils.constrain(value, mHbmController.getCurrentBrightnessMin(),
+                mHbmController.getCurrentBrightnessMax());
     }
 
     private void animateScreenBrightness(float target, float sdrTarget, float rate) {
@@ -2464,7 +2465,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
 
     public void setBrightnessToFollow(float leadDisplayBrightness, float nits, float ambientLux,
             boolean slowChange) {
-        mBrightnessRangeController.onAmbientLuxChange(ambientLux);
+        mHbmController.onAmbientLuxChange(ambientLux);
         if (nits == BrightnessMappingStrategy.INVALID_NITS) {
             mDisplayBrightnessController.setBrightnessToFollow(leadDisplayBrightness, slowChange);
         } else {
@@ -2643,8 +2644,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         }
 
         pw.println();
-        if (mBrightnessRangeController != null) {
-            mBrightnessRangeController.dump(pw);
+        if (mHbmController != null) {
+            mHbmController.dump(pw);
         }
 
         pw.println();
@@ -3186,7 +3187,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 HysteresisLevels screenBrightnessThresholds,
                 HysteresisLevels ambientBrightnessThresholdsIdle,
                 HysteresisLevels screenBrightnessThresholdsIdle, Context context,
-                BrightnessRangeController brightnessModeController,
+                HighBrightnessModeController hbmController,
                 BrightnessClamperController clamperController, int ambientLightHorizonShort,
                 int ambientLightHorizonLong, float userLux, float userNits,
                 DisplayManagerFlags displayManagerFlags) {
@@ -3198,7 +3199,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     brighteningLightDebounceConfigIdle, darkeningLightDebounceConfigIdle,
                     resetAmbientLuxAfterWarmUpConfig, ambientBrightnessThresholds,
                     screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
-                    screenBrightnessThresholdsIdle, context, brightnessModeController,
+                    screenBrightnessThresholdsIdle, context, hbmController,
                     clamperController, ambientLightHorizonShort, ambientLightHorizonLong, userLux,
                     userNits, displayManagerFlags);
         }
@@ -3219,13 +3220,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             return new HighBrightnessModeController(handler, width, height, displayToken,
                     displayUniqueId, brightnessMin, brightnessMax, hbmData, hdrBrightnessCfg,
                     hbmChangeCallback, hbmMetadata, context);
-        }
-
-        BrightnessRangeController getBrightnessRangeController(
-                HighBrightnessModeController hbmController, Runnable modeChangeCallback,
-                DisplayDeviceConfig displayDeviceConfig) {
-            return new BrightnessRangeController(hbmController,
-                    modeChangeCallback, displayDeviceConfig);
         }
 
         BrightnessClamperController getBrightnessClamperController(Handler handler,

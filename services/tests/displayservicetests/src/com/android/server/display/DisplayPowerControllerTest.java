@@ -1387,7 +1387,7 @@ public final class DisplayPowerControllerTest {
                 any(HysteresisLevels.class),
                 any(HysteresisLevels.class),
                 eq(mContext),
-                any(BrightnessRangeController.class),
+                any(HighBrightnessModeController.class),
                 any(BrightnessClamperController.class),
                 /* ambientLightHorizonShort= */ anyInt(),
                 /* ambientLightHorizonLong= */ anyInt(),
@@ -1436,7 +1436,7 @@ public final class DisplayPowerControllerTest {
                 any(HysteresisLevels.class),
                 any(HysteresisLevels.class),
                 eq(mContext),
-                any(BrightnessRangeController.class),
+                any(HighBrightnessModeController.class),
                 any(BrightnessClamperController.class),
                 /* ambientLightHorizonShort= */ anyInt(),
                 /* ambientLightHorizonLong= */ anyInt(),
@@ -2750,8 +2750,6 @@ public final class DisplayPowerControllerTest {
                 mock(BrightnessMappingStrategy.class);
         final HysteresisLevels hysteresisLevels = mock(HysteresisLevels.class);
         final HighBrightnessModeController hbmController = mock(HighBrightnessModeController.class);
-        final NormalBrightnessModeController normalBrightnessModeController =
-                new NormalBrightnessModeController();
         BrightnessClamperController clamperController = mock(BrightnessClamperController.class);
 
         when(hbmController.getCurrentBrightnessMax()).thenReturn(PowerManager.BRIGHTNESS_MAX);
@@ -2765,8 +2763,7 @@ public final class DisplayPowerControllerTest {
 
         TestInjector injector = spy(new TestInjector(displayPowerState, animator,
                 automaticBrightnessController, wakelockController, brightnessMappingStrategy,
-                hbmController, normalBrightnessModeController,
-                clamperController));
+                hbmController, clamperController));
 
         final LogicalDisplay display = mock(LogicalDisplay.class);
         final DisplayDevice device = mock(DisplayDevice.class);
@@ -2850,9 +2847,6 @@ public final class DisplayPowerControllerTest {
         private final WakelockController mWakelockController;
         private final BrightnessMappingStrategy mBrightnessMappingStrategy;
         private final HighBrightnessModeController mHighBrightnessModeController;
-
-        private final NormalBrightnessModeController mNormalBrightnessModeController;
-
         private final BrightnessClamperController mClamperController;
 
         TestInjector(DisplayPowerState dps, DualRampAnimator<DisplayPowerState> animator,
@@ -2860,7 +2854,6 @@ public final class DisplayPowerControllerTest {
                 WakelockController wakelockController,
                 BrightnessMappingStrategy brightnessMappingStrategy,
                 HighBrightnessModeController highBrightnessModeController,
-                NormalBrightnessModeController normalBrightnessModeController,
                 BrightnessClamperController clamperController) {
             mDisplayPowerState = dps;
             mAnimator = animator;
@@ -2868,7 +2861,6 @@ public final class DisplayPowerControllerTest {
             mWakelockController = wakelockController;
             mBrightnessMappingStrategy = brightnessMappingStrategy;
             mHighBrightnessModeController = highBrightnessModeController;
-            mNormalBrightnessModeController = normalBrightnessModeController;
             mClamperController = clamperController;
         }
 
@@ -2926,7 +2918,7 @@ public final class DisplayPowerControllerTest {
                 HysteresisLevels screenBrightnessThresholds,
                 HysteresisLevels ambientBrightnessThresholdsIdle,
                 HysteresisLevels screenBrightnessThresholdsIdle, Context context,
-                BrightnessRangeController brightnessRangeController,
+                HighBrightnessModeController hbmController,
                 BrightnessClamperController clamperController, int ambientLightHorizonShort,
                 int ambientLightHorizonLong, float userLux, float userNits,
                 DisplayManagerFlags displayManagerFlags) {
@@ -2949,14 +2941,6 @@ public final class DisplayPowerControllerTest {
                 Runnable hbmChangeCallback, HighBrightnessModeMetadata hbmMetadata,
                 Context context) {
             return mHighBrightnessModeController;
-        }
-
-        @Override
-        BrightnessRangeController getBrightnessRangeController(
-                HighBrightnessModeController hbmController, Runnable modeChangeCallback,
-                DisplayDeviceConfig displayDeviceConfig) {
-            return new BrightnessRangeController(hbmController, modeChangeCallback,
-                    displayDeviceConfig, mNormalBrightnessModeController);
         }
 
         @Override

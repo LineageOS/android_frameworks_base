@@ -130,16 +130,6 @@ flag {
 }
 
 flag {
-    name: "refactor_normal_brightness_mode_controller"
-    namespace: "display_manager"
-    description: "Integrate NormalBrightnessModeController into the brightness clamper framework."
-    bug: "431176838"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_display_content_mode_management"
     namespace: "lse_desktop_experience"
     description: "Enable switching the content mode of connected displays between mirroring and extended. Also change the default content mode to extended mode."
