@@ -29,12 +29,6 @@
         <option name="set-system-setting" key="system_locales" value="en-US" />
     </target_preparer>
 
-    <!-- Reboot [after DeviceSetup.setUp] [before tests] to apply the locale change -->
-    <target_preparer class="com.android.tradefed.targetprep.RebootTargetPreparer">
-        <option name="pre-reboot" value="true" />
-        <option name="post-reboot" value="false" />
-    </target_preparer>
-
     <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
         <option name="run-command" value="input keyevent KEYCODE_WAKEUP" />
         <option name="run-command" value="wm dismiss-keyguard" />
