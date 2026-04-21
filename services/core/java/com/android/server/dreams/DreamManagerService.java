@@ -21,7 +21,6 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.allowDreamWithChargeLimit;
-import static android.service.dreams.Flags.cleanupDreamSettingsOnUninstall;
 import static android.service.dreams.Flags.dreamHandlesBeingObscured;
 import static android.service.dreams.Flags.dreamsSwitcher;
 import static android.service.dreams.Flags.dreamsV2;
@@ -315,9 +314,7 @@ public final class DreamManagerService extends SystemService {
         public void onPackageRemoved(String packageName, int uid) {
             super.onPackageRemoved(packageName, uid);
             final int userId = getChangingUserId();
-            if (cleanupDreamSettingsOnUninstall()) {
-                updateDreamOnPackageRemoved(packageName, userId);
-            }
+            updateDreamOnPackageRemoved(packageName, userId);
             invalidateAndNotify(packageName);
         }
 
@@ -581,18 +578,16 @@ public final class DreamManagerService extends SystemService {
     @Override
     public void onUserStarting(@NonNull TargetUser user) {
         super.onUserStarting(user);
-        if (cleanupDreamSettingsOnUninstall() || dreamsSwitcher()) {
-            mHandler.post(() -> {
-                final int userId = user.getUserIdentifier();
-                if (!mPackageMonitors.contains(userId)) {
-                    final PackageMonitor monitor = new PerUserPackageMonitor();
-                    monitor.register(mContext, UserHandle.of(userId), mHandler);
-                    mPackageMonitors.put(userId, monitor);
-                } else {
-                    Slog.w(TAG, "Package monitor already registered for " + userId);
-                }
-            });
-        }
+        mHandler.post(() -> {
+            final int userId = user.getUserIdentifier();
+            if (!mPackageMonitors.contains(userId)) {
+                final PackageMonitor monitor = new PerUserPackageMonitor();
+                monitor.register(mContext, UserHandle.of(userId), mHandler);
+                mPackageMonitors.put(userId, monitor);
+            } else {
+                Slog.w(TAG, "Package monitor already registered for " + userId);
+            }
+        });
     }
 
     @Override
@@ -603,15 +598,12 @@ public final class DreamManagerService extends SystemService {
             mUserData.remove(userId);
         }
         mDreamPlaylistUpdater.clearCache(userId);
-        if (cleanupDreamSettingsOnUninstall() || dreamsSwitcher()) {
-            mHandler.post(() -> {
-                final PackageMonitor monitor = mPackageMonitors.removeReturnOld(
-                        userId);
-                if (monitor != null) {
-                    monitor.unregister();
-                }
-            });
-        }
+        mHandler.post(() -> {
+            final PackageMonitor monitor = mPackageMonitors.removeReturnOld(userId);
+            if (monitor != null) {
+                monitor.unregister();
+            }
+        });
     }
 
     @Override
