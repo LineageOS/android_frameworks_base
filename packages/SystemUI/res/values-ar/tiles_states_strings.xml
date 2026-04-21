@@ -206,4 +206,9 @@
     <item msgid="9200787142547749446">"غير مفعَّلة"</item>
     <item msgid="1965665798398064399">"مفعّلة"</item>
   </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"غير متوفّر"</item>
+    <item msgid="1066087104657394367">"غير مفعّل"</item>
+    <item msgid="176718350035680369">"مفعّل"</item>
+  </string-array>
 </resources>
