@@ -16,7 +16,6 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
-import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardClockInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
@@ -38,7 +37,6 @@ val Kosmos.lockscreenUpperRegionViewModelFactory by Fixture {
                 headsUpNotificationInteractor = headsUpNotificationInteractor,
                 keyguardMediaViewModelFactory = keyguardMediaViewModelFactory,
                 activeNotificationsInteractor = activeNotificationsInteractor,
-                desktopInteractor = desktopInteractor,
                 transitionInteractor = keyguardTransitionInteractor,
             )
         }
