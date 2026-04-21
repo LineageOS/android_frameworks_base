@@ -57,7 +57,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
     @Test
     open fun dismissSplitScreenByDivider() {
-        if (tapl.isTablet) {
+        if (tapl.isLargeScreen) {
             SplitScreenUtils.dragDividerToDismissSplit(
                 device,
                 wmHelper,

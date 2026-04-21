@@ -67,7 +67,7 @@ class CopyContentInSplitTest(override val flicker: FlickerTest) :
     fun primaryAppBoundsKeepVisible() =
         flicker.splitAppLayerBoundsKeepVisible(
             primaryApp,
-            landscapePosLeft = tapl.isTablet,
+            landscapePosLeft = tapl.isLargeScreen,
             portraitPosTop = false,
         )
 
@@ -76,7 +76,7 @@ class CopyContentInSplitTest(override val flicker: FlickerTest) :
     fun textEditAppBoundsKeepVisible() =
         flicker.splitAppLayerBoundsKeepVisible(
             textEditApp,
-            landscapePosLeft = !tapl.isTablet,
+            landscapePosLeft = !tapl.isLargeScreen,
             portraitPosTop = true,
         )
 

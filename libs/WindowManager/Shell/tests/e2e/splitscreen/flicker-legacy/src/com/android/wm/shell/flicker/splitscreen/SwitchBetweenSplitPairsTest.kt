@@ -88,7 +88,7 @@ class SwitchBetweenSplitPairsTest(override val flicker: FlickerTest) :
     fun primaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             primaryApp,
-            landscapePosLeft = tapl.isTablet,
+            landscapePosLeft = tapl.isLargeScreen,
             portraitPosTop = false,
         )
 
@@ -97,7 +97,7 @@ class SwitchBetweenSplitPairsTest(override val flicker: FlickerTest) :
     fun secondaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             secondaryApp,
-            landscapePosLeft = !tapl.isTablet,
+            landscapePosLeft = !tapl.isLargeScreen,
             portraitPosTop = true,
         )
 
@@ -107,7 +107,7 @@ class SwitchBetweenSplitPairsTest(override val flicker: FlickerTest) :
         flicker.assertLayersStart {
             this.splitAppLayerBoundsSnapToDivider(
                 thirdApp,
-                landscapePosLeft = tapl.isTablet,
+                landscapePosLeft = tapl.isLargeScreen,
                 portraitPosTop = false,
                 flicker.scenario.startRotation,
             )
@@ -119,7 +119,7 @@ class SwitchBetweenSplitPairsTest(override val flicker: FlickerTest) :
         flicker.assertLayersStart {
             this.splitAppLayerBoundsSnapToDivider(
                 fourthApp,
-                landscapePosLeft = !tapl.isTablet,
+                landscapePosLeft = !tapl.isLargeScreen,
                 portraitPosTop = true,
                 flicker.scenario.startRotation,
             )
