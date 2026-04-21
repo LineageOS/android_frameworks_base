@@ -85,6 +85,10 @@ class HierarchyUpdater(
 ) {
     // For testing use only
     var updaterTestHook: UpdaterTestHook? = null
+    // This is the snapshot taken after the last update.
+    // Note: We only need to initialize it to the hierarchy state for tests in which the hierarchy
+    //       may be prepopulated
+    var lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
 
     // We only use this to calculate the folded state without duplicating DSM logic
     @VisibleForTesting
@@ -136,7 +140,7 @@ class HierarchyUpdater(
      */
     fun notifyModes(
         updateContext: Mode.UpdateContext,
-        snapshot: HierarchySnapshot,
+        snapshot: HierarchySnapshot = lastUpdateSnapshot,
         animationPlan: AnimationPlan? = null,
     ) {
         if (!Flags.enableShellModes()) {
@@ -250,6 +254,9 @@ class HierarchyUpdater(
         }
         updaterTestHook?.onModesNotified()
 
+        // Update the last snapshot
+        lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
+
         // Apply the tx created above if one was created inline above
         if (applyStartTx) {
             updateContext.preTransitionTx.apply()
@@ -289,7 +296,7 @@ class HierarchyUpdater(
             Container(token, TaskContainerProperties(appearedInfo.taskInfo)).apply {
                 this.name += " ($name)"
                 parent = parentContainer
-                leash = appearedInfo.leash
+                leash = SurfaceControl(appearedInfo.leash, "HierarchyUpdater.handleCreateRootTask")
                 props.config.setTo(appearedInfo.taskInfo.configuration)
                 if (mode != null) {
                     this.mode = mode
@@ -319,15 +326,12 @@ class HierarchyUpdater(
             return
         }
 
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
-        container.taskProps().updateFromTaskInfoChanged(taskInfo)
-
-        if (snapshot.hasChanges(container)) {
+        if (container.taskProps().updateFromTaskInfoChanged(taskInfo)) {
             notifyModes(
                 Mode.UpdateContext(
                     reason = "${container.name} info change",
                     dumpOnlyContainer = container
-                ), snapshot
+                )
             )
         }
     }
@@ -350,14 +354,8 @@ class HierarchyUpdater(
         plan: AnimationPlan,
         info: TransitionInfo,
         startTransaction: SurfaceControl.Transaction
-    ): HierarchySnapshot {
-        ProtoLog.v(
-            WM_SHELL_MODES,
-            "Updating hierarchy from transition: %d",
-            info.debugId
-        )
-
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
+    ) {
+        ProtoLog.v(WM_SHELL_MODES, "Updating hierarchy from transition: %d", info.debugId)
 
         // Update the hierarchy
         updateHierarchyFromTransition(info)
@@ -368,8 +366,7 @@ class HierarchyUpdater(
                 reason = "Transition #${info.debugId}",
                 preTransitionTx = startTransaction
             ),
-            snapshot,
-            plan
+            animationPlan = plan
         )
 
         if (HierarchyUtils.hasTemporaryAnimatingContainers(hierarchy.root)) {
@@ -381,15 +378,10 @@ class HierarchyUpdater(
                     "Cleaning up temporary animating containers from transition: %d",
                     info.debugId
                 )
-                val snapshot = HierarchySnapshot(hierarchy.toContainerList())
                 HierarchyUtils.removeAllTemporaryAnimatingContainers(hierarchy.root)
-                notifyModes(
-                    Mode.UpdateContext(reason = "Removing temporary animating containers"),
-                    snapshot
-                )
+                notifyModes(Mode.UpdateContext(reason = "Removing temporary animating containers"))
             }
         }
-        return snapshot
     }
 
     fun handleDisplayInsetsChanged(displayId: Int, insetsState: InsetsState) {
@@ -398,9 +390,8 @@ class HierarchyUpdater(
             return
         }
 
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
         if (display.displayProps().updateInsetsState(insetsState)) {
-            notifyModes(Mode.UpdateContext(reason = "${display.name} insets changed"), snapshot)
+            notifyModes(Mode.UpdateContext(reason = "${display.name} insets changed"))
         }
     }
 
@@ -542,9 +533,8 @@ class HierarchyUpdater(
         if (hierarchy.root.rootProps().userState.currentUserId == newUserId) {
             return
         }
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
         hierarchy.root.rootProps().userState.currentUserId = newUserId
-        notifyModes(Mode.UpdateContext(reason = "Update current user: $newUserId"), snapshot)
+        notifyModes(Mode.UpdateContext(reason = "Update current user: $newUserId"))
     }
 
     /**
@@ -555,10 +545,9 @@ class HierarchyUpdater(
         if (hierarchy.root.rootProps().userState.currentUserProfiles == profiles) {
             return
         }
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
         hierarchy.root.rootProps().userState.currentUserProfiles.clear()
         hierarchy.root.rootProps().userState.currentUserProfiles.addAll(profiles)
-        notifyModes(Mode.UpdateContext(reason = "Update current user profiles"), snapshot)
+        notifyModes(Mode.UpdateContext(reason = "Update current user profiles"))
     }
 
     /**
@@ -568,9 +557,8 @@ class HierarchyUpdater(
         if (hierarchy.root.rootProps().deviceState.keyguardState == keyguardState) {
             return
         }
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
         hierarchy.root.rootProps().deviceState.keyguardState = keyguardState
-        notifyModes(Mode.UpdateContext(reason = "Update keyguard state: $keyguardState"), snapshot)
+        notifyModes(Mode.UpdateContext(reason = "Update keyguard state: $keyguardState"))
     }
 
     /**
@@ -583,9 +571,8 @@ class HierarchyUpdater(
         if (hierarchy.root.rootProps().deviceState.isFolded == isFolded) {
             return
         }
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
         hierarchy.root.rootProps().deviceState.isFolded = isFolded
-        notifyModes(Mode.UpdateContext(reason = "Update folded state: $isFolded"), snapshot)
+        notifyModes(Mode.UpdateContext(reason = "Update folded state: $isFolded"))
     }
 
     /**

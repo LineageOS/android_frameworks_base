@@ -467,6 +467,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
         child2.parent = child1
         child2.mode = mode2
 
+        // Notify modes of the current state first
+        updater.notifyModes(Mode.UpdateContext())
+
         // Create a transition that updates focus (by starting a new task)
         val taskId = 10
         val taskInfo = ActivityManager.RunningTaskInfo().apply {
