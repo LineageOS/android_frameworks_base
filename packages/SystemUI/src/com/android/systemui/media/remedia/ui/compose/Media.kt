@@ -67,7 +67,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -1636,9 +1635,7 @@ private fun DeviceChip(
                     color = style.fillColor,
                     shape = RoundedCornerShape(12.dp),
                 ),
-            useModifierBasedImplementation = false,
             defaultMinSize = false,
-            modifier = Modifier.wrapContentSize(),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
