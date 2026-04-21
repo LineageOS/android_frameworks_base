@@ -31,9 +31,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -50,9 +52,13 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
 import android.content.res.Resources;
+import android.os.Bundle;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.os.allowlist.AllowlistManager;
+import android.os.allowlist.AllowlistRequest;
+import android.os.allowlist.AllowlistResponse;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -83,14 +89,17 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 
 @Presubmit
 @RunWith(JUnitParamsRunner.class)
 public class ComputerControlAllowlistControllerTest {
 
-    private static final long TIMEOUT_MILLIS = 2000L;
+    private static final long TIMEOUT_MILLIS = 1000L;
     private static final Random RANDOM = new Random();
     private static final String AGENT_PACKAGE = "com.normal.agent";
     private static final String SUPER_AGENT_PACKAGE = "com.super.agent";
@@ -107,6 +116,8 @@ public class ComputerControlAllowlistControllerTest {
     private Resources mResources;
     @Mock
     private RoleManager mRoleManager;
+    @Mock
+    private AllowlistManager mAllowlistManager;
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -128,6 +139,7 @@ public class ComputerControlAllowlistControllerTest {
         doReturn(mResources).when(mSpyContext).getResources();
         doNothing().when(mSpyContext).enforceCallingOrSelfPermission(anyString(), anyString());
         doReturn(mRoleManager).when(mSpyContext).getSystemService(RoleManager.class);
+        doReturn(mAllowlistManager).when(mSpyContext).getSystemService(AllowlistManager.class);
         doReturn(mSpyContext).when(mSpyContext).createContextAsUser(any(), anyInt());
         doReturn(mPackageManager).when(mSpyContext).getPackageManager();
 
@@ -164,6 +176,7 @@ public class ComputerControlAllowlistControllerTest {
         mSessionOwnerAllowlistFile.delete();
         mAutomatableAppDenylistFile.delete();
         mAutomatableAppAllowlistFile.delete();
+        reset(mAllowlistManager);
         mMockitoSession.close();
     }
 
@@ -181,7 +194,8 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAllowedToCreateSession_allowlistedSessionOwner_sameUid_returnsTrue()
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAllowedToCreateSession_allowlistedAgentInDeviceConfig_sameUid_returnsTrue()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
@@ -197,7 +211,8 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAllowedToCreateSession_allowlistedSessionOwners_sameUid_returnsTrue()
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAllowedToCreateSession_allowlistedAgentsInDeviceConfig_sameUid_returnsTrue()
             throws Exception {
         final Signature signature1 = generateSignature((byte) 1);
         final String certificateDigest1 = preparePackage(AGENT_PACKAGE, signature1);
@@ -223,7 +238,8 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAllowedToCreateSession_allowlistedSessionOwner_differentUid_returnsFalse()
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAllowedToCreateSession_allowlistedInDeviceConfig_differentUid_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 2);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
@@ -239,7 +255,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAllowedToCreateSession_notAllowlistedSessionOwner_sameUid_returnsFalse()
+    public void isPackageAllowedToCreateSession_notAllowlistedInDeviceConfig_sameUid_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
         preparePackage(AGENT_PACKAGE, signature);
@@ -252,9 +268,10 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
     @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT,
             Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5})
-    public void isPackageAllowedToCreateSession_isNotAssistant_returnsFalse()
+    public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInDeviceConfig_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
@@ -271,8 +288,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT)
-    public void isPackageAllowedToCreateSession_isNotAssistant_returnsTrue()
+    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT,
+            Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER})
+    public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInDeviceConfig_returnsTrue()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
@@ -389,7 +407,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAutomatable_targetIsApprovedAgent_returnsFalse() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_allowlistedAgentInDeviceConfig_returnsFalse()
+            throws Exception {
         final String packageName = "com.hello.agent";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
@@ -403,7 +423,8 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAutomatable_allowlistedApp_returnsTrue() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_allowlistedAppInDeviceConfig_returnsTrue() throws Exception {
         final String packageName = "com.hello.good";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
@@ -416,7 +437,8 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAutomatable_allowlistedApps_returnsTrue() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_allowlistedAppsInDeviceConfig_returnsTrue() throws Exception {
         final String packageName1 = "com.hello.appp1";
         final Signature signature1 = generateSignature((byte) 1);
         final String certificateDigest1 = preparePackage(packageName1, signature1);
@@ -437,7 +459,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAutomatable_allowlistedApp_preinstalled_returnsTrue() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_allowlistedAppInDeviceConfig_preinstalled_returnsTrue()
+            throws Exception {
         final String packageName = "com.hello.appp1";
         final Signature signature = generateSignature((byte) 1);
         final String unused = preparePackage(packageName, signature, /* preinstalled= */ true,
@@ -453,8 +477,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    @Parameters(method = "getAllowlistStringsIncludingEverything")
-    public void isPackageAutomatable_allAppsAllowlisted_returnsTrue(
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @Parameters(method = "getDeviceConfigAllowlistStringsIncludingEverything")
+    public void isPackageAutomatable_allAppsAllowlistedInDeviceConfig_returnsTrue(
             String allowlistStringIncludingEverything) throws Exception {
         final String packageName1 = "com.hello.foo";
         final Signature signature1 = generateSignature((byte) 1);
@@ -507,7 +532,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAutomatable_noLaunchIntent_returnsFalse() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_noLaunchIntent_allowlistedInDeviceConfig_returnsFalse()
+            throws Exception {
         when(mPackageManager.getLaunchIntentForPackage(anyString())).thenReturn(null);
         final String packageName = "com.hello.good";
         final Signature signature = generateSignature((byte) 1);
@@ -521,7 +548,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAutomatable_permissionController_returnsFalse() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_permissionController_allowlistedInDeviceConfig_returnsFalse()
+            throws Exception {
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(PERMISSION_CONTROLLER_PACKAGE, signature);
 
@@ -556,7 +585,8 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageAutomatable_multipleAllowlistedApps_multipleDenylistedApps()
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_multipleAllowlistedAppsAndMultipleDenylistedAppsInDeviceConfig()
             throws Exception {
         final String packageName1 = "com.hello.app1";
         final Signature signature1 = generateSignature((byte) 1);
@@ -597,8 +627,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    @Parameters(method = "getAllowlistStringsIncludingEverything")
-    public void isPackageAutomatable_allAppsAllowlisted_denylistedApp_returnsFalse(
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @Parameters(method = "getDeviceConfigAllowlistStringsIncludingEverything")
+    public void isPackageAutomatable_denylistedAppWithAllAppsAllowlistedInDeviceConfig_returnsFalse(
             String allowlistStringIncludingEverything) throws Exception {
         final String packageName = "com.hello.fun";
         final Signature signature = generateSignature((byte) 7);
@@ -616,8 +647,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    @Parameters(method = "getMalformedValues")
-    public void deviceConfigMalformedValue_sessionOwnerAllowlist_usesLastPersistedValue(
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @Parameters(method = "getDeviceConfigMalformedValues")
+    public void deviceConfigMalformedValue_agentAllowlist_usesLastPersistedValue(
             String malformedValue) throws Exception {
         final Signature signature = generateSignature((byte) 9);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
@@ -648,6 +680,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
     public void deviceConfigEmptyString_clearsSessionOwnerAllowlist() throws Exception {
         final Signature signature = generateSignature((byte) 9);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
@@ -677,8 +710,9 @@ public class ComputerControlAllowlistControllerTest {
                 AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
-    @Parameters(method = "getMalformedValues")
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @Parameters(method = "getDeviceConfigMalformedValues")
     public void deviceConfigMalformedValue_automatableAppAllowlist_usesLastPersistedValue(
             String malformedValue) throws Exception {
         final String packageName = "com.hello.app4";
@@ -708,6 +742,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
     public void deviceConfigEmptyString_clearsAutomatableAppAllowlist() throws Exception {
         final String packageName = "com.hello.app4";
         final Signature signature = generateSignature((byte) 9);
@@ -735,7 +770,8 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    @Parameters(method = "getMalformedValues")
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @Parameters(method = "getDeviceConfigMalformedValues")
     public void deviceConfigMalformedValue_automatableAppDenylist_usesLastPersistedValue(
             String malformedValue) throws Exception {
         final String packageName = "com.hello.app4";
@@ -744,6 +780,7 @@ public class ComputerControlAllowlistControllerTest {
 
         // Allowlist all packages via DeviceConfig.
         mDeviceConfigWriter.writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY, "*");
+        SystemClock.sleep(TIMEOUT_MILLIS);
         // Denylist the package via DeviceConfig.
         mDeviceConfigWriter.denylistAutomatableApp(packageName, certificateDigest);
         SystemClock.sleep(TIMEOUT_MILLIS);
@@ -767,6 +804,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
     public void deviceConfigEmptyString_clearsAutomatableAppDenylist() throws Exception {
         final String packageName = "com.hello.app4";
         final Signature signature = generateSignature((byte) 9);
@@ -799,7 +837,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageApprovedToRunAutomation_allowlisted_returnsTrue() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageApprovedToRunAutomation_allowlistedInDeviceConfig_returnsTrue()
+            throws Exception {
         final String packageName = "com.allowlisted.agent";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
@@ -834,7 +874,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageTargetableForAutomation_allowlisted_returnsTrue() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageTargetableForAutomation_allowlistedInDeviceConfig_returnsTrue()
+            throws Exception {
         final String packageName = "com.allowlisted.target";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
@@ -847,7 +889,9 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
-    public void isPackageTargetableForAutomation_denylisted_returnsFalse() throws Exception {
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageTargetableForAutomation_denylistedInDeviceConfig_returnsFalse()
+            throws Exception {
         final String packageName = "com.denylisted.target";
         final Signature signature = generateSignature((byte) 1);
         final String certificateDigest = preparePackage(packageName, signature);
@@ -860,9 +904,339 @@ public class ComputerControlAllowlistControllerTest {
                 UserHandle.SYSTEM.getIdentifier()));
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_denylistedInAllowlistManager_returnsFalse() throws Exception {
+        final String packageName = "com.hello.denied";
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(packageName, signature);
+
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                packageName, HexFormat.of().parseHex(certificateDigest));
+        final Bundle denylistResponseData = new Bundle();
+        denylistResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg)));
+        final AllowlistResponse denylistResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, denylistResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId()
+                    == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS) {
+                consumer.accept(denylistResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
+                mKeyguardManager));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_allowlistedInAllowlistManager_returnsTrue() throws Exception {
+        final String packageName = "com.hello.good";
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(packageName, signature);
+
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                packageName, HexFormat.of().parseHex(certificateDigest));
+        final Bundle automatableResponseData = new Bundle();
+        automatableResponseData.putParcelableArrayList(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg)));
+        final AllowlistResponse automatableResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, automatableResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL) {
+                consumer.accept(automatableResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertTrue(mAllowlistController.isPackageAutomatable(
+                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
+                mKeyguardManager));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_multipleAllowlistedAppsAndMultipleDenylistedAppsInAllowlistManager()
+            throws Exception {
+        final String packageName1 = "com.hello.app1";
+        final Signature signature1 = generateSignature((byte) 1);
+        final String certificateDigest1 = preparePackage(packageName1, signature1);
+        final String packageName2 = "com.hello.app2";
+        final Signature signature2 = generateSignature((byte) 2);
+        final String certificateDigest2 = preparePackage(packageName2, signature2);
+        final String packageName3 = "com.hello.app3";
+        final Signature signature3 = generateSignature((byte) 3);
+        final String certificateDigest3 = preparePackage(packageName3, signature3);
+
+        final android.content.pm.SignedPackage pkg1 = new android.content.pm.SignedPackage(
+                packageName1, HexFormat.of().parseHex(certificateDigest1));
+        final android.content.pm.SignedPackage pkg2 = new android.content.pm.SignedPackage(
+                packageName2, HexFormat.of().parseHex(certificateDigest2));
+        final android.content.pm.SignedPackage pkg3 = new android.content.pm.SignedPackage(
+                packageName3, HexFormat.of().parseHex(certificateDigest3));
+
+        final Bundle allowlistResponseData = new Bundle();
+        allowlistResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg1, pkg2, pkg3)));
+        final AllowlistResponse allowlistResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistResponseData);
+
+        final Bundle denylistResponseData = new Bundle();
+        denylistResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg1, pkg2)));
+        final AllowlistResponse denylistResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, denylistResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL) {
+                consumer.accept(allowlistResponse);
+            } else if (req.getAllowlistId()
+                    == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS) {
+                consumer.accept(denylistResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                packageName1, "com.some.owner1", mPackageManager));
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                packageName2, "com.some.owner2", mPackageManager));
+        assertTrue(mAllowlistController.isPackageAutomatable(
+                packageName3, "com.some.owner3", mPackageManager));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAutomatable_emptyResponseFromAllowlistManager_returnsFalse()
+            throws Exception {
+        final String packageName = "com.hello.good";
+        preparePackage(packageName, generateSignature((byte) 1));
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            consumer.accept(emptyResponse);
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
+                mKeyguardManager));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAllowedToCreateSession_allowlistedInAllowlistManager_returnsTrue()
+            throws Exception {
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
+        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
+                .thenReturn(Process.myUid());
+
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
+        final Bundle agentResponseData = new Bundle();
+        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg)));
+        final AllowlistResponse agentResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+                consumer.accept(agentResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAllowedToCreateSession_allowlistedInAllowlistManager_differentUid_returnsFalse()
+            throws Exception {
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
+        // UID mismatch
+        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
+                .thenReturn(Process.myUid() + 1);
+
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
+        final Bundle agentResponseData = new Bundle();
+        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg)));
+        final AllowlistResponse agentResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+                consumer.accept(agentResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER,
+            Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT,
+            Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5})
+    public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInAllowlistManager_returnsFalse()
+            throws Exception {
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
+        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
+                .thenReturn(Process.myUid());
+
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
+        final Bundle agentResponseData = new Bundle();
+        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg)));
+        final AllowlistResponse agentResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+                consumer.accept(agentResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of("com.another.app"));
+
+        assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_ROLE_ASSISTANT_REQUIREMENT)
+    public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInAllowlistManager_returnsTrue()
+            throws Exception {
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
+        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
+                .thenReturn(Process.myUid());
+
+        final android.content.pm.SignedPackage pkg = new android.content.pm.SignedPackage(
+                AGENT_PACKAGE, HexFormat.of().parseHex(certificateDigest));
+        final Bundle agentResponseData = new Bundle();
+        agentResponseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                new ArrayList<>(List.of(pkg)));
+        final AllowlistResponse agentResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, agentResponseData);
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            AllowlistRequest req = invocation.getArgument(0);
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+                consumer.accept(agentResponse);
+            } else {
+                consumer.accept(emptyResponse);
+            }
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of("com.another.app"));
+
+        assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    public void isPackageAllowedToCreateSession_emptyResponseFromAllowlistManager_returnsFalse()
+            throws Exception {
+        final Signature signature = generateSignature((byte) 1);
+        preparePackage(AGENT_PACKAGE, signature);
+        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
+                .thenReturn(Process.myUid());
+
+        final Bundle emptyResponseData = new Bundle();
+        final AllowlistResponse emptyResponse = new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, emptyResponseData);
+
+        doAnswer(invocation -> {
+            Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
+            consumer.accept(emptyResponse);
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+    }
+
     private void createAllowlistController(boolean buildIsDebuggable) {
         mAllowlistController = new ComputerControlAllowlistController(mSpyContext,
-                MoreExecutors.directExecutor(), mSessionOwnerAllowlistFile,
+                MoreExecutors.directExecutor(), mAllowlistManager, mSessionOwnerAllowlistFile,
                 mAutomatableAppAllowlistFile, mAutomatableAppDenylistFile, mPermissionManager,
                 buildIsDebuggable);
         mAllowlistController.initialize();
@@ -907,7 +1281,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @SuppressWarnings("unused") // Parameter for parametrized tests
-    private static Object[][] getMalformedValues() {
+    private static Object[][] getDeviceConfigMalformedValues() {
         return new Object[][]{
                 {null},
                 {"garbage"},
@@ -925,7 +1299,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @SuppressWarnings("unused") // Parameter for parametrized tests
-    private static Object[][] getAllowlistStringsIncludingEverything() {
+    private static Object[][] getDeviceConfigAllowlistStringsIncludingEverything() {
         return new Object[][]{
                 {"*"},
                 {"*,"},
@@ -943,15 +1317,12 @@ public class ComputerControlAllowlistControllerTest {
         @GuardedBy("mLock")
         private final ArrayMap<String, String> mOriginalValues = new ArrayMap<>();
 
-        void allowlistSessionOwner(@NonNull String packageName, @NonNull String certificateDigest)
-                throws Exception {
+        void allowlistSessionOwner(@NonNull String packageName, @NonNull String certificateDigest) {
             final String value = packageName + ":" + certificateDigest;
             writeValue(COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY, value);
         }
 
-        void allowlistSessionOwners(
-                @NonNull List<SignedPackage> sessionOwners)
-                throws Exception {
+        void allowlistSessionOwners(@NonNull List<SignedPackage> sessionOwners) {
             String value = "";
             for (SignedPackage sessionOwner : sessionOwners) {
                 value += sessionOwner.getPackageName() + ":" + sessionOwner.getCertificateDigest()
@@ -961,14 +1332,12 @@ public class ComputerControlAllowlistControllerTest {
         }
 
         void allowlistAutomatableApp(@NonNull String packageName,
-                @NonNull String certificateDigest) throws Exception {
+                @NonNull String certificateDigest) {
             final String value = packageName + ":" + certificateDigest;
             writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY, value);
         }
 
-        void allowlistAutomatableApps(
-                @NonNull List<SignedPackage> apps)
-                throws Exception {
+        void allowlistAutomatableApps(@NonNull List<SignedPackage> apps) {
             String value = "";
             for (SignedPackage app : apps) {
                 value += app.getPackageName() + ":" + app.getCertificateDigest() + ",";
@@ -977,22 +1346,21 @@ public class ComputerControlAllowlistControllerTest {
         }
 
         void denylistAutomatableApp(@NonNull String packageName,
-                @NonNull String certificateDigest) throws Exception {
+                @NonNull String certificateDigest) {
             final String value = packageName + ":" + certificateDigest;
             writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY, value);
         }
 
-        void denylistAutomatableApps(
-                @NonNull List<SignedPackage> apps)
-                throws Exception {
-            String value = "";
+        void denylistAutomatableApps(@NonNull List<SignedPackage> apps) {
+            StringBuilder value = new StringBuilder();
             for (SignedPackage app : apps) {
-                value += app.getPackageName() + ":" + app.getCertificateDigest() + ",";
+                value.append(app.getPackageName()).append(":").append(
+                        app.getCertificateDigest()).append(",");
             }
-            writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY, value);
+            writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY, value.toString());
         }
 
-        void writeValue(@NonNull String key, @NonNull String value) throws Exception {
+        void writeValue(@NonNull String key, @NonNull String value) {
             synchronized (mLock) {
                 if (!mOriginalValues.containsKey(key)) {
                     final String originalValue = DeviceConfig.getProperty(
@@ -1006,7 +1374,7 @@ public class ComputerControlAllowlistControllerTest {
                     /* makeDefault */ false));
         }
 
-        void reset() throws Exception {
+        void reset() {
             synchronized (mLock) {
                 if (mOriginalValues.isEmpty()) {
                     // Write empty strings as ComputerControlAllowlistController ignores null

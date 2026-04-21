@@ -30,7 +30,7 @@ import java.io.File;
  * from DeviceConfig.
  */
 final class DeviceConfigRemoteList extends SignedPackageList {
-    private static final String TAG = "DeviceConfigRemoteList";
+    private static final String TAG = "ComputerControlDeviceConfigRemoteList";
     private static final String COMPUTER_CONTROL_NAMESPACE = "computer_control";
 
     private final ValueStorage mStorage;
@@ -50,6 +50,7 @@ final class DeviceConfigRemoteList extends SignedPackageList {
     /**
      * Updates the list from DeviceConfig or from persisted storage.
      */
+    @Override
     void update() {
         final Pair<String, SignedPackages> parsedValueAndSignedPackages = readDeviceConfig();
         if (parsedValueAndSignedPackages != null) {

@@ -40,6 +40,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.Process;
 import android.os.UserHandle;
+import android.os.allowlist.AllowlistManager;
 import android.provider.DeviceConfig;
 import android.util.Slog;
 
@@ -78,17 +79,20 @@ public final class ComputerControlAllowlistController implements
 
     private final Context mContext;
     private final Executor mBackgroundExecutor;
-    private final DeviceConfigRemoteList mSessionOwnerAllowlist;
-    private final DeviceConfigRemoteList mAutomatableAppAllowlist;
-    private final DeviceConfigRemoteList mAutomatableAppDenylist;
+    private final SignedPackageList mSessionOwnerAllowlist;
+    private final SignedPackageList mAutomatableAppAllowlist;
+    private final SignedPackageList mAutomatableAppDenylist;
     private final boolean mBuildIsDebuggable;
     private final PermissionManagerServiceInterface mPermissionManager;
+    @Nullable
+    private final AllowlistManager mAllowlistManager;
     // In debuggable builds, we can have a list of "super agents" (defined by a config resource)
     // which are allowed to automate any app.
     private final SignedPackageList mSuperAgentPackages = new SignedPackageList();
 
     public ComputerControlAllowlistController(@NonNull Context context) {
         this(context, BackgroundThread.getExecutor(),
+                context.getSystemService(AllowlistManager.class),
                 new File(new File(Environment.getDataSystemDirectory(), COMPUTER_CONTROL_DIR),
                         SESSION_OWNER_ALLOWLIST_FILE_NAME),
                 new File(new File(Environment.getDataSystemDirectory(), COMPUTER_CONTROL_DIR),
@@ -100,21 +104,36 @@ public final class ComputerControlAllowlistController implements
     }
 
     @VisibleForTesting
-    public ComputerControlAllowlistController(@NonNull Context context, @NonNull Executor executor,
+    ComputerControlAllowlistController(@NonNull Context context, @NonNull Executor executor,
+            @Nullable AllowlistManager allowlistManager,
             @NonNull File agentAllowlistFile, @NonNull File automatableAppsAllowlistFile,
             @NonNull File automatableAppsDenylistFile,
             @NonNull PermissionManagerServiceInterface permissionManager,
             boolean buildIsDebuggable) {
         mContext = context;
         mBackgroundExecutor = executor;
-        mSessionOwnerAllowlist = new DeviceConfigRemoteList(agentAllowlistFile,
-                COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY);
-        mAutomatableAppAllowlist = new DeviceConfigRemoteList(automatableAppsAllowlistFile,
-                COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY);
-        mAutomatableAppDenylist = new DeviceConfigRemoteList(automatableAppsDenylistFile,
-                COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY);
         mPermissionManager = permissionManager;
+        mAllowlistManager = allowlistManager;
         mBuildIsDebuggable = buildIsDebuggable;
+
+        if (android.companion.virtualdevice.flags.Flags
+                .computerControlAllowlistFromAllowlistManager() && mAllowlistManager != null) {
+            mSessionOwnerAllowlist = new AllowlistManagerRemoteList(mAllowlistManager,
+                    AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS, mBackgroundExecutor);
+            mAutomatableAppAllowlist = new AllowlistManagerRemoteList(mAllowlistManager,
+                    AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL, mBackgroundExecutor);
+            mAutomatableAppDenylist = new AllowlistManagerRemoteList(mAllowlistManager,
+                    AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
+                    mBackgroundExecutor);
+        } else {
+            mSessionOwnerAllowlist = new DeviceConfigRemoteList(agentAllowlistFile,
+                    COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY);
+            mAutomatableAppAllowlist = new DeviceConfigRemoteList(automatableAppsAllowlistFile,
+                    COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY);
+            mAutomatableAppDenylist = new DeviceConfigRemoteList(automatableAppsDenylistFile,
+                    COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY);
+        }
+
         final Resources resources = context.getResources();
         try {
             final String[] superAgentConfigItems =
@@ -137,6 +156,10 @@ public final class ComputerControlAllowlistController implements
 
     @Override
     public void onPropertiesChanged(@NonNull DeviceConfig.Properties properties) {
+        if (android.companion.virtualdevice.flags.Flags
+                .computerControlAllowlistFromAllowlistManager() && mAllowlistManager != null) {
+            return;
+        }
         final Set<String> keySet = properties.getKeyset();
         if (keySet.contains(COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY)) {
             Slog.v(TAG, "DeviceConfig onPropertiesChanged: Updating session owner allowlist");
@@ -153,8 +176,11 @@ public final class ComputerControlAllowlistController implements
     }
 
     public void initialize() {
-        Slog.v(TAG, "Initialize called, updating allowlists and adding DeviceConfig listener");
-
+        Slog.v(TAG, "Initialize called");
+        if (android.companion.virtualdevice.flags.Flags
+                .computerControlAllowlistFromAllowlistManager() && mAllowlistManager != null) {
+            return;
+        }
         mBackgroundExecutor.execute(() -> {
             mSessionOwnerAllowlist.update();
             mAutomatableAppAllowlist.update();

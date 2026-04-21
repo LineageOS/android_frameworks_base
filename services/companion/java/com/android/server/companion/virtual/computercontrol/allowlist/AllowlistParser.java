@@ -27,7 +27,7 @@ import java.util.List;
  * Utility class for parsing allowlist strings.
  */
 final class AllowlistParser {
-    private static final String TAG = "AllowlistParser";
+    private static final String TAG = "ComputerControlAllowlistParser";
     private static final String SIGNED_PACKAGE_SEPARATOR = ",";
     private static final String CERTIFICATE_SEPARATOR = ":";
     private static final String INCLUDE_EVERYTHING_WILDCARD = "*";
@@ -41,7 +41,7 @@ final class AllowlistParser {
      * @return the parsed {@link SignedPackage}
      */
     @NonNull
-    public static SignedPackage parse(@NonNull String input) throws IllegalArgumentException {
+    static SignedPackage parse(@NonNull String input) throws IllegalArgumentException {
         final int certificateSeparatorIndex = input.indexOf(CERTIFICATE_SEPARATOR);
         if (certificateSeparatorIndex <= 0) {
             throw new IllegalArgumentException("Invalid signed package input: " + input);
@@ -62,7 +62,7 @@ final class AllowlistParser {
      * @return the parsed valid {@link SignedPackages}
      */
     @NonNull
-    public static SignedPackages parseList(@NonNull String input) throws IllegalArgumentException {
+    static SignedPackages parseList(@NonNull String input) throws IllegalArgumentException {
         if (input.isEmpty()) {
             return new SignedPackages();
         }

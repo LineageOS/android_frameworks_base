@@ -59,4 +59,11 @@ class SignedPackageList {
             return Objects.equals(signedPackages, mSignedPackages);
         }
     }
+
+    /**
+     * Triggers an update of the list.
+     */
+    void update() {
+    }
 }
+
