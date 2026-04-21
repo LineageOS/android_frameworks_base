@@ -557,6 +557,15 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Callback when stops an interactive app using its handle id.
+         * @param handle the handle id of the interactive app.
+         *
+         * @hide
+         */
+        public void onStopInteractiveApp(int handle) {
+        }
+
+        /**
          * Creates broadcast-independent(BI) interactive application.
          *
          * <p>The implementation should call {@link #notifyBiInteractiveAppCreated(Uri, String)},
@@ -2030,6 +2039,10 @@ public abstract class TvInteractiveAppService extends Service {
 
         void startInteractiveApp(int handle) {
             onStartInteractiveApp(handle);
+        }
+
+        void stopInteractiveApp(int handle) {
+            onStopInteractiveApp(handle);
         }
 
         void createBiInteractiveApp(@NonNull Uri biIAppUri, @Nullable Bundle params) {

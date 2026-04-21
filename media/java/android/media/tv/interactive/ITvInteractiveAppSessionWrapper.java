@@ -114,6 +114,7 @@ public class ITvInteractiveAppSessionWrapper
     private static final int DO_SEND_VERIFY_PARENTAL_CONTROL_PIN_RESULT = 57;
     private static final int DO_SEND_PARENTAL_CONTROL_PIN_LENGTH = 58;
     private static final int DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT = 59;
+    private static final int DO_STOP_INTERACTIVE_APP_WITH_HANDLE = 60;
 
     private final HandlerCaller mCaller;
     private Session mSessionImpl;
@@ -165,6 +166,10 @@ public class ITvInteractiveAppSessionWrapper
             }
             case DO_START_INTERACTIVE_APP_WITH_HANDLE: {
                 mSessionImpl.startInteractiveApp((Integer) msg.obj);
+                break;
+            }
+            case DO_STOP_INTERACTIVE_APP_WITH_HANDLE: {
+                mSessionImpl.stopInteractiveApp((Integer) msg.obj);
                 break;
             }
             case DO_CREATE_BI_INTERACTIVE_APP: {
@@ -465,6 +470,12 @@ public class ITvInteractiveAppSessionWrapper
     public void startInteractiveAppWithHandle(int handle) {
         mCaller.executeOrSendMessage(
                 mCaller.obtainMessageO(DO_START_INTERACTIVE_APP_WITH_HANDLE, handle));
+    }
+
+    @Override
+    public void stopInteractiveAppWithHandle(int handle) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_STOP_INTERACTIVE_APP_WITH_HANDLE, handle));
     }
 
     @Override
