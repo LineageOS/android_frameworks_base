@@ -65,7 +65,6 @@ import android.util.Pair;
 import android.util.Slog;
 import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl;
-import android.window.DesktopExperienceFlags;
 import android.window.PictureInPictureSurfaceTransaction;
 import android.window.TaskSnapshot;
 import android.window.TaskSnapshotManager;
@@ -425,16 +424,20 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         private SurfaceControl.Transaction mFinishTransaction = null;
 
         /**
+         * Used to keep track of wallpapers in the current transition, to avoid adding leashes to
+         * the same wallpaper twice.
+         */
+        private final ArrayList<WindowContainerToken> mParticipantWallpapers = new ArrayList<>();
+
+        /**
          * States for each of the tasks participating in active transitions. This map is populated
          * before we assign each task to the opening, pausing, and closing lists, when leashes
          * have not been created yet. Once the leash manager creates one-off leashes, the
          * {@link TransitionInfo} object loses its references to the original surfaces. We store
          * them here so we have the references when we populate the opening, pausing, and closing
          * lists, and can correctly apply the finish transactions to them.
-         *
-         *
          */
-        private HashMap<WindowContainerToken, TaskState> mTaskStates = new HashMap<>();
+        private final HashMap<WindowContainerToken, TaskState> mTaskStates = new HashMap<>();
 
         /**
          * List of tasks that we are switching away from via this transition, ordered from top most
@@ -674,6 +677,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
             }
             mFinishTransaction = null;
             mAwaitingCancelCompletion = false;
+            mParticipantWallpapers.clear();
             mTaskStates.clear();
             mPausingTasks = null;
             mPausingDeskId = -1;
@@ -838,7 +842,9 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 // This is necessary so we still have access to the original surface internally,
                 // when finishing.
                 for (TransitionInfo.Change change : info.getChanges()) {
-                    if (change.getTaskInfo() != null) {
+                    if (TransitionUtil.isWallpaper(change)) {
+                        mParticipantWallpapers.add(change.getContainer());
+                    } else if (change.getTaskInfo() != null) {
                         mTaskStates.put(change.getContainer(), new TaskState(change, null));
                     }
                 }
@@ -1166,18 +1172,21 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
 
             Transitions.TransitionFinishCallback wrappedCallback = finishCallback;
             if (addOneOffHandlerLeashes()) {
-                // First figure out which tasks were already part of the transition, so we can
+                // First figure out which changes were already part of the transition, so we can
                 // exclude them from the leash creation as they already have leashes. Then create
-                // new states for each new task in the transition capturing the original info. This
-                // is necessary so we still have access to the original surface internally, when
-                // finishing.
+                // new states for each new change in the transition capturing the original info.
+                // This is necessary so we still have access to the original surface internally,
+                // when finishing.
                 final HashSet<TransitionInfo.Change> excluded = new HashSet<>();
                 for (TransitionInfo.Change change : info.getChanges()) {
-                    if (mTaskStates.containsKey(change.getContainer())) {
+                    if (mParticipantWallpapers.contains(change.getContainer())
+                            || mTaskStates.containsKey(change.getContainer())) {
                         excluded.add(change);
                         continue;
                     }
-                    if (change.getTaskInfo() != null) {
+                    if (TransitionUtil.isWallpaper(change)) {
+                        mParticipantWallpapers.add(change.getContainer());
+                    } else if (change.getTaskInfo() != null) {
                         mTaskStates.put(change.getContainer(), new TaskState(change, null));
                     }
                 }
@@ -2134,7 +2143,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         /** True when the task is translucent.  */
         final boolean mIsTranslucent;
 
-        /** The (local) animation-leash created for this task. Only non-null for leafs. */
+        /** The (local) animation-leash created for this task. Only non-null for leaves. */
         @Nullable
         SurfaceControl mLeash;
 
