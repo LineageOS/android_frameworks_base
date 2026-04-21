@@ -67,8 +67,7 @@ interface PreferenceScreenMetadata : PreferenceGroup {
      * all values from this bundle will be added independently to the resulting launch
      * intent's extras.
      */
-    val launchScreenExtra: Bundle?
-        get() = null
+    fun getLaunchScreenExtra(context: Context): Bundle? = null
 
     /** The default sensitivity level of the screen. */
     override val sensitivityLevel: @SensitivityLevel Int
@@ -180,7 +179,7 @@ interface PreferenceScreenMetadata : PreferenceGroup {
     ): Intent =
         Intent(LAUNCH_SETTINGS_PAGES_ACTION).apply {
             setPackage("com.android.settings")
-            launchScreenExtra?.let { putExtra(EXTRA_LAUNCH_SCREEN, it) }
+            getLaunchScreenExtra(context)?.let { putExtra(EXTRA_LAUNCH_SCREEN, it) }
             putExtra(EXTRA_SCREEN_KEY, screenKey)
             putExtra(EXTRA_SCREEN_ARGS, keyParameters.toBundle())
             if (key != null) {
