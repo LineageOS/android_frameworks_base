@@ -386,16 +386,6 @@ flag {
 }
 
 flag {
-    name: "fix_cross_activity_back_animation_in_bubbles"
-    namespace: "windowing_frontend"
-    description: "Enables the predictive cross-activity back animation in bubbles"
-    bug: "449125591"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "improve_fluid_resizing_performance"
     namespace: "windowing_frontend"
     description: "Improve the performance during fluid resizing."

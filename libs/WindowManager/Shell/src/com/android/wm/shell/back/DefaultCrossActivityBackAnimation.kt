@@ -19,7 +19,6 @@ import android.content.Context
 import android.os.Handler
 import android.view.SurfaceControl
 import android.window.BackEvent
-import com.android.window.flags.Flags.fixCrossActivityBackAnimationInBubbles
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.bubbles.BubbleController
@@ -85,12 +84,10 @@ class DefaultCrossActivityBackAnimation(
 
     override fun preparePreCommitEnteringRectMovement() {
         startEnteringRect.set(startClosingRect)
-        if (fixCrossActivityBackAnimationInBubbles()) {
-            val nonRoundedHeight = startClosingRect.height() - 2 * cornerRadius
-            val startScale =
-                min(INITIAL_ENTERING_SCALE, nonRoundedHeight / startEnteringRect.height())
-            startEnteringRect.scaleCentered(startScale)
-        }
+        val nonRoundedHeight = startClosingRect.height() - 2 * cornerRadius
+        val startScale =
+            min(INITIAL_ENTERING_SCALE, nonRoundedHeight / startEnteringRect.height())
+        startEnteringRect.scaleCentered(startScale)
         // the entering target starts 96dp to the left of the screen edge...
         val startOffset = max(startEnteringRect.width() * (1f - MAX_SCALE), enteringStartOffset)
         startEnteringRect.offset(-startOffset, 0f)

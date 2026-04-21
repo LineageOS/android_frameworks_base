@@ -37,7 +37,6 @@ import static android.window.SystemOverrideOnBackInvokedCallback.OVERRIDE_UNDEFI
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_BACK_PREVIEW;
 import static com.android.server.wm.SurfaceAnimator.ANIMATION_TYPE_PREDICT_BACK;
 import static com.android.server.wm.WindowManagerService.UPDATE_FOCUS_NORMAL;
-import static com.android.window.flags.Flags.fixCrossActivityBackAnimationInBubbles;
 import static com.android.window.flags.Flags.enableAnimationOnBackNavigationInterception;
 
 import android.annotation.BinderThread;
@@ -848,7 +847,7 @@ class BackNavigationController {
             @NonNull ActivityRecord currentActivity) {
         final ActivityRecord root = currentTask.getRootActivity(false /*ignoreRelinquishIdentity*/,
                 true /*setToBottomIfNone*/);
-        return (!fixCrossActivityBackAnimationInBubbles() || root == currentActivity)
+        return root == currentActivity
                 && currentActivity.mAtmService.mTaskOrganizerController
                         .shouldInterceptBackPressedOnRootTask(currentTask.getRootTask());
     }
