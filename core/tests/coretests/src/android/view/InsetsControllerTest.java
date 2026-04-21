@@ -1105,6 +1105,30 @@ public class InsetsControllerTest {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testThreadAnimation_noEndWithoutPrepare() {
+        prepareControls();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            clearInvocations(mTestHost);
+
+            // Call applyAnimation which should use InsetsAnimationThreadControlRunner
+            mController.applyAnimation(ime(), true /* show */, false /* skipsAnim */,
+                    false /* skipsCallbacks */, null /* statsToken */);
+
+            // Verify that prepare was NOT called
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationPrepare(any(), anyBoolean(),
+                    anyBoolean(), anyBoolean());
+
+            // Cancel the animation
+            mController.cancelExistingAnimations();
+
+            // Verify that end was NOT called
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationEnd(any(), anyBoolean(),
+                    anyBoolean(), anyBoolean());
+        });
+    }
+
+    @Test
     public void testImeRequestedInvisibleDuringPredictiveBackAnimWithCallback() {
         prepareControls();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
