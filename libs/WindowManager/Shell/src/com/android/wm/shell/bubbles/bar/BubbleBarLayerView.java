@@ -788,10 +788,18 @@ public class BubbleBarLayerView extends FrameLayout
             if (mExpandedBubble != null && mExpandedBubble.getBubbleBarExpandedView() != null
                     && mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
                 mExpandedBubble.getBubbleBarExpandedView().getBoundsOnScreen(mTempRect);
+                outRegion.op(mTempRect, Region.Op.UNION);
+                // Include the dismiss view in the touchable region so the Accessibility framework
+                // doesn't prune the view out for lying outside of the expanded view; this allows
+                // UI Automator test harness to be able to find the view.
+                if (mDismissView != null && mDismissView.isShowing()) {
+                    mDismissView.getBoundsOnScreen(mTempRect);
+                    outRegion.op(mTempRect, Region.Op.UNION);
+                }
             } else {
                 getBoundsOnScreen(mTempRect);
+                outRegion.op(mTempRect, Region.Op.UNION);
             }
-            outRegion.op(mTempRect, Region.Op.UNION);
         }
     }
 
