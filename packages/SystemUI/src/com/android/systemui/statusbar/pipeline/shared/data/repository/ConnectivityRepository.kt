@@ -220,7 +220,10 @@ constructor(
             .map { networkCapabilities ->
                 networkCapabilities?.run {
                     val subId =
-                        VcnUtils.getSubIdFromVcnCaps(connectivityManager, networkCapabilities)
+                        VcnUtils.getSubIdFromVcnCapsForAnyTransport(
+                            connectivityManager,
+                            networkCapabilities,
+                        )
 
                     // Never return an INVALID_SUBSCRIPTION_ID (-1)
                     if (subId != INVALID_SUBSCRIPTION_ID) {
