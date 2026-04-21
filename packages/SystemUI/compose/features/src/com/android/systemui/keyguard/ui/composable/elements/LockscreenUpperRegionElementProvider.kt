@@ -492,13 +492,13 @@ constructor(
                 modifier: Modifier = Modifier,
                 content: @Composable ColumnScope.() -> Unit = {},
             ) {
-                var paddingModifier =
+                val paddingModifier =
                     if (useLargeClockPadding) Modifier.padding(end = columnPadding)
                     else Modifier.padding(horizontal = columnPadding)
                 Column(
-                    paddingModifier
-                        .fillMaxWidth(0.5f)
+                    Modifier.fillMaxWidth(0.5f)
                         .fillMaxHeight()
+                        .then(paddingModifier)
                         .graphicsLayer { translationX = viewModel.unfoldTranslations.start }
                         .then(modifier)
                 ) {
@@ -512,13 +512,13 @@ constructor(
                 modifier: Modifier = Modifier,
                 content: @Composable ColumnScope.() -> Unit = {},
             ) {
-                var paddingModifier =
+                val paddingModifier =
                     if (useLargeClockPadding) Modifier.padding(start = columnPadding)
                     else Modifier.padding(horizontal = columnPadding)
                 Column(
-                    paddingModifier
-                        .fillMaxWidth(1f)
+                    Modifier.fillMaxWidth(1f)
                         .fillMaxHeight()
+                        .then(paddingModifier)
                         .graphicsLayer { translationX = viewModel.unfoldTranslations.end }
                         .then(modifier)
                 ) {
