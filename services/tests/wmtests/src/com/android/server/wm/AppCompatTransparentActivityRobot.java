@@ -140,4 +140,8 @@ class AppCompatTransparentActivityRobot {
         final Rect translucentRequestedBounds = topActivity.getRequestedOverrideBounds();
         Assert.assertEquals(opaqueBounds, translucentRequestedBounds);
     }
+
+    void checkTopActivityCompatScale(float expectedScale) {
+        mActivityRobot.checkTopActivityCompatScale(expectedScale);
+    }
 }

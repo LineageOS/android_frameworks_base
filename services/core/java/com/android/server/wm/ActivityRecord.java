@@ -1528,6 +1528,15 @@ final class ActivityRecord extends WindowToken {
             mTransitionController.collectVisibleChange(this);
         }
 
+        // We start TransparentPolicy early on parent changed (before super call resolves
+        // configuration and collects transition) to ensure the translucent activity inherits
+        // correct centered/scaled bounds and SCM parameters from the very first launch frame.
+        // Otherwise, it would resolve to wrong container bounds during launch and cause initial
+        // positioning misalignment.
+        if (newParent != null && Flags.transparentPolicyReachabilityPosition()) {
+            mAppCompatController.getTransparentPolicy().start();
+        }
+
         super.onParentChanged(newParent, oldParent);
 
         if (isPersistable()) {
@@ -1572,7 +1581,10 @@ final class ActivityRecord extends WindowToken {
             if (isState(RESUMED)) {
                 newParent.setResumedActivity(this, "onParentChanged");
             }
-            mAppCompatController.getTransparentPolicy().start();
+            // If the flag is disabled, preserve the legacy behavior of starting the policy late.
+            if (!Flags.transparentPolicyReachabilityPosition()) {
+                mAppCompatController.getTransparentPolicy().start();
+            }
             if (mState == INITIALIZING && isRestrictedFixedOrientation(info.screenOrientation)) {
                 Slog.i(TAG, "Ignoring manifest-declared fixed orientation "
                         + ActivityInfo.screenOrientationToString(info.screenOrientation)
