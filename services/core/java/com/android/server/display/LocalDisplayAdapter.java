@@ -1823,7 +1823,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             return SurfaceControl.getDesiredDisplayModeSpecs(displayToken);
         }
 
-        public boolean setDesiredDisplayModeSpecs(
+        public SurfaceControl.ModeSpecsUpdateResult setDesiredDisplayModeSpecs(
                 IBinder applyToken, SurfaceControl.DesiredDisplayModeSpecs[] specs) {
             return SurfaceControl.setDesiredDisplayModeSpecs(applyToken, specs);
         }

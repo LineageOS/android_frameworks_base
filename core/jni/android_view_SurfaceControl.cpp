@@ -21,6 +21,7 @@
 #include <android-base/chrono_utils.h>
 #include <android/graphics/properties.h>
 #include <android/graphics/region.h>
+#include <android/gui/BnDisplayEventListener.h>
 #include <android/gui/BnWindowInfosReportedListener.h>
 #include <android/gui/EdgeExtensionParameters.h>
 #include <android/gui/JankData.h>
@@ -254,6 +255,11 @@ static struct {
 
 static struct {
     jclass clazz;
+    jmethodID onDisplayModeChange;
+} gOnDisplayEventListenerClassInfo;
+
+static struct {
+    jclass clazz;
     jmethodID onJankDataAvailable;
 } gJankDataListenerClassInfo;
 
@@ -455,6 +461,63 @@ private:
     JNIEnv* getenv() {
         JNIEnv* env;
         mVm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+        return env;
+    }
+};
+
+class DisplayEventListenerWrapper : public gui::BnDisplayEventListener {
+public:
+    explicit DisplayEventListenerWrapper(JNIEnv* env, jobject listener) {
+        env->GetJavaVM(&mVm);
+        mListener = env->NewGlobalRef(listener);
+        LOG_ALWAYS_FATAL_IF(!mListener, "Failed to make global ref");
+    }
+
+    ~DisplayEventListenerWrapper() {
+        if (mListener) {
+            getenv()->DeleteGlobalRef(mListener);
+            mListener = nullptr;
+        }
+    }
+
+    binder::Status onDisplayModeChange(
+            const sp<IBinder>& applyToken,
+            gui::IDisplayEventListener::ModeChangeResult result) override {
+        JNIEnv* env = getenv();
+
+        jint jResult = static_cast<jint>(result);
+
+        jobject jToken = nullptr;
+        if (applyToken != nullptr) {
+            jToken = javaObjectForIBinder(env, applyToken);
+        }
+
+        env->CallVoidMethod(mListener, gOnDisplayEventListenerClassInfo.onDisplayModeChange, jToken,
+                            jResult);
+
+        DieIfException(env, "Uncaught exception in OnDisplayEventListener.");
+
+        if (jToken != nullptr) {
+            jobjectRefType refType = env->GetObjectRefType(jToken);
+            if (refType == JNILocalRefType) {
+                env->DeleteLocalRef(jToken);
+            }
+        }
+
+        return binder::Status::ok();
+    }
+
+private:
+    jobject mListener;
+    JavaVM* mVm;
+
+    JNIEnv* getenv() {
+        JNIEnv* env = nullptr;
+        if (mVm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
+            if (mVm->AttachCurrentThreadAsDaemon(&env, nullptr) != JNI_OK) {
+                LOG_ALWAYS_FATAL("Failed to AttachCurrentThread!");
+            }
+        }
         return env;
     }
 };
@@ -1738,9 +1801,8 @@ static jobject nativeGetDynamicDisplayInfo(JNIEnv* env, jclass clazz, jlong disp
     return object;
 }
 
-static jboolean nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz,
-                                                 jobject applyTokenObj,
-                                                 jobjectArray jDesiredDisplayModeSpecs) {
+static jint nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz, jobject applyTokenObj,
+                                                jobjectArray jDesiredDisplayModeSpecs) {
     const auto makeRanges = [env](jobject obj) {
         const auto makeRange = [env](jobject obj) {
             gui::DisplayModeSpecs::RefreshRateRanges::RefreshRateRange range;
@@ -1795,7 +1857,9 @@ static jboolean nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz,
         jobject displayTokenObj =
                 env->GetObjectField(jSpecs, gDesiredDisplayModeSpecsClassInfo.displayToken);
         sp<IBinder> displayToken = ibinderForJavaObject(env, displayTokenObj);
-        if (displayToken == nullptr) return JNI_FALSE;
+        if (displayToken == nullptr) {
+            return static_cast<jint>(gui::ISurfaceComposerDefault::ModeSpecsUpdateResult::failure);
+        }
 
         gui::DisplayModeSpecs specs;
         specs.displayToken = std::move(displayToken);
@@ -1820,7 +1884,11 @@ static jboolean nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz,
     gui::ISurfaceComposerDefault::ModeSpecsUpdateResult modeUpdateResult;
     size_t result = SurfaceComposerClient::setDesiredDisplayModeSpecs(applyToken, displayModeSpecs,
                                                                       &modeUpdateResult);
-    return result == NO_ERROR ? JNI_TRUE : JNI_FALSE;
+    if (result != NO_ERROR) {
+        return static_cast<jint>(gui::ISurfaceComposerDefault::ModeSpecsUpdateResult::failure);
+    }
+
+    return static_cast<jint>(modeUpdateResult);
 }
 
 static jobject nativeGetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz,
@@ -1985,6 +2053,10 @@ static void nativeSetDisplayPowerMode(JNIEnv* env, jclass clazz, jobject tokenOb
 
 static jboolean nativeGetProtectedContentSupport(JNIEnv* env, jclass) {
     return static_cast<jboolean>(SurfaceComposerClient::getProtectedContentSupport());
+}
+
+static jboolean nativeGetMultiDisplayModeSetSupport(JNIEnv* env, jclass) {
+    return static_cast<jboolean>(SurfaceComposerClient::getMultiDisplayModeSetSupport());
 }
 
 static jboolean nativeClearContentFrameStats(JNIEnv* env, jclass clazz, jlong nativeObject) {
@@ -2599,6 +2671,29 @@ static jlong nativeGetJankDataListenerWrapperFinalizer() {
     return reinterpret_cast<jlong>(&destroyJankDatalistenerWrapper);
 }
 
+static jlong nativeCreateDisplayEventListenerWrapper(JNIEnv* env, jclass clazz, jobject listener) {
+    auto wrapper = sp<DisplayEventListenerWrapper>::make(env, listener);
+    wrapper->incStrong((void*)nativeCreateDisplayEventListenerWrapper);
+    return reinterpret_cast<jlong>(wrapper.get());
+}
+
+static void nativeDestroyDisplayEventListenerWrapper(JNIEnv* env, jclass clazz, jlong ptr) {
+    auto wrapper = reinterpret_cast<DisplayEventListenerWrapper*>(ptr);
+    wrapper->decStrong((void*)nativeCreateDisplayEventListenerWrapper);
+}
+
+static void nativeAddDisplayEventListener(JNIEnv* env, jclass, jlong ptr) {
+    auto wrapper = reinterpret_cast<DisplayEventListenerWrapper*>(ptr);
+    SurfaceComposerClient::addDisplayEventListener(
+            sp<DisplayEventListenerWrapper>::fromExisting(wrapper));
+}
+
+static void nativeRemoveDisplayEventListener(JNIEnv* env, jclass, jlong ptr) {
+    auto wrapper = reinterpret_cast<DisplayEventListenerWrapper*>(ptr);
+    SurfaceComposerClient::removeDisplayEventListener(
+            sp<DisplayEventListenerWrapper>::fromExisting(wrapper));
+}
+
 static void nativeFlushJankData(JNIEnv* env, jclass clazz, jlong listener) {
     auto wrapper = reinterpret_cast<JankDataListenerWrapper*>(listener);
     if (wrapper == nullptr) {
@@ -2926,7 +3021,7 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             "(J)Landroid/view/SurfaceControl$DynamicDisplayInfo;",
             (void*)nativeGetDynamicDisplayInfo },
     {"nativeSetDesiredDisplayModeSpecs",
-            "(Landroid/os/IBinder;[Landroid/view/SurfaceControl$DesiredDisplayModeSpecs;)Z",
+            "(Landroid/os/IBinder;[Landroid/view/SurfaceControl$DesiredDisplayModeSpecs;)I",
             (void*)nativeSetDesiredDisplayModeSpecs },
     {"nativeGetDesiredDisplayModeSpecs",
             "(Landroid/os/IBinder;)Landroid/view/SurfaceControl$DesiredDisplayModeSpecs;",
@@ -2962,6 +3057,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeSetDisplayPowerMode },
     {"nativeGetProtectedContentSupport", "()Z",
             (void*)nativeGetProtectedContentSupport },
+    {"nativeGetMultiDisplayModeSetSupport", "()Z",
+            (void*)nativeGetMultiDisplayModeSetSupport },
     {"nativeReparent", "(JJJ)V",
             (void*)nativeReparent },
     {"nativeSetInputWindowInfo", "(JJLandroid/view/InputWindowHandle;)V",
@@ -3034,6 +3131,15 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeCreateJankDataListenerWrapper },
     {"nativeGetJankDataListenerWrapperFinalizer", "()J",
             (void*)nativeGetJankDataListenerWrapperFinalizer },
+    {"nativeCreateDisplayEventListenerWrapper",
+            "(Landroid/view/SurfaceControl$DisplayEventListenerWrapper;)J",
+            (void*)nativeCreateDisplayEventListenerWrapper },
+    {"nativeDestroyDisplayEventListenerWrapper", "(J)V",
+            (void*)nativeDestroyDisplayEventListenerWrapper },
+    {"nativeAddDisplayEventListener", "(J)V",
+            (void*)nativeAddDisplayEventListener },
+    {"nativeRemoveDisplayEventListener", "(J)V",
+            (void*)nativeRemoveDisplayEventListener },
     {"nativeGetGPUContextPriority", "()I",
             (void*)nativeGetGPUContextPriority },
     {"nativeSetTransformHint", "(JI)V",
@@ -3281,6 +3387,14 @@ int register_android_view_SurfaceControl(JNIEnv* env)
             GetMethodIDOrDie(env, gIdleScreenRefreshRateConfigClassInfo.clazz, "<init>", "(I)V");
     gIdleScreenRefreshRateConfigClassInfo.timeoutMillis =
             GetFieldIDOrDie(env, gIdleScreenRefreshRateConfigClassInfo.clazz, "timeoutMillis", "I");
+
+    jclass displayEventListenerWrapperClazz =
+            FindClassOrDie(env, "android/view/SurfaceControl$DisplayEventListenerWrapper");
+    gOnDisplayEventListenerClassInfo.clazz = MakeGlobalRefOrDie(env,
+                                                                displayEventListenerWrapperClazz);
+    gOnDisplayEventListenerClassInfo.onDisplayModeChange =
+            GetMethodIDOrDie(env, displayEventListenerWrapperClazz, "dispatchDisplayModeChange",
+                             "(Landroid/os/IBinder;I)V");
 
     jclass WorkDurationConfigClazz =
             FindClassOrDie(env, "android/view/SurfaceControl$WorkDuration");
