@@ -24,6 +24,7 @@ import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.VolumeLog
 import com.android.systemui.volume.panel.shared.model.VolumePanelComponentKey
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalState
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
 import com.android.systemui.volume.panel.ui.viewmodel.VolumePanelState
 import javax.inject.Inject
 
@@ -48,12 +49,18 @@ class VolumePanelLogger @Inject constructor(@param:VolumeLog private val logBuff
         )
     }
 
-    fun onVolumePanelGlobalStateChanged(globalState: VolumePanelGlobalState) {
+    fun onVolumePanelGlobalStateChanged(
+        globalState: VolumePanelGlobalState,
+        source: VolumePanelGlobalStateChangedSource,
+    ) {
         logBuffer.log(
             TAG,
             LogLevel.DEBUG,
-            { bool1 = globalState.isVisible },
-            { "Global state changed: isVisible=$bool1" },
+            {
+                bool1 = globalState.isVisible
+                str1 = source.name
+            },
+            { "Global state changed ($str1): isVisible=$bool1" },
         )
     }
 

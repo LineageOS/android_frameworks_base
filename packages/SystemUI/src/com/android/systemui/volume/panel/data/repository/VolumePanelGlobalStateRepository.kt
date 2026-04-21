@@ -21,6 +21,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.volume.panel.shared.VolumePanelLogger
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalState
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,17 +34,9 @@ private const val TAG = "VolumePanelGlobalStateRepository"
 @SysUISingleton
 class VolumePanelGlobalStateRepository
 @Inject
-constructor(
-    dumpManager: DumpManager,
-    private val logger: VolumePanelLogger,
-) : Dumpable {
+constructor(dumpManager: DumpManager, private val logger: VolumePanelLogger) : Dumpable {
 
-    private val mutableGlobalState =
-        MutableStateFlow(
-            VolumePanelGlobalState(
-                isVisible = false,
-            )
-        )
+    private val mutableGlobalState = MutableStateFlow(VolumePanelGlobalState(isVisible = false))
     val globalState: StateFlow<VolumePanelGlobalState> = mutableGlobalState.asStateFlow()
 
     init {
@@ -51,10 +44,14 @@ constructor(
     }
 
     fun updateVolumePanelState(
-        update: (currentState: VolumePanelGlobalState) -> VolumePanelGlobalState
+        source: VolumePanelGlobalStateChangedSource,
+        update: (currentState: VolumePanelGlobalState) -> VolumePanelGlobalState,
     ) {
+        val currentState = mutableGlobalState.value
         mutableGlobalState.update(update)
-        logger.onVolumePanelGlobalStateChanged(mutableGlobalState.value)
+        if (mutableGlobalState.value != currentState) {
+            logger.onVolumePanelGlobalStateChanged(mutableGlobalState.value, source)
+        }
     }
 
     override fun dump(pw: PrintWriter, args: Array<out String>) {

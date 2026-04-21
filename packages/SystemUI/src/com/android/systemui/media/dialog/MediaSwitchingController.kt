@@ -82,6 +82,7 @@ import com.android.systemui.util.kotlin.JavaAdapter
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.volume.dialog.domain.interactor.ExpandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.panel.domain.interactor.VolumePanelGlobalStateInteractor
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.OUTPUT_SWITCHER
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -1056,7 +1057,7 @@ constructor(
     ) {
         // Media Output dialog can be shown from the volume panel. This makes sure the panel is
         // closed when navigating to another activity, so it doesn't stay on top of it
-        mVolumePanelGlobalStateInteractor.setVisible(false)
+        mVolumePanelGlobalStateInteractor.setVisible(false, OUTPUT_SWITCHER)
         if (fixOutputSwitcherMultiuserSupport()) {
             mActivityStarter.startActivity(
                 intent,
