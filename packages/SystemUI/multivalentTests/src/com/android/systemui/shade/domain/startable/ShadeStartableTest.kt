@@ -53,7 +53,6 @@ import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.domain.interactor.shadeMode
-import com.android.systemui.shade.domain.interactor.shadeModeFlow
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.notification.stack.notificationStackScrollLayoutController
@@ -117,42 +116,38 @@ class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     @DisableFlags(Flags.FLAG_DUAL_SHADE)
     fun hydrateShadeMode_dualShadeDisabled() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeFlow)
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             underTest.start()
 
             enableSingleShade()
-            assertThat(shadeMode).isEqualTo(ShadeMode.Single)
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Single)
+            assertThat(shadeModeInteractor.isFullWidthShade).isTrue()
 
             enableSplitShade()
-            assertThat(shadeMode).isEqualTo(ShadeMode.Split)
-            assertThat(isFullWidthShade).isFalse()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Split)
+            assertThat(shadeModeInteractor.isFullWidthShade).isFalse()
 
             enableSingleShade()
-            assertThat(shadeMode).isEqualTo(ShadeMode.Single)
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Single)
+            assertThat(shadeModeInteractor.isFullWidthShade).isTrue()
         }
 
     @Test
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
     fun hydrateShadeMode_dualShadeEnabled() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeModeFlow)
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             underTest.start()
 
             enableDualShade(wideLayout = false)
-            assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Dual)
+            assertThat(shadeModeInteractor.isFullWidthShade).isTrue()
 
             enableDualShade(wideLayout = true)
-            assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
-            assertThat(isFullWidthShade).isFalse()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Dual)
+            assertThat(shadeModeInteractor.isFullWidthShade).isFalse()
 
             enableDualShade(wideLayout = false)
-            assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Dual)
+            assertThat(shadeModeInteractor.isFullWidthShade).isTrue()
         }
 
     @Test
