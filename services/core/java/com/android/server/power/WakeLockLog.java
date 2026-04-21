@@ -27,7 +27,6 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
-import com.android.server.power.feature.flags.Flags;
 
 import java.io.PrintWriter;
 import java.text.SimpleDateFormat;
@@ -283,8 +282,7 @@ final class WakeLockLog {
         synchronized (mLock) {
             final TagData tagData = mTagDatabase.findOrCreateTag(
                     tag, ownerUid,
-                    (Flags.dontChurnTagDatabaseOnRelease()
-                            ? eventType == TYPE_ACQUIRE : true)/* shouldCreate */);
+                    eventType == TYPE_ACQUIRE /* shouldCreate */);
             mLog.addEntry(new LogEntry(time, eventType, tagData, flags));
         }
     }

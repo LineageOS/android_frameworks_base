@@ -113,16 +113,6 @@ flag {
 }
 
 flag {
-    name: "dont_churn_tag_database_on_release"
-    namespace: "power"
-    description: "When enabled, tag database will not churn old values when a non-existent tag wakelock is released"
-    bug: "478418224"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_inset_focus_rings_in_suw"
     namespace: "power"
     description: "Decides whether to enable inset focus rings in the reboot into safe mode dialog during the SuW."
