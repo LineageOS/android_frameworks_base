@@ -131,16 +131,6 @@ flag {
 }
 
 flag {
-  name: "use_candidate_save_value_when_update_save_assist_structure"
-  namespace: "autofill"
-  description: "To fix app resetting field value before leaving page, use the candidate save value when creating assist structure for save"
-  bug: "419303541"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "add_dialog_presentation_check"
   namespace: "autofill"
   description: "Add check for dialog presentation in when setting authentication inFillResponse."
