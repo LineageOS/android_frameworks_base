@@ -11746,6 +11746,16 @@ public class CarrierConfigManager {
     public static final String KEY_IS_PRIVATE_NETWORK_BOOL = "is_private_network_bool";
 
     /**
+     * Control whether users can reach the automatic SIM PIN management settings.
+     * When hidden, the user can only manage their SIM PIN manually.
+     *
+     * @hide
+     */
+    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
+    public static final String KEY_HIDE_AUTOMATIC_SIM_PIN_MANAGEMENT_BOOL =
+            "hide_automatic_sim_pin_management_bool";
+
+    /**
      * Specifies whether the "Radio Info" (and related) activities should be hidden on user builds.
      *
      * <p>If {@code true}, the activities will be hidden on user builds.
@@ -11781,6 +11791,7 @@ public class CarrierConfigManager {
         sDefaults.putBoolean(KEY_APN_EXPAND_BOOL, true);
         sDefaults.putBoolean(KEY_AUTO_RETRY_ENABLED_BOOL, false);
         sDefaults.putBoolean(KEY_CARRIER_SETTINGS_ENABLE_BOOL, false);
+        sDefaults.putBoolean(KEY_HIDE_AUTOMATIC_SIM_PIN_MANAGEMENT_BOOL, false);
         sDefaults.putBoolean(KEY_CARRIER_VOLTE_AVAILABLE_BOOL, false);
         sDefaults.putBoolean(KEY_CARRIER_VT_AVAILABLE_BOOL, false);
         sDefaults.putInt(KEY_CARRIER_USSD_METHOD_INT, USSD_OVER_CS_PREFERRED);
