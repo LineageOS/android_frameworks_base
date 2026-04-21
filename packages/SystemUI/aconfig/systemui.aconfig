@@ -20,16 +20,6 @@ flag {
 }
 
 flag {
-    name: "animation_library_atomic_listeners"
-    namespace: "systemui"
-    description: "Better atomicity enforcement for Animation Library listeners."
-    bug: "468224528"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "animation_library_dynamic_target_resolution"
     namespace: "systemui"
     description: "Enabling new robust animation system for ensuring accurate transition to the optimal target. This allows launch and return animations to intelligently adapt to changes in the underlying UI (e.g., scrolling, rotation, new views)"
