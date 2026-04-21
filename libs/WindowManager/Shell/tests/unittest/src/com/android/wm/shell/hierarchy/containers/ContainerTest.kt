@@ -17,7 +17,9 @@ package com.android.wm.shell.hierarchy.containers
 
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.platform.test.annotations.EnableFlags
+import android.view.SurfaceControl
 import android.window.WindowContainerToken
+import android.window.TransitionInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_MODES
@@ -208,5 +210,28 @@ class ContainerTest : ShellTestCase() {
         // Reorder child1 to bottom and verify ancestor is reorderd
         parent1.reorderChild(child1, false)
         assertThat(grandparent.children).containsExactly(parent1, parent2).inOrder()
+    }
+
+    @Test
+    fun testUpdateFromWindowChange_copiesLeashAndReleasesOld() {
+        val root = createParentContainer()
+        val container = StubContainer()
+        container.parent = root
+
+        // Set up an initial leash to verify it gets released
+        val oldLeash = SurfaceControl()
+        container.leash = oldLeash
+
+        // Create a Transition Change with a new leash
+        val changeLeash = SurfaceControl()
+        val change = TransitionInfo.Change(container.token, changeLeash)
+
+        container.updateFromWindowChange(root, change)
+
+        // Verify the old leash was released to prevent resource leaks
+        assertThat(oldLeash.isValid).isFalse()
+
+        // Verify the new leash is a copy (different instance) of the transition leash
+        assertThat(container.leash).isNotSameInstanceAs(changeLeash)
     }
 }
