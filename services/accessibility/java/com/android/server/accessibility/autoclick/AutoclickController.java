@@ -63,7 +63,6 @@ import androidx.annotation.VisibleForTesting;
 import com.android.internal.accessibility.util.AccessibilityUtils;
 import com.android.server.accessibility.AccessibilityTraceManager;
 import com.android.server.accessibility.BaseEventStreamTransformation;
-import com.android.server.accessibility.Flags;
 
 /**
  * Implements "Automatically click on mouse stop" feature, targeting users with limited dexterity
@@ -559,10 +558,7 @@ public class AutoclickController extends BaseEventStreamTransformation implement
             case MotionEvent.ACTION_HOVER_EXIT:
                 break;
             case MotionEvent.ACTION_MOVE:
-                if (Flags.enableAutoclickPanelBugFixes()) {
-                    break;
-                }
-                // Fall through if flag not enabled.
+                break;
             default:
                 cancelPendingClick();
         }
