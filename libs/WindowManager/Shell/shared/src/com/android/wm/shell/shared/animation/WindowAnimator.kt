@@ -72,6 +72,7 @@ object WindowAnimator {
         change: TransitionInfo.Change,
         transaction: SurfaceControl.Transaction,
         targetCenterPosition: PointF? = null,
+        alphaOverride: Float? = null,
     ): ValueAnimator {
         val startPos =
             getPositionForTiming(displayMetrics, boundsAnimDef, change, targetCenterPosition, START)
@@ -89,6 +90,7 @@ object WindowAnimator {
                         getScaleForTiming(boundsAnimDef, END),
                         animation.animatedFraction,
                     )
+                alphaOverride?.let { transaction.setAlpha(leash, it) }
                 transaction
                     .setPosition(leash, animPos.x, animPos.y)
                     .setScale(leash, animScale, animScale)
