@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.app.ApplicationExitInfo.SUBREASON_RAPID_ACTIVITY_LAUNCH;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
@@ -42,6 +43,8 @@ import static com.android.server.wm.ActivityRecord.State.STOPPING;
 import static com.android.server.wm.ActivityTaskManagerService.RELAUNCH_REASON_WINDOWING_MODE_RESIZE;
 import static com.android.server.wm.ActivityTaskManagerService.relaunchReasonToString;
 import static com.android.server.wm.ConfigurationContainer.applySizeOverrideIfNeeded;
+import static com.android.server.wm.WindowProcessController.MAX_RAPID_ACTIVITY_LAUNCH_COUNT;
+import static com.android.server.wm.WindowProcessController.RAPID_ACTIVITY_LAUNCH_MS;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -49,6 +52,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -57,6 +61,7 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
+import android.app.ApplicationExitInfo;
 import android.app.ClientTransactionHandler;
 import android.app.IApplicationThread;
 import android.app.servertransaction.ConfigurationChangeItem;
@@ -67,6 +72,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.LocaleList;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.platform.test.annotations.Presubmit;
 import android.view.Display;
 import android.view.DisplayInfo;
@@ -834,6 +840,32 @@ public class WindowProcessControllerTests extends WindowTestsBase {
 
         // Verify that the process is removed from the stopping map
         verify(mAtm).removeProcessFromStoppingMap(eq(mWpc.getPackageList()), eq(mWpc.getPid()));
+    }
+
+    /**
+     * Verifies that when an application launches activities too rapidly (exceeding the
+     * threshold), the process is killed with the correct {@link ApplicationExitInfo} reason.
+     */
+    @Test
+    public void testRapidActivityLaunch_notesCorrectAppExitReason() {
+        mAtm.mAmInternal = mock(ActivityManagerInternal.class);
+        final Task task = new TaskBuilder(mSupervisor)
+                .setCreateActivity(true)
+                .build();
+        final ActivityRecord activity = task.getTopMostActivity();
+
+        long launchTimeMs = SystemClock.uptimeMillis();
+        long lastLaunchTimeMs = launchTimeMs - RAPID_ACTIVITY_LAUNCH_MS / 2;
+        // Exceeding the limit should trigger the kill.
+        for (int i = 0; i <= MAX_RAPID_ACTIVITY_LAUNCH_COUNT; i++) {
+            mWpc.updateRapidActivityLaunch(activity, launchTimeMs, lastLaunchTimeMs);
+            lastLaunchTimeMs = launchTimeMs;
+            launchTimeMs += RAPID_ACTIVITY_LAUNCH_MS / 2;
+        }
+
+        waitHandlerIdle(mAtm.mH);
+        verify(mAtm.mAmInternal).killProcess(eq(mWpc.mName), eq(mWpc.mUid), anyString(),
+                eq(SUBREASON_RAPID_ACTIVITY_LAUNCH));
     }
 
     private TestDisplayContent createTestDisplayContentInContainer() {

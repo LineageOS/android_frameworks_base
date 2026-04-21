@@ -51,6 +51,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 
 import android.app.ActivityOptions;
+import android.app.ApplicationExitInfo;
 import android.app.TaskInfo;
 import android.app.WaitResult;
 import android.content.ComponentName;
@@ -751,5 +752,22 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
 
         // If there's no cookie, the list should be empty.
         assertThat(taskInfo.launchCookies).isEmpty();
+    }
+
+    @Test
+    public void testRealStartActivity_notesActivityLaunchFailure() throws RemoteException {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final WindowProcessController proc = activity.app;
+        spyOn(proc);
+        activity.launchFailed = true;
+
+        doReturn(false).when(mClientLifecycleManager).scheduleTransactionItems(
+                any(), anyBoolean(), any(), any());
+
+        mSupervisor.realStartActivityLocked(activity, proc,
+                true /* andResume */, true /* checkConfig */);
+
+        verify(proc).appDied(anyString(), eq(ApplicationExitInfo.REASON_OTHER),
+                eq(ApplicationExitInfo.SUBREASON_ACTIVITY_LAUNCH_FAILURE));
     }
 }

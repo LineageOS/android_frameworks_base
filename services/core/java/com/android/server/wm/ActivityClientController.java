@@ -301,7 +301,9 @@ class ActivityClientController extends IActivityClientController.Stub {
             // immediately if it is still the top one.
             mTaskSupervisor.removeRestartTimeouts(r);
             mService.mAmInternal.killProcess(restartingName, restartingUid,
-                    "restartActivityProcess", ApplicationExitInfo.SUBREASON_UNKNOWN);
+                    "restartActivityProcess",
+                    ApplicationExitInfo.SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT);
+
         }
         mService.mAmInternal.trimApplications();
 

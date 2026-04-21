@@ -684,6 +684,37 @@ public final class ApplicationExitInfo implements Parcelable {
      */
     public static final int SUBREASON_STORAGE_SESSION_RESET = 56;
 
+    /**
+     * The process was killed because it failed to launch an activity twice; this
+     * would be set only when the reason is {@link #REASON_OTHER}.
+     * @hide
+     */
+    public static final int SUBREASON_ACTIVITY_LAUNCH_FAILURE = 57;
+
+    /**
+     * The process was killed because its activity is being restarted; this would be
+     * set only when the reason is {@link #REASON_OTHER}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT = 58;
+
+    /**
+     * The process was killed because it was launching activities too rapidly; this
+     * would be set only when the reason is {@link #REASON_OTHER}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_RAPID_ACTIVITY_LAUNCH = 59;
+
+    /**
+     * The process was killed because it needed to be restarted due to a configuration change; this
+     * would be set only when the reason is {@link #REASON_OTHER}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_CONFIG_RESET_RESTART = 60;
+
     // If there is any OEM code which involves additional app kill reasons, it should
     // be categorized in {@link #REASON_OTHER}, with subreason code starting from 1000.
 
@@ -917,6 +948,10 @@ public final class ApplicationExitInfo implements Parcelable {
         SUBREASON_PACKAGE_MOVED,
         SUBREASON_APP_DATA_CLEARED,
         SUBREASON_STORAGE_SESSION_RESET,
+        SUBREASON_ACTIVITY_LAUNCH_FAILURE,
+        SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT,
+        SUBREASON_RAPID_ACTIVITY_LAUNCH,
+        SUBREASON_CONFIG_RESET_RESTART,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SubReason {
@@ -1780,6 +1815,14 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "APP DATA CLEARED";
             case SUBREASON_STORAGE_SESSION_RESET:
                 return "STORAGE SESSION RESET";
+            case SUBREASON_ACTIVITY_LAUNCH_FAILURE:
+                return "ACTIVITY LAUNCH FAILURE";
+            case SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT:
+                return "RESTART ACTIVITY PROCESS TIMEOUT";
+            case SUBREASON_RAPID_ACTIVITY_LAUNCH:
+                return "RAPID ACTIVITY LAUNCH";
+            case SUBREASON_CONFIG_RESET_RESTART:
+                return "CONFIG CHANGE RESTART";
             case SUBREASON_UNKNOWN:
             default:
                 return "UNKNOWN";

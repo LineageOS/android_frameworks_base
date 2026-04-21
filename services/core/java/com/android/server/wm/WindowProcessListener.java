@@ -65,7 +65,13 @@ public interface WindowProcessListener {
     void onStartActivity(int topProcessState, boolean setProfileProc, String packageName,
             long versionCode);
 
-    /** App died :(...oh well */
+    /**
+     * Called when the process has died.
+     *
+     * @param reason The reason for the process death.
+     * @param exitInfoReason One of the {@code ApplicationExitInfo.REASON_*} constants.
+     * @param exitInfoSubReason One of the {@code ApplicationExitInfo.SUBREASON_*} constants.
+     */
     void appDied(String reason, @Reason int exitInfoReason, @SubReason int exitInfoSubReason);
     void dumpDebug(ProtoOutputStream proto, long fieldId);
 

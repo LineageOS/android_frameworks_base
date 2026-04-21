@@ -933,8 +933,9 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
                     // This is the second time we failed -- finish activity and give up.
                     Slog.e(TAG, "Second failure launching "
                             + r.intent.getComponent().flattenToShortString() + ", giving up", e);
-                    proc.appDied("2nd-crash", ApplicationExitInfo.REASON_OTHER,
-                            ApplicationExitInfo.SUBREASON_UNKNOWN);
+                    proc.appDied("2nd-crash",
+                            ApplicationExitInfo.REASON_OTHER,
+                            ApplicationExitInfo.SUBREASON_ACTIVITY_LAUNCH_FAILURE);
                     r.finishIfPossible("2nd-crash", false /* oomAdj */);
                     return false;
                 }
@@ -2839,7 +2840,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
                     if (processName != null) {
                         mService.mAmInternal.killProcess(processName, uid,
                                 "restartActivityProcessTimeout",
-                                ApplicationExitInfo.SUBREASON_UNKNOWN);
+                                ApplicationExitInfo.SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT);
                     }
                 } break;
             }

@@ -9088,7 +9088,7 @@ final class ActivityRecord extends WindowToken {
                     wpc = app;
                 }
                 mAtmService.mAmInternal.killProcess(wpc.mName, wpc.mUid, "resetConfig",
-                        ApplicationExitInfo.SUBREASON_UNKNOWN);
+                        ApplicationExitInfo.SUBREASON_CONFIG_RESET_RESTART);
             });
             return true;
         }
