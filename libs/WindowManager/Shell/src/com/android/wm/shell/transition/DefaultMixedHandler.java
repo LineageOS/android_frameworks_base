@@ -29,6 +29,7 @@ import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 import static com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler.willHandleDisplayDisconnect;
 import static com.android.wm.shell.shared.TransitionUtil.isOpeningType;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED;
+import static com.android.wm.shell.transition.DefaultMixedHandler.MixedTransition.TYPE_RECENTS_DURING_DESKTOP;
 import static com.android.wm.shell.transition.MixedTransitionHelper.getTopSplitStageToKeep;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_SPLIT_DISMISS;
 
@@ -1293,6 +1294,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             @NonNull SurfaceControl.Transaction finishT,
             @NonNull IBinder mergeTarget,
             @NonNull Transitions.TransitionFinishCallback finishCallback) {
+        final boolean hasClosingType = hasClosingAlwaysOnTopTransition(info);
         for (int i = 0; i < mActiveTransitions.size(); ++i) {
             if (mActiveTransitions.get(i).mTransition != mergeTarget) continue;
 
@@ -1304,8 +1306,32 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
                 // Already done, so no need to end it.
                 return;
             }
+
+            // It is possible when going back to a desk in Overview, this causes a close
+            // transition coming from Core (e.g. one of the task into focus force closes its
+            // PiP since it cannot have both tasks open at the same time.)
+            // Since Recents (or any transient transition with a bookend) does not expect a
+            // transition between its start and end transition, this will cause unexpected behavior.
+            // Merging it here to prevent issues.
+            if (hasClosingType && mixed.mType == TYPE_RECENTS_DURING_DESKTOP) {
+                startT.apply();
+                finishCallback.onTransitionFinished(null /* wct */);
+                continue;
+            }
             mixed.mergeAnimation(transition, info, startT, finishT, mergeTarget, finishCallback);
         }
+    }
+
+    private boolean hasClosingAlwaysOnTopTransition(@NonNull TransitionInfo info) {
+        for (int i = 0; i < info.getChanges().size(); ++i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+            if (taskInfo != null && taskInfo.configuration.windowConfiguration.isAlwaysOnTop()
+                    && TransitionUtil.isClosingType(change.getMode())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean shouldMergeSplitToBubbleTrampolineTransition(@NonNull MixedTransition mixed,
