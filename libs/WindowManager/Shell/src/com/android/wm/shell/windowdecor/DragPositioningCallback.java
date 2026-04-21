@@ -91,7 +91,15 @@ public interface DragPositioningCallback {
      * The result of a drag-positioning event.
      */
     class OnDragPositioningResult {
+        /**
+         * The new bounds of the task after the drag-positioning move.
+         */
         public final Rect repositionTaskBounds = new Rect();
+
+        /**
+         * Whether the new bounds is currently violating any size constraints (e.g., reaching
+         * the minimum or maximum allowed width or height).
+         */
         public boolean violatingSizeConstraints = false;
 
         public OnDragPositioningResult() {}

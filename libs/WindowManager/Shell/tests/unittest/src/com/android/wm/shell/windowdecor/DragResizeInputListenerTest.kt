@@ -19,6 +19,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.hardware.input.InputManager
 import android.os.Looper
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.util.Size
@@ -36,6 +37,7 @@ import androidx.test.core.view.MotionEventBuilder
 import androidx.test.core.view.PointerCoordsBuilder
 import androidx.test.core.view.PointerPropertiesBuilder
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestHandler
 import com.android.wm.shell.TestShellExecutor
@@ -280,8 +282,9 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
         whenever(mockDragPositioningCallback.onDragPositioningMove(eq(DISPLAY_ID), any(), any()))
-            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH,
-                TASK_HEIGHT)))
+            .thenReturn(
+                DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
+            )
         whenever(mockDragPositioningCallback.onDragPositioningEnd(eq(DISPLAY_ID), any(), any()))
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
 
@@ -307,20 +310,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
             event.getPointerCoords(0, pointerCoordsArray[pointerCoordsArray.size - 1])
         }
 
-        val down =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_DOWN)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val down = createMotionEvent(MotionEvent.ACTION_DOWN, X, Y)
         receiver.onInputEvent(down)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfDowns[0].y).isEqualTo(Y)
@@ -328,20 +318,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
         assertThat(pointerCoordsOfUps.size).isEqualTo(0)
         assertThat(pointerCoordsOfCancels.size).isEqualTo(0)
 
-        val move =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_MOVE)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y + 3).build(), // within slop
-                )
-                .build()
+        val move = createMotionEvent(MotionEvent.ACTION_MOVE, X, Y + 3)
         receiver.onInputEvent(move)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfMoves.size).isEqualTo(1)
@@ -349,20 +326,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
         assertThat(pointerCoordsOfUps.size).isEqualTo(0)
         assertThat(pointerCoordsOfCancels.size).isEqualTo(0)
 
-        val up =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_UP)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y + 3).build(), // within slop
-                )
-                .build()
+        val up = createMotionEvent(MotionEvent.ACTION_UP, X, Y + 3)
         receiver.onInputEvent(up)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfMoves.size).isEqualTo(1)
@@ -388,8 +352,9 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
         whenever(mockDragPositioningCallback.onDragPositioningMove(eq(DISPLAY_ID), any(), any()))
-            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH,
-                TASK_HEIGHT)))
+            .thenReturn(
+                DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
+            )
         whenever(mockDragPositioningCallback.onDragPositioningEnd(eq(DISPLAY_ID), any(), any()))
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
 
@@ -415,20 +380,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
             event.getPointerCoords(0, pointerCoordsArray[pointerCoordsArray.size - 1])
         }
 
-        val down =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_DOWN)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val down = createMotionEvent(MotionEvent.ACTION_DOWN, X, Y)
         receiver.onInputEvent(down)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfDowns[0].y).isEqualTo(Y)
@@ -436,20 +388,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
         assertThat(pointerCoordsOfUps.size).isEqualTo(0)
         assertThat(pointerCoordsOfCancels.size).isEqualTo(0)
 
-        val move =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_MOVE)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y + 3).build(), // within slop
-                )
-                .build()
+        val move = createMotionEvent(MotionEvent.ACTION_MOVE, X, Y + 3)
         receiver.onInputEvent(move)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfMoves.size).isEqualTo(1)
@@ -457,20 +396,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
         assertThat(pointerCoordsOfUps.size).isEqualTo(0)
         assertThat(pointerCoordsOfCancels.size).isEqualTo(0)
 
-        val cancel =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_CANCEL)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y + 3).build(), // within slop
-                )
-                .build()
+        val cancel = createMotionEvent(MotionEvent.ACTION_CANCEL, X, Y + 3)
         receiver.onInputEvent(cancel)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfMoves.size).isEqualTo(1)
@@ -496,8 +422,9 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
         whenever(mockDragPositioningCallback.onDragPositioningMove(eq(DISPLAY_ID), any(), any()))
-            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH,
-                TASK_HEIGHT)))
+            .thenReturn(
+                DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
+            )
         whenever(mockDragPositioningCallback.onDragPositioningEnd(eq(DISPLAY_ID), any(), any()))
             .thenReturn(Rect(0, 0, TASK_WIDTH, TASK_HEIGHT))
 
@@ -523,20 +450,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
             event.getPointerCoords(0, pointerCoordsArray[pointerCoordsArray.size - 1])
         }
 
-        val down =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_DOWN)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val down = createMotionEvent(MotionEvent.ACTION_DOWN, X, Y)
         receiver.onInputEvent(down)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfDowns[0].y).isEqualTo(Y)
@@ -544,20 +458,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
         assertThat(pointerCoordsOfUps.size).isEqualTo(0)
         assertThat(pointerCoordsOfCancels.size).isEqualTo(0)
 
-        val move =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_MOVE)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y + 3).build(), // within slop
-                )
-                .build()
+        val move = createMotionEvent(MotionEvent.ACTION_MOVE, X, Y + 3)
         receiver.onInputEvent(move)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfMoves.size).isEqualTo(1)
@@ -565,20 +466,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
         assertThat(pointerCoordsOfUps.size).isEqualTo(0)
         assertThat(pointerCoordsOfCancels.size).isEqualTo(0)
 
-        val move2 =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_MOVE)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y + 10).build(), // out of slop
-                )
-                .build()
+        val move2 = createMotionEvent(MotionEvent.ACTION_MOVE, X, Y + 10)
         receiver.onInputEvent(move2)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfMoves.size).isEqualTo(1)
@@ -586,42 +474,14 @@ class DragResizeInputListenerTest : ShellTestCase() {
         assertThat(pointerCoordsOfCancels.size).isEqualTo(1)
         assertThat(pointerCoordsOfCancels[0].y).isEqualTo(Y + 10)
 
-        val move3 =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_MOVE)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder()
-                        .setCoords(X, Y + 4)
-                        .build(), // within slop again
-                )
-                .build()
+        val move3 = createMotionEvent(MotionEvent.ACTION_MOVE, X, Y + 4)
         receiver.onInputEvent(move3)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfMoves.size).isEqualTo(1)
         assertThat(pointerCoordsOfUps.size).isEqualTo(0)
         assertThat(pointerCoordsOfCancels.size).isEqualTo(1)
 
-        val up =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_UP)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y + 3).build(), // within slop
-                )
-                .build()
+        val up = createMotionEvent(MotionEvent.ACTION_UP, X, Y + 3)
         receiver.onInputEvent(up)
         assertThat(pointerCoordsOfDowns.size).isEqualTo(1)
         assertThat(pointerCoordsOfMoves.size).isEqualTo(1)
@@ -649,19 +509,13 @@ class DragResizeInputListenerTest : ShellTestCase() {
             .thenReturn(DragPositioningCallback.CTRL_TYPE_LEFT)
 
         val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_JOYSTICK)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_FINGER)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+            createMotionEvent(
+                MotionEvent.ACTION_HOVER_ENTER,
+                X,
+                Y,
+                source = InputDevice.SOURCE_JOYSTICK,
+                toolType = MotionEvent.TOOL_TYPE_FINGER,
+            )
 
         receiver.onInputEvent(hoverEnter)
 
@@ -688,19 +542,12 @@ class DragResizeInputListenerTest : ShellTestCase() {
             .thenReturn(DragPositioningCallback.CTRL_TYPE_LEFT)
 
         val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_STYLUS)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+            createMotionEvent(
+                MotionEvent.ACTION_HOVER_ENTER,
+                X,
+                Y,
+                toolType = MotionEvent.TOOL_TYPE_STYLUS,
+            )
 
         receiver.onInputEvent(hoverEnter)
 
@@ -726,20 +573,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(DragPositioningCallback.CTRL_TYPE_LEFT)
 
-        val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val hoverEnter = createMotionEvent(MotionEvent.ACTION_HOVER_ENTER, X, Y)
 
         receiver.onInputEvent(hoverEnter)
 
@@ -775,19 +609,12 @@ class DragResizeInputListenerTest : ShellTestCase() {
             .thenReturn(DragPositioningCallback.CTRL_TYPE_RIGHT)
 
         val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_FINGER)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+            createMotionEvent(
+                MotionEvent.ACTION_HOVER_ENTER,
+                X,
+                Y,
+                toolType = MotionEvent.TOOL_TYPE_FINGER,
+            )
 
         receiver.onInputEvent(hoverEnter)
 
@@ -822,20 +649,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(DragPositioningCallback.CTRL_TYPE_TOP)
 
-        val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val hoverEnter = createMotionEvent(MotionEvent.ACTION_HOVER_ENTER, X, Y)
 
         receiver.onInputEvent(hoverEnter)
 
@@ -870,20 +684,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
             )
             .thenReturn(DragPositioningCallback.CTRL_TYPE_BOTTOM)
 
-        val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val hoverEnter = createMotionEvent(MotionEvent.ACTION_HOVER_ENTER, X, Y)
 
         receiver.onInputEvent(hoverEnter)
 
@@ -920,20 +721,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
                 DragPositioningCallback.CTRL_TYPE_TOP or DragPositioningCallback.CTRL_TYPE_LEFT
             )
 
-        val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val hoverEnter = createMotionEvent(MotionEvent.ACTION_HOVER_ENTER, X, Y)
 
         receiver.onInputEvent(hoverEnter)
 
@@ -970,20 +758,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
                 DragPositioningCallback.CTRL_TYPE_BOTTOM or DragPositioningCallback.CTRL_TYPE_RIGHT
             )
 
-        val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val hoverEnter = createMotionEvent(MotionEvent.ACTION_HOVER_ENTER, X, Y)
 
         receiver.onInputEvent(hoverEnter)
 
@@ -1020,20 +795,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
                 DragPositioningCallback.CTRL_TYPE_TOP or DragPositioningCallback.CTRL_TYPE_RIGHT
             )
 
-        val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val hoverEnter = createMotionEvent(MotionEvent.ACTION_HOVER_ENTER, X, Y)
 
         receiver.onInputEvent(hoverEnter)
 
@@ -1071,20 +833,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
                 DragPositioningCallback.CTRL_TYPE_BOTTOM or DragPositioningCallback.CTRL_TYPE_LEFT
             )
 
-        val hoverEnter =
-            MotionEventBuilder.newBuilder()
-                .setAction(MotionEvent.ACTION_HOVER_ENTER)
-                .setSource(InputDevice.SOURCE_MOUSE)
-                .setDeviceId(DEVICE_ID)
-                .setActionIndex(0)
-                .setPointer(
-                    PointerPropertiesBuilder.newBuilder()
-                        .setId(POINTER_ID)
-                        .setToolType(MotionEvent.TOOL_TYPE_MOUSE)
-                        .build(),
-                    PointerCoordsBuilder.newBuilder().setCoords(X, Y).build(),
-                )
-                .build()
+        val hoverEnter = createMotionEvent(MotionEvent.ACTION_HOVER_ENTER, X, Y)
 
         receiver.onInputEvent(hoverEnter)
 
@@ -1100,6 +849,101 @@ class DragResizeInputListenerTest : ShellTestCase() {
         assertThat(iconCaptor.value.type)
             .isEqualTo(PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW)
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_NO_RESIZE_CURSOR)
+    fun testUpdateCursor_violatingConstraints() {
+        val inputListener = create()
+        testBgExecutor.flushAll()
+        testMainExecutor.flushAll()
+
+        whenever(mockGeometry.taskSize).thenReturn(Size(300, 200))
+        inputListener.setGeometry(mockGeometry, 5 /* touchSlop */)
+
+        // Set initial cursor type via hover
+        whenever(mockGeometry.calculateCtrlType(any(), any(), any(), any()))
+            .thenReturn(DragPositioningCallback.CTRL_TYPE_LEFT)
+        val hoverMove = createMotionEvent(MotionEvent.ACTION_HOVER_MOVE, X, Y)
+        receiver.onInputEvent(hoverMove)
+
+        // Start drag
+        whenever(mockGeometry.shouldHandleEvent(any(), any())).thenReturn(true)
+        val down = createMotionEvent(MotionEvent.ACTION_DOWN, X, Y)
+        receiver.onInputEvent(down)
+
+        // Move with violation
+        whenever(mockDragPositioningCallback.onDragPositioningMove(any(), any(), any()))
+            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, 300, 200), true))
+        val move = createMotionEvent(MotionEvent.ACTION_MOVE, X + 10, Y)
+        receiver.onInputEvent(move)
+
+        // Verify setPointerIcon was called for the violation
+        verify(mockInputManager, times(2))
+            .setPointerIcon(any(), eq(DISPLAY_ID), eq(DEVICE_ID), eq(POINTER_ID), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_NO_RESIZE_CURSOR)
+    fun testUpdateCursor_backToNormal() {
+        val inputListener = create()
+        testBgExecutor.flushAll()
+        testMainExecutor.flushAll()
+
+        whenever(mockGeometry.taskSize).thenReturn(Size(300, 200))
+        inputListener.setGeometry(mockGeometry, 5 /* touchSlop */)
+
+        // Set initial cursor type via hover
+        whenever(mockGeometry.calculateCtrlType(any(), any(), any(), any()))
+            .thenReturn(DragPositioningCallback.CTRL_TYPE_LEFT)
+        val hoverMove = createMotionEvent(MotionEvent.ACTION_HOVER_MOVE, X, Y)
+        receiver.onInputEvent(hoverMove)
+
+        // Start drag
+        whenever(mockGeometry.shouldHandleEvent(any(), any())).thenReturn(true)
+        val down = createMotionEvent(MotionEvent.ACTION_DOWN, X, Y)
+        receiver.onInputEvent(down)
+
+        // Move with violation
+        whenever(mockDragPositioningCallback.onDragPositioningMove(any(), any(), any()))
+            .thenReturn(DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, 300, 200), true))
+        val move = createMotionEvent(MotionEvent.ACTION_MOVE, X + 10, Y)
+        receiver.onInputEvent(move)
+
+        // Move without violation
+        whenever(mockDragPositioningCallback.onDragPositioningMove(any(), any(), any()))
+            .thenReturn(
+                DragPositioningCallback.OnDragPositioningResult(Rect(0, 0, 300, 200), false)
+            )
+        val move2 = createMotionEvent(MotionEvent.ACTION_MOVE, X + 20, Y)
+        receiver.onInputEvent(move2)
+
+        // Verify setPointerIcon was called again to revert
+        verify(mockInputManager, times(3))
+            .setPointerIcon(any(), eq(DISPLAY_ID), eq(DEVICE_ID), eq(POINTER_ID), any())
+    }
+
+    private fun createMotionEvent(
+        action: Int,
+        x: Float,
+        y: Float,
+        source: Int = InputDevice.SOURCE_MOUSE,
+        toolType: Int = MotionEvent.TOOL_TYPE_MOUSE,
+        deviceId: Int = DEVICE_ID,
+        pointerId: Int = POINTER_ID,
+    ): MotionEvent =
+        MotionEventBuilder.newBuilder()
+            .setAction(action)
+            .setSource(source)
+            .setDeviceId(deviceId)
+            .setActionIndex(0)
+            .setPointer(
+                PointerPropertiesBuilder.newBuilder()
+                    .setId(pointerId)
+                    .setToolType(toolType)
+                    .build(),
+                PointerCoordsBuilder.newBuilder().setCoords(x, y).build(),
+            )
+            .build()
 
     private fun verifyNoInputChannelGrantRequests() {
         verify(mockWindowSession, never()).grantInputChannel(any())
