@@ -25,6 +25,9 @@ import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.fragments.fragmentService
 import com.android.systemui.statusbar.policy.mockStatusBarConfigurationController
 import com.android.systemui.testKosmos
+import com.android.systemui.unfold.fakeUnfoldTransitionProgressProvider
+import com.android.systemui.unfold.unfoldTransitionProgressProvider
+import com.google.common.truth.Truth
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +40,10 @@ import org.mockito.kotlin.verify
 class StatusBarWindowControllerImplTest : SysuiTestCase() {
 
     private val kosmos =
-        testKosmos().also { it.statusBarWindowViewInflater = it.fakeStatusBarWindowViewInflater }
+        testKosmos().also {
+            it.statusBarWindowViewInflater = it.fakeStatusBarWindowViewInflater
+            it.unfoldTransitionProgressProvider = it.fakeUnfoldTransitionProgressProvider
+        }
 
     private val fakeExecutor = kosmos.fakeExecutor
     private val fakeWindowManager = kosmos.fakeWindowManager
@@ -135,5 +141,17 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
                     WindowManager.LayoutParams.RENDERING_HINT_LOW_PRIORITY
             )
             .isNotEqualTo(0)
+    }
+
+    @Test
+    fun stop_removesUnfoldProgressProviderCallback() {
+        val underTest = kosmos.statusBarWindowControllerImpl
+        val unfoldProgressProvider = kosmos.fakeUnfoldTransitionProgressProvider
+
+        underTest.attach()
+        assertThat(unfoldProgressProvider.listeners).hasSize(1)
+
+        underTest.stop()
+        assertThat(unfoldProgressProvider.listeners).isEmpty()
     }
 }
