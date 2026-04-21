@@ -185,6 +185,12 @@ public final class ApplicationExitInfo implements Parcelable {
     public static final int REASON_PACKAGE_UPDATED = 16;
 
     /**
+     * Application process was killed because it exceeded the system memory limits.
+     */
+    @FlaggedApi(Flags.FLAG_MEMORY_LIMITER_APP_EXITINFO)
+    public static final int REASON_MEMORY_LIMITER = 17;
+
+    /**
      * Application process kills subreason is unknown.
      *
      * <p>For internal use only.
@@ -786,6 +792,7 @@ public final class ApplicationExitInfo implements Parcelable {
         REASON_FREEZER,
         REASON_PACKAGE_STATE_CHANGE,
         REASON_PACKAGE_UPDATED,
+        REASON_MEMORY_LIMITER,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Reason {
@@ -1582,6 +1589,8 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "STATE CHANGE";
             case REASON_PACKAGE_UPDATED:
                 return "PACKAGE UPDATED";
+            case REASON_MEMORY_LIMITER:
+                return "SYSTEM MEMORY LIMIT EXCEEDED";
             case REASON_UNKNOWN:
             default:
                 return "UNKNOWN";
