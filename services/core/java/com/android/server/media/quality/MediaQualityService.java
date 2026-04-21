@@ -251,33 +251,49 @@ public class MediaQualityService extends SystemService {
         if (phase == PHASE_BOOT_COMPLETED) {
             mHandler.post(() -> {
                 synchronized (mPictureProfileLock) {
-                    // Find SDR global default profile for the system.
-                    // The global default should have TYPE_SYSTEM, NAME_DEFAULT/SDR, and null
-                    // inputId.
-                    PictureProfile sdrGlobalDefault = getPictureProfileInternal(
-                            PictureProfile.TYPE_SYSTEM,
-                            PictureProfile.NAME_DEFAULT + "/" + PictureProfile.STATUS_SDR,
-                            /* includeParams= */ true, /* packageName= */ null);
+                    Long defaultPictureProfileId = mPictureProfileSharedPreference.getLong(
+                            DEFAULT_PICTURE_PROFILE_ID,
+                            -1
+                    );
 
-                    // Fallback to "default" if "default/SDR" not found
-                    if (sdrGlobalDefault == null) {
-                        sdrGlobalDefault = getPictureProfileInternal(
-                                PictureProfile.TYPE_SYSTEM,
-                                PictureProfile.NAME_DEFAULT,
-                                /* includeParams= */ true, /* packageName= */ null);
-                    }
-
-                    if (sdrGlobalDefault != null) {
-                        Slog.v(TAG, "the default profile id send to the HAL is "
-                                + sdrGlobalDefault.getHandle().getId()
-                                + " from package " + sdrGlobalDefault.getPackageName());
-                        boolean succeed = setDefaultPictureProfileInternal(
-                                sdrGlobalDefault.getHandle().getId());
+                    if (defaultPictureProfileId != -1) {
+                        Slog.v(TAG, "the default profile id from SharedPreferences is "
+                                + defaultPictureProfileId);
+                        boolean succeed = setDefaultPictureProfileInternal(defaultPictureProfileId);
                         if (!succeed) {
                             Slog.e(TAG, "send default picture profile failed during on boot");
                         }
                     } else {
-                        Slog.w(TAG, "onBootPhase: Could not find global default picture profile");
+                        // Find SDR global default profile for the system.
+                        // The global default should have TYPE_SYSTEM, NAME_DEFAULT/SDR, and null
+                        // inputId.
+                        PictureProfile sdrGlobalDefault = getPictureProfileInternal(
+                                PictureProfile.TYPE_SYSTEM,
+                                PictureProfile.NAME_DEFAULT + "/" + PictureProfile.STATUS_SDR,
+                                /* includeParams= */ true, /* packageName= */ null);
+
+                        // Fallback to "default" if "default/SDR" not found
+                        if (sdrGlobalDefault == null) {
+                            sdrGlobalDefault = getPictureProfileInternal(
+                                    PictureProfile.TYPE_SYSTEM,
+                                    PictureProfile.NAME_DEFAULT,
+                                    /* includeParams= */ true, /* packageName= */ null);
+                        }
+
+                        if (sdrGlobalDefault != null) {
+                            Slog.v(TAG, "the default profile id send to the HAL is "
+                                    + sdrGlobalDefault.getHandle().getId()
+                                    + " from package " + sdrGlobalDefault.getPackageName());
+                            boolean succeed = setDefaultPictureProfileInternal(
+                                    sdrGlobalDefault.getHandle().getId());
+                            if (!succeed) {
+                                Slog.e(TAG,
+                                        "send default picture profile failed during on boot");
+                            }
+                        } else {
+                            Slog.w(TAG,
+                                    "onBootPhase: Could not find global default picture profile");
+                        }
                     }
                 }
             });
