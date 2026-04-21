@@ -18,12 +18,9 @@ package com.android.wm.shell.windowdecor.viewholder
 
 import android.app.ActivityManager
 import android.content.ComponentName
-import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.provider.Settings
 import android.testing.AndroidTestingRunner
 import android.view.MotionEvent
 import android.view.View
@@ -107,12 +104,7 @@ class AppPinnedViewHolderTest : ShellTestCase() {
 
         clickListenerCaptor.firstValue.onClick(mockSettingsButton)
 
-        val intentCaptor = argumentCaptor<Intent>()
-        verify(mockDecorationActions).onOpenIntent(eq(taskInfo.taskId), intentCaptor.capture())
-
-        val intent = intentCaptor.firstValue
-        assertEquals(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS, intent.action)
-        assertEquals(Uri.fromParts("package", "com.android.test", null), intent.data)
+        verify(mockDecorationActions).onOpenPinnedSettings(eq(taskInfo.taskId))
     }
 
     @Test

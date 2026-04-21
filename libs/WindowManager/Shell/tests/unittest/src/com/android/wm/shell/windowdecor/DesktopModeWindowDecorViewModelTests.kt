@@ -1038,7 +1038,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         mockTaskPositioner.stub {
             on { onDragPositioningStart(any(), any(), any(), any(), any()) } doReturn INITIAL_BOUNDS
             on { onDragPositioningMove(any(), any(), any()) } doReturn
-                    DragPositioningCallback.OnDragPositioningResult(INITIAL_BOUNDS)
+                DragPositioningCallback.OnDragPositioningResult(INITIAL_BOUNDS)
             on { onDragPositioningEnd(any(), any(), any()) } doReturn INITIAL_BOUNDS
         }
 
@@ -1430,7 +1430,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 on { onDragPositioningStart(any(), any(), any(), any(), any()) } doReturn
                     INITIAL_BOUNDS
                 on { onDragPositioningMove(any(), any(), any()) } doReturn
-                        DragPositioningCallback.OnDragPositioningResult(BOUNDS_AFTER_FIRST_MOVE)
+                    DragPositioningCallback.OnDragPositioningResult(BOUNDS_AFTER_FIRST_MOVE)
                 on { onDragPositioningEnd(any(), any(), any()) } doReturn
                     BOUNDS_ON_DRAG_END_DESKTOP_ACCEPTED
             }
@@ -1557,7 +1557,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 on { onDragPositioningStart(any(), any(), any(), any(), any()) } doReturn
                     INITIAL_BOUNDS
                 on { onDragPositioningMove(any(), any(), any()) } doReturn
-                        DragPositioningCallback.OnDragPositioningResult(BOUNDS_AFTER_FIRST_MOVE)
+                    DragPositioningCallback.OnDragPositioningResult(BOUNDS_AFTER_FIRST_MOVE)
                 on { onDragPositioningEnd(any(), any(), any()) } doReturn
                     BOUNDS_IGNORED_ON_NON_DESKTOP
             }
@@ -1745,6 +1745,28 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         windowDecorationActions.onCaptionViewReceivedInteraction(decor.taskInfo)
 
         verify(mockDesktopTasksController).moveTaskToFront(decor.taskInfo)
+    }
+
+    @Test
+    fun testOnOpenPinnedSettings_startsSettingsActivity() {
+        val windowDecorationActions = createDefaultWindowActions()
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val packageName = "com.test.package"
+        task.baseActivity = ComponentName(packageName, "TestActivity")
+        task.baseIntent = Intent().setComponent(task.baseActivity)
+        val decor = createOpenTaskDecoration(task)
+
+        windowDecorationActions.onOpenPinnedSettings(task.taskId)
+
+        verify(spyContext)
+            .startActivityAsUser(
+                argThat { intent ->
+                    intent.action == android.provider.Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS &&
+                        intent.data == Uri.fromParts("package", packageName, null) &&
+                        (intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0
+                },
+                eq(mockUserHandle),
+            )
     }
 
     private fun createOpenTaskDecoration(
