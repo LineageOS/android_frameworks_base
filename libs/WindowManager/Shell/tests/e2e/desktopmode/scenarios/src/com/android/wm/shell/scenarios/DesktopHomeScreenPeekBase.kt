@@ -17,6 +17,7 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
+import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.NavBar
 import android.tools.PlatformConsts.DEFAULT_DISPLAY
 import android.tools.Rotation
@@ -25,10 +26,12 @@ import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.uiautomator.UiDevice
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
+import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import org.junit.Ignore
 
 @Ignore("Base Test Class")
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
 abstract class DesktopHomeScreenPeekBase(
     rotation: Rotation = Rotation.ROTATION_0,
     navigationMode: NavBar = NavBar.MODE_GESTURAL,
@@ -54,13 +57,7 @@ abstract class DesktopHomeScreenPeekBase(
             .withFreeformApp(mailApp.componentMatcher)
             .withAppTransitionIdle()
             .withLayerVisible(testApp)
-            .apply {
-                if (desktopState.shouldShowHomeBehindDesktop) {
-                    add(ConditionsFactory.isHomeActivityVisible(DEFAULT_DISPLAY).negate())
-                } else {
-                    withHomeActivityVisible()
-                }
-            }
+            .withHomeActivityVisible()
             .add("App windows are peeked to the side") { dump ->
                 val tasks =
                     dump.wmState.rootTasks.filter { it.containsActivity(mailApp.componentMatcher) }
