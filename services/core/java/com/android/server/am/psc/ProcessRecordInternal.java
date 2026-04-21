@@ -806,14 +806,14 @@ public abstract class ProcessRecordInternal {
 
     /**
      * The node representation of this process in the process graph.
-     * This is {@code null} unless {@link Flags#enableCapabilityControllerComputation} is true.
+     * This is {@code null} unless {@link ProcessGraph#isEnabled()} is true.
      */
-    private final ProcessNode mProcessNode;
+    private final @Nullable ProcessNode mProcessNode;
     /**
      * The intrinsic edge from the system to this process node in the process graph.
-     * This is {@code null} unless {@link Flags#enableCapabilityControllerComputation} is true.
+     * This is {@code null} unless {@link ProcessGraph#isEnabled()} is true.
      */
-    private final ProcessEdge mProcessEdge;
+    private final @Nullable ProcessEdge mProcessEdge;
 
     // TODO(b/425766486): Change to package-private after the OomAdjusterImpl class is moved to
     //                    the psc package.
@@ -836,7 +836,7 @@ public abstract class ProcessRecordInternal {
         mServiceLock = serviceLock;
         mProcLock = procLock;
 
-        if (Flags.enableCapabilityControllerComputation()) {
+        if (ProcessGraph.isEnabled()) {
             mProcessNode = new ProcessNode(this);
             mProcessEdge = new ProcessEdge(mProcessNode);
         } else {
@@ -1730,12 +1730,12 @@ public abstract class ProcessRecordInternal {
         mIsZramWrittenBack = isZramWrittenBack;
     }
 
-    ProcessNode getProcessNode() {
+    @Nullable ProcessNode getProcessNode() {
         return mProcessNode;
     }
 
     /** Get the intrinsic edge from the system to this process node. */
-    ProcessEdge getProcessEdge() {
+    @Nullable ProcessEdge getProcessEdge() {
         return mProcessEdge;
     }
 
