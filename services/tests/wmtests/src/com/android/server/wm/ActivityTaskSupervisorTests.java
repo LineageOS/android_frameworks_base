@@ -527,21 +527,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
      * encryption aware home app.
      */
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testStartHomeAfterUserUnlocked() {
-        mSupervisor.onUserUnlocked(0);
-        waitHandlerIdle(mAtm.mH);
-        verify(mRootWindowContainer, timeout(TIMEOUT_MS))
-                .startHomeOnEmptyDisplays("userUnlocked");
-    }
-
-    /**
-     * We need to launch home again after user unlocked for those displays that do not have
-     * encryption aware home app.
-     */
-    @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
-    public void testStartHomeAfterUserUnlockedWithHomeAlwaysPresent() {
         mSupervisor.onUserUnlocked(0);
         waitHandlerIdle(mAtm.mH);
         verify(mRootWindowContainer, timeout(TIMEOUT_MS))

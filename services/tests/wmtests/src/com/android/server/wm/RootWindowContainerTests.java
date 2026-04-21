@@ -1672,7 +1672,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testStartHomeOnDisplaysWithNoHome() {
         mockResolveHomeActivity(true /* primaryHome */, false /* forceSystemProvided */);
         final ActivityInfo resolvedHomeInfo = getFakeHomeActivityInfo(true /* primaryHome */);
@@ -1710,7 +1709,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testNeedsHomeLaunchOnDisplay_noExistingHome() {
         final TestDisplayContent display = new TestDisplayContent.Builder(mAtm, 1000, 1500).build();
         final TaskDisplayArea taskDisplayArea = display.getDefaultTaskDisplayArea();
@@ -1722,7 +1720,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testNeedsHomeLaunchOnDisplay_withExistingHome_samePackage() {
         final TestDisplayContent display = new TestDisplayContent.Builder(mAtm, 1000, 1500).build();
         final TaskDisplayArea taskDisplayArea = display.getDefaultTaskDisplayArea();
@@ -1746,7 +1743,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testNeedsHomeLaunchOnDisplay_withExistingHome_differentPackage() {
         final TaskDisplayArea taskDisplayArea = mRootWindowContainer.getDefaultTaskDisplayArea();
         taskDisplayArea.getRootHomeTask().removeIfPossible();
@@ -1786,7 +1782,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testNeedsHomeLaunchOnDisplay_canHostHomeTaskFalse() {
         final TestDisplayContent display = new TestDisplayContent.Builder(mAtm, 1000, 1500).build();
         final TaskDisplayArea taskDisplayArea = display.getDefaultTaskDisplayArea();
@@ -1796,7 +1791,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testIsHomeAlwaysPresent_Allowed_returnsTrue() {
         final ActivityInfo aInfo = new ActivityInfo();
         aInfo.applicationInfo = new ApplicationInfo();
@@ -1808,7 +1802,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testIsHomeAlwaysPresent_Allowed_returnsFalse() {
         final ActivityInfo aInfo = new ActivityInfo();
         aInfo.applicationInfo = new ApplicationInfo();
@@ -1820,7 +1813,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HOME_ACTIVITY_ALWAYS_PRESENT)
     public void testIsHomeAlwaysPresent_Allowed_packageNotFound() {
         final ActivityInfo aInfo = new ActivityInfo();
         aInfo.applicationInfo = new ApplicationInfo();

@@ -1279,17 +1279,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
         return homeStarted;
     }
-
-    void startHomeOnEmptyDisplays(String reason) {
-        forAllTaskDisplayAreas(taskDisplayArea -> {
-            if (taskDisplayArea.topRunningActivity() == null) {
-                int userId = mWmService.getUserAssignedToDisplay(taskDisplayArea.getDisplayId());
-                startHomeOnTaskDisplayArea(userId, reason, taskDisplayArea,
-                        false /* allowInstrumenting */, false /* fromHomeKey */, true /* onTop */);
-            }
-        });
-    }
-
     @Nullable
     private Pair<ActivityInfo, Intent> getHomeIntentAndInfoForTaskDisplayArea(
             @NonNull TaskDisplayArea taskDisplayArea, int userId) {
