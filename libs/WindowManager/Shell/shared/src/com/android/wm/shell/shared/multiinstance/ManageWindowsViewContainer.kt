@@ -30,6 +30,8 @@ import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RoundRectShape
 import android.util.TypedValue
 import android.view.MotionEvent.ACTION_OUTSIDE
+import android.view.MotionEvent.ACTION_HOVER_ENTER
+import android.view.MotionEvent.ACTION_HOVER_EXIT
 import android.view.View
 import android.view.View.ALPHA
 import android.view.View.SCALE_X
@@ -38,10 +40,12 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewGroup.MarginLayoutParams
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.window.TaskSnapshot
+import com.android.window.flags.Flags
 import com.android.wm.shell.shared.R
 
 /**
@@ -115,7 +119,7 @@ abstract class ManageWindowsViewContainer(
 
     class ManageWindowsView(private val context: Context, menuBackgroundColor: Int) {
         private val animators = mutableListOf<Animator>()
-        private val iconViews = mutableListOf<ImageView>()
+        private val iconViews = mutableListOf<View>()
         val scrollableMenuView: ScrollView =
             ScrollView(context).apply { isVerticalScrollBarEnabled = false }
         private val menuBaseView: LinearLayout =
@@ -165,52 +169,41 @@ abstract class ManageWindowsViewContainer(
         }
 
         fun generateIconViews(snapshotList: List<Pair<Int, Bitmap?>>) {
-            menuWidth = 0
+           if (Flags.enableMultiInstancePickerRefresh()) {
+                generateIconViewsRefresh(snapshotList)
+           } else {
+               generateIconViewsOriginal(snapshotList)
+           }
+        }
+
+        private fun generateIconViewsOriginal(snapshotList: List<Pair<Int, Bitmap?>>) {
             menuBaseView.removeAllViews()
+
             val instanceIconHeight = getDimensionPixelSize(ICON_HEIGHT_DP)
             val instanceIconWidth = getDimensionPixelSize(ICON_WIDTH_DP)
             val iconRadius = getDimensionPixelSize(ICON_RADIUS_DP)
             val iconMargin = getDimensionPixelSize(ICON_MARGIN_DP)
             var rowLayout: LinearLayout? = null
+
+            scrollableMenuHeight =
+                calculateScrollableMenuHeight(snapshotList.size, instanceIconHeight, iconMargin)
+
+            menuWidth = calculateMenuWidth(snapshotList.size, instanceIconWidth, iconMargin)
+
             // Add each icon to the menu, adding a new row when needed.
-            for ((iconCount, taskInfoSnapshotPair) in snapshotList.withIndex()) {
+            for ((iconIndex, taskInfoSnapshotPair) in snapshotList.withIndex()) {
                 val taskId = taskInfoSnapshotPair.first
                 val snapshotBitmap = taskInfoSnapshotPair.second
-                // Once a row is filled, make a new row and increase the menu height.
-                if (iconCount % MENU_MAX_ICONS_PER_ROW == 0) {
+                // Once a row is filled, make a new row.
+                if (iconIndex % MENU_MAX_ICONS_PER_ROW == 0) {
                     rowLayout = LinearLayout(context)
                     rowLayout.orientation = LinearLayout.HORIZONTAL
                     menuBaseView.addView(rowLayout)
-                    val addedHeight = (instanceIconHeight + iconMargin).toInt()
-                    // Increase ScrollView height up to the limit.
-                    if (iconCount < MENU_MAX_ICONS_PER_ROW * MENU_MAX_ROWS_BEFORE_SCROLL) {
-                        scrollableMenuHeight += addedHeight
-                    }
                 }
 
-                val croppedBitmap = snapshotBitmap?.let { cropBitmap(it) }
-                val scaledSnapshotBitmap =
-                    croppedBitmap?.let {
-                        Bitmap.createScaledBitmap(
-                            it,
-                            instanceIconWidth.toInt(),
-                            instanceIconHeight.toInt(),
-                            true, /* filter */
-                        )
-                    }
-                val appSnapshotButton = ImageView(context)
-                appSnapshotButton.outlineProvider =
-                    object : ViewOutlineProvider() {
-                        override fun getOutline(view: View, outline: Outline) {
-                            outline.setRoundRect(0, 0, view.width, view.height, iconRadius)
-                        }
-                    }
-                appSnapshotButton.clipToOutline = true
-                appSnapshotButton.scaleType = ImageView.ScaleType.FIT_CENTER
-                appSnapshotButton.imageTintList = ColorStateList.valueOf(SNAPSHOT_TINT_COLOR)
-                appSnapshotButton.imageTintMode = PorterDuff.Mode.SRC_ATOP
-                appSnapshotButton.contentDescription =
-                    context.resources.getString(R.string.manage_windows_icon_text, iconCount + 1)
+                val appSnapshotButton = createAppSnapshotButton(
+                    iconIndex, iconRadius, instanceIconWidth, instanceIconHeight, snapshotBitmap
+                )
                 appSnapshotButton.setOnClickListener { onIconClickListener?.invoke(taskId) }
                 val lp = MarginLayoutParams(instanceIconWidth.toInt(), instanceIconHeight.toInt())
                 lp.apply {
@@ -218,18 +211,167 @@ abstract class ManageWindowsViewContainer(
                     topMargin = iconMargin.toInt()
                 }
                 appSnapshotButton.layoutParams = lp
-                // If we haven't already reached one full row, increment width.
-                if (iconCount < MENU_MAX_ICONS_PER_ROW) {
-                    menuWidth += (instanceIconWidth + iconMargin).toInt()
-                }
                 rowLayout?.addView(appSnapshotButton)
                 appSnapshotButton.alpha = 0f
                 iconViews += appSnapshotButton
-                appSnapshotButton.setImageBitmap(scaledSnapshotBitmap)
             }
-            // Add margin again for the right/bottom of the menu.
-            menuWidth += iconMargin.toInt()
-            scrollableMenuHeight += iconMargin.toInt()
+        }
+
+        private fun generateIconViewsRefresh(snapshotList: List<Pair<Int, Bitmap?>>) {
+            menuBaseView.removeAllViews()
+
+            val instanceIconHeight = getDimensionPixelSize(ICON_HEIGHT_DP)
+            val instanceIconWidth = getDimensionPixelSize(ICON_WIDTH_DP)
+            val iconRadius = getDimensionPixelSize(ICON_RADIUS_DP)
+            val iconMargin = getDimensionPixelSize(ICON_MARGIN_DP)
+            val primaryColor = context.getColor(com.android.internal.R.color.materialColorPrimary)
+            val hoverBorderWidth = getDimensionPixelSize(ICON_HOVER_BORDER_WIDTH_DP).toInt()
+            val hoverBorderRadius = getDimensionPixelSize(ICON_RADIUS_DP + ICON_HOVER_BORDER_GAP_DP)
+            val hoverBorderGap = getDimensionPixelSize(ICON_HOVER_BORDER_GAP_DP).toInt()
+            var rowLayout: LinearLayout? = null
+
+            scrollableMenuHeight =
+                calculateScrollableMenuHeight(snapshotList.size, instanceIconHeight, iconMargin)
+
+            menuWidth = calculateMenuWidth(snapshotList.size, instanceIconWidth, iconMargin)
+
+            // Add each icon to the menu, adding a new row when needed.
+            for ((iconIndex, taskInfoSnapshotPair) in snapshotList.withIndex()) {
+                val taskId = taskInfoSnapshotPair.first
+                val snapshotBitmap = taskInfoSnapshotPair.second
+                // Once a row is filled, make a new row.
+                if (iconIndex % MENU_MAX_ICONS_PER_ROW == 0) {
+                    rowLayout = LinearLayout(context)
+                    rowLayout.orientation = LinearLayout.HORIZONTAL
+                    menuBaseView.addView(rowLayout)
+                }
+
+                val appSnapshotButton = createAppSnapshotButton(
+                    iconIndex, iconRadius, instanceIconWidth, instanceIconHeight, snapshotBitmap
+                )
+
+                val container = createItemViewContainer(
+                    taskId,
+                    iconIndex,
+                    instanceIconWidth,
+                    instanceIconHeight,
+                    iconMargin,
+                    appSnapshotButton,
+                    primaryColor,
+                    hoverBorderWidth,
+                    hoverBorderRadius,
+                    hoverBorderGap
+                )
+
+                rowLayout?.addView(container)
+                container.alpha = 0f
+                iconViews += container
+            }
+        }
+
+        private fun createAppSnapshotButton(
+            iconCount: Int,
+            iconRadius: Float,
+            instanceIconWidth: Float,
+            instanceIconHeight: Float,
+            snapshotBitmap: Bitmap?
+        ): ImageView {
+            val croppedBitmap = snapshotBitmap?.let { cropBitmap(it) }
+            val scaledSnapshotBitmap =
+                croppedBitmap?.let {
+                    Bitmap.createScaledBitmap(
+                        it,
+                        instanceIconWidth.toInt(),
+                        instanceIconHeight.toInt(),
+                        true, /* filter */
+                    )
+                }
+
+            val appSnapshotButton = ImageView(context)
+            appSnapshotButton.outlineProvider =
+                object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, iconRadius)
+                    }
+                }
+            appSnapshotButton.clipToOutline = true
+            appSnapshotButton.scaleType = ImageView.ScaleType.FIT_CENTER
+            appSnapshotButton.imageTintList = ColorStateList.valueOf(SNAPSHOT_TINT_COLOR)
+            appSnapshotButton.imageTintMode = PorterDuff.Mode.SRC_ATOP
+            appSnapshotButton.contentDescription =
+                context.resources.getString(R.string.manage_windows_icon_text, iconCount + 1)
+            appSnapshotButton.setImageBitmap(scaledSnapshotBitmap)
+            return appSnapshotButton
+        }
+
+        private fun createItemViewContainer(
+            taskId: Int,
+            iconIndex: Int,
+            instanceIconWidth: Float,
+            instanceIconHeight: Float,
+            iconMargin: Float,
+            appSnapshotButton: ImageView,
+            primaryColor: Int,
+            hoverBorderWidth: Int,
+            hoverBorderRadius: Float,
+            hoverBorderGap: Int
+        ): FrameLayout {
+            val borderPadding = hoverBorderGap + hoverBorderWidth
+            val container = FrameLayout(context)
+            val containerLayout = MarginLayoutParams(
+                instanceIconWidth.toInt() + 2 * borderPadding,
+                instanceIconHeight.toInt() + 2 * borderPadding
+            )
+
+            val marginStartVal = if (iconIndex % MENU_MAX_ICONS_PER_ROW == 0) {
+                iconMargin.toInt() - borderPadding
+            } else {
+                iconMargin.toInt() - 2 * borderPadding
+            }
+            val topMarginVal = if (iconIndex < MENU_MAX_ICONS_PER_ROW) {
+                iconMargin.toInt() - borderPadding
+            } else {
+                iconMargin.toInt() - 2 * borderPadding
+            }
+            containerLayout.apply {
+                marginStart = marginStartVal
+                topMargin = topMarginVal
+            }
+            container.layoutParams = containerLayout
+
+            val imageLp = android.widget.FrameLayout.LayoutParams(
+                instanceIconWidth.toInt(),
+                instanceIconHeight.toInt()
+            )
+            imageLp.gravity = android.view.Gravity.CENTER
+            container.addView(appSnapshotButton, imageLp)
+
+            container.setOnClickListener { onIconClickListener?.invoke(taskId) }
+            container.setOnHoverListener { v, event ->
+                onIconHover(v, event, hoverBorderWidth, hoverBorderRadius, primaryColor)
+            }
+            return container
+        }
+
+        private fun calculateScrollableMenuHeight(
+            itemCount: Int,
+            instanceIconHeight: Float,
+            iconMargin: Float
+        ): Int {
+            val numRows = (itemCount + MENU_MAX_ICONS_PER_ROW - 1) / MENU_MAX_ICONS_PER_ROW
+            val visibleRows =
+                if (numRows < MENU_MAX_ROWS_BEFORE_SCROLL) numRows else MENU_MAX_ROWS_BEFORE_SCROLL
+            return visibleRows * (instanceIconHeight + iconMargin).toInt() + iconMargin.toInt()
+        }
+
+        private fun calculateMenuWidth(
+            itemCount: Int,
+            instanceIconWidth: Float,
+            iconMargin: Float
+        ): Int {
+            val visibleCols =
+                if (itemCount < MENU_MAX_ICONS_PER_ROW) itemCount else MENU_MAX_ICONS_PER_ROW
+            return visibleCols * (instanceIconWidth + iconMargin).toInt() + iconMargin.toInt()
         }
 
         private fun cropBitmap(bitmapToCrop: Bitmap): Bitmap {
@@ -257,6 +399,32 @@ abstract class ManageWindowsViewContainer(
                     newHeight.toInt(),
                 )
             }
+        }
+
+        /**
+         * Adds a hover effect to the icon by adding a border around it when the user hovers over
+         * the icon.
+         */
+        private fun onIconHover(
+            v: View,
+            event: android.view.MotionEvent,
+            hoverBorderWidth: Int,
+            hoverBorderRadius: Float,
+            primaryColor: Int
+        ): Boolean {
+            when (event.actionMasked) {
+                ACTION_HOVER_ENTER -> {
+                    val border = android.graphics.drawable.GradientDrawable().apply {
+                        setStroke(hoverBorderWidth, primaryColor)
+                        cornerRadius = hoverBorderRadius
+                    }
+                    v.foreground = border
+                }
+                ACTION_HOVER_EXIT -> {
+                    v.foreground = null
+                }
+            }
+            return false
         }
 
         /** Play the animation for opening the menu. */
@@ -358,6 +526,8 @@ abstract class ManageWindowsViewContainer(
             private const val ICON_HEIGHT_DP = 136f
             private const val ICON_RADIUS_DP = 16f
             private const val ICON_MARGIN_DP = 16f
+            private const val ICON_HOVER_BORDER_WIDTH_DP = 3f
+            private const val ICON_HOVER_BORDER_GAP_DP = 3f
             private const val MENU_ELEVATION_DP = 1f
             // LINT.IfChange(MENU_MAX_ICONS_PER_ROW)
             private const val MENU_MAX_ICONS_PER_ROW = 3
