@@ -26,22 +26,13 @@ sealed interface AudioOutputDevice {
     val icon: Drawable?
 
     /** Models a built audio output device. */
-    data class BuiltIn(
-        override val name: String,
-        override val icon: Drawable?,
-    ) : AudioOutputDevice
+    data class BuiltIn(override val name: String, override val icon: Drawable?) : AudioOutputDevice
 
     /** Models a cast audio output device. */
-    data class Remote(
-        override val name: String,
-        override val icon: Drawable?,
-    ) : AudioOutputDevice
+    data class Remote(override val name: String, override val icon: Drawable?) : AudioOutputDevice
 
     /** Models a wired audio output device. */
-    data class Wired(
-        override val name: String,
-        override val icon: Drawable?,
-    ) : AudioOutputDevice
+    data class Wired(override val name: String, override val icon: Drawable?) : AudioOutputDevice
 
     /** Models a bluetooth audio output device. */
     data class Bluetooth(
@@ -71,3 +62,14 @@ sealed interface AudioOutputDevice {
             get() = error("Unsupported for unavailable device")
     }
 }
+
+/** @return string representation of [AudioOutputDevice] type. */
+fun AudioOutputDevice.logTypeString(): String =
+    when (this) {
+        is AudioOutputDevice.Bluetooth -> "bt"
+        is AudioOutputDevice.Wired -> "wired"
+        is AudioOutputDevice.BuiltIn -> "built-in"
+        is AudioOutputDevice.Remote -> "remote"
+        is AudioOutputDevice.Unknown -> "unknown"
+        is AudioOutputDevice.Unavailable -> "unavailable"
+    }

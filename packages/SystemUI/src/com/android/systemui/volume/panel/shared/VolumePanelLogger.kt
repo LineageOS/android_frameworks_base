@@ -16,13 +16,12 @@
 
 package com.android.systemui.volume.panel.shared
 
-import android.media.session.MediaSession
 import android.media.session.MediaSession.Token
 import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.VolumeLog
-import com.android.systemui.volume.panel.shared.model.VolumePanelComponentKey
+import com.android.systemui.volume.panel.domain.model.ComponentModel
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalState
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
 import com.android.systemui.volume.panel.ui.viewmodel.VolumePanelState
@@ -37,15 +36,12 @@ class VolumePanelLogger @Inject constructor(@param:VolumeLog private val logBuff
         logBuffer.log(TAG, LogLevel.DEBUG, { str1 = state.toString() }, { "State changed: $str1" })
     }
 
-    fun onComponentAvailabilityChanged(key: VolumePanelComponentKey, isAvailable: Boolean) {
+    fun onComponentsChanged(components: List<ComponentModel>) {
         logBuffer.log(
             TAG,
             LogLevel.DEBUG,
-            {
-                str1 = key
-                bool1 = isAvailable
-            },
-            { "$str1 isAvailable=$bool1" },
+            { str1 = components.joinToString(" ") { "${it.key}:${it.isAvailable}" } },
+            { "Components $str1" },
         )
     }
 
@@ -88,7 +84,7 @@ class VolumePanelLogger @Inject constructor(@param:VolumeLog private val logBuff
         )
     }
 
-    fun onSetVolumeRequested(sessionToken: MediaSession.Token, volume: Int) {
+    fun onSetVolumeRequested(sessionToken: Token, volume: Int) {
         logBuffer.log(
             TAG,
             LogLevel.DEBUG,

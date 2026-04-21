@@ -47,8 +47,8 @@ import kotlinx.coroutines.flow.stateIn
 class MediaOutputComponentInteractor
 @Inject
 constructor(
-    @Application private val context: Context,
-    @VolumePanelScope private val coroutineScope: CoroutineScope,
+    @param:Application private val context: Context,
+    @param:VolumePanelScope private val coroutineScope: CoroutineScope,
     private val mediaDeviceSessionInteractor: MediaDeviceSessionInteractor,
     audioOutputInteractor: AudioOutputInteractor,
     audioModeInteractor: AudioModeInteractor,
