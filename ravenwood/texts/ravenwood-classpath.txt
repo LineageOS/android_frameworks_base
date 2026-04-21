@@ -1,6 +1,6 @@
 # Ravenwood runtime
 ravenwood-junit-impl.jar
-hoststubgen-helper-runtime.jar
+hoststubgen-runtime-helper.jar
 ravenwood-framework.jar
 
 # Mockito

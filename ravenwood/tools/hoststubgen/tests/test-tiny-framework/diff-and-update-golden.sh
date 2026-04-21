@@ -25,7 +25,7 @@ help() {
 EOF
 }
 
-source "${0%/*}"/../common.sh
+source "${0%/*}"/../../common.sh
 
 SCRIPT_NAME="${0##*/}"
 
