@@ -1,0 +1,9 @@
+package: "com.android.media.playback.flags"
+container: "system"
+
+flag {
+  name: "add_uid_to_media_metrics_playback"
+  namespace: "media_solutions"
+  description: "Add caller UID to media metrics for playback events."
+  bug: "376513505"
+}

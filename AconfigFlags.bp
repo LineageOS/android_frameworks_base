@@ -118,6 +118,7 @@ aconfig_declarations_group {
         "com.android.media.flags.bettertogether-aconfig-java",
         "com.android.media.flags.editing-aconfig-java",
         "com.android.media.flags.mediasession-aconfig-java",
+        "com.android.media.flags.playback-aconfig-java",
         "com.android.media.flags.projection-aconfig-java",
         "com.android.media.mediadrm.flags-aconfig-java",
         "com.android.media.metrics.flags-aconfig-java",
@@ -1104,6 +1105,30 @@ java_aconfig_library {
 cc_aconfig_library {
     name: "com.android.media.flags.editing-aconfig-cc",
     aconfig_declarations: "com.android.media.flags.editing-aconfig",
+}
+
+// Media Playback
+aconfig_declarations {
+    name: "com.android.media.flags.playback-aconfig",
+    exportable: true,
+    package: "com.android.media.playback.flags",
+    container: "system",
+    srcs: [
+        "media/java/android/media/flags/playback.aconfig",
+    ],
+}
+
+java_aconfig_library {
+    name: "com.android.media.flags.playback-aconfig-java",
+    aconfig_declarations: "com.android.media.flags.playback-aconfig",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
+}
+
+java_aconfig_library {
+    name: "com.android.media.flags.playback-aconfig-java-host",
+    aconfig_declarations: "com.android.media.flags.playback-aconfig",
+    host_supported: true,
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
 
 // MediaSession

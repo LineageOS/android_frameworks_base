@@ -382,15 +382,17 @@ public final class MediaMetricsManagerService extends SystemService {
             if (level == LOGGING_LEVEL_BLOCKED) {
                 return;
             }
-            StatsEvent statsEvent =
+            StatsEvent.Builder statsEventBuilder =
                     StatsEvent.newBuilder()
                             .setAtomId(322)
                             .writeString(sessionId)
                             .writeInt(event.state)
-                            .writeLong(event.timeSinceCreatedMillis)
-                            .usePooledBuffer()
-                            .build();
-            StatsLog.write(statsEvent);
+                            .writeLong(event.timeSinceCreatedMillis);
+            if (com.android.media.playback.flags.Flags.addUidToMediaMetricsPlayback()) {
+                statsEventBuilder.writeInt(
+                        level == LOGGING_LEVEL_EVERYTHING ? Binder.getCallingUid() : 0);
+            }
+            StatsLog.write(statsEventBuilder.usePooledBuffer().build());
         }
 
         private String getSessionIdInternal(int userId) {
@@ -475,17 +477,19 @@ public final class MediaMetricsManagerService extends SystemService {
             if (level == LOGGING_LEVEL_BLOCKED) {
                 return;
             }
-            StatsEvent statsEvent =
+            StatsEvent.Builder statsEventBuilder =
                     StatsEvent.newBuilder()
                             .setAtomId(323)
                             .writeString(sessionId)
                             .writeString(event.exceptionStack)
                             .writeInt(event.errorCode)
                             .writeInt(event.subErrorCode)
-                            .writeLong(event.timeSinceCreatedMillis)
-                            .usePooledBuffer()
-                            .build();
-            StatsLog.write(statsEvent);
+                            .writeLong(event.timeSinceCreatedMillis);
+            if (com.android.media.playback.flags.Flags.addUidToMediaMetricsPlayback()) {
+                statsEventBuilder.writeInt(
+                        level == LOGGING_LEVEL_EVERYTHING ? Binder.getCallingUid() : 0);
+            }
+            StatsLog.write(statsEventBuilder.usePooledBuffer().build());
         }
 
         public void reportNetworkEvent(String sessionId, ReportedNetworkEvent event, int userId) {
@@ -493,15 +497,17 @@ public final class MediaMetricsManagerService extends SystemService {
             if (level == LOGGING_LEVEL_BLOCKED) {
                 return;
             }
-            StatsEvent statsEvent =
+            StatsEvent.Builder statsEventBuilder =
                     StatsEvent.newBuilder()
                             .setAtomId(321)
                             .writeString(sessionId)
                             .writeInt(event.networkType)
-                            .writeLong(event.timeSinceCreatedMillis)
-                            .usePooledBuffer()
-                            .build();
-            StatsLog.write(statsEvent);
+                            .writeLong(event.timeSinceCreatedMillis);
+            if (com.android.media.playback.flags.Flags.addUidToMediaMetricsPlayback()) {
+                statsEventBuilder.writeInt(
+                        level == LOGGING_LEVEL_EVERYTHING ? Binder.getCallingUid() : 0);
+            }
+            StatsLog.write(statsEventBuilder.usePooledBuffer().build());
         }
 
         @Override
@@ -511,7 +517,7 @@ public final class MediaMetricsManagerService extends SystemService {
             if (level == LOGGING_LEVEL_BLOCKED) {
                 return;
             }
-            StatsEvent statsEvent =
+            StatsEvent.Builder statsEventBuilder =
                     StatsEvent.newBuilder()
                             .setAtomId(324)
                             .writeString(sessionId)
@@ -529,10 +535,12 @@ public final class MediaMetricsManagerService extends SystemService {
                             .writeInt(event.audioSampleRate)
                             .writeInt(event.width)
                             .writeInt(event.height)
-                            .writeFloat(event.videoFrameRate)
-                            .usePooledBuffer()
-                            .build();
-            StatsLog.write(statsEvent);
+                            .writeFloat(event.videoFrameRate);
+            if (com.android.media.playback.flags.Flags.addUidToMediaMetricsPlayback()) {
+                statsEventBuilder.writeInt(
+                        level == LOGGING_LEVEL_EVERYTHING ? Binder.getCallingUid() : 0);
+            }
+            StatsLog.write(statsEventBuilder.usePooledBuffer().build());
         }
 
         @Override
