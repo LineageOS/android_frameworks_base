@@ -10971,6 +10971,7 @@ public final class ViewRootImpl implements ViewParent,
             mRemoved = true;
             mOnBackInvokedDispatcher.detachFromWindow();
             removeVrrMessages();
+            mImeFocusController.onWindowDismissed();
 
             if (mCachedSurfaceControl != null) {
                 mCachedSurfaceControl.release();
@@ -10979,8 +10980,6 @@ public final class ViewRootImpl implements ViewParent,
             if (mAdded) {
                 dispatchDetachedFromWindow();
             }
-
-            mImeFocusController.onWindowDismissed();
 
             destroyHardwareRenderer();
 
