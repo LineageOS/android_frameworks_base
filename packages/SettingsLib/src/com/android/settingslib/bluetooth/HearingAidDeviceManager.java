@@ -42,15 +42,18 @@ import androidx.collection.ArraySet;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.settingslib.bluetooth.HearingAidAudioRoutingConstants.RoutingValue;
 import com.android.settingslib.bluetooth.hearingdevices.metrics.HearingDeviceLocalDataManager;
+import com.android.settingslib.utils.ThreadUtils;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
@@ -69,7 +72,7 @@ public class HearingAidDeviceManager {
             mConnectionStatusListeners = new ConcurrentHashMap<>();
     @ConnectionStatus
     private int mDevicesConnectionStatus = ConnectionStatus.NO_DEVICE_BONDED;
-    private boolean mInitialDevicesConnectionStatusUpdate = false;
+    private final AtomicBoolean mInitialDevicesConnectionStatusUpdate = new AtomicBoolean(false);
 
     HearingAidDeviceManager(Context context, LocalBluetoothManager localBtManager,
             List<CachedBluetoothDevice> CachedDevices) {
@@ -158,16 +161,16 @@ public class HearingAidDeviceManager {
      */
     synchronized void notifyDevicesConnectionStatusChanged() {
         final int prevVal = mDevicesConnectionStatus;
-        updateDevicesConnectionStatus();
+        updateDevicesConnectionStatus(mCachedDevices);
         if (mDevicesConnectionStatus != prevVal) {
             notifyDevicesConnectionStatusChanged(mDevicesConnectionStatus);
         }
     }
 
-    private void updateDevicesConnectionStatus() {
-        mInitialDevicesConnectionStatusUpdate = true;
+    private void updateDevicesConnectionStatus(Collection<CachedBluetoothDevice> deviceList) {
+        mInitialDevicesConnectionStatusUpdate.set(true);
         // Add all hearing devices including sub and member into a set.
-        Set<CachedBluetoothDevice> allHearingDevices = mCachedDevices.stream()
+        Set<CachedBluetoothDevice> allHearingDevices = deviceList.stream()
                 .filter(d -> d.getBondState() == BluetoothDevice.BOND_BONDED
                         && d.isHearingDevice())
                 .flatMap(d -> getAssociatedCachedDevice(d).stream())
@@ -264,13 +267,26 @@ public class HearingAidDeviceManager {
     }
 
     /**
-     * Gets the connection status for hearing device set. Will update connection status first if
-     * never updated.
+     * Gets the connection status for hearing device set. Will update connection status in the
+     * background and notify to the registered listeners if never updated.
      */
     @ConnectionStatus
     public int getDevicesConnectionStatus() {
-        if (!mInitialDevicesConnectionStatusUpdate) {
-            updateDevicesConnectionStatus();
+        if (mInitialDevicesConnectionStatusUpdate.compareAndSet(
+                /* expectedValue= */ false, /* newValue= */ true)) {
+            var unused = ThreadUtils.postOnBackgroundThread(() -> {
+                final int preVal;
+                synchronized (this) {
+                    preVal = mDevicesConnectionStatus;
+                    // Need to pass copy of mCachedDevices since mCachedDevices might be changed
+                    // by CachedBluetoothDeviceManager from Bluetooth event (add/remove)
+                    updateDevicesConnectionStatus(
+                            mBtManager.getCachedDeviceManager().getCachedDevicesCopy());
+                    if (mDevicesConnectionStatus != preVal) {
+                        notifyDevicesConnectionStatusChanged(mDevicesConnectionStatus);
+                    }
+                }
+            });
         }
         return mDevicesConnectionStatus;
     }

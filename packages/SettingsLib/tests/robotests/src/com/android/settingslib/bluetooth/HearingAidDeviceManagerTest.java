@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -60,6 +61,7 @@ import android.util.FeatureFlagUtils;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.android.settingslib.bluetooth.HearingAidDeviceManager.ConnectionStatus;
+import com.android.settingslib.utils.ThreadUtils;
 
 import com.google.common.util.concurrent.MoreExecutors;
 
@@ -72,10 +74,14 @@ import org.mockito.Spy;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 
 import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
+@Config(shadows = {HearingAidDeviceManagerTest.ShadowThreadUtils.class})
 public class HearingAidDeviceManagerTest {
     @Rule
     public MockitoRule mMockitoRule = MockitoJUnit.rule();
@@ -957,7 +963,6 @@ public class HearingAidDeviceManagerTest {
         mHearingAidDeviceManager.registerConnectionStatusListener(
                 mConnectionStatusListener2, MoreExecutors.directExecutor());
         mHearingAidDeviceManager.notifyDevicesConnectionStatusChanged();
-//        ShadowLooper.idleMainLooper();
 
         verify(mConnectionStatusListener).onDevicesConnectionStatusChanged(
                 ConnectionStatus.CONNECTED);
@@ -1030,6 +1035,47 @@ public class HearingAidDeviceManagerTest {
                 eq(List.of(mAudioStrategy)), eq(mCachedDevice1));
     }
 
+    @Test
+    public void getDevicesConnectionStatus_noNotifyListener_updateConnectionStatusAndCallback() {
+        CachedBluetoothDeviceManager mockDeviceManager = spy(mCachedDeviceManager);
+        when(mLocalBluetoothManager.getCachedDeviceManager()).thenReturn(mockDeviceManager);
+        mHearingAidDeviceManager = new HearingAidDeviceManager(mContext, mLocalBluetoothManager,
+                mockDeviceManager.mCachedDevices, mHelper);
+        when(mCachedDevice1.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        when(mCachedDevice1.isHearingDevice()).thenReturn(true);
+        when(mCachedDevice1.getProfiles()).thenReturn(List.of(mHearingAidProfile));
+        when(mCachedDevice1.isConnected()).thenReturn(false);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice1);
+        mHearingAidDeviceManager.registerConnectionStatusListener(
+                mConnectionStatusListener, MoreExecutors.directExecutor());
+
+        mHearingAidDeviceManager.getDevicesConnectionStatus();
+
+        verify(mConnectionStatusListener).onDevicesConnectionStatusChanged(
+                ConnectionStatus.DISCONNECTED);
+    }
+
+    @Test
+    public void getDevicesConnectionStatus_notifyListenerBefore_noCallback() {
+        CachedBluetoothDeviceManager mockDeviceManager = spy(mCachedDeviceManager);
+        when(mLocalBluetoothManager.getCachedDeviceManager()).thenReturn(mockDeviceManager);
+        mHearingAidDeviceManager = new HearingAidDeviceManager(mContext, mLocalBluetoothManager,
+                mockDeviceManager.mCachedDevices, mHelper);
+        when(mCachedDevice1.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        when(mCachedDevice1.isHearingDevice()).thenReturn(true);
+        when(mCachedDevice1.getProfiles()).thenReturn(List.of(mHearingAidProfile));
+        when(mCachedDevice1.isConnected()).thenReturn(false);
+        mCachedDeviceManager.mCachedDevices.add(mCachedDevice1);
+        mHearingAidDeviceManager.registerConnectionStatusListener(
+                mConnectionStatusListener, MoreExecutors.directExecutor());
+        mHearingAidDeviceManager.notifyDevicesConnectionStatusChanged();
+
+        clearInvocations(mConnectionStatusListener);
+        mHearingAidDeviceManager.getDevicesConnectionStatus();
+
+        verify(mConnectionStatusListener, never()).onDevicesConnectionStatusChanged(anyInt());
+    }
+
     private HearingAidInfo getLeftAshaHearingAidInfo(long hiSyncId) {
         return new HearingAidInfo.Builder()
                 .setAshaDeviceSide(HearingAidInfo.DeviceSide.SIDE_LEFT)
@@ -1042,5 +1088,13 @@ public class HearingAidDeviceManagerTest {
                 .setAshaDeviceSide(HearingAidInfo.DeviceSide.SIDE_RIGHT)
                 .setHiSyncId(hiSyncId)
                 .build();
+    }
+
+    @Implements(value = ThreadUtils.class)
+    public static class ShadowThreadUtils {
+        @Implementation
+        protected static void postOnBackgroundThread(Runnable runnable) {
+            runnable.run();
+        }
     }
 }
