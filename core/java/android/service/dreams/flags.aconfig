@@ -52,16 +52,6 @@ flag {
 }
 
 flag {
-    name: "cleanup_dream_settings_on_uninstall"
-    namespace: "systemui"
-    description: "Cleans up dream settings if dream package is uninstalled."
-    bug: "338210427"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "dreams_v2"
     namespace: "systemui"
     description: "Enables various improvements to the dream experience "
