@@ -36,4 +36,10 @@ public @interface ListOfPackagePolicyDefinition {
 
     /** Indicates the conflict resolution mechanism used by this policy. */
     ListResolutionMechanism resolutionMechanism();
+
+    /**
+     * The maximum length allowed (inclusive) for the list. If not set, no maximum length is
+     * enforced.
+     */
+    int maxListLength() default Integer.MAX_VALUE;
 }

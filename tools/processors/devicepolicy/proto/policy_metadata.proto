@@ -172,6 +172,7 @@ message TypeSpecificPolicyMetadata {
 
     bool empty_list_allowed = 4;
     ResolutionMechanism resolution_mechanism = 5;
+    optional int32 max_list_length = 7;
   }
 
   message PackagePolicyMetadata {

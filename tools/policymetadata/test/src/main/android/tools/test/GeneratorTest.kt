@@ -166,7 +166,8 @@ class GeneratorTest {
                           )
                       ),
                       /* resolutionMechanism= */ null,
-                      /* emptyListAllowed= */ false
+                      /* emptyListAllowed= */ false,
+                      /* maxListLength= */ Integer.MAX_VALUE
                   ));
                 """,
         )

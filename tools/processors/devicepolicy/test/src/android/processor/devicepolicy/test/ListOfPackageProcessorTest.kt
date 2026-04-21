@@ -127,11 +127,38 @@ class ListOfPackageProcessorTest {
         assertThat(generatedResolutionMechanism).isEqualTo(expectedResolutionMechanism)
     }
 
-    private fun PolicyMetadataList.getListResolutionMechanism():
-        ListPolicyMetadata.ResolutionMechanism? =
+    @Test
+    fun test_maxListLength_addedToTextProto() {
+        val generatedMaxListLength =
+            compiler
+                .compileExpectSuccess(
+                    """
+                        /** maxListLength */
+                        @ListOfPackagePolicyDefinition(
+                                base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                                ),
+                                resolutionMechanism = @ListResolutionMechanism(union=true),
+                                maxListLength = 10
+                        )
+                        public static final PolicyIdentifier<List<PackageIdentifier>> POLICY_KEY =
+                            new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getListMetadata()
+                ?.maxListLength
+
+        assertThat(generatedMaxListLength).isEqualTo(10)
+    }
+
+    private fun PolicyMetadataList.getListMetadata(): ListPolicyMetadata? =
         this.getPolicyMetadataList()
             ?.getOrNull(0)
             ?.getTypeSpecificMetadata()
             ?.getListMetadata()
-            ?.getResolutionMechanism()
+
+    private fun PolicyMetadataList.getListResolutionMechanism():
+        ListPolicyMetadata.ResolutionMechanism? = this.getListMetadata()?.getResolutionMechanism()
 }

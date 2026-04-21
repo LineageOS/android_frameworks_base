@@ -557,7 +557,8 @@ object Generator {
                 .add(elementMetadata)
                 .add(",\n")
                 .add("/* resolutionMechanism= */ \$L,\n", generateResolutionMechanism(elementType))
-                .add("/* emptyListAllowed= */ \$L\n", metadata.emptyListAllowed)
+                .add("/* emptyListAllowed= */ \$L,\n", metadata.emptyListAllowed)
+                .add("/* maxListLength= */ \$L\n", generateMaxListLength(metadata))
                 .unindent()
                 .add(")")
                 .build()
@@ -582,6 +583,13 @@ object Generator {
 
             return CodeBlock.builder().add("new \$T()", parameterizedListUnionType).build()
         }
+
+        private fun generateMaxListLength(metadata: ListPolicyMetadata) =
+            if (metadata.hasMaxListLength()) {
+                CodeBlock.of("\$L", metadata.maxListLength)
+            } else {
+                CodeBlock.of("Integer.MAX_VALUE")
+            }
 
         // Returns a CodeBlock containing the policy metadata for a list element
         //    new ElementTypePolicyMetadata(<element-policy-id>, ...)
