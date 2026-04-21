@@ -230,6 +230,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     private UsbHandler mHandler;
 
     private final Object mLock = new Object();
+    private final Object mUsbAoaLock = new Object();
 
     private final Context mContext;
     private final ContentResolver mContentResolver;
@@ -262,6 +263,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
      */
     private static final AtomicInteger sUsbOperationCount = new AtomicInteger();
 
+    @GuardedBy("mUsbAoaLock")
     private IUsbAoa mUsbAoaService;
     private final IUsbAoaCallback mUsbAoaCallback = new IUsbAoaCallback.Stub() {
         @Override
@@ -280,38 +282,42 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     }
 
     private IUsbAoa getUsbAoaService() {
-        if (mUsbAoaService != null) {
+        synchronized (mUsbAoaLock) {
+            if (mUsbAoaService != null) {
+                return mUsbAoaService;
+            }
+
+            try {
+                IBinder b = ServiceManager.getService("aoad");
+                if (b != null) {
+                    mUsbAoaService = IUsbAoa.Stub.asInterface(b);
+                    try {
+                        Slog.i(TAG, "Registering AOA callback with new service connection");
+                        mUsbAoaService.setCallback(mUsbAoaCallback);
+
+                        //Register a linkToDeath to clear the variable if the daemon crashes
+                        b.linkToDeath(() -> {
+                            Slog.w(TAG, "aoad died! Clearing service handle.");
+                            synchronized (mUsbAoaLock) {
+                                mUsbAoaService = null;
+                            }
+                            Slog.w(TAG, "Switching to handler to wait for aoad to come back up.");
+                            mHandler.post(this::waitForAoadService);
+                        }, 0);
+
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to register callback or linkToDeath", e);
+                        mUsbAoaService = null;
+                    }
+                } else {
+                    Slog.e(TAG, "aoad service not found!");
+                }
+            } catch (Exception e) {
+                Slog.e(TAG, "Error getting aoad service", e);
+            }
+
             return mUsbAoaService;
         }
-
-        try {
-            IBinder b = ServiceManager.getService("aoad");
-            if (b != null) {
-                mUsbAoaService = IUsbAoa.Stub.asInterface(b);
-                try {
-                    Slog.i(TAG, "Registering AOA callback with new service connection");
-                    mUsbAoaService.setCallback(mUsbAoaCallback);
-
-                    //Register a linkToDeath to clear the variable if the daemon crashes
-                    b.linkToDeath(() -> {
-                        Slog.w(TAG, "aoad died! Clearing service handle.");
-                        mUsbAoaService = null;
-                        Slog.w(TAG, "Switching to handler to wait for aoad to come back up.");
-                        mHandler.post(this::waitForAoadService);
-                    }, 0);
-
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Failed to register callback or linkToDeath", e);
-                    mUsbAoaService = null;
-                }
-            } else {
-                Slog.e(TAG, "aoad service not found!");
-            }
-        } catch (Exception e) {
-            Slog.e(TAG, "Error getting aoad service", e);
-        }
-
-        return mUsbAoaService;
     }
 
     static {
