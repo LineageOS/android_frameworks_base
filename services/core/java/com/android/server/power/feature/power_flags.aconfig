@@ -22,16 +22,6 @@ flag {
 }
 
 flag {
-    name: "nudge_user_activity_on_fold"
-    namespace: "display_manager"
-    description: "Nudge user activity on fold/unfold"
-    bug: "446941468"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "lock_on_unplug"
     namespace: "lse_desktop_experience"
     description: "Fixes device locking when all remaining external displays are unplugged"

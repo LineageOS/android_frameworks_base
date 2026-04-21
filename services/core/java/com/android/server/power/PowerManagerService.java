@@ -8167,29 +8167,21 @@ public final class PowerManagerService extends SystemService
                 mDeviceState = stateIdentifier;
 
                 final long uptime = mClock.uptimeMillis();
-                if (!com.android.server.power.feature.flags.Flags.nudgeUserActivityOnFold()) {
-                    // Device-state interactions are applied to the default display so that they
-                    // are reflected only with the default power group.
-                    userActivityInternal(Display.DEFAULT_DISPLAY, uptime,
-                            PowerManager.USER_ACTIVITY_EVENT_DEVICE_STATE, /* flags= */0,
-                            Process.SYSTEM_UID);
-                } else {
-                    // Nudge user activity on all displays that are default or adjacent, and awake.
-                    userActivityInternal(Display.DEFAULT_DISPLAY, uptime,
-                            PowerManager.USER_ACTIVITY_EVENT_DEVICE_STATE,
-                            /* flags= */ 0, Process.SYSTEM_UID);
+                // Nudge user activity on all displays that are default or adjacent, and awake.
+                userActivityInternal(Display.DEFAULT_DISPLAY, uptime,
+                        PowerManager.USER_ACTIVITY_EVENT_DEVICE_STATE,
+                        /* flags= */ 0, Process.SYSTEM_UID);
 
-                    synchronized (mLock) {
-                        for (int i = 0; i < mPowerGroups.size(); i++) {
-                            PowerGroup pg = mPowerGroups.valueAt(i);
-                            final int groupId = pg.getGroupId();
-                            if (groupId != Display.DEFAULT_DISPLAY_GROUP
-                                    && pg.isDefaultGroupAdjacent()
-                                    && pg.getWakefulnessLocked() == WAKEFULNESS_AWAKE) {
-                                userActivityGroup(groupId, uptime,
-                                        PowerManager.USER_ACTIVITY_EVENT_DEVICE_STATE,
-                                        /* flags= */ 0, Process.SYSTEM_UID);
-                            }
+                synchronized (mLock) {
+                    for (int i = 0; i < mPowerGroups.size(); i++) {
+                        PowerGroup pg = mPowerGroups.valueAt(i);
+                        final int groupId = pg.getGroupId();
+                        if (groupId != Display.DEFAULT_DISPLAY_GROUP
+                                && pg.isDefaultGroupAdjacent()
+                                && pg.getWakefulnessLocked() == WAKEFULNESS_AWAKE) {
+                            userActivityGroup(groupId, uptime,
+                                    PowerManager.USER_ACTIVITY_EVENT_DEVICE_STATE,
+                                    /* flags= */ 0, Process.SYSTEM_UID);
                         }
                     }
                 }
