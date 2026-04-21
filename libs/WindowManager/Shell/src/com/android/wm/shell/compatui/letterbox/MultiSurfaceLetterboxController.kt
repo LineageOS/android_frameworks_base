@@ -99,6 +99,7 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
     }
 
     override fun dump() {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_APP_COMPAT, "$TAG: %s", letterboxMap.keys)
     }
 

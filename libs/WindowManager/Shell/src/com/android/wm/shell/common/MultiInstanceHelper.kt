@@ -87,6 +87,7 @@ constructor(
                 ProtoLog.v(WM_SHELL, "activity=%s supports multi-instance", componentName)
                 return activityProp.boolean
             } else {
+                // protolog:skip-transform
                 ProtoLog.w(
                     WM_SHELL,
                     "Warning: property=$PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI " +
@@ -112,6 +113,7 @@ constructor(
                 ProtoLog.v(WM_SHELL, "application=%s supports multi-instance", packageName)
                 return appProp.boolean
             } else {
+                // protolog:skip-transform
                 ProtoLog.w(
                     WM_SHELL,
                     "Warning: property=$PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI " +

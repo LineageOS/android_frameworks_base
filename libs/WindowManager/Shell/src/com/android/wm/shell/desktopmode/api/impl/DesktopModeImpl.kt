@@ -100,6 +100,7 @@ class DesktopModeImpl(
         displayId: Int,
         transitionSource: DesktopModeTransitionSource,
     ) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: moveFocusedTaskToDesktop")
         mainExecutor.execute {
             desktopTasksController
@@ -115,6 +116,7 @@ class DesktopModeImpl(
         displayId: Int,
         transitionSource: DesktopModeTransitionSource,
     ) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: moveFocusedTaskToFullscreen")
         mainExecutor.execute {
             desktopTasksController
@@ -124,6 +126,7 @@ class DesktopModeImpl(
     }
 
     override fun moveFocusedTaskToStageSplit(displayId: Int, leftOrTop: Boolean) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: moveFocusedTaskToStageSplit")
         mainExecutor.execute {
             desktopTasksController
@@ -136,6 +139,7 @@ class DesktopModeImpl(
         displayId: Int,
         transitionSource: DesktopModeTransitionSource,
     ) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: toggleFocusedTaskFullscreenState")
         mainExecutor.execute {
             desktopTasksController
@@ -148,6 +152,7 @@ class DesktopModeImpl(
     }
 
     override fun registerDesktopFirstListener(listener: DesktopFirstListener) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: registerDesktopFirstListener")
         if (desktopFirstListenerManager.isEmpty) {
             throw UnsupportedOperationException(
@@ -158,6 +163,7 @@ class DesktopModeImpl(
     }
 
     override fun unregisterDesktopFirstListener(listener: DesktopFirstListener) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: unregisterDesktopFirstListener")
         if (desktopFirstListenerManager.isEmpty) {
             throw UnsupportedOperationException(
@@ -175,12 +181,14 @@ class DesktopModeImpl(
 
     override fun togglePeek(displayId: Int) {
         if (displayId != DEFAULT_DISPLAY) {
+            // protolog:skip-transform
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
                 "$TAG: togglePeek currently only supported on default display",
             )
             return
         }
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: togglePeek")
         mainExecutor.execute {
             if (desktopHomeScreenPeekController.isPeeking()) {

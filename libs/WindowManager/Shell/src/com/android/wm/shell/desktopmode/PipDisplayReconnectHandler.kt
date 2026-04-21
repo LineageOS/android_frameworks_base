@@ -195,6 +195,7 @@ class PipDisplayReconnectHandler(
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logV(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE, "%s: $msg", TAG, *arguments)
     }
 

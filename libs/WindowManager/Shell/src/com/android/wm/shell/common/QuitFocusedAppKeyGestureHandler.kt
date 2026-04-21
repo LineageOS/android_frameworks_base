@@ -83,18 +83,21 @@ class QuitFocusedAppKeyGestureHandler(
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logV(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL, "%s: $msg", TAG, *arguments)
     }
 
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logW(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.w(WM_SHELL, "%s: $msg", TAG, *arguments)
     }
 
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logE(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.e(WM_SHELL, "%s: $msg", TAG, *arguments)
     }
 

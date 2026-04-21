@@ -114,6 +114,7 @@ constructor(
     }
 
     override fun dump() {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_APP_COMPAT, "$TAG: %s", inputDetectorMap.keys)
     }
 }

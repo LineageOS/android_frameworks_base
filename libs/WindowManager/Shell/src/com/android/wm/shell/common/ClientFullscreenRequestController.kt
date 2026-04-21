@@ -201,12 +201,14 @@ class ClientFullscreenRequestController(
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logV(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL, "%s: $msg", TAG, *arguments)
     }
 
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logW(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.w(ShellProtoLogGroup.WM_SHELL, "%s: $msg", TAG, *arguments)
     }
 
@@ -452,6 +454,7 @@ class ClientFullscreenRequestController(
         // TODO(b/478792808): Remove suppression
         @SuppressWarnings("ProtoLogNonConstantFormat")
         private fun logV(msg: String, vararg arguments: Any?) {
+            // protolog:skip-transform
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL, "%s: $msg", TAG, *arguments)
         }
     }

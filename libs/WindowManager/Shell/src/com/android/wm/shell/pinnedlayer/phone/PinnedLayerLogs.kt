@@ -29,6 +29,7 @@ internal object PinnedLayerLogs {
     @SuppressWarnings("ProtoLogNonConstantFormat")
     @JvmStatic
     internal fun logV(message: String, vararg args: Any?) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
     }
 
@@ -36,6 +37,7 @@ internal object PinnedLayerLogs {
     @SuppressWarnings("ProtoLogNonConstantFormat")
     @JvmStatic
     internal fun logD(message: String, vararg args: Any?) {
+        // protolog:skip-transform
         ProtoLog.d(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
     }
 
@@ -43,6 +45,7 @@ internal object PinnedLayerLogs {
     @SuppressWarnings("ProtoLogNonConstantFormat")
     @JvmStatic
     internal fun logW(message: String, vararg args: Any?) {
+        // protolog:skip-transform
         ProtoLog.w(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
     }
 }

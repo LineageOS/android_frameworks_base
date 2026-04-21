@@ -119,6 +119,7 @@ fun getDomainVerificationUserState(
     try {
         return manager.getDomainVerificationUserState(packageName)
     } catch (e: PackageManager.NameNotFoundException) {
+        // protolog:skip-transform
         ProtoLog.w(
             ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
             "$TAG: Failed to get domain verification user state: %s",

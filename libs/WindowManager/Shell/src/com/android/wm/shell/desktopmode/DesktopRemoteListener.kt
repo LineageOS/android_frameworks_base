@@ -66,6 +66,7 @@ constructor(
         if (::deskChangeListener.isInitialized) {
             userRepositories.current.removeDeskChangeListener(deskChangeListener)
         } else {
+            // protolog:skip-transform
             ProtoLog.v(
                 WM_SHELL_DESKTOP_MODE,
                 "$TAG: unregister() invoked with uninitialized deskChangeListener",
@@ -81,6 +82,7 @@ constructor(
      * @param transitionDuration The duration of the transition animation in milliseconds.
      */
     fun onEnterDesktopModeTransitionStarted(transitionDuration: Int) {
+        // protolog:skip-transform
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "$TAG: onEnterDesktopModeTransitionStarted transitionTime=%d remoteListener running=%b",
@@ -98,6 +100,7 @@ constructor(
      *   Home/Launcher screen; {@code false} if it returns to a specific application task.
      */
     fun onExitDesktopModeTransitionStarted(transitionDuration: Int, shouldEndUpAtHome: Boolean) {
+        // protolog:skip-transform
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "$TAG: onExitDesktopModeTransitionStarted " +
@@ -116,6 +119,7 @@ constructor(
      * left/right and rounded corners are enabled.
      */
     fun onTaskbarCornerRoundingUpdate(hasTasksRequiringTaskbarRounding: Boolean, displayId: Int) {
+        // protolog:skip-transform
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "$TAG: onTaskbarCornerRoundingUpdate doesAnyTaskRequireTaskbarRounding=%b, displayId=%d",
@@ -133,6 +137,7 @@ constructor(
     private fun createDeskChangeListener(): DeskChangeListener =
         object : DeskChangeListener {
             override fun onDeskAdded(displayId: Int, deskId: Int) {
+                // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
                     "$TAG: onDeskAdded display=%d deskId=%d",
@@ -143,6 +148,7 @@ constructor(
             }
 
             override fun onDeskRemoved(displayId: Int, deskId: Int) {
+                // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
                     "$TAG: onDeskRemoved display=%d deskId=%d",
@@ -157,6 +163,7 @@ constructor(
                 newActiveDeskId: Int,
                 oldActiveDeskId: Int,
             ) {
+                // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
                     "$TAG: onActiveDeskChanged display=%d new=%d old=%d",
@@ -170,6 +177,7 @@ constructor(
             }
 
             override fun onCanCreateDesksChanged(canCreateDesks: Boolean) {
+                // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
                     "$TAG: onCanCreateDesksChanged canCreateDesks=%b",
@@ -181,6 +189,7 @@ constructor(
             override fun onTaskAppearingInDesk(taskId: Int, displayId: Int, deskId: Int) {
                 if (shellController.isOverviewVisible(displayId) != true) return
                 if (transitionStateHolder.isRecentsTransitionRunning() != false) return
+                // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
                     "$TAG: onTaskAppearingInDesk taskId=%d displayId=%d deskId=%d",
@@ -197,6 +206,7 @@ constructor(
     private val visibleTasksListener: VisibleTasksListener =
         object : VisibleTasksListener {
             override fun onTasksVisibilityChanged(displayId: Int, visibleTasksCount: Int) {
+                // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
                     "$TAG: onVisibilityChanged display=%d visible=%d",
