@@ -93,6 +93,7 @@ public class DarkIconDispatcherImpl implements SysuiDarkIconDispatcher,
     @Override
     public void stop() {
         mDumpManager.unregisterDumpable(mDumpableName);
+        mTransitionsController.destroy();
     }
 
     private String getDumpableName(int displayId) {
