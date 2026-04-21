@@ -180,7 +180,7 @@ class QuickSettingsShadeOverlayTest : SysuiTestCase() {
     fun testToolbar() =
         kosmos.runTest {
             composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
+            composeTestRule.awaitIdle()
 
             // Verify the toolbar's height.
             composeTestRule
