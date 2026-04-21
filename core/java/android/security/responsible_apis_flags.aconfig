@@ -234,13 +234,6 @@ flag {
 }
 
 flag {
-    name: "prevent_intent_redirect_abort_or_throw_exception"
-    namespace: "responsible_apis"
-    description: "Prevent intent redirect attacks by aborting or throwing security exception"
-    bug: "361143368"
-}
-
-flag {
     name: "prevent_intent_redirect_collect_nested_keys_on_server_if_not_collected"
     namespace: "responsible_apis"
     description: "Prevent intent redirect attacks by collecting nested keys on server if not yet collected"
