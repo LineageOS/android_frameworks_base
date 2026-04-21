@@ -385,11 +385,9 @@ static void nativeWriteToParcel(JNIEnv* env, jclass clazz,
         return;
     }
     sp<Surface> self(reinterpret_cast<Surface *>(nativeObject));
-    android::view::Surface surfaceShim;
-    if (self != nullptr) {
-        surfaceShim.graphicBufferProducer = self->getIGraphicBufferProducer();
-        surfaceShim.surfaceControlHandle = self->getSurfaceControlHandle();
-    }
+    android::view::Surface surfaceShim = (self != nullptr)
+            ? android::view::Surface::fromSurface(self)
+            : android::view::Surface();
     // Calling code in Surface.java has already written the name of the Surface
     // to the Parcel
     surfaceShim.writeToParcel(parcel, /*nameAlreadyWritten*/true);
