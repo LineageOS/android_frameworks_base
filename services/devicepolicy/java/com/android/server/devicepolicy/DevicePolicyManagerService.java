@@ -3996,7 +3996,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public int getPasswordQuality(ComponentName who, int userHandle, boolean parent) {
-        if (!mHasFeature) {
+        if (isDeviceAdminFeatureDisabled()) {
             return PASSWORD_QUALITY_UNSPECIFIED;
         }
         Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
