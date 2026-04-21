@@ -254,6 +254,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -367,6 +368,9 @@ public final class DisplayManagerService extends SystemService {
     // This value indicates whether or not HDR output control is enabled.
     // It is read from DeviceConfig and is updated via a listener if the config changes.
     private volatile boolean mIsHdrOutputControlEnabled;
+
+    // The number of connected external displays in the topology.
+    private final AtomicInteger mExternalDisplayCountInTopology = new AtomicInteger(0);
 
     // Display mode chosen by user.
     private Display.Mode mUserPreferredMode;
@@ -723,6 +727,13 @@ public final class DisplayManagerService extends SystemService {
         final var backupManager = new BackupManager(mContext);
         Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> topologyChangedCallback =
                 update -> {
+                    DisplayTopology topology = update.first;
+                    int count = topology.allNodesIdMap().size();
+                    if (topology.allNodesIdMap().containsKey(Display.DEFAULT_DISPLAY)) {
+                        count--;
+                    }
+                    mExternalDisplayCountInTopology.set(count);
+
                     if (mInputManagerInternal != null) {
                         Slog.d(TAG,
                                 "Sending topology graph to Input Manager: " + update.second);
@@ -730,7 +741,7 @@ public final class DisplayManagerService extends SystemService {
                     } else {
                         Slog.w(TAG, "Not sending topology, mInputManagerInternal is null");
                     }
-                    deliverTopologyUpdate(update.first);
+                    deliverTopologyUpdate(topology);
                 };
         mDisplayTopologyCoordinator = new DisplayTopologyCoordinator(
                 this::isExtendedDisplayAllowed, this::shouldIncludeDefaultDisplayInTopology,
@@ -6813,6 +6824,11 @@ public final class DisplayManagerService extends SystemService {
                 Slog.d(TAG, "possibleInfos=" + possibleInfo);
                 return possibleInfo;
             }
+        }
+
+        @Override
+        public int getExternalDisplayCountInTopology() {
+            return mExternalDisplayCountInTopology.get();
         }
 
         @Override

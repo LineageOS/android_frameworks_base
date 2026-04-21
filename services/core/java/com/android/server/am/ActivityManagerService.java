@@ -10892,6 +10892,15 @@ public class ActivityManagerService extends IActivityManager.Stub
             sb.append("DefaultScreen-State: ").append(Display.stateToString(displayManager
                 .getDisplay(DEFAULT_DISPLAY).getState())).append("\n");
         }
+
+        final DisplayManagerInternal dmi = LocalServices.getService(DisplayManagerInternal.class);
+        if (dmi != null) {
+            int externalDisplayCount = dmi.getExternalDisplayCountInTopology();
+            if (externalDisplayCount > 0) {
+                sb.append("External-Displays-In-Topology: ")
+                        .append(externalDisplayCount).append("\n");
+            }
+        }
         KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
         if (keyguardManager != null) {
             sb.append("Keyguard-Locked: ").append(keyguardManager.isKeyguardLocked()).append("\n");

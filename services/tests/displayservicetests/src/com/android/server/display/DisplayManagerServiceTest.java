@@ -19,8 +19,8 @@ package com.android.server.display;
 import static android.Manifest.permission.ADD_ALWAYS_UNLOCKED_DISPLAY;
 import static android.Manifest.permission.ADD_TRUSTED_DISPLAY;
 import static android.Manifest.permission.CAPTURE_VIDEO_OUTPUT;
-import static android.Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS;
 import static android.Manifest.permission.CONFIGURE_WIFI_DISPLAY;
+import static android.Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS;
 import static android.Manifest.permission.MANAGE_DISPLAYS;
 import static android.Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE;
 import static android.Manifest.permission.WRITE_SETTINGS;
@@ -49,9 +49,9 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.graphics.surfaceflinger.flags.Flags.FLAG_FORCE_SDR_INVALID_HDR_TYPE;
 import static com.android.server.display.ExternalDisplayPolicy.ENABLE_ON_CONNECT;
+import static com.android.server.display.TestUtilsKt.TEST_SENSOR_TYPE;
 import static com.android.server.display.TestUtilsKt.createSensor;
 import static com.android.server.display.TestUtilsKt.createTestDisplayAddress;
-import static com.android.server.display.TestUtilsKt.TEST_SENSOR_TYPE;
 import static com.android.server.display.VirtualDisplayAdapter.UNIQUE_ID_PREFIX;
 import static com.android.server.display.config.DisplayDeviceConfigTestUtilsKt.createSensorData;
 import static com.android.server.display.persistence.PersistentDataStoreTestUtilsKt.createInMemoryPersistentDataStore;
@@ -242,6 +242,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.LongStream;
@@ -521,7 +522,7 @@ public class DisplayManagerServiceTest {
 
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        // This generates n+1 test runs where n is the number of flags.
+        // This generates n+1 test runs where n is the number of flags
         return FlagsParameterization.progressionOf(
                 // Progressive order, add new flags to the end of this list so older flags are
                 // enabled first and newer flags are only tested against enabled older flags.
@@ -850,6 +851,89 @@ public class DisplayManagerServiceTest {
         // using xDpi=160, yDpi=160.
         assertEquals("External viewport density should be exactly calculated base density",
                 218, externalViewport.densityDpi);
+    }
+
+    @Test
+    public void testExternalDisplayCountInTopology() throws Exception {
+        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
+
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.systemReady(false /* safeMode */);
+        mDisplayManager.windowManagerAndInputReady();
+
+        assertEquals(0, getExternalDisplayCount(mDisplayManager));
+
+        // Add an external display
+        FakeDisplayDevice displayDevice = createFakeDisplayDevice(mDisplayManager);
+        performTraversalInternal(mDisplayManager);
+        flushHandlers();
+
+        LogicalDisplay display = mDisplayManager.getLogicalDisplayMapper()
+                .getDisplayLocked(displayDevice);
+        int displayId = display.getDisplayIdLocked();
+
+        // Notify that it belongs to topology
+        localService.onDisplayBelongToTopologyChanged(displayId, true);
+        flushHandlers();
+
+        assertEquals(1, getExternalDisplayCount(mDisplayManager));
+
+        // Remove the external display
+        mDisplayManager.getDisplayDeviceRepository()
+                .onDisplayDeviceEvent(displayDevice, DisplayAdapter.DISPLAY_DEVICE_EVENT_REMOVED);
+        performTraversalInternal(mDisplayManager);
+        flushHandlers();
+
+        assertEquals(0, getExternalDisplayCount(mDisplayManager));
+    }
+
+
+    @Test
+    public void testVirtualDisplayCountInTopology() throws Exception {
+        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
+
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.systemReady(false /* safeMode */);
+        mDisplayManager.windowManagerAndInputReady();
+
+        assertEquals(0, getExternalDisplayCount(mDisplayManager));
+
+        // Add a virtual display
+        FakeDisplayDevice displayDevice = createFakeDisplayDevice(
+                mDisplayManager, new float[]{60f}, Display.TYPE_VIRTUAL);
+        performTraversalInternal(mDisplayManager);
+        flushHandlers();
+
+        LogicalDisplay display = mDisplayManager.getLogicalDisplayMapper()
+                .getDisplayLocked(displayDevice);
+        int displayId = display.getDisplayIdLocked();
+
+        // Notify that it belongs to topology
+        localService.onDisplayBelongToTopologyChanged(displayId, true);
+        flushHandlers();
+
+        assertEquals(1, getExternalDisplayCount(mDisplayManager));
+
+        // Remove the virtual display
+        mDisplayManager.getDisplayDeviceRepository()
+                .onDisplayDeviceEvent(displayDevice, DisplayAdapter.DISPLAY_DEVICE_EVENT_REMOVED);
+        performTraversalInternal(mDisplayManager);
+        flushHandlers();
+
+        assertEquals(0, getExternalDisplayCount(mDisplayManager));
+    }
+
+
+    private int getExternalDisplayCount(DisplayManagerService service) throws Exception {
+        Field field = DisplayManagerService.class
+                .getDeclaredField("mExternalDisplayCountInTopology");
+        field.setAccessible(true);
+        AtomicInteger count = (AtomicInteger) field.get(service);
+        return count.get();
     }
 
     @Test

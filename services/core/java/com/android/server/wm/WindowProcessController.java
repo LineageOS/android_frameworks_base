@@ -1459,7 +1459,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     /** Populate the crash tag related to activities and tasks in a process. */
     public String getCrashTag() {
         int freeformTasks = 0;
-        boolean anyTaskOnExternalDisplay = false;
+        int tasksOnExternalDisplay = 0;
+        int tasksOnSecondaryDisplay = 0;
         int relaunchReason;
         final boolean logCrashDesktopInfo = canEnterDesktopMode(mAtm.mContext);
 
@@ -1472,10 +1473,13 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                     if (t.inFreeformWindowingMode()) {
                         freeformTasks += 1;
                     }
-                    if (!anyTaskOnExternalDisplay && t.getDisplayContent() != null
-                            && t.getDisplayContent().getDisplayInfo().type
-                            == Display.TYPE_EXTERNAL) {
-                        anyTaskOnExternalDisplay = true;
+                    final DisplayContent dc = t.getDisplayContent();
+                    if (dc != null && dc.getDisplayInfo().type == Display.TYPE_EXTERNAL) {
+                        tasksOnExternalDisplay += 1;
+                    }
+                    if (dc != null && dc.getDisplayId() != Display.DEFAULT_DISPLAY && dc.isTrusted()
+                            && !dc.isPrivate()) {
+                        tasksOnSecondaryDisplay += 1;
                     }
                 }
             }
@@ -1484,11 +1488,17 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         if (freeformTasks > 0) {
             sb.append("Freeform-Tasks=").append(freeformTasks);
         }
-        if (anyTaskOnExternalDisplay) {
+        if (tasksOnExternalDisplay > 0) {
             if (!sb.isEmpty()) {
                 sb.append(" ");
             }
-            sb.append("On-External-Display=Yes");
+            sb.append("Tasks-On-External-Display=").append(tasksOnExternalDisplay);
+        }
+        if (tasksOnSecondaryDisplay > 0) {
+            if (!sb.isEmpty()) {
+                sb.append(" ");
+            }
+            sb.append("Tasks-On-Secondary-Display=").append(tasksOnSecondaryDisplay);
         }
         if (relaunchReason != RELAUNCH_REASON_NONE) {
             if (!sb.isEmpty()) {
