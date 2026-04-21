@@ -276,6 +276,17 @@ impl SysfsUtils {
         Ok(modes)
     }
 
+    /// Checks if the partner is currently in USB4 mode.
+    pub fn is_usb4(&self, port: &str) -> Result<bool> {
+        let partner_name = format!("{}-partner", port);
+        let usb_mode_path = self.typec_path.join(&partner_name).join("usb_mode");
+        if !usb_mode_path.exists() {
+            return Ok(false);
+        }
+        let usb_mode_str = fs::read_to_string(&usb_mode_path)?;
+        Ok(usb_mode_str.contains("[usb4]"))
+    }
+
     /// Gets a list of alternate modes for a given partner.
     pub fn get_partner_alternate_modes(&self, port: &str) -> io::Result<Vec<TypeCPartnerAltMode>> {
         let partner_name = format!("{}-partner", port);

@@ -24,8 +24,10 @@ use usb4_policies::{
 };
 
 // Singleton of PolicyEngine to use for JNI. Will get created on first use.
-static POLICY_ENGINE: LazyLock<Arc<Mutex<PolicyEngine>>> =
-    LazyLock::new(|| Arc::new(Mutex::new(PolicyEngine::new())));
+static POLICY_ENGINE: LazyLock<Arc<Mutex<PolicyEngine>>> = LazyLock::new(|| {
+    let enable_usb4_check = usb_flags_lib_rust::enable_usb4_mode_check();
+    Arc::new(Mutex::new(PolicyEngine::new(enable_usb4_check)))
+});
 
 /// Initializes policy engine.
 #[unsafe(no_mangle)]

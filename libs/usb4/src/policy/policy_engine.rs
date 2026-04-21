@@ -41,15 +41,15 @@ pub struct PolicyEngine {
 
 impl PolicyEngine {
     /// Create a new PolicyEngine and associated members.
-    pub fn new() -> Self {
+    pub fn new(enable_usb4_check: bool) -> Self {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .thread_name("usb4-policy-system-server")
             .enable_all()
             .build()
             .expect("Failed to create Tokio runtime for PolicyEngine");
-        let (pci_authorizer, mode_selector) =
-            runtime.block_on(async { (PciAuthorizer::default(), ModeSelector::new()) });
+        let (pci_authorizer, mode_selector) = runtime
+            .block_on(async { (PciAuthorizer::default(), ModeSelector::new(enable_usb4_check)) });
         let sysfs_utils = SysfsUtils::default();
 
         Self { pci_authorizer, mode_selector, sysfs_utils, _runtime: runtime }
@@ -60,13 +60,6 @@ impl PolicyEngine {
         self.sysfs_utils.check_pci_tunnels_supported()
     }
 }
-impl Default for PolicyEngine {
-    /// Same as ::new()
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl TunnelControl for PolicyEngine {
     /// Enables or disables the PCI tunneling feature globally.
     fn enable_pci_tunnels(&mut self, enable: bool) {
