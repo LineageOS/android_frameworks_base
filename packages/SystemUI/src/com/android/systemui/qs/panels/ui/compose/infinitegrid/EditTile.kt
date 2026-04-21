@@ -220,6 +220,7 @@ import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
 import com.android.systemui.qs.shared.model.groupAndSort
 import com.android.systemui.qs.ui.compose.borderOnFocus
+import com.android.systemui.qs.ui.compose.doubleBorderOnFocus
 import com.android.systemui.qs.ui.compose.roundBorderOnFocus
 import com.android.systemui.res.R
 import kotlin.math.abs
@@ -897,7 +898,9 @@ private fun AnimatedAvailableTilesGrid(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
-                    modifier = Modifier.padding(vertical = 16.dp),
+                    modifier =
+                        Modifier.padding(vertical = 16.dp)
+                            .doubleBorderOnFocus(paddingVertical = -4.dp, paddingHorizontal = -2.dp),
                 ) {
                     Text(
                         text = stringResource(id = com.android.internal.R.string.reset),
