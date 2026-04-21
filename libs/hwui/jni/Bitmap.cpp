@@ -765,7 +765,10 @@ static binder_status_t readBlob(AParcel* parcel, T inPlaceCallback, U ashmemCall
     }
 }
 
+// LINT.IfChange(blob_inplace_limit)
 static constexpr size_t BLOB_INPLACE_LIMIT = 12 * 1024;
+// LINT.ThenChange(/graphics/java/android/graphics/Bitmap.java:blob_inplace_limit)
+
 // Fail fast if we can't use ashmem and the size exceeds this limit - the binder transaction
 // wouldn't go through, anyway
 // TODO: Can we get this from somewhere?

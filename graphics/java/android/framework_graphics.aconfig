@@ -82,3 +82,10 @@ flag {
     description: "Cache ashmem bitmaps that are converted or scaled."
     bug: "487346401"
 }
+
+flag {
+    name: "cache_ashmem_bitmaps_in_parcels"
+    namespace: "system_performance"
+    description: "Cache and reuse ashmem bitmaps created during parceling/unparcelling"
+    bug: "487346401"
+}

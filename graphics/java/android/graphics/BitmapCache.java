@@ -37,6 +37,17 @@ import java.util.Objects;
  * different ashmem bitmap is created and returned every time. This can be cached
  * and reused if the heap bitmap content remains the same.
  *
+ * <p>When transferring large bitmaps (e.g., via {@link android.media.MediaMetadata}
+ * or {@link android.app.Notification}), the system converts heap bitmaps into
+ * ashmem-backed shared bitmaps. Without caching, sending the same heap bitmap
+ * multiple times—or scaling it down for different consumers results in multiple
+ * copies of the same bitmap pixel data in ashmem.
+ *
+ * <p>{@code BitmapCache} mitigates this by tracking both outbound (shared/scaled)
+ * and inbound (received) bitmaps. To protect system memory, it holds bitmaps via
+ * {@link java.lang.ref.WeakReference}, allowing normal garbage collection when the
+ * bitmaps are no longer strongly referenced by the application.
+ *
  * @hide
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -45,7 +56,11 @@ public class BitmapCache {
 
     private static final int DEFAULT_CACHE_SIZE = 16;
 
-    private static final class Key {
+    private interface Stale {
+        boolean stale();
+    }
+
+    private static final class Key implements Stale {
         private final int scaledWidth;
         private final int scaledHeight;
         private final int generationId;
@@ -64,7 +79,8 @@ public class BitmapCache {
             this.hashCode = Objects.hash(bmp, generationId, scaledWidth, scaledHeight);
         }
 
-        boolean stale() {
+        @Override
+        public boolean stale() {
             Bitmap source = sourceBitmap.get();
             return source == null || source.getGenerationId() != generationId;
         }
@@ -98,6 +114,33 @@ public class BitmapCache {
         }
     }
 
+    private static final class SourceId implements Stale {
+        private long sourceId;
+
+        SourceId(long sourceId) {
+            this.sourceId = sourceId;
+        }
+
+        @Override
+        public boolean stale() { return false; }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (other == null || getClass() != other.getClass()) {
+                return false;
+            }
+            return sourceId == ((SourceId) other).sourceId;
+        }
+
+        @Override
+        public int hashCode() {
+            return Long.hashCode(sourceId);
+        }
+    }
+
     private static final class Value {
         private WeakReference<Bitmap> bitmap;
 
@@ -115,7 +158,10 @@ public class BitmapCache {
         }
     }
 
-    private static final LruCache<Key, Value> sSharedBitmaps = new LruCache<>(DEFAULT_CACHE_SIZE);
+    private static final LruCache<Key, Value> sSharedBitmaps =
+            new LruCache<>(DEFAULT_CACHE_SIZE);
+    private static final LruCache<SourceId, Value> sReceivedBitmaps =
+            new LruCache<>(DEFAULT_CACHE_SIZE);
 
     /**
      * @hide
@@ -126,31 +172,49 @@ public class BitmapCache {
     }
 
     /**
+     * @hide
+     */
+    @VisibleForTesting
+    public static LruCache<SourceId, Value> getReceivedBitmapCache() {
+        return sReceivedBitmaps;
+    }
+
+    /**
      * Iterates over the cache and removes empty wrapper objects.
      * To avoid allocation overhead, this is only triggered when the cache reaches capacity.
      */
-    private static void purgeDeadEntries() {
-        LruCache<Key, Value> cache = sSharedBitmaps;
+    private static <K extends Stale> void purgeDeadEntries(@NonNull LruCache<K, Value> cache) {
         if (cache.size() < cache.maxSize()) {
             return;
         }
-        for (Map.Entry<Key, Value> entry : cache.snapshot().entrySet()) {
-            if (entry.getKey().stale() || entry.getValue().get() == null) {
-                cache.remove(entry.getKey());
+        for (Map.Entry<K, Value> entry : cache.snapshot().entrySet()) {
+            K key = entry.getKey();
+            if (key.stale() || entry.getValue().get() == null) {
+                cache.remove(key);
             }
         }
     }
 
+    private static <K> Bitmap retrieveBitmap(@NonNull LruCache<K, Value> cache, @NonNull K key) {
+        Value v = cache.get(key);
+        if (v != null) {
+            Bitmap bitmap = v.get();
+            if (bitmap != null) {
+                return bitmap;
+            }
+            // Bitmap was garbage collected, remove the stale entry
+            cache.remove(key);
+        }
+        return null;
+    }
+
     @Nullable
     private static Bitmap getShared(@NonNull Key k, Supplier<Bitmap> supplier) {
-        Value v = sSharedBitmaps.get(k);
-        if (v != null) {
-            if (v.get() != null) {
-                return v.get();
-            }
-            sSharedBitmaps.remove(k);
+        Bitmap cachedBitmap = retrieveBitmap(sSharedBitmaps, k);
+        if (cachedBitmap != null) {
+            return cachedBitmap;
         }
-        purgeDeadEntries();
+        purgeDeadEntries(sSharedBitmaps);
         Bitmap shared = supplier.get();
         sSharedBitmaps.put(k, new Value(shared));
         return shared;
@@ -178,5 +242,28 @@ public class BitmapCache {
         }
         return getShared(new Key(bitmap, scaledWidth, scaledHeight), () ->
             Bitmap.createScaledAshmemBitmap(bitmap, scaledWidth, scaledHeight, true));
+    }
+
+    /**
+     * Returns a bitmap previously unparcelled by its source ID
+     */
+    @Nullable
+    public static Bitmap getReceived(long sourceId) {
+        if (Flags.cacheAshmemBitmapsInParcels()) {
+            return retrieveBitmap(sReceivedBitmaps, new SourceId(sourceId));
+        }
+        return null;
+    }
+
+    /**
+     * Caches a bitmap unparcelled - only immutable ashmem bitmaps are cached
+     * @hide
+     */
+    public static void putReceived(long sourceId, @NonNull Bitmap bitmap) {
+        // only cache immutable ashmem bitmaps received
+        if (Flags.cacheAshmemBitmapsInParcels() && bitmap.isShared() && !bitmap.isMutable()) {
+            purgeDeadEntries(sReceivedBitmaps);
+            sReceivedBitmaps.put(new SourceId(sourceId), new Value(bitmap));
+        }
     }
 }
