@@ -133,6 +133,7 @@ public class VibrationThreadTest {
     // Setup every time a new vibration is dispatched to the VibrationThread.
     private SparseArray<HalVibrator> mVibrators;
     private VibrationStepConductor mVibrationConductor;
+    private VibrationClock mDefaultVibrationClock = new VibrationClock.Default();
 
     @Before
     public void setUp() throws Exception {
@@ -2569,7 +2570,7 @@ public class VibrationThreadTest {
         DeviceAdapter deviceAdapter = new DeviceAdapter(mVibrationSettings, mVibrators);
         mVibrationConductor = new VibrationStepConductor(vib, isInSession, mVibrationSettings,
                 deviceAdapter, mVibrationScaler, mStatsLoggerMock, requestVibrationParamsFuture,
-                mManagerHooks);
+                mManagerHooks, mDefaultVibrationClock);
         assertThat(mThread.runVibrationOnVibrationThread(mVibrationConductor)).isTrue();
         return mVibrationConductor.getVibration();
     }

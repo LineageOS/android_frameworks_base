@@ -17,7 +17,6 @@
 package com.android.server.vibrator;
 
 import android.annotation.NonNull;
-import android.os.SystemClock;
 import android.os.Trace;
 import android.util.Slog;
 
@@ -45,7 +44,7 @@ final class RampOffVibratorStep extends AbstractVibratorStep {
     @NonNull
     @Override
     public List<Step> cancel() {
-        return Arrays.asList(new TurnOffVibratorStep(conductor, SystemClock.uptimeMillis(),
+        return Arrays.asList(new TurnOffVibratorStep(conductor, conductor.clock.uptimeMillis(),
                 vibrator, /* isCleanUp= */ true));
     }
 
@@ -55,7 +54,7 @@ final class RampOffVibratorStep extends AbstractVibratorStep {
         Trace.traceBegin(Trace.TRACE_TAG_VIBRATOR, "RampOffVibratorStep");
         try {
             if (VibrationThread.DEBUG) {
-                long latency = SystemClock.uptimeMillis() - startTime;
+                long latency = conductor.clock.uptimeMillis() - startTime;
                 Slog.d(VibrationThread.TAG, "Ramp down the vibrator amplitude, step with "
                         + latency + "ms latency.");
             }

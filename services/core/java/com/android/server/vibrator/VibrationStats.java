@@ -43,6 +43,7 @@ final class VibrationStats {
     //        even started when the vibration is ignored or cancelled.
     // Created and ended times set by VibratorManagerService only, guarded by its lock.
     // Start time set by VibrationThread only (single-threaded).
+    private final VibrationClock mClock;
     private long mCreateUptimeMillis;
     private long mStartUptimeMillis;
     private long mEndUptimeMillis;
@@ -90,7 +91,12 @@ final class VibrationStats {
     private SparseBooleanArray mVibratorPrimitivesUsed = new SparseBooleanArray();
 
     VibrationStats() {
-        mCreateUptimeMillis = SystemClock.uptimeMillis();
+        this(new VibrationClock.Default());
+    }
+
+    VibrationStats(VibrationClock clock) {
+        mClock = clock;
+        mCreateUptimeMillis = mClock.uptimeMillis();
         mCreateTimeDebug = System.currentTimeMillis();
         // Set invalid UID and VibrationAttributes.USAGE values to indicate fields are unset.
         mEndedByUid = -1;
@@ -157,7 +163,7 @@ final class VibrationStats {
             // Vibration already started or ended, keep first time set and ignore this one.
             return;
         }
-        mStartUptimeMillis = SystemClock.uptimeMillis();
+        mStartUptimeMillis = mClock.uptimeMillis();
         mStartTimeDebug = System.currentTimeMillis();
     }
 
@@ -165,7 +171,7 @@ final class VibrationStats {
      * Set status and end cause for this vibration to end, and the current system time as this
      * vibration end time, for debugging purposes.
      *
-     * <p>This might be triggered before {@link #reportStarted()}, which indicates this
+     * <p>This might be triggered before {@link #reportStarted}, which indicates this
      * vibration was cancelled or ignored before it started triggering the vibrator.
      *
      * @return true if the status was accepted. This method will only accept given values if
@@ -180,7 +186,7 @@ final class VibrationStats {
             mEndedByUid = endedBy.uid;
             mEndedByUsage = endedBy.attrs.getUsage();
         }
-        mEndUptimeMillis = SystemClock.uptimeMillis();
+        mEndUptimeMillis = mClock.uptimeMillis();
         mEndTimeDebug = System.currentTimeMillis();
 
         return true;
@@ -352,7 +358,7 @@ final class VibrationStats {
             repeatCount = stats.mRepeatCount;
 
             // Consider this vibration is being completed now.
-            long completionUptimeMillis = SystemClock.uptimeMillis();
+            long completionUptimeMillis = stats.mClock.uptimeMillis();
 
             // This duration goes from the time this object was created until the time it was
             // completed. We can use latencies to detect the times between first and last

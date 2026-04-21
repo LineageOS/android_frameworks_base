@@ -32,6 +32,7 @@ import android.util.SparseArray;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.vibrator.VibrationSession.Status;
 
 import java.util.ArrayList;
@@ -70,6 +71,7 @@ final class VibrationStepConductor {
     public final VibrationSettings vibrationSettings;
     public final VibrationThread.VibratorManagerHooks vibratorManagerHooks;
     public final boolean isInSession;
+    public final VibrationClock clock;
 
     private final DeviceAdapter mDeviceAdapter;
     private final VibrationScaler mVibrationScaler;
@@ -113,14 +115,24 @@ final class VibrationStepConductor {
             VibrationScaler vibrationScaler, VibratorFrameworkStatsLogger statsLogger,
             CompletableFuture<Void> requestVibrationParamsFuture,
             VibrationThread.VibratorManagerHooks vibratorManagerHooks) {
+        this(vib, isInSession, vibrationSettings, deviceAdapter, vibrationScaler, statsLogger,
+                requestVibrationParamsFuture, vibratorManagerHooks, new VibrationClock.Default());
+    }
+
+    VibrationStepConductor(HalVibration vib, boolean isInSession,
+            VibrationSettings vibrationSettings, DeviceAdapter deviceAdapter,
+            VibrationScaler vibrationScaler, VibratorFrameworkStatsLogger statsLogger,
+            CompletableFuture<Void> requestVibrationParamsFuture,
+            VibrationThread.VibratorManagerHooks vibratorManagerHooks, VibrationClock clock) {
         this.mVibration = vib;
         this.isInSession = isInSession;
         this.vibrationSettings = vibrationSettings;
         this.mDeviceAdapter = deviceAdapter;
-        mVibrationScaler = vibrationScaler;
-        mStatsLogger = statsLogger;
-        mRequestVibrationParamsFuture = requestVibrationParamsFuture;
+        this.mVibrationScaler = vibrationScaler;
+        this.mStatsLogger = statsLogger;
+        this.mRequestVibrationParamsFuture = requestVibrationParamsFuture;
         this.vibratorManagerHooks = vibratorManagerHooks;
+        this.clock = clock;
         this.mSignalVibratorsComplete =
                 new IntArray(mDeviceAdapter.getAvailableVibratorIds().length);
         this.mSignalVibratorStepIds =

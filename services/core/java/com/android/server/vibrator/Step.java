@@ -18,7 +18,6 @@ package com.android.server.vibrator;
 
 import android.annotation.NonNull;
 import android.os.CombinedVibration;
-import android.os.SystemClock;
 import android.os.VibrationEffect;
 
 import java.util.List;
@@ -93,7 +92,7 @@ abstract class Step implements Comparable<Step> {
             // after all other steps have finished.
             return 0;
         }
-        return Math.max(0, startTime - SystemClock.uptimeMillis());
+        return Math.max(0, startTime - conductor.clock.uptimeMillis());
     }
 
     @Override

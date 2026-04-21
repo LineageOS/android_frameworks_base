@@ -16,7 +16,6 @@
 
 package com.android.server.vibrator;
 
-import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
@@ -61,7 +60,7 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
      * current segment from the effect.
      */
     protected List<Step> skipStep() {
-        return skipStep(SystemClock.uptimeMillis());
+        return skipStep(conductor.clock.uptimeMillis());
     }
 
     /**
@@ -84,7 +83,7 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
         if (mVibratorOnResult > 0) {
             // Vibrator was turned on by this step, with mVibratorOnResult as the duration.
             // Schedule next steps for right after the vibration finishes.
-            long nextStartTime = SystemClock.uptimeMillis() + mVibratorOnResult;
+            long nextStartTime = conductor.clock.uptimeMillis() + mVibratorOnResult;
             return nextSteps(nextStartTime, segmentsPlayed);
         } else {
             // Step unsupported or failed, cancel the vibration on this vibrator.
@@ -133,7 +132,7 @@ abstract class AbstractComposedVibratorStep extends AbstractVibratorStep {
 
     /** Return next steps for cancelling the vibration playback. */
     protected List<Step> cancelStep() {
-        return List.of(new CompleteEffectVibratorStep(conductor, SystemClock.uptimeMillis(),
+        return List.of(new CompleteEffectVibratorStep(conductor, conductor.clock.uptimeMillis(),
                 /* cancelled= */ true, vibrator, /* pendingVibratorOffDeadline= */ 0));
     }
 

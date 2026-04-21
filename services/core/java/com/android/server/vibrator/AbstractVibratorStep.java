@@ -17,7 +17,6 @@
 package com.android.server.vibrator;
 
 import android.annotation.NonNull;
-import android.os.SystemClock;
 import android.util.Slog;
 
 import java.util.Arrays;
@@ -65,7 +64,7 @@ abstract class AbstractVibratorStep extends Step {
 
         // Only activate this step if a timeout was set to wait for the vibration to complete,
         // otherwise we are waiting for the correct time to play the next step.
-        boolean shouldAcceptCallback = mPendingVibratorOffDeadline > SystemClock.uptimeMillis();
+        boolean shouldAcceptCallback = mPendingVibratorOffDeadline > conductor.clock.uptimeMillis();
         if (VibrationThread.DEBUG) {
             Slog.d(VibrationThread.TAG,
                     "Received completion callback from " + vibratorId
@@ -81,13 +80,14 @@ abstract class AbstractVibratorStep extends Step {
     @NonNull
     @Override
     public List<Step> cancel() {
-        return Arrays.asList(new CompleteEffectVibratorStep(conductor, SystemClock.uptimeMillis(),
+        return Arrays.asList(new CompleteEffectVibratorStep(conductor,
+                conductor.clock.uptimeMillis(),
                 /* cancelled= */ true, vibrator, mPendingVibratorOffDeadline));
     }
 
     @Override
     public void cancelImmediately() {
-        if (mPendingVibratorOffDeadline > SystemClock.uptimeMillis()) {
+        if (mPendingVibratorOffDeadline > conductor.clock.uptimeMillis()) {
             // Vibrator might be running from previous steps, so turn it off while canceling.
             stopVibrating();
         }
@@ -102,7 +102,7 @@ abstract class AbstractVibratorStep extends Step {
         if (mVibratorOnResult > 0) {
             // Vibrator was turned on by this step, with vibratorOnResult as the duration.
             // Set an extra timeout to wait for the vibrator completion callback.
-            mPendingVibratorOffDeadline = SystemClock.uptimeMillis() + mVibratorOnResult
+            mPendingVibratorOffDeadline = conductor.clock.uptimeMillis() + mVibratorOnResult
                     + VibrationStepConductor.CALLBACKS_EXTRA_TIMEOUT;
         } else {
             // Vibrator does not support the request or failed to turn on, reset callback deadline.
