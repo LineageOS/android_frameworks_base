@@ -674,6 +674,16 @@ public final class ApplicationExitInfo implements Parcelable {
      */
     public static final int SUBREASON_APP_DATA_CLEARED = 55;
 
+    /**
+     * The process was killed because the storage session for the user was being reset. This is
+     * done as a last resort if a storage session fails to exit (typically when vold resets or the
+     * system needs to forget volumes) gracefully; this would be set only when the reason
+     * is {@link #REASON_OTHER}.
+     *
+     * @hide
+     */
+    public static final int SUBREASON_STORAGE_SESSION_RESET = 56;
+
     // If there is any OEM code which involves additional app kill reasons, it should
     // be categorized in {@link #REASON_OTHER}, with subreason code starting from 1000.
 
@@ -906,6 +916,7 @@ public final class ApplicationExitInfo implements Parcelable {
         SUBREASON_PACKAGE_DELETED,
         SUBREASON_PACKAGE_MOVED,
         SUBREASON_APP_DATA_CLEARED,
+        SUBREASON_STORAGE_SESSION_RESET,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SubReason {
@@ -1767,6 +1778,8 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "PACKAGE MOVED";
             case SUBREASON_APP_DATA_CLEARED:
                 return "APP DATA CLEARED";
+            case SUBREASON_STORAGE_SESSION_RESET:
+                return "STORAGE SESSION RESET";
             case SUBREASON_UNKNOWN:
             default:
                 return "UNKNOWN";

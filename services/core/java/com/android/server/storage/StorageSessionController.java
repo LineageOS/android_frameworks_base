@@ -45,6 +45,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.storage.ImmutableVolumeInfo;
 
 import java.util.Objects;
@@ -448,14 +449,16 @@ public final class StorageSessionController {
         return false;
     }
 
-    private void killExternalStorageService(int userId) {
+    @VisibleForTesting
+    void killExternalStorageService(int userId) {
         IActivityManager am = ActivityManager.getService();
         try {
             am.killApplication(mExternalStorageServicePackageName, mExternalStorageServiceAppId,
-                    userId, "storage_session_controller reset", ApplicationExitInfo.REASON_OTHER,
-                    ApplicationExitInfo.SUBREASON_UNKNOWN);
+                    userId, "storage_session_controller reset",
+                    ApplicationExitInfo.REASON_OTHER,
+                    ApplicationExitInfo.SUBREASON_STORAGE_SESSION_RESET);
         } catch (RemoteException e) {
-            Slog.i(TAG, "Failed to kill the ExtenalStorageService for user " + userId);
+            Slog.i(TAG, "Failed to kill the ExternalStorageService for user " + userId);
         }
     }
 
