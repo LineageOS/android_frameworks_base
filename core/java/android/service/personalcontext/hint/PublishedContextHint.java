@@ -153,12 +153,20 @@ public final class PublishedContextHint {
     @TestApi
     public boolean isSignatureValid(@NonNull SecretKeySpec secretKey)
             throws GeneralSecurityException {
-        return Arrays.equals(mHash, signData(
+        if (!Arrays.equals(mHash, signData(
                 mContextHintWrapper,
                 mAttributionHints,
                 mOriginatingPackageName,
                 mRenderTokens,
-                secretKey));
+                secretKey))) {
+            return false;
+        }
+
+        for (PublishedContextHint attributionHint : mAttributionHints) {
+            if (!attributionHint.isSignatureValid(secretKey)) return false;
+        }
+
+        return true;
     }
 
     @Override
@@ -241,8 +249,9 @@ public final class PublishedContextHint {
         final Parcel scratch = Parcel.obtain();
         try {
             contextHintWrapper.getContextHint().writeToSignatureParcel(scratch);
-            scratch.writeParcelableList(
-                    PublishedContextHintWrapper.wrapList(attributionHints), 0);
+            for (PublishedContextHint attributionHint : attributionHints) {
+                scratch.writeByteArray(attributionHint.mHash);
+            }
             scratch.writeString(originatingPackageName);
             for (RenderToken renderToken : orderRenderTokens(renderTokens)) {
                 scratch.writeParcelable(renderToken, 0);
