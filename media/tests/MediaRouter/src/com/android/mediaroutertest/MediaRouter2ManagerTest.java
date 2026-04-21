@@ -722,7 +722,6 @@ public class MediaRouter2ManagerTest {
                 (route -> route.getVolume() == originalVolume));
     }
 
-    @Ignore
     @Test
     public void testSetSessionVolume() throws Exception {
         Map<String, MediaRoute2Info> routes = waitAndGetRoutesWithManager(FEATURES_ALL);
