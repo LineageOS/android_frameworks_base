@@ -65,13 +65,6 @@ flag {
 }
 
 flag {
-    name: "enable_talkback_key_gestures"
-    namespace: "accessibility"
-    description: "Adds key gesture for TalkBack"
-    bug: "441787329"
-}
-
-flag {
     name: "remove_fallback_modifiers"
     namespace: "input"
     description: "Removes modifiers from the original key event that activated the fallback, ensuring that only the intended fallback event is sent."

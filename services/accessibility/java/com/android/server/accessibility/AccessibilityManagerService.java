@@ -49,7 +49,6 @@ import static android.view.accessibility.Flags.enableA11yTopRowShortcut;
 
 import static com.android.hardware.input.Flags.enableColorInversionKeyGestures;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
-import static com.android.hardware.input.Flags.enableTalkbackKeyGestures;
 import static com.android.internal.accessibility.AccessibilityShortcutController.ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_COMPONENT_NAME;
@@ -703,9 +702,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK);
         }
         supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION);
-        if (enableTalkbackKeyGestures()) {
-            supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER);
-        }
+        supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER);
         supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_VOICE_ACCESS);
         if (enableA11yTopRowShortcut()) {
             supportedGestures.add(
@@ -4860,13 +4857,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 Slog.w(LOG_TAG,
                         "KEY_GESTURE type select to speak shortcuts are disabled by feature "
                                 + "flag");
-                return;
-            }
-            if (!enableTalkbackKeyGestures()
-                    && shortcutTargets.contains(getTargetNameFromKeyGestureType(
-                            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER))) {
-                Slog.w(LOG_TAG,
-                        "KEY_GESTURE type TalkBack shortcuts are disabled by feature flag");
                 return;
             }
         }
