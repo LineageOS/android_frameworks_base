@@ -121,6 +121,7 @@ public final class PinnerService extends SystemService {
     public static final String ANON_REGION_STAT_NAME = "[anon]";
 
     private static final String SYSTEM_GROUP_NAME = "system";
+    private static final String TETHERING_GROUP_NAME = "tethering";
 
     @IntDef({KEY_CAMERA, KEY_HOME, KEY_ASSISTANT})
     @Retention(RetentionPolicy.SOURCE)
@@ -164,6 +165,7 @@ public final class PinnerService extends SystemService {
     private static final String DEVICE_CONFIG_NAMESPACE_ANON_SIZE =
             DeviceConfig.NAMESPACE_RUNTIME_NATIVE;
     private static final String DEVICE_CONFIG_KEY_ANON_SIZE = "pin_shared_anon_size";
+    private static final String DEVICE_CONFIG_PIN_HTTPENGINE = "pin_httpengine";
     private static final long DEFAULT_ANON_SIZE =
             SystemProperties.getLong("pinner.pin_shared_anon_size", 0);
     private static final long MAX_ANON_SIZE = 2L * (1L << 30); // 2GB
@@ -376,13 +378,52 @@ public final class PinnerService extends SystemService {
         // Files to pin come from the overlay and can be specified per-device config
         String[] filesToPin = mContext.getResources().getStringArray(
                 com.android.internal.R.array.config_defaultPinnerServiceFiles);
+        // Prioritize pinning HttpEngine to ensure treatment-arm devices don't fail due to quota
+        // limits.
+        if (DeviceConfig.getBoolean(
+                "tethering_boot",
+                DEVICE_CONFIG_PIN_HTTPENGINE,
+                /* defaultValue= */ false)) {
+            pinHttpEngine();
+        }
+
         // Continue trying to pin each file even if we fail to pin some of them
         for (String fileToPin : filesToPin) {
             pinFile(fileToPin, Integer.MAX_VALUE, /*appInfo=*/null, /*groupName=*/SYSTEM_GROUP_NAME,
                     true);
         }
-
         refreshPinAnonConfig();
+    }
+
+    private void pinHttpEngine() {
+        // HttpEngine Architecture
+        //
+        // The HttpEngine comprises three primary components:
+        // 1. libhttpengine.so: Contains the core native implementation.
+        // 2. libcrypto_httpengine.so: Provides dedicated cryptographic logic for HttpEngine.
+        // 3. framework-connectivity.jar: Contains the Java code for HttpEngine,
+        //   along with unrelated connectivity logic.
+        //
+        // Keep dependencies unpinned to ensure metric changes reflect core logic, not environment
+        // noise.
+        pinFile(
+                "/apex/com.android.tethering/javalib/framework-connectivity.jar",
+                Integer.MAX_VALUE,
+                /* appInfo= */ null,
+                /* groupName= */ TETHERING_GROUP_NAME,
+                /* pinOptimizedDeps= */ false);
+        pinFile(
+                "/apex/com.android.tethering/lib64/libhttpengine.so",
+                Integer.MAX_VALUE,
+                /* appInfo= */ null,
+                /* groupName= */ TETHERING_GROUP_NAME,
+                /* pinOptimizedDeps= */ false);
+        pinFile(
+                "/apex/com.android.tethering/lib64/libcrypto_httpengine.so",
+                Integer.MAX_VALUE,
+                /* appInfo= */ null,
+                /* groupName= */ TETHERING_GROUP_NAME,
+                /* pinOptimizedDeps= */ false);
     }
 
     /**
