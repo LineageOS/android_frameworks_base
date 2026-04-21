@@ -421,9 +421,16 @@ public final class DesktopModeBoundsCalculator {
         final boolean isSizeAdjusted = validOptionBounds != null
                 && (validOptionBounds.width() != desiredSize.getWidth()
                 || validOptionBounds.height() != desiredSize.getHeight());
+        final Transition transition = task.mTransitionController.getCollectingTransition();
+        // If a Core-initiated transition has been requested already, this task launch has no chance
+        // to be cascaded in Shell, so cascading needs to be done in Core as an exception.
+        final boolean noHandleRequestInShell = transition != null
+                && transition.mLogger.mRequest != null
+                && transition.mLogger.mRequest.getDebugId() == transition.getSyncId();
         final DisplayContent display = task.getDisplayContent();
         final Task topLeafTask = display != null ? display.getTask(Task::isLeafTask) : null;
-        if (!isSizeAdjusted && !isTopActivityResolverOrDelegate(topLeafTask)) {
+        if (!isSizeAdjusted && !noHandleRequestInShell
+                && !isTopActivityResolverOrDelegate(topLeafTask)) {
             // Shell is responsible for cascading this task.
             Rect ret = validOptionBounds != null ? validOptionBounds : desizedSizeBounds;
             return ret;
@@ -448,7 +455,9 @@ public final class DesktopModeBoundsCalculator {
 
         final List<Rect> prevTaskBounds = new ArrayList<>();
         deskTask.forAllLeafTasks(leaf -> {
-            if (task != leaf && leaf.inFreeformWindowingMode() && leaf.isVisibleRequested()) {
+            final ActivityRecord topActivity = leaf.getTopNonFinishingActivity();
+            if (task != leaf && leaf.inFreeformWindowingMode() && leaf.isVisibleRequested()
+                    && topActivity != null && !topActivity.isNoDisplay()) {
                 prevTaskBounds.add(leaf.getBounds());
             }
         }, /* traverseTopToBottom */ true);
