@@ -186,7 +186,6 @@ import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.internal.R.dimen.system_app_widget_background_radius
 import com.android.systemui.Flags
-import com.android.systemui.Flags.communalHubCancelAddWidget
 import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.Flags.communalWidgetPopulationOptimization
 import com.android.systemui.communal.domain.model.CommunalContentModel
@@ -462,25 +461,21 @@ fun CommunalHub(
                             widgetSection = widgetSection,
                             contentScope = contentScope,
                             updateDragPositionForCancel = { widgetShadowOffset ->
-                                if (communalHubCancelAddWidget()) {
-                                    val cancelButtonInWindow =
-                                        cancelButtonCoordinates?.boundsInWindow()
-                                    if (addingWidgetDragAction && cancelButtonInWindow != null) {
-                                        // The newly added widget is only a widget shadow
-                                        // we know the center point of this widget shadow
-                                        // (widgetShadowoffset)
-                                        // we are creating a bigger zone for the cancel area
-                                        val fullWidthCancelBounds =
-                                            Rect(
-                                                left = 0f,
-                                                top = 0f,
-                                                right = screenWidth.toFloat(),
-                                                bottom = cancelButtonInWindow.bottom,
-                                            )
-                                        fullWidthCancelBounds.contains(widgetShadowOffset)
-                                    } else {
-                                        false
-                                    }
+                                val cancelButtonInWindow =
+                                    cancelButtonCoordinates?.boundsInWindow()
+                                if (addingWidgetDragAction && cancelButtonInWindow != null) {
+                                    // The newly added widget is only a widget shadow
+                                    // we know the center point of this widget shadow
+                                    // (widgetShadowoffset)
+                                    // we are creating a bigger zone for the cancel area
+                                    val fullWidthCancelBounds =
+                                        Rect(
+                                            left = 0f,
+                                            top = 0f,
+                                            right = screenWidth.toFloat(),
+                                            bottom = cancelButtonInWindow.bottom,
+                                        )
+                                    fullWidthCancelBounds.contains(widgetShadowOffset)
                                 } else {
                                     false
                                 }
@@ -1297,10 +1292,9 @@ private fun Toolbar(
     val toolbarPadding = toolbarPadding()
     Box(modifier = Modifier.fillMaxWidth().padding(toolbarPadding)) {
         val addWidgetText = stringResource(R.string.hub_mode_add_widget_button_text)
-        val isCancelAddActiveAndVisible = communalHubCancelAddWidget() && cancelAddEnabled
         val isRemoveActiveAndVisible = Flags.hubEditModeTouchAdjustments() && removeEnabled
 
-        if (!(isRemoveActiveAndVisible || isCancelAddActiveAndVisible)) {
+        if (!(isRemoveActiveAndVisible || cancelAddEnabled)) {
             ToolbarButton(
                 isPrimary = !removeEnabled,
                 modifier = Modifier.align(Alignment.CenterStart),
@@ -1357,43 +1351,41 @@ private fun Toolbar(
             }
         }
 
-        if (communalHubCancelAddWidget()) {
-            AnimatedVisibility(
-                modifier = Modifier.align(Alignment.Center),
-                visible = cancelAddEnabled,
-                enter = fadeIn(),
-                exit = fadeOut(),
+        AnimatedVisibility(
+            modifier = Modifier.align(Alignment.Center),
+            visible = cancelAddEnabled,
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            Surface(
+                modifier =
+                    Modifier.toolbarHeight().onGloballyPositioned {
+                        // It's possible for this callback to fire after cancel has been
+                        // disabled. Check enabled state before setting.
+                        if (cancelAddEnabled) {
+                            setCancelButtonCoordinates(it)
+                        }
+                    },
+                shape = ButtonDefaults.shape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
-                Surface(
-                    modifier =
-                        Modifier.toolbarHeight().onGloballyPositioned {
-                            // It's possible for this callback to fire after cancel has been
-                            // disabled. Check enabled state before setting.
-                            if (cancelAddEnabled) {
-                                setCancelButtonCoordinates(it)
-                            }
-                        },
-                    shape = ButtonDefaults.shape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                Row(
+                    modifier = Modifier.padding(Dimensions.ButtonPadding),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(
+                            ButtonDefaults.IconSpacing,
+                            Alignment.CenterHorizontally,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(Dimensions.ButtonPadding),
-                        horizontalArrangement =
-                            Arrangement.spacedBy(
-                                ButtonDefaults.IconSpacing,
-                                Alignment.CenterHorizontally,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = null)
-                        ToolbarButtonText(stringResource(R.string.cancel))
-                    }
+                    Icon(Icons.Default.Close, contentDescription = null)
+                    ToolbarButtonText(stringResource(R.string.cancel))
                 }
             }
         }
 
-        if (!isCancelAddActiveAndVisible) {
+        if (!cancelAddEnabled) {
             ToolbarButton(
                 isPrimary = !removeEnabled,
                 modifier = Modifier.align(Alignment.CenterEnd),
@@ -1514,11 +1506,7 @@ private fun CommunalContent(
                 isVisible,
             )
         is CommunalContentModel.WidgetPlaceholder -> {
-            if (communalHubCancelAddWidget()) {
-                AnimatedWidgetPlaceholder(modifier, alphaState = draggingPlaceHolderAlpha)
-            } else {
-                HighlightedItem(modifier)
-            }
+            AnimatedWidgetPlaceholder(modifier, alphaState = draggingPlaceHolderAlpha)
         }
         is CommunalContentModel.WidgetContent.DisabledWidget ->
             DisabledWidgetPlaceholder(model, viewModel, modifier)

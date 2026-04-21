@@ -36,7 +36,6 @@ import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.android.systemui.Flags.communalHubCancelAddWidget
 import com.android.systemui.communal.domain.model.CommunalContentModel
 import com.android.systemui.communal.ui.compose.extensions.firstItemAtOffset
 import com.android.systemui.communal.ui.viewmodel.BaseCommunalViewModel
@@ -172,10 +171,8 @@ class DragAndDropTargetState(
     private var isDraggingToCancel = false
 
     private fun widgetShadowDraggingToCancel(value: Boolean) {
-        if (communalHubCancelAddWidget()) {
-            isDraggingToCancel = value
-            setDraggingPlaceHolderAlpha(if (value) 0f else 1f)
-        }
+        isDraggingToCancel = value
+        setDraggingPlaceHolderAlpha(if (value) 0f else 1f)
     }
 
     private val scrollChannel = Channel<Float>()
@@ -218,7 +215,7 @@ class DragAndDropTargetState(
 
     fun onDrop(event: DragAndDropEvent): Boolean {
         viewModel.onAddWidgetDragAndDropEnd()
-        if (communalHubCancelAddWidget() && isDraggingToCancel) {
+        if (isDraggingToCancel) {
             // If the user cancels the new widget; the isDraggingToCancel should be false
             // but the border of the placeholder should remain 0f.
             // This is the reason we are setting them manually instead of using the
@@ -295,11 +292,7 @@ class DragAndDropTargetState(
             widgetShadowDraggingToCancel(false)
         } else if (targetItem == null) {
             previousTargetItemKey = null
-            if (communalHubCancelAddWidget()) {
-                widgetShadowDraggingToCancel(updateDragPositionForCancel(dragOffset))
-            } else {
-                widgetShadowDraggingToCancel(false)
-            }
+            widgetShadowDraggingToCancel(updateDragPositionForCancel(dragOffset))
         }
     }
 
