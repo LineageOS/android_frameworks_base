@@ -611,12 +611,6 @@
       ]
     },
     {
-      "name": "FunctionalTestsDesktopMode-tabtearing-TabTearingInteractionDependantTest",
-      "keywords": [
-        "desktop"
-      ]
-    },
-    {
       "name": "FunctionalTestsDesktopMode-tabtearing-TabTearingTest",
       "keywords": [
         "desktop"

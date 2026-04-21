@@ -170,7 +170,6 @@ test_module_config {
         "com.android.wm.shell.functional.resizing.SnapResizeAppWindowWithDragTest",
         "com.android.wm.shell.functional.resizing.SnapResizeAppWindowWithKeyboardTest",
         "com.android.wm.shell.functional.tabtearing.TabTearingDesktopWindowingLimitTest",
-        "com.android.wm.shell.functional.tabtearing.TabTearingInteractionDependantTest",
         "com.android.wm.shell.functional.tabtearing.TabTearingTest",
         "com.android.wm.shell.functional.taskbar.ChromeNewTabAtWindowLimitTest",
         "com.android.wm.shell.functional.taskbar.LaunchNewInstanceFromTaskbarMenuTest",
@@ -850,13 +849,6 @@ test_module_config {
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.tabtearing.TabTearingDesktopWindowingLimitTest"],
-}
-
-test_module_config {
-    name: "FunctionalTestsDesktopMode-tabtearing-TabTearingInteractionDependantTest",
-    base: "FunctionalTestsDesktopMode",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.wm.shell.functional.tabtearing.TabTearingInteractionDependantTest"],
 }
 
 test_module_config {
