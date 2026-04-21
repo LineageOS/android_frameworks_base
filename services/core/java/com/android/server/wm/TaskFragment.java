@@ -720,13 +720,25 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         final ActivityRecord prevR = mResumedActivity;
         mResumedActivity = r;
         final ActivityRecord topResumed = mTaskSupervisor.updateTopResumedActivityIfNeeded(reason);
+
+        // Explicitly updates the last resumed Activity if the resumed activity is newly started,
+        // and adjacent to the top-resumed embedded activity, so that it update the focus correctly
         if (mResumedActivity != null && topResumed != null && topResumed.isEmbedded()
-                && topResumed.getTaskFragment().isAdjacentTo(this)
-                && topResumed.getTaskFragment().isPinned()) {
-            // Explicitly updates the last resumed Activity if the resumed activity is
-            // adjacent to the top-resumed embedded activity and the top-resumed TaskFragment is
-            // pinned.
-            mAtmService.setLastResumedActivityUncheckLocked(mResumedActivity, reason);
+                && topResumed.getTaskFragment().isAdjacentTo(this)) {
+            boolean updateLastResumedActivity = false;
+            if (Flags.updateFocusedAppInAe()) {
+                final Transition transition = mTransitionController.getCollectingTransition();
+                if (transition != null) {
+                    final Transition.ChangeInfo info = transition.mChanges.get(mResumedActivity);
+                    updateLastResumedActivity = info != null && info.mExistenceChanged;
+                }
+            } else {
+                // Updates if the top resumed activity is pinned.
+                updateLastResumedActivity = topResumed.getTaskFragment().isPinned();
+            }
+            if (updateLastResumedActivity) {
+                mAtmService.setLastResumedActivityUncheckLocked(mResumedActivity, reason);
+            }
         }
         if (r == null && prevR.mDisplayContent != null
                 && prevR.mDisplayContent.getFocusedRootTask() == null) {
