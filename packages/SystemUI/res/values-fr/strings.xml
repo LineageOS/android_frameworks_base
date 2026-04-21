@@ -49,6 +49,10 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Toujours autoriser"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Cette fois seulement"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Annuler"</string>
+    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
+    <skip />
+    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
+    <skip />
     <string name="label_view" msgid="6815442985276363364">"Afficher"</string>
     <string name="always_use_device" msgid="210535878779644679">"Toujours ouvrir <xliff:g id="APPLICATION">%1$s</xliff:g> quand <xliff:g id="USB_DEVICE">%2$s</xliff:g> est connecté"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Toujours ouvrir <xliff:g id="APPLICATION">%1$s</xliff:g> quand <xliff:g id="USB_ACCESSORY">%2$s</xliff:g> est connecté"</string>
@@ -135,7 +139,7 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Enregistrer cet écran"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Enregistrer %s"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Lorsque vous enregistrez l\'intégralité de votre écran, tout ce qui s\'y affiche est enregistré. Faites donc attention à vos mots de passe, aux détails de vos modes de paiement, à vos messages et photos, ainsi qu\'aux contenus audio et vidéo."</string>
-    <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Lorsque vous enregistrez une appli, tout ce qui est affiché ou lu dans celle-ci est enregistré. Faites donc preuve de vigilance concernant les mots de passe, les infos sur le mode de paiement, les messages, les photos, et les contenus audio et vidéo."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Lorsque vous enregistrez une appli, tout ce qui est affiché ou lu dans celle-ci est enregistré. Faites donc attention aux éléments tels que les mots de passe, détails de mode de paiement, messages et contenus audio et vidéo."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Enregistrer l\'écran"</string>
     <string name="screenrecord_app_selector_title" msgid="3854492366333954736">"Choisir l\'appli à enregistrer"</string>
     <string name="screenrecord_audio_label" msgid="6183558856175159629">"Enregistrer l\'audio"</string>
@@ -420,13 +424,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Notifications"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistant"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Clavier"</string>
-    <!-- no translation found for select_input_method (1137838146207658135) -->
-    <skip />
+    <string name="select_input_method" msgid="1137838146207658135">"Sélectionner le mode de saisie"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Clavier"</string>
-    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
-    <skip />
-    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
-    <skip />
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Paramètres"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Paramètres de langue"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"sélectionner"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"fermer"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"<xliff:g id="NUMBER">%s</xliff:g> autres"</string>
@@ -585,6 +586,7 @@
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Sous-titres instantanés"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Paramètres"</string>
     <string name="quick_settings_notes_label" msgid="1028004078001002623">"Note"</string>
+    <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Clavier"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Débloquer le micro de l\'appareil ?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Débloquer la caméra de l\'appareil ?"</string>
     <string name="sensor_privacy_start_use_mic_camera_dialog_title" msgid="4316471859905020023">"Débloquer l\'appareil photo et le micro de l\'appareil ?"</string>
@@ -1117,6 +1119,7 @@
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"Agrandir la fenêtre"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"Réduire la fenêtre"</string>
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"Fermer la fenêtre actuelle"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"Afficher/Masquer le bureau"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Naviguer entre les bureaux"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Saisie"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Passer à la langue suivante"</string>
@@ -1399,7 +1402,7 @@
     <string name="accessibility_floating_button_action_remove_menu" msgid="6730432848162552135">"Supprimer"</string>
     <string name="accessibility_floating_button_action_double_tap_to_toggle" msgid="7976492639670692037">"activer/désactiver"</string>
     <string name="accessibility_floating_button_action_edit" msgid="1688227814600463987">"Modifier"</string>
-    <string name="quick_controls_title" msgid="6839108006171302273">"Commandes des appareils"</string>
+    <string name="quick_controls_title" msgid="6839108006171302273">"Contrôle appareils"</string>
     <string name="controls_providers_title" msgid="6879775889857085056">"Sélectionnez l\'appli pour laquelle ajouter des commandes"</string>
     <string name="controls_number_of_favorites" msgid="4481806788981836355">"{count,plural, =1{# commande ajoutée.}one{# commande ajoutée.}many{# commandes ajoutées.}other{# commandes ajoutées.}}"</string>
     <string name="controls_removed" msgid="3731789252222856959">"Supprimé"</string>
@@ -1724,6 +1727,14 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"ou"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"plus"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"barre oblique"</string>
+    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
+    <skip />
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Poignée de déplacement"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Paramètres du clavier"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Définir un raccourci"</string>

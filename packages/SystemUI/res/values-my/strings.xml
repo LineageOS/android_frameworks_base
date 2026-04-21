@@ -49,6 +49,10 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"အမြဲခွင့်ပြုရန်"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"ဤတစ်ကြိမ်သာ"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"မလုပ်တော့"</string>
+    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
+    <skip />
+    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
+    <skip />
     <string name="label_view" msgid="6815442985276363364">"မြင်ကွင်း"</string>
     <string name="always_use_device" msgid="210535878779644679">"<xliff:g id="USB_DEVICE">%2$s</xliff:g> ချိတ်ဆက်သည့်အခါ <xliff:g id="APPLICATION">%1$s</xliff:g> ကို အမြဲဖွင့်ပါ"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"<xliff:g id="USB_ACCESSORY">%2$s</xliff:g> ချိတ်ဆက်သည့်အခါ <xliff:g id="APPLICATION">%1$s</xliff:g> ကို အမြဲဖွင့်ပါ"</string>
@@ -420,13 +424,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"အကြောင်းကြားချက်များ"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"အထောက်အကူ"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"ကီးဘုတ်"</string>
-    <!-- no translation found for select_input_method (1137838146207658135) -->
-    <skip />
+    <string name="select_input_method" msgid="1137838146207658135">"လက်ကွက်ကို ရွေးရန်"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"ကီးဘုတ်"</string>
-    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
-    <skip />
-    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
-    <skip />
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"ဆက်တင်များ"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"ဘာသာစကား ဆက်တင်များ"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"ရွေးရန်"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"ပယ်ရန်"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -585,6 +586,7 @@
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"တိုက်ရိုက်စာတန်း"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"ဆက်တင်များ"</string>
     <string name="quick_settings_notes_label" msgid="1028004078001002623">"မှတ်စု"</string>
+    <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"ကီးဘုတ်"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"စက်၏မိုက်ခရိုဖုန်းကို ပြန်ဖွင့်မလား"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"စက်၏ကင်မရာကို ပြန်ဖွင့်မလား"</string>
     <string name="sensor_privacy_start_use_mic_camera_dialog_title" msgid="4316471859905020023">"စက်၏ကင်မရာနှင့် မိုက်ခရိုဖုန်းကို ပြန်ဖွင့်မလား။"</string>
@@ -1117,6 +1119,7 @@
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"ဝင်ဒိုးကို ချဲ့ရန်"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"ဝင်းဒိုးကို ချုံ့ရန်"</string>
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"လက်ရှိဝင်းဒိုး ပိတ်ရန်"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"ဒက်စ်တော့ကို ချောင်းကြည့်ရန်/ချောင်းမကြည့်ရန်"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"ဒက်စ်တော့များကြား ရွှေ့ရန်"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"စာရိုက်ခြင်း"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"နောက်ဘာသာစကားသို့ ပြောင်းရန်"</string>
@@ -1263,8 +1266,8 @@
     <string name="high_temp_alarm_title" msgid="8654754369605452169">"သင့်စက်ကို ပလတ်ဖြုတ်ပါ"</string>
     <string name="high_temp_alarm_notify_message" msgid="3917622943609118956">"သင့်စက်သည် အားသွင်းပို့တ်အနီးတွင် ပူနွေးလာသည်။ ၎င်းကို အားသွင်းကိရိယာ (သို့) USB ဆက်စပ်ပစ္စည်းနှင့် ချိတ်ဆက်ထားပါက ပလတ်ဖြုတ်ပါ။ ကြိုးကလည်း ပူနွေးနေနိုင်သဖြင့် ဂရုပြုပါ။"</string>
     <string name="high_temp_alarm_help_care_steps" msgid="5017002218341329566">"ဂရုပြုစရာ အဆင့်များ ကြည့်ရန်"</string>
-    <string name="lockscreen_shortcut_left" msgid="1238765178956067599">"လက်ဝဲ ဖြတ်လမ်းလင့်ခ်"</string>
-    <string name="lockscreen_shortcut_right" msgid="4138414674531853719">"လက်ယာ ဖြတ်လမ်းလင့်ခ်"</string>
+    <string name="lockscreen_shortcut_left" msgid="1238765178956067599">"ဘယ်ဖြတ်လမ်း"</string>
+    <string name="lockscreen_shortcut_right" msgid="4138414674531853719">"ညာဖြတ်လမ်း"</string>
     <string name="lockscreen_unlock_left" msgid="1417801334370269374">"လက်ဝဲ ဖြတ်လမ်းလင့်ခ်ဖြင့်လည်း လော့ခ်ဖွင့်ရန်"</string>
     <string name="lockscreen_unlock_right" msgid="4658008735541075346">"လက်ယာ ဖြတ်လမ်းလင့်ခ်ဖြင့်လည်း လော့ခ်ဖွင့်ရန်"</string>
     <string name="lockscreen_none" msgid="4710862479308909198">"မရှိ"</string>
@@ -1627,7 +1630,7 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• အနည်းဆုံး စက် (သို့) စက်အကန့် တစ်ခု သုံးနိုင်ရမည်"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"မှတ်စုရေးသည့် ဖြတ်လမ်းလင့်ခ်သုံးရန်အတွက် မူရင်းမှတ်စုများအက်ပ် ရွေးရန်"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"အက်ပ်ရွေးရန်"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"စက်ကို လော့ခ်ချထားသည့်အခါ မှတ်စုများကို မြင်နိုင်သည်\n\nသင့်စက်ကို လော့ခ်ချထားသည့်အခါ အက်ပ်အချို့သည် မှတ်စုများပြနိုင်၊ တည်းဖြတ်ခွင့်ပြုနိုင် (သို့) ဖျက်ခွင့်ပြုနိုင်သည်။ သင့်မှတ်စုများတွင် ထည့်သွင်းသော အချက်အလက်ကို သတိပြုပါ။\n\nဤဝန်ဆောင်မှုကို ဆက်တင်များတွင် အချိန်မရွေး ပိတ်နိုင်သည်။"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"စက်ကို လော့ခ်ချထားသည့်အခါ မှတ်စုများကို မြင်နိုင်သည်\n\nသင့်စက်ကို လော့ခ်ချထားသည့်အခါ အက်ပ်အချို့သည် မှတ်စုများပြနိုင်၊ တည်းဖြတ်ခွင့်ပြုနိုင် (သို့) ဖျက်ခွင့်ပြုနိုင်သည်။ သင့်မှတ်စုများတွင် ထည့်သွင်းသော အချက်အလက်များနှင့် ပတ်သက်၍ သတိပြုပါ။\n\nဤလုပ်ဆောင်ချက်ကို ဆက်တင်များတွင် အချိန်မရွေး ပိတ်နိုင်သည်။"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"သဘောတူညီချက်"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"ဖြတ်လမ်းလင့်ခ်ကို ထိပြီးဖိထားပါ"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"မလုပ်တော့"</string>
@@ -1724,6 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"သို့မဟုတ်"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"အပေါင်း"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"ညာဘက်မျဉ်းစောင်း"</string>
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"လေးထောင့်ကွင်းအစ"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"လေးထောင့်ကွင်းပိတ်"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"အစက်"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"အနုတ်"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"ဖိဆွဲအထိန်း"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"ကီးဘုတ်ဆက်တင်များ"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"ဖြတ်လမ်း သတ်မှတ်ရန်"</string>

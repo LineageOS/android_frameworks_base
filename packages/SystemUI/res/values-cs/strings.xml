@@ -49,6 +49,10 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Vždy povolit"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Pouze tentokrát"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Zrušit"</string>
+    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
+    <skip />
+    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
+    <skip />
     <string name="label_view" msgid="6815442985276363364">"Zobrazit"</string>
     <string name="always_use_device" msgid="210535878779644679">"Když bude připojeno zařízení <xliff:g id="USB_DEVICE">%2$s</xliff:g>, vždy otevřít <xliff:g id="APPLICATION">%1$s</xliff:g>"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Když bude připojeno zařízení <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>, vždy otevřít <xliff:g id="APPLICATION">%1$s</xliff:g>"</string>
@@ -161,7 +165,7 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Ukončit nahrávání"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Celá obrazovka"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"Jedna aplikace"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Nahrávaná aplikace"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Nahrávat tuto aplikaci"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Jedna aplikace (nějakou otevřete)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Nahrávat zvuk zařízení"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Nahrávat mikrofon"</string>
@@ -422,13 +426,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Oznámení"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Asistent"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Klávesnice"</string>
-    <!-- no translation found for select_input_method (1137838146207658135) -->
-    <skip />
+    <string name="select_input_method" msgid="1137838146207658135">"Vybrat metodu zadávání"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Klávesnice"</string>
-    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
-    <skip />
-    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
-    <skip />
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Nastavení"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Nastavení jazyka"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"vybrat"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"zavřít"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"a ještě <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -587,6 +588,7 @@
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Okamžité titulky"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Nastavení"</string>
     <string name="quick_settings_notes_label" msgid="1028004078001002623">"Poznámka"</string>
+    <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Klávesnice"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Odblokovat mikrofon zařízení?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Odblokovat fotoaparát zařízení?"</string>
     <string name="sensor_privacy_start_use_mic_camera_dialog_title" msgid="4316471859905020023">"Odblokovat fotoaparát a mikrofon zařízení?"</string>
@@ -708,7 +710,7 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Jdeme na to"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Během nabíjení zobrazovat oblíbené spořiče obrazovky"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Vyberte spořič obrazovky"</string>
-    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Vyberte spořič obrazovky"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Vyberte si spořič obrazovky"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Upravit spořič obrazovky <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Přejít do aplikace <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Další spořiče obrazovky"</string>
@@ -1119,6 +1121,7 @@
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"Maximalizovat okno"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"Minimalizovat okno"</string>
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"Zavřít aktuální okno"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"Zobrazit/skrýt náhled plochy"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Přecházet mezi plochami"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Vstup"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Přepnout na další jazyk"</string>
@@ -1726,6 +1729,14 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"nebo"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"plus"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"lomítko"</string>
+    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
+    <skip />
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Úchyt pro přetažení"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Nastavení klávesnice"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Nastavit zkratku"</string>
