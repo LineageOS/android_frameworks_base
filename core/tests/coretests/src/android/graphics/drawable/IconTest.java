@@ -19,6 +19,7 @@ package android.graphics.drawable;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -168,6 +169,29 @@ public class IconTest {
 
         assertThat(ic.getBitmap().getWidth()).isLessThan(41);
         assertThat(ic.getBitmap().getHeight()).isLessThan(21);
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "Bitmap.isShared() not supported")
+    public void testScaleDownToAshmem() throws Exception {
+        Bitmap bm = Bitmap.createBitmap(4321, 78, Bitmap.Config.ARGB_8888);
+        Icon ic = Icon.createWithBitmap(bm);
+        boolean changed = ic.scaleDownToAshmem(40, 20);
+
+        assertTrue(changed);
+        assertThat(bm.getWidth()).isEqualTo(4321);
+        assertThat(bm.getHeight()).isEqualTo(78);
+
+        assertTrue(ic.getBitmap().isShared());
+        assertThat(ic.getBitmap().getWidth()).isLessThan(41);
+        assertThat(ic.getBitmap().getHeight()).isLessThan(21);
+
+        // scaleDownToAshmem returns false if the original bitmap is already
+        // an ashmem bitmap with the scaled width and height
+        bm = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888).asShared();
+        ic = Icon.createWithBitmap(bm);
+        changed = ic.scaleDownToAshmem(100, 200);
+        assertFalse(changed);
     }
 
     @Test
