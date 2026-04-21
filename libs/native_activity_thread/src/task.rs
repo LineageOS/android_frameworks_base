@@ -29,7 +29,7 @@ use std::{
 const ALOOPER_CALLBACK_FUNC_RETURN_VALUE_CONTINUE: c_int = 1;
 
 macro_rules! retry_eintr {
-    ($libc_call:expr) => {
+    ($libc_call:expr_2021) => {
         loop {
             match $libc_call {
                 -1 => {
