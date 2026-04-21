@@ -735,7 +735,7 @@ public class PersonalContextManagerService extends SystemService {
             List<String> roleHolderPackageNames =
                     mRoleManager.getRoleHoldersAsUser(ROLE_SYSTEM_UI_INTELLIGENCE, userHandle);
             for (String rolePackageName : roleHolderPackageNames) {
-                if (rolePackageName == contentCaptureServicePackageName) {
+                if (TextUtils.equals(rolePackageName, contentCaptureServicePackageName)) {
                     // The content capture service may also be a system UI intelligence app.
                     continue;
                 }
