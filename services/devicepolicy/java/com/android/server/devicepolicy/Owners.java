@@ -24,8 +24,8 @@ import static com.android.server.devicepolicy.DeviceStateCacheImpl.NO_DEVICE_OWN
 import android.annotation.Nullable;
 import android.app.ActivityManagerInternal;
 import android.app.AppOpsManagerInternal;
-import android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvisioningState;
 import android.app.admin.DevicePolicyManager.DeviceOwnerType;
+import android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvisioningState;
 import android.app.admin.SystemUpdateInfo;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.flags.Flags;
@@ -189,7 +189,8 @@ class Owners {
 
     @GuardedBy("mData")
     private void pushToActivityManagerLocked() {
-        mActivityManagerInternal.setDeviceOwnerUid(getDeviceOwnerUidLocked());
+        final int deviceOwnerUid = getDeviceOwnerUidLocked();
+        mActivityManagerInternal.setDeviceDpcUid(deviceOwnerUid);
 
         final ArraySet<Integer> profileOwners = new ArraySet<>();
         for (int poi = mData.mProfileOwners.size() - 1; poi >= 0; poi--) {

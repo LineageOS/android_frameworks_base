@@ -891,15 +891,15 @@ public abstract class ActivityManagerInternal {
      */
     public abstract int getInstrumentationSourceUid(int uid);
 
-    /** Is this a device owner app? */
-    public abstract boolean isDeviceOwner(int uid);
+    /** Returns true if {@code uid} is the device DPC. */
+    public abstract boolean isDeviceDpc(int uid);
 
     /**
-     * Called by DevicePolicyManagerService to set the uid of the device owner.
+     * Called by DevicePolicyManagerService to set the uid of the device DPC.
      */
-    public abstract void setDeviceOwnerUid(int uid);
+    public abstract void setDeviceDpcUid(int deviceDpcUid);
 
-    /** Is this a profile owner app? */
+    /** Returns true if {@code uid} is a profile owner. */
     public abstract boolean isProfileOwner(int uid);
 
     /**

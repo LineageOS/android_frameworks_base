@@ -9292,9 +9292,9 @@ public final class ActiveServices {
         }
 
         if (ret == REASON_DENIED) {
-            // Allow FGS while-in-use if the caller is the device owner.
-            final boolean isDeviceOwner = mAm.mInternal.isDeviceOwner(callingUid);
-            if (isDeviceOwner) {
+            // Allow FGS while-in-use if the caller is a device Dpc.
+            final boolean isDeviceDpc = mAm.mInternal.isDeviceDpc(callingUid);
+            if (isDeviceDpc) {
                 ret = REASON_DEVICE_DPC;
             }
         }
