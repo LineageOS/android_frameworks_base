@@ -75,6 +75,7 @@ import com.android.systemui.statusbar.notification.stack.domain.interactor.heads
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.sharedNotificationContainerInteractor
 import com.android.systemui.unfold.domain.interactor.unfoldTransitionInteractor
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 import com.android.systemui.window.ui.viewmodel.fakeBouncerTransitions
 
@@ -142,5 +143,6 @@ val Kosmos.sharedNotificationContainerViewModel by Fixture {
         alphaTableLogger = logcatTableLogBuffer(this, "NotificationAlphaTableLog"),
         windowRootViewBlurInteractor = windowRootViewBlurInteractor,
         blurConfig = blurConfig,
+        snapshotFlowBuilder = snapshotFlowBuilder,
     )
 }

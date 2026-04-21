@@ -37,6 +37,7 @@ import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -114,6 +115,7 @@ import com.android.systemui.statusbar.notification.logging.dagger.NotificationAl
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.SharedNotificationContainerInteractor
 import com.android.systemui.unfold.domain.interactor.UnfoldTransitionInteractor
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.BooleanFlowOperators.allOf
 import com.android.systemui.util.kotlin.BooleanFlowOperators.anyOf
 import com.android.systemui.util.kotlin.BooleanFlowOperators.not
@@ -230,6 +232,7 @@ constructor(
     @NotificationAlphaTableLog private val alphaTableLogger: TableLogBuffer,
     windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val blurConfig: BlurConfig,
+    @Main snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : FlowDumperImpl(dumpManager) {
 
     /**
@@ -297,7 +300,9 @@ constructor(
     val configurationBasedDimensions: Flow<ConfigurationBasedDimensions> =
         if (SceneContainerFlag.isEnabled) {
                 combine(
-                    shadeModeInteractor.notificationStackHorizontalAlignmentFlow,
+                    snapshotFlowBuilder.snapshotFlow {
+                        shadeModeInteractor.notificationStackHorizontalAlignment
+                    },
                     shadeModeInteractor.shadeModeFlow,
                     configurationInteractor.onAnyConfigurationChange,
                 ) { horizontalAlignment, shadeMode, _ ->
