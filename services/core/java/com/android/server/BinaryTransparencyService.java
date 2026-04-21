@@ -1403,6 +1403,9 @@ public class BinaryTransparencyService extends SystemService {
             case FingerprintSensorProperties.TYPE_HOME_BUTTON:
                 return FrameworkStatsLog
                         .BIOMETRIC_PROPERTIES_COLLECTED__SENSOR_TYPE__SENSOR_FP_HOME_BUTTON;
+            case FingerprintSensorProperties.TYPE_STANDALONE:
+                return FrameworkStatsLog
+                        .BIOMETRIC_PROPERTIES_COLLECTED__SENSOR_TYPE__SENSOR_FP_STANDALONE;
             default:
                 return FrameworkStatsLog
                         .BIOMETRIC_PROPERTIES_COLLECTED__SENSOR_TYPE__SENSOR_UNKNOWN;
