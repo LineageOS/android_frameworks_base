@@ -1274,7 +1274,9 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             deviceEntryRepository.deviceUnlockStatus.value =
                 DeviceUnlockStatus(true, deviceUnlockSource = null)
 
-            powerInteractor.setAsleepForTest()
+            powerInteractor.setAsleepForTest(
+                sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
+            )
             underTest.start()
             runCurrent()
             assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
@@ -1397,7 +1399,9 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
                 authenticationMethod = AuthenticationMethodModel.None,
                 isKeyguardEnabled = true,
             )
-            powerInteractor.setAsleepForTest()
+            powerInteractor.setAsleepForTest(
+                sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
+            )
             kosmos.keyguardRepository.setCanIgnoreAuthAndReturnToGone(false)
             underTest.start()
             runCurrent()

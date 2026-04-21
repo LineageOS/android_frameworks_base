@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import android.os.PowerManager
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -1226,7 +1227,9 @@ class WindowManagerLockscreenVisibilityInteractorTest : SysuiTestCase() {
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(lockscreenVisibility).isFalse()
 
-            powerInteractor.setAsleepForTest()
+            powerInteractor.setAsleepForTest(
+                sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
+            )
             setSceneTransition(Transition(from = Scenes.Gone, to = Scenes.Lockscreen))
             assertThat(lockscreenVisibility).isFalse()
 
@@ -1260,7 +1263,9 @@ class WindowManagerLockscreenVisibilityInteractorTest : SysuiTestCase() {
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(lockscreenVisibility).isFalse()
 
-            powerInteractor.onStartedGoingToSleep(0)
+            powerInteractor.onStartedGoingToSleep(
+                reason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
+            )
             setSceneTransition(Transition(from = Scenes.Gone, to = Scenes.Lockscreen))
             // With AOD disabled, we don't need to keep the unlocked app content visible for the
             // screen off animation, since we're doing the screenshot fade. However, we do need to
