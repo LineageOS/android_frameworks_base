@@ -27,9 +27,12 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
 import static org.mockito.Mockito.clearInvocations;
 
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.annotation.NonNull;
+
+import com.android.window.flags.Flags;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -168,6 +171,31 @@ public class TransparentPolicyTest extends WindowTestsBase {
                     a.checkTopActivityAspectRatios(/* minAspectRatio */ 1.2f,
                             /* maxAspectRatio */ 1.5f);
                 });
+            });
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRANSPARENT_POLICY_REACHABILITY_POSITION)
+    public void testApplyStrategyToTranslucentActivities_reachabilityPosition() {
+        runTestScenario((robot) -> {
+            robot.transparentActivity((ta) -> {
+                ta.applyOnActivity((a) -> {
+                    a.configureTopActivity(/* minAspect */ 1.2f, /* maxAspect */ 1.5f,
+                            SCREEN_ORIENTATION_PORTRAIT, /* isUnresizable */ true);
+                    a.setIgnoreOrientationRequest(true);
+                    // Set reachability to right
+                    a.applyToTopActivity((topActivity) -> {
+                        topActivity.mWmService.mAppCompatConfiguration
+                                .setLetterboxHorizontalPositionMultiplier(1.0f);
+                    });
+                    a.launchActivity(/* minAspect */ 1.1f, /* maxAspect */ 3f,
+                            SCREEN_ORIENTATION_LANDSCAPE, /* transparent */true,
+                            /* withComponent */ false, /* addToTask */true);
+                });
+                ta.checkTopActivityTransparentPolicyStateIsRunning(/* running */ true);
+                // Verify that the transparent activity has the same bounds as the opaque one
+                ta.checkTopActivityHasInheritedBoundsFrom(/* fromTop */ 1);
             });
         });
     }
