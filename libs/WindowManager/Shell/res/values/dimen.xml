@@ -501,10 +501,10 @@
     <dimen name="desktop_mode_customizable_caption_drag_only_width">48dp</dimen>
 
     <!-- The width or the right-aligned region that is taken by caption elements. -->
-    <dimen name="desktop_mode_pinned_header_margin_start">56dp</dimen>
+    <dimen name="desktop_mode_pinned_header_margin_start">48dp</dimen>
 
     <!-- The width or the right-aligned region that is taken by window controls buttons. -->
-    <dimen name="desktop_mode_pinned_header_margin_end">56dp</dimen>
+    <dimen name="desktop_mode_pinned_header_margin_end">48dp</dimen>
 
     <!-- The height of the caption bar -->
     <dimen name="desktop_mode_pinned_header_height">48dp</dimen>
