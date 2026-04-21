@@ -15,9 +15,6 @@
 
 package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
-    default_visibility: [
-        ":__subpackages__",
-    ],
 }
 
 java_library {
@@ -26,16 +23,11 @@ java_library {
     static_libs: [
         "androidx.annotation_annotation",
     ],
-    visibility: [
-        ":__subpackages__",
-        "//vendor:__subpackages__",
-    ],
 }
 
 java_library {
     name: "com.android.systemui.notifications.content.icon_main",
     defaults: ["sysui_main"],
-    srcs: ["src/main/**/*.kt"],
     static_libs: [
         "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.dump_api",
@@ -51,7 +43,6 @@ java_library {
         "iconloader_base",
     ],
     visibility: [
-        ":__subpackages__",
         "//vendor:__subpackages__",
     ],
 }
@@ -65,7 +56,6 @@ java_library {
         "com.android.systemui.notifications.content.icon_main",
     ],
     visibility: [
-        ":__subpackages__",
         "//vendor:__subpackages__",
     ],
 }
@@ -73,7 +63,6 @@ java_library {
 java_library {
     name: "com.android.systemui.notifications.content.icon_testlib",
     defaults: ["sysui_testlib"],
-    srcs: ["src/test/**/*.kt"],
     static_libs: [
         "androidx.test.ext.junit-nodeps",
         "androidx.test.runner-nodeps",
