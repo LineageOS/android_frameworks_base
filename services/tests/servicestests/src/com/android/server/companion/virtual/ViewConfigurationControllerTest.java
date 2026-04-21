@@ -28,7 +28,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.companion.virtual.ViewConfigurationParams;
-import android.companion.virtualdevice.flags.Flags;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.om.OverlayConstraint;
@@ -36,8 +35,6 @@ import android.content.om.OverlayManager;
 import android.content.om.OverlayManagerTransaction;
 import android.content.pm.UserInfo;
 import android.os.UserManager;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -100,31 +97,6 @@ public class ViewConfigurationControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
-    public void applyViewConfigurationParams_enablesResourceOverlay() {
-        mViewConfigurationController.applyViewConfigurationParams(DEVICE_ID,
-                createParamsRequiringResourceOverlay());
-
-        verify(mOverlayManagerMock).commit(mTransactionArgumentCaptor.capture());
-        OverlayManagerTransaction transaction = mTransactionArgumentCaptor.getValue();
-        List<OverlayManagerTransaction.Request> requests = new ArrayList<>();
-        transaction.getRequests().forEachRemaining(requests::add);
-        assertThat(requests).hasSize(2);
-        OverlayManagerTransaction.Request request0 = requests.get(0);
-        assertEquals(OverlayManagerTransaction.Request.TYPE_REGISTER_FABRICATED, request0.type);
-        List<OverlayConstraint> constraints0 = request0.constraints;
-        assertThat(constraints0).hasSize(0);
-        OverlayManagerTransaction.Request request1 = requests.get(1);
-        List<OverlayConstraint> constraints1 = request1.constraints;
-        assertEquals(OverlayManagerTransaction.Request.TYPE_SET_ENABLED, request1.type);
-        assertThat(constraints1).hasSize(1);
-        OverlayConstraint constraint = constraints1.get(0);
-        assertEquals(OverlayConstraint.TYPE_DEVICE_ID, constraint.getType());
-        assertEquals(DEVICE_ID, constraint.getValue());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
     public void applyViewConfigurationParams_enablesResourceOverlay_forAliveUsers() {
         when(mUserManagerMock.getAliveUsers()).thenReturn(
                 List.of(new UserInfo(USER_ID_1, "user1", 0),
@@ -195,19 +167,6 @@ public class ViewConfigurationControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
-    public void applyViewConfigurationParams_writesSettings() {
-        mViewConfigurationController.applyViewConfigurationParams(DEVICE_ID,
-                createParamsRequiringSettingsOverride());
-
-        verify(mSettingsWriter, times(2)).writeSettings(mSettingsKeyCaptor.capture(),
-                anyInt(), eq(DEVICE_ID), anyInt());
-        assertThat(mSettingsKeyCaptor.getAllValues()).containsExactly(
-                Settings.Secure.LONG_PRESS_TIMEOUT, Settings.Secure.MULTI_PRESS_TIMEOUT);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
     public void applyViewConfigurationParams_writesSettings_forAliveUsers() {
         when(mUserManagerMock.getAliveUsers()).thenReturn(
                 List.of(new UserInfo(USER_ID_1, "user1", 0),
@@ -226,22 +185,6 @@ public class ViewConfigurationControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
-    public void applyViewConfigurationParamsForUser_doesNotEnableResourceOverlay_forGivenUser() {
-        when(mUserManagerMock.getAliveUsers()).thenReturn(
-                List.of(new UserInfo(USER_ID_1, "user1", 0)));
-        ViewConfigurationParams params = createParamsRequiringResourceOverlay();
-        mViewConfigurationController.applyViewConfigurationParams(DEVICE_ID, params);
-        clearInvocations(mOverlayManagerMock);
-
-        mViewConfigurationController.applyViewConfigurationParamsForUser(USER_ID_2, DEVICE_ID,
-                params);
-
-        verifyNoInteractions(mOverlayManagerMock);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
     public void applyViewConfigurationParamsForUser_enablesResourceOverlay_forGivenUser() {
         when(mUserManagerMock.getAliveUsers()).thenReturn(
                 List.of(new UserInfo(USER_ID_1, "user1", 0)));
@@ -268,22 +211,6 @@ public class ViewConfigurationControllerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
-    public void applyViewConfigurationParamsForUserStarting_doesNotWriteSettings_forGivenUser() {
-        when(mUserManagerMock.getAliveUsers()).thenReturn(
-                List.of(new UserInfo(USER_ID_1, "user1", 0)));
-        ViewConfigurationParams params = createParamsRequiringSettingsOverride();
-        mViewConfigurationController.applyViewConfigurationParams(DEVICE_ID, params);
-        clearInvocations(mSettingsWriter);
-
-        mViewConfigurationController.applyViewConfigurationParamsForUser(USER_ID_2, DEVICE_ID,
-                params);
-
-        verifyNoInteractions(mSettingsWriter);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
     public void applyViewConfigurationParamsForUserStarting_writesSettings_forGivenUser() {
         when(mUserManagerMock.getAliveUsers()).thenReturn(
                 List.of(new UserInfo(USER_ID_1, "user1", 0)));
@@ -312,7 +239,6 @@ public class ViewConfigurationControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MULTI_USER_VIEW_CONFIGURATION)
     public void applyViewConfigurationParamsForUser_afterClose_doesNothing() {
         ViewConfigurationParams params = createParamsRequiringResourcesAndSettings();
         mViewConfigurationController.applyViewConfigurationParams(DEVICE_ID, params);
