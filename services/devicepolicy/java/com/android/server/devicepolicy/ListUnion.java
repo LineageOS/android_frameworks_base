@@ -17,9 +17,7 @@
 package com.android.server.devicepolicy;
 
 import android.annotation.NonNull;
-import android.app.admin.ListOfPackagePolicyValue;
 import android.app.admin.ListOfStringPolicyValue;
-import android.app.admin.PackageIdentifier;
 import android.app.admin.PolicyValue;
 
 import java.util.ArrayList;
@@ -47,20 +45,6 @@ public abstract class ListUnion<T> extends ResolutionMechanism<List<T>> {
                 @Override
                 public String toString() {
                     return "ListUnion<String> {}";
-                }
-            };
-
-    public static final ListUnion<PackageIdentifier> PACKAGE =
-            new ListUnion<PackageIdentifier>() {
-                @Override
-                public PolicyValue<List<PackageIdentifier>> createPolicyValue(
-                        @NonNull List<PackageIdentifier> values) {
-                    return new ListOfPackagePolicyValue(values);
-                }
-
-                @Override
-                public String toString() {
-                    return "ListUnion<PackageIdentifier> {}";
                 }
             };
 

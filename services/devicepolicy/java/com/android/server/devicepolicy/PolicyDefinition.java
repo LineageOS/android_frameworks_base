@@ -30,6 +30,7 @@ import android.app.admin.LockTaskPolicy;
 import android.app.admin.NoArgsPolicyKey;
 import android.app.admin.PackagePermissionPolicyKey;
 import android.app.admin.PackagePolicyKey;
+import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyKey;
 import android.app.admin.PolicyValue;
 import android.app.admin.flags.Flags;
@@ -390,6 +391,13 @@ public final class PolicyDefinition<V> {
                     POLICY_FLAG_GLOBAL_ONLY_POLICY,
                     PolicyEnforcerCallbacks::noOp,
                     new IntegerPolicySerializer());
+
+    public static PolicyDefinition<Set<String>> CONTENT_RESTRICTION_APPS =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(PolicyIdentifier.CONTENT_RESTRICTION_APPS.getId()),
+                    new PackageSetUnion(),
+                    PolicyEnforcerCallbacks::setContentRestrictionApps,
+                    new PackageSetPolicySerializer());
 
     private final PolicyKey mPolicyKey;
     private final ResolutionMechanism<V> mResolutionMechanism;
