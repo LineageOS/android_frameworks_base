@@ -17,7 +17,6 @@
 package com.android.systemui.volume.panel.shared
 
 import android.media.session.MediaSession.Token
-import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.VolumeLog
@@ -57,30 +56,6 @@ class VolumePanelLogger @Inject constructor(@param:VolumeLog private val logBuff
                 str1 = source.name
             },
             { "Global state changed ($str1): isVisible=$bool1" },
-        )
-    }
-
-    fun onSetVolumeRequested(audioStream: AudioStream, volume: Int) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
-            {
-                str1 = audioStream.toString()
-                int1 = volume
-            },
-            { "Set volume: stream=$str1 volume=$int1" },
-        )
-    }
-
-    fun onVolumeUpdateReceived(audioStream: AudioStream, volume: Int) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
-            {
-                str1 = audioStream.toString()
-                int1 = volume
-            },
-            { "Volume update received: stream=$str1 volume=$int1" },
         )
     }
 

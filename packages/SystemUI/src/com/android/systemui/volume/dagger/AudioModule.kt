@@ -77,7 +77,6 @@ interface AudioModule {
             contentResolver: ContentResolver,
             @Background coroutineContext: CoroutineContext,
             @Application coroutineScope: CoroutineScope,
-            volumeLogger: VolumeLogger,
         ): AudioRepository =
             AudioRepositoryImpl(
                 intentsReceiver,
@@ -85,7 +84,6 @@ interface AudioModule {
                 contentResolver,
                 coroutineContext,
                 coroutineScope,
-                volumeLogger,
             )
 
         @Provides
@@ -122,8 +120,9 @@ interface AudioModule {
         fun provideAudioVolumeInteractor(
             audioRepository: AudioRepository,
             notificationsSoundPolicyInteractor: NotificationsSoundPolicyInteractor,
+            volumeLogger: VolumeLogger,
         ): AudioVolumeInteractor =
-            AudioVolumeInteractor(audioRepository, notificationsSoundPolicyInteractor)
+            AudioVolumeInteractor(audioRepository, notificationsSoundPolicyInteractor, volumeLogger)
 
         @Provides
         @SysUISingleton

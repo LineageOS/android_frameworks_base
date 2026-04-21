@@ -116,7 +116,6 @@ class AudioRepositoryTest {
                 contentResolver,
                 testScope.testScheduler,
                 testScope.backgroundScope,
-                logger,
             )
     }
 

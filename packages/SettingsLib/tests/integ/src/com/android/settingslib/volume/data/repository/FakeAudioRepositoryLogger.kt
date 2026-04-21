@@ -19,22 +19,32 @@ package com.android.settingslib.volume.data.repository
 import com.android.settingslib.volume.shared.AudioLogger
 import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.settingslib.volume.shared.model.AudioStreamModel
+import com.android.settingslib.volume.shared.model.RingerMode
+import java.util.concurrent.CopyOnWriteArrayList
 
 class FakeAudioRepositoryLogger : AudioLogger {
 
-    private val mutableLogs: MutableList<String> = mutableListOf()
+    private val mutableLogs = CopyOnWriteArrayList<String>()
     val logs: List<String>
-        get() = mutableLogs
+        get() = mutableLogs.toList()
 
-    override fun onSetVolumeRequested(audioStream: AudioStream, volume: Int) {
-        synchronized(mutableLogs) {
-            mutableLogs.add("onSetVolumeRequested audioStream=$audioStream")
-        }
+    fun reset() {
+        mutableLogs.clear()
     }
 
-    override fun onVolumeUpdateReceived(audioStream: AudioStream, model: AudioStreamModel) {
-        synchronized(mutableLogs) {
-            mutableLogs.add("onVolumeUpdateReceived audioStream=$audioStream")
-        }
+    override fun onSetMuted(audioStream: AudioStream, isMuted: Boolean) {
+        mutableLogs.add("onSetMuted audioStream=$audioStream isMuted=$isMuted")
+    }
+
+    override fun onSetRingerMode(mode: RingerMode) {
+        mutableLogs.add("onSetRingerMode mode=$mode")
+    }
+
+    override fun onSetVolume(audioStream: AudioStream, from: Int, to: Int) {
+        mutableLogs.add("onSetVolumeRequested audioStream=$audioStream")
+    }
+
+    override fun onVolumeUpdated(model: AudioStreamModel, resolutionTag: String) {
+        mutableLogs.add("onVolumeUpdateReceived audioStream=${model.audioStream}")
     }
 }

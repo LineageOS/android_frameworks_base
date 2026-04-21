@@ -110,7 +110,6 @@ constructor(
                 audioSharingInteractor.primaryDevice,
             ) { model, isEnabled, ringerMode, streamDisabledMessage, isInAudioSharing, primaryDevice
                 ->
-                volumePanelLogger.onVolumeUpdateReceived(audioStream, model.volume)
                 model.toState(
                     isEnabled,
                     ringerMode,
@@ -124,10 +123,7 @@ constructor(
     init {
         volumeChanges
             .filterNotNull()
-            .onEach {
-                volumePanelLogger.onSetVolumeRequested(audioStream, it)
-                audioVolumeInteractor.setVolume(audioStream, it)
-            }
+            .onEach { audioVolumeInteractor.setVolume(audioStream, it) }
             .launchIn(coroutineScope)
     }
 

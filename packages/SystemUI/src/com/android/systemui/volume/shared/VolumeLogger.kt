@@ -19,8 +19,6 @@ package com.android.systemui.volume.shared
 import android.media.session.MediaController
 import com.android.settingslib.volume.shared.AudioLogger
 import com.android.settingslib.volume.shared.AudioSharingLogger
-import com.android.settingslib.volume.shared.model.AudioStream
-import com.android.settingslib.volume.shared.model.AudioStreamModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
@@ -34,39 +32,20 @@ private const val TAG = "SysUI_Volume"
 @SysUISingleton
 class VolumeLogger(
     private val logBuffer: LogBuffer,
-    private val currentAudioDeviceLogger: CurrentAudioDeviceLogger,
-) : AudioLogger, AudioSharingLogger, CurrentAudioDeviceLogger by currentAudioDeviceLogger {
+    currentAudioDeviceLogger: CurrentAudioDeviceLogger,
+    audioLogger: AudioLogger,
+) :
+    AudioLogger by audioLogger,
+    AudioSharingLogger,
+    CurrentAudioDeviceLogger by currentAudioDeviceLogger {
     @Inject
     constructor(
         @VolumeLog logBuffer: LogBuffer
     ) : this(
         logBuffer = logBuffer,
         currentAudioDeviceLogger = CurrentAudioDeviceLoggerImpl(logBuffer = logBuffer, tag = TAG),
+        audioLogger = AudioLoggerImpl(logBuffer, TAG),
     )
-
-    override fun onSetVolumeRequested(audioStream: AudioStream, volume: Int) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
-            {
-                str1 = audioStream.toString()
-                int1 = volume
-            },
-            { "Set volume: stream=$str1 volume=$int1" },
-        )
-    }
-
-    override fun onVolumeUpdateReceived(audioStream: AudioStream, model: AudioStreamModel) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
-            {
-                str1 = audioStream.toString()
-                int1 = model.volume
-            },
-            { "Volume update received: stream=$str1 volume=$int1" },
-        )
-    }
 
     override fun onAudioSharingStateChanged(state: Boolean) {
         logBuffer.log(
