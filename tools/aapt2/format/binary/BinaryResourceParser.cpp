@@ -421,6 +421,9 @@ bool BinaryResourceParser::ParseType(const ResourceTablePackage* package,
   }
 
   TypeVariant tv(type);
+  std::vector<NewResource> parsed_resources;
+  parsed_resources.reserve(dtohl(type->entryCount));
+
   for (auto it = tv.beginEntries(); it != tv.endEntries(); ++it) {
     const ResTable_entry* entry = *it;
     if (!entry) {
@@ -449,10 +452,12 @@ bool BinaryResourceParser::ParseType(const ResourceTablePackage* package,
     resource_value->SetFlag(flag_attribute);
     resource_value->SetFlagStatus(flag_status);
 
-    if (const auto to_remove_it = staged_entries_to_remove_.find({name, res_id});
-        to_remove_it != staged_entries_to_remove_.end()) {
-      staged_entries_to_remove_.erase(to_remove_it);
-      continue;
+    if (!staged_entries_to_remove_.empty()) {
+      if (const auto to_remove_it = staged_entries_to_remove_.find({name, res_id});
+          to_remove_it != staged_entries_to_remove_.end()) {
+        staged_entries_to_remove_.erase(to_remove_it);
+        continue;
+      }
     }
 
     NewResourceBuilder res_builder(name);
@@ -483,7 +488,19 @@ bool BinaryResourceParser::ParseType(const ResourceTablePackage* package,
       id_index_.insert({res_id, name});
     }
 
-    if (!table_->AddResource(res_builder.Build(), diag_)) {
+    parsed_resources.push_back(res_builder.Build());
+  }
+
+  // Sort the parsed resources alphabetically by their entry name.
+  // ResourceTable maintains its entries in a vector sorted by name. If we
+  // insert them out of order (e.g. by ID, as in an ARSC file), it will trigger
+  // O(N^2) memmoves. By pre-sorting them here, we ensure O(1) insertions during
+  // insertion.
+  std::sort(parsed_resources.begin(), parsed_resources.end(),
+            [](const auto& a, const auto& b) { return a.name.entry < b.name.entry; });
+
+  for (NewResource& res : parsed_resources) {
+    if (!table_->AddResource(std::move(res), diag_)) {
       return false;
     }
   }
