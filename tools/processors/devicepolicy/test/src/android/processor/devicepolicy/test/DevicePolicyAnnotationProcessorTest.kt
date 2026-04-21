@@ -122,8 +122,59 @@ class DevicePolicyAnnotationProcessorTest {
             otherClass,
             policyIdentifier,
             expectedError =
-                "@PolicyDefinition can only be applied to fields in android.app.admin.PolicyIdentifier",
+                "@PolicyDefinition can only be applied to fields in " +
+                    "android.app.admin.PolicyIdentifier<T> or classes in " +
+                    "android.app.admin.policies.*, it was applied to a field " +
+                    "in android.app.admin.OtherClass (package: android.app.admin)",
         )
+    }
+
+    @Test
+    fun test_policiesNamespace_compilesSuccessfully() {
+        val policiesClass =
+            JavaFileObjects.forSourceLines(
+                "android.app.admin.policies.SomeGroup",
+                """
+                    package android.app.admin.policies;
+
+                    import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
+                    import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
+
+                    import android.processor.devicepolicy.AllowedDpcTypes;
+                    import android.processor.devicepolicy.AllowedRoles;
+                    import android.processor.devicepolicy.BooleanPolicyDefinition;
+                    import android.processor.devicepolicy.PolicyDefinition;
+                    import android.app.admin.PolicyIdentifier;
+
+                    public final class SomeGroup {
+                        /**
+                        * Policies can be defined in android.app.admin.policies.*
+                        */
+                        @BooleanPolicyDefinition(
+                                base = @PolicyDefinition(
+                                        allowedScopes = { 1 },
+                                        affectedResource = 1,
+                                        $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                                )
+                        )
+                        public static final PolicyIdentifier<Boolean> TEST_POLICY =
+                            new PolicyIdentifier<>("TEST_POLICY");
+                    }
+                """
+                    .trimIndent(),
+            )
+        val policyIdentifier =
+            JavaFileObjects.forSourceString(
+                POLICY_IDENTIFIER_LOCATION,
+                loadTextResource(POLICY_IDENTIFIER_JAVA),
+            )
+        val requiredSources =
+            REQUIRED_SOURCE_FILES.map { JavaFileObjects.forResource(it) }.toTypedArray()
+
+        val generatedProto =
+            compiler.compileExpectSuccess(policiesClass, policyIdentifier, *requiredSources)
+
+        assertNotNull(generatedProto)
     }
 
     @Test

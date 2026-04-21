@@ -134,18 +134,34 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
             valid = false
         }
 
-        // Temporary check until the API is rolled out. Later other module should be able to use
-        // @PolicyDefinition.
-        if (!processingEnv.typeUtils.isAssignable(enclosingType, genericPolicyIdentifierType)) {
+        val enclosingElement = element.enclosingElement
+        val packageName =
+            processingEnv.elementUtils.getPackageOf(enclosingElement).qualifiedName.toString()
+
+        // TODO: b/498144646 - Create allowlist for policy groups, and check
+        // against that instead once we have the group defined.
+        val isPackageValid = packageName.startsWith("android.app.admin.policies")
+        // TODO: b/498144646 - Policies should be moved under the namespace
+        // android.app.admin.policies.*, remove the check of
+        // isDefinedInPolicyIdentifierClass once all policies are moved.
+        if (!isDefinedInPolicyIdentifierClass(element) && !isPackageValid) {
             printError(
                 element,
-                "@PolicyDefinition can only be applied to fields in $policyIdentifierType, it was applied to a field in $enclosingType.",
+                "@PolicyDefinition can only be applied to fields in " +
+                    "$policyIdentifierType or classes in " +
+                    "android.app.admin.policies.*, it was applied to a field " +
+                    "in $enclosingType (package: $packageName).",
             )
 
             valid = false
         }
 
         return valid
+    }
+
+    private fun isDefinedInPolicyIdentifierClass(element: Element): Boolean {
+        val enclosingType = element.enclosingElement.asType()
+        return processingEnv.typeUtils.isAssignable(enclosingType, genericPolicyIdentifierType)
     }
 
     /**
