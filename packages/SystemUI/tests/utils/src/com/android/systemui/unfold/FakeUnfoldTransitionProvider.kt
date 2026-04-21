@@ -6,7 +6,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 class FakeUnfoldTransitionProvider : UnfoldTransitionProgressProvider, TransitionProgressListener {
 
     // CopyOnWriteArrayList to safely iterate while callbacks are added/removed, see b/412727194
-    private val listeners = CopyOnWriteArrayList<TransitionProgressListener>()
+    val listeners = CopyOnWriteArrayList<TransitionProgressListener>()
 
     override fun destroy() {
         listeners.clear()

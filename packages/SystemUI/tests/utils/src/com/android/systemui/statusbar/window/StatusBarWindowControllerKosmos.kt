@@ -24,7 +24,7 @@ import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.statusbar.layout.statusBarContentInsetsProvider
 import com.android.systemui.statusbar.multiDisplayStatusBarLogger
 import com.android.systemui.statusbar.policy.mockStatusBarConfigurationController
-import java.util.Optional
+import com.android.systemui.unfold.optionalUnfoldTransitionProgressProvider
 
 val Kosmos.fakeStatusBarWindowController by Kosmos.Fixture { FakeStatusBarWindowController() }
 
@@ -39,7 +39,7 @@ val Kosmos.statusBarWindowControllerImpl by
             mockStatusBarConfigurationController,
             windowManagerService,
             statusBarContentInsetsProvider,
-            Optional.empty(),
+            optionalUnfoldTransitionProgressProvider,
             logcatLogBuffer(name = "StatusBarWindowControllerImpl"),
             statusBarWindowControllerImplDisplayId,
             multiDisplayStatusBarLogger,
