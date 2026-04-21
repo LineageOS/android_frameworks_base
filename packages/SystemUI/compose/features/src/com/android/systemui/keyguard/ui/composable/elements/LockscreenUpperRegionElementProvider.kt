@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,13 +42,11 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.animation.scene.PropertyTransformationBuilder
 import com.android.compose.animation.scene.TransitionBuilder
-import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.shared.model.ClockSize
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenUpperRegionViewModel
@@ -98,14 +94,8 @@ constructor(
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
             val viewModel = rememberViewModel("LockscreenUpperRegion") { viewModelFactory.create() }
-            val layoutType = logDecision("LayoutType") { getLayoutDecision(viewModel.shadeMode) }
             val layout =
-                remember(viewModel, layoutType) {
-                    when (layoutType) {
-                        LayoutType.WIDE -> WideLayout(viewModel)
-                        LayoutType.NARROW -> NarrowLayout(viewModel)
-                    }
-                }
+                if (viewModel.isFullWidthShade) NarrowLayout(viewModel) else WideLayout(viewModel)
 
             with(layout) { Layout() }
         }
@@ -485,7 +475,7 @@ constructor(
         }
 
         @Immutable
-        inner class TwoColumnScope(private val rowScope: RowScope, private val columnPadding: Dp) {
+        inner class TwoColumnScope(private val columnPadding: Dp) {
             @Composable
             fun StartColumn(
                 useLargeClockPadding: Boolean = false,
@@ -534,7 +524,7 @@ constructor(
         ) {
             Row(modifier) {
                 val padding = dimensionResource(R.dimen.upper_region_wide_column_horizontal_padding)
-                with(TwoColumnScope(this@Row, padding)) { content() }
+                with(TwoColumnScope(padding)) { content() }
             }
         }
     }
@@ -554,38 +544,5 @@ constructor(
 
     companion object {
         const val CLOCK_CENTERING_DURATION_MILLIS = 1000
-
-        enum class LayoutType {
-            WIDE,
-            NARROW,
-        }
-
-        @Composable
-        fun getLayoutDecision(shadeMode: ShadeMode): Decision<LayoutType> {
-            return when (shadeMode) {
-                ShadeMode.Single -> Decision(LayoutType.NARROW, "Single Shade")
-                ShadeMode.Split -> Decision(LayoutType.WIDE, "Split Shade")
-                ShadeMode.Dual -> {
-                    with(LocalWindowSizeClass.current) {
-                        val isWindowLarge =
-                            isAtLeastBreakpoint(
-                                WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
-                                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
-                            )
-
-                        if (isWindowLarge) {
-                            Decision(LayoutType.WIDE, "Dual Shade && SizeClass >= Medium")
-                        } else {
-                            Decision(LayoutType.NARROW, "Dual Shade && SizeClass < Medium")
-                        }
-                    }
-                }
-            }
-        }
-
-        @Composable
-        fun getLayoutType(shadeMode: ShadeMode): LayoutType {
-            return getLayoutDecision(shadeMode).choice
-        }
     }
 }
