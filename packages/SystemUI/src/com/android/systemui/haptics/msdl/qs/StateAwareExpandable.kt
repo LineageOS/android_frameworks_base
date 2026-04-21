@@ -17,7 +17,6 @@
 package com.android.systemui.haptics.msdl.qs
 
 import android.content.ComponentName
-import android.util.Log
 import android.view.ViewGroup
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.DialogCuj
@@ -117,7 +116,6 @@ fun Expandable.withStateAwareness(
     onActivityLaunchTransitionStart: () -> Unit,
     onActivityLaunchTransitionEnd: () -> Unit,
 ): Expandable {
-    Log.d("ACUL", "withStateAwareness expandable=$this")
     val delegate = this
     return if (TransitionAnimator.dynamicTargetResolutionEnabled()) {
         /*
