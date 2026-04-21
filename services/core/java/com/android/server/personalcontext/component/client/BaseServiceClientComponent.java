@@ -25,11 +25,11 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.text.TextUtils;
 import android.util.Log;
@@ -44,7 +44,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -67,9 +66,14 @@ public abstract class BaseServiceClientComponent<C> implements Component {
     private final UUID mComponentId;
     private final Intent mServiceIntent;
     private final ComponentName mComponentName;
-    private final List<RunWithBinderCallback<C>> mPendingCalls = new ArrayList<>();
     private final List<RunWithScopedBinderCallback<C>> mScopedPendingCalls = new ArrayList<>();
-    private boolean mServiceStarted = false;
+
+    /**
+     * True if a service binding attempt has started or the binding is active. If true, the service
+     * should not be bound again and should be unbound when finished.
+     */
+    private boolean mBindingStarted = false;
+
     private C mClient;
 
     private final Handler mHandler;
@@ -91,10 +95,14 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 initializeClient(client);
             } catch (Exception e) {
                 Slog.w(TAG, BaseServiceClientComponent.this + " failed", e);
-                mExecutor.execute(() -> {
-                    mServiceStarted = false;
-                    mClient = null;
-                });
+                if (Flags.serviceClientCleanup()) {
+                    stop();
+                } else {
+                    mExecutor.execute(() -> {
+                        mBindingStarted = false;
+                        mClient = null;
+                    });
+                }
                 return;
             }
 
@@ -103,13 +111,35 @@ public abstract class BaseServiceClientComponent<C> implements Component {
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Slog.d(TAG, BaseServiceClientComponent.this + " is offline");
+            Slog.w(TAG, BaseServiceClientComponent.this + " onServiceDisconnected");
+            if (Flags.serviceClientCleanup()) {
+                stop();
+            } else {
+                mExecutor.execute(() -> {
+                    mBindingStarted = false;
+                    mClient = null;
+                });
             }
-            mExecutor.execute(() -> {
-                mServiceStarted = false;
-                mClient = null;
-            });
+        }
+
+        @Override
+        public void onBindingDied(ComponentName name) {
+            Slog.w(TAG, BaseServiceClientComponent.this + " onBindingDied");
+            if (!Flags.serviceClientCleanup()) {
+                return;
+            }
+            stop();
+        }
+
+        @Override
+        public void onNullBinding(ComponentName name) {
+            // Not expected as the IBinder is returned by the base ContextUnderstanderService class,
+            // but clean up regardless.
+            Slog.e(TAG, BaseServiceClientComponent.this + " onNullBinding");
+            if (!Flags.serviceClientCleanup()) {
+                return;
+            }
+            stop();
         }
     };
 
@@ -163,28 +193,11 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             mHandler.removeCallbacks(callback.getCompletionRunnable());
             mActiveScopedCallbacks.remove(callback);
 
-            // Attempt to cleanup.
+            // Attempt to clean up.
             stop();
         });
     }
 
-    public BaseServiceClientComponent(
-            Context context,
-            AccessController accessController,
-            UUID componentId,
-            ServiceInfo serviceInfo,
-            UserHandle userHandle,
-            OperatingModeProvider operatingModeProvider) {
-        this(
-                context,
-                accessController,
-                componentId,
-                serviceInfo,
-                userHandle,
-                Executors.newSingleThreadExecutor(),
-                new Handler(Looper.getMainLooper()),
-                operatingModeProvider);
-    }
     protected BaseServiceClientComponent(
             Context context,
             AccessController accessController,
@@ -273,8 +286,8 @@ public abstract class BaseServiceClientComponent<C> implements Component {
 
     protected final void start() {
         mExecutor.execute(() -> {
-            if (mServiceStarted) return;
-            mServiceStarted = true;
+            if (mBindingStarted) return;
+            mBindingStarted = true;
             mClient = null;
 
             if (Log.isLoggable(TAG, Log.DEBUG)) {
@@ -289,24 +302,23 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                         mUserHandle);
             } catch (Exception e) {
                 Slog.w(TAG, "Failed to bind to " + mComponentName, e);
-                mServiceStarted = false;
+                if (Flags.serviceClientCleanup()) {
+                    stop();
+                } else {
+                    mBindingStarted = false;
+                }
             }
         });
     }
 
     protected final void onStarted(C client) {
         mExecutor.execute(() -> {
-            if (!mServiceStarted) return;
+            if (!mBindingStarted) return;
             mClient = client;
 
             if (Log.isLoggable(TAG, Log.DEBUG)) {
                 Slog.d(TAG, BaseServiceClientComponent.this + " is available");
             }
-
-            for (RunWithBinderCallback<C> callback : mPendingCalls) {
-                callback.run(client);
-            }
-            mPendingCalls.clear();
 
             for (RunWithScopedBinderCallback<C> callback : mScopedPendingCalls) {
                 final IOpCallback opCallback = initiateCall();
@@ -320,11 +332,36 @@ public abstract class BaseServiceClientComponent<C> implements Component {
 
     protected final void stop() {
         mExecutor.execute(() -> {
+            if (Flags.serviceClientCleanup()) {
+                if (!mActiveScopedCallbacks.isEmpty()) {
+                    // Calls are still running, don't clean up yet.
+                    return;
+                }
+
+                if (!mScopedPendingCalls.isEmpty()) {
+                    // If there are still pending calls, they were not executed because something
+                    // went wrong with the service connection, clear them to avoid memory leaks.
+                    Slog.w(TAG, this + " calls pending when cleaning up service connection");
+                    mScopedPendingCalls.clear();
+                }
+
+                if (mBindingStarted) {
+                    if (Log.isLoggable(TAG, Log.DEBUG)) {
+                        Slog.d(TAG, this + " unbinding from service");
+                    }
+                    mContext.unbindService(mServiceConnection);
+                    mBindingStarted = false;
+                }
+
+                mClient = null;
+                return;
+            }
+
             if (!mActiveScopedCallbacks.isEmpty() || mClient == null) {
                 return;
             }
 
-            mServiceStarted = false;
+            mBindingStarted = false;
             mClient = null;
 
             if (Log.isLoggable(TAG, Log.DEBUG)) {
