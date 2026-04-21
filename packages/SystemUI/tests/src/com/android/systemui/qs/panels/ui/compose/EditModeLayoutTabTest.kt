@@ -38,13 +38,13 @@ import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
-import com.android.systemui.qs.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.BRIGHTNESS
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.MEDIA
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.infiniteGridLayout
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.qsShadeComponentsToTestTag
 import com.android.systemui.qs.panels.ui.model.EditModeTab
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.BRIGHTNESS
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.MEDIA
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.TILES_GRID
 import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
 import com.android.systemui.testKosmos
