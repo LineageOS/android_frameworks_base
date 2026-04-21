@@ -369,6 +369,63 @@ class BubbleBarExpandedViewTest {
     }
 
     @Test
+    fun elevation_pinningEnabled_setsHighElevation() {
+        val featureConfig = FakeBubbleFeatureConfig()
+        featureConfig.isPinningEnabled = true
+
+        val expandedView =
+            LayoutInflater.from(context)
+                .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
+                as BubbleBarExpandedView
+        expandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+
+        expandedView.initialize(
+            expandedViewManager,
+            positioner,
+            featureConfig,
+            false /* isOverflow */,
+            bubble,
+            bubbleTaskView,
+        )
+
+        expandedView.onTaskCreated()
+
+        val expectedElevation =
+            context.resources.getDimensionPixelSize(R.dimen.bubble_elevation_without_scrim)
+        assertThat(expandedView.elevation).isEqualTo(expectedElevation.toFloat())
+    }
+
+    @Test
+    fun elevation_pinningDisabled_keepsDefaultElevation() {
+        val featureConfig = FakeBubbleFeatureConfig()
+        featureConfig.isPinningEnabled = false
+
+        val expandedView =
+            LayoutInflater.from(context)
+                .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
+                as BubbleBarExpandedView
+        expandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+
+        expandedView.initialize(
+            expandedViewManager,
+            positioner,
+            featureConfig,
+            false /* isOverflow */,
+            bubble,
+            bubbleTaskView,
+        )
+
+        val initialElevation = expandedView.elevation
+        val defaultElevation =
+            context.resources.getDimensionPixelSize(R.dimen.bubble_elevation).toFloat()
+        assertThat(initialElevation).isEqualTo(defaultElevation)
+
+        expandedView.onTaskCreated()
+
+        assertThat(expandedView.elevation).isEqualTo(defaultElevation)
+    }
+
+    @Test
     fun onTaskInfoChanged_invalidTask_collapseStack() {
         val taskInfo = RunningTaskInfo()
         taskInfo.supportsMultiWindow = false

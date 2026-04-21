@@ -24,13 +24,10 @@ import android.annotation.CallbackExecutor;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.content.Context;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Outline;
 import android.graphics.Rect;
-import android.gui.BorderSettings;
-import android.gui.BoxShadowSettings;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
@@ -57,7 +54,6 @@ import com.android.wm.shell.bubbles.Bubbles;
 import com.android.wm.shell.bubbles.logging.BubbleLogger;
 import com.android.wm.shell.bubbles.util.BubblePolicyHelper;
 import com.android.wm.shell.bubbles.util.DefaultBubblePolicyHelper;
-import com.android.wm.shell.common.BoxShadowHelper;
 import com.android.wm.shell.dagger.HasWMComponent;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
@@ -252,6 +248,11 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mManager = expandedViewManager;
         mPositioner = positioner;
         mFeatureConfig = featureConfig;
+
+        if (mFeatureConfig != null && mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+            setElevation(
+                    getResources().getDimensionPixelSize(R.dimen.bubble_elevation_without_scrim));
+        }
         mIsOverflow = isOverflow;
 
         if (mIsOverflow) {
@@ -415,14 +416,12 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         }
         // when the task is created we're visible
         onTaskViewVisible();
-        updateBoxShadow();
     }
 
     @Override
     public void onContentVisibilityChanged(boolean visible) {
         if (visible) {
             onTaskViewVisible();
-            updateBoxShadow();
         }
     }
 
@@ -453,47 +452,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         }
     }
 
-    /**
-     * Updates the box shadow of the expanded view.
-     *
-     * When {@link BubbleFeatureConfig#isPinningEnabled(int)} is true, no scrim is shown, so
-     * different shadows are set on the expanded view to better differentiate it from the
-     * background.
-     */
-    private void updateBoxShadow() {
-        if (mTaskView == null || mTaskView.getController() == null) {
-            return;
-        }
-        if (mFeatureConfig == null || !mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
-            return;
-        }
-        final SurfaceControl surfaceControl = mTaskView.getSurfaceControl();
-        if (surfaceControl == null || !surfaceControl.isValid()) {
-            return;
-        }
 
-        BoxShadowSettings boxShadowSettings = BoxShadowHelper.getBoxShadowSettings(
-                mContext, new int[]{
-                        R.style.BoxShadowParamsKeyFocused,
-                        R.style.BoxShadowParamsAmbientFocused
-                });
-
-        boolean isDark = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-
-        BorderSettings borderSettings = BoxShadowHelper.getBorderSettings(
-                mContext, isDark ? R.style.BorderSettingsFocusedDark
-                        : R.style.BorderSettingsFocusedLight);
-
-        final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-        if (boxShadowSettings != null) {
-            t.setBoxShadowSettings(surfaceControl, boxShadowSettings);
-        }
-        if (borderSettings != null) {
-            t.setBorderSettings(surfaceControl, borderSettings);
-        }
-        t.apply();
-    }
 
     @Override
     public void onBackPressed() {
