@@ -1,0 +1,16 @@
+{
+  "presubmit": [
+    {
+      "name": "CtsCameraTestCases",
+      "file_patterns": ["(/|^)Camera\\.java"],
+      "options": [
+        {
+          "include-filter": "android.hardware.camera2.cts.FastBasicsTest"
+        },
+        {
+          "include-filter": "android.hardware.cts.CameraTest#testMultipleCameras"
+        }
+      ]
+    }
+  ]
+}

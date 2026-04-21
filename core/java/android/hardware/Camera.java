@@ -33,6 +33,9 @@ import android.annotation.TestApi;
 import android.app.ActivityThread;
 import android.app.AppOpsManager;
 import android.companion.virtual.VirtualDeviceManager;
+import android.compat.Compatibility;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledSince;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.AttributionSource.ScopedParcelState;
 import android.content.Context;
@@ -62,6 +65,8 @@ import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.app.IAppOpsCallback;
 import com.android.internal.app.IAppOpsService;
+import com.android.internal.camera.flags.Flags;
+import com.android.internal.util.FrameworkStatsLog;
 
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -209,6 +214,13 @@ public class Camera {
     private static final int NO_ERROR = 0;
 
     /**
+     * Disables Camera1 API for apps targeting SDK 37 or higher.
+     */
+    @ChangeId
+    @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
+    private static final long DISABLE_CAMERA1_API = 505036448L;
+
+    /**
      * Broadcast Action:  A new picture is taken by the camera, and the entry of
      * the picture has been added to the media store.
      * {@link android.content.Intent#getData} is URI of the picture.
@@ -298,10 +310,29 @@ public class Camera {
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     public static int getNumberOfCameras(@NonNull Context context) {
+        if (Flags.camera1Disable() && Compatibility.isChangeEnabled(DISABLE_CAMERA1_API)) {
+            reportDeprecation(context,
+                    FrameworkStatsLog.CAMERA1_ACCESS_REPORTED__TRIGGER__GET_NUMBER_OF_CAMERAS,
+                    -1);
+            return 0;
+        }
         try (ScopedParcelState clientAttribution =
                 context.getAttributionSource().asScopedParcelState()) {
             return _getNumberOfCameras(
                     clientAttribution.getParcel(), getDevicePolicyFromContext(context));
+        }
+    }
+
+    private static void reportDeprecation(Context context, int trigger, int cameraId) {
+        try {
+            int uid = context.getApplicationInfo().uid;
+            int targetSdkVersion = context.getApplicationInfo().targetSdkVersion;
+
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.CAMERA1_ACCESS_REPORTED,
+                    uid, trigger, cameraId, targetSdkVersion);
+        } catch (Exception e) {
+            Log.w(TAG, "Error reporting camera1 deprecation to statsd", e);
         }
     }
 
@@ -478,6 +509,12 @@ public class Camera {
     @TestApi
     public static Camera open(int cameraId, @NonNull Context context,
             @NonNull CameraCompatibilityInfo compatInfo) {
+        if (Flags.camera1Disable() && Compatibility.isChangeEnabled(DISABLE_CAMERA1_API)) {
+            reportDeprecation(context,
+                    FrameworkStatsLog.CAMERA1_ACCESS_REPORTED__TRIGGER__OPEN,
+                    cameraId);
+            throw new RuntimeException("Camera initialization failed");
+        }
         return new Camera(cameraId, context, compatInfo);
     }
 
@@ -491,7 +528,14 @@ public class Camera {
      * @see #open(int)
      */
     public static Camera open() {
-        int numberOfCameras = getNumberOfCameras();
+        Context context = ActivityThread.currentApplication().getApplicationContext();
+        if (Flags.camera1Disable() && Compatibility.isChangeEnabled(DISABLE_CAMERA1_API)) {
+            reportDeprecation(context,
+                    FrameworkStatsLog.CAMERA1_ACCESS_REPORTED__TRIGGER__OPEN,
+                    -1);
+            return null;
+        }
+        int numberOfCameras = getNumberOfCameras(context);
         CameraInfo cameraInfo = new CameraInfo();
         for (int i = 0; i < numberOfCameras; i++) {
             getCameraInfo(i, cameraInfo);
