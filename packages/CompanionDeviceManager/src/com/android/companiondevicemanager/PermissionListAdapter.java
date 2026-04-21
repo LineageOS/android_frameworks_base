@@ -79,6 +79,9 @@ class PermissionListAdapter extends RecyclerView.Adapter<PermissionListAdapter.V
         if (isExpandable) {
             holder.itemView.setClickable(true);
             holder.itemView.setFocusable(true);
+            holder.mExpandButton.setFocusable(false);
+            holder.mExpandButton.setClickable(false);
+
             boolean isExpanded = mExpandedPositions.get(position);
             // Handle Enter/Center DPAD keys
             holder.itemView.setOnKeyListener((v, keyCode, event) -> {
@@ -111,27 +114,27 @@ class PermissionListAdapter extends RecyclerView.Adapter<PermissionListAdapter.V
                 }
                 notifyItemChanged(position);
 
-                if (willExpand) {
+                v.postDelayed(() -> {
                     RecyclerView recyclerView = (RecyclerView) v.getParent();
-                    if (recyclerView != null) {
-                        recyclerView.postDelayed(() -> {
-                            RecyclerView.ViewHolder currentHolder =
-                                    recyclerView.findViewHolderForAdapterPosition(position);
-                            if (currentHolder != null) {
-                                View summaryView = currentHolder.itemView.findViewById(
-                                        R.id.permission_summary);
-                                if (summaryView != null
-                                        && summaryView.getVisibility() == View.VISIBLE) {
-                                    summaryView.performAccessibilityAction(
-                                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
-                                }
+                    if (recyclerView == null) return;
+
+                    RecyclerView.ViewHolder currentHolder =
+                            recyclerView.findViewHolderForAdapterPosition(position);
+                    if (currentHolder != null) {
+                        if (willExpand) {
+                            View summaryView = currentHolder.itemView.findViewById(
+                                    R.id.permission_summary);
+                            if (summaryView != null && summaryView.getVisibility()
+                                    == View.VISIBLE) {
+                                summaryView.performAccessibilityAction(
+                                        AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
                             }
-                            if (hadHardwareFocus) {
-                                currentHolder.itemView.requestFocus();
-                            }
-                        }, 200);
+                        }
+                        if (hadHardwareFocus) {
+                            currentHolder.itemView.requestFocus();
+                        }
                     }
-                }
+                }, 200);
             });
         } else {
             holder.itemView.setOnClickListener(null);
