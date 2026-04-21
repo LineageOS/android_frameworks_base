@@ -52,8 +52,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.runBlocking
-import com.android.settingslib.metadata.preferencesapi.safe
-import com.android.settingslib.metadata.preferencesapi.unsafe
 
 /** Interface for preference screens that provide parameters in a non-static method. */
 interface ProvidesParametersNonStatically {
@@ -172,7 +170,7 @@ private constructor(
         purpose,
         alreadyPartiallyMigrated,
         canManage,
-        null,
+        spaRoutePrefix = null,
     )
 
     /**
@@ -189,7 +187,7 @@ private constructor(
     ) : this(
         key,
         topLevelSettingsCategory,
-        null,
+        fragment = null,
         purpose,
         alreadyPartiallyMigrated,
         canManage,
@@ -209,23 +207,25 @@ private constructor(
     ) : this(
         key,
         topLevelSettingsCategory,
-        null,
+        fragment = null,
         purpose,
         alreadyPartiallyMigrated,
         canManage,
-        null,
+        spaRoutePrefix = null,
     )
 
     override fun fragmentClass(): Class<out Fragment>? {
         // If it's a valid fragment screen, return the class
         if (fragment != null) return fragment.java
 
-        // If it's a valid SPA screen (static or dynamic), it's correct to return null.
-        if (spaRoutePrefix != null || prepareSpaRoute != null) return null
+        // If it's a valid SPA screen (static or dynamic) or uses an intent block, it's correct to
+        // return null.
+        if (spaRoutePrefix != null || prepareSpaRoute != null || intentProvider != null) return null
 
-        // Otherwise, the developer used the dynamic SPA constructor but didn't define parameters.
+        // Otherwise, the developer used the dynamic SPA constructor but didn't define parameters,
+        // or didn't define a destination block.
         throw IllegalStateException(
-            "A screen must have a destination. It must either be a Fragment screen, or define a `spaRoutePrefix` for a static SPA screen, or use the `parameters` block to define a `prepareSpaRoute` for a dynamic SPA screen."
+            "Screen '$key' is missing a destination. It must either be a Fragment screen, define a `spaRoutePrefix` for a static SPA screen, use the `parameters` block to define a `prepareSpaRoute` for a dynamic SPA screen, or define an `intent` block."
         )
     }
 
@@ -245,9 +245,8 @@ private constructor(
         }
 
     /**
-     * Evaluates preconditions in order: screen-level.
-     * Returns the first precondition that is not [Allowed], or [Allowed] if all preconditions
-     * are met.
+     * Evaluates preconditions in order: screen-level. Returns the first precondition that is not
+     * [Allowed], or [Allowed] if all preconditions are met.
      */
     suspend fun evaluatePreconditions(context: Context): ApiPreconditions {
         val opContext =
@@ -258,10 +257,7 @@ private constructor(
 
         screenPreconditions?.check(opContext)?.let {
             if (it is Disallowed) {
-                Log.d(
-                    TAG,
-                    "Screen precondition failed: ${it.getReason(context)}",
-                )
+                Log.d(TAG, "Screen precondition failed: ${it.getReason(context)}")
             }
             if (it != Allowed) return it
         }
@@ -275,6 +271,11 @@ private constructor(
 
         if (checkScreenPreconditions != Allowed) {
             return null
+        }
+
+        // Generate and return the explicitly defined intent if the block was used
+        intentProvider?.let { provider ->
+            return provider(context)
         }
 
         return super.getLaunchIntent(context, metadata)
@@ -318,6 +319,7 @@ private constructor(
     private lateinit var screenParameters: ValidatedKeyParameters
     private var prepareScreenExtras: ((ValidatedKeyParameters, Bundle) -> Unit)? = null
     private var prepareSpaRoute: ((ValidatedKeyParameters) -> String)? = null
+    private var intentProvider: ((Context) -> Intent)? = null
     private var allPossibleParameters: suspend ((Context) -> Collection<ValidatedKeyParameters>) = {
         emptyList()
     }
@@ -440,6 +442,29 @@ private constructor(
     fun getSpaRoute(): String? {
         val keyParams = keyParameters ?: return spaRoutePrefix
         return prepareSpaRoute?.invoke(keyParams) ?: spaRoutePrefix
+    }
+
+    /**
+     * Declares how to generate the Intent for this screen, bypassing standard Fragment or SPA
+     * routing.
+     *
+     * Example:
+     * ```
+     * intent { context ->
+     *     Intent(context, MyActivity::class.java)
+     * }
+     * ```
+     */
+    protected fun intent(lambda: (Context) -> Intent) {
+        if (intentProvider != null) {
+            throw IllegalStateException(getExceptionMessageMultipleDefines("intent"))
+        }
+        if (fragment != null || spaRoutePrefix != null || prepareSpaRoute != null) {
+            throw IllegalStateException(
+                "Cannot define an `intent` block when a Fragment or SPA route is already defined."
+            )
+        }
+        intentProvider = lambda
     }
 
     override fun tags(context: Context): Array<String> {

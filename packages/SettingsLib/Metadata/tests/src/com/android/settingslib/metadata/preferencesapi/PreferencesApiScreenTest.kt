@@ -18,7 +18,7 @@ package com.android.settingslib.metadata.preferencesapi
 
 import android.Manifest
 import android.content.Context
-import android.os.UserHandle
+import android.content.Intent
 import android.os.UserManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
@@ -58,7 +58,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.shadows.ShadowBuild
-import com.android.settingslib.metadata.preferencesapi.safe
 
 @RunWith(AndroidJUnit4::class)
 class PreferencesApiScreenTest {
@@ -222,6 +221,27 @@ class PreferencesApiScreenTest {
         val route = screen.getSpaRoute()
 
         assertThat(route).isEqualTo("$spaRoutePrefix/$packageName")
+    }
+
+    @Test
+    fun createPreferencesApiScreen_withCustomIntent_succeeds() {
+        val intent = Intent("com.settings.action")
+
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    intent { _: Context -> intent }
+                }
+            }
+
+        assertThat(preferenceScreen.fragment).isNull()
+        assertThat(preferenceScreen.spaRoutePrefix).isNull()
+        assertThat(preferenceScreen.getLaunchIntent(context, null)).isEqualTo(intent)
     }
 
     @Test
@@ -2096,6 +2116,25 @@ class PreferencesApiScreenTest {
             // The check is performed when the destination is requested
             screen.fragmentClass()
         }
+    }
+
+    @Test
+    fun fragmentClass_noDestinationProvided_throwsIllegalStateException() {
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    purpose = R.string.preference_screen_purpose,
+                ) {}
+
+        val exception =
+            assertThrows(IllegalStateException::class.java) { preferenceScreen.fragmentClass() }
+
+        assertThat(exception.message)
+            .isEqualTo(
+                "Screen '$SCREEN_KEY' is missing a destination. It must either be a Fragment screen, define a `spaRoutePrefix` for a static SPA screen, use the `parameters` block to define a `prepareSpaRoute` for a dynamic SPA screen, or define an `intent` block."
+            )
     }
 
     companion object {
