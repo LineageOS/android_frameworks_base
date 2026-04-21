@@ -2339,9 +2339,10 @@ public class UserManager {
     /**
      * This broadcast is sent when a user's {@link #isAdminUser() admin} status changes.
      *
-     * Carries an extra {@link #EXTRA_USER} that specifies the {@link UserHandle} of the user whose
-     * admin status has changed.
-     * It is sent to registered receivers on all users.
+     * Carries an extra {@link Intent#EXTRA_USER} that specifies the {@link UserHandle} of the user
+     * whose admin status has changed.
+     * It is sent to registered receivers on all users and has
+     * {@link Intent#FLAG_RECEIVER_REGISTERED_ONLY} set.
      * You must hold {@link android.Manifest.permission#QUERY_USERS} to receive this broadcast.
      *
      * @hide
