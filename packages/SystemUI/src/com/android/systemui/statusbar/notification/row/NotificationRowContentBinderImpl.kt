@@ -1758,6 +1758,7 @@ constructor(
 
         private const val ASYNC_TASK_TRACE_METHOD =
             "NotificationRowContentBinderImpl.AsyncInflationTask"
+
         private const val APPLY_TRACE_METHOD = "NotificationRowContentBinderImpl#apply"
     }
 

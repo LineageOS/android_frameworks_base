@@ -728,6 +728,24 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     /**
+     * Binds animation callbacks for all child wrappers and single line view.
+     */
+    public void bindAnimationCallbacks() {
+        if (mContractedWrapper != null) {
+            mContractedWrapper.bindAnimationCallbacks();
+        }
+        if (mExpandedWrapper != null) {
+            mExpandedWrapper.bindAnimationCallbacks();
+        }
+        if (mHeadsUpWrapper != null) {
+            mHeadsUpWrapper.bindAnimationCallbacks();
+        }
+        if (mSingleLineView != null) {
+            mSingleLineView.bindAnimationCallbacks();
+        }
+    }
+
+    /**
      * @return the minimum apparent height that the wrapper should allow for the purpose
      *         of aligning elements at the bottom edge. If this is larger than the content
      *         height, the notification is clipped instead of being further shrunk.

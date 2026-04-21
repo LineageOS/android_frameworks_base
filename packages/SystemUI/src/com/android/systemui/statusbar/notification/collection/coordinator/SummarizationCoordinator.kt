@@ -19,7 +19,7 @@ package com.android.systemui.statusbar.notification.collection.coordinator
 import android.app.Notification
 import android.app.Notification.EXTRA_SUMMARIZED_CONTENT
 import android.content.Context
-import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.Animatable
 import android.text.TextUtils
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.shade.ShadeDisplayAware
@@ -138,7 +138,7 @@ constructor(
         if (!TextUtils.isEmpty(entry.summarization)) {
             // Use previously existing icon if present, otherwise make one
             val icon = decorator.decorateSummarization(entry, interactor.iconForEntry(entry.key))
-            if (icon is AnimatedVectorDrawable) {
+            if (icon is Animatable) {
                 interactor.trackDecoratedEntry(entry, icon)
             }
         } else {

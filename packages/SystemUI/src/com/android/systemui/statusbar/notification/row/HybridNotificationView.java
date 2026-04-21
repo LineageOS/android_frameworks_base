@@ -26,9 +26,7 @@ import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.TextView;
-
 import androidx.annotation.ColorInt;
-
 import com.android.keyguard.AlphaOptimizedLinearLayout;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.CrossFadeHelper;
@@ -36,6 +34,7 @@ import com.android.systemui.statusbar.TransformableView;
 import com.android.systemui.statusbar.ViewTransformationHelper;
 import com.android.systemui.statusbar.notification.NotificationFadeAware;
 import com.android.systemui.statusbar.notification.TransformState;
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation;
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleLineViewPayload;
 
 /**
@@ -206,6 +205,15 @@ public class HybridNotificationView extends AlphaOptimizedLinearLayout
                 otherState.recycle();
             }
             return true;
+        }
+    }
+
+    /**
+     * Binds animation callbacks for drawables in ImageSpans in the text view.
+     */
+    public void bindAnimationCallbacks() {
+        if (mTextView != null && NotificationSummarizationAllowAnimation.isEnabled()) {
+            ImageSpanHandlingDrawable.bindSpansForTextView(mTextView);
         }
     }
 }

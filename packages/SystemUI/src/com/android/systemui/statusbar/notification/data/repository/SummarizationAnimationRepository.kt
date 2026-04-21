@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.notification.data.repository
 
-import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.Drawable
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
 
@@ -27,7 +27,7 @@ import javax.inject.Inject
 @SysUISingleton
 class SummarizationAnimationRepository @Inject constructor() {
     val animationHistory: MutableMap<String, AnimationState> = mutableMapOf()
-    val drawables: MutableMap<String, AnimatedVectorDrawable> = mutableMapOf()
+    val drawables: MutableMap<String, Drawable> = mutableMapOf()
 }
 
 enum class AnimationState {
