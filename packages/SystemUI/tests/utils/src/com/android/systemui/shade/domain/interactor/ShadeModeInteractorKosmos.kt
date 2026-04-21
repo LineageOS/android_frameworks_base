@@ -73,10 +73,6 @@ class FakeShadeModeInteractorImpl : ShadeModeInteractor {
 
     override var notificationStackHorizontalAlignment: Alignment.Horizontal by
         mutableStateOf(Alignment.CenterHorizontally)
-    override val notificationStackHorizontalAlignmentFlow: Flow<Alignment.Horizontal> =
-        snapshotFlow {
-            notificationStackHorizontalAlignment
-        }
 }
 
 val Kosmos.shadeMode by Fixture { shadeModeInteractor.shadeMode }

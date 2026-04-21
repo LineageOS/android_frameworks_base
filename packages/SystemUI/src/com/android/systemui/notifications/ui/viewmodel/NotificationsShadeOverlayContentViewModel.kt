@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Rect
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.keyguard.ui.transitions.BlurConfig
@@ -52,7 +51,6 @@ import dagger.assisted.AssistedInject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
@@ -132,10 +130,8 @@ constructor(
      * The horizontal alignment of the notifications shade panel. Ignored on narrow screens, where
      * the panel is always center-aligned.
      */
-    val alignmentOnWideScreens: Alignment.Horizontal by
-        shadeModeInteractor.notificationStackHorizontalAlignmentFlow.hydratedStateOf(
-            initialValue = Alignment.Start
-        )
+    val alignmentOnWideScreens: Alignment.Horizontal
+        get() = shadeModeInteractor.notificationStackHorizontalAlignment
 
     val statusBarHeightPx: Int by
         systemBarUtilsState.statusBarHeight.hydratedStateOf(

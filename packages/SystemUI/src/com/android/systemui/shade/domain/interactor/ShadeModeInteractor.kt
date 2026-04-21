@@ -18,7 +18,6 @@ package com.android.systemui.shade.domain.interactor
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
@@ -67,12 +66,6 @@ interface ShadeModeInteractor {
      * position of the notifications shade, lockscreen content columns, HUNs, etc.
      */
     val notificationStackHorizontalAlignment: Alignment.Horizontal
-    /** Legacy adapter for [notificationStackHorizontalAlignment]. */
-    @Deprecated(
-        "Prefer the more performant non-Flow version.",
-        ReplaceWith("notificationStackHorizontalAlignment"),
-    )
-    val notificationStackHorizontalAlignmentFlow: Flow<Alignment.Horizontal>
 
     /** Convenience shortcut for querying whether the current [shadeMode] is [ShadeMode.Dual]. */
     val isDualShade: Boolean
@@ -172,13 +165,6 @@ constructor(
                 }
             }
         }
-
-    @Deprecated(
-        "Prefer the more performant non-Flow version.",
-        ReplaceWith("notificationStackHorizontalAlignment"),
-    )
-    override val notificationStackHorizontalAlignmentFlow: Flow<Alignment.Horizontal> =
-        snapshotFlowBuilder.snapshotFlow { notificationStackHorizontalAlignment }
 }
 
 open class ShadeModeInteractorEmptyImpl
@@ -195,10 +181,4 @@ constructor(@Main private val snapshotFlowBuilder: SnapshotFlowBuilder) : ShadeM
 
     override val notificationStackHorizontalAlignment: Alignment.Horizontal by
         mutableStateOf(Alignment.CenterHorizontally)
-    @Deprecated(
-        "Prefer the more performant non-Flow version.",
-        ReplaceWith("notificationStackHorizontalAlignment"),
-    )
-    override val notificationStackHorizontalAlignmentFlow: Flow<Alignment.Horizontal> =
-        snapshotFlowBuilder.snapshotFlow { notificationStackHorizontalAlignment }
 }
