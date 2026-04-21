@@ -65,6 +65,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager;
@@ -2264,6 +2265,22 @@ public class ViewRootImplTest {
 
         assertNotNull(actualInsets.get());
         assertEquals(animatingInsets, actualInsets.get());
+    }
+
+    @Test
+    @UiThreadTest
+    public void dieFromSCVH_callsImeFocusControllerOnWindowDismissed() throws Exception {
+        final ImeFocusController.InputMethodManagerDelegate mockDelegate =
+                mock(ImeFocusController.InputMethodManagerDelegate.class);
+
+        final SurfaceControlViewHost scv =
+                new SurfaceControlViewHost(sContext, sContext.getDisplayNoVerify(), new Binder());
+        final ViewRootImpl viewRootImpl = scv.getViewRoot();
+        viewRootImpl.getImeFocusController().setImmDelegate(mockDelegate);
+
+        scv.release();
+
+        verify(mockDelegate).onWindowDismissed(viewRootImpl);
     }
 
     private void setUpViewAndApplyFocusStates(boolean windowFocused, boolean viewFocused)
