@@ -377,7 +377,7 @@ public final class AutoFillUI {
             //
             // Note: Make sure this destroy happens before updating and mSaveUiCallback,
             // otherwise the wrong session will be destroyed
-            if (Flags.destroySaveUiBeforeShowingNextOne() && mSaveUi != null) {
+            if (mSaveUi != null) {
                 if (sDebug) {
                     Slog.d(
                             TAG,
@@ -675,8 +675,7 @@ public final class AutoFillUI {
         //     destroyAllUiThread().
         //  4. Without this check, at this moment Session #1 would destroy the SaveUi#2 that now
         //     belongs to Session#2
-        if (Flags.destroySaveUiBeforeShowingNextOne()
-                && pendingSaveUi != null
+        if (pendingSaveUi != null
                 && mSaveUi.getPendingUi() != null
                 && mSaveUi.getPendingUi().sessionId != pendingSaveUi.sessionId) {
             if (sDebug) {
