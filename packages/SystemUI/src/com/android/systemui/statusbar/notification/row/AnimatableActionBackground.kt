@@ -30,4 +30,7 @@ interface AnimatableActionBackground {
         onAnimationEnded: () -> Unit,
         onAnimationCancelled: () -> Unit,
     )
+
+    /** Stop all animations */
+    fun stop()
 }
