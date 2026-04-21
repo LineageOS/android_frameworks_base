@@ -16,6 +16,7 @@
 
 package com.android.systemui.media.dialog
 
+import android.content.Context
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.view.View
@@ -28,6 +29,7 @@ import javax.inject.Inject
 open class MediaOutputDialogManager
 @Inject
 constructor(
+    private val applicationContext: Context,
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     private val mediaSwitchingControllerFactory: MediaSwitchingController.Factory,
     private val mediaOutputDialogDelegateFactory: MediaOutputDialogDelegate.Factory,
@@ -131,8 +133,15 @@ constructor(
         // Dismiss the previous dialog, if any.
         mediaOutputDialogDelegate?.dismiss()
 
+        val controllerContext = dialogTransitionAnimatorController?.viewRoot?.view?.context
+        // Default to application context if controller context is null. This can occur if the
+        // dialog is not triggered from a view or if the caller does not pass a controller
+        // (i.e does not want to animate transition).
+        val targetContext = controllerContext ?: applicationContext
+
         val controller =
             mediaSwitchingControllerFactory.create(
+                targetContext,
                 packageName,
                 userHandle,
                 token,
@@ -141,6 +150,7 @@ constructor(
 
         val delegate =
             mediaOutputDialogDelegateFactory.create(
+                targetContext,
                 aboveStatusBar,
                 controller,
                 includePlaybackAndAppMetadata,
