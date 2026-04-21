@@ -10598,7 +10598,7 @@
     -->
     <permission
         android:name="android.permission.REQUEST_FULLSCREEN_MODE"
-        android:protectionLevel="dangerous|signature"
+        android:protectionLevel="normal"
         android:featureFlag="com.android.window.flags.request_fullscreen_api_permission" />
 
     <!-- Attribution for Geofencing service. -->
