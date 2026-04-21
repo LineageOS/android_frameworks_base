@@ -22,6 +22,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.flags.Flags as ViewFlags
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
@@ -52,6 +54,7 @@ import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.ComposeView
@@ -74,6 +77,8 @@ import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
 import com.android.systemui.common.ui.compose.gestures.detectTapGesturesStrict
+import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
+import com.android.systemui.common.ui.compose.windowinsets.rememberDisplayCutout
 import com.android.systemui.communal.ui.compose.extensions.detectLongPressGesture
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -154,30 +159,54 @@ constructor(
 ) {
     fun create(root: ViewGroup, andThen: (ViewGroup) -> Unit): ComposeView {
         val composeView = ComposeView(root.context)
+
+        var windowInsets by mutableStateOf<WindowInsets?>(null)
+
+        if (StatusBarHeadline.isEnabled) {
+            composeView.setOnApplyWindowInsetsListener { _, insets ->
+                windowInsets = insets
+                insets
+            }
+        }
+
         composeView.apply {
             setContent {
                 PlatformTheme {
-                    StatusBarRoot(
-                        parent = root,
-                        shadeWindowRootView = shadeWindowRootView,
-                        statusBarViewModelFactory = homeStatusBarViewModelFactory,
-                        largeScreenStatusBarViewModelFactory = largeScreenStatusBarViewModelFactory,
-                        statusBarViewBinder = homeStatusBarViewBinder,
-                        notificationIconsBinder = notificationIconsBinder,
-                        iconViewStoreFactory = iconViewStoreFactory,
-                        clockViewModelFactory = clockViewModelFactory,
-                        darkIconManagerFactory = darkIconManagerFactory,
-                        tintedIconManagerFactory = tintedIconManagerFactory,
-                        headlineViewModelFactory = headlineViewModelFactory,
-                        headlineComposer = headlineComposer,
-                        iconController = iconController,
-                        darkIconDispatcher = darkIconDispatcher,
-                        eventAnimationInteractor = eventAnimationInteractor,
-                        statusBarRegionSamplingViewModelFactory =
-                            statusBarRegionSamplingViewModelFactory,
-                        onViewCreated = andThen,
-                        modifier = Modifier.sysUiResTagContainer(),
-                    )
+                    val content =
+                        @Composable {
+                            StatusBarRoot(
+                                parent = root,
+                                shadeWindowRootView = shadeWindowRootView,
+                                statusBarViewModelFactory = homeStatusBarViewModelFactory,
+                                largeScreenStatusBarViewModelFactory =
+                                    largeScreenStatusBarViewModelFactory,
+                                statusBarViewBinder = homeStatusBarViewBinder,
+                                notificationIconsBinder = notificationIconsBinder,
+                                iconViewStoreFactory = iconViewStoreFactory,
+                                clockViewModelFactory = clockViewModelFactory,
+                                darkIconManagerFactory = darkIconManagerFactory,
+                                tintedIconManagerFactory = tintedIconManagerFactory,
+                                headlineViewModelFactory = headlineViewModelFactory,
+                                headlineComposer = headlineComposer,
+                                iconController = iconController,
+                                darkIconDispatcher = darkIconDispatcher,
+                                eventAnimationInteractor = eventAnimationInteractor,
+                                statusBarRegionSamplingViewModelFactory =
+                                    statusBarRegionSamplingViewModelFactory,
+                                onViewCreated = andThen,
+                                modifier = Modifier.sysUiResTagContainer(),
+                            )
+                        }
+
+                    if (StatusBarHeadline.isEnabled) {
+                        CompositionLocalProvider(
+                            LocalDisplayCutout provides rememberDisplayCutout { windowInsets }
+                        ) {
+                            content()
+                        }
+                    } else {
+                        content()
+                    }
                 }
             }
         }
@@ -393,7 +422,7 @@ fun StatusBarRoot(
         if (StatusBarHeadline.isEnabled && headlineViewModel != null) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
-            headlineComposer.Content(headlineViewModel, modifier = Modifier.align(Alignment.Center))
+            headlineComposer.Content(headlineViewModel, modifier = Modifier)
         }
     }
 }
