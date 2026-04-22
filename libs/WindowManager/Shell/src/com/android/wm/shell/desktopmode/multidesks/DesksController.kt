@@ -91,6 +91,17 @@ class DesksController(
     fun getDefaultDeskId(displayId: Int, userId: Int = shellController.currentUserId): Int? =
         userRepositories.getProfile(userId).getDefaultDeskId(displayId)
 
+    /** Returns whether the given task is currently in the active desk of the given display. */
+    @JvmOverloads
+    fun isTaskInActiveDesk(
+        taskId: Int,
+        displayId: Int,
+        userId: Int = shellController.currentUserId,
+    ): Boolean {
+        val activeDeskId = getActiveDeskId(displayId, userId) ?: return false
+        return desksOrganizer.isTaskInDesk(taskId, activeDeskId)
+    }
+
     /** Shows the leash of the given [deskId] in the [transaction]. */
     fun showDesk(deskId: Int, transaction: SurfaceControl.Transaction) {
         desksOrganizer.showDesk(deskId, transaction)

@@ -1490,11 +1490,12 @@ public abstract class WMShellModule {
             MultiDisplayDragMoveIndicatorSurface.Factory
                     multiDisplayDragMoveIndicatorSurfaceFactory,
             ShellDesktopState shellDesktopState,
-            DesksController desksController) {
+            DesksController desksController,
+            Lazy<Optional<PinnedLayerController>> pinnedLayerController) {
         return new MultiDisplayDragMoveIndicatorController(
                 displayController, rootTaskDisplayAreaOrganizer,
                 multiDisplayDragMoveIndicatorSurfaceFactory, shellDesktopState,
-                desksController);
+                desksController, pinnedLayerController);
     }
 
     @WMSingleton

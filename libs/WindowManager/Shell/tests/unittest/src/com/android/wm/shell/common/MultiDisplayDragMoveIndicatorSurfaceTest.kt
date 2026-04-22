@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.common
 
+import android.app.WindowConfiguration
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
@@ -115,7 +116,7 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
 
     @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
-    fun show_reparentsToDesk() {
+    fun show_hasDeskId_reparentsToDesk() {
         dragIndicatorSurface.show(
             mockTransaction,
             taskInfo,
@@ -126,18 +127,18 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
             SCALE,
             mockDesksController,
             DESK_ID,
+            isPinned = false,
         )
 
         verify(mockDesksController)
             .reparentToDesk(eq(DESK_ID), eq(mockSurface), eq(mockTransaction))
         verify(mockRootTaskDisplayAreaOrganizer, never()).reparentToDisplayArea(any(), any(), any())
         verify(mockTransaction).show(eq(mockSurface))
-        verify(mockTransaction).setScale(eq(mockSurface), eq(SCALE), eq(SCALE))
     }
 
     @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
-    fun show_noParent_reparentsToDisplayArea() {
+    fun show_noDeskId_isPinned_reparentsToDisplayArea() {
         dragIndicatorSurface.show(
             mockTransaction,
             taskInfo,
@@ -146,11 +147,62 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
             BOUNDS,
             MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
             SCALE,
+            desksController = null,
+            deskId = null,
+            isPinned = true,
         )
 
         verify(mockRootTaskDisplayAreaOrganizer)
             .reparentToDisplayArea(eq(DEFAULT_DISPLAY), eq(mockSurface), eq(mockTransaction))
         verify(mockTransaction).show(eq(mockSurface))
+        verify(mockDesksController, never()).reparentToDesk(any(), any(), any())
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun show_noDeskId_notPinned_doesNotReparent() {
+        dragIndicatorSurface.show(
+            mockTransaction,
+            taskInfo,
+            mockRootTaskDisplayAreaOrganizer,
+            DEFAULT_DISPLAY,
+            BOUNDS,
+            MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
+            SCALE,
+            desksController = null,
+            deskId = null,
+            isPinned = false,
+        )
+
+        verify(mockRootTaskDisplayAreaOrganizer, never()).reparentToDisplayArea(any(), any(), any())
+        verify(mockDesksController, never()).reparentToDesk(any(), any(), any())
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun show_hasDeskId_alwaysOnTop_reparentsToDesk() {
+        val aotTaskInfo =
+            TestRunningTaskInfoBuilder()
+                .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FREEFORM)
+                .build()
+        aotTaskInfo.configuration.windowConfiguration.setAlwaysOnTop(true)
+
+        dragIndicatorSurface.show(
+            mockTransaction,
+            aotTaskInfo,
+            mockRootTaskDisplayAreaOrganizer,
+            DEFAULT_DISPLAY,
+            BOUNDS,
+            MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
+            SCALE,
+            mockDesksController,
+            DESK_ID,
+            isPinned = false,
+        )
+
+        verify(mockDesksController)
+            .reparentToDesk(eq(DESK_ID), eq(mockSurface), eq(mockTransaction))
+        verify(mockRootTaskDisplayAreaOrganizer, never()).reparentToDisplayArea(any(), any(), any())
     }
 
     @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)

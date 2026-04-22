@@ -25,7 +25,10 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.desktopmode.multidesks.DesksController
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import dagger.Lazy
+import java.util.Optional
 
 /**
  * Controller to manage the indicators that show users the current position of the dragged window on
@@ -37,6 +40,7 @@ class MultiDisplayDragMoveIndicatorController(
     private val indicatorSurfaceFactory: MultiDisplayDragMoveIndicatorSurface.Factory,
     private val shellDesktopState: ShellDesktopState,
     private val desksController: DesksController,
+    private val pinnedLayerController: Lazy<Optional<PinnedLayerController>>,
 ) {
     private val dragIndicators =
         mutableMapOf<Int, MutableMap<Int, MultiDisplayDragMoveIndicatorSurface>>()
@@ -149,7 +153,17 @@ class MultiDisplayDragMoveIndicatorController(
         transaction: SurfaceControl.Transaction,
     ): MultiDisplayDragMoveIndicatorSurface {
         val newIndicator = indicatorSurfaceFactory.create(displayContext, taskLeash)
-        if (Flags.enableAttachDragIndicatorToDesk()) {
+        val isPinned =
+            pinnedLayerController.get().map { it.isPinned(taskInfo.taskId) }.orElse(false)
+
+        if (
+            Flags.enableAttachDragIndicatorToDesk() &&
+                desksController.isTaskInActiveDesk(
+                    taskInfo.taskId,
+                    taskInfo.displayId,
+                    taskInfo.userId,
+                )
+        ) {
             val activeDeskId = desksController.getActiveDeskId(displayId, taskInfo.userId)
             val deskId =
                 activeDeskId ?: desksController.getDefaultDeskId(displayId, taskInfo.userId)
@@ -181,6 +195,7 @@ class MultiDisplayDragMoveIndicatorController(
                 scale,
                 desksController,
                 deskId,
+                isPinned,
             )
         } else {
             newIndicator.show(
@@ -191,6 +206,7 @@ class MultiDisplayDragMoveIndicatorController(
                 boundsPx,
                 visibility,
                 scale,
+                isPinned = isPinned,
             )
         }
         return newIndicator

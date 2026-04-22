@@ -22,6 +22,7 @@ import android.os.Trace
 import android.view.SurfaceControl
 import android.window.TaskConstants
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
@@ -83,6 +84,7 @@ class MultiDisplayDragMoveIndicatorSurface(context: Context, taskSurface: Surfac
         scale: Float,
         desksController: DesksController? = null,
         deskId: Int? = null,
+        isPinned: Boolean = false,
     ) {
         val sc = surface
         if (sc == null) {
@@ -103,7 +105,16 @@ class MultiDisplayDragMoveIndicatorSurface(context: Context, taskSurface: Surfac
                 false
             }
         if (!reparentedToDesk) {
-            rootTaskDisplayAreaOrganizer.reparentToDisplayArea(displayId, sc, transaction)
+            if (isPinned || !Flags.enableAttachDragIndicatorToDesk()) {
+                rootTaskDisplayAreaOrganizer.reparentToDisplayArea(displayId, sc, transaction)
+            } else {
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Not reparenting drag indicator for Task %d on Display %d",
+                    taskInfo.taskId,
+                    displayId,
+                )
+            }
         }
         relayout(bounds, transaction, visibility)
         transaction.show(sc).setLayer(sc, MOVE_INDICATOR_LAYER).setScale(sc, scale, scale)
