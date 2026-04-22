@@ -5448,6 +5448,6 @@ public class MockingOomAdjusterTests {
         assertEquals("Unexpected initial oom adj for hosting type " + hostingType,
                 expectedAdj, MockUtils.getCurAdj(app));
         assertEquals("Unexpected initial oom raw adj for hosting type " + hostingType,
-                expectedAdj, app.getCurRawAdj());
+                expectedAdj, MockUtils.getCurRawAdj(app));
     }
 }
