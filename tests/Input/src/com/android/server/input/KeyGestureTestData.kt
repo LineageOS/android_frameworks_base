@@ -378,6 +378,14 @@ object KeyGestureTestData {
                 intArrayOf(KeyGestureEvent.ACTION_GESTURE_COMPLETE),
             ),
             KeyGestureData(
+                "CONTEXTUAL_QUERY -> Contextual Cursor",
+                intArrayOf(KeyEvent.KEYCODE_CONTEXTUAL_QUERY),
+                KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
+                intArrayOf(KeyEvent.KEYCODE_CONTEXTUAL_QUERY),
+                0,
+                intArrayOf(KeyGestureEvent.ACTION_GESTURE_COMPLETE),
+            ),
+            KeyGestureData(
                 "META + V -> Toggle Peek",
                 intArrayOf(KeyEvent.KEYCODE_META_LEFT, KeyEvent.KEYCODE_V),
                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK,

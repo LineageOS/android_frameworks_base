@@ -102,6 +102,7 @@ import org.mockito.kotlin.times
     com.android.hardware.input.Flags.FLAG_ENABLE_COLOR_INVERSION_KEY_GESTURES,
     com.android.hardware.input.Flags.FLAG_ENABLE_SELECT_TO_SPEAK_KEY_GESTURES,
     com.android.hardware.input.Flags.FLAG_ENABLE_NEW_26Q2_KEYCODES,
+    com.android.hardware.input.Flags.FLAG_ENABLE_NEW_26Q3_KEYCODES,
     com.android.hardware.input.Flags.FLAG_ENABLE_QUICK_SETTINGS_PANEL_SHORTCUT,
     com.android.hardware.input.Flags.FLAG_KEYBOARD_BACKLIGHT_SHORTCUTS,
     com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_SEARCH_DESKTOP_ENTRYPOINTS,
@@ -518,6 +519,7 @@ class KeyGestureControllerTests {
                 KeyEvent.KEYCODE_FULLSCREEN,
                 KeyEvent.KEYCODE_ACCESSIBILITY,
                 KeyEvent.KEYCODE_CONTEXTUAL_SEARCH,
+                KeyEvent.KEYCODE_CONTEXTUAL_QUERY,
             )
 
         var sentToApp = 0

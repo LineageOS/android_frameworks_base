@@ -227,6 +227,7 @@ flag {
     namespace: "input"
     description: "Enables new 26Q3 keycodes"
     bug: "489468328"
+    is_exported: true
 }
 
 flag {

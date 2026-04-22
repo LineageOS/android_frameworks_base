@@ -53515,6 +53515,7 @@ package android.view {
     field public static final int KEYCODE_COMMA = 55; // 0x37
     field public static final int KEYCODE_CONTACTS = 207; // 0xcf
     field @FlaggedApi("com.android.hardware.input.enable_new_26q2_keycodes") public static final int KEYCODE_CONTEXTUAL_INSERT = 340; // 0x154
+    field @FlaggedApi("com.android.hardware.input.enable_new_26q3_keycodes") public static final int KEYCODE_CONTEXTUAL_QUERY = 341; // 0x155
     field @FlaggedApi("com.android.hardware.input.enable_new_26q2_keycodes") public static final int KEYCODE_CONTEXTUAL_SEARCH = 339; // 0x153
     field public static final int KEYCODE_COPY = 278; // 0x116
     field public static final int KEYCODE_CTRL_LEFT = 113; // 0x71

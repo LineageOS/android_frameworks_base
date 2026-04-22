@@ -28,8 +28,10 @@ import static android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_CHORD;
 import static android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_OTHER;
 import static android.view.WindowManagerPolicyConstants.FLAG_INTERACTIVE;
 
+import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints;
 import static com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut;
 import static com.android.hardware.input.Flags.enableNew26q2Keycodes;
+import static com.android.hardware.input.Flags.enableNew26q3Keycodes;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
 import static com.android.hardware.input.Flags.enableContextualInputTrigger;
 import static com.android.internal.config.sysui.SystemUiDeviceConfigFlags.SCREENSHOT_KEYCHORD_DELAY;
@@ -873,6 +875,18 @@ final class KeyGestureController {
                     return true;
                 }
                 break;
+            case KeyEvent.KEYCODE_CONTEXTUAL_QUERY:
+                if (enableNew26q3Keycodes() && enableContextualCursorDesktopEntrypoints()) {
+                    if (firstDown && !hasModifiers) {
+                        handleKeyGesture(deviceId, new int[]{KeyEvent.KEYCODE_CONTEXTUAL_QUERY},
+                                /* modifierState = */0,
+                                KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
+                                KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
+                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                        return true;
+                    }
+                }
+                break;
             case KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY:
             case KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY:
             case KeyEvent.KEYCODE_STYLUS_BUTTON_TERTIARY:
@@ -1159,6 +1173,7 @@ final class KeyGestureController {
             case KeyEvent.KEYCODE_FULLSCREEN:
             case KeyEvent.KEYCODE_DO_NOT_DISTURB:
             case KeyEvent.KEYCODE_ACCESSIBILITY:
+            case KeyEvent.KEYCODE_CONTEXTUAL_QUERY:
                 return true;
         }
         return false;
