@@ -517,7 +517,17 @@ class CustomizationProviderTest : SysuiTestCase() {
                         cursor.getColumnIndex(
                             Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON
                         )
-                    if (idColumnIndex == -1 || nameColumnIndex == -1 || iconColumnIndex == -1) {
+                    val titleColumnIndex =
+                        cursor.getColumnIndex(
+                            Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                .ENABLEMENT_TITLE
+                        )
+                    if (
+                        idColumnIndex == -1 ||
+                            nameColumnIndex == -1 ||
+                            iconColumnIndex == -1 ||
+                            titleColumnIndex == -1
+                    ) {
                         return@buildList
                     }
 
@@ -527,6 +537,7 @@ class CustomizationProviderTest : SysuiTestCase() {
                                 id = cursor.getString(idColumnIndex),
                                 name = cursor.getString(nameColumnIndex),
                                 iconResourceId = cursor.getInt(iconColumnIndex),
+                                enablementTitle = cursor.getString(titleColumnIndex),
                             )
                         )
                     }
@@ -536,7 +547,12 @@ class CustomizationProviderTest : SysuiTestCase() {
 
     data class Slot(val id: String, val capacity: Int)
 
-    data class Affordance(val id: String, val name: String, val iconResourceId: Int)
+    data class Affordance(
+        val id: String,
+        val name: String,
+        val iconResourceId: Int,
+        val enablementTitle: String? = null,
+    )
 
     data class Selection(val slotId: String, val affordanceId: String, val affordanceName: String)
 

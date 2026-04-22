@@ -96,6 +96,11 @@ object CustomizationProviderContract {
                 /** Integer. `1` if the affordance is enabled or `0` if it disabled. */
                 const val IS_ENABLED = "is_enabled"
                 /**
+                 * String. Optional title for a dialog that can be shown to the user when they click
+                 * on the disabled affordance.
+                 */
+                const val ENABLEMENT_TITLE = "enablement_title"
+                /**
                  * String. Text to be shown to the user if the affordance is disabled and the user
                  * selects the affordance.
                  */
@@ -112,8 +117,8 @@ object CustomizationProviderContract {
                  */
                 const val ENABLEMENT_ACTION_INTENT = "enablement_action_intent"
                 /**
-                 * Byte array. Optional parcelled `Intent` to use to start an activity that can be
-                 * used to configure the affordance.
+                 * String. Optional parcelled `Intent` to use to start an activity that can be used
+                 * to configure the affordance.
                  */
                 const val CONFIGURE_INTENT = "configure_intent"
             }

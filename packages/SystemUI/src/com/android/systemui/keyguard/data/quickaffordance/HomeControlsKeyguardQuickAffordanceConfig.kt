@@ -84,18 +84,18 @@ constructor(
             currentServices.isNullOrEmpty() && !componentPackageName.isNullOrEmpty() -> {
                 // No home app installed but we know which app we want to install.
                 return disabledPickerState(
-                    explanation =
+                    enablementExplanation =
                         context.getString(
                             R.string.home_quick_affordance_unavailable_install_the_app
                         ),
-                    actionText = context.getString(R.string.install_app),
-                    actionIntent = appStoreIntent(context, componentPackageName),
+                    enablementActionText = context.getString(R.string.install_app),
+                    enablementActionIntent = appStoreIntent(context, componentPackageName),
                 )
             }
             currentServices.isNullOrEmpty() && componentPackageName.isNullOrEmpty() -> {
                 // No home app installed and we don't know which app we want to install.
                 return disabledPickerState(
-                    explanation =
+                    enablementExplanation =
                         context.getString(
                             R.string.home_quick_affordance_unavailable_install_the_app
                         )
@@ -105,12 +105,12 @@ constructor(
                 // Home app installed but no favorites selected or panel activities available.
                 val activityClass = component.getControlsUiController().get().resolveActivity()
                 return disabledPickerState(
-                    explanation =
+                    enablementExplanation =
                         context.getString(
                             R.string.home_quick_affordance_unavailable_configure_the_app
                         ),
-                    actionText = context.getString(R.string.controls_open_app),
-                    actionIntent =
+                    enablementActionText = context.getString(R.string.controls_open_app),
+                    enablementActionIntent =
                         Intent().apply {
                             component = ComponentName(context, activityClass)
                             putExtra(ControlsUiController.EXTRA_ANIMATE, true)
@@ -197,16 +197,16 @@ constructor(
     }
 
     private fun disabledPickerState(
-        explanation: String,
-        actionText: String? = null,
-        actionIntent: Intent? = null,
+        enablementExplanation: String,
+        enablementActionText: String? = null,
+        enablementActionIntent: Intent? = null,
     ): KeyguardQuickAffordanceConfig.PickerScreenState.Disabled {
-        check(actionIntent == null || actionText != null)
+        check(enablementActionIntent == null || enablementActionText != null)
 
         return KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(
-            explanation = explanation,
-            actionText = actionText,
-            actionIntent = actionIntent,
+            enablementExplanation = enablementExplanation,
+            enablementActionText = enablementActionText,
+            enablementActionIntent = enablementActionIntent,
         )
     }
 

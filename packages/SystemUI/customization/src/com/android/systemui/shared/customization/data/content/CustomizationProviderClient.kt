@@ -28,6 +28,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.DrawableRes
+import com.android.systemui.shared.Flags
 import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import java.net.URISyntaxException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -150,9 +151,16 @@ interface CustomizationProviderClient {
          */
         val isEnabled: Boolean = true,
         /**
+         * Optional title for a dialog that can be shown to the user when they click on the disabled
+         * affordance.
+         *
+         * If `null`, a default title is shown.
+         */
+        val enablementTitle: String? = null,
+        /**
          * If the affordance is disabled, this is the explanation to be shown to the user when the
          * disabled affordance is selected. The instructions should help the user figure out what to
-         * do in order to re-neable this affordance.
+         * do in order to re-enable this affordance.
          */
         val enablementExplanation: String? = null,
         /**
@@ -355,6 +363,11 @@ class CustomizationProviderClientImpl(
                                 Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                                     .CONFIGURE_INTENT
                             )
+                        val enablementTitleColumnIndex =
+                            cursor.getColumnIndex(
+                                Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                    .ENABLEMENT_TITLE
+                            )
                         if (
                             idColumnIndex == -1 ||
                                 nameColumnIndex == -1 ||
@@ -363,7 +376,8 @@ class CustomizationProviderClientImpl(
                                 enablementExplanationColumnIndex == -1 ||
                                 enablementActionTextColumnIndex == -1 ||
                                 enablementActionIntentColumnIndex == -1 ||
-                                configureIntentColumnIndex == -1
+                                configureIntentColumnIndex == -1 ||
+                                enablementTitleColumnIndex == -1
                         ) {
                             return@buildList
                         }
@@ -376,6 +390,15 @@ class CustomizationProviderClientImpl(
                                     name = cursor.getString(nameColumnIndex),
                                     iconResourceId = cursor.getInt(iconColumnIndex),
                                     isEnabled = cursor.getInt(isEnabledColumnIndex) == 1,
+                                    enablementTitle =
+                                        if (
+                                            Flags
+                                                .enableLockscreenShortcutEnablementDialogCustomization()
+                                        ) {
+                                            cursor.getString(enablementTitleColumnIndex)
+                                        } else {
+                                            null
+                                        },
                                     enablementExplanation =
                                         cursor.getString(enablementExplanationColumnIndex),
                                     enablementActionText =

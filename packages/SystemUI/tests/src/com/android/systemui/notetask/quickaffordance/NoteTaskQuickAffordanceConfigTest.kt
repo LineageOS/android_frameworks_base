@@ -480,12 +480,12 @@ internal class NoteTaskQuickAffordanceConfigTest : SysuiTestCase() {
         assertThat(pickerScreenState is KeyguardQuickAffordanceConfig.PickerScreenState.Disabled)
             .isTrue()
         val disabled = pickerScreenState as KeyguardQuickAffordanceConfig.PickerScreenState.Disabled
-        assertThat(disabled.explanation)
+        assertThat(disabled.enablementExplanation)
             .isEqualTo("Select a default notes app to use the notetaking shortcut")
-        assertThat(disabled.actionText).isEqualTo("Select app")
-        assertThat(disabled.actionIntent?.action)
+        assertThat(disabled.enablementActionText).isEqualTo("Select app")
+        assertThat(disabled.enablementActionIntent?.action)
             .isEqualTo(ACTION_MANAGE_NOTES_ROLE_FROM_QUICK_AFFORDANCE)
-        assertThat(disabled.actionIntent?.`package`).isEqualTo(context.packageName)
+        assertThat(disabled.enablementActionIntent?.`package`).isEqualTo(context.packageName)
     }
 
     @Test
@@ -513,15 +513,17 @@ internal class NoteTaskQuickAffordanceConfigTest : SysuiTestCase() {
                 .isTrue()
             val disabled =
                 pickerScreenState as KeyguardQuickAffordanceConfig.PickerScreenState.Disabled
-            assertThat(disabled.explanation)
+            assertThat(disabled.enablementExplanation)
                 .isEqualTo(
                     context.getString(R.string.notes_lockscreen_shortcut_consent_description)
                 )
-            assertThat(disabled.actionText)
+            assertThat(disabled.enablementActionText)
                 .isEqualTo(context.getString(R.string.notes_lockscreen_shortcut_consent_action))
-            assertThat(disabled.actionIntent?.component?.className)
+            assertThat(disabled.enablementActionIntent?.component?.className)
                 .isEqualTo(NoteTaskSetConsentActivity::class.java.name)
-            assertThat(disabled.actionIntent?.`package`).isEqualTo(context.packageName)
+            assertThat(disabled.enablementActionIntent?.`package`).isEqualTo(context.packageName)
+            assertThat(disabled.enablementTitle)
+                .isEqualTo(context.getString(R.string.notes_lockscreen_shortcut_consent_title))
         }
 
     @Test

@@ -39,7 +39,18 @@ class FakeKeyguardQuickAffordanceConfig(
     override val lockScreenState: Flow<KeyguardQuickAffordanceConfig.LockScreenState> =
         _lockScreenState
 
+    private var pickerScreenState: KeyguardQuickAffordanceConfig.PickerScreenState =
+        KeyguardQuickAffordanceConfig.PickerScreenState.Default()
+
     override fun pickerName(): String = pickerName
+
+    override suspend fun getPickerScreenState(): KeyguardQuickAffordanceConfig.PickerScreenState {
+        return pickerScreenState
+    }
+
+    fun setPickerScreenState(pickerScreenState: KeyguardQuickAffordanceConfig.PickerScreenState) {
+        this.pickerScreenState = pickerScreenState
+    }
 
     override fun onTriggered(expandable: Expandable?): OnTriggeredResult {
         return onTriggeredResult

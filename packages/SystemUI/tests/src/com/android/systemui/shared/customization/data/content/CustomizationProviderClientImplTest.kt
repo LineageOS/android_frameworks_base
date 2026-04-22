@@ -18,24 +18,38 @@ package com.android.systemui.shared.customization.data.content
 
 import android.content.ContentResolver
 import android.content.Context
+import android.database.MatrixCursor
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.shared.Flags.FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION
 import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
-import kotlinx.coroutines.test.StandardTestDispatcher
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class CustomizationProviderClientImplTest : SysuiTestCase() {
 
-    @Mock private lateinit var context: Context
+    @get:Rule val setFlagsRule = SetFlagsRule()
+
+    @Mock private lateinit var mockContext: Context
     @Mock private lateinit var contentResolver: ContentResolver
 
     private lateinit var underTest: CustomizationProviderClientImpl
@@ -43,11 +57,11 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        whenever(context.contentResolver).thenReturn(contentResolver)
+        whenever(mockContext.contentResolver).thenReturn(contentResolver)
         underTest =
             CustomizationProviderClientImpl(
-                context = context,
-                backgroundDispatcher = StandardTestDispatcher(),
+                context = mockContext,
+                backgroundDispatcher = UnconfinedTestDispatcher(),
             )
     }
 
@@ -57,5 +71,89 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
 
         verify(contentResolver)
             .notifyChange(Contract.LockScreenQuickAffordances.AffordanceTable.URI, null)
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION)
+    fun queryAffordances_flagOff_enablementDialogCustomizationsNull() = runTest {
+        val cursor =
+            MatrixCursor(
+                arrayOf(
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ID,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.NAME,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.IS_ENABLED,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_EXPLANATION,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_ACTION_TEXT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_ACTION_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
+                )
+            )
+        cursor.addRow(arrayOf("id", "name", 1, 0, "Explanation", "Action", null, null, "Title"))
+        whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+            .thenReturn(cursor)
+
+        val affordances = underTest.queryAffordances()
+
+        assertThat(affordances)
+            .containsExactly(
+                CustomizationProviderClient.Affordance(
+                    id = "id",
+                    name = "name",
+                    iconResourceId = 1,
+                    isEnabled = false,
+                    enablementTitle = null,
+                    enablementExplanation = "Explanation",
+                    enablementActionText = "Action",
+                    enablementActionIntent = null,
+                    configureIntent = null,
+                )
+            )
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION)
+    fun queryAffordances_flagOn_enablementDialogCustomizationsParsed() = runTest {
+        val cursor =
+            MatrixCursor(
+                arrayOf(
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ID,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.NAME,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.IS_ENABLED,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_EXPLANATION,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_ACTION_TEXT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_ACTION_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
+                )
+            )
+        cursor.addRow(arrayOf("id", "name", 1, 0, "Explanation", "Action", null, null, "Title"))
+        whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+            .thenReturn(cursor)
+
+        val affordances = underTest.queryAffordances()
+
+        assertThat(affordances)
+            .containsExactly(
+                CustomizationProviderClient.Affordance(
+                    id = "id",
+                    name = "name",
+                    iconResourceId = 1,
+                    isEnabled = false,
+                    enablementTitle = "Title",
+                    enablementExplanation = "Explanation",
+                    enablementActionText = "Action",
+                    enablementActionIntent = null,
+                    configureIntent = null,
+                )
+            )
     }
 }
