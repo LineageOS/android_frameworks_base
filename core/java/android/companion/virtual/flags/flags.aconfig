@@ -200,16 +200,6 @@ flag {
 }
 
 flag {
-  name: "virtual_camera_stream_close_device_close"
-  namespace: "virtual_devices"
-  description: "Call onStreamClosed when the virtual device or virtual camera is closed"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-  bug: "470486743"
-}
-
-flag {
     name: "computer_control_per_app_consent"
     namespace: "virtual_devices"
     description: "Change consent flow for computer control to a per app model"
