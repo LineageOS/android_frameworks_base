@@ -95,6 +95,7 @@ import com.android.server.appbinding.AppBindingService;
 import com.android.server.appbinding.AppServiceConnection;
 import com.android.server.appbinding.finders.SupervisionAppServiceFinder;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.pm.UserRestrictionsUtils;
 import com.android.server.supervision.SupervisionUserData.PolicyData;
 import com.android.server.utils.Slogf;
 
@@ -1107,6 +1108,27 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private void maybeApplyUserRestrictionsFor(@NonNull UserHandle user) {
+        if (!Flags.enableSupervisionSettingsSessionUpdates()) {
+            applyFactoryResetRestrictionFor(user);
+            return;
+        }
+
+        int userId = user.getIdentifier();
+        boolean isSupervised = isSupervisionEnabledForUser(userId);
+        boolean restrictFactoryReset = isSupervised && hasValidRecoveryMethod(userId);
+
+        for (String restriction : UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS) {
+            boolean enabled =
+                    UserManager.DISALLOW_FACTORY_RESET.equals(restriction)
+                            ? restrictFactoryReset
+                            : isSupervised;
+
+            mDpmInternal.setUserRestrictionForUser(
+                    SupervisionManager.SUPERVISION_SYSTEM_ENTITY, restriction, enabled, userId);
+        }
+    }
+
+    private void applyFactoryResetRestrictionFor(@NonNull UserHandle user) {
         boolean enabled = shouldApplyFactoryResetRestriction(user);
         mDpmInternal.setUserRestrictionForUser(
                 SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
