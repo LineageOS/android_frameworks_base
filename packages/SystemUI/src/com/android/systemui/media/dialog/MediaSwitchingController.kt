@@ -99,7 +99,7 @@ import kotlinx.coroutines.Job
 class MediaSwitchingController
 @AssistedInject
 constructor(
-    private val mContext: Context,
+    @Assisted private val mContext: Context,
     @Assisted private val mPackageName: String?,
     @Assisted private val userHandle: UserHandle?,
     @Assisted private val mToken: MediaSession.Token?,
@@ -197,6 +197,7 @@ constructor(
     interface Factory {
         /** Construct a MediaSwitchingController */
         fun create(
+            mContext: Context,
             packageName: String?,
             userHandle: UserHandle?,
             token: MediaSession.Token?,
