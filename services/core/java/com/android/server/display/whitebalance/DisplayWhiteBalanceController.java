@@ -27,7 +27,6 @@ import com.android.server.LocalServices;
 import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.color.ColorDisplayService.ColorDisplayServiceInternal;
 import com.android.server.display.config.SensorData;
-import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.AmbientFilter;
 import com.android.server.display.utils.History;
 import com.android.server.display.utils.SensorUtils;
@@ -385,13 +384,9 @@ public class DisplayWhiteBalanceController implements
      * Reconfigure the controller when the display changes.
      */
     public void onDisplayChanged(DisplayDeviceConfig config) {
-        if (!Flags.whiteBalanceControllerDdcConfig()) {
-            return;
-        }
         SensorData colorSensorData = config.getColorSensor();
         SensorData ambientLightSensorData = config.getAmbientLightSensor();
-        // with flag remove, have logging only if mLoggingEnabled
-        if (mLoggingEnabled || Flags.whiteBalanceControllerDdcConfig()) {
+        if (mLoggingEnabled) {
             Slog.d(TAG, "onDisplayChanged: colorSensor="
                     + colorSensorData + "; lightSensor=" + ambientLightSensorData);
         }

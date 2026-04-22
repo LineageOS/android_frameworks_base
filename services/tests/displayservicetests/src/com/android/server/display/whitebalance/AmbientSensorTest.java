@@ -35,15 +35,12 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Handler;
 import android.os.Looper;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.config.SensorData;
-import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.SensorUtils;
 import com.android.server.display.whitebalance.AmbientSensor.AmbientBrightnessSensor;
 import com.android.server.display.whitebalance.AmbientSensor.AmbientColorTemperatureSensor;
@@ -71,9 +68,6 @@ public final class AmbientSensorTest {
     public TestableContext mTestableContext = new TestableContext(
             InstrumentationRegistry.getInstrumentation().getContext());
 
-    @Rule
-    public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
     private Handler mHandler = new Handler(Looper.getMainLooper());
 
     private SensorData mLightSensorData = createSensorData(LIGHT_TYPE_STR);
@@ -93,7 +87,6 @@ public final class AmbientSensorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testAmbientBrightnessSensorCallback_NoCallbacks() {
         AmbientBrightnessSensor abs = DisplayWhiteBalanceFactory.createBrightnessSensor(
                 mHandler, mSensorManagerMock, mTestableContext.getResources(),
@@ -113,7 +106,6 @@ public final class AmbientSensorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testAmbientBrightnessSensorCallback_CallbacksCalled() throws Exception {
         final int luxValue = 83;
         AmbientBrightnessSensor abs = DisplayWhiteBalanceFactory.createBrightnessSensor(
@@ -139,7 +131,6 @@ public final class AmbientSensorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testAmbientColorTemperatureSensorCallback_CallbacksCalled() throws Exception {
         final int colorTempValue = 79;
         AmbientColorTemperatureSensor abs = DisplayWhiteBalanceFactory
@@ -165,7 +156,6 @@ public final class AmbientSensorTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSetSensorData_resubscribeSensor() {
         String otherSensorType = "otherSensorType";
         SensorData otherSensorData = createSensorData(otherSensorType);

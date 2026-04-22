@@ -30,8 +30,6 @@ import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.os.Handler;
 import android.os.Looper;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 import android.testing.TestableResources;
 import android.util.TypedValue;
@@ -41,7 +39,6 @@ import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.color.ColorDisplayService;
 import com.android.server.display.config.SensorData;
-import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.AmbientFilter;
 
 import org.junit.Before;
@@ -92,9 +89,6 @@ public final class AmbientLuxTest {
     @Rule
     public TestableContext mTestableContext = new TestableContext(
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getContext());
-
-    @Rule
-    public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws Exception {
@@ -164,7 +158,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testCalculateAdjustedBrightnessNits() {
         doReturn(0.9f).when(mColorDisplayServiceInternalMock).getDisplayWhiteBalanceLuminance();
         DisplayWhiteBalanceController controller =
@@ -175,7 +168,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testNoSpline() throws Exception {
         setBrightnesses();
         setBiases();
@@ -195,7 +187,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSpline_OneSegment() throws Exception {
         final float lowerBrightness = 10.0f;
         final float upperBrightness = 50.0f;
@@ -225,7 +216,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSpline_TwoSegments() throws Exception {
         final float brightness0 = 10.0f;
         final float brightness1 = 50.0f;
@@ -268,7 +258,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSpline_VerticalSegment() throws Exception {
         final float lowerBrightness = 10.0f;
         final float upperBrightness = 10.0f;
@@ -291,7 +280,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSpline_InvalidEndBias() throws Exception {
         setBrightnesses(10.0f, 1000.0f);
         setBiases(0.0f, 2.0f);
@@ -311,7 +299,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSpline_InvalidBeginBias() throws Exception {
         setBrightnesses(10.0f, 1000.0f);
         setBiases(0.1f, 1.0f);
@@ -331,7 +318,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSpline_OneSegmentHighLight() throws Exception {
         final float lowerBrightness = 10.0f;
         final float upperBrightness = 50.0f;
@@ -362,7 +348,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSpline_TwoSegmentsHighLight() throws Exception {
         final float brightness0 = 10.0f;
         final float brightness1 = 50.0f;
@@ -407,7 +392,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testSpline_InvalidCombinations() throws Exception {
         setBrightnesses(100.0f, 200.0f);
         setBiases(0.0f, 1.0f);
@@ -429,7 +413,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testStrongMode() {
         final float lowerBrightness = 10.0f;
         final float upperBrightness = 50.0f;
@@ -468,7 +451,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testLowLight_DefaultAmbient() throws Exception {
         final float lowerBrightness = 10.0f;
         final float upperBrightness = 50.0f;
@@ -497,7 +479,6 @@ public final class AmbientLuxTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_DDC_CONFIG)
     public void testWhiteBalance_updateWithEmptyFilter() throws Exception {
         setAmbientColorTemperatures(5300.0f, 6000.0f, 7000.0f, 8000.0f);
         setDisplayColorTemperatures(6300.0f, 6400.0f, 6850.0f, 7450.0f);

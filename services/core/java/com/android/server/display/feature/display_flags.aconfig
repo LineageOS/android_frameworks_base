@@ -311,16 +311,6 @@ flag {
 }
 
 flag {
-    name: "white_balance_controller_ddc_config"
-    namespace: "display_manager"
-    description: "Enable white balance controller per display configuration if corresponding configuration is present"
-    bug: "479641696"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "update_increase_brightness_ramp_speed"
     namespace: "display_manager"
     description: "Updates the brightness ramp increase max idle millis, so brightness ramp is faster"
