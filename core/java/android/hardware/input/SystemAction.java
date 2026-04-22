@@ -23,6 +23,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 
@@ -34,6 +35,7 @@ import java.lang.annotation.RetentionPolicy;
  */
 @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
 @DataClass(genConstDefs = false, genAidl = false)
+@RavenwoodKeepWholeClass
 public final class SystemAction implements Parcelable {
 
     /**
