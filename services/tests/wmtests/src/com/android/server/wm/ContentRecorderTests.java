@@ -54,6 +54,7 @@ import android.media.projection.StopReason;
 import android.os.IBinder;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.TypedValue;
 import android.view.ContentRecordingSession;
 import android.view.Display;
@@ -95,6 +96,7 @@ public class ContentRecorderTests extends WindowTestsBase {
     private ContentRecorder mContentRecorder;
     @Mock private MediaProjectionManagerWrapper mMediaProjectionManagerWrapper;
     private SurfaceControl mRecordedSurface;
+    private SurfaceControl mRecordedPointer;
 
     @Before public void setUp() {
         mDisplayInfo.type = Display.TYPE_VIRTUAL;
@@ -121,6 +123,7 @@ public class ContentRecorderTests extends WindowTestsBase {
         // GIVEN SurfaceControl can successfully mirror the provided surface.
         mSurfaceSize = new Point(width, height);
         mRecordedSurface = surfaceControlMirrors(mSurfaceSize);
+        mRecordedPointer = surfaceControlMirrorsWithCrop();
 
         DisplayInfo displayInfo = mDisplayInfo;
         displayInfo.logicalWidth = width;
@@ -233,6 +236,38 @@ public class ContentRecorderTests extends WindowTestsBase {
         mContentRecorder.updateRecording();
         assertThat(mContentRecorder.isCurrentlyRecording()).isFalse();
         verify(mMediaProjectionManagerWrapper).stopActiveProjection(StopReason.STOP_ERROR);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MIRROR_WITH_CROP)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SHOW_POINTER_IN_APP_RECORDING)
+    public void testUpdateRecording_task_recordPointer() {
+        defaultInit();
+        mTask.setBounds(new Rect(0, 0, 100, 100));
+        mContentRecorder.setContentRecordingSession(mTaskSession);
+        mContentRecorder.updateRecording();
+
+        // The mirrored pointer is added to the content of the virtual display.
+        verify(mTransaction).reparent(eq(mRecordedPointer),
+                eq(mVirtualDisplayContent.getSurfaceControl()));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MIRROR_WITH_CROP)
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SHOW_POINTER_IN_APP_RECORDING)
+    public void testUpdateRecording_task_hidePointerWhenLostFocus() {
+        defaultInit();
+        mTask.setBounds(new Rect(0, 0, 100, 100));
+        mContentRecorder.setContentRecordingSession(mTaskSession);
+        doReturn(true).when(mTask).isFocused();
+        mContentRecorder.updateRecording();
+        verify(mTransaction).reparent(eq(mRecordedPointer),
+                eq(mVirtualDisplayContent.getSurfaceControl()));
+
+        // Simulate the task losing focus.
+        doReturn(false).when(mTask).isFocused();
+        mContentRecorder.updateRecording();
+        verify(mTransaction).hide(eq(mRecordedPointer));
     }
 
     @Test
@@ -852,5 +887,19 @@ public class ContentRecorderTests extends WindowTestsBase {
         doReturn(surfaceSize).when(mWm.mDisplayManagerInternal).getDisplaySurfaceDefaultSize(
                 anyInt());
         return mirroredSurface;
+    }
+
+    /**
+     * surfaceControl successfully creates a mirrored surface with cropping.
+     */
+    private SurfaceControl surfaceControlMirrorsWithCrop() {
+        SurfaceControl pointerSurface = new SurfaceControl.Builder()
+                .setName("pointerSurface")
+                .setBufferSize(100, 100)
+                .setCallsite("mirrorPointer")
+                .build();
+        doReturn(pointerSurface).when(() -> SurfaceControl.mirrorWithCrop(any(), any()));
+        doReturn(pointerSurface).when(() -> SurfaceControl.mirrorWithCrop(any(), any(), any()));
+        return pointerSurface;
     }
 }
