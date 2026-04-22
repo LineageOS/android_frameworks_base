@@ -387,6 +387,13 @@ flag {
 }
 
 flag {
+    name: "remove_setup_angle_from_settings_apk"
+    namespace: "gpu"
+    description: "remove the option to use ANGLE libraries packaged inside ANGLE Settings apk"
+    bug: "500774439"
+}
+
+flag {
     name: "security_state_service"
     is_exported: true
     namespace: "dynamic_spl"
