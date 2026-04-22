@@ -57,7 +57,7 @@ class DesktopScrimController(
         IWallpaperManager.Stub.asInterface(ServiceManager.getService(Context.WALLPAPER_SERVICE))
 
     private val wallpaperDimAmount: Float =
-        SystemProperties.getInt("persist.wm.debug.wallpaper_dim_amount", 100).toFloat() / 100
+        SystemProperties.getInt("persist.wm.debug.wallpaper_dim_amount", 70).toFloat() / 100
 
     private val lastAppliedScrimState =
         mutableMapOf<Int, Boolean>() // displayId to applyLightOutEffect
