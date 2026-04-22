@@ -31,6 +31,13 @@ flag {
 }
 
 flag {
+    name: "enable_concurrent_ui_automation"
+    namespace: "accessibility"
+    description: "Controls whether to enable concurrent multi-user support for UiAutomation."
+    bug: "433826890"
+}
+
+flag {
     name: "enable_key_gesture_shortcut_settings"
     namespace: "accessibility"
     description: "Adds the keyboard gesture to relevant accessibility shortcut settings pages"
