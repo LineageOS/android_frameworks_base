@@ -516,18 +516,7 @@ public class PhoneWindowManagerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_USE_EVENT_DISPLAY_ID_FOR_KEY_WAKEUP)
-    public void testWakeKey_wakesCorrectDisplay_useEventDisplayId() {
-        testWakeKey_wakesCorrectDisplay(/* expectEventDisplayIdForWakeup= */ true);
-    }
-
-    @Test
-    @DisableFlags(com.android.hardware.input.Flags.FLAG_USE_EVENT_DISPLAY_ID_FOR_KEY_WAKEUP)
-    public void testWakeKey_wakesCorrectDisplay_notUseEventDisplayId() {
-        testWakeKey_wakesCorrectDisplay(/* expectEventDisplayIdForWakeup= */ false);
-    }
-
-    private void testWakeKey_wakesCorrectDisplay(boolean expectEventDisplayIdForWakeup) {
+    public void testWakeKey_wakesCorrectDisplay() {
         initPhoneWindowManager();
         final int keyCode = KEYCODE_POWER;
         final long time = 100L;
@@ -543,10 +532,9 @@ public class PhoneWindowManagerTests {
 
         mPhoneWindowManager.interceptKeyBeforeQueueing(event, WindowManagerPolicy.FLAG_WAKE);
 
-        final int expectedDisplayId = expectEventDisplayIdForWakeup ? displayId : DEFAULT_DISPLAY;
         verify(mWindowWakeUpPolicy)
                 .wakeUpFromKey(
-                        expectedDisplayId,
+                        displayId,
                         time,
                         keyCode,
                         /* isDown= */ true,
@@ -554,18 +542,7 @@ public class PhoneWindowManagerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_USE_EVENT_DISPLAY_ID_FOR_KEY_WAKEUP)
-    public void testPowerMultiPress_wakesCorrectDisplay_useEventDisplayId() {
-        testPowerMultiPress_wakesCorrectDisplay(/* expectEventDisplayIdForWakeup= */ true);
-    }
-
-    @Test
-    @DisableFlags(com.android.hardware.input.Flags.FLAG_USE_EVENT_DISPLAY_ID_FOR_KEY_WAKEUP)
-    public void testPowerMultiPress_wakesCorrectDisplay_notUseEventDisplayId() {
-        testPowerMultiPress_wakesCorrectDisplay(/* expectEventDisplayIdForWakeup= */ false);
-    }
-
-    private void testPowerMultiPress_wakesCorrectDisplay(boolean expectEventDisplayIdForWakeup) {
+    public void testPowerMultiPress_wakesCorrectDisplay() {
         when(mDisplayPolicy.isAwake()).thenReturn(false);
         when(mDisplayPolicy.isScreenOnEarly()).thenReturn(false);
         Settings.Global.putInt(mContext.getContentResolver(),
@@ -577,10 +554,9 @@ public class PhoneWindowManagerTests {
         final int displayId = 5;
         mPhoneWindowManager.powerPress(time, /* count= */ 3, displayId);
 
-        final int expectedDisplayId = expectEventDisplayIdForWakeup ? displayId : DEFAULT_DISPLAY;
         verify(mWindowWakeUpPolicy)
                 .wakeUpFromKey(
-                        expectedDisplayId,
+                        displayId,
                         time,
                         KEYCODE_POWER,
                         /* isDown= */ false,
@@ -622,7 +598,6 @@ public class PhoneWindowManagerTests {
      * falls back to the default behavior of the window manager.
      */
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_USE_EVENT_DISPLAY_ID_FOR_KEY_WAKEUP)
     public void testInterceptKeyBeforeQueueing_powerKey_invalidDisplay_retainsDisplay() {
         initPhoneWindowManager();
         int[] wakeKeyCodes = new int[] {
