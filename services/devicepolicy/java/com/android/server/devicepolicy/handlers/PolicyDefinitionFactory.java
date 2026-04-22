@@ -47,7 +47,6 @@ import androidx.annotation.VisibleForTesting;
 import com.android.server.devicepolicy.EnforcingAdmin;
 import com.android.server.devicepolicy.IntegerPolicySerializer;
 import com.android.server.devicepolicy.LeastRecent;
-import com.android.server.devicepolicy.ListOfPackagePolicySerializer;
 import com.android.server.devicepolicy.ListOfStringPolicySerializer;
 import com.android.server.devicepolicy.ListUnion;
 import com.android.server.devicepolicy.LongPolicySerializer;
@@ -64,6 +63,7 @@ import com.android.server.devicepolicy.TopPriority;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -76,7 +76,7 @@ public class PolicyDefinitionFactory {
     public interface Factory<T> {
 
         @Nullable
-        public PolicyDefinition<T> build(@NonNull PolicyDefinition.Builder<T> builder);
+        public PolicyDefinition<T> build(@NonNull Supplier<PolicyDefinition.Builder<T>> builder);
     }
     ;
 
@@ -115,7 +115,7 @@ public class PolicyDefinitionFactory {
         addFactory(
                 PolicyIdentifier.AUTO_TIME,
                 builder -> {
-                    return builder
+                    return builder.get()
                             // Override the name so it matches the name previously used to store
                             // this policy inside DPE. This way no migration is needed.
                             .setKey(new NoArgsPolicyKey(DevicePolicyIdentifiers.AUTO_TIME_POLICY))
@@ -135,7 +135,7 @@ public class PolicyDefinitionFactory {
         addFactory(
                 PolicyIdentifier.AUTO_TIME_ZONE,
                 builder -> {
-                    return builder
+                    return builder.get()
                             // Override the name so it matches the name previously used to store
                             // this policy inside DPE. This way no migration is needed.
                             .setKey(
@@ -157,7 +157,7 @@ public class PolicyDefinitionFactory {
         addFactory(
                 PolicyIdentifier.LOCKSCREEN_MESSAGE,
                 builder -> {
-                    return builder
+                    return builder.get()
                             // TODO(b/457343029): Replace with DPC priority.
                             .setResolutionMechanism(new MostRecent<>())
                             .setEnforcerCallback(PolicyEnforcerCallbacks::setLockScreenInfoPolicy)
@@ -166,9 +166,10 @@ public class PolicyDefinitionFactory {
         addFactory(
                 PolicyIdentifier.CONTENT_RESTRICTION_APPS,
                 builder -> {
-                    return builder.setEnforcerCallback(
-                                    PolicyEnforcerCallbacks::setContentRestrictionApps)
-                            .build();
+                    // This policy is stored as a list of package names inside DPE, so return null
+                    // here and pass the pre-existing PolicyDefinition into the constructor
+                    // of `ListOfPackageIdentifierPolicyHandler`.
+                    return null;
                 });
         addFactory(
                 PolicyIdentifier.APP_INSTALL,
@@ -260,13 +261,11 @@ public class PolicyDefinitionFactory {
         }
 
         public PolicyDefinition<T> build() {
-            var builder = createPrePopulatedBuilder();
-
             if (mFactories.containsKey(mIdentifier)) {
-                return mFactories.get(mIdentifier).build(builder);
+                return mFactories.get(mIdentifier).build(() -> createPrePopulatedBuilder());
             }
 
-            return builder.build();
+            return createPrePopulatedBuilder().build();
         }
 
         public PolicyDefinition.Builder<T> createPrePopulatedBuilder() {
@@ -325,7 +324,12 @@ public class PolicyDefinitionFactory {
                         case ListPolicyMetadata l ->
                                 switch (l.getElementMetadata()) {
                                     case StringPolicyMetadata s -> ListUnion.STRING;
-                                    case PackagePolicyMetadata p -> ListUnion.PACKAGE;
+                                    case PackagePolicyMetadata p ->
+                                            throw new UnsupportedOperationException(
+                                                    "ListUnion is not supported on package list"
+                                                        + " policies. Please use"
+                                                        + " ListOfPackageIdentifierPolicyHandler in"
+                                                        + " the factory.");
                                     default ->
                                             throw new UnsupportedOperationException(
                                                     "Unsupported list policy: " + l.getId());
@@ -342,6 +346,7 @@ public class PolicyDefinitionFactory {
             return values.stream().map(v -> convertor.toPolicyValue(v)).toList();
         }
 
+        @Nullable
         private PolicySerializer<T> getSerializer() {
             // Cast is safe since metadata already checked the type when building.
             return (PolicySerializer<T>)
@@ -358,12 +363,19 @@ public class PolicyDefinitionFactory {
                     };
         }
 
+        @Nullable
         private PolicySerializer<List<T>> getListSerializer(ListPolicyMetadata<T> listPolicy) {
             // Cast is safe since metadata already checked the type when building.
             return (PolicySerializer)
                     switch (listPolicy.getElementMetadata()) {
                         case StringPolicyMetadata s -> new ListOfStringPolicySerializer();
-                        case PackagePolicyMetadata p -> new ListOfPackagePolicySerializer();
+                        // No serializer for package lists. Should always use
+                        // ListOfPackageIdentifierPolicyHandler in the factory.
+                        case PackagePolicyMetadata p ->
+                                throw new UnsupportedOperationException(
+                                        "No serializer for package lists. Use"
+                                                + " ListOfPackageIdentifierPolicyHandler in the"
+                                                + " factory.");
                         default ->
                                 throw new UnsupportedOperationException(
                                         "Unsupported list policy: " + listPolicy.getId());

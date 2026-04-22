@@ -20,6 +20,7 @@ import static com.android.server.devicepolicy.PolicyDefinition.APP_FUNCTIONS;
 import static com.android.server.devicepolicy.PolicyDefinition.AUDIT_LOGGING;
 import static com.android.server.devicepolicy.PolicyDefinition.COMMON_CRITERIA_MODE;
 import static com.android.server.devicepolicy.PolicyDefinition.CONTENT_PROTECTION;
+import static com.android.server.devicepolicy.PolicyDefinition.CONTENT_RESTRICTION_APPS;
 import static com.android.server.devicepolicy.PolicyDefinition.CROSS_PROFILE_WIDGET_PROVIDER;
 import static com.android.server.devicepolicy.PolicyDefinition.GENERIC_ACCOUNT_MANAGEMENT_DISABLED;
 import static com.android.server.devicepolicy.PolicyDefinition.GENERIC_APPLICATION_HIDDEN;
@@ -47,6 +48,7 @@ import static com.android.server.devicepolicy.PolicyDefinition.USER_CONTROLLED_D
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.DevicePolicyIdentifiers;
+import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyKey;
 import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.flags.Flags;
@@ -194,6 +196,8 @@ public class PolicyDefinitionMap {
                 CROSS_PROFILE_WIDGET_PROVIDER);
         policyDefinitions.put(
                 DevicePolicyIdentifiers.COMMON_CRITERIA_MODE_POLICY, COMMON_CRITERIA_MODE);
+        policyDefinitions.put(
+                PolicyIdentifier.CONTENT_RESTRICTION_APPS.getId(), CONTENT_RESTRICTION_APPS);
 
         // User Restriction Policies
         Map<String, Integer> userRestrictionFlags = new HashMap<>();

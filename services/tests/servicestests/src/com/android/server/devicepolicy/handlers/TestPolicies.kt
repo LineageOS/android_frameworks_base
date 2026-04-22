@@ -33,11 +33,11 @@ import android.app.admin.metadata.ResolutionMechanismMetadata
 import android.app.admin.metadata.StringPolicyMetadata
 import com.android.server.devicepolicy.CallerIdentity
 import com.android.server.devicepolicy.IntegerPolicySerializer
-import com.android.server.devicepolicy.ListOfPackagePolicySerializer
 import com.android.server.devicepolicy.ListOfStringPolicySerializer
 import com.android.server.devicepolicy.LongPolicySerializer
 import com.android.server.devicepolicy.MostRecent
 import com.android.server.devicepolicy.PackagePolicySerializer
+import com.android.server.devicepolicy.PackageSetPolicySerializer
 import com.android.server.devicepolicy.PolicyDefinition
 import com.android.server.devicepolicy.PolicyEnforcerCallbacks
 import com.android.server.devicepolicy.StringPolicySerializer
@@ -364,11 +364,11 @@ object ListOfPackagePolicy {
             listOf(PackageIdentifier("com.example.app").createTransport())
         )
     val definition =
-        PolicyDefinition<List<PackageIdentifier>>(
+        PolicyDefinition<Set<String>>(
             NoArgsPolicyKey(name),
             MostRecent(),
             PolicyEnforcerCallbacks::noOp,
-            ListOfPackagePolicySerializer(),
+            PackageSetPolicySerializer(),
         )
 }
 

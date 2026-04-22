@@ -543,7 +543,7 @@ public final class PolicyEnforcerCallbacks {
     }
 
     public static CompletableFuture<Boolean> setContentRestrictionApps(
-            @Nullable List<PackageIdentifier> packages, @NonNull Context context, int userId,
+            @Nullable Set<String> packages, @NonNull Context context, int userId,
             @NonNull PolicyKey policyKey) {
         if (!android.app.contentrestriction.flags.Flags.contentRestrictionApi()) {
             return AndroidFuture.completedFuture(false);
@@ -555,9 +555,7 @@ public final class PolicyEnforcerCallbacks {
                 List<String> pkgList =
                         packages == null
                                 ? Collections.emptyList()
-                                : packages.stream()
-                                        .map(PackageIdentifier::getPackageName)
-                                        .toList();
+                                : packages.stream().toList();
                 crm.setContentRestrictionPackages(userId, pkgList, "device_policy");
             }
             return AndroidFuture.completedFuture(true);

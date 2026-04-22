@@ -18,8 +18,8 @@ package com.android.server.devicepolicy;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.admin.PolicyValue;
 import android.app.admin.PackageSetPolicyValue;
+import android.app.admin.PolicyValue;
 import android.util.Log;
 
 import com.android.modules.utils.TypedXmlPullParser;
@@ -30,9 +30,10 @@ import java.util.Objects;
 import java.util.Set;
 
 // TODO(scottjonathan): Replace with generic set implementation
-final class PackageSetPolicySerializer extends PolicySerializer<Set<String>> {
+public final class PackageSetPolicySerializer extends PolicySerializer<Set<String>> {
     private static final String ATTR_VALUES = "strings";
     private static final String ATTR_VALUES_SEPARATOR = ";";
+
     @Override
     void saveToXml(TypedXmlSerializer serializer, @NonNull Set<String> value) throws IOException {
         Objects.requireNonNull(value);
