@@ -16,6 +16,7 @@
 
 package com.android.systemui.headline.ui.composable
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -87,7 +88,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
     }
 
     @Test
-    fun allChipsScenes_newItemsFirst() {
+    fun allChipsScenes_maintainsRetainedOrder() {
         val viewModel = MutableHeadlineViewModelImpl()
         lateinit var underTest: HeadlineCarouselSceneState
         composeTestRule.mainClock.autoAdvance = false
@@ -100,15 +101,37 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
         viewModel.updateChips(listOf(CHIP_1))
         composeTestRule.mainClock.advanceTimeByFrame()
 
-        // Swap for chip2, chip2 should be first and chip1 is retained in second position
+        // Swap for chip2, chip2 should be second and chip1 is retained in first position
         viewModel.updateChips(listOf(CHIP_2))
         composeTestRule.mainClock.advanceTimeByFrame()
 
-        assertThat(underTest.allChipsScenes).containsExactly(CHIP_2, CHIP_1).inOrder()
+        assertThat(underTest.allChipsScenes).containsExactly(CHIP_1, CHIP_2).inOrder()
 
         // Complete the animation, only chip2 remains
         composeTestRule.mainClock.advanceTimeBy(1000L)
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_2)
+    }
+
+    @Test
+    fun allChipsScenes_maintainsMiddleRetainedOrder() {
+        // Start with chip1, chip2, chip3
+        val viewModel =
+            MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1, CHIP_2, CHIP_3)) }
+        lateinit var underTest: HeadlineCarouselSceneState
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            underTest = rememberHeadlineCarouselSceneState(viewModel)
+            Headline(viewModel, underTest)
+
+            // Make chip2 the current scene
+            LaunchedEffect(Unit) { underTest.animateOrSnapTo(CHIP_2.key.toSceneKey()) }
+        }
+
+        // Remove chip2, it should be retained in the middle
+        viewModel.updateChips(listOf(CHIP_1, CHIP_3))
+        composeTestRule.mainClock.advanceTimeByFrame()
+
+        assertThat(underTest.allChipsScenes).containsExactly(CHIP_1, CHIP_2, CHIP_3).inOrder()
     }
 
     private companion object {
@@ -116,5 +139,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
             HeadlineChipItemViewModel(HeadlineChipItemKey("chip1"), emptyList(), emptyList())
         val CHIP_2 =
             HeadlineChipItemViewModel(HeadlineChipItemKey("chip2"), emptyList(), emptyList())
+        val CHIP_3 =
+            HeadlineChipItemViewModel(HeadlineChipItemKey("chip3"), emptyList(), emptyList())
     }
 }
