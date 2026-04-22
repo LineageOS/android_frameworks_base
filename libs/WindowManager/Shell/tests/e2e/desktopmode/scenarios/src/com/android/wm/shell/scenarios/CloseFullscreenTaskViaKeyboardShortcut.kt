@@ -28,10 +28,7 @@ import org.junit.After
 import org.junit.Test
 
 /** Base scenario test for closing a fullscreen task via the keyboard shortcut. */
-@RequiresFlagsEnabled(
-    Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-    Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM,
-)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
 abstract class CloseFullscreenTaskViaKeyboardShortcut : TestScenarioBase() {
     private val wmHelper = WindowManagerStateHelper(getInstrumentation())
     private val testApp = DesktopModeAppHelper(SimpleAppHelper(getInstrumentation()))

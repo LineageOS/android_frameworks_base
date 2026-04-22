@@ -242,8 +242,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             // Don't explicitly set to freeform if task is launching in full-screen in desktop-first
             // container, as it should already inherit freeform by default if undefined.
             requestFullscreen |= task.getWindowingMode() == WINDOWING_MODE_FULLSCREEN;
-            if (Flags.enableDesktopFirstExemptedSourceBugfix() && hasLaunchWindowingMode
-                    && outParams.mWindowingMode != WINDOWING_MODE_FULLSCREEN) {
+            if (hasLaunchWindowingMode && outParams.mWindowingMode != WINDOWING_MODE_FULLSCREEN) {
                 // The windowing mode is already resolved to non-fullscreen by other policy.
                 requestFullscreen = false;
             }
@@ -356,8 +355,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return true;
         }
 
-        if (DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_POLICY_IN_LPM.isTrue()
-                && taskDisplayArea.inFreeformWindowingMode()) {
+        if (taskDisplayArea.inFreeformWindowingMode()) {
             // The display is in desktop-first mode but non-freeform mode is requested.
             return false;
         }
@@ -402,10 +400,6 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             @Nullable ActivityRecord source,
             @Nullable ActivityOptions options,
             @NonNull TaskDisplayArea taskDisplayArea) {
-        if (!DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_POLICY_IN_LPM.isTrue()) {
-            return WINDOWING_MODE_UNDEFINED;
-        }
-
         if (!taskDisplayArea.inFreeformWindowingMode()) {
             // The display is in touch-first mode.
             return WINDOWING_MODE_UNDEFINED;
@@ -430,35 +424,29 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                 && source.getTask() == task
                 && (!Flags.enableDesktopFirstPolicyRelaunchBugfix() || activity != source);
         if (isFullscreenRelaunch) {
-            if (Flags.enableDesktopFirstExemptedSourceBugfix()) {
-                final boolean isSourceExempt = mDesktopModeCompatPolicy
-                        .isTopActivityExemptFromDesktopWindowing(source.mActivityComponent,
-                                source.isNoDisplay(), !source.occludesParent(),
-                                task.getNonFinishingActivityCount(), source.mUserId, source.info,
-                                source.getActivityType());
-                if (!isSourceExempt) {
-                    // Fullscreen relaunch is not a target of desktop-first policy.
-                    appendLog("desktop-first-but-fullscreen-relaunch");
-                    return WINDOWING_MODE_FULLSCREEN;
-                }
-
-                ActivityRecord rootActivity = task.getRootActivity();
-                if (rootActivity != null
-                        && mDesktopModeCompatPolicy.isPartOfDefaultHomePackageOrNoHomeAvailable(
-                                rootActivity.mActivityComponent.getPackageName(),
-                                rootActivity.mUserId,
-                                rootActivity.mActivityComponent.getClassName())) {
-                    appendLog("desktop-first-but-fullscreen-relaunch-from-home");
-                    return WINDOWING_MODE_FULLSCREEN;
-                }
-
-                // Fullscreen relaunch but the source activity was exempted from desktop, so we
-                // continue to evaluate the desktop-first policy.
-            } else {
+            final boolean isSourceExempt = mDesktopModeCompatPolicy
+                    .isTopActivityExemptFromDesktopWindowing(source.mActivityComponent,
+                            source.isNoDisplay(), !source.occludesParent(),
+                            task.getNonFinishingActivityCount(), source.mUserId, source.info,
+                            source.getActivityType());
+            if (!isSourceExempt) {
                 // Fullscreen relaunch is not a target of desktop-first policy.
                 appendLog("desktop-first-but-fullscreen-relaunch");
                 return WINDOWING_MODE_FULLSCREEN;
             }
+
+            ActivityRecord rootActivity = task.getRootActivity();
+            if (rootActivity != null
+                    && mDesktopModeCompatPolicy.isPartOfDefaultHomePackageOrNoHomeAvailable(
+                            rootActivity.mActivityComponent.getPackageName(),
+                            rootActivity.mUserId,
+                            rootActivity.mActivityComponent.getClassName())) {
+                appendLog("desktop-first-but-fullscreen-relaunch-from-home");
+                return WINDOWING_MODE_FULLSCREEN;
+            }
+
+            // Fullscreen relaunch but the source activity was exempted from desktop, so we
+            // continue to evaluate the desktop-first policy.
         }
 
         if (Flags.enableDesktopFirstPolicyFullscreenRefocusBugfix()) {
@@ -477,22 +465,20 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                     /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
             );
 
-            if (Flags.enableDesktopFirstMultipleLaunchRootBugfix()) {
-                final Task launchRootCandidateUndefined = taskDisplayArea.getLaunchRootTask(
-                        WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_STANDARD,
-                        /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
-                );
-                if (launchRootCandidateFreeform != launchRootCandidateUndefined
-                        && launchRootCandidateUndefined != null
-                        && launchRootCandidateUndefined.mCreatedByOrganizer) {
-                    // If a different launch root for WINDOWING_MODE_UNDEFINED is available, use it.
-                    // This usually happens on CTS runs with TestTaskOrganizer.
-                    Slog.w(TAG, "Multiple launch root detected. Skip entering desktop for " + task
-                            + ", launchRootCandidateUndefined=" + launchRootCandidateUndefined
-                            + ", launchRootCandidateFreeform=" + launchRootCandidateFreeform);
-                    appendLog("desktop-first-but-undefined-launch-root-exists");
-                    return WINDOWING_MODE_UNDEFINED;
-                }
+            final Task launchRootCandidateUndefined = taskDisplayArea.getLaunchRootTask(
+                    WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_STANDARD,
+                    /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
+            );
+            if (launchRootCandidateFreeform != launchRootCandidateUndefined
+                    && launchRootCandidateUndefined != null
+                    && launchRootCandidateUndefined.mCreatedByOrganizer) {
+                // If a different launch root for WINDOWING_MODE_UNDEFINED is available, use it.
+                // This usually happens on CTS runs with TestTaskOrganizer.
+                Slog.w(TAG, "Multiple launch root detected. Skip entering desktop for " + task
+                        + ", launchRootCandidateUndefined=" + launchRootCandidateUndefined
+                        + ", launchRootCandidateFreeform=" + launchRootCandidateFreeform);
+                appendLog("desktop-first-but-undefined-launch-root-exists");
+                return WINDOWING_MODE_UNDEFINED;
             }
 
             final boolean isAnyDeskActive = launchRootCandidateFreeform != null

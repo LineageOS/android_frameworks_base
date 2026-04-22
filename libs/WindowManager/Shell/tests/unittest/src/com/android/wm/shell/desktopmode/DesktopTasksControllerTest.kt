@@ -4954,88 +4954,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
-    fun handleRequest_fullscreenTask_noInDesk_enforceDesktop_freeformDisplay_movesToDesk() {
-        val deskId = 0
-        taskRepository.setDeskInactive(deskId)
-        whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(null)
-        desktopState.enterDesktopByDefaultOnFreeformDisplay = true
-        val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
-        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
-
-        val fullscreenTask = createFullscreenTask()
-        val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
-
-        assertNotNull(wct, "should handle request")
-        verify(desksOrganizer).moveTaskToDesk(wct, deskId, fullscreenTask)
-    }
-
-    @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_BASED_DEFAULT_TO_DESKTOP_BUGFIX)
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
-    fun handleRequest_fullscreenTask_noInDesk_enforceDesktop_freeformDisplay_movesToDesk_desktopFirst() {
-        // Ensure the force enter desktop works when the deprecated flag is off.
-        desktopState.enterDesktopByDefaultOnFreeformDisplay = false
-        val deskId = 0
-        taskRepository.setDeskInactive(deskId)
-        whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(null)
-        val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
-        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
-
-        val fullscreenTask = createFullscreenTask()
-        val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
-
-        assertNotNull(wct, "should handle request")
-        verify(desksOrganizer).moveTaskToDesk(wct, deskId, fullscreenTask)
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
-    fun handleRequest_fullscreenTask_noInDesk_enforceDesktop_secondaryDisplay_movesToDesk() {
-        val deskId = 5
-        taskRepository.addDesk(displayId = SECONDARY_DISPLAY_ID, deskId = deskId)
-        taskRepository.setDeskInactive(deskId)
-        whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(null)
-        desktopState.enterDesktopByDefaultOnFreeformDisplay = true
-        assertNotNull(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY))
-            .configuration
-            .windowConfiguration
-            .windowingMode = WINDOWING_MODE_FREEFORM
-
-        val fullscreenTask = createFullscreenTask(displayId = SECONDARY_DISPLAY_ID)
-        val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
-
-        assertNotNull(wct, "should handle request")
-        verify(desksOrganizer).moveTaskToDesk(wct, deskId, fullscreenTask)
-    }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_FIRST_BASED_DEFAULT_TO_DESKTOP_BUGFIX,
-        Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX,
-    )
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
-    fun handleRequest_fullscreenTask_fullscreenFocused_freeformDisplay_returnNull() {
-        val deskId = 0
-        taskRepository.setDeskInactive(deskId)
-        whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(null)
-        val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
-        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
-
-        val focusedFullscreenTask = setUpFullscreenTask()
-        whenever(focusTransitionObserver.getFocusedTaskIdOnDisplay(any()))
-            .thenReturn(focusedFullscreenTask.taskId)
-
-        val fullscreenTask = createFullscreenTask()
-
-        assertThat(controller.handleRequest(Binder(), createTransition(fullscreenTask))).isNull()
-    }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_FIRST_BASED_DEFAULT_TO_DESKTOP_BUGFIX,
-        Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM,
-    )
     fun handleRequest_fullscreenTask_noInDesk_enforceDesktop_desktopFirst_returnNull() {
         val deskId = 0
         taskRepository.setDeskInactive(deskId)
@@ -5261,30 +5180,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         assertNotNull(result)
         verify(desksOrganizer).moveTaskToDesk(result, deskId = 0, freeformTask)
-    }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_FIRST_BASED_DEFAULT_TO_DESKTOP_BUGFIX,
-        Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX,
-    )
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_IN_LPM)
-    fun handleRequest_freeformTask_fullscreenFocused_freeformDisplay_moveToFullscreen() {
-        val deskId = 0
-        taskRepository.setDeskInactive(deskId)
-        whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(null)
-        val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
-        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
-
-        val focusedFullscreenTask = setUpFullscreenTask()
-        whenever(focusTransitionObserver.getFocusedTaskIdOnDisplay(any()))
-            .thenReturn(focusedFullscreenTask.taskId)
-
-        val freeformTask = createFreeformTask(displayId = DEFAULT_DISPLAY)
-
-        val wct = controller.handleRequest(Binder(), createTransition(freeformTask))
-        assertThat(wct?.changes[freeformTask.token.asBinder()]?.windowingMode)
-            .isEqualTo(WINDOWING_MODE_FULLSCREEN)
     }
 
     @Test
