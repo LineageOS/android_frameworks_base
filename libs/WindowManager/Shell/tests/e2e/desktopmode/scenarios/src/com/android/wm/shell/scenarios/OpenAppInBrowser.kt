@@ -19,12 +19,16 @@ package com.android.wm.shell.scenarios
 import android.app.Instrumentation
 import android.tools.Rotation
 import android.tools.device.apphelpers.BrowserAppHelper
-import android.tools.device.apphelpers.GmailAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.android.server.wm.flicker.helpers.AppToWebAppHelper
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
+import com.android.window.flags.Flags
+import com.android.wm.shell.Utils
 import org.junit.After
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -40,24 +44,31 @@ abstract class OpenAppInBrowser(val rotation: Rotation = Rotation.ROTATION_0) :
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
-    private val mailApp = DesktopModeAppHelper(GmailAppHelper(instrumentation))
+    private val testApp = DesktopModeAppHelper(AppToWebAppHelper(instrumentation))
     private val browserApp = BrowserAppHelper(instrumentation)
 
     @Before
     fun setup() {
-        mailApp.launchViaIntent(wmHelper)
+        testApp.launchViaIntent(wmHelper)
     }
 
     @Test
     open fun triggerInFullScreen() {
-        mailApp.clickOpenAppInBrowserButton(wmHelper, device, isDesktop = false)
+        // Open app in browser in fullscreen windowing mode needs to be triggered by hovering
+        // the top to show window controls, this has noe been implemented yet.
+        // TODO(b/499840635): Update test to trigger "Open app in browser" via new window control
+        Assume.assumeFalse(
+            Utils.isInDesktopFirstMode(wmHelper, DEFAULT_DISPLAY) &&
+                Flags.enableFullscreenWindowControls()
+        )
+        testApp.clickOpenAppInBrowserButton(wmHelper, device, isDesktop = false)
         wmHelper.StateSyncBuilder().withFullScreenApp(browserApp).waitForAndVerify()
     }
 
     @Test
     open fun triggerInDesktopMode() {
-        mailApp.enterDesktopMode(wmHelper, device)
-        mailApp.clickOpenAppInBrowserButton(wmHelper, device, isDesktop = true)
+        testApp.enterDesktopMode(wmHelper, device)
+        testApp.clickOpenAppInBrowserButton(wmHelper, device, isDesktop = true)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle()
@@ -71,6 +82,6 @@ abstract class OpenAppInBrowser(val rotation: Rotation = Rotation.ROTATION_0) :
         // (and remove all opened windows) to prevent affecting other tests.
         browserApp.clearStorage()
         browserApp.exit(wmHelper)
-        mailApp.exit(wmHelper)
+        testApp.exit(wmHelper)
     }
 }
