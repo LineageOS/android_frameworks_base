@@ -66,14 +66,12 @@ import com.android.internal.inputmethod.InputBindResult;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
 @RunWith(AndroidJUnit4.class)
-@Ignore("b/502748175")
 public class InputMethodBindingControllerTest extends InputMethodManagerServiceTestBase {
 
     private static final String PACKAGE_NAME = "com.android.frameworks.inputmethodtests";
