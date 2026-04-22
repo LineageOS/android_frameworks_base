@@ -121,11 +121,21 @@ constructor(
             MutableStateFlow(false)
         }
 
-    private val isLowLight: Flow<Boolean> =
-        combine(lowLightShellCommand.forcedLowLight, isLowLightFromSensor) {
-            forcedValue,
-            sensorValue ->
-            forcedValue ?: sensorValue
+    /** Whether the device should force low light behavior in direct boot-mode */
+    private val isDirectBootLowLightFromConfigurations: Flow<Boolean> =
+        if (lowLightSettingsInteractor.allowLowLightBehaviorWhenLocked) {
+            not(userLockedInteractor.isUserUnlocked(UserHandle.CURRENT))
+        } else {
+            flowOf(false)
+        }
+
+    private val shouldChangeToLowLight: Flow<Boolean> =
+        combine(
+            lowLightShellCommand.forcedLowLight,
+            isLowLightFromSensor,
+            isDirectBootLowLightFromConfigurations,
+        ) { forcedValue, sensorValue, directBootValue ->
+            forcedValue ?: (sensorValue || directBootValue)
         }
 
     /**
@@ -207,14 +217,7 @@ constructor(
                 // Force lowlight only if idle and in either direct-boot
                 // mode or in a lowlight environment.
                 if (it) {
-                    anyOf(
-                        isLowLight,
-                        if (lowLightSettingsInteractor.allowLowLightBehaviorWhenLocked) {
-                            not(userLockedInteractor.isUserUnlocked(UserHandle.CURRENT))
-                        } else {
-                            flowOf(false)
-                        },
-                    )
+                    shouldChangeToLowLight
                 } else {
                     flowOf(false)
                 }
