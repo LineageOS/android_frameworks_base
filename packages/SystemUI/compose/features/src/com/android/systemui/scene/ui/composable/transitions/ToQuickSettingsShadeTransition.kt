@@ -40,11 +40,9 @@ fun TransitionBuilder.toQuickSettingsShadeTransition(
     )
 
     fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
-    fractionRange(start = .3f) {
-        fade(QuickSettingsShade.Elements.StatusBar)
-        fade(QuickSettingsShade.Elements.Header)
-        fade(QuickSettingsShade.Elements.Toolbar)
-    }
+    fractionRange(start = .1f, end = 0.2f) { fade(QuickSettingsShade.Elements.StatusBar) }
+    fractionRange(start = .15f, end = 0.25f) { fade(QuickSettingsShade.Elements.Header) }
+    fractionRange(start = .2f, end = 0.33f) { fade(QuickSettingsShade.Elements.Toolbar) }
 }
 
 private val DefaultDuration = 300.milliseconds
