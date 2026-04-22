@@ -58,6 +58,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
+import android.service.personalcontext.PersonalContextManagerMetadata;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
@@ -95,6 +96,11 @@ import java.util.UUID;
 public class PersonalContextManagerServiceTest {
     private static final int USER_ID_1 = 10;
     private static final int USER_ID_2 = 11;
+
+    private static final PersonalContextManagerMetadata USER_METADATA_1 =
+            new PersonalContextManagerMetadata(USER_ID_1);
+    private static final PersonalContextManagerMetadata USER_METADATA_2 =
+            new PersonalContextManagerMetadata(USER_ID_2);
 
     private static final String TEST_PACKAGE_NAME = "test.package";
     private static final ParcelUuid TEST_COMPONENT_UUID = new ParcelUuid(UUID.randomUUID());
@@ -192,8 +198,8 @@ public class PersonalContextManagerServiceTest {
         mUser2 = new SystemService.TargetUser(USER_INFO_2);
         mSystemUser = new SystemService.TargetUser(SYSTEM_USER_INFO);
 
-        mBinderService.setEnabled(USER_ID_1, true);
-        mBinderService.setEnabled(USER_ID_2, true);
+        mBinderService.setEnabled(USER_METADATA_1, true);
+        mBinderService.setEnabled(USER_METADATA_2, true);
     }
 
     @Test
@@ -300,10 +306,10 @@ public class PersonalContextManagerServiceTest {
     public void testNotEnabled_doesNotRegisterClients() {
         mService.onUserStarting(mUser1);
         mService.onUserUnlocked(mUser1);
-        mBinderService.setEnabled(USER_ID_1, false);
+        mBinderService.setEnabled(USER_METADATA_1, false);
 
         final InsightSurfaceClientInfo clientInfo = mock(InsightSurfaceClientInfo.class);
-        mBinderService.registerInsightSurfaceClient(clientInfo, USER_ID_1);
+        mBinderService.registerInsightSurfaceClient(USER_METADATA_1, clientInfo);
 
         verify(mEmbeddedInsightRenderer, never()).registerInsightSurfaceClient(clientInfo);
     }
@@ -312,14 +318,14 @@ public class PersonalContextManagerServiceTest {
     public void testBecomesEnabled_allowsRegisteringClients() {
         mService.onUserStarting(mUser1);
         mService.onUserUnlocked(mUser1);
-        mBinderService.setEnabled(USER_ID_1, false);
+        mBinderService.setEnabled(USER_METADATA_1, false);
 
         final InsightSurfaceClientInfo clientInfo = mock(InsightSurfaceClientInfo.class);
-        mBinderService.registerInsightSurfaceClient(clientInfo, USER_ID_1);
+        mBinderService.registerInsightSurfaceClient(USER_METADATA_1, clientInfo);
         verify(mEmbeddedInsightRenderer, never()).registerInsightSurfaceClient(clientInfo);
 
-        mBinderService.setEnabled(USER_ID_1, true);
-        mBinderService.registerInsightSurfaceClient(clientInfo, USER_ID_1);
+        mBinderService.setEnabled(USER_METADATA_1, true);
+        mBinderService.registerInsightSurfaceClient(USER_METADATA_1, clientInfo);
         verify(mEmbeddedInsightRenderer).registerInsightSurfaceClient(clientInfo);
 
     }
@@ -333,7 +339,7 @@ public class PersonalContextManagerServiceTest {
         assertThat(componentManager).isNotNull();
         assertThat(componentManager.getRenderers()).isNotEmpty();
 
-        mBinderService.setEnabled(USER_ID_1, false);
+        mBinderService.setEnabled(USER_METADATA_1, false);
         mService.handleIsEnabledSettingChanged(USER_ID_1);
 
         assertThat(componentManager.getRenderers()).isEmpty();
@@ -350,7 +356,8 @@ public class PersonalContextManagerServiceTest {
                 Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
                 0,
                 USER_ID_1);
-        boolean result = mBinderService.isPersonalContextModeEnabled(TEST_PACKAGE_NAME, USER_ID_1);
+        boolean result =
+                mBinderService.isPersonalContextModeEnabled(USER_METADATA_1, TEST_PACKAGE_NAME);
         assertThat(result).isFalse();
 
         // Set default to enabled.
@@ -360,7 +367,7 @@ public class PersonalContextManagerServiceTest {
                 1,
                 USER_ID_1);
 
-        result = mBinderService.isPersonalContextModeEnabled(TEST_PACKAGE_NAME, USER_ID_1);
+        result = mBinderService.isPersonalContextModeEnabled(USER_METADATA_1, TEST_PACKAGE_NAME);
         assertThat(result).isTrue();
     }
 
@@ -369,7 +376,8 @@ public class PersonalContextManagerServiceTest {
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_USER_ON);
 
-        boolean result = mBinderService.isPersonalContextModeEnabled(TEST_PACKAGE_NAME, USER_ID_1);
+        boolean result =
+                mBinderService.isPersonalContextModeEnabled(USER_METADATA_1, TEST_PACKAGE_NAME);
         assertThat(result).isTrue();
 
         verify(mPackageManagerInternal)
@@ -381,7 +389,8 @@ public class PersonalContextManagerServiceTest {
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF);
 
-        boolean result = mBinderService.isPersonalContextModeEnabled(TEST_PACKAGE_NAME, USER_ID_1);
+        boolean result =
+                mBinderService.isPersonalContextModeEnabled(USER_METADATA_1, TEST_PACKAGE_NAME);
         assertThat(result).isFalse();
 
         verify(mPackageManagerInternal)
@@ -391,7 +400,7 @@ public class PersonalContextManagerServiceTest {
     @Test
     public void testSetPersonalContextModeEnabled_enabled_sendsOn() {
         mBinderService.setPersonalContextModeEnabled(
-                TEST_PACKAGE_NAME, USER_ID_1, /* enabled= */ true);
+                USER_METADATA_1, TEST_PACKAGE_NAME, /* enabled= */ true);
 
         verify(mPackageManagerInternal)
                 .setPersonalContextMode(
@@ -404,7 +413,7 @@ public class PersonalContextManagerServiceTest {
     @Test
     public void testSetPersonalContextModeEnabled_disabled_sendsOff() {
         mBinderService.setPersonalContextModeEnabled(
-                TEST_PACKAGE_NAME, USER_ID_1, /* enabled= */ false);
+                USER_METADATA_1, TEST_PACKAGE_NAME, /* enabled= */ false);
 
         verify(mPackageManagerInternal)
                 .setPersonalContextMode(
@@ -423,7 +432,7 @@ public class PersonalContextManagerServiceTest {
                 SecurityException.class,
                 () ->
                         mBinderService.setPersonalContextModeEnabled(
-                                TEST_PACKAGE_NAME, USER_ID_1, /* enabled= */ false));
+                                USER_METADATA_1, TEST_PACKAGE_NAME, /* enabled= */ false));
 
         verifyNoInteractions(mPackageManagerInternal);
     }
@@ -442,7 +451,8 @@ public class PersonalContextManagerServiceTest {
 
         assertThrows(
                 SecurityException.class,
-                () -> mBinderService.publishTriggeringHint(hints, List.of(), List.of(), USER_ID_1));
+                () -> mBinderService.publishTriggeringHint(
+                        USER_METADATA_1, hints, List.of(), List.of()));
     }
 
     // Re-enable or fix test when we fix up error handling
@@ -461,7 +471,8 @@ public class PersonalContextManagerServiceTest {
 
         assertThrows(
                 IllegalStateException.class,
-                () -> mBinderService.publishTriggeringHint(hints, List.of(), List.of(), USER_ID_1));
+                () -> mBinderService.publishTriggeringHint(
+                        USER_METADATA_1, hints, List.of(), List.of()));
     }
 
     @Test
@@ -483,7 +494,10 @@ public class PersonalContextManagerServiceTest {
         ContextHint enabledHint = mock(ContextHint.class);
         when(enabledHint.getSourcePackageName()).thenReturn(enabledPackageName);
         mBinderService.publishTriggeringHint(
-                List.of(new ContextHintWrapper(enabledHint)), List.of(), List.of(), USER_ID_1);
+                USER_METADATA_1,
+                List.of(new ContextHintWrapper(enabledHint)),
+                List.of(),
+                List.of());
 
         // Source package has per-app setting disabled, publishing hint throws an exception.
         ContextHint disabledHint = mock(ContextHint.class);
@@ -492,10 +506,10 @@ public class PersonalContextManagerServiceTest {
                 IllegalStateException.class,
                 () ->
                         mBinderService.publishTriggeringHint(
+                                USER_METADATA_1,
                                 List.of(new ContextHintWrapper(disabledHint)),
                                 List.of(),
-                                List.of(),
-                                USER_ID_1));
+                                List.of()));
     }
 
     @Test
@@ -510,7 +524,8 @@ public class PersonalContextManagerServiceTest {
 
         assertThrows(
                 SecurityException.class,
-                () -> mBinderService.publishTriggeringHint(hints, List.of(), List.of(), USER_ID_1));
+                () -> mBinderService.publishTriggeringHint(
+                        USER_METADATA_1, hints, List.of(), List.of()));
     }
 
     @Test
@@ -543,7 +558,7 @@ public class PersonalContextManagerServiceTest {
                 SecurityException.class,
                 () ->
                         mBinderService.registerInsightSurfaceClient(
-                                mock(InsightSurfaceClientInfo.class), USER_ID_1));
+                                USER_METADATA_1, mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
@@ -557,7 +572,7 @@ public class PersonalContextManagerServiceTest {
                 SecurityException.class,
                 () ->
                         mBinderService.registerInsightSurfaceClient(
-                                mock(InsightSurfaceClientInfo.class), USER_ID_1));
+                                USER_METADATA_1, mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
@@ -569,7 +584,7 @@ public class PersonalContextManagerServiceTest {
         assertDoesNotThrow(
                 () ->
                         mBinderService.registerInsightSurfaceClient(
-                                mock(InsightSurfaceClientInfo.class), USER_ID_1));
+                                USER_METADATA_1, mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
@@ -581,7 +596,7 @@ public class PersonalContextManagerServiceTest {
                 SecurityException.class,
                 () ->
                         mBinderService.registerInsightSurfaceClient(
-                                mock(InsightSurfaceClientInfo.class), USER_ID_1));
+                                USER_METADATA_1, mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
@@ -590,7 +605,7 @@ public class PersonalContextManagerServiceTest {
         assertDoesNotThrow(
                 () ->
                         mBinderService.registerInsightSurfaceClient(
-                                mock(InsightSurfaceClientInfo.class), USER_ID_1));
+                                USER_METADATA_1, mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
@@ -613,7 +628,7 @@ public class PersonalContextManagerServiceTest {
         assertThrows(
                 SecurityException.class,
                 () -> mBinderService.publishInsightSurfaceHints(
-                        hints, mock(InsightSurfaceClientInfo.class), USER_ID_1));
+                        USER_METADATA_1, hints, mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
@@ -624,7 +639,7 @@ public class PersonalContextManagerServiceTest {
         List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         mBinderService.publishInsightSurfaceHints(
-                hints, mock(InsightSurfaceClientInfo.class), USER_ID_1);
+                USER_METADATA_1, hints, mock(InsightSurfaceClientInfo.class));
 
         verify(mService)
                 .publishInsightSurfaceHints(eq(USER_ID_1), anyInt(), eq(Set.of(hint)), any());
@@ -653,58 +668,63 @@ public class PersonalContextManagerServiceTest {
                 SecurityException.class,
                 () ->
                         mBinderService.publishInsightSurfaceHints(
-                                hints, mock(InsightSurfaceClientInfo.class), USER_ID_1));
+                                USER_METADATA_1, hints, mock(InsightSurfaceClientInfo.class)));
     }
 
     // TODO(b/495521356): remove test when permission is removed entirely.
     @Test
     public void testIsEnabled_doesNotEnforcePermission() {
-        mBinderService.setEnabled(mContext.getUserId(), /* enabled= */ false);
+        PersonalContextManagerMetadata metadata = new PersonalContextManagerMetadata(mContext);
+        mBinderService.setEnabled(metadata, /* enabled= */ false);
         mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS);
 
         // Read succeeds.
-        assertThat(mBinderService.isEnabled(mContext.getUserId())).isFalse();
+        assertThat(mBinderService.isEnabled(metadata)).isFalse();
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
     public void testSetEnabled_permissionsDenied_throwsSecurityException() {
-        mBinderService.setEnabled(mContext.getUserId(), /* enabled= */ false);
-        assertThat(mBinderService.isEnabled(mContext.getUserId())).isFalse();
+        PersonalContextManagerMetadata metadata = new PersonalContextManagerMetadata(mContext);
+        mBinderService.setEnabled(metadata, /* enabled= */ false);
+        assertThat(mBinderService.isEnabled(metadata)).isFalse();
 
         mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
 
         assertThrows(
                 SecurityException.class,
-                () -> mBinderService.setEnabled(mContext.getUserId(), /* enabled= */ true));
+                () -> mBinderService.setEnabled(metadata, /* enabled= */ true));
 
-        assertThat(mBinderService.isEnabled(mContext.getUserId())).isFalse();
+        assertThat(mBinderService.isEnabled(metadata)).isFalse();
     }
 
     @Test
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
     public void testSetEnabled_permissionFlagDisabled() {
-        mBinderService.setEnabled(mContext.getUserId(), /* enabled= */ false);
-        assertThat(mBinderService.isEnabled(mContext.getUserId())).isFalse();
+        PersonalContextManagerMetadata metadata = new PersonalContextManagerMetadata(mContext);
+        mBinderService.setEnabled(metadata, /* enabled= */ false);
+        assertThat(mBinderService.isEnabled(metadata)).isFalse();
 
         mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
 
         assertDoesNotThrow(
-                () -> mBinderService.setEnabled(mContext.getUserId(), /* enabled= */ true));
+                () -> mBinderService.setEnabled(metadata, /* enabled= */ true));
 
-        assertThat(mBinderService.isEnabled(mContext.getUserId())).isTrue();
+        assertThat(mBinderService.isEnabled(metadata)).isTrue();
     }
 
     @Test
     public void testSetEnabled_enablesSetting() {
-        mBinderService.setEnabled(mContext.getUserId(), /* enabled= */ true);
+        mBinderService.setEnabled(
+                new PersonalContextManagerMetadata(mContext), /* enabled= */ true);
 
         assertSecureSetting(mContext, Settings.Secure.PERSONAL_CONTEXT_ENABLED, 1);
     }
 
     @Test
     public void testSetEnabled_disablesSetting() {
-        mBinderService.setEnabled(mContext.getUserId(), /* enabled= */ false);
+        mBinderService.setEnabled(
+                new PersonalContextManagerMetadata(mContext), /* enabled= */ false);
 
         assertSecureSetting(mContext, Settings.Secure.PERSONAL_CONTEXT_ENABLED, 0);
     }
@@ -725,7 +745,7 @@ public class PersonalContextManagerServiceTest {
                 .thenReturn(List.of(sysUiIntelligencePackageName1, sysUiIntelligencePackageName2));
 
         mBinderService.setPersonalContextModeEnabled(
-                TEST_PACKAGE_NAME, USER_ID_1, /* enabled= */ true);
+                USER_METADATA_1, TEST_PACKAGE_NAME, /* enabled= */ true);
 
         // Broadcast is sent to app, content capture service, and sysui intelligence service.
         final List<String> expectedBroadcastReceivers =
@@ -752,7 +772,7 @@ public class PersonalContextManagerServiceTest {
                 .thenReturn(List.of(contentCapturePackageName));
 
         mBinderService.setPersonalContextModeEnabled(
-                TEST_PACKAGE_NAME, USER_ID_1, /* enabled= */ true);
+                USER_METADATA_1, TEST_PACKAGE_NAME, /* enabled= */ true);
 
         // Only one broadcast is sent to the content cpature package, not two.
         final List<String> expectedBroadcastReceivers =
@@ -768,7 +788,7 @@ public class PersonalContextManagerServiceTest {
                 .thenReturn(false);
 
         mBinderService.setPersonalContextModeEnabled(
-                TEST_PACKAGE_NAME, USER_ID_1, /* enabled= */ true);
+                USER_METADATA_1, TEST_PACKAGE_NAME, /* enabled= */ true);
 
         assertThat(mContext.getBroadcastIntents()).isEmpty();
     }
@@ -779,7 +799,7 @@ public class PersonalContextManagerServiceTest {
         BundleHint hint = new BundleHint.Builder().build();
         ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
         List<ContextHintWrapper> hints = List.of(hintWrapper);
-        mBinderService.publishTriggeringHint(hints, List.of(), List.of(), USER_ID_1);
+        mBinderService.publishTriggeringHint(USER_METADATA_1, hints, List.of(), List.of());
 
         verify(mService)
                 .startRefinerWorkflow(eq(USER_ID_1), anyInt(), eq(Set.of(hint)), any(), any());
@@ -791,7 +811,7 @@ public class PersonalContextManagerServiceTest {
         BundleHint hint = new BundleHint.Builder().build();
         ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
         List<ContextHintWrapper> hints = List.of(hintWrapper);
-        mBinderService.publishTriggeringHint(hints, List.of(), List.of(), USER_ID_1);
+        mBinderService.publishTriggeringHint(USER_METADATA_1, hints, List.of(), List.of());
 
         verify(mService)
                 .startRefinerWorkflow(eq(USER_ID_1), anyInt(), eq(Set.of(hint)), any(), any());
@@ -817,7 +837,8 @@ public class PersonalContextManagerServiceTest {
 
         assertThrows(
                 SecurityException.class,
-                () -> mBinderService.publishInsight(insights, TEST_COMPONENT_UUID, USER_ID_1));
+                () -> mBinderService.publishInsight(
+                        USER_METADATA_1, insights, TEST_COMPONENT_UUID));
     }
 
     @Test
@@ -832,7 +853,8 @@ public class PersonalContextManagerServiceTest {
 
         assertThrows(
                 Exception.class,
-                () -> mBinderService.publishInsight(insights, TEST_COMPONENT_UUID, USER_ID_1));
+                () -> mBinderService.publishInsight(
+                        USER_METADATA_1, insights, TEST_COMPONENT_UUID));
 
         verify(mService, never())
                 .startPublishedInsightWorkflow(
@@ -846,7 +868,7 @@ public class PersonalContextManagerServiceTest {
         List<ContextInsightWrapper> insights = List.of(wrapper);
 
         mService.onUserStarting(mUser1);
-        mBinderService.publishInsight(insights, TEST_COMPONENT_UUID, USER_ID_1);
+        mBinderService.publishInsight(USER_METADATA_1, insights, TEST_COMPONENT_UUID);
 
         verify(mService)
                 .startPublishedInsightWorkflow(

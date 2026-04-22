@@ -18,6 +18,7 @@ package android.service.personalcontext;
 
 import android.os.Bundle;
 import android.os.ParcelUuid;
+import android.service.personalcontext.PersonalContextManagerMetadata;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
@@ -35,54 +36,74 @@ import android.service.personalcontext.insight.interaction.InsightEvent;
 interface IPersonalContextManager {
     @EnforcePermission("PERSONAL_CONTEXT_PUBLISH_HINTS")
     oneway void publishTriggeringHint(
+            in PersonalContextManagerMetadata metadata,
             in List<ContextHintWrapper> hints,
             in List<RenderToken> renderTokens,
-            in List<ContextHintWrapper> attributionHints,
-            int userId);
+            in List<ContextHintWrapper> attributionHints);
 
     @EnforcePermission("PERSONAL_CONTEXT_PUBLISH_INSIGHTS")
-    oneway void publishInsight(in List<ContextInsightWrapper> insights, in ParcelUuid componentId,
-            int userId);
+    oneway void publishInsight(
+            in PersonalContextManagerMetadata metadata,
+            in List<ContextInsightWrapper> insights,
+            in ParcelUuid componentId);
 
     PublishedContextHintWrapper signHint(
+            in PersonalContextManagerMetadata metadata,
             in ContextHintWrapper hint,
             in List<ContextHintWrapper> attributionHints);
 
     @EnforcePermission("PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE")
     oneway void registerInsightSurfaceClient(
-            in InsightSurfaceClientInfo clientInfo,
-            int userId);
+            in PersonalContextManagerMetadata metadata,
+            in InsightSurfaceClientInfo clientInfo);
 
-    oneway void unregisterInsightSurfaceClient(in ParcelUuid id, int userId);
+    oneway void unregisterInsightSurfaceClient(
+            in PersonalContextManagerMetadata metadata,
+            in ParcelUuid id);
 
     Token mintToken();
 
     @EnforcePermission("PERSONAL_CONTEXT_PUBLISH_HINTS")
     oneway void publishInsightSurfaceHints(
-        in List<ContextHintWrapper> hints, in InsightSurfaceClientInfo clientInfo, int userId);
+            in PersonalContextManagerMetadata metadata,
+            in List<ContextHintWrapper> hints,
+            in InsightSurfaceClientInfo clientInfo);
 
-    oneway void showAttribution(in ContextInsightWrapper insight);
+    oneway void showAttribution(
+            in PersonalContextManagerMetadata metadata,
+            in ContextInsightWrapper insight);
 
-    oneway void reportEvent(in InsightEvent event, int userId);
+    oneway void reportEvent(
+            in PersonalContextManagerMetadata metadata,
+            in InsightEvent event);
 
-    boolean isPersonalContextModeEnabled(in String packageName, int userId);
+    boolean isPersonalContextModeEnabled(
+            in PersonalContextManagerMetadata metadata,
+            in String packageName);
 
     // Avoiding oneway so that get and set have a consistent ordering.
     @EnforcePermission("CHANGE_PERSONAL_CONTEXT_MODE")
-    void setPersonalContextModeEnabled(in String packageName, int userId, boolean enabled);
+    void setPersonalContextModeEnabled(
+            in PersonalContextManagerMetadata metadata,
+            in String packageName,
+            boolean enabled);
 
     // Used to enable/disable the entire service.
     @EnforcePermission("PERSONAL_CONTEXT_WRITE_SETTINGS")
-    void setEnabled(int userId, boolean enabled);
+    void setEnabled(
+            in PersonalContextManagerMetadata metadata,
+            boolean enabled);
 
     @RequiresNoPermission
-    boolean isEnabled(int userId);
+    boolean isEnabled(in PersonalContextManagerMetadata metadata);
 
     oneway void updateEmbeddedClientInfo(
-        in InsightSurfaceClientInfo oldClientInfo,
-        in InsightSurfaceClientInfo newClientInfo,
-        int userId);
+            in PersonalContextManagerMetadata metadata,
+            in InsightSurfaceClientInfo oldClientInfo,
+            in InsightSurfaceClientInfo newClientInfo);
 
     @EnforcePermission("CHANGE_PERSONAL_CONTEXT_OPERATING_MODE")
-    oneway void setOperatingMode(int userId, int mode);
+    oneway void setOperatingMode(
+            in PersonalContextManagerMetadata metadata,
+            int mode);
 }
