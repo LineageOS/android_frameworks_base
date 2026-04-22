@@ -9446,6 +9446,118 @@ package android.app.admin {
 
 }
 
+package android.app.admin.dataleakprevention.reporting {
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppDestination implements android.app.admin.dataleakprevention.reporting.Destination {
+    method @NonNull public android.app.admin.dataleakprevention.reporting.AppEntity getAppEntity();
+    method public int getUserAffiliatedState();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppEntity {
+    method @NonNull public String getPackageName();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppSource implements android.app.admin.dataleakprevention.reporting.Source {
+    method @NonNull public java.util.List<android.app.admin.dataleakprevention.reporting.AppEntity> getAppEntities();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionEvent {
+    method @NonNull public android.app.admin.dataleakprevention.reporting.Destination getDestination();
+    method @NonNull public android.app.admin.dataleakprevention.reporting.Enforcement getEnforcement();
+    method @NonNull public android.app.admin.dataleakprevention.reporting.Payload getPayload();
+    method @NonNull public String getRuleId();
+    method @NonNull public android.app.admin.dataleakprevention.reporting.Source getSource();
+    method @NonNull public java.time.Instant getTimestamp();
+    method @NonNull public android.app.admin.dataleakprevention.reporting.TransferAction getTransferAction();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface DataTransferItem {
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataTransferPayload implements android.app.admin.dataleakprevention.reporting.Payload {
+    method @NonNull public java.util.List<android.app.admin.dataleakprevention.reporting.DataTransferItem> getItems();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface Destination {
+    method public int getUserAffiliatedState();
+    field public static final int USER_AFFILIATED_STATE_AFFILIATED = 2; // 0x2
+    field public static final int USER_AFFILIATED_STATE_OTHER = 3; // 0x3
+    field public static final int USER_AFFILIATED_STATE_SELF = 1; // 0x1
+    field public static final int USER_AFFILIATED_STATE_UNSPECIFIED = 0; // 0x0
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class Enforcement {
+    method public int getVerdict();
+    field public static final int VERDICT_ALLOWED = 1; // 0x1
+    field public static final int VERDICT_BLOCKED = 2; // 0x2
+    field public static final int VERDICT_REDACTED = 3; // 0x3
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class FileItem implements android.app.admin.dataleakprevention.reporting.DataTransferItem {
+    method @Nullable public String getMimeType();
+    method @NonNull public byte[] getSha256Hash();
+    method public long getSizeBytes();
+    method @Nullable public android.net.Uri getUri();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface Payload {
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class PlainTextItem implements android.app.admin.dataleakprevention.reporting.DataTransferItem {
+    method @NonNull public byte[] getSha256Hash();
+    method public long getSizeBytes();
+    method public boolean isSensitive();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class ScreenCaptureImagePayload implements android.app.admin.dataleakprevention.reporting.Payload {
+    method @NonNull public java.util.List<android.app.admin.dataleakprevention.reporting.ScreenCaptureItem> getItems();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class ScreenCaptureItem {
+    method public int getElementType();
+    method @Nullable public String getPackageName();
+    method public boolean isRedacted();
+    field public static final int ELEMENT_TYPE_APP_WINDOW = 1; // 0x1
+    field public static final int ELEMENT_TYPE_UNSPECIFIED = 0; // 0x0
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class ScreenCaptureVideoPayload implements android.app.admin.dataleakprevention.reporting.Payload {
+    method public int getEventType();
+    method @NonNull public java.util.List<android.app.admin.dataleakprevention.reporting.ScreenCaptureItem> getItems();
+    method @Nullable public String getSessionId();
+    field public static final int SESSION_EVENT_TYPE_START = 1; // 0x1
+    field public static final int SESSION_EVENT_TYPE_STOP = 3; // 0x3
+    field public static final int SESSION_EVENT_TYPE_UNSPECIFIED = 0; // 0x0
+    field public static final int SESSION_EVENT_TYPE_UPDATE = 2; // 0x2
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface Source {
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class StorageDestination implements android.app.admin.dataleakprevention.reporting.Destination {
+    method @NonNull public android.app.admin.dataleakprevention.reporting.StorageEntity getStorageEntity();
+    method public int getUserAffiliatedState();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class StorageEntity {
+    method @Nullable public String getProductId();
+    method public int getStorageType();
+    method @Nullable public android.net.Uri getUri();
+    method @Nullable public String getVendorId();
+    field public static final int STORAGE_TYPE_PORTABLE = 1; // 0x1
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class TransferAction {
+    method public int getActionType();
+    field public static final int ACTION_TYPE_COPY_PASTE = 1; // 0x1
+    field public static final int ACTION_TYPE_INTENT_SHARE = 4; // 0x4
+    field public static final int ACTION_TYPE_SCREEN_CAPTURE_IMAGE = 2; // 0x2
+    field public static final int ACTION_TYPE_SCREEN_CAPTURE_VIDEO = 3; // 0x3
+    field public static final int ACTION_TYPE_UNSPECIFIED = 0; // 0x0
+  }
+
+}
+
 package android.app.admin.policy {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public class AdvancedSecurityOverrides {
