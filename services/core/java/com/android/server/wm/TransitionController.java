@@ -1219,13 +1219,7 @@ class TransitionController {
         updateRunningRemoteAnimation(record, false /* isPlaying */);
         record.finishTransition(chain);
         mRunningLock.doNotifyLocked();
-        // Run state-validation checks when no transitions are active anymore (Note: sometimes
-        // finish can start a transition, so check afterwards -- eg. pip).
-        if (!inTransition()) {
-            validateStates();
-            mAtm.mWindowManager.onAnimationFinished();
-            cleanupRoundedCornerDisableOptTasks();
-        }
+        validateStatesOnIdle();
 
         // Make sure the surface visibility respects the hierarchy state (updateAnimatingState
         // should have scheduled a frame to update).
@@ -1245,6 +1239,20 @@ class TransitionController {
         for (int i = mWaitingTransitions.size() - 1; i >= 0; --i) {
             mWaitingTransitions.get(i).mPriorVisibilityMightBeDirty = true;
         }
+    }
+
+    /**
+     * Run state-validation checks when no transitions are active any more
+     *
+     * <p>Called after a transition finishes or is aborted.
+     */
+    void validateStatesOnIdle() {
+        if (inTransition()) {
+            return;
+        }
+        validateStates();
+        mAtm.mWindowManager.onAnimationFinished();
+        cleanupRoundedCornerDisableOptTasks();
     }
 
     private void validateStates() {

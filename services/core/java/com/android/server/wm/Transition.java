@@ -1983,6 +1983,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         }
         mController.dispatchLegacyAppTransitionCancelled(mTargetDisplays);
         invokeTransitionEndedListeners();
+        mController.validateStatesOnIdle();
     }
 
     /** Immediately moves this to playing even if it isn't started yet. */
