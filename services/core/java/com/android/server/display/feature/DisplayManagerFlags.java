@@ -20,7 +20,6 @@ import android.os.Build;
 import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.Slog;
-import android.window.DesktopExperienceFlags;
 
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.DebugUtils;
@@ -58,10 +57,6 @@ public class DisplayManagerFlags {
             Flags::sensorBasedBrightnessThrottling
     );
 
-    private final FlagState mUseFusionProxSensor = new FlagState(
-            Flags.FLAG_USE_FUSION_PROX_SENSOR,
-            Flags::useFusionProxSensor
-    );
     private final FlagState mBlockAutobrightnessChangesOnStylusUsage = new FlagState(
             Flags.FLAG_BLOCK_AUTOBRIGHTNESS_CHANGES_ON_STYLUS_USAGE,
             Flags::blockAutobrightnessChangesOnStylusUsage
@@ -136,14 +131,6 @@ public class DisplayManagerFlags {
 
     public boolean isSensorBasedBrightnessThrottlingEnabled() {
         return mSensorBasedBrightnessThrottling.isEnabled();
-    }
-
-    public boolean isUseFusionProxSensorEnabled() {
-        return mUseFusionProxSensor.isEnabled();
-    }
-
-    public String getUseFusionProxSensorFlagName() {
-        return mUseFusionProxSensor.getName();
     }
 
     /**
@@ -246,7 +233,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mSyncedResolutionSwitch);
         pw.println(" " + mFastHdrTransitions);
         pw.println(" " + mSensorBasedBrightnessThrottling);
-        pw.println(" " + mUseFusionProxSensor);
         pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
         pw.println(" " + mHasArrSupport);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
