@@ -74,6 +74,7 @@ import com.android.systemui.statusbar.phone.KeyguardBypassController
 import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.util.concurrency.Execution
+import com.android.systemui.util.kotlin.DisposableHandles
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.time.SystemClock
 import java.io.PrintWriter
@@ -337,6 +338,8 @@ constructor(
             return showWeather
         }
 
+    private val disposableHandles = DisposableHandles()
+
     private fun updateBypassEnabled() {
         val bypassEnabled = bypassController.bypassEnabled
         smartspaceViews.forEach { it.setKeyguardBypassEnabled(bypassEnabled) }
@@ -464,10 +467,12 @@ constructor(
             addOnAttachStateChangeListener(stateChangeListener)
 
             val viewModel = smartspaceViewModelFactory.create(surfaceName)
-            SmartspaceViewBinder.bind(
-                smartspaceView = ssView,
-                refreshInvoker = refreshInvoker,
-                viewModel = viewModel,
+            disposableHandles.add(
+                SmartspaceViewBinder.bind(
+                    smartspaceView = ssView,
+                    refreshInvoker = refreshInvoker,
+                    viewModel = viewModel,
+                )
             )
         }
     }
@@ -552,6 +557,8 @@ constructor(
 
     /** Disconnects the smartspace view from the smartspace service and cleans up any resources. */
     fun disconnect() {
+        disposableHandles.dispose()
+
         if (!smartspaceViews.isEmpty() || !dataListeners.isEmpty()) return
         if (suppressDisconnects) return
 
