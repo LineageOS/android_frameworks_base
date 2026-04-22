@@ -209,6 +209,9 @@ class KeyGestureControllerTests {
     }
 
     private fun setupBehaviors() {
+        // KeyGestureTestData.kt contains test data based on the shortcuts defined in
+        // com.android.test.input.R.xml.bookmarks. Setting up test bookmarks here for all tests.
+        setupBookmarks(com.android.test.input.R.xml.bookmarks)
         testableResources.addOverride(R.bool.config_enableScreenshotChord, true)
         ExtendedMockito.`when`(
                 DeviceConfig.getLong(
@@ -402,7 +405,6 @@ class KeyGestureControllerTests {
     @Test
     @Parameters(method = "bookmarkArguments")
     fun testBookmarks(test: KeyGestureData) {
-        setupBookmarks(com.android.test.input.R.xml.bookmarks)
         setupKeyGestureController()
         testKeyGestureProduced(test, BLOCKING_APP)
     }
