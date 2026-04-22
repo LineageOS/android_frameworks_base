@@ -1173,9 +1173,11 @@ public class SettingsProvider extends ContentProvider {
                             Setting setting = getSecureSetting(
                                     Settings.Secure.LOCATION_MODE, userId,
                                     Context.DEVICE_ID_DEFAULT);
+                            final boolean makeDefault =
+                                    !Flags.keepDefaultLocationModeWhenUserRestrictionChange();
                             updateSecureSetting(Settings.Secure.LOCATION_MODE,
                                     setting != null ? setting.getValue() : null, null,
-                                            true, userId, true);
+                                            makeDefault, userId, true);
                         }
                     } finally {
                         Binder.restoreCallingIdentity(identity);
