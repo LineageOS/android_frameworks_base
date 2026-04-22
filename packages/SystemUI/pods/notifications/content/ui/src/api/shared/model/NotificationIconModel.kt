@@ -20,12 +20,12 @@ import android.graphics.drawable.Drawable
 
 // TODO: b/431222735 - Unify this with PromotedNotificationContentModel.NotifIcon.
 /** Represents the main icon shown in a notification's header. */
-public sealed interface NotificationIconModel {
-    public val drawable: Drawable?
+sealed interface NotificationIconModel {
+    val drawable: Drawable?
 
-    public data class AppIcon(override val drawable: Drawable?) : NotificationIconModel
+    data class AppIcon(override val drawable: Drawable?) : NotificationIconModel
 
-    public data class SmallIcon(
+    data class SmallIcon(
         override val drawable: Drawable?,
         /** An optional background color, will default to the primary color if not set. */
         val backgroundColor: Int?,
