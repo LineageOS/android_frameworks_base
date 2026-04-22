@@ -31,6 +31,7 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.Settings
 import android.testing.PollingCheck
 import android.util.Log
+import android.content.pm.PackageManager
 import android.view.Display
 import android.view.accessibility.AccessibilityManager
 import androidx.test.core.app.ActivityScenario
@@ -43,6 +44,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -100,10 +102,21 @@ class FullScreenMagnificationControllerTest {
     private val displayId = Display.DEFAULT_DISPLAY
     private var activityScenario: ActivityScenario<TestActivity>? = null
 
+    private val isAutomotive by lazy {
+        instrumentation.context.packageManager.hasSystemFeature(
+            PackageManager.FEATURE_AUTOMOTIVE
+        )
+    }
+
     @Before
     fun setUp() {
         uiAutomation =
             instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+
+        // Skip tests on Automotive OS (AAOS) because magnification features are unsupported.
+        // - System UI components for magnification are not started in CarSystemUI.
+        // - Programmatic fullscreen requests (Activity.requestFullscreenMode) are disabled.
+        assumeFalse(isAutomotive)
         uiAutomation.serviceInfo =
             uiAutomation.serviceInfo!!.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
