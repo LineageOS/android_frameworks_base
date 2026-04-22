@@ -1214,7 +1214,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
             destinationBoundsOverride = null,
         )
 
-        verify(desksOrganizer).moveTaskToDesk(any(), eq(deskId), eq(task1), any())
+        verify(desksOrganizer).moveTaskToDesk(any(), eq(deskId), eq(task1), any(), any())
         verify(toggleResizeDesktopTaskTransitionHandler)
             .startTransition(capture(wctCaptor), any(), any(), eq(true))
         val wct = wctCaptor.value
