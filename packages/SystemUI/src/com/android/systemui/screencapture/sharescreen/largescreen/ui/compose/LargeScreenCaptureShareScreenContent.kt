@@ -25,10 +25,10 @@ import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCapture
 import javax.inject.Inject
 
 // Dimensions for system bitmap capture.
-// Must match PREVIEW_WIDTH/HEIGHT in ShareContentSelector.kt and ITEM_ICON_SIZE in
+// Must match PREVIEW_WIDTH/PREVIEW_MAX_HEIGHT in ShareContentSelector.kt and ITEM_ICON_SIZE in
 // ShareContentList.kt.
 private val PREVIEW_WIDTH = 230.dp
-private val PREVIEW_HEIGHT = 140.dp
+private val PREVIEW_MAX_HEIGHT = 224.dp
 private val ICON_SIZE = 24.dp
 
 class LargeScreenCaptureShareScreenContent
@@ -41,7 +41,7 @@ constructor(
     override fun Content() {
         val density = LocalDensity.current
         val thumbnailWidthPx = with(density) { PREVIEW_WIDTH.toPx().toInt() }
-        val thumbnailHeightPx = with(density) { PREVIEW_HEIGHT.toPx().toInt() }
+        val thumbnailHeightPx = with(density) { PREVIEW_MAX_HEIGHT.toPx().toInt() }
         val iconSizePx = with(density) { ICON_SIZE.toPx().toInt() }
 
         val screenCaptureShareScreenViewModel: ScreenCaptureShareScreenViewModel =

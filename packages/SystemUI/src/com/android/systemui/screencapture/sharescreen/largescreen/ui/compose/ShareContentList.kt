@@ -50,6 +50,7 @@ import com.android.systemui.screencapture.common.ui.viewmodel.TargetViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.TargetsViewModel
 
 // Max height is set to ~4.6 items (48dp each) to cut off the last item and signal scrollability.
+// Matches PREVIEW_MAX_HEIGHT in ShareContentSelector.kt
 private val LIST_MAX_HEIGHT = 224.dp
 // Matches ICON_SIZE in LargeScreenCaptureShareScreenContent.kt
 private val ITEM_ICON_SIZE = 24.dp
