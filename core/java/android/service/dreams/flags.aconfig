@@ -112,16 +112,6 @@ flag {
 }
 
 flag {
-    name: "system_dream_death_recipient"
-    namespace: "systemui"
-    description: "Controls whether to use the death recipient for the system dream component"
-    bug: "452716180"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "drive_dream_state_from_occlusion"
     namespace: "systemui"
     description: "Uses the WindowManager occlusion signal with task info to determine if the device is dreaming, instead of the DreamManager signal, to prevent race conditions."

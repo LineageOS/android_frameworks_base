@@ -21,7 +21,6 @@ import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.FLAG_ALLOW_DREAM_WITH_CHARGE_LIMIT;
 import static android.service.dreams.Flags.FLAG_DREAMS_SWITCHER;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
-import static android.service.dreams.Flags.FLAG_SYSTEM_DREAM_DEATH_RECIPIENT;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -609,7 +608,6 @@ public class DreamManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(FLAG_SYSTEM_DREAM_DEATH_RECIPIENT)
     public void systemDreamComponent_isClearedOnBinderDeath() throws Exception {
         enableDreaming();
         setupDreamPreconditions();

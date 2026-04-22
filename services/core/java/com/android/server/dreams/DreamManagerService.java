@@ -24,7 +24,6 @@ import static android.service.dreams.Flags.allowDreamWithChargeLimit;
 import static android.service.dreams.Flags.dreamHandlesBeingObscured;
 import static android.service.dreams.Flags.dreamsSwitcher;
 import static android.service.dreams.Flags.dreamsV2;
-import static android.service.dreams.Flags.systemDreamDeathRecipient;
 
 import static com.android.server.wm.ActivityInterceptorCallback.DREAM_MANAGER_ORDERED_ID;
 
@@ -1137,7 +1136,7 @@ public final class DreamManagerService extends SystemService {
 
     @VisibleForTesting
     void setSystemDreamComponentInternal(ComponentName component, IBinder token) {
-        if (systemDreamDeathRecipient() && component != null && token == null) {
+        if (component != null && token == null) {
             throw new IllegalArgumentException("System dream component requires a non-null token.");
         }
 
@@ -1147,13 +1146,11 @@ public final class DreamManagerService extends SystemService {
                 return;
             }
 
-            if (systemDreamDeathRecipient()) {
-                releaseSystemDreamTokenLocked();
-                if (token != null && !attachSystemDreamDeathRecipientLocked(token)) {
-                    Slog.w(TAG, "System dream component client died before linkToDeath. Clearing.");
-                    component = null;
-                    token = null;
-                }
+            releaseSystemDreamTokenLocked();
+            if (token != null && !attachSystemDreamDeathRecipientLocked(token)) {
+                Slog.w(TAG, "System dream component client died before linkToDeath. Clearing.");
+                component = null;
+                token = null;
             }
 
             final ComponentName previousComponent = mSystemDreamComponent;
