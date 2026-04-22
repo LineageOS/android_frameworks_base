@@ -373,6 +373,9 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
         mDividerBar = findViewById(R.id.divider_bar);
         mHandle = findViewById(R.id.docked_divider_handle);
         mCorners = findViewById(R.id.docked_divider_rounded_corner);
+        if (Flags.splitTighterInnerCornerRadius()) {
+            mCorners.setRadiusResource(R.dimen.split_inner_corner_radius);
+        }
         setClipChildren(false);
         setClipToPadding(false);
         mDividerBar.setClipChildren(false);

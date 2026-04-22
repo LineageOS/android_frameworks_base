@@ -35,14 +35,19 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.TaskInfo;
+import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.view.RoundedCorner;
 import android.window.DesktopExperienceFlags;
 import android.window.DisplayAreaInfo;
 import android.window.WindowContainerToken;
 
+import com.android.internal.policy.ScreenDecorationsUtils;
 import com.android.internal.util.ArrayUtils;
+import com.android.wm.shell.Flags;
+import com.android.wm.shell.R;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.recents.RecentTasksController;
@@ -53,10 +58,32 @@ import com.android.wm.shell.splitscreen.LeafNode;
 import com.android.wm.shell.splitscreen.StageTaskListener;
 
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /** Helper utility class for split screen components to use. */
 public class SplitScreenUtils {
     private static final int LARGE_SCREEN_MIN_EDGE_DP = 600;
+
+    /** Returns the split corner radius with a custom fallback. */
+    public static float getSplitInnerCornerRadius(
+            Context context, Supplier<Float> fallbackSupplier) {
+        if (Flags.splitTighterInnerCornerRadius()) {
+            if (!ScreenDecorationsUtils.supportsRoundedCornersOnWindows(context.getResources())) {
+                return 0f;
+            }
+            return context.getResources().getDimensionPixelSize(R.dimen.split_inner_corner_radius);
+        }
+        return fallbackSupplier.get();
+    }
+
+    /** Returns the split corner radius. */
+    public static int getSplitInnerCornerRadius(Context context) {
+        return (int) getSplitInnerCornerRadius(context, () -> {
+            RoundedCorner roundedCorner =
+                    context.getDisplay().getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
+            return roundedCorner != null ? (float) roundedCorner.getRadius() : 0f;
+        });
+    }
 
     /**
      * Creates a pretty-printed string representation of a LayoutNode tree for debugging.

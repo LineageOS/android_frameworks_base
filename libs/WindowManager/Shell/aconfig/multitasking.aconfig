@@ -420,3 +420,13 @@ flag {
     description: "Enables app handle on foldable screens"
     bug: "502289937"
 }
+
+flag {
+    name: "split_tighter_inner_corner_radius"
+    namespace: "multitasking"
+    description: "In split-screen the corners closer to divider should have tigher radius"
+    bug: "387285784"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

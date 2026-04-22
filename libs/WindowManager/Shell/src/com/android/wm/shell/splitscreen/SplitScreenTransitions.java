@@ -41,7 +41,6 @@ import android.annotation.Nullable;
 import android.graphics.Rect;
 import android.os.IBinder;
 import android.util.ArraySet;
-import android.view.RoundedCorner;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.window.RemoteTransition;
@@ -640,8 +639,7 @@ class SplitScreenTransitions {
         Rect bottomOrRightBounds = new Rect();
         mStageCoordinator.getStageBounds(topOrLeftBounds, bottomOrRightBounds);
 
-        RoundedCorner roundedCorner = mStageCoordinator.getRoundedCorner();
-        float cornerRadius = roundedCorner != null ? roundedCorner.getRadius() : 0f;
+        float cornerRadius = mStageCoordinator.getSplitInnerCornerRadius();
 
         Animator animator = mSplitTransitionAnimations.buildDismissAnimation(change, t,
                 topOrLeftBounds, bottomOrRightBounds, cornerRadius, (finishedAnimator) -> {
