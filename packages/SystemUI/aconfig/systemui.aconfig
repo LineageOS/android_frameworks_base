@@ -710,13 +710,6 @@ flag {
 }
 
 flag {
-   name: "hub_edit_mode_touch_adjustments"
-   namespace: "systemui"
-   description: "Makes selected widget toggleable in edit mode and modifier buttons mutually exclusive."
-   bug: "383160667"
-}
-
-flag {
     name: "hun_timer_pause_on_hover"
     namespace: "systemui"
     description: "Enables pausing the HUN dismissal timer when the mouse cursor is hovering over the notification"

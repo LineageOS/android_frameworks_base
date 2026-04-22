@@ -185,7 +185,6 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.internal.R.dimen.system_app_widget_background_radius
-import com.android.systemui.Flags
 import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.Flags.communalWidgetPopulationOptimization
 import com.android.systemui.communal.domain.model.CommunalContentModel
@@ -1292,9 +1291,8 @@ private fun Toolbar(
     val toolbarPadding = toolbarPadding()
     Box(modifier = Modifier.fillMaxWidth().padding(toolbarPadding)) {
         val addWidgetText = stringResource(R.string.hub_mode_add_widget_button_text)
-        val isRemoveActiveAndVisible = Flags.hubEditModeTouchAdjustments() && removeEnabled
 
-        if (!(isRemoveActiveAndVisible || cancelAddEnabled)) {
+        if (!(removeEnabled || cancelAddEnabled)) {
             ToolbarButton(
                 isPrimary = !removeEnabled,
                 modifier = Modifier.align(Alignment.CenterStart),
@@ -1307,13 +1305,7 @@ private fun Toolbar(
 
         AnimatedVisibility(
             modifier =
-                Modifier.align(
-                    if (Flags.hubEditModeTouchAdjustments()) {
-                        Alignment.CenterStart
-                    } else {
-                        Alignment.Center
-                    }
-                ),
+                Modifier.align(Alignment.CenterStart),
             visible = removeEnabled,
             enter = fadeIn(),
             exit = fadeOut(),
@@ -1337,11 +1329,7 @@ private fun Toolbar(
                     horizontalArrangement =
                         Arrangement.spacedBy(
                             ButtonDefaults.IconSpacing,
-                            if (Flags.hubEditModeTouchAdjustments()) {
-                                Alignment.Start
-                            } else {
-                                Alignment.CenterHorizontally
-                            },
+                            Alignment.Start,
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1698,7 +1686,7 @@ private fun WidgetContent(
                 .thenIf(viewModel.isEditMode) {
                     Modifier.pointerInput(isSelected, model.key) {
                         observeTaps {
-                            if (isSelected && Flags.hubEditModeTouchAdjustments()) {
+                            if (isSelected) {
                                 viewModel.setSelectedKey(null)
                             } else {
                                 viewModel.setSelectedKey(model.key)
