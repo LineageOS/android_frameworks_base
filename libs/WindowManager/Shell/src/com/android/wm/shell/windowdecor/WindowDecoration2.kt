@@ -51,6 +51,7 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.BoxShadowHelper
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
+import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.caption.CaptionController
@@ -79,7 +80,7 @@ abstract class WindowDecoration2<T>(
     var taskInfo: RunningTaskInfo,
     context: Context,
     private val displayController: DisplayController,
-    taskSurface: SurfaceControl,
+    origTaskSurface: SurfaceControl,
     private val surfaceControlSupplier: () -> SurfaceControl,
     private val taskOrganizer: ShellTaskOrganizer,
     @ShellMainThread private val handler: Handler,
@@ -125,7 +126,7 @@ abstract class WindowDecoration2<T>(
             }
         }
     /** The surface control of the task that owns this decoration. */
-    var taskSurface = cloneSurfaceControl(taskSurface, surfaceControlSupplier)
+    var taskSurface = cloneSurfaceControl(origTaskSurface, surfaceControlSupplier)
         private set
 
     protected var decorationContainerSurface: SurfaceControl? = null
@@ -137,6 +138,13 @@ abstract class WindowDecoration2<T>(
         displayController
             .getInsetsState(taskInfo.displayId)
             ?.isVisible(WindowInsets.Type.statusBars()) ?: false
+
+    private val cornerRadiusPropertyAnimator =
+        TaskSurfacePropertyAnimator.ofFloat(CORNER_RADIUS_PROPERTY, Interpolators.EMPHASIZED) {
+            t,
+            value ->
+            t.setCornerRadius(taskSurface, value)
+        }
 
     /**
      * Used by the [DragPositioningCallback] associated with the implementing class to enforce drags
@@ -155,6 +163,13 @@ abstract class WindowDecoration2<T>(
         hasGlobalFocus: Boolean,
         displayExclusionRegion: Region,
     )
+
+    fun createPropertyValuesHolderForAnimation(): SurfaceControlPropertyValuesHolder? =
+        if (Flags.enableRectMaximizedWindows()) {
+            cornerRadiusPropertyAnimator.createPropertyValuesHolder()
+        } else {
+            null
+        }
 
     /**
      * Updates the task's window decorations given a change to the task (i.e. task visibility
@@ -442,6 +457,14 @@ abstract class WindowDecoration2<T>(
             return
         }
 
+        if (Flags.enableRectMaximizedWindows() && cornerRadius != INVALID_CORNER_RADIUS) {
+            cornerRadiusPropertyAnimator.targetValue = cornerRadius.toFloat()
+
+            // Always commit to the finish transaction to ensure the target value is committed
+            // even if the caller doesn't run the animation properly.
+            cornerRadiusPropertyAnimator.commitToTransaction(finishT)
+        }
+
         if (
             DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
                 !params.shouldUpdateTaskSurfaceOutline
@@ -470,7 +493,7 @@ abstract class WindowDecoration2<T>(
             finishT.setShadowRadius(taskSurface, shadowRadius.toFloat())
         }
 
-        if (cornerRadius != INVALID_CORNER_RADIUS) {
+        if (!Flags.enableRectMaximizedWindows() && cornerRadius != INVALID_CORNER_RADIUS) {
             startT.setCornerRadius(taskSurface, cornerRadius.toFloat())
             finishT.setCornerRadius(taskSurface, cornerRadius.toFloat())
         }
@@ -716,6 +739,8 @@ abstract class WindowDecoration2<T>(
 
     companion object {
         private const val TAG = "WindowDecoration2"
+
+        private const val CORNER_RADIUS_PROPERTY = "window_decor_corner_radius"
 
         /**
          * The Z-order of the task input sink in [DragPositioningCallback].

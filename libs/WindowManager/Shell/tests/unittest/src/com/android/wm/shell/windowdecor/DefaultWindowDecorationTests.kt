@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.graphics.Rect
 import android.graphics.Region
 import android.hardware.display.DisplayManager
 import android.os.Looper
@@ -31,12 +32,14 @@ import android.view.WindowInsets.Type.statusBars
 import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
+import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestHandler
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
@@ -55,7 +58,9 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -105,6 +110,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(display)
         whenever(mockCaptionVisibilityHelper.shouldCreateCaption(any(), anyBoolean()))
             .thenReturn(true)
+        desktopConfig.useRoundedCorners = true
         userRepositories =
             DesktopUserRepositories(
                 shellInit,
@@ -335,6 +341,102 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         assertTrue(relayoutParams.captionType == CaptionController.CaptionType.FULLSCREEN_HEADER)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun getRelayoutParams_maximizedTask_cornerRadiusIsZero() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.width()).thenReturn(1000)
+        whenever(displayLayout.height()).thenReturn(1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        // Task bounds match stable bounds -> maximized
+        task.configuration.windowConfiguration.bounds.set(stableBounds)
+        task.isResizeable = true
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertEquals(
+            com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius,
+            relayoutParams.cornerRadiusId,
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun getRelayoutParams_freeformTask_cornerRadiusIsDefault() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val displayLayout = mock<com.android.wm.shell.common.DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.width()).thenReturn(1000)
+        whenever(displayLayout.height()).thenReturn(1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        // Task bounds smaller than stable bounds -> not maximized
+        task.configuration.windowConfiguration.bounds.set(100, 100, 900, 900)
+        task.isResizeable = true
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertEquals(
+            com.android.wm.shell.shared.R.dimen.desktop_windowing_freeform_rounded_corner_radius,
+            relayoutParams.cornerRadiusId,
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun createPropertyValuesHolderForAnimation_returnsNotNull() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+
+        // 1. Initial relayout to set a baseline corner radius (freeform -> default radius)
+        decoration.relayout(task, true, Region())
+
+        // 2. Change task to maximized so corner radius becomes zero
+        val displayLayout = mock<com.android.wm.shell.common.DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        task.configuration.windowConfiguration.bounds.set(stableBounds)
+        task.isResizeable = true
+
+        // 3. Relayout with inSyncWithTransition = true.
+        // This should NOT apply the corner radius but update the target value in the animator.
+        decoration.relayout(
+            task,
+            StubTransaction(),
+            StubTransaction(),
+            true,
+            false,
+            true,
+            Region.obtain(),
+            true,
+            decoration.taskSurface,
+        )
+
+        val holder = decoration.createPropertyValuesHolderForAnimation()
+        assertNotNull(
+            "Animation holder should not be null when corner radius changed and " +
+                "inSyncWithTransition=true",
+            holder,
+        )
+        assertNotNull(holder?.propertyValuesHolder)
+        assertNotNull(holder?.propertyUpdater)
+    }
+
     private fun setUpWindowDecoration(
         taskInfo: RunningTaskInfo,
         statusBarHoverResolver: (Int) -> Boolean = { false },
@@ -376,7 +478,6 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         shouldSetTaskVisibilityPositionAndCrop: Boolean = false,
         hasGlobalFocus: Boolean = true,
         displayExclusionRegion: Region = Region.obtain(),
-        shouldIgnoreCornerRadius: Boolean = false,
         shouldExcludeCaptionFromAppBounds: Boolean = false,
         inSyncWithTransition: Boolean = false,
     ): WindowDecoration2.RelayoutParams =
@@ -387,7 +488,6 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             shouldSetTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop,
             hasGlobalFocus = hasGlobalFocus,
             displayExclusionRegion = displayExclusionRegion,
-            shouldIgnoreCornerRadius = shouldIgnoreCornerRadius,
             shouldExcludeCaptionFromAppBounds = shouldExcludeCaptionFromAppBounds,
             desktopConfig = desktopConfig,
             inSyncWithTransition = inSyncWithTransition,

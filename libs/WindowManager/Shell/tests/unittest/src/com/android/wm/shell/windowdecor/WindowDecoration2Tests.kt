@@ -17,9 +17,13 @@
 package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.content.Context
+import android.content.res.Resources
 import android.graphics.Rect
 import android.graphics.Region
 import android.os.Looper
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.AndroidTestingRunner
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
@@ -31,6 +35,7 @@ import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_A
 import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_INSETS_FRAME_PROVIDER
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.StubTransaction
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestHandler
@@ -47,6 +52,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
@@ -67,6 +73,9 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidTestingRunner::class)
 class WindowDecoration2Tests : ShellTestCase() {
 
+    @JvmField @Rule val setFlagsRule = SetFlagsRule()
+
+    private val mockContext = mock<Context>()
     private val mockDisplayController = mock<DisplayController>()
     private val mockTaskSurface = mock<SurfaceControl>()
     private val mockSurfaceControl = mock<SurfaceControl>()
@@ -86,6 +95,7 @@ class WindowDecoration2Tests : ShellTestCase() {
 
     @Before
     fun setUp() {
+        whenever(mockContext.createConfigurationContext(any())).thenReturn(context)
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(mockDisplay)
         whenever(mockCaptionController.relayout(any(), any(), any(), any(), any(), any(), any()))
             .thenReturn(mockCaptionRelayoutResult)
@@ -217,10 +227,94 @@ class WindowDecoration2Tests : ShellTestCase() {
             }
         }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun relayout_updatesCornerRadiusPropertyAnimator() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            val cornerRadiusId = 123
+            val cornerRadius = 20
+            mContext.getOrCreateTestableResources().addOverride(cornerRadiusId, cornerRadius)
+
+            TestWindowDecoration(taskInfo).use {
+                val mockStartT = spy(StubTransaction())
+                val mockFinishT = spy(StubTransaction())
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        cornerRadiusId = cornerRadiusId,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = true,
+                    ),
+                    mockStartT,
+                    mockFinishT,
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                verify(mockFinishT).setCornerRadius(mockSurfaceControl, cornerRadius.toFloat())
+            }
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun createPropertyValuesHolderForAnimation_returnsHolder() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            val cornerRadiusId = 123
+            val cornerRadius = 20
+            mContext.getOrCreateTestableResources().addOverride(cornerRadiusId, cornerRadius)
+            val newCornerRadiusId = 124
+            val newCornerRadius = 30
+            mContext.getOrCreateTestableResources().addOverride(newCornerRadiusId, newCornerRadius)
+
+            TestWindowDecoration(taskInfo).use {
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        cornerRadiusId = 123,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = true,
+                    ),
+                    StubTransaction(),
+                    StubTransaction(),
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        cornerRadiusId = newCornerRadiusId,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = true,
+                    ),
+                    StubTransaction(),
+                    StubTransaction(),
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                val holder = it.createPropertyValuesHolderForAnimation()
+                assertThat(holder).isNotNull()
+                assertThat(holder?.propertyValuesHolder).isNotNull()
+                assertThat(holder?.propertyUpdater).isNotNull()
+            }
+        }
+
     private inner class TestWindowDecoration(taskInfo: RunningTaskInfo) :
         WindowDecoration2<WindowDecorLinearLayout>(
             taskInfo,
-            context,
+            mockContext,
             mockDisplayController,
             mockTaskSurface,
             { mockSurfaceControl },

@@ -2064,6 +2064,17 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
     private class DesktopModeOnTaskResizeAnimationListener
             implements OnTaskResizeAnimationListener {
+
+        @Override
+        public @Nullable SurfaceControlPropertyValuesHolder onAnimationCreate(
+                int taskId, Rect startBounds, Rect endBounds) {
+            final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+            if (decoration == null) {
+                return null;
+            }
+            return decoration.createPropertyValuesHolderForAnimation();
+        }
+
         @Override
         public boolean onAnimationStart(int taskId, Transaction t, Rect bounds) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
