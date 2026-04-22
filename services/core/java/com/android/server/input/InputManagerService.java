@@ -3558,14 +3558,18 @@ public class InputManagerService extends IInputManager.Stub
     }
 
     @Override
+    @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public void addPeripheralCustomization(@NonNull PeripheralCustomizationData customizationData) {
+        super.addPeripheralCustomization_enforcePermission();
         Objects.requireNonNull(customizationData);
         mPeripheralCustomizationController.addPeripheralCustomization(customizationData);
     }
 
     @Override
+    @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
             @CustomizationTrigger.CustomizableKeyCode int keyCode) {
+        super.isKeyAllowedForCustomization_enforcePermission();
         return mPeripheralCustomizationController.isKeyAllowedForCustomization(vendorId,
                 productId, keyCode);
     }

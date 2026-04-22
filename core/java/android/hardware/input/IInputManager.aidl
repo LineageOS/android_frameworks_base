@@ -392,7 +392,13 @@ interface IInputManager {
 
     PointF getCursorPositionInLogicalDisplay(int displayId);
 
+    @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
+        @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+                + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
     void addPeripheralCustomization(in PeripheralCustomizationData customization);
 
+    @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
+        @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+                + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
     boolean isKeyAllowedForCustomization(int vendorId, int productId, int keyCode);
 }

@@ -21982,13 +21982,13 @@ package android.hardware.input {
   }
 
   public final class InputManager {
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public void addPeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger, @NonNull android.hardware.input.SystemAction);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void addPeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger, @NonNull android.hardware.input.SystemAction);
     method @Nullable public android.hardware.input.HostUsiVersion getHostUsiVersion(@NonNull android.view.Display);
     method @Nullable public android.view.InputDevice getInputDevice(int);
     method public int[] getInputDeviceIds();
     method @FlaggedApi("com.android.input.flags.input_device_view_behavior_api") @Nullable public android.view.InputDevice.ViewBehavior getInputDeviceViewBehavior(int);
     method @FloatRange(from=0, to=1) public float getMaximumObscuringOpacityForTouch();
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public boolean isKeyAllowedForCustomization(int, int, int);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public boolean isKeyAllowedForCustomization(int, int, int);
     method public boolean isStylusPointerIconEnabled();
     method public void registerInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener, android.os.Handler);
     method public void unregisterInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener);

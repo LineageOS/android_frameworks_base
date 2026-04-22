@@ -1979,6 +1979,7 @@ public final class InputManager {
      *                                  {@code KeyCode}, or the {@code SystemAction} is unsupported.
      */
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public void addPeripheralCustomization(int vendorId, int productId,
             @NonNull CustomizationTrigger trigger, @NonNull SystemAction action) {
         try {
@@ -2000,6 +2001,7 @@ public final class InputManager {
      *                                  connected.
      */
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
             @CustomizationTrigger.CustomizableKeyCode int keyCode) {
         try {
