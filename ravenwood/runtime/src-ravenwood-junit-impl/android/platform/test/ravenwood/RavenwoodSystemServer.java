@@ -36,12 +36,14 @@ import android.hardware.input.IInputManager_ravenwood;
 import android.os.IUserManager;
 import android.os.ServiceManager;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.ravenwood.example.BlueManager;
 import android.ravenwood.example.RedManager;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.IWindowManager;
@@ -216,7 +218,21 @@ public class RavenwoodSystemServer {
         public static final IDisplayManager sIBinder =
                 newExperimentalProxy(IDisplayManager.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
-                        case "getDisplayInfo" -> new DisplayInfo();
+                        case "getDisplayInfo" -> {
+                            DisplayInfo di = new DisplayInfo();
+                            di.logicalDensityDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
+                            di.physicalXDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
+                            di.physicalYDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
+                            di.logicalWidth = SystemProperties.getInt(
+                                    "ro.ravenwood.display.logical_width", 100);
+                            di.logicalHeight = SystemProperties.getInt(
+                                    "ro.ravenwood.display.logical_height", 200);
+                            di.appWidth = SystemProperties.getInt(
+                                    "ro.ravenwood.display.app_width", 100);
+                            di.appHeight = SystemProperties.getInt(
+                                    "ro.ravenwood.display.app_height", 200);
+                            yield di;
+                        }
                         case "getDisplayIds" -> new int[]{Display.DEFAULT_DISPLAY};
                         case "getOverlaySupport",
                              "getPreferredWideGamutColorSpaceId",
