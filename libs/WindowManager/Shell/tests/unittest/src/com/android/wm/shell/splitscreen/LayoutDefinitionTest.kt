@@ -31,17 +31,20 @@ class LayoutDefinitionTest {
 
     private lateinit var taskA: RunningTaskInfo
     private lateinit var taskB: RunningTaskInfo
+    private lateinit var taskC: RunningTaskInfo
 
     @Before
     fun setUp() {
         taskA = mock(RunningTaskInfo::class.java)
         taskB = mock(RunningTaskInfo::class.java)
+        taskC = mock(RunningTaskInfo::class.java)
     }
 
     @Test
-    fun testBuilder_addTask() {
-        val layout =
-            LayoutDefinition.Builder(BranchNode.ORIENTATION_HORIZONTAL).addTask(0.5f, taskA).build()
+    fun testBuilder_addLeaf() {
+        val layout = LayoutDefinition.Builder(BranchNode.ORIENTATION_HORIZONTAL)
+            .addLeaf(0.5f, taskA)
+            .build()
 
         assertFalse(layout.isLeaf)
         assertEquals(1, layout.children?.size)
@@ -51,15 +54,15 @@ class LayoutDefinitionTest {
     }
 
     @Test
-    fun testBuilder_addNode() {
-        val innerLayout =
-            LayoutDefinition.Builder(BranchNode.ORIENTATION_VERTICAL).addTask(1.0f, taskB).build()
+    fun testBuilder_addBranch() {
+        val innerLayout = LayoutDefinition.Builder(BranchNode.ORIENTATION_VERTICAL)
+            .addLeaf(1.0f, taskB)
+            .build()
 
-        val outerLayout =
-            LayoutDefinition.Builder(BranchNode.ORIENTATION_HORIZONTAL)
-                .addTask(0.3f, taskA)
-                .addNode(0.7f, innerLayout)
-                .build()
+        val outerLayout = LayoutDefinition.Builder(BranchNode.ORIENTATION_HORIZONTAL)
+            .addLeaf(0.3f, taskA)
+            .addBranch(0.7f, innerLayout)
+            .build()
 
         assertFalse(outerLayout.isLeaf)
         assertEquals(2, outerLayout.children?.size)
@@ -70,11 +73,10 @@ class LayoutDefinitionTest {
     @Test
     fun testBuilder_normalizesWeights() {
         // Weights add up to 2.0f, should be normalized to 0.25f and 0.75f
-        val layout =
-            LayoutDefinition.Builder(BranchNode.ORIENTATION_HORIZONTAL)
-                .addTask(0.5f, taskA)
-                .addTask(1.5f, taskB)
-                .build()
+        val layout = LayoutDefinition.Builder(BranchNode.ORIENTATION_HORIZONTAL)
+            .addLeaf(0.5f, taskA)
+            .addLeaf(1.5f, taskB)
+            .build()
 
         assertEquals(2, layout.children?.size)
         assertEquals(0.25f, layout.children?.get(0)?.weight)
@@ -88,5 +90,55 @@ class LayoutDefinitionTest {
 
         assertTrue(leaf.isLeaf)
         assertFalse(branch.isLeaf)
+    }
+
+    @Test
+    fun testBuilder_nestedTwoByOneLayout() {
+        val innerLayout = LayoutDefinition.Builder(BranchNode.ORIENTATION_VERTICAL)
+            .addLeaf(0.5f, taskB)
+            .addLeaf(0.5f, taskC)
+            .build()
+
+        val outerLayout = LayoutDefinition.Builder(BranchNode.ORIENTATION_HORIZONTAL)
+            .addLeaf(0.5f, taskA)
+            .addBranch(0.5f, innerLayout)
+            .build()
+
+        assertFalse(outerLayout.isLeaf)
+        assertEquals(2, outerLayout.children?.size)
+        // Verify task A
+        assertTrue(outerLayout.children?.get(0)?.isLeaf ?: false)
+        assertEquals(taskA, outerLayout.children?.get(0)?.taskInfo)
+        // Verify inner layout
+        val inner = outerLayout.children?.get(1)
+        assertFalse(inner?.isLeaf ?: true)
+        assertEquals(2, inner?.children?.size)
+        assertEquals(taskB, inner?.children?.get(0)?.taskInfo)
+        assertEquals(taskC, inner?.children?.get(1)?.taskInfo)
+    }
+
+    @Test
+    fun testBuilder_nestedOneByTwoLayout() {
+        val innerLayout = LayoutDefinition.Builder(BranchNode.ORIENTATION_VERTICAL)
+            .addLeaf(0.5f, taskA)
+            .addLeaf(0.5f, taskB)
+            .build()
+
+        val outerLayout = LayoutDefinition.Builder(BranchNode.ORIENTATION_HORIZONTAL)
+            .addBranch(0.5f, innerLayout)
+            .addLeaf(0.5f, taskC)
+            .build()
+
+        assertFalse(outerLayout.isLeaf)
+        assertEquals(2, outerLayout.children?.size)
+        // Verify inner layout
+        val inner = outerLayout.children?.get(0)
+        assertFalse(inner?.isLeaf ?: true)
+        assertEquals(2, inner?.children?.size)
+        assertEquals(taskA, inner?.children?.get(0)?.taskInfo)
+        assertEquals(taskB, inner?.children?.get(1)?.taskInfo)
+        // Verify task C
+        assertTrue(outerLayout.children?.get(1)?.isLeaf ?: false)
+        assertEquals(taskC, outerLayout.children?.get(1)?.taskInfo)
     }
 }

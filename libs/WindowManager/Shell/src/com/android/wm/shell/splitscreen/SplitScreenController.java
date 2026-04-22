@@ -107,6 +107,7 @@ import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.annotations.ExternalThread;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
+import com.android.wm.shell.shared.split.SplitLaunchRequest;
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition;
 import com.android.wm.shell.shared.split.SplitScreenConstants.SplitPosition;
 import com.android.wm.shell.splitscreen.SplitScreen.StageType;
@@ -914,6 +915,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                 false /* forceLaunchNewTask */, DEFAULT_DISPLAY);
     }
 
+    public void startSplitGroup(SplitLaunchRequest splitLaunchRequest, InstanceId instanceId) {
+        // TODO: Implement
+    }
+
     /**
      * Starts the given intent into split.
      *
@@ -1266,6 +1271,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
 
         @Override
+        public void startSplitGroup(@NonNull com.android.wm.shell.shared.split.SplitLaunchRequest request,
+                @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
+            mMainExecutor.execute(() -> SplitScreenController.this.startSplitGroup(
+                    request, instanceId));
+        }
+
+        @Override
         public void registerSplitScreenListener(SplitScreenListener listener, Executor executor) {
             if (mExecutors.containsKey(listener)) return;
 
@@ -1496,6 +1508,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         public void switchSplitPosition() {
             executeRemoteCallWithTaskPermission(mController, "switchSplitPosition",
                     (controller) -> controller.switchSplitPosition("remoteCall"));
+        }
+
+        @Override
+        public void startSplitGroup(SplitLaunchRequest request,
+                @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
+            executeRemoteCallWithTaskPermission(mController, "startSplitGroup",
+                    (controller) -> controller.startSplitGroup(request, instanceId));
         }
     }
 }

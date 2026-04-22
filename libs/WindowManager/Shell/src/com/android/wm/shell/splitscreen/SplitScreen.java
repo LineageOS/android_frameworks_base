@@ -27,6 +27,7 @@ import android.window.WindowContainerTransaction;
 
 import com.android.internal.logging.InstanceId;
 import com.android.wm.shell.shared.annotations.ExternalThread;
+import com.android.wm.shell.shared.split.SplitLaunchRequest;
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition;
 import com.android.wm.shell.shared.split.SplitScreenConstants.SplitPosition;
 
@@ -89,6 +90,10 @@ public interface SplitScreen {
             @Nullable Bundle options2, @SplitPosition int splitPosition,
             @PersistentSnapPosition int snapPosition, @Nullable RemoteTransition remoteTransition,
             InstanceId instanceId);
+
+    /** Launches a group of tasks into splitscreen */
+    void startSplitGroup(@NonNull SplitLaunchRequest request,
+            @Nullable RemoteTransition remoteTransition, InstanceId instanceId);
 
     /** Registers listener that gets split screen callback. */
     void registerSplitScreenListener(@NonNull SplitScreenListener listener,

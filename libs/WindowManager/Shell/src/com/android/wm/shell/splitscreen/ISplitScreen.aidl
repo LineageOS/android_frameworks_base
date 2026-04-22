@@ -28,6 +28,7 @@ import android.window.RemoteTransition;
 
 import com.android.wm.shell.splitscreen.ISplitScreenListener;
 import com.android.wm.shell.splitscreen.ISplitSelectListener;
+import com.android.wm.shell.shared.split.SplitLaunchRequest;
 
 /**
  * Interface that is exposed to remote callers to manipulate the splitscreen feature.
@@ -115,5 +116,12 @@ interface ISplitScreen {
      * Reverse the split.
      */
     oneway void switchSplitPosition() = 22;
+
+    /**
+     * Used to request launching split screen. See SplitLaunchRequest for various configurations
+     * available.
+     */
+    oneway void startSplitGroup(in SplitLaunchRequest request,
+            in RemoteTransition remoteTransition, in InstanceId instanceId) = 23;
 }
-// Last id = 22
+// Last id = 23
