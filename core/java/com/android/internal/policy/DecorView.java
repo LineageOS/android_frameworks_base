@@ -286,8 +286,8 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
                 R.bool.config_forceWindowDrawsStatusBarBackground)
                 && params.type != TYPE_INPUT_METHOD
                 && context.getApplicationInfo().targetSdkVersion >= N;
-        mSemiTransparentBarColor = context.getResources().getColor(
-                R.color.system_bar_background_semi_transparent, null /* theme */);
+        mSemiTransparentBarColor = context.getColor(
+                R.color.system_bar_background_semi_transparent);
 
         setWindow(window);
 
