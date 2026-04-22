@@ -962,7 +962,7 @@ public class NotificationTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATIONS_REDUCE_IMAGE_SIZES_SYNC_EXTRAS)
+    @EnableFlags(Flags.FLAG_NOTIFICATIONS_REDUCE_IMAGE_SIZES_PUT_EXTRAS)
     public void testReduceImageSizes_updatesExtras() {
         Bitmap largeBitmap = Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888);
         Icon largeIcon = Icon.createWithBitmap(largeBitmap);
@@ -1004,7 +1004,7 @@ public class NotificationTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATIONS_REDUCE_IMAGE_SIZES_SYNC_EXTRAS)
+    @EnableFlags(Flags.FLAG_NOTIFICATIONS_REDUCE_IMAGE_SIZES_PUT_EXTRAS)
     public void messagingStyle_reduceImageSizes_updatesExtras() {
         Bitmap avatarBitmap = Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888);
         Icon avatarIcon = Icon.createWithBitmap(avatarBitmap);
