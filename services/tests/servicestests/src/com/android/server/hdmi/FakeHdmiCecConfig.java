@@ -371,6 +371,17 @@ final class FakeHdmiCecConfig extends HdmiCecConfig {
                 R.bool.config_cecTvBehaviorOnStandbyMessageGoToDream_default);
 
         doReturn(true).when(resources).getBoolean(
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnce_userConfigurable);
+        doReturn(true).when(resources).getBoolean(
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnceEnabled_allowed);
+        doReturn(false).when(resources).getBoolean(
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnceEnabled_default);
+        doReturn(true).when(resources).getBoolean(
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnceDisabled_allowed);
+        doReturn(true).when(resources).getBoolean(
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnceDisabled_default);
+
+        doReturn(true).when(resources).getBoolean(
                 R.bool.config_earcEnabled_userConfigurable);
         doReturn(true).when(resources).getBoolean(
                 R.bool.config_earcFeatureEnabled_allowed);

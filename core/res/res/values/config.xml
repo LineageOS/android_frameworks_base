@@ -7064,6 +7064,11 @@
     <bool name="config_cecTvBehaviorOnStandbyMessageGoToSleep_default">true</bool>
     <bool name="config_cecTvBehaviorOnStandbyMessageGoToDream_allowed">true</bool>
     <bool name="config_cecTvBehaviorOnStandbyMessageGoToDream_default">false</bool>
+    <bool name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnce_userConfigurable">false</bool>
+    <bool name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnceEnabled_allowed">true</bool>
+    <bool name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnceEnabled_default">false</bool>
+    <bool name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnceDisabled_allowed">true</bool>
+    <bool name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnceDisabled_default">true</bool>
 
     <!-- eARC Configuration -->
     <bool name="config_earcEnabled_userConfigurable">true</bool>

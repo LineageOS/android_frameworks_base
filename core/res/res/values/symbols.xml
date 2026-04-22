@@ -5415,6 +5415,11 @@
   <java-symbol type="bool" name="config_cecTvBehaviorOnStandbyMessageGoToSleep_default" />
   <java-symbol type="bool" name="config_cecTvBehaviorOnStandbyMessageGoToDream_allowed" />
   <java-symbol type="bool" name="config_cecTvBehaviorOnStandbyMessageGoToDream_default" />
+  <java-symbol type="bool" name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnce_userConfigurable" />
+  <java-symbol type="bool" name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnceEnabled_allowed" />
+  <java-symbol type="bool" name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnceEnabled_default" />
+  <java-symbol type="bool" name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnceDisabled_allowed" />
+  <java-symbol type="bool" name="config_cecPlaybackAvoidWakeupInSetActiveSourceOnceDisabled_default" />
 
   <!-- eARC Configuration -->
   <java-symbol type="bool" name="config_earcEnabled_userConfigurable" />

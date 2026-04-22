@@ -437,6 +437,18 @@ public class HdmiCecConfig {
                 R.bool.config_cecTvSendStandbyOnSleepDisabled_allowed,
                 R.bool.config_cecTvSendStandbyOnSleepDisabled_default);
 
+        Setting playbackAvoidWakeupInSetActiveSourceOnce = registerSetting(
+                HdmiControlManager.CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE,
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnce_userConfigurable);
+        playbackAvoidWakeupInSetActiveSourceOnce.registerValue(
+                HdmiControlManager.PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_ENABLED,
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnceEnabled_allowed,
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnceEnabled_default);
+        playbackAvoidWakeupInSetActiveSourceOnce.registerValue(
+                HdmiControlManager.PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED,
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnceDisabled_allowed,
+                R.bool.config_cecPlaybackAvoidWakeupInSetActiveSourceOnceDisabled_default);
+
         Setting setMenuLanguage = registerSetting(
                 HdmiControlManager.CEC_SETTING_NAME_SET_MENU_LANGUAGE,
                 R.bool.config_cecSetMenuLanguage_userConfigurable);
@@ -967,6 +979,9 @@ public class HdmiCecConfig {
                 return STORAGE_SHARED_PREFS;
             case HdmiControlManager.SETTING_NAME_EARC_ENABLED:
                 return STORAGE_SHARED_PREFS;
+            case HdmiControlManager
+                    .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE:
+                return STORAGE_SHARED_PREFS;
             default:
                 throw new VerificationException("Invalid CEC setting '" + setting.getName()
                         + "' storage.");
@@ -1045,6 +1060,9 @@ public class HdmiCecConfig {
             case HdmiControlManager.CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE:
                 return setting.getName();
             case HdmiControlManager.SETTING_NAME_EARC_ENABLED:
+                return setting.getName();
+            case HdmiControlManager
+                    .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE:
                 return setting.getName();
             default:
                 throw new VerificationException("Invalid CEC setting '" + setting.getName()
