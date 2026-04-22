@@ -1521,6 +1521,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 /* showImmersiveOption= */
                 TaskInfoKt.getRequestingImmersive(mTaskInfo),
                 /* showSnapOptions= */ mTaskInfo.isResizeable,
+                /* showSizeToggleOption= */ true,
                 hovered -> {
                     mIsLayoutMenuHovered = hovered;
                     onLayoutButtonHoverStateChanged();

@@ -134,6 +134,7 @@ class LayoutMenu(
         isTaskInImmersiveMode: Boolean,
         showImmersiveOption: Boolean,
         showSnapOptions: Boolean,
+        showSizeToggleOption: Boolean = true,
         onHoverListener: (Boolean) -> Unit,
         onOutsideTouchListener: () -> Unit,
         onLayoutMenuClickedListener: () -> Unit,
@@ -143,6 +144,7 @@ class LayoutMenu(
             isTaskInImmersiveMode = isTaskInImmersiveMode,
             showImmersiveOption = showImmersiveOption,
             showSnapOptions = showSnapOptions,
+            showSizeToggleOption = showSizeToggleOption,
             windowDecorationActions = windowDecorationActions,
             onHoverListener = onHoverListener,
             onOutsideTouchListener = onOutsideTouchListener,
@@ -176,6 +178,7 @@ class LayoutMenu(
         isTaskInImmersiveMode: Boolean,
         showImmersiveOption: Boolean,
         showSnapOptions: Boolean,
+        showSizeToggleOption: Boolean,
         windowDecorationActions: WindowDecorationActions,
         onHoverListener: (Boolean) -> Unit,
         onOutsideTouchListener: () -> Unit,
@@ -216,6 +219,7 @@ class LayoutMenu(
                             LayoutMenuView.ImmersiveConfig.Hidden
                         },
                     showSnapOptions = showSnapOptions,
+                    showSizeToggleOption = showSizeToggleOption,
                     menuPadding = menuPadding,
                     splitScreenController = splitScreenController,
                     decorThemeUtilFactory = decorThemeUtilFactory,
@@ -293,6 +297,7 @@ class LayoutMenu(
         private val sizeToggleDirection: SizeToggleDirection,
         immersiveConfig: ImmersiveConfig,
         showSnapOptions: Boolean,
+        showSizeToggleOption: Boolean,
         private val menuPadding: Int,
         private val splitScreenController: SplitScreenController,
         decorThemeUtilFactory: DecorThemeUtil.Factory,
@@ -451,9 +456,16 @@ class LayoutMenu(
                 }
             }
 
-            immersiveToggleContainer.isGone = immersiveConfig is ImmersiveConfig.Hidden
-            sizeToggleContainer.isVisible = true
-            snapContainer.isGone = !showSnapOptions
+            val hideImmersive = immersiveConfig is ImmersiveConfig.Hidden
+            val hideSizeToggle = !showSizeToggleOption
+            val hideSnap = !showSnapOptions
+
+            immersiveToggleContainer.isGone = hideImmersive
+            sizeToggleContainer.isGone = hideSizeToggle
+            snapContainer.isGone = hideSnap
+
+            val hideAllOptions = hideImmersive && hideSizeToggle && hideSnap
+            container.isGone = hideAllOptions
 
             menuButtons.forEach {
                 it.setOnClickListener(this)

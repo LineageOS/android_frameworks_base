@@ -1224,7 +1224,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
 
         createLayoutMenu(decoration);
 
-        verify(menu).show(anyBoolean(), anyBoolean(), anyBoolean(),
+        verify(menu).show(anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 mOnMaxMenuHoverChangeListener.capture(), any(), any());
         assertTrue(decoration.isLayoutMenuActive());
     }
@@ -1237,7 +1237,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 new FakeLayoutMenuFactory(menu));
         decoration.setHeaderMaximizeButtonHovered(false);
         createLayoutMenu(decoration);
-        verify(menu).show(anyBoolean(), anyBoolean(), anyBoolean(),
+        verify(menu).show(anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 mOnMaxMenuHoverChangeListener.capture(), any(), any());
 
         mOnMaxMenuHoverChangeListener.getValue().invoke(false);
@@ -1276,7 +1276,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
         final DesktopModeWindowDecoration decoration = createWindowDecoration(taskInfo,
                 new FakeLayoutMenuFactory(menu));
         createLayoutMenu(decoration);
-        verify(menu).show(anyBoolean(), anyBoolean(), anyBoolean(),
+        verify(menu).show(anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 mOnMaxMenuHoverChangeListener.capture(), any(), any());
 
         mOnMaxMenuHoverChangeListener.getValue().invoke(true);
@@ -1291,7 +1291,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
         final DesktopModeWindowDecoration decoration = createWindowDecoration(taskInfo,
                 new FakeLayoutMenuFactory(menu));
         createLayoutMenu(decoration);
-        verify(menu).show(anyBoolean(), anyBoolean(), anyBoolean(),
+        verify(menu).show(anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 mOnMaxMenuHoverChangeListener.capture(), any(), any());
 
         decoration.setHeaderMaximizeButtonHovered(true);
@@ -1313,6 +1313,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 anyBoolean(),
                 /* showImmersiveOption= */ eq(true),
                 anyBoolean(),
+                anyBoolean(),
                 any(),
                 any(),
                 any()
@@ -1332,6 +1333,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
         verify(menu).show(
                 anyBoolean(),
                 /* showImmersiveOption= */ eq(false),
+                anyBoolean(),
                 anyBoolean(),
                 any(),
                 any(),
@@ -1353,6 +1355,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 anyBoolean(),
                 anyBoolean(),
                 /* showSnapOptions= */ eq(true),
+                anyBoolean(),
                 any(),
                 any(),
                 any()
@@ -1368,11 +1371,11 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 new FakeLayoutMenuFactory(menu));
 
         createLayoutMenu(decoration);
-
         verify(menu).show(
                 anyBoolean(),
                 anyBoolean(),
                 /* showSnapOptions= */ eq(false),
+                anyBoolean(),
                 any(),
                 any(),
                 any()

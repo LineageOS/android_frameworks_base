@@ -46,6 +46,8 @@ import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.HandleMenu
+import com.android.wm.shell.windowdecor.LayoutMenu
+import com.android.wm.shell.windowdecor.LayoutMenuFactory
 import com.android.wm.shell.windowdecor.WindowDecoration2.RelayoutParams
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.TestWindowDecorTaskResourceLoader
@@ -72,8 +74,10 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /**
@@ -93,6 +97,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     private val mockWindowManagerWrapper = mock<WindowManagerWrapper>()
     private val mockMultiInstanceHelper = mock<MultiInstanceHelper>()
     private val mockHandleMenuFactory = spy(HandleMenu.HandleMenuFactory)
+    private val mockLayoutMenuFactory = mock<LayoutMenuFactory>()
     private val mockDisplay = mock<Display>()
     private val mockViewHost = mock<WindowDecorViewHost>()
     private val mockViewHostSupplier = mock<WindowDecorViewHostSupplier<WindowDecorViewHost>>()
@@ -179,6 +184,41 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         mockHandleMenuFactory.verifyHandleMenuCreated()
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
+    fun createLayoutMenu_showsWithoutMaximizeAndResize() = runTest {
+        val mockLayoutMenu = mock<LayoutMenu>()
+        whenever(
+                mockLayoutMenuFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(mockLayoutMenu)
+
+        fullscreenHeaderController.createLayoutMenu()
+
+        verify(mockLayoutMenu)
+            .show(
+                isTaskInImmersiveMode = eq(false),
+                showImmersiveOption = eq(false),
+                showSnapOptions = eq(false),
+                showSizeToggleOption = eq(false),
+                onHoverListener = any(),
+                onOutsideTouchListener = any(),
+                onLayoutMenuClickedListener = any(),
+            )
+    }
+
     private fun createFullscreenHeaderController(taskInfo: RunningTaskInfo) =
         FullscreenHeaderController(
             taskInfo = taskInfo,
@@ -204,6 +244,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             decorWindowContext = context,
             gestureInterceptor = mock(),
             appToWebRepository = appToWebRepository,
+            layoutMenuFactory = mockLayoutMenuFactory,
             handleMenuFactory = mockHandleMenuFactory,
             rootTaskDisplayAreaOrganizer = mock(),
             windowDecorCaptionRepository = mock(),
