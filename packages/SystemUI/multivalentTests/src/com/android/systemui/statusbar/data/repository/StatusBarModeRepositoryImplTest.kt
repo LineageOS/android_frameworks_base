@@ -33,7 +33,6 @@ import com.android.internal.view.AppearanceRegion
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
-import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.statusbar.CommandQueue
@@ -90,7 +89,6 @@ class StatusBarModeRepositoryImplTest : SysuiTestCase() {
             kosmos.dumpManager,
             Optional.of(desktopMode),
             Executor { it.run() },
-            kosmos.configurationInteractor,
         )
     }
 
@@ -610,7 +608,7 @@ class StatusBarModeRepositoryImplTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_OPAQUE_STATUS_BAR)
-    fun statusBarMode_useOpaqueBackground_darkTheme_opaqueDark() =
+    fun statusBarMode_useOpaqueDarkBackground_darkTheme_opaqueDark() =
         testScope.runTest {
             val latest by collectLastValue(underTest.statusBarAppearance)
             kosmos.fakeConfigurationRepository.onConfigurationChange(
@@ -631,7 +629,7 @@ class StatusBarModeRepositoryImplTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_OPAQUE_STATUS_BAR)
-    fun statusBarMode_useOpaqueBackground_lightTheme_opaqueLight() =
+    fun statusBarMode_useOpaqueDarkBackground_lightTheme_opaqueDark() =
         testScope.runTest {
             val latest by collectLastValue(underTest.statusBarAppearance)
             kosmos.fakeConfigurationRepository.onConfigurationChange(
@@ -647,7 +645,9 @@ class StatusBarModeRepositoryImplTest : SysuiTestCase() {
 
             scrimListener.onDesktopScrimEffectChanged(DISPLAY_ID, /* applyLightOutEffect= */ true)
 
-            assertThat(latest!!.mode).isEqualTo(StatusBarMode.OPAQUE_LIGHT)
+            // The opaque status bar should always retain its dark background, regardless of the
+            // theme.
+            assertThat(latest!!.mode).isEqualTo(StatusBarMode.OPAQUE_DARK)
         }
 
     @Test
@@ -675,7 +675,7 @@ class StatusBarModeRepositoryImplTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_OPAQUE_STATUS_BAR)
-    fun statusBarMode_useOpaqueBackground_themeChanges_updatesMode() =
+    fun statusBarMode_useOpaqueDarkBackground_themeChanges_modeRemainsOpaqueDark() =
         testScope.runTest {
             val latest by collectLastValue(underTest.statusBarAppearance)
             kosmos.fakeConfigurationRepository.onConfigurationChange(
@@ -695,7 +695,9 @@ class StatusBarModeRepositoryImplTest : SysuiTestCase() {
                 Configuration().apply { uiMode = Configuration.UI_MODE_NIGHT_NO }
             )
 
-            assertThat(latest!!.mode).isEqualTo(StatusBarMode.OPAQUE_LIGHT)
+            // The opaque status bar should always retain its dark background, regardless of the
+            // theme.
+            assertThat(latest!!.mode).isEqualTo(StatusBarMode.OPAQUE_DARK)
         }
 
     @Test
