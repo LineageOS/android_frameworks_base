@@ -19,6 +19,7 @@ import static android.app.ActivityManager.START_CLASS_NOT_FOUND;
 import static android.app.ActivityManager.START_NOT_ALLOWED_FOR_USER;
 import static android.app.ActivityManager.START_SUCCESS;
 import static android.os.UserHandle.USER_SYSTEM;
+import static android.Manifest.permission.START_ACTIVITIES_ON_LOGIN_SCREEN;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.server.pm.GenericAllowlist.AllowlistStatus;
@@ -27,17 +28,25 @@ import static com.android.server.pm.UserActivitiesAllowlist.ALLOWLIST_MODE_DISAB
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.AppOpsManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.pm.UserActivitiesAllowlist;
@@ -75,6 +84,9 @@ public final class UserHelperTest {
     @Rule
     public final Expect expect = Expect.create();
 
+    @Rule
+    public final SetFlagsRule setFlagsRule = new SetFlagsRule();
+
     // TODO(b/456300837): switch back to MockitoRule once UserHelper caches the current user
     @Rule
     public final ExtendedMockitoRule extendedMockito =
@@ -93,13 +105,27 @@ public final class UserHelperTest {
     @Mock
     private UserActivitiesAllowlist mMockHsuAllowlist;
 
+    @Mock
+    private ActivityTaskManagerService mMockAtmService;
+
+    @Mock
+    private Context mMockContext;
+
+    @Mock
+    private PackageManager mMockPackageManager;
+
+    @Mock
+    private AppOpsManager mMockAppOpsManager;
+
     private UserHelper mUserHelper;
 
     @Before
-    public void setFixtures() {
+    public void setFixtures() throws Exception {
         mRequest.intent = new Intent().setComponent(COMP_NAME);
         mRequest.activityInfo = new ActivityInfo();
         mRequest.activityInfo.applicationInfo = new ApplicationInfo();
+        mRequest.activityInfo.packageName = COMP_NAME.getPackageName();
+        mRequest.activityInfo.name = COMP_NAME.getClassName();
 
         // Currently, it only checks for if the current user is the HSU, so we're setting a
         // different userId in the request to make sure it's ignored
@@ -107,11 +133,22 @@ public final class UserHelperTest {
 
         when(mMockHsuAllowlist.toString()).thenReturn("Schindler's"); // used on dump() tests
 
+        when(mMockAtmService.getUserManagerInternal()).thenReturn(mMockUmi);
+        when(mMockAtmService.getAppOpsManager()).thenReturn(mMockAppOpsManager);
+        mMockAtmService.mContext = mMockContext;
+        when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
+
         // Sets default properties before setting the common fixture
         mockIsHsum(true);
         mockHsuActivityAllowlistMode(ALLOWLIST_MODE_ENABLED);
         mockHsuActivityAllowlist(mMockHsuAllowlist);
         mockDefaultActivityAllowlistStatus(STATUS_DISALLOWED);
+
+        // Default to permission and AppOp denied to keep existing tests working
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, false);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_DEFAULT);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, true);
+
         mUserHelper = createUserHelper();
     }
 
@@ -398,6 +435,136 @@ public final class UserHelperTest {
                       """);
     }
 
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_allowedByPermissionAndProperty_success() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, true);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, true);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_SUCCESS);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_allowedByAppOpAndProperty_success() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, false);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_ALLOWED);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, true);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_SUCCESS);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_permissionDenied_appOpDefault_failure() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, false);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_DEFAULT);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, true);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_NOT_ALLOWED_FOR_USER);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_permissionDenied_appOpIgnored_failure() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, false);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_IGNORED);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, true);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_NOT_ALLOWED_FOR_USER);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_permissionDenied_appOpErrored_failure() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, false);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_ERRORED);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, true);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_NOT_ALLOWED_FOR_USER);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_permissionDenied_appOpForeground_failure() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, false);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_FOREGROUND);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, true);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_NOT_ALLOWED_FOR_USER);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_propertyFalse_failure() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, true);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_ALLOWED);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, false);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_NOT_ALLOWED_FOR_USER);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_propertyMissing_failure() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, true);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_ALLOWED);
+        mockPropertyException(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_NOT_ALLOWED_FOR_USER);
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public void testCheckRequest_flagOff_failure() throws Exception {
+        mockPermission(START_ACTIVITIES_ON_LOGIN_SCREEN, true);
+        mockAppOp(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN, AppOpsManager.MODE_ALLOWED);
+        mockProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN, true);
+
+        expect.withMessage("checkRequest()")
+                .that(mUserHelper.checkRequest(mRequest))
+                .isEqualTo(START_NOT_ALLOWED_FOR_USER);
+    }
+
+    private void mockPermission(String perm, boolean granted) {
+        when(mMockPackageManager.checkPermission(eq(perm), anyString()))
+                .thenReturn(granted
+                        ? PackageManager.PERMISSION_GRANTED
+                        : PackageManager.PERMISSION_DENIED);
+    }
+
+    private void mockAppOp(int op, @AppOpsManager.Mode int mode) {
+        when(mMockAppOpsManager.noteOpNoThrow(eq(op), anyInt(), anyString(), any(), any()))
+                .thenReturn(mode);
+    }
+
+    private void mockProperty(String propName, boolean value) throws Exception {
+        PackageManager.Property prop = new PackageManager.Property(propName, value, "", "");
+        when(mMockPackageManager.getProperty(eq(propName), any(ComponentName.class)))
+                .thenReturn(prop);
+    }
+
+    private void mockPropertyException(String propName) throws Exception {
+        when(mMockPackageManager.getProperty(eq(propName), any(ComponentName.class)))
+                .thenThrow(new PackageManager.NameNotFoundException());
+    }
+
     private void setUserIdOnRequest(@UserIdInt int userId) {
         setUserId(mRequest.activityInfo.applicationInfo, userId);
     }
@@ -407,7 +574,7 @@ public final class UserHelperTest {
     }
 
     private UserHelper createUserHelper() {
-        return new UserHelper(mMockUmi);
+        return new UserHelper(mMockAtmService);
     }
 
     private void mockIsHsum(boolean hsum) {
