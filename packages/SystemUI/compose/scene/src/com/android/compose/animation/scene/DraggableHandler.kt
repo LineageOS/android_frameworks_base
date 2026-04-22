@@ -264,26 +264,27 @@ internal class DraggableHandler(
             source: NestedScrollSource,
             performScroll: (Offset) -> Offset,
         ): Offset {
+            val direction = delta.toFloat().sign
+            if (direction == 0f) {
+                // Skip entirely if there is no delta in this DraggableHandler's orientation.
+                // The BaseContentOverscrollEffect delegates do assert that the orientation remains
+                // the same during the full lifecycle, by inspecting the x,y coordinates. This
+                // handler is expected to never deliver offsets with different orientations, hence
+                // the filtering has to happen here.
+                return performScroll(delta)
+            }
 
             if (!isInProgress) {
                 // While the activeDelegate does not currently show overscroll, pick the delegate
                 // matching the user action and scroll direction.
-                val direction = delta.toFloat().sign
-                val currentDelegate =
-                    if (direction != 0f) {
-                        val overscrollContent =
-                            dragController
-                                ?.takeIf { isDrivingTransition }
-                                ?.swipeAnimation
-                                ?.contentByDirection(direction)
-                                ?: layoutImpl.contentForUserActions().key
+                val overscrollContent =
+                    dragController
+                        ?.takeIf { isDrivingTransition }
+                        ?.swipeAnimation
+                        ?.contentByDirection(direction) ?: layoutImpl.contentForUserActions().key
 
-                        gestureEffectProvider(overscrollContent).delegate.also {
-                            allDelegates.add(it)
-                        }
-                    } else null
-
-                lastDelegate = currentDelegate
+                lastDelegate =
+                    gestureEffectProvider(overscrollContent).delegate.also { allDelegates.add(it) }
             }
 
             return lastDelegate
