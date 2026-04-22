@@ -50,7 +50,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.spy
+import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -179,6 +183,36 @@ class WindowDecoration2Tests : ShellTestCase() {
             )
             .isTrue()
     }
+
+    @Test
+    fun relayout_clearsShadowsWhenNullOrInvalid() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            TestWindowDecoration(taskInfo).use {
+                val mockStartT = spy(StubTransaction())
+                val mockFinishT = spy(StubTransaction())
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        isCaptionVisible = false,
+                        boxShadowSettingsIds = null,
+                        shadowRadiusId = android.content.res.Resources.ID_NULL,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = true,
+                    ),
+                    mockStartT,
+                    mockFinishT,
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                verify(mockStartT)
+                    .setBoxShadowSettings(eq(mockSurfaceControl), argThat { boxShadows.isEmpty() })
+            }
+        }
 
     private inner class TestWindowDecoration(taskInfo: RunningTaskInfo) :
         WindowDecoration2<WindowDecorLinearLayout>(
