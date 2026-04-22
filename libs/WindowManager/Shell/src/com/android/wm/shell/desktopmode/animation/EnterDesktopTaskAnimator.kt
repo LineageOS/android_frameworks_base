@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.desktopmode.animation
 
+import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
 import android.graphics.Rect
@@ -52,6 +53,9 @@ class EnterDesktopTaskAnimator(
         val endBounds = change.endAbsBounds
         val endOffset = change.endRelOffset
 
+        val surfaceControlPropertyValuesHolder =
+            onTaskResizeAnimationListener?.onAnimationCreate(taskId, startBounds, endBounds)
+
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
@@ -67,7 +71,12 @@ class EnterDesktopTaskAnimator(
         }
 
         val updateTransaction = transactionSupplier()
-        ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds).apply {
+        val boundsHolder =
+            PropertyValuesHolder.ofObject(BOUNDS_PROPERTY, rectEvaluator, startBounds, endBounds)
+        val holders =
+            if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
+            else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
+        ValueAnimator.ofPropertyValuesHolder(*holders).apply {
             duration = animationConfig.getToDesktopDuration(displayId)
             addListener(
                 onEnd = {
@@ -82,10 +91,15 @@ class EnterDesktopTaskAnimator(
             )
             interpolator = enterDesktopTaskAnimatorInterpolator
             addUpdateListener { animation ->
-                val rect = animation.animatedValue as Rect
+                val rect = animation.getAnimatedValue(BOUNDS_PROPERTY) as Rect
                 updateTransaction
                     .setPosition(leash, rect.left.toFloat(), rect.top.toFloat())
                     .setWindowCrop(leash, rect.width(), rect.height())
+                surfaceControlPropertyValuesHolder?.let {
+                    val propertyName = it.propertyValuesHolder.propertyName
+                    val value = animation.getAnimatedValue(propertyName)
+                    it.propertyUpdater.invoke(updateTransaction, propertyName, value)
+                }
                 val updateTransactionApplied =
                     onTaskResizeAnimationListener?.onBoundsChange(
                         taskId = taskId,
@@ -98,5 +112,9 @@ class EnterDesktopTaskAnimator(
             }
             start()
         }
+    }
+
+    companion object {
+        private const val BOUNDS_PROPERTY = "bounds"
     }
 }

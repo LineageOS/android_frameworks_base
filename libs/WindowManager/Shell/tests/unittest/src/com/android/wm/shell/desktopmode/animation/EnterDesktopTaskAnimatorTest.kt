@@ -16,6 +16,7 @@
 package com.android.wm.shell.desktopmode.animation
 
 import android.animation.AnimatorTestRule
+import android.animation.PropertyValuesHolder
 import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.Point
 import android.graphics.Rect
@@ -30,15 +31,19 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.shared.R
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
+import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Answers
 import org.mockito.Mockito.mock
+import org.mockito.kotlin.any
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 /**
  * Tests for [EnterDesktopTaskAnimator].
@@ -117,6 +122,53 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
 
         verify(onTaskResizeAnimationListener).onAnimationEnd(eq(task.taskId))
         verify(finishCallback).onTransitionFinished(null)
+    }
+
+    @Test
+    fun animate_onAnimationCreateReturnsHolder_animatesAdditionalProperty() {
+        val task =
+            RunningTaskInfo().apply {
+                taskId = 1
+                token = WindowContainerToken(mock(android.window.IWindowContainerToken::class.java))
+            }
+        val leash = mock(SurfaceControl::class.java)
+        val startBounds = Rect(0, 0, 1000, 1000)
+        val endBounds = Rect(100, 100, 500, 500)
+        val change =
+            TransitionInfo.Change(task.token, leash).apply {
+                taskInfo = task
+                startAbsBounds.set(startBounds)
+                endAbsBounds.set(endBounds)
+            }
+
+        val propertyName = "testProperty"
+        val mockPropertyValuesHolder = PropertyValuesHolder.ofFloat(propertyName, 0f, 1f)
+        val mockPropertyUpdater = mock<(SurfaceControl.Transaction, String, Any) -> Unit>()
+        val holder =
+            SurfaceControlPropertyValuesHolder(mockPropertyValuesHolder, mockPropertyUpdater)
+
+        whenever(
+                onTaskResizeAnimationListener.onAnimationCreate(
+                    eq(task.taskId),
+                    eq(startBounds),
+                    eq(endBounds),
+                )
+            )
+            .thenReturn(holder)
+
+        animator.animate(
+            change = change,
+            startTransaction = startTransaction,
+            finishTransaction = finishTransaction,
+            finishCallback = finishCallback,
+        )
+
+        // Advance animation to a point where we can check updates
+        animatorTestRule.advanceTimeBy(TO_DESKTOP_ANIMATION_DURATION_MS / 2)
+
+        verify(onTaskResizeAnimationListener)
+            .onAnimationCreate(eq(task.taskId), eq(startBounds), eq(endBounds))
+        verify(mockPropertyUpdater, atLeastOnce()).invoke(any(), eq(propertyName), any())
     }
 
     companion object {

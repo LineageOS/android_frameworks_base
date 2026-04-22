@@ -17,6 +17,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.animation.Animator
+import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
 import android.graphics.Rect
@@ -112,6 +113,9 @@ class ToggleResizeDesktopTaskTransitionHandler(
         val tx = transactionSupplier.get()
         boundsAnimator?.cancel()
 
+        val surfaceControlPropertyValuesHolder =
+            onTaskResizeAnimationListener.onAnimationCreate(taskId, startBounds, endBounds)
+
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
@@ -122,8 +126,13 @@ class ToggleResizeDesktopTaskTransitionHandler(
             startTransaction.apply()
         }
 
+        val boundsHolder =
+            PropertyValuesHolder.ofObject(BOUNDS_PROPERTY, rectEvaluator, startBounds, endBounds)
+        val holders =
+            if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
+            else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
         boundsAnimator =
-            ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds)
+            ValueAnimator.ofPropertyValuesHolder(*holders)
                 .setDuration(animationConfig.getToggleResizeDuration(taskInfo.displayId))
                 .apply {
                     addListener(
@@ -148,11 +157,16 @@ class ToggleResizeDesktopTaskTransitionHandler(
                         }
                     )
                     addUpdateListener { anim ->
-                        val rect = anim.animatedValue as Rect
+                        val rect = anim.getAnimatedValue(BOUNDS_PROPERTY) as Rect
                         tx.setPosition(leash, rect.left.toFloat(), rect.top.toFloat())
                             .setWindowCrop(leash, rect.width(), rect.height())
                             .show(leash)
                             .setFrameTimeline(Choreographer.getInstance().getVsyncId())
+                        surfaceControlPropertyValuesHolder?.let {
+                            val propertyName = it.propertyValuesHolder.propertyName
+                            val value = anim.getAnimatedValue(propertyName)
+                            it.propertyUpdater.invoke(tx, propertyName, value)
+                        }
                         val applied = onTaskResizeAnimationListener.onBoundsChange(taskId, tx, rect)
                         if (!applied) {
                             tx.apply()
@@ -198,5 +212,6 @@ class ToggleResizeDesktopTaskTransitionHandler(
 
     companion object {
         private const val TAG = "ToggleResizeDesktopTaskTransitionHandler"
+        private const val BOUNDS_PROPERTY = "bounds"
     }
 }

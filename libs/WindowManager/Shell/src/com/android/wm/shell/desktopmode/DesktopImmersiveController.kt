@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.desktopmode
 
+import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
 import android.app.ActivityManager.RunningTaskInfo
@@ -318,6 +319,9 @@ class DesktopImmersiveController(
         val endBounds = change.endAbsBounds
         logD("Animating resize change for task#%d from %s to %s", taskId, startBounds, endBounds)
 
+        val surfaceControlPropertyValuesHolder =
+            onTaskResizeAnimationListener?.onAnimationCreate(taskId, startBounds, endBounds)
+
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
@@ -329,7 +333,12 @@ class DesktopImmersiveController(
             startTransaction.apply()
         }
         val updateTransaction = transactionSupplier()
-        ValueAnimator.ofObject(rectEvaluator, startBounds, endBounds).apply {
+        val boundsHolder =
+            PropertyValuesHolder.ofObject(BOUNDS_PROPERTY, rectEvaluator, startBounds, endBounds)
+        val holders =
+            if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
+            else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
+        ValueAnimator.ofPropertyValuesHolder(*holders).apply {
             duration = FULL_IMMERSIVE_ANIM_DURATION_MS
             interpolator = DecelerateInterpolator()
             addListener(
@@ -343,11 +352,16 @@ class DesktopImmersiveController(
                 }
             )
             addUpdateListener { animation ->
-                val rect = animation.animatedValue as Rect
+                val rect = animation.getAnimatedValue(BOUNDS_PROPERTY) as Rect
                 updateTransaction
                     .setPosition(leash, rect.left.toFloat(), rect.top.toFloat())
                     .setWindowCrop(leash, rect.width(), rect.height())
                     .apply()
+                surfaceControlPropertyValuesHolder?.let {
+                    val propertyName = it.propertyValuesHolder.propertyName
+                    val value = animation.getAnimatedValue(propertyName)
+                    it.propertyUpdater.invoke(updateTransaction, propertyName, value)
+                }
                 val updateTransactionApplied =
                     onTaskResizeAnimationListener?.onBoundsChange(taskId, updateTransaction, rect)
                         ?: false
@@ -543,6 +557,7 @@ class DesktopImmersiveController(
 
     companion object {
         private const val TAG = "DesktopImmersive"
+        private const val BOUNDS_PROPERTY = "bounds"
 
         @VisibleForTesting const val FULL_IMMERSIVE_ANIM_DURATION_MS = 336L
     }
