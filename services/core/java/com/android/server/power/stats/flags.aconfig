@@ -25,13 +25,6 @@ flag {
 }
 
 flag {
-     namespace: "backstage_power"
-     name: "configure_power_stats_log_frequency"
-     description: "Add a configurable value for power stats logging frequency"
-     bug: "166689029"
-}
-
-flag {
     name: "x86_cpu_energy_attribution"
     namespace: "backstage_power"
     description: "Enable CPU energy attribution for x86 platforms using eBPF and RAPL."
