@@ -15,6 +15,11 @@ ro.product.locale=en-US
 
 ro.hwui.max_texture_allocation_size=104857600
 
+ro.ravenwood.display.logical_width=800
+ro.ravenwood.display.logical_height=1280
+ro.ravenwood.display.app_width=800
+ro.ravenwood.display.app_height=1280
+
 # Allowlist control:
 # This set is carefully curated to help identify situations where a test may
 # accidentally depend on a default value of an obscure property whose owner hasn't
