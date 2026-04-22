@@ -16,3 +16,10 @@ flag {
     bug: "478293742"
 }
 
+flag {
+    name: "multithreaded_image_loading"
+    namespace: "systemui"
+    description: "Enable multi-threaded image decoding for lower-latency playback."
+    bug: "505499734"
+}
+
