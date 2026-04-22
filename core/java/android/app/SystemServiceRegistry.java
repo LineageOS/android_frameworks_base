@@ -118,8 +118,8 @@ import android.content.pm.verify.domain.DomainVerificationManager;
 import android.content.pm.verify.domain.IDomainVerificationManager;
 import android.content.pm.webapp.WebAppFrameworkInitializer;
 import android.content.res.Resources;
-import android.content.theming.IThemeManager;
 import android.content.rollback.RollbackManagerFrameworkInitializer;
+import android.content.theming.IThemeManager;
 import android.credentials.CredentialManager;
 import android.credentials.ICredentialManager;
 import android.debug.AdbManager;
@@ -143,6 +143,7 @@ import android.hardware.fingerprint.FingerprintManager;
 import android.hardware.fingerprint.IFingerprintService;
 import android.hardware.hdmi.HdmiControlManager;
 import android.hardware.hdmi.IHdmiControlService;
+import android.hardware.hid.HidManager;
 import android.hardware.input.InputManager;
 import android.hardware.iris.IIrisService;
 import android.hardware.iris.IrisManager;
@@ -2135,6 +2136,18 @@ public final class SystemServiceRegistry {
                             IBinder b = ServiceManager.getServiceOrThrow(Context.ALLOWLIST_SERVICE);
                             IAllowlistService service = IAllowlistService.Stub.asInterface(b);
                             return new AllowlistManager(ctx, service);
+                        }
+                    });
+        }
+
+        if (com.android.hardware.input.Flags.hidApi()) {
+            registerService(
+                    Context.HID_SERVICE,
+                    HidManager.class,
+                    new CachedServiceFetcher<HidManager>() {
+                        @Override
+                        public HidManager createService(ContextImpl ctx) {
+                            return new HidManager(ctx.getOuterContext());
                         }
                     });
         }

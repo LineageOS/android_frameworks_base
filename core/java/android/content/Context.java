@@ -4685,6 +4685,7 @@ public abstract class Context {
                 TASK_CONTINUITY_SERVICE,
                 NPU_SERVICE,
                 WEB_APP_SERVICE,
+                HID_SERVICE,
                 D2D_CONNECTIVITY_SERVICE,
             })
     @Retention(RetentionPolicy.SOURCE)
@@ -7139,6 +7140,16 @@ public abstract class Context {
      */
     @FlaggedApi(com.android.npumanager.Flags.FLAG_NPUMANAGER_ENABLED)
     public static final String NPU_SERVICE = "npu";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link android.hardware.hid.HidManager} for interacting with HID devices.
+     *
+     * @see #getSystemService(String)
+     * @see android.hardware.hid.HidManager
+     */
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_HID_API)
+    public static final String HID_SERVICE = "hid";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
