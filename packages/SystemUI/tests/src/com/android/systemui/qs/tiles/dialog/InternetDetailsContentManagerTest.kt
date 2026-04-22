@@ -18,7 +18,6 @@ package com.android.systemui.qs.tiles.dialog
 
 import android.content.Intent
 import android.graphics.drawable.Drawable
-import android.net.wifi.WifiConfiguration
 import android.os.Handler
 import android.os.fakeExecutorHandler
 import android.platform.test.annotations.DisableFlags
@@ -125,7 +124,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     private var addNetworkButton: View? = null
     private lateinit var contentView: View
     private var mobileTroubleshootingEntry: TextView? = null
-    private var wifiTroubleshootingEntry: TextView? = null
     private val troubleshootingRepository = mock<TroubleshootingRepository>()
     private val troubleshootingViewModel =
         spy(TroubleshootingViewModel(repository = troubleshootingRepository))
@@ -218,7 +216,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         sharedWifiButton = contentView.findViewById(R.id.share_wifi_button)
         addNetworkButton = contentView.findViewById(R.id.add_network_button)
         mobileTroubleshootingEntry = contentView.requireViewById(R.id.mobile_troubleshooting_entry)
-        wifiTroubleshootingEntry = contentView.requireViewById(R.id.wifi_troubleshooting_entry)
     }
 
     @After
@@ -1201,27 +1198,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
 
         verify(internetDetailsContentController)
             .startActivity(eq(testIntent), eq(mobileTroubleshootingEntry))
-    }
-
-    @Test
-    @EnableFlags(SettingsFlags.FLAG_RECEIVE_TROUBLESHOOTING_MESSAGE_ON_INTERNET_DIALOG)
-    fun initTroubleshootingUi_clickWifi_startsActivity() {
-        val wifiTitle = "wifi title"
-        val networkId = 1
-        val testIntent = Intent("TEST_WIFI_ACTION")
-        val wifiConfiguration = WifiConfiguration()
-        wifiConfiguration.networkId = networkId
-        whenever(internetWifiEntry.title).thenReturn(wifiTitle)
-        whenever(internetWifiEntry.wifiConfiguration).thenReturn(wifiConfiguration)
-        whenever(troubleshootingViewModel.getWifiTroubleshootingPageIntent(wifiTitle, networkId))
-            .thenReturn(testIntent)
-
-        createView()
-
-        wifiTroubleshootingEntry?.performClick()
-
-        verify(internetDetailsContentController)
-            .startActivity(eq(testIntent), eq(wifiTroubleshootingEntry))
     }
 
     @Test

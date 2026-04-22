@@ -323,16 +323,6 @@
                         <TextView
                             android:id="@+id/wifi_connected_summary"
                             style="@style/InternetDetails.EntrySubTitle.Active" />
-
-                        <TextView
-                            android:id="@+id/wifi_troubleshooting_entry"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            style="@style/InternetDialog.NetworkSummary.Active"
-                            android:focusable="true"
-                            android:clickable="true"
-                            android:visibility="gone"
-                            android:filterTouchesWhenObscured="true" />
                     </LinearLayout>
 
                     <FrameLayout

@@ -172,8 +172,7 @@ constructor(
     private lateinit var context: Context
     private lateinit var coroutineScope: CoroutineScope
     private lateinit var mobileTroubleshootingEntry: TextView
-    private lateinit var wifiTroubleshootingEntry: TextView
-    private lateinit var troubleshootingViewModel: TroubleshootingViewModel
+    private var troubleshootingViewModel: TroubleshootingViewModel? = null
 
     var title by mutableStateOf("")
         private set
@@ -209,12 +208,14 @@ constructor(
         this.dialog = dialog
         context = contentView.context
         this.coroutineScope = coroutineScope
+        initializeTroubleshootingUi()
         adapter =
             InternetAdapter(
                 internetDetailsContentController,
                 coroutineScope,
                 /* isInDetailsView= */ !isFlagEnabledAndInDialog,
                 userRepository,
+                troubleshootingViewModel,
             )
         canChangeWifiState = WifiEnterpriseRestrictionUtils.isChangeWifiStateAllowed(context)
 
@@ -222,7 +223,6 @@ constructor(
         initializeViews()
         updateDetailsUI(getStartingInternetContent())
         initializeAndConfigure()
-        initializeTroubleshootingUi()
     }
 
     /**
@@ -1130,35 +1130,23 @@ constructor(
         if (!SettingsFlags.receiveTroubleshootingMessageOnInternetDialog()) {
             return
         }
-        troubleshootingViewModel = troubleshootingViewModelFactory.create()
+
+        val vm = troubleshootingViewModelFactory.create().also { troubleshootingViewModel = it }
+
         mobileTroubleshootingEntry = contentView.requireViewById(R.id.mobile_troubleshooting_entry)
-        wifiTroubleshootingEntry = contentView.requireViewById(R.id.wifi_troubleshooting_entry)
 
         mobileTroubleshootingEntry.setOnClickListener { v ->
-            troubleshootingViewModel.getMobileTroubleshootingPageIntent(defaultDataSubId).let {
+            vm.getMobileTroubleshootingPageIntent(defaultDataSubId).let {
                 internetDetailsContentController.startActivity(it, v)
             }
         }
 
-        wifiTroubleshootingEntry.setOnClickListener { v ->
-            val entry = connectedWifiEntry ?: return@setOnClickListener
-            val config = entry.wifiConfiguration ?: return@setOnClickListener
-
-            val intent =
-                troubleshootingViewModel.getWifiTroubleshootingPageIntent(
-                    entry.title,
-                    config.networkId,
-                )
-
-            internetDetailsContentController.startActivity(intent, v)
-        }
-
         coroutineScope.launch {
-            launch { troubleshootingViewModel.activate() }
-            troubleshootingViewModel.uiState.let {
+            launch { vm.activate() }
+            vm.uiState.let {
                 it.collect { state ->
                     withContext(mainDispatcher) {
-                        updateTroubleshootingUi(wifiTroubleshootingEntry, state.wifiState)
+                        adapter.notifyDataSetChanged()
                         updateTroubleshootingUi(mobileTroubleshootingEntry, state.mobileState)
                     }
                 }
@@ -1217,7 +1205,6 @@ constructor(
         internetDialogSubTitle = null
         if (SettingsFlags.receiveTroubleshootingMessageOnInternetDialog()) {
             mobileTroubleshootingEntry.setOnClickListener(null)
-            wifiTroubleshootingEntry.setOnClickListener(null)
         }
         internetDetailsContentController.onStop()
     }

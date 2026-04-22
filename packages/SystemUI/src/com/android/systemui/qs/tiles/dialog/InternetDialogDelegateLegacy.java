@@ -23,11 +23,9 @@ import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentControl
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.wifi.WifiConfiguration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.telephony.ServiceState;
@@ -204,7 +202,6 @@ public class InternetDialogDelegateLegacy implements
     MutableLiveData<InternetContent> mDataInternetContent = new MutableLiveData<>();
 
     private TextView mMobileTroubleshootingEntry;
-    private TextView mWifiTroubleshootingEntry;
     private TroubleshootingViewModel mTroubleshootingViewModel;
     private Job mTroubleshootingJob;
     private final JavaAdapter mJavaAdapter;
@@ -266,10 +263,14 @@ public class InternetDialogDelegateLegacy implements
         mCoroutineScope = coroutineScope;
         mUiEventLogger = uiEventLogger;
         mDialogTransitionAnimator = dialogTransitionAnimator;
-        mAdapter = new InternetAdapter(
-                mInternetDetailsContentController, coroutineScope, false, userRepository);
-        mJavaAdapter = javaAdapter;
         mTroubleshootingViewModel = troubleshootingViewModelFactory.create();
+        mAdapter = new InternetAdapter(
+                mInternetDetailsContentController,
+                coroutineScope,
+                false,
+                userRepository,
+                mTroubleshootingViewModel);
+        mJavaAdapter = javaAdapter;
     }
 
     @Override
@@ -359,7 +360,6 @@ public class InternetDialogDelegateLegacy implements
         updateDialogUI(getWifiNetworkContent());
         mMobileTroubleshootingEntry =
                 mDialogView.requireViewById(R.id.mobile_troubleshooting_entry);
-        mWifiTroubleshootingEntry = mDialogView.requireViewById(R.id.wifi_troubleshooting_entry);
     }
 
     @Override
@@ -407,7 +407,6 @@ public class InternetDialogDelegateLegacy implements
         mInternetDialogManager.destroyDialog();
         if (com.android.settings.flags.Flags.receiveTroubleshootingMessageOnInternetDialog()) {
             mMobileTroubleshootingEntry.setOnClickListener(null);
-            mWifiTroubleshootingEntry.setOnClickListener(null);
             mTroubleshootingJob.cancel(null);
         }
     }
@@ -544,27 +543,11 @@ public class InternetDialogDelegateLegacy implements
         if (!com.android.settings.flags.Flags.receiveTroubleshootingMessageOnInternetDialog()) {
             return;
         }
+
         mMobileTroubleshootingEntry.setOnClickListener(v -> {
             mInternetDetailsContentController.startActivity(
                     mTroubleshootingViewModel
                             .getMobileTroubleshootingPageIntent(mDefaultDataSubId), v);
-        });
-        mWifiTroubleshootingEntry.setOnClickListener(v -> {
-            if (mConnectedWifiEntry == null) {
-                return;
-            }
-
-            WifiConfiguration config = mConnectedWifiEntry.getWifiConfiguration();
-            if (config == null) {
-                return;
-            }
-
-            String ssid = mConnectedWifiEntry.getTitle();
-            int networkId = config.networkId;
-
-            Intent intent = mTroubleshootingViewModel.getWifiTroubleshootingPageIntent(ssid,
-                    networkId);
-            mInternetDetailsContentController.startActivity(intent, v);
         });
 
         mTroubleshootingJob = mJavaAdapter.callSuspend(
@@ -582,7 +565,7 @@ public class InternetDialogDelegateLegacy implements
     }
 
     private void handleUiStateChange(TroubleshootingState state) {
-        updateTroubleshootingUi(mWifiTroubleshootingEntry, state.wifiState);
+        mAdapter.notifyDataSetChanged();
         updateTroubleshootingUi(mMobileTroubleshootingEntry, state.mobileState);
     }
 
