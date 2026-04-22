@@ -50,7 +50,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -136,6 +135,34 @@ public class FakeStorageManagerTests {
         queryArgs.putInt(ContentResolver.QUERY_ARG_LIMIT, 1);
         c = mExternalStorageProvider.querySearchDocuments(mRootId, null, queryArgs);
         assertEquals(23, c.getCount());
+    }
+
+    @Test
+    public void querySearchDocuments_supportsScopedSearch() throws IOException {
+        // Create a subdirectory to search in
+        File subDir = new File(mTemporaryFilesDir, mRootId + "/subDir");
+        assertTrue(subDir.mkdir());
+        File subFile = new File(subDir, "subTest.txt");
+        assertTrue(subFile.createNewFile());
+
+        // Create a file in the root that should NOT be found because it's outside the scope
+        File rootFile = new File(mTemporaryFilesDir, mRootId + "/rootTest.txt");
+        assertTrue(rootFile.createNewFile());
+
+        final String parentDocId = mRootId + ":subDir";
+        final Bundle queryArgs = new Bundle();
+        // Use a query that matches both files' names
+        queryArgs.putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, "Test");
+
+        Cursor c =
+                mExternalStorageProvider.querySearchDocuments(parentDocId, null, queryArgs, null);
+
+        // Only subFile should be found, rootFile should be filtered out by the scope
+        assertEquals(1, c.getCount());
+        assertTrue(c.moveToFirst());
+        assertEquals(
+                "subTest.txt",
+                c.getString(c.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)));
     }
 
     /**

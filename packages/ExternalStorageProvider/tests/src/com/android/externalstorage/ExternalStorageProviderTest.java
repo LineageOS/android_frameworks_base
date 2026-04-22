@@ -17,6 +17,7 @@
 package com.android.externalstorage;
 
 import static android.provider.DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID;
+import static android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
 
 import static com.android.externalstorage.ExternalStorageProvider.AUTHORITY;
@@ -588,6 +589,30 @@ public class ExternalStorageProviderTest {
                         latch.await(5, TimeUnit.SECONDS));
             } finally {
                 sTargetContext.getContentResolver().unregisterContentObserver(observer);
+            }
+        } finally {
+            CleanupTemporaryFilesRule.removeFilesRecursively(downloadsDir);
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    public void test_subtreeSearchFlag_onDirectory() throws Exception {
+        File downloadsDir =
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        try {
+            downloadsDir.mkdirs();
+            MediaScannerConnection.scanFile(
+                    sTargetContext, new String[] {downloadsDir.getAbsolutePath()}, null, null);
+
+            final String docId = buildDocId(Environment.DIRECTORY_DOWNLOADS);
+            try (Cursor c = mExternalStorageProvider.queryDocument(docId, null)) {
+                assertTrue(c.moveToFirst());
+                final int flags =
+                        c.getInt(c.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS));
+                assertTrue(
+                        "Directory should support subtree search",
+                        (flags & DocumentsContract.Document.FLAG_SUPPORTS_SUBTREE_SEARCH) != 0);
             }
         } finally {
             CleanupTemporaryFilesRule.removeFilesRecursively(downloadsDir);
