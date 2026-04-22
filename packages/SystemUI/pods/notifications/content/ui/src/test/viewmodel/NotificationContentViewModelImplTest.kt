@@ -226,6 +226,27 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
+    fun testLargeIcon_MetricStyle_Hidden() {
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setLargeIcon(
+                    Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_alert)
+                )
+                .setStyle(
+                    Notification.MetricStyle()
+                        .addMetric(
+                            Notification.Metric(Notification.Metric.FixedInt(1979), "Steps")
+                        )
+                )
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isNull()
+    }
+
+    @Test
     fun testLargeIcon_MessagingStyle_HiddenByDefault() {
         val person = Person.Builder().setName("Alice").build()
         val messagingStyle = Notification.MessagingStyle(person)

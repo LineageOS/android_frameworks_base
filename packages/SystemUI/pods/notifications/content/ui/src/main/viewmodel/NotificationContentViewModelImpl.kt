@@ -21,6 +21,7 @@ import android.app.Notification.BigPictureStyle
 import android.app.Notification.BigTextStyle
 import android.app.Notification.CallStyle
 import android.app.Notification.MessagingStyle
+import android.app.Notification.MetricStyle
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.service.notification.StatusBarNotification
@@ -75,7 +76,8 @@ constructor(
     // TODO: Load asynchronously and handle scaling.
     override val largeIcon: Drawable? =
         when (style) {
-            CallStyle::class.java -> null
+            CallStyle::class.java,
+            MetricStyle::class.java -> null
             MessagingStyle::class.java -> {
                 // If the last image is a message, display it as the large icon
                 // TODO: The image should only be displayed here when collapsed.
