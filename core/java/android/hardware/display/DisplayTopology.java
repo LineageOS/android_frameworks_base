@@ -16,7 +16,6 @@
 
 package android.hardware.display;
 
-import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -36,7 +35,6 @@ import android.view.Display;
 import androidx.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.display.feature.flags.Flags;
 
 import java.io.StringWriter;
 import java.lang.annotation.Retention;
@@ -54,7 +52,7 @@ import java.util.Queue;
  * Represents the relative placement of extended displays.
  * Does not support concurrent calls, so a lock should be held when calling into this class.
  */
-@FlaggedApi(Flags.FLAG_DISPLAY_TOPOLOGY_API)
+
 public final class DisplayTopology implements Parcelable {
     private static final String TAG = "DisplayTopology";
     private static final float EPSILON = 0.0001f;

@@ -2230,7 +2230,6 @@ public final class DisplayManager {
      * displays. It only includes the displays that can be reached with the mouse cursor.
      */
     @Nullable
-    @FlaggedApi(Flags.FLAG_DISPLAY_TOPOLOGY_API)
     public DisplayTopology getDisplayTopology() {
         return mGlobal.getDisplayTopology();
     }
@@ -2251,7 +2250,6 @@ public final class DisplayManager {
      * @param executor The executor specifying the thread on which the callbacks will be invoked
      * @param listener The listener
      */
-    @FlaggedApi(Flags.FLAG_DISPLAY_TOPOLOGY_API)
     public void registerTopologyListener(@NonNull @CallbackExecutor Executor executor,
             @NonNull Consumer<DisplayTopology> listener) {
         mGlobal.registerTopologyListener(executor, listener, ActivityThread.currentPackageName());
@@ -2261,7 +2259,6 @@ public final class DisplayManager {
      * Unregister a display topology listener.
      * @param listener The listener to unregister
      */
-    @FlaggedApi(Flags.FLAG_DISPLAY_TOPOLOGY_API)
     public void unregisterTopologyListener(@NonNull Consumer<DisplayTopology> listener) {
         mGlobal.unregisterTopologyListener(listener);
     }
