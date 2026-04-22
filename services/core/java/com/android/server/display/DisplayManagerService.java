@@ -59,7 +59,6 @@ import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_CRITICAL;
 import static android.os.Process.FIRST_APPLICATION_UID;
 import static android.os.Process.ROOT_UID;
 import static android.os.UserHandle.isApp;
-import static android.provider.Settings.Global.DEVELOPMENT_FORCE_DESKTOP_MODE_ON_EXTERNAL_DISPLAYS;
 import static android.provider.Settings.Secure.INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY;
 import static android.provider.Settings.Secure.MIRROR_BUILT_IN_DISPLAY;
 import static android.provider.Settings.Secure.RESOLUTION_MODE_FULL;
@@ -3527,11 +3526,10 @@ public final class DisplayManagerService extends SystemService {
 
         if (mModeRequestManager.allDisplaysReachedStatus(RequestStatus.MODE_SPECS_SET)) {
             mDisplayAdapters.forEach(adapter -> {
-                adapter.applyBatchDisplayModeUpdatesLocked(mModeRequestManager.getSpecs());
+                adapter.applyBatchDisplayModeUpdatesLocked(
+                        mModeRequestManager.getActiveApplyToken(), mModeRequestManager.getSpecs());
             });
-            // TODO (b/449172888) : remove the following line once we have feedback from HWC to
-            //  finish the flow and add it to the appropriate HWC callback
-            mModeRequestManager.clearRequests();
+            mModeRequestManager.onSpecsSentToSf();
         }
 
         // Tell the input system about these new viewports.

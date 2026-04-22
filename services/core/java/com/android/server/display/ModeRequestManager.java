@@ -20,13 +20,16 @@ import static android.view.Display.Mode.INVALID_MODE_ID;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.os.Binder;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.DisplayInfo;
+import android.view.SurfaceControl;
 
 import com.android.graphics.surfaceflinger.flags.Flags;
 import com.android.internal.annotations.GuardedBy;
@@ -47,6 +50,7 @@ public class ModeRequestManager {
         DEVICE_INFO_CREATED,
         WAITING_FOR_MODE_SPECS,
         MODE_SPECS_SET,
+        WAITING_FOR_SF,
         WAITING_FOR_HWC
     }
     private final Object mLock = new Object();
@@ -84,8 +88,20 @@ public class ModeRequestManager {
     private static final long PENDING_REQUESTS_TIMEOUT_MS = 2500;
     private final ModeSetter mModeSetter;
 
+    @GuardedBy("mLock")
+    private IBinder mActiveApplyToken;
+
     private final boolean mEnabled = Flags.modesetMultiDisplay();
     private volatile boolean mNextRequestReady = false;
+
+    private final SurfaceControl.OnDisplayEventListener mDisplayEventListener =
+            new SurfaceControl.OnDisplayEventListener() {
+                @Override
+                public void onDisplayModeChange(@NonNull IBinder applyToken,
+                                               SurfaceControl.ModeChangeResult result) {
+                    ModeRequestManager.this.onDisplayModeChange(applyToken, result);
+                }
+            };
 
     /**
      * Interface for the action to be taken when a mode request times out.
@@ -101,14 +117,16 @@ public class ModeRequestManager {
     }
 
     ModeRequestManager(Looper looper, ModeSetter modeSetter) {
-        mHandlerWrapper = new HandlerWrapper(new Handler(looper), modeSetter, this);
-        mModeSetter = modeSetter;
+        this(new Handler(looper), modeSetter);
     }
 
     @VisibleForTesting
     ModeRequestManager(Handler dmsHandler, ModeSetter modeSetter) {
         mHandlerWrapper = new HandlerWrapper(dmsHandler, modeSetter, this);
         mModeSetter = modeSetter;
+        if (!isDisabled()) {
+            SurfaceControl.addDisplayEventListener(mDisplayEventListener);
+        }
     }
 
     /**
@@ -144,7 +162,35 @@ public class ModeRequestManager {
             }
             mHandlerWrapper.scheduleTimeout(MODE_REQUEST_TIMEOUT_MS);
             mCachedDisplayInfos = originalInfos.clone();
+            mActiveApplyToken = new Binder();
             return true;
+        }
+    }
+
+    /**
+     * Called when the display mode change request has been applied on the hardware level.
+     * @param applyToken The token used for applying the display mode change request.
+     * @param result The result of the display mode change request given by Hardware Composer.
+     */
+    public void onDisplayModeChange(@NonNull IBinder applyToken,
+                                   SurfaceControl.ModeChangeResult result) {
+        if (isDisabled()) {
+            return;
+        }
+        synchronized (mLock) {
+            if (mActiveApplyToken == null || !mActiveApplyToken.equals(applyToken)) {
+                Slog.w(TAG, "Invalid apply token for display mode change request. "
+                        + "applyToken=" + applyToken + " activeApplyToken="
+                        + mActiveApplyToken);
+                return;
+            }
+            mActiveApplyToken = null;
+        }
+        if (result == SurfaceControl.ModeChangeResult.SUCCESS) {
+            clearRequests();
+        } else if (result == SurfaceControl.ModeChangeResult.REJECTED
+                || result == SurfaceControl.ModeChangeResult.FAILURE) {
+            cancelAndRollback();
         }
     }
 
@@ -162,6 +208,7 @@ public class ModeRequestManager {
             mStoreModes.clear();
             mHandlerWrapper.cancelTimeout();
             mSurfaceFlingerCallbackCache.clear();
+            mActiveApplyToken = null;
         }
         // apply the next pending batch if ready
         if (mNextRequestReady) {
@@ -341,7 +388,7 @@ public class ModeRequestManager {
         synchronized (mLock) {
             if (!mSurfaceFlingerCallbackCache.contains(displayDevice)
                     || !mStates.contains(displayId)
-                    || mStates.get(displayId) != RequestStatus.MODE_SPECS_SET) {
+                    || mStates.get(displayId) != RequestStatus.WAITING_FOR_SF) {
                 return false;
             }
 
@@ -545,6 +592,12 @@ public class ModeRequestManager {
         }
     }
 
+    IBinder getActiveApplyToken() {
+        synchronized (mLock) {
+            return mActiveApplyToken;
+        }
+    }
+
     private void addPendingRequestsToFlow() {
         if (isDisabled()) {
             return;
@@ -589,9 +642,23 @@ public class ModeRequestManager {
 
     void cancelAndRollback() {
         if (!hasActiveRequests()) {
-                return;
+            return;
+        }
+        synchronized (mLock) {
+            mActiveApplyToken = null;
         }
         mHandlerWrapper.rollbackNow();
+    }
+
+    void onSpecsSentToSf() {
+        if (isDisabled()) {
+            return;
+        }
+        synchronized (mLock) {
+            for (int i = 0; i < mStates.size(); i++) {
+                updateStatus(mStates.keyAt(i), RequestStatus.WAITING_FOR_SF);
+            }
+        }
     }
 
     boolean isDisabled() {

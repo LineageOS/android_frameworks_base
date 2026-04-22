@@ -98,12 +98,13 @@ public class BatchDisplayModeUpdateTest {
         specsMap.put(overlayDevice, overlaySpecs);
 
         // We need to call the real method on the mock for applyBatchDisplayModeUpdatesLocked
-        doCallRealMethod().when(mLocalAdapter).applyBatchDisplayModeUpdatesLocked(any());
-        doCallRealMethod().when(mOverlayAdapter).applyBatchDisplayModeUpdatesLocked(any());
+        doCallRealMethod().when(mLocalAdapter).applyBatchDisplayModeUpdatesLocked(any(), any());
+        doCallRealMethod().when(mOverlayAdapter).applyBatchDisplayModeUpdatesLocked(any(), any());
 
+        android.os.IBinder token = mock(android.os.IBinder.class);
         // DMS calls this for each adapter
-        mLocalAdapter.applyBatchDisplayModeUpdatesLocked(specsMap);
-        mOverlayAdapter.applyBatchDisplayModeUpdatesLocked(specsMap);
+        mLocalAdapter.applyBatchDisplayModeUpdatesLocked(token, specsMap);
+        mOverlayAdapter.applyBatchDisplayModeUpdatesLocked(token, specsMap);
 
         // LocalDisplayAdapter should process localDevice and send a message
         verify(localDevice).getDisplayModeSpecs(localSpecs);

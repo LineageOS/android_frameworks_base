@@ -1202,6 +1202,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             // a part of a batch, bail
             if (com.android.server.display.feature.flags.Flags.atomicModeSetAggregationEnabled()
                     && Flags.modesetMultiDisplay()
+                    && SurfaceControl.getMultiDisplayModeSetSupport()
                     && adapter.getModeRequestManager().shouldPostponeModeSpecsUpdate(
                             mSupportedModes, this.getUniqueId())) {
                 return;
