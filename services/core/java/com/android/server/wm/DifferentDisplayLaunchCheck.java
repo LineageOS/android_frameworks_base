@@ -69,11 +69,17 @@ public class DifferentDisplayLaunchCheck {
     }
 
     boolean shouldBeBlocked(BalState state, int uid, WindowProcessController callerApp,
-            BalExemptionCheck checkAllowlisted) {
+            BalExemptionCheck... checks) {
         int targetDisplayId = state.mCheckedOptions.getLaunchDisplayId();
-        if (targetDisplayId == Display.INVALID_DISPLAY // quick return for empty display target
-                || checkAllowlisted.evaluate(state).allows()
-                || targetingSameDisplay(callerApp, targetDisplayId)) {
+        if (targetDisplayId == Display.INVALID_DISPLAY) { // quick return for empty display target
+            return false;
+        }
+        for (BalExemptionCheck check : checks) {
+            if (check.evaluate(state).allows()) {
+                return false;
+            }
+        }
+        if (targetingSameDisplay(callerApp, targetDisplayId)) {
             return false;
         }
 
@@ -85,10 +91,12 @@ public class DifferentDisplayLaunchCheck {
 
         long focusLossTime = mUidToFocusLossTime.get(uid, -1);
         if (focusLossTime == -1) {
+            Slog.w(TAG, "Trying to launch on another display with no focus for uid: " + uid);
             return true;
         } else {
             long l = mClock.uptimeMillis() - focusLossTime;
-            Slog.w(TAG, "Trying to launch on another display with last focus time " + l + "ms ago");
+            Slog.w(TAG, "Trying to launch on another display after " + l
+                    + "ms of no focus for uid: " + uid);
             return l > LOST_FOCUS_GRACE_PERIOD_MS;
         }
     }
