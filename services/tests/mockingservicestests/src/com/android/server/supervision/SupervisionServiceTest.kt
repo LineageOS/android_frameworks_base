@@ -66,6 +66,8 @@ import android.os.UserHandle
 import android.os.UserHandle.MIN_SECONDARY_USER_ID
 import android.os.UserHandle.USER_SYSTEM
 import android.os.UserManager
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -90,6 +92,7 @@ import com.android.server.appbinding.AppServiceConnection
 import com.android.server.appbinding.finders.SupervisionAppServiceFinder
 import com.android.server.pm.UserFilter
 import com.android.server.pm.UserManagerInternal
+import com.android.server.pm.UserRestrictionsUtils
 import com.android.server.supervision.SupervisionService.ACTION_CONFIRM_SUPERVISION_CREDENTIALS
 import com.android.server.supervision.SupervisionService.SETTINGS_PACKAGE_NAME
 import com.android.server.supervision.SupervisionUserData.PolicyData
@@ -314,7 +317,8 @@ class SupervisionServiceTest {
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
-    fun onUserStarting_supervisionEnabled_hasSupervisionRoleHolders_doesNotRestrictFactoryReset() {
+    @DisableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun onUserStarting_enabled_hasRoleHolders_allowsFactoryReset_flagOff() {
         // Sets supervision recovery info and supervision role holders.
         setRoleHoldersAsUser(
             RoleManager.ROLE_SUPERVISION,
@@ -335,6 +339,34 @@ class SupervisionServiceTest {
                 SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
                 UserManager.DISALLOW_FACTORY_RESET,
                 /* enabled= */ false,
+                USER_ID,
+            )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun onUserStarting_enabled_hasRoleHolders_restrictsFactoryReset_flagOn() {
+        // Sets supervision recovery info and supervision role holders.
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf("com.example.supervisionapp1"),
+        )
+        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        clearInvocations(mockDpmInternal)
+
+        // Starts the user.
+        simulateUserStarting(USER_ID)
+        awaitServiceThreadIdle()
+
+        // Verifies restriction is enabled.
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
+                UserManager.DISALLOW_FACTORY_RESET,
+                /* enabled= */ true,
                 USER_ID,
             )
     }
@@ -790,7 +822,8 @@ class SupervisionServiceTest {
     }
 
     @Test
-    fun setSupervisionRecoveryInfo_supervisionEnabled_hasSupervisionRoleHolders_doesNotRestrictFactoryReset() {
+    @DisableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun setSupervisionRecoveryInfo_enabled_hasRole_allowsFactoryReset_flagOff() {
         addDefaultAndTestUsers()
         setRoleHoldersAsUser(
             RoleManager.ROLE_SUPERVISION,
@@ -811,6 +844,111 @@ class SupervisionServiceTest {
                 /* enabled= */ false,
                 USER_ID,
             )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun setSupervisionRecoveryInfo_enabled_hasRole_allowsFactoryReset_flagOn() {
+        addDefaultAndTestUsers()
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf("com.example.supervisionapp1"),
+        )
+        clearInvocations(mockDpmInternal)
+        setSupervisionEnabledForUser(USER_ID, true)
+        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
+                UserManager.DISALLOW_FACTORY_RESET,
+                /* enabled= */ false,
+                USER_ID,
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun maybeApplyUserRestrictions_flagEnabled_supervisedWithRecoveryInfo_appliesAllRestrictions() {
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf("com.google.android.gms.supervision"),
+        )
+
+        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
+        clearInvocations(mockDpmInternal)
+        setSupervisionEnabledForUser(USER_ID, true)
+        awaitServiceThreadIdle()
+
+        UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.forEach { restriction ->
+            verify(mockDpmInternal).setUserRestrictionForUser(
+                    SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
+                    restriction,
+                    /* enabled= */ true,
+                    USER_ID,
+                )
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun maybeApplyUserRestrictions_flagEnabled_supervisedNoRecoveryInfo_skipsFactoryReset() {
+        addDefaultAndTestUsers()
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf("com.google.android.gms.supervision"),
+        )
+
+        clearInvocations(mockDpmInternal)
+        setSupervisionEnabledForUser(USER_ID, true)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal).setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_FACTORY_RESET),
+                eq(false),
+                eq(USER_ID),
+            )
+        verify(mockDpmInternal).setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_ADD_USER),
+                eq(true),
+                eq(USER_ID),
+            )
+        verify(mockDpmInternal).setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_CONFIG_DATE_TIME),
+                eq(true),
+                eq(USER_ID),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun maybeApplyUserRestrictions_flagEnabled_unsupervised_clearsAllRestrictions() {
+        addDefaultAndTestUsers()
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            emptyList(),
+        )
+
+        clearInvocations(mockDpmInternal)
+        setSupervisionRecoveryInfo(state = STATE_PENDING)
+        awaitServiceThreadIdle()
+
+        UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.forEach { restriction ->
+            verify(mockDpmInternal).setUserRestrictionForUser(
+                    eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                    eq(restriction),
+                    eq(false),
+                    eq(USER_ID),
+                )
+        }
     }
 
     @Test
