@@ -88,6 +88,7 @@ import javax.inject.Inject;
 public class HeadsUpManagerImpl
         implements HeadsUpManager, HeadsUpRepository, OnHeadsUpChangedListener {
     private static final String TAG = "BaseHeadsUpManager";
+    private static final boolean DEBUG = false;
     private static final String SETTING_HEADS_UP_SNOOZE_LENGTH_MS = "heads_up_snooze_length_ms";
     @VisibleForTesting
     static final String REASON_REORDER_ALLOWED = "mOnReorderingAllowedListener";
@@ -150,6 +151,12 @@ public class HeadsUpManagerImpl
 
     // Used for determining the region for touch interaction
     private final Region mTouchableRegion = new Region();
+
+    private static void debugLog(String s) {
+        if (DEBUG) {
+            android.util.Log.i(TAG, s);
+        }
+    }
 
     /**
      * Enum entry for notification peek logged from this class.
@@ -763,6 +770,7 @@ public class HeadsUpManagerImpl
      */
     @Override
     public void snooze() {
+        debugLog("snooze() called");
         List<String> keySet = new ArrayList<>(mHeadsUpEntryMap.keySet());
         keySet.addAll(mAvalancheController.getWaitingKeys());
         for (String key : keySet) {
@@ -774,6 +782,7 @@ public class HeadsUpManagerImpl
             String snoozeKey = snoozeKey(packageName, mUser);
             mLogger.logPackageSnoozed(snoozeKey);
             mSnoozedPackages.put(snoozeKey, mSystemClock.elapsedRealtime() + mSnoozeLengthMs);
+            debugLog("Snoozing package: " + packageName);
         }
         mReleaseOnExpandFinish = true;
     }
