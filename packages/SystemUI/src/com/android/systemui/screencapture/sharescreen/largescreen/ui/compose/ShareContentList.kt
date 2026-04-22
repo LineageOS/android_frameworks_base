@@ -49,6 +49,11 @@ import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.viewmodel.TargetViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.TargetsViewModel
 
+// Max height is set to ~4.6 items (48dp each) to cut off the last item and signal scrollability.
+private val LIST_MAX_HEIGHT = 224.dp
+// Matches ICON_SIZE in LargeScreenCaptureShareScreenContent.kt
+private val ITEM_ICON_SIZE = 24.dp
+
 /**
  * A composable that displays a scrollable list of shareable content (e.g., recent apps).
  *
@@ -61,7 +66,7 @@ fun ShareContentList(modifier: Modifier = Modifier, viewModel: TargetsViewModel)
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceBright,
-        modifier = modifier.heightIn(min = 48.dp, max = 224.dp),
+        modifier = modifier.heightIn(min = 48.dp, max = LIST_MAX_HEIGHT),
     ) {
         LazyColumn(
             modifier = Modifier.testTag("ShareContentList"),
@@ -130,7 +135,7 @@ private fun SelectorItem(
             if (icon != null) {
                 Box(
                     modifier =
-                        Modifier.size(24.dp)
+                        Modifier.size(ITEM_ICON_SIZE)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
