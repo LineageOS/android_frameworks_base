@@ -21,6 +21,7 @@ import com.android.systemui.graphics.ImageLoaderModule;
 import com.android.systemui.headline.ui.HeadlineModule;
 import com.android.systemui.notifications.data.repository.ActiveNotificationListRepositoryModule;
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractorModule;
+import com.android.systemui.qs.panels.data.PanelsDataModule;
 import com.android.systemui.qs.panels.ui.PanelsUIModule;
 import com.android.systemui.retail.impl.RetailModeModule;
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.impl.AirplaneModeDataLayerModule;
@@ -43,6 +44,7 @@ import dagger.Module;
         HeadlineModule.class,
         ImageLoaderModule.class,
         NotificationBriefsInteractorModule.class,
+        PanelsDataModule.class,
         PanelsUIModule.class,
         PolicyRestrictionModule.class,
         RetailModeModule.class,

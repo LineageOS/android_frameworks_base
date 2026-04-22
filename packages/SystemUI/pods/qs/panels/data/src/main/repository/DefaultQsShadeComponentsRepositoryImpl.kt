@@ -17,11 +17,11 @@
 package com.android.systemui.qs.panels.data.repository
 
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.BRIGHTNESS
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.MEDIA
-import com.android.systemui.qs.panels.ui.model.QsShadeComponent.TILES_GRID
-import com.android.systemui.qs.panels.ui.model.QsShadeComponentOrdering
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.BRIGHTNESS
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.MEDIA
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import javax.inject.Inject
 
 /**
@@ -29,9 +29,10 @@ import javax.inject.Inject
  * dual shade.
  */
 @SysUISingleton
-class DefaultQsShadeComponentsRepository @Inject constructor() {
-    val defaultSingleShadeComponents: QsShadeComponentOrdering =
+class DefaultQsShadeComponentsRepositoryImpl @Inject constructor() :
+    DefaultQsShadeComponentsRepository {
+    override val defaultSingleShadeComponents: QsShadeComponentOrdering =
         QsShadeComponentOrdering(BRIGHTNESS, TILES_GRID, MEDIA)
-    val defaultDualShadeComponents: QsShadeComponentOrdering =
+    override val defaultDualShadeComponents: QsShadeComponentOrdering =
         QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID)
 }

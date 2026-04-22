@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.qs.flags
+package com.android.systemui.qs.panels.shared.flags
 
 import com.android.systemui.Flags
 import com.android.systemui.flags.RefactorFlagUtils
