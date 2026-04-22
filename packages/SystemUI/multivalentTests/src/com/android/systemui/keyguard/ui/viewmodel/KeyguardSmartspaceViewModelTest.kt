@@ -31,6 +31,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
+import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
@@ -169,18 +170,18 @@ class KeyguardSmartspaceViewModelTest : SysuiTestCase() {
     @DisableFlags(FLAG_DUAL_SHADE)
     fun isFullWidthShade_withConfigTrue_false() =
         kosmos.runTest {
-            val isFullWidthShade by collectLastValue(underTest.isFullWidthShade)
+            val isFullWidthShadeFlow by collectLastValue(shadeModeInteractor.isFullWidthShadeFlow)
             enableSplitShade()
+            assertThat(isFullWidthShadeFlow).isFalse()
 
-            assertThat(isFullWidthShade).isFalse()
+            assertThat(underTest.isFullWidthShade).isFalse()
         }
 
     @Test
     fun isFullWidthShade_withConfigFalse_true() =
         kosmos.runTest {
-            val isFullWidthShade by collectLastValue(underTest.isFullWidthShade)
             enableSingleShade()
 
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(underTest.isFullWidthShade).isTrue()
         }
 }

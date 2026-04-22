@@ -48,8 +48,6 @@ import com.android.compose.animation.scene.MovableElementContentScope
 import com.android.compose.animation.scene.MovableElementKey
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.KeyguardUnlockAnimationController
-import com.android.systemui.keyguard.ui.composable.elements.LockscreenUpperRegionElementProvider.Companion.LayoutType
-import com.android.systemui.keyguard.ui.composable.elements.LockscreenUpperRegionElementProvider.Companion.getLayoutType
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardSmartspaceViewModel
 import com.android.systemui.plugins.BcSmartspaceDataPlugin.SmartspaceTargetListener
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
@@ -195,14 +193,12 @@ constructor(
             }
 
             // In wide-layouts limit the maximum width of the card to be half the screen width.
-            val shadeMode by keyguardSmartspaceViewModel.shadeMode.collectAsStateWithLifecycle()
             val widthMod =
-                when (getLayoutType(shadeMode)) {
-                    LayoutType.NARROW -> Modifier.fillMaxWidth()
-                    LayoutType.WIDE -> {
-                        val width = LocalConfiguration.current.screenWidthDp.dp
-                        Modifier.widthIn(max = width / 2f)
-                    }
+                if (keyguardSmartspaceViewModel.isFullWidthShade) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    val width = LocalConfiguration.current.screenWidthDp.dp
+                    Modifier.widthIn(max = width / 2f)
                 }
 
             var hasTargets by remember { mutableStateOf(false) }
@@ -212,7 +208,7 @@ constructor(
             // to smartspace to keep the session connected, even when the view is detached.
             DisposableEffect(Unit) {
                 val listener = SmartspaceTargetListener { targets ->
-                    hasTargets = targets.count() > 0
+                    hasTargets = targets.isNotEmpty()
                 }
                 smartspaceController.addListener(listener)
                 onDispose { smartspaceController.removeListener(listener) }

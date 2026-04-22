@@ -40,15 +40,15 @@ import kotlinx.coroutines.flow.map
 class LockscreenUpperRegionViewModel
 @AssistedInject
 constructor(
-    private val clockInteractor: KeyguardClockInteractor,
+    clockInteractor: KeyguardClockInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
-    private val keyguardInteractor: KeyguardInteractor,
+    keyguardInteractor: KeyguardInteractor,
     private val unfoldTransitionInteractor: UnfoldTransitionInteractor,
-    private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
+    headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     private val keyguardMediaViewModelFactory: KeyguardMediaViewModel.Factory,
-    private val activeNotificationsInteractor: ActiveNotificationsInteractor,
-    private val desktopInteractor: DesktopInteractor,
-    private val transitionInteractor: KeyguardTransitionInteractor,
+    activeNotificationsInteractor: ActiveNotificationsInteractor,
+    desktopInteractor: DesktopInteractor,
+    transitionInteractor: KeyguardTransitionInteractor,
 ) : HydratedActivatable() {
     data class Decision<T>(val choice: T, val reason: String)
 
@@ -87,6 +87,9 @@ constructor(
 
     val shadeMode: ShadeMode
         get() = shadeModeInteractor.shadeMode
+
+    val isFullWidthShade: Boolean
+        get() = shadeModeInteractor.isFullWidthShade
 
     val useDesktopStatusBar: Boolean by
         desktopInteractor.useDesktopStatusBar.hydratedStateOf(
