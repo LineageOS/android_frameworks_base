@@ -43,7 +43,6 @@ import androidx.annotation.VisibleForTesting;
 import com.android.app.animation.Interpolators;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.jank.InteractionJankMonitor.Configuration;
-import com.android.systemui.Flags;
 import com.android.systemui.Gefingerpoken;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.dump.util.DumpUtilsKt;
@@ -211,7 +210,6 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      */
     protected void initBackground() {
         mBackgroundNormal.setCustomBackground(R.drawable.notification_material_bg);
-        mBackgroundNormal.setBlurBackgroundEnabled(usesBlurredBackground());
     }
 
     protected boolean hideBackground() {
@@ -358,16 +356,16 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         mIsBlurSupported = isBlurSupported;
         if (usedTransparentBackground != usesTransparentBackground()) {
             updateBackgroundTint();
-            mBackgroundNormal.setBlurBackgroundEnabled(usesBlurredBackground());
+            mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
         }
-    }
-
-    protected boolean usesBlurredBackground() {
-        return usesTransparentBackground() && lockscreenBlurForNotifications();
     }
 
     protected boolean usesTransparentBackground() {
         return mIsBlurSupported && (!mOnKeyguard || lockscreenBlurForNotifications());
+    }
+
+    private boolean shouldBlurBehind() {
+        return usesTransparentBackground() && mOnKeyguard;
     }
 
     @Override
@@ -862,8 +860,8 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
             return;
         }
         mOnKeyguard = onKeyguard;
-        mBackgroundNormal.setOnKeyguard(mOnKeyguard);
         updateBackgroundTint();
+        mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
     }
 
     /**
