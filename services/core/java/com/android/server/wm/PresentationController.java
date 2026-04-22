@@ -142,7 +142,10 @@ class PresentationController implements DisplayManager.DisplayListener {
         }
         final boolean isHostGloballyFocused = hostTask != null
                 && hostTask == displayContent.mWmService.mRoot.getTopDisplayFocusedLeafTask();
-        if (!isHostGloballyFocused && displayContent.getDisplay().getType() == TYPE_INTERNAL) {
+        final boolean isAssistant = SafeActivityOptions.isAssistant(
+                displayContent.mWmService.mAtmService, uid);
+        if (!isHostGloballyFocused && !isAssistant
+                && displayContent.getDisplay().getType() == TYPE_INTERNAL) {
             // A globally focused host task on a different display is needed to show a
             // presentation on an internal display.
             return false;
