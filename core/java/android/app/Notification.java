@@ -11315,7 +11315,7 @@ public class Notification implements Parcelable
             if (onlyViewId != 0) {
                 // We only have 1 entry, lets make it look like the normal Text of a Bigtext
                 topPadding = mBuilder.mContext.getResources().getDimensionPixelSize(
-                        R.dimen.notification_text_margin_top);
+                        R.dimen.notification_2025_text_margin_top);
                 contentView.setViewPadding(onlyViewId, 0, topPadding, 0, 0);
             }
 

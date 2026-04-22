@@ -148,7 +148,7 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
         mSenderTextPaddingSingleLine = res.getDimensionPixelSize(
                 R.dimen.messaging_group_singleline_sender_padding_end);
         mNotificationTextMarginTop = res.getDimensionPixelSize(
-                R.dimen.notification_text_margin_top);
+                R.dimen.notification_2025_text_margin_top);
     }
 
     public void updateClipRect() {

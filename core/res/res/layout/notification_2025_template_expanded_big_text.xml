@@ -66,7 +66,7 @@
                 style="@style/Widget.DeviceDefault.Notification.Text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/notification_text_margin_top"
+                android:layout_marginTop="@dimen/notification_2025_text_margin_top"
                 android:singleLine="false"
                 android:gravity="top"
                 android:visibility="gone"
