@@ -206,7 +206,7 @@ interface HomeStatusBarViewModel : Activatable {
 
     /** True if the operator name view is not hidden due to HUN or other visibility state */
     val shouldShowOperatorNameView: Flow<Boolean>
-    val isClockVisible: Flow<VisibilityModel>
+    val isClockVisible: VisibilityModel
     val isNotificationIconContainerVisible: Flow<VisibilityModel>
 
     /**
@@ -561,7 +561,7 @@ constructor(
             hasChips && canShowChips
         }
 
-    override val isClockVisible: Flow<VisibilityModel> =
+    override val isClockVisible: VisibilityModel by
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
@@ -577,6 +577,10 @@ constructor(
                 initialValue = VisibilityModel(false.toVisibleOrInvisible(), false),
             )
             .flowOn(bgDispatcher)
+            .hydratedStateOf(
+                traceName = "isClockVisible",
+                initialValue = VisibilityModel(false.toVisibleOrInvisible(), false),
+            )
 
     override val isNotificationIconContainerVisible: Flow<VisibilityModel> =
         combine(

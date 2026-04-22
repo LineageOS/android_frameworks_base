@@ -111,7 +111,7 @@ class FakeHomeStatusBarViewModel(
     override val shouldShowOperatorNameView = MutableStateFlow(false)
 
     override val isClockVisible =
-        MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
+        VisibilityModel(visibility = View.GONE, shouldAnimateChange = false)
 
     override val isNotificationIconContainerVisible =
         MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
