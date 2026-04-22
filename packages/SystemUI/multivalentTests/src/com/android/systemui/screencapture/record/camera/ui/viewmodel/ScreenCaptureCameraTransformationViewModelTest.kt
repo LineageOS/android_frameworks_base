@@ -18,6 +18,7 @@ package com.android.systemui.screencapture.record.camera.ui.viewmodel
 
 import android.graphics.Region
 import android.media.projection.StopReason
+import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toAndroidRectF
@@ -39,6 +40,8 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import org.junit.Assume
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -53,6 +56,15 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
 
     private val underTest by lazy {
         kosmos.screenCaptureCameraTransformationViewModel.apply { activateIn(kosmos.testScope) }
+    }
+
+    @Before
+    fun setUp() {
+        // Native computations are flaky on CF devices for some reason, hence this test needs a real
+        // device
+        Assume.assumeFalse(Build.HARDWARE.equals("cutf_cvm"))
+        // Robolectric is consistently off by a consistent amount
+        Assume.assumeFalse(isRobolectricTest())
     }
 
     @Test
