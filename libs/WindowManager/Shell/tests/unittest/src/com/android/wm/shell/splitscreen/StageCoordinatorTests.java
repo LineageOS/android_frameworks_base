@@ -17,11 +17,13 @@
 package com.android.wm.shell.splitscreen;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.WindowManager.TRANSIT_CLOSE;
+import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_LAUNCH_TASK;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_PENDING_INTENT;
@@ -79,6 +81,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.SurfaceControl;
 import android.window.DisplayAreaInfo;
 import android.window.RemoteTransition;
+import android.window.TransitionInfo;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 import android.window.WindowContainerTransaction.HierarchyOp;
@@ -91,6 +94,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.logging.InstanceId;
 import com.android.testing.wm.util.MockToken;
+import com.android.testing.wm.util.TransitionInfoBuilder;
 import com.android.window.flags.Flags;
 import com.android.wm.shell.RootDisplayAreaOrganizer;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
@@ -1392,6 +1396,73 @@ public class StageCoordinatorTests extends ShellTestCase {
 
         // Tap at x=750. Matches Right [500, 1000).
         assertEquals(200, mStageCoordinator.getTaskIdAt(750, DEFAULT_DISPLAY));
+    }
+
+    @Test
+    public void testOnRecentsInSplitAnimationStart_differentDisplay_ignored() {
+        mMainStage.mVisible = true;
+        mSideStage.mVisible = true;
+        int nonDefaultDisplayId = DEFAULT_DISPLAY + 1;
+        ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_RECENTS)
+                .build();
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT, 0, nonDefaultDisplayId)
+                .addChange(TRANSIT_TO_FRONT, taskInfo)
+                .build();
+
+        mStageCoordinator.onRecentsInSplitAnimationStart(info);
+
+        verify(mSplitLayout, never()).setRecentsAnimating(anyBoolean());
+    }
+
+    @Test
+    public void testOnRecentsInSplitAnimationStart_sameDisplay_notIgnored() {
+        mMainStage.mVisible = true;
+        mSideStage.mVisible = true;
+        ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_RECENTS)
+                .build();
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT, 0, DEFAULT_DISPLAY)
+                .addChange(TRANSIT_TO_FRONT, taskInfo)
+                .build();
+
+        mStageCoordinator.onRecentsInSplitAnimationStart(info);
+
+        verify(mSplitLayout).setRecentsAnimating(true);
+    }
+
+    @Test
+    public void testOnRecentsInSplitAnimationCanceled_differentDisplay_ignored() {
+        mMainStage.mVisible = true;
+        mSideStage.mVisible = true;
+        int nonDefaultDisplayId = DEFAULT_DISPLAY + 1;
+        ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_RECENTS)
+                .build();
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT, 0, nonDefaultDisplayId)
+                .addChange(TRANSIT_TO_FRONT, taskInfo)
+                .build();
+
+        mStageCoordinator.onRecentsInSplitAnimationCanceled(info);
+
+        verify(mSplitLayout, never()).setRecentsAnimating(anyBoolean());
+    }
+
+    @Test
+    public void testOnRecentsInSplitAnimationFinishing_differentDisplay_ignored() {
+        mMainStage.mVisible = true;
+        mSideStage.mVisible = true;
+        int nonDefaultDisplayId = DEFAULT_DISPLAY + 1;
+        ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_RECENTS)
+                .build();
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT, 0, nonDefaultDisplayId)
+                .addChange(TRANSIT_TO_FRONT, taskInfo)
+                .build();
+
+        mStageCoordinator.onRecentsInSplitAnimationFinishing(false, mWct, mTransaction, info);
+
+        verify(mSplitLayout, never()).setRecentsAnimating(anyBoolean());
     }
 
     private static int getLaunchWindowingMode(Bundle options) {

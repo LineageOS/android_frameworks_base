@@ -259,20 +259,29 @@ class TransitionUtilTest {
     }
 
     @Test
-    fun testIsHomeTransitionEndingOnDisplay() {
+    fun testIsHomeOrRecentsTransitionEndingOnDisplay() {
         val displayId = 0
+        val recentsActivityType = 3 // WindowConfiguration.ACTIVITY_TYPE_RECENTS
 
         // Home task ending on the display
         assertTrue(
-            TransitionUtil.isHomeTransitionEndingOnDisplay(
+            TransitionUtil.isHomeOrRecentsTransitionEndingOnDisplay(
                 createTransitionInfoWithTask(ACTIVITY_TYPE_HOME, displayId),
+                displayId,
+            )
+        )
+
+        // Recents task ending on the display
+        assertTrue(
+            TransitionUtil.isHomeOrRecentsTransitionEndingOnDisplay(
+                createTransitionInfoWithTask(recentsActivityType, displayId),
                 displayId,
             )
         )
 
         // Home task ending on a different display
         assertFalse(
-            TransitionUtil.isHomeTransitionEndingOnDisplay(
+            TransitionUtil.isHomeOrRecentsTransitionEndingOnDisplay(
                 createTransitionInfoWithTask(ACTIVITY_TYPE_HOME, displayId + 1),
                 displayId,
             )
@@ -280,14 +289,16 @@ class TransitionUtilTest {
 
         // Standard task ending on the display
         assertFalse(
-            TransitionUtil.isHomeTransitionEndingOnDisplay(
+            TransitionUtil.isHomeOrRecentsTransitionEndingOnDisplay(
                 createTransitionInfoWithTask(ACTIVITY_TYPE_STANDARD, displayId),
                 displayId,
             )
         )
 
         // null TransitionInfo
-        assertFalse(TransitionUtil.isHomeTransitionEndingOnDisplay(null /* info */, displayId))
+        assertFalse(
+            TransitionUtil.isHomeOrRecentsTransitionEndingOnDisplay(null /* info */, displayId)
+        )
     }
 
     @Test
