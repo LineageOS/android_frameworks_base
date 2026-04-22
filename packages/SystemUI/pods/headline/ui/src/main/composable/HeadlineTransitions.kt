@@ -176,6 +176,9 @@ private fun TransitionBuilder.goneTransition() {
     fade(dots)
     scaleDraw(dots, scaleX = 0f, scaleY = 0f)
 
+    interpolatePillSizeAndOffset(appearingPill())
+    interpolatePillSizeAndOffset(disappearingPill())
+
     val disappearingPillContent = disappearingPillContent()
     fractionRange(end = 0.5f) { fade(disappearingPillContent) }
 
