@@ -388,6 +388,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_taskbar_autohide_on_homescreen"
+    namespace: "lse_desktop_experience"
+    description: "Allow taskbar to autohide on homescreen if the user set the preference to do so."
+    bug: "478732123"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_taskbar_in_fullscreen_mode"
     namespace: "lse_desktop_experience"
     description: "Adding functionalities for desktop-first taskbar in fullscreen mode, including showing recent fullscreen apps and auto-hide taskbar in fullscreen mode."
