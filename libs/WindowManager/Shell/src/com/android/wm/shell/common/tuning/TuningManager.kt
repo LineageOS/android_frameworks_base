@@ -26,27 +26,33 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /**
- * A utility to allow UX designers and developers to tune animation or feature parameters at
- * runtime via adb.
+ * A utility to allow UX designers and developers to tune animation or feature parameters at runtime
+ * via adb.
  *
- * Usage:
- * `adb shell wm shell tuning set <key> <value>`
- * `adb shell wm shell tuning list`
- * `adb shell wm shell tuning keys`
- * `adb shell wm shell tuning reset`
+ * This acts as a Decorator over [DynamicConfigManager] for debug builds.
+ *
+ * ### Usage:
+ * ```
+ * adb shell wm shell tuning set <key> <value>
+ * adb shell wm shell tuning list
+ * adb shell wm shell tuning keys
+ * adb shell wm shell tuning reset
+ * ```
  */
- @WMSingleton
- class TuningManager @Inject constructor(
+@WMSingleton
+class TuningManager
+@Inject
+constructor(
     shellInit: ShellInit,
-    private val shellCommandHandler: ShellCommandHandler
- ) : ShellCommandHandler.ShellCommandActionHandler {
+    private val shellCommandHandler: ShellCommandHandler,
+    private val baseConfig: DynamicConfigManager,
+) : ConfigProvider, ShellCommandHandler.ShellCommandActionHandler {
 
-    private val mTuningValues = ConcurrentHashMap<String, Any>()
+    private val adbOverrides = ConcurrentHashMap<String, Any>()
     private val mRegisteredKeys = ConcurrentHashMap<String, String>()
 
     init {
         if (Build.IS_DEBUGGABLE) {
-
             shellInit.addInitCallback({ onInit() }, this)
         }
     }
@@ -59,57 +65,38 @@ import javax.inject.Inject
         mRegisteredKeys.putIfAbsent(key, type)
     }
 
-    /**
-     * Gets an integer tuning value.
-     */
-    fun getInt(key: String, defaultValue: Int): Int {
+    override fun getInt(key: String, defaultValueProvider: () -> Int): Int {
         registerKey(key, "Int")
-        val value = mTuningValues[key]
-        if (value is Int) {
-            return value
-        }
-        return defaultValue
+        val override = adbOverrides[key]
+        return if (override is Int) override else baseConfig.getInt(key, defaultValueProvider)
     }
 
-    /**
-     * Gets a float tuning value.
-     */
-    fun getFloat(key: String, defaultValue: Float): Float {
+    override fun getFloat(key: String, defaultValueProvider: () -> Float): Float {
         registerKey(key, "Float")
-        val value = mTuningValues[key]
-        return when (value) {
-            is Float -> value
-            is Int -> value.toFloat()
-            else -> defaultValue
+        val override = adbOverrides[key]
+        return when (override) {
+            is Float -> override
+            is Int -> override.toFloat()
+            else -> baseConfig.getFloat(key, defaultValueProvider)
         }
     }
 
-    /**
-     * Gets a boolean tuning value.
-     */
-    fun getBoolean(key: String, defaultValue: Boolean): Boolean {
+    override fun getBoolean(key: String, defaultValueProvider: () -> Boolean): Boolean {
         registerKey(key, "Boolean")
-        val value = mTuningValues[key]
-        if (value is Boolean) {
-            return value
-        }
-        return defaultValue
+        val override = adbOverrides[key]
+        return if (override is Boolean) override
+        else baseConfig.getBoolean(key, defaultValueProvider)
     }
 
-    /**
-     * Gets a string tuning value.
-     */
-    fun getString(key: String, defaultValue: String?): String? {
+    override fun getString(key: String, defaultValueProvider: () -> String): String {
         registerKey(key, "String")
-        val value = mTuningValues[key]
-        if (value is String) {
-            return value
-        }
-        return defaultValue
+        val override = adbOverrides[key]
+        return if (override is String) override else baseConfig.getString(key, defaultValueProvider)
     }
 
+    // Shell Command Handler Implementation
     override fun onShellCommand(args: Array<out String>?, pw: PrintWriter?): Boolean {
-        if (pw == null || args == null || args.isEmpty()) {
+        if (!Build.IS_DEBUGGABLE || pw == null || args == null || args.isEmpty()) {
             return false
         }
         val action = args[0]
@@ -122,18 +109,19 @@ import javax.inject.Inject
                 val key = args[1]
                 val valueStr = args[2]
                 val parsedValue = parseValue(valueStr)
-                mTuningValues[key] = parsedValue
+                adbOverrides[key] = parsedValue
+                baseConfig.invalidateCache(key) // Invalidate cache in base
                 val message = "Set $key = $parsedValue (${parsedValue.javaClass.simpleName})"
                 pw.println(message)
                 showFeedback(message)
                 true
             }
             "list" -> {
-                if (mTuningValues.isEmpty()) {
-                    pw.println("No tuning values set.")
+                pw.println("ADB Overrides:")
+                if (adbOverrides.isEmpty()) {
+                    pw.println("  No active ADB overrides.")
                 } else {
-                    pw.println("Current tuning values:")
-                    for ((key, value) in mTuningValues.toSortedMap()) {
+                    for ((key, value) in adbOverrides.toSortedMap()) {
                         pw.println("  $key = $value (${value.javaClass.simpleName})")
                     }
                 }
@@ -151,7 +139,9 @@ import javax.inject.Inject
                 true
             }
             "reset" -> {
-                mTuningValues.clear()
+                val keysToInvalidate = adbOverrides.keys().toList()
+                adbOverrides.clear()
+                keysToInvalidate.forEach { baseConfig.invalidateCache(it) }
                 val message = "Tuning values reset."
                 pw.println(message)
                 showFeedback(message)
@@ -185,13 +175,16 @@ import javax.inject.Inject
 
     override fun printShellCommandHelp(pw: PrintWriter, prefix: String) {
         pw.println(prefix + "tuning set <key> <value>")
-        pw.println(prefix + "    Sets a tuning value (int, float, bool, or string).")
+        pw.println(
+            prefix +
+                "    Sets a tuning value (int, float, bool, or string), overriding the base config."
+        )
         pw.println(prefix + "tuning list")
-        pw.println(prefix + "    Lists all current tuning values.")
+        pw.println(prefix + "    Lists all active ADB overrides.")
         pw.println(prefix + "tuning keys")
         pw.println(prefix + "    Lists all discovered tuning keys and their expected types.")
         pw.println(prefix + "tuning reset")
-        pw.println(prefix + "    Resets all tuning values.")
+        pw.println(prefix + "    Resets all ADB overrides.")
     }
 
     companion object {
