@@ -1111,16 +1111,6 @@ flag {
 }
 
 flag {
-    name: "nested_tasks_with_independent_bounds_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Allows tasks under a root task to be have independent (non-inherited) bounds"
-    bug: "402825303"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "new_app_window_animations_full_opacity"
     namespace: "lse_desktop_experience"
     description: "Adds new app window (launch, close, minimize, unminimize) animations using only full window opacity."
