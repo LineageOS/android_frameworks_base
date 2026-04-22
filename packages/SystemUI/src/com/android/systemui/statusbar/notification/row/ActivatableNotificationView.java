@@ -103,6 +103,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     private ValueAnimator mAppearAnimator;
     private ValueAnimator mBackgroundColorAnimator;
     private float mAppearAnimationFraction = -1.0f;
+    private long mAppearAnimationTimeMs = 0L;
     private float mAppearAnimationTranslation;
     protected int mNormalColor;
     protected int mOpaqueColor;
@@ -143,6 +144,13 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      */
     public float getAppearAnimationFraction() {
         return mAppearAnimationFraction;
+    }
+
+    /**
+     * @return The appear animation playback time in milliseconds.
+     */
+    public long getAppearAnimationTimeMs() {
+        return mAppearAnimationTimeMs;
     }
 
     @VisibleForTesting
@@ -453,6 +461,8 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
             AnimatorListenerAdapter animationListener, ClipSide clipSide) {
         mAnimationTranslationY = translationDirection * getActualHeight();
         cancelAppearAnimation();
+
+        mCurrentAppearInterpolator = createAppearAnimationInterpolator(isAppearing);
         if (mAppearAnimationFraction == -1.0f) {
             // not initialized yet, we start anew
             if (isAppearing) {
@@ -464,18 +474,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
             }
         }
 
-        float targetValue;
-        if (isAppearing) {
-            mCurrentAppearInterpolator = Interpolators.FAST_OUT_SLOW_IN;
-            targetValue = 1.0f;
-        } else {
-            mCurrentAppearInterpolator = Interpolators.FAST_OUT_SLOW_IN_REVERSE;
-            targetValue = 0.0f;
-        }
-
-        if (NotificationHeadsUpCycling.isEnabled() && !useNonLinearAnimation()) {
-            mCurrentAppearInterpolator = Interpolators.LINEAR;
-        }
+        float targetValue = isAppearing ? 1.0f : 0.0f;
 
         // For cycling out, we want the HUN to be clipped from the top.
         ClipSide notificationClipSide =
@@ -483,61 +482,66 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
 
         mAppearAnimator = ValueAnimator.ofFloat(mAppearAnimationFraction,
                 targetValue);
-        mAppearAnimator.setInterpolator(
-                useNonLinearAnimation() ? Interpolators.LINEAR : mCurrentAppearInterpolator);
+        mAppearAnimator.setInterpolator(mCurrentAppearInterpolator);
         mAppearAnimator.setDuration(
                 (long) (duration * Math.abs(mAppearAnimationFraction - targetValue)));
-        mAppearAnimator.addUpdateListener(animation -> {
-            mAppearAnimationFraction = (float) animation.getAnimatedValue();
-            updateAppearRect(notificationClipSide, getWidth(), getActualHeight());
-            updateAppearAnimationAlpha();
-            invalidate();
-        });
+        mAppearAnimator.addUpdateListener(
+                animation -> {
+                    mAppearAnimationFraction = (float) animation.getAnimatedValue();
+                    mAppearAnimationTimeMs = animation.getCurrentPlayTime();
+                    updateAppearRect(notificationClipSide, getWidth(), getActualHeight());
+                    updateAppearAnimationAlpha();
+                    invalidate();
+                });
         if (animationListener != null) {
             mAppearAnimator.addListener(animationListener);
         }
         // we need to apply the initial state already to avoid drawn frames in the wrong state
         updateAppearAnimationAlpha();
         updateAppearRect(notificationClipSide, getWidth(), getActualHeight());
-        mAppearAnimator.addListener(new AnimatorListenerAdapter() {
-            private boolean mRunWithoutInterruptions;
+        mAppearAnimator.addListener(
+                new AnimatorListenerAdapter() {
+                    private boolean mRunWithoutInterruptions;
 
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                if (onFinishedRunnable != null) {
-                    onFinishedRunnable.run();
-                }
-                if (mRunWithoutInterruptions) {
-                    enableAppearDrawing(false);
-                }
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        mAppearAnimationTimeMs = 0;
+                        if (onFinishedRunnable != null) {
+                            onFinishedRunnable.run();
+                        }
+                        if (mRunWithoutInterruptions) {
+                            enableAppearDrawing(false);
+                        }
 
-                // We need to reset the View state, even if the animation was cancelled
-                onAppearAnimationFinished(isAppearing, /* cancelled = */ !mRunWithoutInterruptions);
+                        // We need to reset the View state, even if the animation was cancelled
+                        onAppearAnimationFinished(
+                                isAppearing, /* cancelled= */ !mRunWithoutInterruptions);
 
-                if (mRunWithoutInterruptions) {
-                    InteractionJankMonitor.getInstance().end(getCujType(isAppearing));
-                } else {
-                    InteractionJankMonitor.getInstance().cancel(getCujType(isAppearing));
-                }
-            }
+                        if (mRunWithoutInterruptions) {
+                            InteractionJankMonitor.getInstance().end(getCujType(isAppearing));
+                        } else {
+                            InteractionJankMonitor.getInstance().cancel(getCujType(isAppearing));
+                        }
+                    }
 
-            @Override
-            public void onAnimationStart(Animator animation) {
-                if (onStartedRunnable != null) {
-                    onStartedRunnable.run();
-                }
-                onAppearAnimationStarted(isAppearing, notificationClipSide);
-                mRunWithoutInterruptions = true;
-                Configuration.Builder builder = Configuration.Builder
-                        .withView(getCujType(isAppearing), ActivatableNotificationView.this);
-                InteractionJankMonitor.getInstance().begin(builder);
-            }
+                    @Override
+                    public void onAnimationStart(Animator animation) {
+                        if (onStartedRunnable != null) {
+                            onStartedRunnable.run();
+                        }
+                        onAppearAnimationStarted(isAppearing, notificationClipSide);
+                        mRunWithoutInterruptions = true;
+                        Configuration.Builder builder =
+                                Configuration.Builder.withView(
+                                        getCujType(isAppearing), ActivatableNotificationView.this);
+                        InteractionJankMonitor.getInstance().begin(builder);
+                    }
 
-            @Override
-            public void onAnimationCancel(Animator animation) {
-                mRunWithoutInterruptions = false;
-            }
-        });
+                    @Override
+                    public void onAnimationCancel(Animator animation) {
+                        mRunWithoutInterruptions = false;
+                    }
+                });
 
         // Cache the original animator so we can check if the animation should be started in the
         // Choreographer callback. It's possible that the original animator (mAppearAnimator) is
@@ -554,6 +558,21 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
                         onAppearAnimationSkipped(isAppearing);
                     }
                 }, delay);
+    }
+
+    protected Interpolator createAppearAnimationInterpolator(boolean isAppearing) {
+        Interpolator baseInterpolator;
+        if (isAppearing) {
+            baseInterpolator = Interpolators.FAST_OUT_SLOW_IN;
+        } else {
+            baseInterpolator = Interpolators.FAST_OUT_SLOW_IN_REVERSE;
+        }
+
+        if (NotificationHeadsUpCycling.isEnabled() && !useNonLinearAnimation()) {
+            return Interpolators.LINEAR;
+        } else {
+            return baseInterpolator;
+        }
     }
 
     @Override
@@ -605,42 +624,46 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      */
     @VisibleForTesting
     public void updateAppearRect(ClipSide clipSide, int fullWidth, int fullHeight) {
-        float interpolatedFraction;
-        if (useNonLinearAnimation()) {
-            interpolatedFraction = mCurrentAppearInterpolator.getInterpolation(
-                    mAppearAnimationFraction);
-        } else {
-            interpolatedFraction = mAppearAnimationFraction;
-        }
+        // The appear animator animates a single value between 0 and +/- 1.
+        // This means that the animated value is already an interpolated value
+        float interpolatedFraction = mAppearAnimationFraction;
+
         // mAppearAnimationTranslation is used in dispatchDraw to translate the canvas
         mAppearAnimationTranslation = (1.0f - interpolatedFraction) * mAnimationTranslationY;
         final float animatingHeight = fullHeight * interpolatedFraction;
 
         if (mTargetPoint != null) {
-            int width = getWidth();
-            float fraction = 1 - mAppearAnimationFraction;
-            setOutlineRect(
-                    /* left= */ mTargetPoint.x * fraction,
-                    /* top= */  mAnimationTranslationY
-                            + (mAnimationTranslationY - mTargetPoint.y) * fraction,
-                    /* right= */  fullWidth - (fullWidth - mTargetPoint.x) * fraction,
-                    /* bottom= */ fullHeight - (fullHeight - mTargetPoint.y) * fraction);
+            setAppearRectToTargetPoint(mTargetPoint, fullWidth, fullHeight, mAnimationTranslationY);
         } else {
-            if (clipSide == TOP) {
-                setOutlineRect(
-                        /* left= */ 0,
-                        /* top= */ fullHeight - animatingHeight,
-                        /* right= */ fullWidth,
-                        /* bottom= */ fullHeight
-                );
-            } else if (clipSide == BOTTOM) {
-                setOutlineRect(
-                        /* left= */ 0,
-                        /* top= */ 0,
-                        /* right= */ fullWidth,
-                        /* bottom= */ animatingHeight
-                );
-            }
+            setAppearRectToClipSide(clipSide, fullWidth, fullHeight, animatingHeight);
+        }
+    }
+
+    private void setAppearRectToTargetPoint(
+            Point targetPoint, int fullWidth, int fullHeight, float animationTranslationY) {
+        float fraction = 1 - mAppearAnimationFraction;
+        setOutlineRect(
+                /* left= */ targetPoint.x * fraction,
+                /* top= */ animationTranslationY
+                        + (animationTranslationY - targetPoint.y) * fraction,
+                /* right= */ fullWidth - (fullWidth - targetPoint.x) * fraction,
+                /* bottom= */ fullHeight - (fullHeight - targetPoint.y) * fraction);
+    }
+
+    protected void setAppearRectToClipSide(
+            ClipSide clipSide, int fullWidth, int fullHeight, float animatingHeight) {
+        if (clipSide == TOP) {
+            setOutlineRect(
+                    /* left= */ 0,
+                    /* top= */ fullHeight - animatingHeight,
+                    /* right= */ fullWidth,
+                    /* bottom= */ fullHeight);
+        } else if (clipSide == BOTTOM) {
+            setOutlineRect(
+                    /* left= */ 0,
+                    /* top= */ 0,
+                    /* right= */ fullWidth,
+                    /* bottom= */ animatingHeight);
         }
     }
 
@@ -649,7 +672,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
                 || physicalNotificationMovement());
     }
 
-    private void updateAppearAnimationAlpha() {
+    protected void updateAppearAnimationAlpha() {
         updateAppearAnimationContentAlpha(
                 mAppearAnimationFraction,
                 ALPHA_APPEAR_START_FRACTION,

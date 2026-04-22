@@ -16,9 +16,9 @@
 
 package com.android.systemui.statusbar.notification.row;
 
+import static android.app.Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI;
 import static android.app.Notification.FLAG_FSI_REQUESTED_BUT_DENIED;
 import static android.app.NotificationChannel.NEWS_ID;
-import static android.app.Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI;
 
 import static com.android.systemui.Flags.FLAG_DEFAULT_HUN_EXPANSION;
 
@@ -54,15 +54,18 @@ import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
 import android.util.DisplayMetrics;
+import android.util.SizeF;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
+import android.view.animation.Interpolator;
 import android.widget.ImageView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.app.animation.Interpolators;
 import com.android.internal.R;
 import com.android.internal.widget.CachingIconView;
 import com.android.systemui.SysuiTestCase;
@@ -119,6 +122,16 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     public void setUp() throws Exception {
         allowTestableLooperAsMainThread();
         mKosmos = new KosmosJavaAdapter(this);
+        Interpolator automationInterpolator = Interpolators.LINEAR;
+        AutomationAnimationParams automationAnimationParams =
+                new AutomationAnimationParams(
+                        100L,
+                        automationInterpolator,
+                        automationInterpolator,
+                        automationInterpolator,
+                        new SizeF(0f, 0f));
+        when(mAutomationNotificationBackground.getAppearAnimationParams())
+                .thenReturn(automationAnimationParams);
 
         mKosmos.getGroupExpansionManager()
                 .registerGroupExpansionChangeListener(
@@ -1296,6 +1309,70 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         row.setAutomationBackgroundEnabled(false);
 
         assertThat(row.hideBackground()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void onAppearAnimationCancel_shouldRestoreClipping() throws Exception {
+        mKosmos.setAutomationNotificationBackgroundProvider(
+                mAutomationNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = spy(mKosmos.createRow());
+        row.setAutomationBackgroundEnabled(true);
+
+        row.performAddAnimation(0, 1000, false);
+        waitForIdleSync();
+
+        row.cancelAppearDrawing();
+        waitForIdleSync();
+
+        verify(row).setClipToActualHeight(eq(true));
+        verify(row).setClipToOutline(anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void onAppearAnimationFinish_shouldRestoreClipping() throws Exception {
+        mKosmos.setAutomationNotificationBackgroundProvider(
+                mAutomationNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = spy(mKosmos.createRow());
+        row.setAutomationBackgroundEnabled(true);
+
+        row.performAddAnimation(0, 1000, false);
+        waitForIdleSync();
+
+        row.onAppearAnimationFinished(true /* wasAppearing */, false /* cancelled */);
+        waitForIdleSync();
+
+        verify(row).setClipToActualHeight(eq(true));
+        verify(row).setClipToOutline(anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void onAppearAnimationSkip_shouldRestoreClipping() throws Exception {
+        mKosmos.setAutomationNotificationBackgroundProvider(
+                mAutomationNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = spy(mKosmos.createRow());
+        row.setAutomationBackgroundEnabled(true);
+
+        row.onAppearAnimationSkipped(true /* isAppear */);
+        waitForIdleSync();
+
+        verify(row).setClipToActualHeight(eq(true));
+        verify(row).setClipToOutline(anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void setActualHeight_propagatesToAutomationBackground() throws Exception {
+        mKosmos.setAutomationNotificationBackgroundProvider(
+                mAutomationNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAutomationBackgroundEnabled(true);
+
+        row.setActualHeight(100, true);
+
+        verify(mAutomationNotificationBackground).setActualHeight(100);
     }
 
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,
