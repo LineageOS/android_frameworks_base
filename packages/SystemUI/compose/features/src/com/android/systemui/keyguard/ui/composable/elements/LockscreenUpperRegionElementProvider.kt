@@ -344,12 +344,9 @@ constructor(
                     // Media is unsupported with centered large clock
                     LargeClockCenter_NotifsAlign(
                         notifAlignment =
-                            when (viewModel.shadeMode) {
-                                ShadeMode.Dual -> {
-                                    if (viewModel.useDesktopStatusBar) Alignment.TopEnd
-                                    else Alignment.TopStart
-                                }
-                                ShadeMode.Split -> Alignment.TopEnd
+                            when (viewModel.notificationsHorizontalAlignment) {
+                                Alignment.Start -> Alignment.TopStart
+                                Alignment.End -> Alignment.TopEnd
                                 else -> {
                                     logger.wtf("WideLayout state is invalid")
                                     Alignment.TopCenter
@@ -360,8 +357,11 @@ constructor(
                 scene(WideScenes.TwoColumn.LargeClock) {
                     when (viewModel.shadeMode) {
                         ShadeMode.Dual -> {
-                            if (viewModel.useDesktopStatusBar) LargeClockStart_NotifsEnd_MediaEnd()
-                            else LargeClockEnd_NotifsStart_MediaStart()
+                            if (viewModel.notificationsHorizontalAlignment == Alignment.End) {
+                                LargeClockStart_NotifsEnd_MediaEnd()
+                            } else {
+                                LargeClockEnd_NotifsStart_MediaStart()
+                            }
                         }
                         // Media is unsupported with large clock in split shade mode
                         ShadeMode.Split -> LargeClockStart_NotifsEnd()
@@ -371,8 +371,11 @@ constructor(
                 scene(WideScenes.TwoColumn.SmallClock) {
                     when (viewModel.shadeMode) {
                         ShadeMode.Dual -> {
-                            if (viewModel.useDesktopStatusBar) SmallClockStart_NotifsEnd_MediaEnd()
-                            else SmallClockStart_NotifsStart_MediaStart()
+                            if (viewModel.notificationsHorizontalAlignment == Alignment.End) {
+                                SmallClockStart_NotifsEnd_MediaEnd()
+                            } else {
+                                SmallClockStart_NotifsStart_MediaStart()
+                            }
                         }
                         ShadeMode.Split -> SmallClockStart_NotifsEnd_MediaStart()
                         else -> logger.wtf("WideLayout state is invalid")

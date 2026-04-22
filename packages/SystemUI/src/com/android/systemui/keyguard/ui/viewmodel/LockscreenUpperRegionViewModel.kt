@@ -17,8 +17,8 @@
 package com.android.systemui.keyguard.ui.viewmodel
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -47,7 +47,6 @@ constructor(
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     private val keyguardMediaViewModelFactory: KeyguardMediaViewModel.Factory,
     activeNotificationsInteractor: ActiveNotificationsInteractor,
-    desktopInteractor: DesktopInteractor,
     transitionInteractor: KeyguardTransitionInteractor,
 ) : HydratedActivatable() {
     data class Decision<T>(val choice: T, val reason: String)
@@ -91,10 +90,8 @@ constructor(
     val isFullWidthShade: Boolean
         get() = shadeModeInteractor.isFullWidthShade
 
-    val useDesktopStatusBar: Boolean by
-        desktopInteractor.useDesktopStatusBar.hydratedStateOf(
-            initialValue = desktopInteractor.useDesktopStatusBar.value
-        )
+    val notificationsHorizontalAlignment: Alignment.Horizontal
+        get() = shadeModeInteractor.notificationStackHorizontalAlignment
 
     private val forcedClockSize: ClockSize? by
         clockInteractor.forcedClockSize.hydratedStateOf(initialValue = null)
