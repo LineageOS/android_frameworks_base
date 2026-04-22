@@ -31,6 +31,7 @@ public class EmptyActivity extends FragmentActivity {
             getSupportFragmentManager().beginTransaction()
                     .setReorderingAllowed(true)
                     .add(R.id.empty_activity, EmptyFragment.class, null)
+                    .add(R.id.empty_activity, TextFragment.class, null)
                     .commit();
         }
     }

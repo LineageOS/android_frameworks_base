@@ -24,7 +24,6 @@ import android.view.ViewGroup;
 import androidx.fragment.app.Fragment;
 
 public class EmptyFragment extends Fragment {
-    private EmptyView mView;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
