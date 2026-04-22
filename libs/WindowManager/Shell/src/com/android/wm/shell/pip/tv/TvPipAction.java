@@ -90,11 +90,18 @@ public abstract class TvPipAction {
         }
     }
 
-    abstract void populateButton(@NonNull TvWindowMenuActionButton button, Handler mainHandler);
+    /**
+     * Populates the given button with the data for this action.
+     */
+    public abstract void populateButton(@NonNull TvWindowMenuActionButton button,
+            Handler mainHandler);
 
     abstract PendingIntent getPendingIntent();
 
-    void executeAction() {
+    /**
+     * Executes the action.
+     */
+    public void executeAction() {
         mSystemActionsHandler.executeAction(mActionType);
     }
 
