@@ -55,7 +55,7 @@ abstract class DialogStaysInsideDesktopApp(val rotation: Rotation = Rotation.ROT
             wmHelper,
             BrowserAppHelper.getSpecialBrowserIntent(BrowserAppHelper.EBAY_INTENT),
         )
-        browserAppHelper.clickShareButtonInToolbar()
+        browserAppHelper.clickShareButton()
         browserDesktopAppHelper.dragToSnapResizeRegion(
             wmHelper,
             device,
