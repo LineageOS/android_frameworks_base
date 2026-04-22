@@ -116,6 +116,7 @@ constructor(
                     notifChipsViewModel.chips,
                 ) { shareToApp, castToOtherDevice, call, notifs ->
                     logChips(
+                        logger,
                         OngoingActivityChipModel.Inactive(),
                         shareToApp,
                         castToOtherDevice,
@@ -137,7 +138,7 @@ constructor(
                     callChipViewModel.chip,
                     notifChipsViewModel.chips,
                 ) { screenRecord, shareToApp, castToOtherDevice, call, notifs ->
-                    logChips(screenRecord, shareToApp, castToOtherDevice, call, notifs)
+                    logChips(logger, screenRecord, shareToApp, castToOtherDevice, call, notifs)
                     ChipBundle(
                         screenRecord = screenRecord,
                         shareToApp = shareToApp,
@@ -152,34 +153,6 @@ constructor(
             // the chip information, we maintain it forever by using [SharingStarted.Lazily].
             // See b/347726238.
             .stateIn(scope, SharingStarted.Lazily, ChipBundle())
-
-    private fun logChips(
-        screenRecord: OngoingActivityChipModel,
-        shareToApp: OngoingActivityChipModel,
-        castToOtherDevice: OngoingActivityChipModel,
-        call: OngoingActivityChipModel,
-        notifs: List<OngoingActivityChipModel.Active>,
-    ) {
-        logger.log(
-            TAG,
-            LogLevel.INFO,
-            {
-                str1 = screenRecord.logName
-                str2 = shareToApp.logName
-                str3 = castToOtherDevice.logName
-            },
-            { "Chips: ScreenRecord=$str1 > ShareToApp=$str2 > CastToOther=$str3..." },
-        )
-        logger.log(
-            TAG,
-            LogLevel.INFO,
-            {
-                str1 = call.logName
-                str2 = notifs.map { it.logName }.toString()
-            },
-            { "... > Call=$str1 > Notifs=$str2" },
-        )
-    }
 
     private fun OngoingActivityChipModel.Active.shouldSquish(): Boolean {
         if (this.icon == null) {
@@ -362,5 +335,34 @@ constructor(
     companion object {
         private val TAG = "ChipsViewModel".pad()
         private const val MAX_VISIBLE_CHIPS = 3
+
+        private fun logChips(
+            logger: LogBuffer,
+            screenRecord: OngoingActivityChipModel,
+            shareToApp: OngoingActivityChipModel,
+            castToOtherDevice: OngoingActivityChipModel,
+            call: OngoingActivityChipModel,
+            notifs: List<OngoingActivityChipModel.Active>,
+        ) {
+            logger.log(
+                TAG,
+                LogLevel.INFO,
+                {
+                    str1 = screenRecord.logName
+                    str2 = shareToApp.logName
+                    str3 = castToOtherDevice.logName
+                },
+                { "Chips: ScreenRecord=$str1 > ShareToApp=$str2 > CastToOther=$str3..." },
+            )
+            logger.log(
+                TAG,
+                LogLevel.INFO,
+                {
+                    str1 = call.logName
+                    str2 = notifs.map { it.logName }.toString()
+                },
+                { "... > Call=$str1 > Notifs=$str2" },
+            )
+        }
     }
 }
