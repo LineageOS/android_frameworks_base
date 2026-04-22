@@ -62,6 +62,7 @@ import android.os.SystemClock;
 import android.os.test.TestLooper;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import com.android.server.pm.UserManagerInternal;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.util.SparseArray;
@@ -137,6 +138,8 @@ public class AccessibilityInputFilterTest {
     private IInputManager mMockInputManager;
     @Mock
     private InputManagerInternal mMockInputManagerInternal;
+    @Mock
+    private UserManagerInternal mMockUserManagerInternal;
     private InputManagerGlobal.TestSession mInputManagerGlobalSession;
     private AccessibilityManagerService mAms;
     private AccessibilityInputFilter mA11yInputFilter;
@@ -187,6 +190,9 @@ public class AccessibilityInputFilterTest {
         LocalServices.removeServiceForTest(InputManagerInternal.class);
         LocalServices.addService(
                 InputManagerInternal.class, mMockInputManagerInternal);
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        LocalServices.addService(
+                UserManagerInternal.class, mMockUserManagerInternal);
         when(mMockWindowManagerService.getAccessibilityController()).thenReturn(
                 mMockA11yController);
         when(mMockA11yController.isAccessibilityTracingEnabled()).thenReturn(false);
@@ -209,6 +215,9 @@ public class AccessibilityInputFilterTest {
     public void tearDown() {
         mA11yInputFilter.onUninstalled();
         mInputManagerGlobalSession.close();
+        LocalServices.removeServiceForTest(WindowManagerInternal.class);
+        LocalServices.removeServiceForTest(InputManagerInternal.class);
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
         mAms.unregisterObservers();
     }
 
