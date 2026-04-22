@@ -18,13 +18,10 @@ package com.android.systemui.headline.ui.composable
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.util.fastAny
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
@@ -74,27 +71,16 @@ fun rememberHeadlineCarouselSceneState(
  * @param initialScene The initial scene to display.
  */
 class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: SceneKey?) {
-    /** The list of active [HeadlineChipItemViewModel]. */
-    private var activeChips: List<HeadlineChipItemViewModel> by mutableStateOf(viewModel.chips)
-
-    /** The list of active [HeadlineChipItemViewModel] previously composed. */
-    private var activeBriefs: List<HeadlineBriefItemViewModel> by mutableStateOf(viewModel.briefs)
-
-    /** The list of [HeadlineChipItemViewModel] that should be composed for animations purposes. */
-    private val retainedChips: SnapshotStateList<HeadlineChipItemViewModel> = mutableStateListOf()
-
-    /** The list of [HeadlineBriefItemViewModel] that should be composed for animations purposes. */
-    private val retainedBriefs: SnapshotStateList<HeadlineBriefItemViewModel> = mutableStateListOf()
+    private var activeChips: List<HeadlineChipItemViewModel> = viewModel.chips
+    private var activeBriefs: List<HeadlineBriefItemViewModel> = viewModel.briefs
 
     /** The list of all chips scenes to be composed, including deleted and retained ones. */
-    val allChipsScenes: List<HeadlineChipItemViewModel> by derivedStateOf {
-        deriveAllScenes(activeChips, retainedChips)
-    }
+    var allChipsScenes: List<HeadlineChipItemViewModel> by mutableStateOf(viewModel.chips)
+        private set
 
     /** The list of all briefs scenes to be composed, including deleted and retained ones. */
-    val allBriefsScenes: List<HeadlineBriefItemViewModel> by derivedStateOf {
-        deriveAllScenes(activeBriefs, retainedBriefs)
-    }
+    var allBriefsScenes: List<HeadlineBriefItemViewModel> by mutableStateOf(viewModel.briefs)
+        private set
 
     val state: HoistedSceneTransitionLayoutState =
         HoistedSceneTransitionLayoutState(
@@ -121,14 +107,49 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
             return
         }
 
-        updateRetainedItems(retainedChips, activeChips, newChips) { it.key }
-        updateRetainedItems(retainedBriefs, activeBriefs, newBriefs) { it.key }
+        allChipsScenes = calculateNewCombinedList(allChipsScenes, newChips)
+        allBriefsScenes = calculateNewCombinedList(allBriefsScenes, newBriefs)
 
         activeChips = newChips
         activeBriefs = newBriefs
 
         // Transition to the preferred scene from the new lists of items
         animateOrSnapTo(calculatePreferredScene(newBriefs, newChips))
+    }
+
+    /**
+     * Find all items that should be composed.
+     *
+     * This includes:
+     * - the currently active items
+     * - the retained items, i.e. the items animating out.
+     *
+     * Retained items are maintained in their current position as they're animating out.
+     */
+    private fun <T : HeadlineItemViewModel> calculateNewCombinedList(
+        previousFullList: List<T>,
+        newActiveList: List<T>,
+    ): List<T> {
+        val activeKeys = newActiveList.map { it.key }.toSet()
+
+        // Find items that were in the previous list but are now retained (deleted but still
+        // animating)
+        val retained =
+            previousFullList.filter { item ->
+                item.key !in activeKeys && willItemSceneBeComposed(item.key)
+            }
+
+        // Start with the new active items
+        val result = newActiveList.toMutableList()
+
+        // Insert retained items at their old positions
+        for (item in retained) {
+            val oldIndex = previousFullList.indexOf(item)
+            val insertIndex = oldIndex.coerceAtMost(result.size)
+            result.add(insertIndex, item)
+        }
+
+        return result
     }
 
     /**
@@ -148,46 +169,15 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
         }
     }
 
-    /**
-     * Find all items that should be composed.
-     *
-     * This includes:
-     * - the currently active items
-     * - the retained items, i.e. the items animating out.
-     */
-    private fun <T : HeadlineItemViewModel> deriveAllScenes(
-        active: List<T>,
-        retained: List<T>,
-    ): List<T> {
-        // Dedupe items in case a retained item was readded before it could fully animate out.
-        return (active + retained).distinctBy { it.key }
-    }
-
-    private fun <T : HeadlineItemViewModel> updateRetainedItems(
-        retainedItems: SnapshotStateList<T>,
-        previousItems: List<T>,
-        newItems: List<T>,
-        getKey: (T) -> HeadlineItemKey,
-    ) {
-        // Find the deleted items
-        val newlyDeleted =
-            previousItems.filter { item ->
-                val key = getKey(item)
-                newItems.none { getKey(it) == key } && willItemSceneBeComposed(key)
-            }
-
-        // Clear the previously deleted items if they are re-introduced or no longer composed
-        retainedItems.removeAll { item ->
-            val key = getKey(item)
-            newItems.any { getKey(it) == key } || !willItemSceneBeComposed(key)
-        }
-
-        retainedItems.addAll(newlyDeleted)
-    }
-
     private fun pruneItems() {
-        retainedChips.removeAll { !willItemSceneBeComposed(it.key) }
-        retainedBriefs.removeAll { !willItemSceneBeComposed(it.key) }
+        allChipsScenes =
+            allChipsScenes.filter { item ->
+                item in activeChips || willItemSceneBeComposed(item.key)
+            }
+        allBriefsScenes =
+            allBriefsScenes.filter { item ->
+                item in activeBriefs || willItemSceneBeComposed(item.key)
+            }
     }
 
     /** Returns true if the scene is currently or will be composed. */
@@ -199,8 +189,15 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
 
     /** Returns true if the scene is not marked as deleted and can be changed to. */
     private fun canChangeScene(scene: SceneKey): Boolean {
-        val key = scene.toHeadlineItemKey()
-        return retainedChips.none { it.key == key } && retainedBriefs.none { it.key == key }
+        return when (val key = scene.toHeadlineItemKey()) {
+            is HeadlineItemKey.HeadlineChipItemKey -> {
+                activeChips.any { it.key == key } || allChipsScenes.none { it.key == key }
+            }
+            is HeadlineItemKey.HeadlineBriefItemKey -> {
+                activeBriefs.any { it.key == key } || allBriefsScenes.none { it.key == key }
+            }
+            HeadlineItemKey.None -> true
+        }
     }
 
     private companion object {
