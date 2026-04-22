@@ -24,17 +24,6 @@ flag {
 }
 
 flag {
-    name: "opaque_print_activity"
-    namespace: "printing"
-    description: "Make the print activity opaque instead of translucent."
-    bug: "460859617"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-    is_fixed_read_only: true
-}
-
-flag {
   name: "enable_additional_printing_telemetry"
   namespace: "printing"
   description: "Add additional framework telemetry for printing."
