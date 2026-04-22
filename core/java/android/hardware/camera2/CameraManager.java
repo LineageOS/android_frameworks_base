@@ -86,6 +86,7 @@ import android.view.Display;
 
 import com.android.internal.camera.flags.Flags;
 import com.android.internal.util.ArrayUtils;
+import com.android.internal.R;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
@@ -1659,7 +1660,7 @@ public final class CameraManager {
 
         // Disabled by default
         boolean lensFacingFrontToBackOverride = shouldOverrideLensFacingFrontToBack(
-                packageManager, packageName);
+                context, packageManager, packageName);
         if (isCameraCompatibilityInfoRequested()) {
             // Keep the WindowManagers requested camera compatibility info intact.
             return getRequestedCameraCompatibilityInfo(
@@ -1716,17 +1717,24 @@ public final class CameraManager {
         }
 
         boolean shouldOverrideLensFacingFrontToBack = shouldOverrideLensFacingFrontToBack(
-                packageManager, packageName);
+                mContext, packageManager, packageName);
         return getCameraCompatibilityInfo(
                 shouldOverrideRotation,
                 shouldOverrideLensFacingFrontToBack);
     }
 
     private static boolean shouldOverrideLensFacingFrontToBack(
-            @Nullable PackageManager packageManager, @Nullable String packageName) {
+            @Nullable Context context, @Nullable PackageManager packageManager,
+            @Nullable String packageName) {
         if (!com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment()) {
             return false;
         }
+
+        if (context != null && !context.getResources().getBoolean(
+                        R.bool.config_isCameraCompatOverrideLensFacingTreatmentEnabled)) {
+            return false;
+        }
+
         if (!CompatChanges.isChangeEnabled(OVERRIDE_CAMERA_LENS_FACING_FRONT)) {
             return false;
         }

@@ -6844,6 +6844,12 @@
     <!-- Whether camera compat treatment which simulates requested orientation heuristic
          for fixed-orientation apps when using camera is enabled. -->
     <bool name="config_isCameraCompatSimulateRequestedOrientationHeuristicEnabled">true</bool>
+    <!-- Whether camera compat treatment which overrides lens facing is enabled. The
+         purpose of the treatment is to mitigate issues caused by apps requiring
+         BACK facing cameras on devices with only a single FRONT facing camera. For allowlisted
+         apps, the camera framework overrides the lens facing of the sole FRONT facing camera
+         to BACK when this treatment is enabled -->
+    <bool name="config_isCameraCompatOverrideLensFacingTreatmentEnabled">false</bool>
 
     <!-- Whether camera compat treatment which simulates app's requested orientation is enabled for
          landscape cameras. The purpose of the treatment is to mitigate issues caused by apps
