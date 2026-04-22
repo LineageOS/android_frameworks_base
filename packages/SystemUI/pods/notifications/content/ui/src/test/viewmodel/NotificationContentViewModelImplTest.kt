@@ -290,6 +290,42 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
         assertThat(viewModel.maxLargeIconAspectRatio).isEqualTo(1.0f)
     }
 
+    @Test
+    fun testLargeIcon_BigPictureStyle_ShowsBigPictureWhenCollapsed() {
+        val picture =
+            Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_alert)
+
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(
+                    Notification.BigPictureStyle()
+                        .bigPicture(picture)
+                        .showBigPictureWhenCollapsed(true)
+                )
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isNotNull()
+    }
+
+    @Test
+    fun testLargeIcon_BigPictureStyle_HiddenByDefault() {
+        val picture =
+            Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_alert)
+
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(Notification.BigPictureStyle().bigPicture(picture))
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isNull()
+    }
+
     private fun createViewModel(notification: Notification): NotificationContentViewModelImpl {
         val sbn =
             StatusBarNotification(
