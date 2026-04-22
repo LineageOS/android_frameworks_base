@@ -165,7 +165,7 @@ private object Dimensions {
 }
 
 @Composable
-private fun FooterBar(
+private fun ContentScope.FooterBar(
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     pagerState: PagerState,
     showArrowsInPager: Boolean,

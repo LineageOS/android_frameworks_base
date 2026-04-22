@@ -25,6 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -34,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.android.compose.animation.scene.ContentScope
 import com.android.systemui.communal.ui.compose.extensions.detectLongPressGesture
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
 import com.android.systemui.lifecycle.rememberViewModel
@@ -41,7 +45,7 @@ import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 
 @Composable
-fun BuildNumber(
+fun ContentScope.BuildNumber(
     viewModelFactory: BuildNumberViewModel.Factory,
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -52,12 +56,20 @@ fun BuildNumber(
 }
 
 @Composable
-fun BuildNumber(
+fun ContentScope.BuildNumber(
     viewModel: BuildNumberViewModel,
     modifier: Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val buildNumber = viewModel.buildNumber
+
+    // Changing the iterations allows us to reset the marquee whenever the shade is fully expanded,
+    // which is needed when the shade is always-composed.
+    val marqueeIterations by remember {
+        derivedStateOf {
+            if (isAlwaysComposedContentVisible() && layoutState.isIdle(contentKey)) 1 else 0
+        }
+    }
 
     if (buildNumber != null) {
         val haptics = LocalHapticFeedback.current
@@ -88,7 +100,7 @@ fun BuildNumber(
                             true
                         }
                     }
-                    .basicMarquee(iterations = 1, initialDelayMillis = 2000)
+                    .basicMarquee(iterations = marqueeIterations, initialDelayMillis = 2000)
                     .minimumInteractiveComponentSize(),
             color = textColor,
             maxLines = 1,
