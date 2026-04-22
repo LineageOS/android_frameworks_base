@@ -240,6 +240,14 @@ public class PinnerServiceTest {
         return pinnerService.getPinnerStats().stream().count();
     }
 
+    private void setDeviceConfigPinHttpEngine(boolean shouldPin) {
+        mFakeDeviceConfigInterface.setProperty(
+                "tethering_boot",
+                "pin_httpengine",
+                String.valueOf(shouldPin),
+                /*makeDefault=*/false);
+
+    }
     private void setDeviceConfigPinnedAnonSize(long size) {
         mFakeDeviceConfigInterface.setProperty(
                 DeviceConfig.NAMESPACE_RUNTIME_NATIVE,
@@ -424,6 +432,21 @@ public class PinnerServiceTest {
         assertThat(pinnedAnonSizeBytes).isEqualTo(32768);
 
         unpinAll(pinnerService);
+    }
+
+    @Test
+    public void testHttpEnginePinning() throws Exception {
+        setDeviceConfigPinHttpEngine(true);
+        PinnerService pinnerService = new PinnerService(mContext, mInjector);
+        pinnerService.onStart();
+        waitForPinnerService(pinnerService);
+        // Quota limits on low-memory devices may skip some files. Assert on the first file only, as
+        // it's guaranteed to be pinned (fully or partially).
+        assertThat(pinnerService.getPinnerStats().stream().anyMatch(s -> s.getFilename().equals(
+                   "/apex/com.android.tethering/lib64/libhttpengine.so"))).isTrue();
+
+        unpinAll(pinnerService);
+        setDeviceConfigPinHttpEngine(false);
     }
 
     @Test
