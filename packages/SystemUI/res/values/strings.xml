@@ -535,10 +535,6 @@
     <string name="screen_share_a11y_item_unselected"><xliff:g id="item_name">%1$s</xliff:g>. Not selected. Press enter to select.</string>
     <!-- Accessibility string for an item in the sharing list when selected [CHAR LIMIT=NONE] -->
     <string name="screen_share_a11y_item_selected"><xliff:g id="item_name">%1$s</xliff:g> selected. Navigate to share button to start sharing.</string>
-    <!-- Accessibility string for the tab audio toggle when on [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_tab_audio_on">Tab audio on</string>
-    <!-- Accessibility string for the tab audio toggle when off [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_tab_audio_off">Tab audio off</string>
     <!-- Content description for the app window screenshot button in the toolbar, when the capture mode is set to "screenshot". [CHAR LIMIT=NONE] -->
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y">Take screenshot of window</string>
     <!-- Content description for the app window screenshot button in the toolbar, when the capture mode is set to "record". [CHAR LIMIT=NONE] -->
