@@ -34,6 +34,7 @@ import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewRootImpl;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -132,7 +133,8 @@ public class PhonePipMenuController implements PipMenuController,
     @NonNull
     private final DisplayController mDisplayController;
 
-    private final SparseArray<ImeListener> mImeListenersPerDisplay = new SparseArray<>();
+    @VisibleForTesting
+    final SparseArray<ImeListener> mImeListenersPerDisplay = new SparseArray<>();
 
     private SurfaceControl mLeash;
 
@@ -204,6 +206,13 @@ public class PhonePipMenuController implements PipMenuController,
                     }
                 }
         );
+        mDisplayController.addDisplayWindowListener(
+                new DisplayController.OnDisplaysChangedListener() {
+                    @Override
+                    public void onDisplayRemoved(int displayId) {
+                        mImeListenersPerDisplay.remove(displayId);
+                    }
+                });
     }
 
     public boolean isMenuVisible() {
