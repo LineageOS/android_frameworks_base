@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 
 import android.animation.AnimatorTestRule
 import android.animation.PropertyValuesHolder
+import android.graphics.Rect
 import android.os.IBinder
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
@@ -171,6 +172,51 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         verify(mockPropertyUpdater, atLeastOnce()).invoke(any(), eq(propertyName), any())
     }
 
+    @Test
+    fun startAnimation_animatesBounds() {
+        val startBounds = Rect(0, 0, 100, 100)
+        val endBounds = Rect(0, 0, 200, 200)
+        val taskChange = createTaskChange(startBounds, endBounds)
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE).addChange(taskChange).build()
+        val taskId = taskChange.taskInfo!!.taskId
+
+        startAnimation(info)
+
+        // Advance animation to a point where we can check updates
+        animatorTestRule.advanceTimeBy(DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS / 2L)
+
+        // Verify that onBoundsChange is called with intermediate bounds
+        verify(onTaskResizeAnimationListener, atLeastOnce())
+            .onBoundsChange(eq(taskId), eq(transaction), any())
+    }
+
+    @Test
+    fun startAnimation_finishesAnimation() {
+        val startBounds = Rect(0, 0, 100, 100)
+        val endBounds = Rect(0, 0, 200, 200)
+        val taskChange = createTaskChange(startBounds, endBounds)
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE).addChange(taskChange).build()
+        val taskId = taskChange.taskInfo!!.taskId
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+
+        transitionHandler.startAnimation(
+            mock<IBinder>(),
+            info,
+            transaction,
+            transaction,
+            finishCallback,
+        )
+
+        // Advance animation to the end
+        animatorTestRule.advanceTimeBy(DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS.toLong())
+
+        // Verify that onAnimationEnd is called and transition is finished
+        verify(onTaskResizeAnimationListener).onAnimationEnd(eq(taskId))
+        verify(finishCallback).onTransitionFinished(null)
+    }
+
     private fun startAnimation(info: TransitionInfo) =
         transitionHandler.startAnimation(
             mock<IBinder>(),
@@ -180,10 +226,12 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
             mock<Transitions.TransitionFinishCallback>(),
         )
 
-    private fun createTaskChange() =
+    private fun createTaskChange(startBounds: Rect? = null, endBounds: Rect? = null) =
         TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {
             setMode(TRANSIT_CHANGE)
             setTaskInfo(TestRunningTaskInfoBuilder().build())
+            startBounds?.let { setStartAbsBounds(it) }
+            endBounds?.let { setEndAbsBounds(it) }
         }
 
     companion object {
