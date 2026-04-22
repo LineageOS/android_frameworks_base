@@ -28,14 +28,10 @@ import static org.junit.Assert.assertEquals;
 
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
-import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 
 import org.junit.Rule;
@@ -53,25 +49,7 @@ public class PrebakedFallbackAdapterTest {
     private final SparseArray<VibrationEffect> mFallbackEffects = new SparseArray<>();
     private PrebakedFallbackAdapter mAdapter = new PrebakedFallbackAdapter(mFallbackEffects);
 
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
     @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void testPrebakedSegments_flagDisabled_keepsListUnchanged() {
-        mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createOneShot(10, 100));
-        List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
-                new PrebakedSegment(EFFECT_CLICK, false, VibrationEffect.EFFECT_STRENGTH_LIGHT),
-                new PrebakedSegment(EFFECT_THUD, true, VibrationEffect.EFFECT_STRENGTH_LIGHT)));
-        List<VibrationEffectSegment> originalSegments = new ArrayList<>(segments);
-
-        assertEquals(-1, mAdapter.adaptToVibrator(EMPTY_VIBRATOR_INFO, segments, -1));
-        assertEquals(1, mAdapter.adaptToVibrator(BASIC_VIBRATOR_INFO, segments, 1));
-
-        assertEquals(originalSegments, segments);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void testNonPrebakedSegments_keepsListUnchanged() {
         List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
                 new StepSegment(/* amplitude= */ 0, /* duration= */ 10),
@@ -86,8 +64,7 @@ public class PrebakedFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void testPrebakedSupported_keepsListUnchanged() {
+    public void testSupported_keepsListUnchanged() {
         List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
                 new PrebakedSegment(EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
                 new PrebakedSegment(EFFECT_TICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT)));
@@ -99,8 +76,7 @@ public class PrebakedFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void testPrebakedUnsupportedWithoutFallback_keepsListUnchanged() {
+    public void testUnsupportedWithoutFallback_keepsListUnchanged() {
         List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
                 new PrebakedSegment(EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
                 new PrebakedSegment(EFFECT_THUD, true, VibrationEffect.EFFECT_STRENGTH_LIGHT)));
@@ -112,8 +88,7 @@ public class PrebakedFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void testPrebakedUnsupportedWithFallbackFalse_keepsListUnchanged() {
+    public void testUnsupportedWithFallbackFalse_keepsListUnchanged() {
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createOneShot(10, 100));
         List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
                 new PrebakedSegment(EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
@@ -126,8 +101,7 @@ public class PrebakedFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void testPrebakedUnsupportedWithFallback_replacesUnsupportedEffects() {
+    public void testUnsupportedWithFallback_replacesUnsupportedEffects() {
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createOneShot(10, DEFAULT_AMPLITUDE));
         List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
                 new PrebakedSegment(EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
@@ -149,8 +123,7 @@ public class PrebakedFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void testPrebakedUnsupportedWithFallback_replacesUnsupportedAndUpdatesRepeatIndex() {
+    public void testUnsupportedWithFallback_replacesUnsupportedAndUpdatesRepeatIndex() {
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
                 new long[] { 10, 10, 10, 10 }, -1));
         List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
@@ -176,8 +149,7 @@ public class PrebakedFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void testPrebakedUnsupportedWithFallback_shiftsStartTime() {
+    public void testUnsupportedWithFallback_shiftsStartTime() {
         long fallbackSegmentStartTime = 100L;
         VibrationEffect fallback = new VibrationEffect.Composed(
                 Arrays.asList(
@@ -217,8 +189,7 @@ public class PrebakedFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void testPrebakedUnsupportedWithFallback_propagatesStartTime() {
+    public void testUnsupportedWithFallback_propagatesStartTime() {
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
                 new long[] { 10, 10, 10, 10 }, -1));
         long startTime = 1234L;
@@ -236,9 +207,7 @@ public class PrebakedFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void
-            testPrebakedUnsupportedWithFallback_repeatingWithPrimitivePreamble_propagatesStartTime() {
+    public void testUnsupportedWithFallback_repeatingWithPrimitivePreamble_propagatesStartTime() {
         VibrationEffect fallback =
                 new VibrationEffect.Composed(
                         Arrays.asList(

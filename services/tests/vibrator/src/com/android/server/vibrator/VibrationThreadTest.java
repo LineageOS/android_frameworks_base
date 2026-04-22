@@ -687,31 +687,6 @@ public class VibrationThreadTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void vibrate_singleVibratorPrebakedAndUnsupportedEffectWithFallback_runsFallback() {
-        mVibratorHelpers.get(VIBRATOR_ID).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
-
-        VibrationEffect fallback = VibrationEffect.createOneShot(10, 100);
-        HalVibration vibration = createVibration(CombinedVibration.createParallel(
-                VibrationEffect.get(EFFECT_CLICK)));
-        vibration.fillFallbacks(unused -> fallback);
-        startThreadAndDispatcher(vibration);
-        waitForCompletion();
-
-        verify(mManagerHooks).noteVibratorOn(eq(UID), eq(10L));
-        verify(mManagerHooks).noteVibratorOff(eq(UID));
-        verify(mHalCallbacks).onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
-        verifyCallbacksTriggered(vibration, Status.FINISHED);
-        assertThat(mVibrators.get(VIBRATOR_ID).isVibrating()).isFalse();
-
-        assertThat(mVibratorHelpers.get(VIBRATOR_ID).getEffectSegments())
-                .containsExactly(expectedOneShot(10)).inOrder();
-        assertThat(mVibratorHelpers.get(VIBRATOR_ID).getAmplitudes())
-                .containsExactlyElementsIn(expectedAmplitudes(100)).inOrder();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void vibrate_singleVibratorPrebakedAndUnsupportedEffectWithFallback_runsOnlyFallback() {
         mFallbackEffects.put(EFFECT_CLICK, VibrationEffect.createOneShot(10, 100));
         mVibratorHelpers.get(VIBRATOR_ID).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
@@ -734,7 +709,6 @@ public class VibrationThreadTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void vibrate_singleVibratorPrebakedAndUnsupportedEffectWithoutFallback_isUnsupported() {
         mFallbackEffects.put(EFFECT_CLICK, VibrationEffect.createOneShot(10, 100));
         mVibratorHelpers.get(VIBRATOR_ID).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
@@ -752,7 +726,6 @@ public class VibrationThreadTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void vibrate_singleVibratorPrebakedAndUnsupportedEffect_ignoresVibration() {
         VibrationEffect effect = VibrationEffect.get(EFFECT_CLICK);
         HalVibration vibration = startThreadAndDispatcher(effect);
@@ -1382,48 +1355,6 @@ public class VibrationThreadTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void vibrate_singleVibratorComposedWithFallback_replacedInTheMiddleOfComposition() {
-        HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
-        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
-        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK, PRIMITIVE_TICK);
-        vibratorHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
-
-        VibrationEffect fallback = VibrationEffect.createOneShot(10, 100);
-        VibrationEffect effect = VibrationEffect.startComposition()
-                .addEffect(VibrationEffect.get(EFFECT_CLICK))
-                .addPrimitive(PRIMITIVE_CLICK, 1f)
-                .addEffect(VibrationEffect.get(EFFECT_TICK))
-                .addPrimitive(PRIMITIVE_TICK, 0.5f)
-                .compose();
-        HalVibration vibration = createVibration(CombinedVibration.createParallel(effect));
-        vibration.fillFallbacks(unused -> fallback);
-        startThreadAndDispatcher(vibration);
-        waitForCompletion();
-
-        // Use first duration the vibrator is turned on since we cannot estimate the clicks.
-        verify(mManagerHooks).noteVibratorOn(eq(UID), anyLong());
-        verify(mManagerHooks).noteVibratorOff(eq(UID));
-        verify(mHalCallbacks, times(4))
-                .onVibrationStepComplete(eq(VIBRATOR_ID), eq(vibration.id), anyLong());
-        verifyCallbacksTriggered(vibration, Status.FINISHED);
-        assertThat(mVibrators.get(VIBRATOR_ID).isVibrating()).isFalse();
-
-        List<VibrationEffectSegment> segments =
-                mVibratorHelpers.get(VIBRATOR_ID).getEffectSegments();
-        assertWithMessage("Wrong segments: %s", segments).that(segments.size()).isGreaterThan(3);
-        assertThat(segments.get(0)).isInstanceOf(PrebakedSegment.class);
-        assertThat(segments.get(1)).isInstanceOf(PrimitiveSegment.class);
-        for (int i = 2; i < segments.size() - 1; i++) {
-            // One or more step segments as fallback for the EFFECT_TICK.
-            assertWithMessage("For segment index %s", i)
-                    .that(segments.get(i)).isInstanceOf(StepSegment.class);
-        }
-        assertThat(segments.get(segments.size() - 1)).isInstanceOf(PrimitiveSegment.class);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void vibrate_singleVibratorComposedWithFallback_playsOnlyFallbacks() {
         mFallbackEffects.put(EFFECT_CLICK, VibrationEffect.createOneShot(10, 100));
         HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);

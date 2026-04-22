@@ -36,8 +36,7 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
-/** Base test class for {@link HalVibratorManager} implementations. */
-public abstract class HalVibratorManagerTestCase {
+public class HalVibratorManagerTest {
     @Rule public MockitoRule rule = MockitoJUnit.rule();
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -47,7 +46,9 @@ public abstract class HalVibratorManagerTestCase {
     final TestLooper mTestLooper = new TestLooper();
     final HalVibratorManagerHelper mHelper = new HalVibratorManagerHelper(mTestLooper.getLooper());
 
-    abstract HalVibratorManager newVibratorManager();
+    HalVibratorManager newVibratorManager() {
+        return mHelper.newDefaultVibratorManager();
+    }
 
     HalVibratorManager newInitializedVibratorManager() {
         HalVibratorManager manager = newVibratorManager();

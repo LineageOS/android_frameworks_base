@@ -20,7 +20,6 @@ import static android.os.Vibrator.VIBRATION_EFFECT_SUPPORT_YES;
 
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
-import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.VibrationEffectSegment;
@@ -43,9 +42,6 @@ final class PrebakedFallbackAdapter implements VibrationSegmentsAdapter {
     @Override
     public int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments,
             int repeatIndex) {
-        if (!Flags.removeHidlSupport()) {
-            return repeatIndex;
-        }
         for (int i = 0; i < segments.size(); i++) {
             if (!(segments.get(i) instanceof PrebakedSegment prebaked)) {
                 continue;

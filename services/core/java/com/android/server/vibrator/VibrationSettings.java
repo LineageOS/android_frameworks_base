@@ -383,18 +383,6 @@ final class VibrationSettings {
         return mFallbackEffects;
     }
 
-    /**
-     * Return a {@link VibrationEffect} that should be played if the device do not support given
-     * {@code effectId}.
-     *
-     * @param effectId one of VibrationEffect.EFFECT_*
-     * @return The effect to be played as a fallback
-     */
-    // TODO(b/409002423): remove this method once remove_hidl_support flag removed
-    public VibrationEffect getFallbackEffect(int effectId) {
-        return mFallbackEffects.get(effectId);
-    }
-
     /** Return {@code true} if input devices should vibrate instead of this device. */
     public boolean shouldVibrateInputDevices() {
         return mVibrateInputDevices;
