@@ -1477,7 +1477,8 @@ public class ActivityRecordTests extends WindowTestsBase {
 
         clearInvocations(mClientLifecycleManager);
 
-        targetActivity.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */);
+        targetActivity.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */,
+                null /* resultCallerInfo */);
 
         verify(mClientLifecycleManager, atLeastOnce()).scheduleTransactionItem(
                 any(), any(ClientTransactionItem.class));
@@ -1496,11 +1497,12 @@ public class ActivityRecordTests extends WindowTestsBase {
         targetActivity.resultTo = resultToActivity;
 
         clearInvocations(mClientLifecycleManager);
-        targetActivity.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */);
+        targetActivity.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */,
+                null /* resultCallerInfo */);
         waitUntilHandlersIdle();
 
         verify(resultToActivity).sendResult(anyInt(), eq(null), anyInt(), anyInt(), any(), any(),
-                eq(null), anyBoolean());
+                eq(null), anyBoolean(), any());
     }
 
     /**
@@ -3250,7 +3252,8 @@ public class ActivityRecordTests extends WindowTestsBase {
 
         // Make the top one invisible, and try transferring the starting window from the top to the
         // bottom one.
-        activityTop.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */);
+        activityTop.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */,
+                null /* resultCallerInfo */);
         waitUntilHandlersIdle();
 
         // Expect getFrozenInsetsState will be null when transferring the starting window.

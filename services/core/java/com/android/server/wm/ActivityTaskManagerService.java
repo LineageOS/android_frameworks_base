@@ -7275,12 +7275,16 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 }
             }
 
-            // Carefully collect grants without holding lock
+            // Carefully collect grants and compute caller info without holding lock.
             final NeededUriGrants dataGrants = collectGrants(data, r);
+            final IBinder callerToken = new Binder();
+            final ActivityCallerState.CallerInfo callerInfo =
+                    android.security.Flags.fixWmDeadlockInContentUriPermissionApis()
+                            ? r.computeResultCallerInfo(data) : null;
 
             synchronized (mGlobalLock) {
-                r.sendResult(callingUid, resultWho, requestCode, resultCode, data, new Binder(),
-                        dataGrants);
+                r.sendResult(callingUid, resultWho, requestCode, resultCode, data, callerToken,
+                        dataGrants, callerInfo);
             }
         }
 
