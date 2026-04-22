@@ -65,4 +65,10 @@ public @interface ListOfStringPolicyDefinition {
      * length is enforced. The length is equal to the number of Unicode code units in the string.
      */
     int maxStringLength() default Integer.MAX_VALUE;
+
+    /**
+     * The maximum length allowed (inclusive) for the list. If not set, a default maximum length of
+     * 10000 is enforced.
+     */
+    int maxListLength() default 10000;
 }

@@ -38,8 +38,8 @@ public @interface ListOfPackagePolicyDefinition {
     ListResolutionMechanism resolutionMechanism();
 
     /**
-     * The maximum length allowed (inclusive) for the list. If not set, no maximum length is
-     * enforced.
+     * The maximum length allowed (inclusive) for the list. If not set, a default maximum length of
+     * 10000 is enforced.
      */
-    int maxListLength() default Integer.MAX_VALUE;
+    int maxListLength() default 10000;
 }

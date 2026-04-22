@@ -127,6 +127,55 @@ class ListOfStringProcessorTest {
         assertThat(generatedResolutionMechanism).isEqualTo(expectedResolutionMechanism)
     }
 
+    @Test
+    fun test_maxListLength_addedToTextProto() {
+        val generatedMaxListLength =
+            compiler
+                .compileExpectSuccess(
+                    """
+                        /** Max list length.  */
+                        @ListOfStringPolicyDefinition(
+                                base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    ${ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET}
+                                ),
+                                resolutionMechanism = @ListResolutionMechanism(custom=true),
+                                maxListLength = 100
+                        )
+                        public static final PolicyIdentifier<List<String>> POLICY_KEY =
+                            new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getMaxListLength()
+
+        assertThat(generatedMaxListLength).isEqualTo(100)
+    }
+
+    @Test
+    fun test_defaultMaxListLength_is10000() {
+        val generatedMaxListLength =
+            compiler
+                .compileExpectSuccess(
+                    """
+                        /** Default max list length.  */
+                        @ListOfStringPolicyDefinition(
+                                base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    ${ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET}
+                                ),
+                                resolutionMechanism = @ListResolutionMechanism(custom=true)
+                        )
+                        public static final PolicyIdentifier<List<String>> POLICY_KEY =
+                            new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getMaxListLength()
+
+        assertThat(generatedMaxListLength).isEqualTo(10000)
+    }
+
     private fun PolicyMetadataList.getListResolutionMechanism():
         ListPolicyMetadata.ResolutionMechanism? =
         this.getPolicyMetadataList()
@@ -134,4 +183,11 @@ class ListOfStringProcessorTest {
             ?.getTypeSpecificMetadata()
             ?.getListMetadata()
             ?.getResolutionMechanism()
+
+    private fun PolicyMetadataList.getMaxListLength(): Int? =
+        this.getPolicyMetadataList()
+            ?.getOrNull(0)
+            ?.getTypeSpecificMetadata()
+            ?.getListMetadata()
+            ?.getMaxListLength()
 }

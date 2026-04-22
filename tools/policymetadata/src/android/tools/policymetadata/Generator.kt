@@ -588,7 +588,7 @@ object Generator {
             if (metadata.hasMaxListLength()) {
                 CodeBlock.of("\$L", metadata.maxListLength)
             } else {
-                CodeBlock.of("Integer.MAX_VALUE")
+                CodeBlock.of("10000")
             }
 
         // Returns a CodeBlock containing the policy metadata for a list element

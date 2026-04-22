@@ -65,7 +65,7 @@ class ListOfStringGeneratorTest {
                       ),
                       /* resolutionMechanism= */ null,
                       /* emptyListAllowed= */ false,
-                      /* maxListLength= */ Integer.MAX_VALUE
+                      /* maxListLength= */ 10000
                   ));
                 """,
         )
@@ -103,7 +103,7 @@ class ListOfStringGeneratorTest {
                       ),
                       /* resolutionMechanism= */ null,
                       /* emptyListAllowed= */ false,
-                      /* maxListLength= */ Integer.MAX_VALUE
+                      /* maxListLength= */ 10000
                   ));
                 """,
         )
@@ -151,7 +151,7 @@ class ListOfStringGeneratorTest {
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
                       /* emptyListAllowed= */ false,
-                      /* maxListLength= */ Integer.MAX_VALUE
+                      /* maxListLength= */ 10000
                   ));
                 """,
         )
@@ -237,7 +237,7 @@ class ListOfStringGeneratorTest {
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<String>>(),
                       /* emptyListAllowed= */ false,
-                      /* maxListLength= */ Integer.MAX_VALUE
+                      /* maxListLength= */ 10000
                   ));
                 """,
         )

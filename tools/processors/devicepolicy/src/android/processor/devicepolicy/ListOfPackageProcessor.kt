@@ -78,10 +78,7 @@ class ListOfPackageProcessor(processingEnv: ProcessingEnvironment) :
                 )
                 .setEmptyListAllowed(listOfPackageDefinition.emptyListAllowed)
                 .setResolutionMechanism(getResolutionMechanism(listOfPackageDefinition, element))
-
-        if (listOfPackageDefinition.maxListLength != Integer.MAX_VALUE) {
-            typeSpecificMetadataBuilder.setMaxListLength(listOfPackageDefinition.maxListLength)
-        }
+                .setMaxListLength(listOfPackageDefinition.maxListLength)
 
         val typeSpecificMetadata =
             TypeSpecificPolicyMetadata.newBuilder()
