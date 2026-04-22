@@ -24,9 +24,11 @@ import com.android.app.displaylib.PerDisplayInstanceRepositoryImpl
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.data.repository.PerDisplayRepoDumpHelper
 import com.android.systemui.dump.realDumpManager
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineScope
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
@@ -49,6 +51,7 @@ class SystemDecorationsSubcomponentRepositoryImplTest : SysuiTestCase() {
                 debugName: String,
                 instanceProvider: PerDisplayInstanceProvider<SystemDecorationsSubcomponent>,
                 overrideLifecycleManager: DisplayInstanceLifecycleManager?,
+                coroutineScope: CoroutineScope,
                 createInstanceEagerly: Boolean,
                 mainThreadForDefaultDisplayEagerlyCreation: Boolean,
             ): PerDisplayInstanceRepositoryImpl<SystemDecorationsSubcomponent> {
@@ -60,6 +63,7 @@ class SystemDecorationsSubcomponentRepositoryImplTest : SysuiTestCase() {
     private val impl =
         SystemDecorationsSubcomponentRepositoryImpl(
             displayId = displayId,
+            displayScope = kosmos.backgroundScope,
             repositoryFactory = repositoryFactory,
             instanceProvider = mock(),
             systemDecorationsSubcomponentInstanceLifecycleManager = mock(),
@@ -67,17 +71,19 @@ class SystemDecorationsSubcomponentRepositoryImplTest : SysuiTestCase() {
         )
 
     @Test
-    fun start_dumpableIsRegistered() = kosmos.runTest {
-        impl.start()
+    fun start_dumpableIsRegistered() =
+        kosmos.runTest {
+            impl.start()
 
-        assertThat(realDumpManager.getDumpables()).hasSize(1)
-    }
+            assertThat(realDumpManager.getDumpables()).hasSize(1)
+        }
 
     @Test
-    fun stop_dumpableIsNotRegistered() = kosmos.runTest {
-        impl.start()
-        impl.stop()
+    fun stop_dumpableIsNotRegistered() =
+        kosmos.runTest {
+            impl.start()
+            impl.stop()
 
-        assertThat(realDumpManager.getDumpables()).isEmpty()
-    }
+            assertThat(realDumpManager.getDumpables()).isEmpty()
+        }
 }

@@ -18,6 +18,7 @@ package com.android.systemui.dagger
 
 import com.android.app.displaylib.PerDisplayInstanceRepositoryImpl
 import com.android.app.displaylib.PerDisplayRepository
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.data.repository.DisplayComponentRepository
 import com.android.systemui.display.data.repository.PerDisplayCoroutineScopeRepositoryModule
 import com.android.systemui.model.SceneContainerPlugin
@@ -27,6 +28,7 @@ import com.android.systemui.model.SysUiState
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import kotlinx.coroutines.CoroutineScope
 
 /** This module is meant to contain all the code to create the various [PerDisplayRepository<>]. */
 @Module(
@@ -44,9 +46,14 @@ interface PerDisplayRepositoriesModule {
         fun provideSysUiStateRepository(
             repositoryFactory: PerDisplayInstanceRepositoryImpl.Factory<SysUiState>,
             instanceProvider: SysUIStateInstanceProvider,
+            @Background bgApplicationScope: CoroutineScope,
         ): PerDisplayRepository<SysUiState> {
             val debugName = "SysUiStatePerDisplayRepo"
-            return repositoryFactory.create(debugName, instanceProvider)
+            return repositoryFactory.create(
+                debugName,
+                instanceProvider,
+                coroutineScope = bgApplicationScope,
+            )
         }
     }
 }

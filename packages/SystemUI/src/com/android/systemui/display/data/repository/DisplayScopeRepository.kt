@@ -68,10 +68,12 @@ object PerDisplayCoroutineScopeRepositoryModule {
     fun provideDisplayCoroutineScopeRepository(
         repositoryFactory: PerDisplayInstanceRepositoryImpl.Factory<CoroutineScope>,
         instanceProvider: DisplayScopeRepositoryInstanceProvider,
+        @Background bgApplicationScope: CoroutineScope,
     ): PerDisplayRepository<CoroutineScope> {
         return repositoryFactory.create(
             debugName = "CoroutineScopePerDisplayRepo",
             instanceProvider,
+            coroutineScope = bgApplicationScope,
         )
     }
 }

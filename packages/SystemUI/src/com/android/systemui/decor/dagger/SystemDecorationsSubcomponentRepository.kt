@@ -22,6 +22,7 @@ import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAw
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.display.data.repository.PerDisplayRepoDumpHelper
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 
 /** Provides the [SystemDecorationsSubcomponent] for the current display. */
 interface SystemDecorationsSubcomponentRepository {
@@ -50,7 +51,8 @@ interface ReferenceSystemDecorationsSubcomponentRepository :
 class SystemDecorationsSubcomponentRepositoryImpl
 @Inject
 constructor(
-    @DisplayAware private val displayId: Int,
+    @param:DisplayAware private val displayId: Int,
+    @param:DisplayAware private val displayScope: CoroutineScope,
     repositoryFactory: PerDisplayInstanceRepositoryImpl.Factory<SystemDecorationsSubcomponent>,
     instanceProvider: SystemDecorationsSubcomponentInstanceProvider,
     systemDecorationsSubcomponentInstanceLifecycleManager:
@@ -65,6 +67,7 @@ constructor(
             debugName = debugName,
             instanceProvider = instanceProvider,
             overrideLifecycleManager = systemDecorationsSubcomponentInstanceLifecycleManager,
+            coroutineScope = displayScope,
         )
 
     override fun start() {
