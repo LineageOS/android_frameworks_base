@@ -2706,6 +2706,20 @@ public class InputManagerService extends IInputManager.Stub
 
     // Native callback
     @SuppressWarnings("unused")
+    private void notifyPreWindowUnresponsive(
+            IBinder token,
+            int pid,
+            boolean isPidValid,
+            int eventId,
+            long elapsedDurationMs,
+            long timeoutDurationMs) {
+        OptionalInt optionalPid = isPidValid ? OptionalInt.of(pid) : OptionalInt.empty();
+        mWindowManagerCallbacks.notifyPreWindowUnresponsive(token, optionalPid,
+                eventId, elapsedDurationMs, timeoutDurationMs);
+    }
+
+    // Native callback
+    @SuppressWarnings("unused")
     private void notifyWindowResponsive(IBinder token, int pid, boolean isPidValid) {
         mWindowManagerCallbacks.notifyWindowResponsive(token,
                 isPidValid ? OptionalInt.of(pid) : OptionalInt.empty());
@@ -3707,6 +3721,24 @@ public class InputManagerService extends IInputManager.Stub
          * @param pid the pid of the window owner, if known
          */
         void notifyWindowResponsive(@NonNull IBinder token, @NonNull OptionalInt pid);
+
+        /**
+         * Notify the window manager about a window that is about to become unresponsive.
+         *
+         * @param token the token that can be used to look up the window
+         * @param pid the pid of the window owner, if known
+         * @param eventId The ID of the input event that could not be dispatched.
+         * @param elapsedDurationMs The time elapsed since the input event was first considered for
+         *     dispatch.
+         * @param timeoutDurationMs The total time after which a "Window Not Responsive" ANR will be
+         *     triggered.
+         */
+        void notifyPreWindowUnresponsive(
+                @NonNull IBinder token,
+                @NonNull OptionalInt pid,
+                int eventId,
+                long elapsedDurationMs,
+                long timeoutDurationMs);
 
         /**
          * Notify the window manager about the focused application that does not have any focused

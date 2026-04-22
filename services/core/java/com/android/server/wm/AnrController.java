@@ -63,6 +63,8 @@ class AnrController {
     private volatile long mLastPreDumpTimeMs;
     /**  The duration which a process should have its long method tracing turned on . */
     private static final int LONG_METHOD_TRACING_DURATION_MS = (int) TimeUnit.SECONDS.toMillis(3);
+    /** The buffer duration for long method tracing, this should be longer than the ANR prelude. */
+    private static final int LONG_METHOD_TRACING_BUFFER_MS = 300;
 
     private final SparseArray<ActivityRecord> mUnresponsiveAppByDisplay = new SparseArray<>();
 
@@ -131,6 +133,44 @@ class AnrController {
             timeoutRecord.mLatencyTracker.notifyAppUnresponsiveEnded();
         }
     }
+
+    /**
+     * Notify about a potential ANR before the ANR timeout fires.
+     *
+     * @param inputToken The token of the window that is potentially unresponsive.
+     * @param pid The pid of the window that is potentially unresponsive.
+     * @param eventId The ID of the input event that is being slow to process.
+     * @param elapsedDurationMs The time in milliseconds that has elapsed since the input event was
+     *     first sent.
+     * @param timeoutDurationMs The total time in milliseconds after which an ANR would be declared.
+     */
+    void notifyPreWindowUnresponsive(@NonNull IBinder inputToken, @NonNull OptionalInt pid,
+            int eventId, long elapsedDurationMs, long timeoutDurationMs) {
+
+        if (!Flags.enableInputDispatcherLongMethodTracing()) {
+            return;
+        }
+
+        int targetPid;
+        long remainingTimeMs = timeoutDurationMs - elapsedDurationMs;
+        synchronized (mService.mGlobalLock) {
+            // Try to resolve the real window:
+            InputTarget target = mService.getInputTargetFromToken(inputToken);
+            if (target != null) {
+                targetPid = target.getPid();
+            } else if (pid.isPresent()) {
+                targetPid = pid.getAsInt();
+            } else {
+                Slog.w(TAG_WM, "failed to notify pre window unresponsive for unknown token=["
+                        + inputToken + "] eventId=[" + eventId
+                        + "]: no fallback PID provided, cannot enable long method tracing.");
+                return;
+            }
+        }
+        LongMethodTracer.trigger(targetPid, (int) Math.max(LONG_METHOD_TRACING_DURATION_MS,
+                remainingTimeMs + LONG_METHOD_TRACING_BUFFER_MS));
+    }
+
 
     /**
      * Notify about a potential "No Focused Window" ANR before the ANR timeout fires.

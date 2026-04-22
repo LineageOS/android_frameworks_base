@@ -121,6 +121,7 @@ static struct {
     jmethodID notifyWindowUnresponsive;
     jmethodID notifyWindowResponsive;
     jmethodID notifyPreNoFocusedWindowAnr;
+    jmethodID notifyPreWindowUnresponsive;
     jmethodID notifyFocusChanged;
     jmethodID notifySensorEvent;
     jmethodID notifySensorAccuracy;
@@ -453,6 +454,9 @@ public:
     void notifyWindowUnresponsive(const sp<IBinder>& token, std::optional<gui::Pid> pid,
                                   const std::string& reason, int32_t eventId, nsecs_t eventTime,
                                   std::chrono::milliseconds timeoutDuration) override;
+    void notifyPreWindowUnresponsive(const sp<IBinder>& token, std::optional<gui::Pid> pid,
+                                     int32_t eventId, std::chrono::milliseconds elapsedMs,
+                                     std::chrono::milliseconds timeoutDuration) override;
     void notifyWindowResponsive(const sp<IBinder>& token, std::optional<gui::Pid> pid) override;
     // ANR-related callbacks -- end
     void notifyInputChannelBroken(const sp<IBinder>& token) override;
@@ -1372,6 +1376,26 @@ void NativeInputManager::notifyWindowUnresponsive(const sp<IBinder>& token,
                         pid.value_or(gui::Pid{0}).val(), pid.has_value(), reasonObj.get(), eventId,
                         eventTime, timeoutDuration.count());
     checkAndClearExceptionFromCallback(env, "notifyWindowUnresponsive");
+}
+
+void NativeInputManager::notifyPreWindowUnresponsive(const sp<IBinder>& token,
+                                                     std::optional<gui::Pid> pid, int32_t eventId,
+                                                     std::chrono::milliseconds elapsedMs,
+                                                     std::chrono::milliseconds timeoutDuration) {
+#if DEBUG_INPUT_DISPATCHER_POLICY
+    ALOGD("notifyPreWindowUnresponsive");
+#endif
+    ATRACE_CALL();
+
+    JNIEnv* env = jniEnv();
+    ScopedLocalFrame localFrame(env);
+
+    jobject tokenObj = javaObjectForIBinder(env, token);
+
+    env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyPreWindowUnresponsive, tokenObj,
+                        pid.value_or(gui::Pid{0}).val(), pid.has_value(), eventId,
+                        elapsedMs.count(), timeoutDuration.count());
+    checkAndClearExceptionFromCallback(env, "notifyPreWindowUnresponsive");
 }
 
 void NativeInputManager::notifyWindowResponsive(const sp<IBinder>& token,
@@ -3868,6 +3892,9 @@ int register_android_server_InputManager(JNIEnv* env) {
 
     GET_METHOD_ID(gServiceClassInfo.notifyNoFocusedWindowAnr, clazz, "notifyNoFocusedWindowAnr",
                   "(Landroid/view/InputApplicationHandle;IJJ)V");
+
+    GET_METHOD_ID(gServiceClassInfo.notifyPreWindowUnresponsive, clazz,
+                  "notifyPreWindowUnresponsive", "(Landroid/os/IBinder;IZIJJ)V");
 
     GET_METHOD_ID(gServiceClassInfo.notifyWindowUnresponsive, clazz, "notifyWindowUnresponsive",
                   "(Landroid/os/IBinder;IZLjava/lang/String;IJJ)V");
