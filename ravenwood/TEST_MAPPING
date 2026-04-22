@@ -8,6 +8,9 @@
     { "name": "RavenwoodBivalentInstTest_self_inst_device" },
     { "name": "RavenwoodUiTest_device" },
 
+    // It's not actually a test, but let's make sure it's not broken.
+    { "name": "RavenwoodDeviceInfoDumper" },
+
     // The follwoing sysui tests should match these in this file:
     //     vendor/unbundled_google/packages/SystemUIGoogle/TEST_MAPPING
     // The reason why we have the SysUI device tests here is that, previously, when

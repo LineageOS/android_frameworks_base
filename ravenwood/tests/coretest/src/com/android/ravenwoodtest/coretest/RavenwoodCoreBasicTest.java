@@ -16,9 +16,16 @@
 package com.android.ravenwoodtest.coretest;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 
 import android.app.appsearch.AppSearchManager;
+import android.content.Context;
+import android.os.ServiceManager;
+import android.platform.test.ravenwood.RavenwoodEnvironment;
 
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.Assume;
 import org.junit.Test;
 
 import java.io.File;
@@ -67,5 +74,29 @@ public class RavenwoodCoreBasicTest {
         // AppSearchManager should be ignored. Since the AppSearchManager class in the mainline
         // stub doesn't have this method, it should throw.
         AppSearchManager.foo();
+    }
+
+    @Test
+    public void testSystemServicesAvailable() {
+        var context = InstrumentationRegistry.getInstrumentation().getContext();
+
+        // Random services registered from ravenwood-system-services.txt.
+        assertNotNull(context.getSystemService(Context.ACCESSIBILITY_SERVICE));
+        assertNotNull(context.getSystemService(Context.JOB_SCHEDULER_SERVICE));
+        assertNotNull(context.getSystemService(Context.ALARM_SERVICE));
+    }
+
+    @Test
+    public void testBinderService() {
+        // Use:
+        //   RAVENWOOD_REGISTER_ALL_BINDER_SERVICES=1 \
+        //       atest RavenwoodCoreTest:com.android.ravenwoodtest.coretest.RavenwoodCoreBasicTest
+        // to run this test.
+        Assume.assumeTrue(RavenwoodEnvironment.getInstance().shouldRegisterAllBinderServices());
+
+        // Random services registered from ravenwood-binder-services.txt.
+        assertNotNull(ServiceManager.getService(Context.JOB_SCHEDULER_SERVICE));
+        assertNotNull(ServiceManager.getService(Context.ALARM_SERVICE));
+        assertNotNull(ServiceManager.getService(Context.ACCESSIBILITY_SERVICE));
     }
 }

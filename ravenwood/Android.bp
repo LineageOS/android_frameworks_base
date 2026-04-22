@@ -585,6 +585,8 @@ filegroup {
     device_common_srcs: [
         "texts/ravenwood-build.prop",
         "texts/ravenwood-classpath.txt",
+        "texts/ravenwood-binder-services.txt",
+        "texts/ravenwood-system-services.txt",
     ],
     visibility: ["//visibility:private"],
 }

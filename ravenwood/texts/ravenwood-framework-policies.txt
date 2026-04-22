@@ -98,6 +98,9 @@ class android.app.admin.DevicePolicyManager throw
 # annotations. In order to override these annotations, we need to
 # set "exp" to individual classes and methods.
 
+class android.app.ResourcesManager
+    method getAdjustedDisplay exp
+
 class android.app.ContextImpl exp
     method registerReceiverInternal ignore
     method unregisterReceiver ignore
