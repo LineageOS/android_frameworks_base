@@ -2168,6 +2168,11 @@ java_aconfig_library {
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
 
+cc_aconfig_library {
+    name: "android.webkit.flags-aconfig-cc",
+    aconfig_declarations: "android.webkit.flags-aconfig",
+}
+
 // Provider
 aconfig_declarations {
     name: "android.provider.flags-aconfig",
