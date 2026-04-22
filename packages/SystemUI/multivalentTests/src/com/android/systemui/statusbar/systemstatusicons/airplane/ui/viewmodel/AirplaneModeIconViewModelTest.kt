@@ -16,16 +16,13 @@
 
 package com.android.systemui.statusbar.systemstatusicons.airplane.ui.viewmodel
 
-import android.content.testableContext
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.airplaneModeRepository
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
@@ -49,10 +46,7 @@ class AirplaneModeIconViewModelTest : SysuiTestCase() {
             contentDescription = ContentDescription.Resource(R.string.accessibility_airplane_mode),
         )
 
-    private val underTest =
-        kosmos.airplaneModeIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private val underTest = kosmos.airplaneModeIconViewModel
 
     @Test
     fun visible_isFalse_byDefault() = kosmos.runTest { assertThat(underTest.visible).isFalse() }

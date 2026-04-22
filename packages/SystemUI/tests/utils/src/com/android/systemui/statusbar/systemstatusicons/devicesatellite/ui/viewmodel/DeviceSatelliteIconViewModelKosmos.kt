@@ -16,17 +16,17 @@
 
 package com.android.systemui.statusbar.systemstatusicons.devicesatellite.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.pipeline.satellite.ui.viewmodel.deviceBasedSatelliteViewModel
 
-val Kosmos.deviceBasedSatelliteIconViewModelFactory: DeviceBasedSatelliteIconViewModel.Factory by
+val Kosmos.deviceBasedSatelliteIconViewModel: DeviceBasedSatelliteIconViewModel by
     Kosmos.Fixture {
-        object : DeviceBasedSatelliteIconViewModel.Factory {
-            override fun create(context: Context) =
-                DeviceBasedSatelliteIconViewModel(
-                    context,
-                    deviceBasedSatelliteViewModel = deviceBasedSatelliteViewModel,
-                )
-        }
+        DeviceBasedSatelliteIconViewModel(
+                context = testableContext,
+                deviceBasedSatelliteViewModel = deviceBasedSatelliteViewModel,
+            )
+            .apply { activateIn(testScope) }
     }

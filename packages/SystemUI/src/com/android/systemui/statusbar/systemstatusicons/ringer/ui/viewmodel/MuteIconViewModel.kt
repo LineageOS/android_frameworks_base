@@ -22,22 +22,23 @@ import androidx.compose.runtime.getValue
 import com.android.settingslib.volume.domain.interactor.AudioVolumeInteractor
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 import kotlinx.coroutines.flow.map
 
 /**
  * View model for the "ringer silent" system status icon. Emits an icon when the ringer is silenced.
  * Null icon otherwise.
  */
+@SysUISingleton
 class MuteIconViewModel
-@AssistedInject
-constructor(@Assisted context: Context, interactor: AudioVolumeInteractor) :
+@Inject
+constructor(@Application context: Context, interactor: AudioVolumeInteractor) :
     SystemStatusIconViewModel.Default, HydratedActivatable() {
 
     init {
@@ -64,9 +65,4 @@ constructor(@Assisted context: Context, interactor: AudioVolumeInteractor) :
         } else {
             null
         }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): MuteIconViewModel
-    }
 }

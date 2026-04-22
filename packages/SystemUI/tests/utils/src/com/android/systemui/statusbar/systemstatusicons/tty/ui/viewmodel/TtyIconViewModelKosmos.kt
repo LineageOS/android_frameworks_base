@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.tty.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.domain.interactor.fakeTtyStatusInteractor
 
-val Kosmos.ttyIconViewModelFactory: TtyIconViewModel.Factory by
+val Kosmos.ttyIconViewModel: TtyIconViewModel by
     Kosmos.Fixture {
-        object : TtyIconViewModel.Factory {
-            override fun create(context: Context): TtyIconViewModel =
-                TtyIconViewModel(context, fakeTtyStatusInteractor)
+        TtyIconViewModel(context = testableContext, interactor = fakeTtyStatusInteractor).apply {
+            activateIn(testScope)
         }
     }

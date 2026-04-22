@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.systemstatusicons.headset.ui.viewmodel
 
-import android.content.testableContext
 import android.media.AudioDeviceInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -25,8 +24,6 @@ import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.audio.audioManager
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
@@ -40,10 +37,7 @@ import org.mockito.kotlin.whenever
 class HeadsetIconViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
-    private val underTest =
-        kosmos.headsetIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private val underTest = kosmos.headsetIconViewModel
 
     @Test
     fun notVisible_and_nullIcon_whenNoDevice() =

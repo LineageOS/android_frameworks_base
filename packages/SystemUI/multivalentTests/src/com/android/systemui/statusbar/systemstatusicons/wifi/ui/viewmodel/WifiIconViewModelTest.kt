@@ -16,14 +16,11 @@
 
 package com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel
 
-import android.content.testableContext
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
@@ -33,7 +30,6 @@ import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon as Pipelin
 import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -43,12 +39,7 @@ import org.junit.runner.RunWith
 class WifiIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val underTest = kosmos.wifiIconViewModelFactory.create(kosmos.testableContext)
-
-    @Before
-    fun setUp() {
-        underTest.activateIn(kosmos.testScope)
-    }
+    private val underTest = kosmos.wifiIconViewModel
 
     @Test
     fun visible_isFalse_byDefault() = kosmos.runTest { assertThat(underTest.visible).isFalse() }

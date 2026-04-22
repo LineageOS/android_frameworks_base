@@ -16,14 +16,14 @@
 
 package com.android.systemui.statusbar.systemstatusicons.hotspot.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.domain.interactor.hotspotStatusInteractor
 
-val Kosmos.hotspotIconViewModelFactory: HotspotIconViewModel.Factory by
+val Kosmos.hotspotIconViewModel: HotspotIconViewModel by
     Kosmos.Fixture {
-        object : HotspotIconViewModel.Factory {
-            override fun create(context: Context): HotspotIconViewModel =
-                HotspotIconViewModel(context, hotspotStatusInteractor)
-        }
+        HotspotIconViewModel(context = testableContext, interactor = hotspotStatusInteractor)
+            .apply { activateIn(testScope) }
     }

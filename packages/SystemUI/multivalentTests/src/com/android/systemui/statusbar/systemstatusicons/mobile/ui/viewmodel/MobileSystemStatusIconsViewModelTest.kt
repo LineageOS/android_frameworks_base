@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.systemstatusicons.mobile.ui.viewmodel
 
-import android.content.testableContext
 import android.platform.test.flag.junit.FlagsParameterization
 import android.platform.test.flag.junit.SetFlagsRule
 import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
@@ -25,11 +24,8 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
 import com.android.systemui.flags.featureFlagsClassic
-import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.FakeMobileIconInteractor
@@ -63,12 +59,7 @@ class MobileSystemStatusIconsViewModelTest(flags: FlagsParameterization) : Sysui
             }
         }
 
-    private val Kosmos.underTest: MobileSystemStatusIconsViewModel by
-        Kosmos.Fixture {
-            mobileSystemStatusIconsViewModelFactory.create(testableContext).apply {
-                activateIn(testScope)
-            }
-        }
+    private val underTest = kosmos.mobileSystemStatusIconsViewModel
 
     @Test fun visible_default_isFalse() = kosmos.runTest { assertThat(underTest.visible).isFalse() }
 

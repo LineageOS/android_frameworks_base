@@ -16,14 +16,17 @@
 
 package com.android.systemui.statusbar.systemstatusicons.profile.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.profile.domain.interactor.managedProfileInteractor
 
-val Kosmos.managedProfileIconViewModelFactory: ManagedProfileIconViewModel.Factory by
+val Kosmos.managedProfileIconViewModel: ManagedProfileIconViewModel by
     Kosmos.Fixture {
-        object : ManagedProfileIconViewModel.Factory {
-            override fun create(context: Context) =
-                ManagedProfileIconViewModel(context, managedProfileInteractor)
-        }
+        ManagedProfileIconViewModel(
+                context = testableContext,
+                interactor = managedProfileInteractor,
+            )
+            .apply { activateIn(testScope) }
     }

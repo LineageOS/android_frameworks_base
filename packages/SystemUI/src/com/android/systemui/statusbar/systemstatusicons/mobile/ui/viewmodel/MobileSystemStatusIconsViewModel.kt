@@ -17,22 +17,23 @@
 package com.android.systemui.statusbar.systemstatusicons.mobile.ui.viewmodel
 
 import android.content.Context
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsState
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.StackedMobileIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** View model to consolidate all mobile icons (signal bars with additional network information) */
+@SysUISingleton
 class MobileSystemStatusIconsViewModel
-@AssistedInject
+@Inject
 constructor(
-    @Assisted context: Context,
+    @Application context: Context,
     mobileIconsStateFactory: MobileIconsState.Factory,
     stackedMobileIconViewModelFactory: StackedMobileIconViewModel.Factory,
 ) : SystemStatusIconViewModel.MobileIcons, ExclusiveActivatable() {
@@ -55,10 +56,5 @@ constructor(
             launch { mobileIcons.activate() }
             launch { stackedMobileIconViewModel.activate() }
         }
-    }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): MobileSystemStatusIconsViewModel
     }
 }

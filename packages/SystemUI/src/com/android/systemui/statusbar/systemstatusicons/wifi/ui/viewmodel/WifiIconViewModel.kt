@@ -19,23 +19,24 @@ package com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel
 import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon
 import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.WifiViewModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
 /**
  * View model for the wifi system status icon. Emits a wifi icon when wifi is enabled and should be
  * shown. This viewModel is active when [SystemStatusIconsInCompose] is enabled and replaces
  * [LocationBasedWifiViewModel].
  */
+@SysUISingleton
 class WifiIconViewModel
-@AssistedInject
-constructor(@Assisted private val context: Context, wifiViewModel: WifiViewModel) :
+@Inject
+constructor(@Application private val context: Context, wifiViewModel: WifiViewModel) :
     SystemStatusIconViewModel.Wifi, HydratedActivatable() {
 
     init {
@@ -73,9 +74,4 @@ constructor(@Assisted private val context: Context, wifiViewModel: WifiViewModel
 
     override val icon: Icon?
         get() = (wifiIcon as? WifiIcon.Visible)?.icon
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): WifiIconViewModel
-    }
 }

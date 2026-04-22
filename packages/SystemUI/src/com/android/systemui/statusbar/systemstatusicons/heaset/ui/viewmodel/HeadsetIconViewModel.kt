@@ -20,14 +20,14 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.audio.domain.interactor.WiredAudioDeviceInteractor
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
 /**
  * Viewmodel responsible for showing a headset icon on the status bar.
@@ -37,9 +37,10 @@ import dagger.assisted.AssistedInject
  * Will show [R.drawable.ic_headset_mic] for headsets with a microphone Will show
  * [R.drawable.ic_headset] for headphones or headsets without a mic
  */
+@SysUISingleton
 class HeadsetIconViewModel
-@AssistedInject
-constructor(@Assisted context: Context, interactor: WiredAudioDeviceInteractor) :
+@Inject
+constructor(@Application context: Context, interactor: WiredAudioDeviceInteractor) :
     SystemStatusIconViewModel.Default, HydratedActivatable() {
     init {
         SystemStatusIconsInCompose.expectInNewMode()
@@ -71,9 +72,4 @@ constructor(@Assisted context: Context, interactor: WiredAudioDeviceInteractor) 
                     )
                 }
             }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): HeadsetIconViewModel
-    }
 }

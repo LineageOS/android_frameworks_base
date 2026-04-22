@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.ethernet.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.pipeline.ethernet.domain.ethernetInteractor
 
-val Kosmos.ethernetIconViewModelFactory: EthernetIconViewModel.Factory by
+val Kosmos.ethernetIconViewModel: EthernetIconViewModel by
     Kosmos.Fixture {
-        object : EthernetIconViewModel.Factory {
-            override fun create(context: Context) =
-                EthernetIconViewModel(context, ethernetInteractor)
+        EthernetIconViewModel(context = testableContext, interactor = ethernetInteractor).apply {
+            activateIn(testScope)
         }
     }

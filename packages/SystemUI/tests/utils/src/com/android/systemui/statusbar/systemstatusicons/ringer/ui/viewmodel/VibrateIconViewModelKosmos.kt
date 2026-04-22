@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.ringer.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.volume.domain.interactor.audioVolumeInteractor
 
-val Kosmos.vibrateIconViewModelFactory: VibrateIconViewModel.Factory by
+val Kosmos.vibrateIconViewModel: VibrateIconViewModel by
     Kosmos.Fixture {
-        object : VibrateIconViewModel.Factory {
-            override fun create(context: Context): VibrateIconViewModel =
-                VibrateIconViewModel(context, audioVolumeInteractor)
+        VibrateIconViewModel(context = testableContext, interactor = audioVolumeInteractor).apply {
+            activateIn(testScope)
         }
     }

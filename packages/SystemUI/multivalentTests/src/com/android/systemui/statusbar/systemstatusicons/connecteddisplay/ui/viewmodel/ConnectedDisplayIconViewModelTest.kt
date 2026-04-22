@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.systemstatusicons.connecteddisplay.ui.viewmodel
 
-import android.content.testableContext
 import android.view.Display
 import android.view.Display.FLAG_SECURE
 import android.view.Display.TYPE_EXTERNAL
@@ -28,9 +27,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
@@ -47,10 +44,7 @@ class ConnectedDisplayIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
-    private val underTest =
-        kosmos.connectedDisplayIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private val underTest = kosmos.connectedDisplayIconViewModel
 
     @Before
     fun setUp() = runBlocking { kosmos.displayRepository.removeDisplay(Display.DEFAULT_DISPLAY) }
