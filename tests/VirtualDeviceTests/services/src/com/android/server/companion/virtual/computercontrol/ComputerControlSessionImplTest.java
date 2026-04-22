@@ -2157,6 +2157,23 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    public void setHostDisplayId_updatesImePolicy() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyBlocked();
+        waitForIdle();
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        mirror.setInteractive(true);
+        waitForIdle();
+
+        mirror.setHostDisplayId(MAIN_DISPLAY_ID);
+
+        verify(mWindowManagerInternal, timeout(UI_THREAD_TIMEOUT_MS))
+                .setFallbackDisplayForImeOnDisplay(VIRTUAL_DISPLAY_ID, MAIN_DISPLAY_ID);
+    }
+
+    @Test
     public void updatePowerState_blockedState_sleepsDevice() throws Exception {
         createComputerControlSession(mDefaultParams);
         verify(mVirtualDevice).addActivityListener(any(),
@@ -2505,6 +2522,8 @@ public class ComputerControlSessionImplTest {
             // interactive
             verify(mVirtualDevice).setDisplayImePolicy(
                     eq(VIRTUAL_DISPLAY_ID), eq(WindowManager.DISPLAY_IME_POLICY_FALLBACK_DISPLAY));
+            verify(mWindowManagerInternal).setFallbackDisplayForImeOnDisplay(
+                    eq(VIRTUAL_DISPLAY_ID), anyInt());
         }
         assertThat(mSession.requestResume()).isTrue();
         waitForIdle();

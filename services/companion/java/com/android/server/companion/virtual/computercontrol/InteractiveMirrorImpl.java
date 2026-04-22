@@ -24,6 +24,7 @@ import android.companion.virtual.computercontrol.InteractiveMirror;
 import android.graphics.Insets;
 import android.gui.DropInputMode;
 import android.util.Slog;
+import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.SurfaceControl;
 
@@ -55,6 +56,11 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
         void onInteractiveChanged(boolean isInteractive);
 
         /**
+         * Called when the display ID of the host window changes.
+         */
+        void onHostDisplayIdChanged(int displayId);
+
+        /**
          * Called when the mirror requests insets to be propagated to the display.
          */
         void onRequestedInsetsChanged();
@@ -84,6 +90,8 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
     @GuardedBy("this")
     @Nullable
     private Boolean mIsInteractive = null;
+    @GuardedBy("this")
+    private int mHostDisplayId = Display.INVALID_DISPLAY;
     // Insets are in the mirror's coordinate space.
     @GuardedBy("this")
     @Nullable
@@ -157,6 +165,21 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
                 applyInteractivityLocked(transaction);
                 transaction.apply();
             }
+        }
+    }
+
+    @RequiresNoPermission
+    @Override
+    public void setHostDisplayId(int displayId) {
+        synchronized (this) {
+            mHostDisplayId = displayId;
+            mCallback.onHostDisplayIdChanged(displayId);
+        }
+    }
+
+    int getHostDisplayId() {
+        synchronized (this) {
+            return mHostDisplayId;
         }
     }
 

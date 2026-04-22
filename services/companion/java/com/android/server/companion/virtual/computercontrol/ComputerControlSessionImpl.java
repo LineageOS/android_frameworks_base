@@ -397,8 +397,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                             firstMirror.getA11yEmbeddedConnectionReceiver());
                             mVirtualDevice.setDisplayImePolicy(mVirtualDisplayId,
                                     WindowManager.DISPLAY_IME_POLICY_FALLBACK_DISPLAY);
+                            mWindowManagerInternal.setFallbackDisplayForImeOnDisplay(
+                                    mVirtualDisplayId, firstMirror.getHostDisplayId());
                             mIsAnyMirrorInteractiveInCurrentState = true;
-
                         } else {
                             // If all mirrors are non-interactive, disable top focus stealing for
                             // the virtual display by clearing the override.
@@ -412,6 +413,18 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         }
                     }
                     mStatsController.onMirrorViewInteractive(isInteractive);
+                }
+
+                @Override
+                public void onHostDisplayIdChanged(int displayId) {
+                    synchronized (mInteractiveMirrors) {
+                        var firstMirror = getFirstMirrorThatIsInteractiveLocked();
+                        if (firstMirror == null) {
+                            return;
+                        }
+                        mWindowManagerInternal.setFallbackDisplayForImeOnDisplay(
+                                mVirtualDisplayId, firstMirror.getHostDisplayId());
+                    }
                 }
 
                 @Override

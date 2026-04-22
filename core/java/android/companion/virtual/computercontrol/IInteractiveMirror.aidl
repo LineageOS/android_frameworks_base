@@ -33,6 +33,9 @@ oneway interface IInteractiveMirror {
     /** Updates the mirror scale. */
     void updateScale(float sessionToMirrorScale);
 
+    /** Sets the display ID of the host window where the mirror is shown. */
+    void setHostDisplayId(int displayId);
+
     /** Propagates insets provided in the mirror's coordinate space to the session display. */
     void updateInsets(in Insets insets);
 
