@@ -156,6 +156,16 @@ flag {
 }
 
 flag {
+    name: "enable_alt_tab_desk_switch_animations_in_shell"
+    namespace: "lse_desktop_experience"
+    description: "Enables alt tab desk switch animations in shell."
+    bug: "482303451"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_animation_on_back_navigation_interception"
     namespace: "lse_desktop_experience"
     description: "Adds a new animation when minimization on back navigation is prevented"
