@@ -10068,14 +10068,11 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     private @Nullable AutofillManager getAutofillManager() {
-        if (android.service.autofill.Flags.useFocusedViewToGetAfmInViewRoot()) {
-            View focusedView = getFocusedViewOrNull();
-            if (focusedView == null) {
-                return getAutofillManagerFromFirstChild();
-            }
-            return focusedView.getContext().getSystemService(AutofillManager.class);
+        View focusedView = getFocusedViewOrNull();
+        if (focusedView == null) {
+            return getAutofillManagerFromFirstChild();
         }
-        return getAutofillManagerFromFirstChild();
+        return focusedView.getContext().getSystemService(AutofillManager.class);
     }
 
     private @Nullable AutofillManager getAutofillManagerFromFirstChild() {
