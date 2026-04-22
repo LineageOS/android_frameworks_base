@@ -56,7 +56,9 @@ import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags.FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT
 import com.android.systemui.Flags.FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT
+import com.android.systemui.Flags.FLAG_STL_FLING_DYNAMIC_SPRING
 import com.android.systemui.Flags.stlFlingAnimationConsumeOvershoot
+import com.android.systemui.Flags.stlFlingDynamicSpring
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,8 +91,9 @@ class SwipeAnimationMotionTest(val flags: FlagsParameterization) {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(
-                FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT
+            return FlagsParameterization.progressionOf(
+                FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT,
+                FLAG_STL_FLING_DYNAMIC_SPRING,
             )
         }
     }
@@ -100,7 +103,11 @@ class SwipeAnimationMotionTest(val flags: FlagsParameterization) {
     private val pathConfig =
         PathConfig(
             PathElementNoContext("flag", isDir = false) {
-                if (stlFlingAnimationConsumeOvershoot()) "flag_on" else "flag_off"
+                buildList {
+                        add(if (stlFlingAnimationConsumeOvershoot()) "flag_on" else "flag_off")
+                        if (stlFlingDynamicSpring()) add("dynamic_spring")
+                    }
+                    .joinToString(separator = "_")
             }
         )
     private val goldenPaths =
