@@ -496,16 +496,14 @@ final class OverlayDisplayAdapter extends DisplayAdapter {
                 if (mFlags.mShouldShowSystemDecorations) {
                     mInfo.flags |= DisplayDeviceInfo.FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS;
                 }
-                if (getFeatureFlags().isDisplayContentModeManagementEnabled()) {
-                    if (!mFlags.mFixedContentMode
-                            && !mFlags.mOwnContentOnly
-                            && !mFlags.mShouldShowSystemDecorations) {
-                        // For overlay displays, if FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS and
-                        // FLAG_OWN_CONTENT_ONLY are both disabled,
-                        // then FLAG_ALLOWS_CONTENT_MODE_SWITCH should be enabled by default,
-                        // unless OVERLAY_DISPLAY_FLAG_FIXED_CONTENT_MODE is set.
-                        mInfo.flags |= DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
-                    }
+                if (!mFlags.mFixedContentMode
+                        && !mFlags.mOwnContentOnly
+                        && !mFlags.mShouldShowSystemDecorations) {
+                    // For overlay displays, if FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS and
+                    // FLAG_OWN_CONTENT_ONLY are both disabled,
+                    // then FLAG_ALLOWS_CONTENT_MODE_SWITCH should be enabled by default,
+                    // unless OVERLAY_DISPLAY_FLAG_FIXED_CONTENT_MODE is set.
+                    mInfo.flags |= DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
                 }
                 mInfo.type = mFlags.mType;
                 mInfo.touch = DisplayDeviceInfo.TOUCH_VIRTUAL;

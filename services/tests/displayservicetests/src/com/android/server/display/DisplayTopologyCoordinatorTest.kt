@@ -54,7 +54,6 @@ class DisplayTopologyCoordinatorTest {
     private val mockTopology = mock<DisplayTopology>()
     private val mockTopologyCopy = mock<DisplayTopology>()
     private val mockTopologyGraph = mock<DisplayTopologyGraph>()
-    private val mockIsExtendedDisplayAllowed = mock<() -> Boolean>()
     private val mockShouldIncludeDefaultDisplayInTopology = mock<() -> Boolean>()
     private val mockTopologySavedCallback = mock<() -> Unit>()
     private val mockTopologyChangedCallback =
@@ -88,11 +87,10 @@ class DisplayTopologyCoordinatorTest {
                 return mockTopologyStore
             }
         }
-        whenever(mockIsExtendedDisplayAllowed()).thenReturn(true)
         whenever(mockShouldIncludeDefaultDisplayInTopology()).thenReturn(true)
         whenever(mockTopology.copy()).thenReturn(mockTopologyCopy)
         whenever(mockTopologyCopy.graph).thenReturn(mockTopologyGraph)
-        coordinator = DisplayTopologyCoordinator(injector, mockIsExtendedDisplayAllowed,
+        coordinator = DisplayTopologyCoordinator(injector,
             mockShouldIncludeDefaultDisplayInTopology, mockTopologyChangedCallback,
             topologyChangeExecutor, DisplayManagerService.SyncRoot(), mockTopologySavedCallback,
             mockFlags, displayInfos::get)
@@ -227,32 +225,6 @@ class DisplayTopologyCoordinatorTest {
 
         verify(mockTopology, never()).addDisplay(anyInt(), anyInt(), anyInt(), anyInt())
         verify(mockTopologyChangedCallback, never()).invoke(any())
-    }
-
-    @Test
-    fun addDisplay_external_extendedDisplaysDisabled() {
-        whenever(mockIsExtendedDisplayAllowed()).thenReturn(false)
-
-        for (displayInfo in displayInfos) {
-            coordinator.onDisplayAdded(displayInfo)
-        }
-
-        verify(mockTopology, never()).addDisplay(anyInt(), anyInt(), anyInt(), anyInt())
-        verify(mockTopologyChangedCallback, never()).invoke(any())
-    }
-
-    @Test
-    fun addDisplay_overlay_extendedDisplaysDisabled() {
-        displayInfos[0].type = Display.TYPE_OVERLAY
-        whenever(mockIsExtendedDisplayAllowed()).thenReturn(false)
-
-        for (displayInfo in displayInfos) {
-            coordinator.onDisplayAdded(displayInfo)
-        }
-
-        verify(mockTopology, never()).addDisplay(anyInt(), anyInt(), anyInt(), anyInt())
-        verify(mockTopologyChangedCallback, never()).invoke(any())
-        verify(mockTopologyStore, never()).restoreTopology(any())
     }
 
     @Test
@@ -471,31 +443,6 @@ class DisplayTopologyCoordinatorTest {
         verify(mockTopology, never()).updateDisplay(anyInt(), anyInt(), anyInt(), anyInt())
         verify(mockTopologyCopy, never()).graph
         verify(mockTopologyChangedCallback, never()).invoke(any())
-    }
-
-    @Test
-    fun updateDisplay_external_extendedDisplaysDisabled() {
-        whenever(mockIsExtendedDisplayAllowed()).thenReturn(false)
-
-        for (displayInfo in displayInfos) {
-            coordinator.onDisplayChanged(displayInfo)
-        }
-
-        verify(mockTopology, never()).updateDisplay(anyInt(), anyInt(), anyInt(), anyInt())
-        verify(mockTopologyCopy, never()).graph
-        verify(mockTopologyChangedCallback, never()).invoke(any())
-    }
-
-    @Test
-    fun updateDisplay_overlay_extendedDisplaysDisabled() {
-        displayInfos[0].type = Display.TYPE_OVERLAY
-        whenever(mockIsExtendedDisplayAllowed()).thenReturn(false)
-
-        coordinator.onDisplayChanged(displayInfos[0])
-
-        verify(mockTopology, never()).updateDisplay(anyInt(), anyInt(), anyInt(), anyInt())
-        verify(mockTopologyChangedCallback, never()).invoke(any())
-        verify(mockTopologyStore, never()).restoreTopology(any())
     }
 
     @Test

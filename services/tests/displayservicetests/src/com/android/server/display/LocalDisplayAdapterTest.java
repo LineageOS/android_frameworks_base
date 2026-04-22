@@ -250,7 +250,6 @@ public class LocalDisplayAdapterTest {
                         new float[]{100, 0, 0, 0}));
         when(mMockDisplayDeviceConfig.isEvenDimmerAvailable()).thenReturn(true);
 
-        doReturn(true).when(mFlags).isDisplayContentModeManagementEnabled();
         initDisplayOffloadSession();
     }
 
@@ -1496,7 +1495,7 @@ public class LocalDisplayAdapterTest {
     }
 
     @Test
-    public void test_createLocalExternalDisplay_displayManagementEnabled_doesNotCrash()
+    public void test_createLocalExternalDisplay_doesNotCrash()
             throws Exception {
         FakeDisplay display = new FakeDisplay(PORT_A);
         display.info.isInternal = false;
@@ -1510,7 +1509,7 @@ public class LocalDisplayAdapterTest {
     }
 
     @Test
-    public void test_createLocalExternalDisplay_displayManagementEnabled_shouldHaveDefaultGroup()
+    public void test_createLocalExternalDisplay_shouldHaveDefaultGroup()
             throws Exception {
         FakeDisplay display = new FakeDisplay(PORT_A);
         display.info.isInternal = false;
