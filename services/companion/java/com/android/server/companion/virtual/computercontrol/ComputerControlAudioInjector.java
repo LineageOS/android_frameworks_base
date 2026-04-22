@@ -19,6 +19,7 @@ package com.android.server.companion.virtual.computercontrol;
 import static android.media.AudioFormat.CHANNEL_OUT_MONO;
 import static android.media.AudioFormat.ENCODING_PCM_16BIT;
 
+import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.companion.virtual.audio.AudioInjection;
 import android.companion.virtual.audio.VirtualAudioDevice;
@@ -26,11 +27,13 @@ import android.media.AudioFormat;
 import android.media.AudioTrack;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
+
 /**
  * Helper class to inject silence to all audio recorders on the virtual device of the session so
  * they don't access the default device microphones.
  */
-final class ComputerControlAudioInjector {
+final class ComputerControlAudioInjector implements AutoCloseable {
     private static final String TAG = "ComputerControlAudioInjector";
     private static final int SAMPLE_RATE = 48000;
     private static final AudioFormat AUDIO_INJECT_FORMAT =
@@ -48,52 +51,84 @@ final class ComputerControlAudioInjector {
     private static final long SLEEP_MS = (long) BUFFER_SIZE * 1000 / (SAMPLE_RATE * 2);
 
     private final AudioInjection mAudioInjection;
-    private final Thread mAudioInjectionThread;
-    private volatile boolean mIsRunning = true;
+    private final Object mLock = new Object();
+    @GuardedBy("mLock")
+    @Nullable
+    private Thread mAudioInjectionThread = null;
 
     @SuppressLint("MissingPermission")
     ComputerControlAudioInjector(VirtualAudioDevice virtualAudioDevice) {
         mAudioInjection = virtualAudioDevice.startAudioInjection(AUDIO_INJECT_FORMAT);
-        mAudioInjectionThread = new Thread(() -> {
-            Slog.v(TAG, "Audio injection Thread starting.");
-            final byte[] buffer = new byte[BUFFER_SIZE]; // empty buffer is silence
-            while (mIsRunning) {
-                try {
-                    int ret = mAudioInjection.write(buffer, 0, buffer.length,
-                            AudioTrack.WRITE_NON_BLOCKING);
-                    if (ret < 0) {
-                        mIsRunning = false;
-                        Slog.e(TAG, "Error injecting audio data: " + ret);
-                        break;
-                    }
-
-                    if (ret == 0) {
-                        Thread.sleep(SLEEP_MS);
-                    }
-                } catch (InterruptedException e) {
-                    Slog.i(TAG, "Audio injection Thread interrupted. Ignoring.");
-                } catch (Exception e) {
-                    mIsRunning = false;
-                    Slog.e(TAG, "Exception injecting audio data", e);
-                }
-            }
-            Slog.v(TAG, "Audio injection Thread exiting.");
-        }, "ComputerSessionAudioInjectionThread");
     }
 
     void startAudioInjection() {
-        mAudioInjectionThread.start();
-        mAudioInjection.play();
+        synchronized (mLock) {
+            if (mAudioInjectionThread != null) {
+                Slog.w(TAG, "Audio injection thread already running or shutting down, "
+                        + "skipping start.");
+                return;
+            }
+            try {
+                mAudioInjection.play();
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to start audio injection", e);
+                return;
+            }
+            mAudioInjectionThread = new Thread(
+                    this::runInjectionLoop, "ComputerSessionAudioInjectionThread");
+            mAudioInjectionThread.start();
+        }
     }
 
     void stopAudioInjection() {
-        mAudioInjection.stop();
-        mIsRunning = false;
-        mAudioInjectionThread.interrupt();
-        try {
-            mAudioInjectionThread.join();
-        } catch (InterruptedException e) {
-            Slog.e(TAG, "Exception stopping the audio injection Thread.", e);
+        Thread threadToJoin;
+        synchronized (mLock) {
+            if (mAudioInjectionThread == null) {
+                return;
+            }
+            threadToJoin = mAudioInjectionThread;
+            mAudioInjectionThread.interrupt();
+            mAudioInjectionThread = null;
+            try {
+                mAudioInjection.stop();
+            } catch (Exception e) {
+                Slog.e(TAG, "Exception stopping audio injection", e);
+            }
         }
+        try {
+            threadToJoin.join();
+        } catch (InterruptedException e) {
+            Slog.e(TAG, "Thread interrupted while joining audio injection thread", e);
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void runInjectionLoop() {
+        Slog.v(TAG, "Audio injection Thread starting.");
+        final byte[] buffer = new byte[BUFFER_SIZE]; // empty buffer is silence
+        try {
+            while (!Thread.currentThread().isInterrupted()) {
+                int ret = mAudioInjection.write(buffer, 0, buffer.length,
+                        AudioTrack.WRITE_NON_BLOCKING);
+                if (ret < 0) {
+                    Slog.e(TAG, "Error injecting audio data: " + ret);
+                    break;
+                }
+                if (ret == 0) {
+                    Thread.sleep(SLEEP_MS);
+                }
+            }
+        } catch (InterruptedException e) {
+            Slog.i(TAG, "Audio injection Thread interrupted.");
+        } catch (Exception e) {
+            Slog.e(TAG, "Exception in audio injection", e);
+        } finally {
+            Slog.v(TAG, "Audio injection Thread exiting.");
+        }
+    }
+
+    @Override
+    public void close() {
+        stopAudioInjection();
     }
 }
