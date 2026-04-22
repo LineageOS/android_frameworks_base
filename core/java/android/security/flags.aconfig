@@ -243,16 +243,6 @@ flag {
 }
 
 flag {
-    name: "move_notify_lock_credential_calls"
-    namespace: "security"
-    description: "Move calls to consumers of new lock credentials to the proper helper in LockSettingsService"
-    bug: "481759344"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_auto_sim_pin_ui"
     namespace: "security"
     description: "Enables the user interface for automatic management of SIM PIN"
