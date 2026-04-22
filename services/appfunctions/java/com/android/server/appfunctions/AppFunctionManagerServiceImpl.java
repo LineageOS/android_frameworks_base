@@ -527,26 +527,14 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                                         safeExecuteAppFunctionCallback,
                                         localCancelTransport);
                             } else {
-                                if (android.app.appfunctions.flags.Flags
-                                        .enableMultiServiceBugfix()) {
-                                    executeMultiServiceAppFunctionInternal(
-                                            requestInternal,
-                                            callingUid,
-                                            localCancelTransport,
-                                            safeExecuteAppFunctionCallback,
-                                            callerBinder,
-                                            canExecuteResult,
-                                            targetPackageName);
-                                } else {
-                                    executeServiceAppFunctionInternal(
-                                            requestInternal,
-                                            callingUid,
-                                            localCancelTransport,
-                                            safeExecuteAppFunctionCallback,
-                                            callerBinder,
-                                            canExecuteResult,
-                                            targetPackageName);
-                                }
+                                executeMultiServiceAppFunctionInternal(
+                                        requestInternal,
+                                        callingUid,
+                                        localCancelTransport,
+                                        safeExecuteAppFunctionCallback,
+                                        callerBinder,
+                                        canExecuteResult,
+                                        targetPackageName);
                             }
                         })
                 .exceptionally(
@@ -605,48 +593,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 Slog.w(TAG, "Unknown AppFunctionType: " + appFunctionType);
                 break;
         }
-    }
-
-    private void executeServiceAppFunctionInternal(
-            @NonNull ExecuteAppFunctionAidlRequest requestInternal,
-            int callingUid,
-            @NonNull ICancellationSignal localCancelTransport,
-            @NonNull SafeOneTimeExecuteAppFunctionCallback safeExecuteAppFunctionCallback,
-            @NonNull IBinder callerBinder,
-            Integer canExecuteResult,
-            String targetPackageName) {
-        int bindFlags = Context.BIND_AUTO_CREATE;
-        UserHandle targetUser = requestInternal.getUserHandle();
-        if (canExecuteResult == CallerValidator.CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION) {
-            // If the caller doesn't have the permission, do not use
-            // BIND_FOREGROUND_SERVICE to avoid it raising its process state
-            // by calling its own AppFunctions.
-            bindFlags |= Context.BIND_FOREGROUND_SERVICE;
-        }
-
-        Intent serviceIntent =
-                mInternalServiceHelper.resolveAppFunctionService(
-                        targetPackageName, requestInternal.getUserHandle());
-        if (serviceIntent == null) {
-            safeExecuteAppFunctionCallback.onError(
-                    new AppFunctionException(
-                            ERROR_SYSTEM_ERROR, "Cannot find the target service."));
-            return;
-        }
-        maybeGrantImplicitAccess(
-                callingUid,
-                serviceIntent,
-                targetUser,
-                requestInternal.getClientRequest().getTargetPackageName());
-        bindAppFunctionServiceUnchecked(
-                requestInternal,
-                serviceIntent,
-                targetUser,
-                localCancelTransport,
-                safeExecuteAppFunctionCallback,
-                bindFlags,
-                callerBinder,
-                callingUid);
     }
 
     private void executeMultiServiceAppFunctionInternal(
