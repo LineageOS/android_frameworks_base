@@ -116,16 +116,12 @@ val sceneTransitionsV2 = transitions {
     to(CommunalScenes.Communal, key = CommunalTransitionKeys.Swipe) {
         spec = tween(durationMillis = TransitionDuration.TO_GLANCEABLE_HUB_DURATION_MS)
         translate(Communal.Elements.Grid, Edge.End)
-        if (Flags.gestureBetweenHubAndLockscreenMotion()) {
-            distance = UserActionDistance { fromContent, _, _ ->
-                // fromContent size can be null if it hasn't been compose yet, in which case we
-                // fall back to 0.
-                fromContent.targetSize()?.width?.times(0.5f) ?: 0f
-            }
-            timestampRange(startMillis = 167, endMillis = 334) { fade(Communal.Elements.StatusBar) }
-        } else {
-            timestampRange(startMillis = 167, endMillis = 334) { fade(AllElements) }
+        distance = UserActionDistance { fromContent, _, _ ->
+            // fromContent size can be null if it hasn't been compose yet, in which case we
+            // fall back to 0.
+            fromContent.targetSize()?.width?.times(0.5f) ?: 0f
         }
+        timestampRange(startMillis = 167, endMillis = 334) { fade(Communal.Elements.StatusBar) }
     }
     to(CommunalScenes.Blank) {
         spec = tween(durationMillis = TO_GONE_DURATION.toInt(DurationUnit.MILLISECONDS))
@@ -149,17 +145,6 @@ val sceneTransitionsV2 = transitions {
     to(CommunalScenes.Blank, key = CommunalTransitionKeys.Swipe) {
         spec = tween(durationMillis = TransitionDuration.TO_GLANCEABLE_HUB_DURATION_MS)
         translate(Communal.Elements.Grid, Edge.End)
-        if (!Flags.gestureBetweenHubAndLockscreenMotion()) {
-            timestampRange(endMillis = 167) {
-                fade(Communal.Elements.Grid)
-                fade(Communal.Elements.IndicationArea)
-                fade(Communal.Elements.LockIcon)
-                if (!Flags.glanceableHubV2()) {
-                    fade(Communal.Elements.StatusBar)
-                }
-            }
-            timestampRange(startMillis = 167, endMillis = 334) { fade(Communal.Elements.Scrim) }
-        }
     }
     to(CommunalScenes.Blank, key = CommunalTransitionKeys.ToEditMode) {
         spec = tween(durationMillis = TransitionDuration.BETWEEN_HUB_AND_EDIT_MODE_MS)

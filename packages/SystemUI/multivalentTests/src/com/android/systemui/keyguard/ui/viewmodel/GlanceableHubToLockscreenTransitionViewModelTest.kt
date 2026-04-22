@@ -18,16 +18,12 @@ package com.android.systemui.keyguard.ui.viewmodel
 
 import android.content.res.Configuration
 import android.content.res.mainResources
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
-import android.util.LayoutDirection
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
-import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.communal.data.repository.communalSceneRepository
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.communal.domain.interactor.setCommunalV2ConfigEnabled
@@ -42,7 +38,6 @@ import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.statusbar.policy.keyguardStateController
 import com.android.systemui.testKosmos
@@ -52,7 +47,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
@@ -66,7 +60,6 @@ class GlanceableHubToLockscreenTransitionViewModelTest(flags: FlagsParameterizat
     val testScope = kosmos.testScope
 
     val keyguardTransitionRepository = kosmos.fakeKeyguardTransitionRepository
-    val configurationRepository = kosmos.fakeConfigurationRepository
     val keyguardStateController: KeyguardStateController = kosmos.keyguardStateController
     val underTest by lazy { kosmos.glanceableHubToLockscreenTransitionViewModel }
 
@@ -83,39 +76,7 @@ class GlanceableHubToLockscreenTransitionViewModelTest(flags: FlagsParameterizat
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenFadeIn_motionFlagDisabled() =
-        kosmos.runTest {
-            communalSceneInteractor.changeScene(CommunalScenes.Communal, "test")
-
-            val values by collectValues(underTest.keyguardAlpha)
-            assertThat(values).isEmpty()
-
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    step(0f, TransitionState.STARTED),
-                    // Should start running here...
-                    step(0.1f),
-                    step(0.2f),
-                    step(0.3f),
-                    step(0.4f),
-                    // ...up to here
-                    step(0.5f),
-                    step(0.6f),
-                    step(0.7f),
-                    step(0.8f),
-                    step(1f),
-                ),
-                testScope,
-            )
-
-            assertThat(values).hasSize(4)
-            values.forEach { assertThat(it).isIn(Range.closed(0f, 1f)) }
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenFadeIn_motionFlagEnabled() =
+    fun lockscreenFadeIn() =
         kosmos.runTest {
             communalSceneInteractor.changeScene(CommunalScenes.Communal, "test")
 
@@ -147,8 +108,7 @@ class GlanceableHubToLockscreenTransitionViewModelTest(flags: FlagsParameterizat
 
     @Test
     @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenFadeIn_fromHubInLandscape() =
+    fun lockscreenFadeIn_rotateInTransition() =
         kosmos.runTest {
             kosmos.setCommunalV2ConfigEnabled(true)
             whenever(keyguardStateController.isKeyguardScreenRotationAllowed).thenReturn(false)
@@ -217,184 +177,6 @@ class GlanceableHubToLockscreenTransitionViewModelTest(flags: FlagsParameterizat
             assertThat(values[2]).isEqualTo(1f)
             // onFinish
             assertThat(values[3]).isEqualTo(1f)
-        }
-
-    @Test
-    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenFadeIn_v2FlagDisabledAndFromHubInLandscape() =
-        kosmos.runTest {
-            whenever(keyguardStateController.isKeyguardScreenRotationAllowed).thenReturn(false)
-            communalSceneInteractor.changeScene(CommunalScenes.Communal, "test")
-            // Rotation is not enabled so communal container is in portrait.
-            communalSceneRepository.setCommunalContainerOrientation(
-                Configuration.ORIENTATION_PORTRAIT
-            )
-
-            val values by collectValues(underTest.keyguardAlpha)
-            assertThat(values).isEmpty()
-
-            // Exit hub to lockscreen
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    step(0f, TransitionState.STARTED),
-                    // Should start running here...
-                    step(0.1f),
-                    step(0.2f),
-                    step(0.3f),
-                    step(0.4f),
-                    // ...up to here
-                    step(0.5f),
-                    step(0.6f),
-                    step(0.7f),
-                    step(0.8f),
-                    step(1f),
-                ),
-                testScope,
-            )
-
-            assertThat(values).hasSize(4)
-            values.forEach { assertThat(it).isIn(Range.closed(0f, 1f)) }
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenTranslationX() =
-        kosmos.runTest {
-            val config: Configuration = mock()
-            whenever(config.layoutDirection).thenReturn(LayoutDirection.LTR)
-            configurationRepository.onConfigurationChange(config)
-
-            configurationRepository.setDimensionPixelSize(
-                R.dimen.hub_to_lockscreen_transition_lockscreen_translation_x,
-                100,
-            )
-            communalSceneInteractor.changeScene(CommunalScenes.Communal, "test")
-
-            val values by collectValues(underTest.keyguardTranslationX)
-            assertThat(values).isEmpty()
-
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    step(0f, TransitionState.STARTED),
-                    step(0f),
-                    step(0.3f),
-                    step(0.5f),
-                    step(1f),
-                ),
-                testScope,
-            )
-
-            assertThat(values).hasSize(5)
-            values.forEach { assertThat(it.value).isIn(Range.closed(-100f, 0f)) }
-        }
-
-    @Test
-    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenTranslationX_fromHubInLandscape() =
-        kosmos.runTest {
-            kosmos.setCommunalV2ConfigEnabled(true)
-            val config: Configuration = mock()
-            whenever(config.layoutDirection).thenReturn(LayoutDirection.LTR)
-            configurationRepository.onConfigurationChange(config)
-
-            configurationRepository.setDimensionPixelSize(
-                R.dimen.hub_to_lockscreen_transition_lockscreen_translation_x,
-                100,
-            )
-            whenever(keyguardStateController.isKeyguardScreenRotationAllowed).thenReturn(false)
-
-            communalSceneInteractor.changeScene(CommunalScenes.Communal, "test")
-            communalSceneRepository.setCommunalContainerOrientation(
-                Configuration.ORIENTATION_LANDSCAPE
-            )
-
-            val values by collectValues(underTest.keyguardTranslationX)
-            assertThat(values).isEmpty()
-
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    step(0f, TransitionState.STARTED),
-                    step(0.3f),
-                    step(0.5f),
-                    step(0.7f),
-                    step(1f),
-                    step(1f, TransitionState.FINISHED),
-                ),
-                testScope,
-            )
-            // no translation-x animation
-            values.forEach { assertThat(it.value).isEqualTo(0f) }
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenTranslationX_resetsAfterCancellation() =
-        kosmos.runTest {
-            val config: Configuration = mock()
-            whenever(config.layoutDirection).thenReturn(LayoutDirection.LTR)
-            configurationRepository.onConfigurationChange(config)
-
-            configurationRepository.setDimensionPixelSize(
-                R.dimen.hub_to_lockscreen_transition_lockscreen_translation_x,
-                100,
-            )
-
-            communalSceneInteractor.changeScene(CommunalScenes.Communal, "test")
-
-            val values by collectValues(underTest.keyguardTranslationX)
-            assertThat(values).isEmpty()
-
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    step(0f, TransitionState.STARTED),
-                    step(0.3f),
-                    step(0.5f),
-                    step(0.9f, TransitionState.CANCELED),
-                ),
-                testScope,
-            )
-
-            assertThat(values).hasSize(4)
-            values.forEach { assertThat(it.value).isIn(Range.closed(-100f, 0f)) }
-            assertThat(values.last().value).isEqualTo(0f)
-        }
-
-    @Test
-    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenTranslationX_resetsAfterCancellation_fromHubInLandscape() =
-        kosmos.runTest {
-            kosmos.setCommunalV2ConfigEnabled(true)
-            val config: Configuration = mock()
-            whenever(config.layoutDirection).thenReturn(LayoutDirection.LTR)
-            configurationRepository.onConfigurationChange(config)
-
-            configurationRepository.setDimensionPixelSize(
-                R.dimen.hub_to_lockscreen_transition_lockscreen_translation_x,
-                100,
-            )
-            whenever(keyguardStateController.isKeyguardScreenRotationAllowed).thenReturn(false)
-
-            communalSceneInteractor.changeScene(CommunalScenes.Communal, "test")
-            communalSceneRepository.setCommunalContainerOrientation(
-                Configuration.ORIENTATION_LANDSCAPE
-            )
-
-            val values by collectValues(underTest.keyguardTranslationX)
-            assertThat(values).isEmpty()
-
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    step(0f, TransitionState.STARTED),
-                    step(0.3f),
-                    step(0.6f),
-                    step(0.9f, TransitionState.CANCELED),
-                ),
-                testScope,
-            )
-            // no translation-x animation
-            values.forEach { assertThat(it.value).isEqualTo(0f) }
         }
 
     @Test

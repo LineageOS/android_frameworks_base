@@ -210,12 +210,10 @@ constructor(
                             }
                         }
 
-                        if (Flags.gestureBetweenHubAndLockscreenMotion()) {
-                            launch {
-                                viewModel.viewScale.collect {
-                                    view.scaleX = it
-                                    view.scaleY = it
-                                }
+                        launch {
+                            viewModel.viewScale.collect {
+                                view.scaleX = it
+                                view.scaleY = it
                             }
                         }
                     }
