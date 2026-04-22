@@ -325,6 +325,13 @@ flag {
   bug: "480207922"
 }
 
+flag {
+  name: "notifications_reduce_image_sizes_sync_extras"
+  namespace: "notifications"
+  description: "Update notification extras when reduceImageSizes is called to ensure SystemUI receives downscaled icons."
+  bug: "503754256"
+}
+
 # End: exported flags that cannot be removed
 
 

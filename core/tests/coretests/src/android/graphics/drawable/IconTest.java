@@ -818,6 +818,104 @@ public class IconTest {
         assertThat(result.getTintBlendMode()).isEqualTo(android.graphics.BlendMode.SCREEN);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNSCALE_URI_ICONS)
+    public void testUriIcon_downscales() throws Exception {
+        File file = new File(mContext.getCacheDir(), "testimage_large.png");
+        try {
+            // Write a 200x200 image
+            Bitmap largeBitmap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                largeBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+
+            Icon icon = Icon.createWithContentUri(Uri.fromFile(file));
+            // Request downscaling to 100x100
+            icon.scaleDownIfNecessary(100, 100);
+
+            Drawable drawable = icon.loadDrawable(mContext);
+            assertThat(drawable).isNotNull();
+            assertThat(drawable instanceof BitmapDrawable).isTrue();
+            Bitmap resultBitmap = ((BitmapDrawable) drawable).getBitmap();
+
+            // Resulting dimensions should be less than or equal to the requested bounds (100x100)
+            // but significantly smaller than the original (200x200).
+            assertThat(resultBitmap.getWidth()).isAtMost(100);
+            assertThat(resultBitmap.getHeight()).isAtMost(100);
+            assertThat(resultBitmap.getWidth()).isLessThan(200);
+            assertThat(resultBitmap.getHeight()).isLessThan(200);
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNSCALE_URI_ICONS)
+    public void testUriIcon_downscales_exact() throws Exception {
+        File file = new File(mContext.getCacheDir(), "testimage_exact.png");
+        try {
+            // Write a 200x200 image
+            Bitmap largeBitmap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                largeBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+
+            Icon icon = Icon.createWithContentUri(Uri.fromFile(file));
+            // Request downscaling to 90x90 (not a power-of-2 of 200)
+            icon.scaleDownIfNecessary(90, 90);
+
+            Drawable drawable = icon.loadDrawable(mContext);
+            assertThat(drawable).isNotNull();
+            Bitmap resultBitmap = ((BitmapDrawable) drawable).getBitmap();
+
+            // Should be exactly 90x90 due to exact post-decode scaling
+            assertThat(resultBitmap.getWidth()).isEqualTo(90);
+            assertThat(resultBitmap.getHeight()).isEqualTo(90);
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNSCALE_URI_ICONS)
+    public void testUriIcon_equals() throws Exception {
+        Uri uri = Uri.parse("content://test/image");
+        Icon icon1 = Icon.createWithContentUri(uri);
+        Icon icon2 = Icon.createWithContentUri(uri);
+
+        // They should be equal initially
+        assertThat(icon1.sameAs(icon2)).isTrue();
+
+        // Request different downscaling for icon1
+        icon1.scaleDownIfNecessary(100, 100);
+
+        // Now they should NOT be equal
+        assertThat(icon1.sameAs(icon2)).isFalse();
+
+        // Request same downscaling for icon2
+        icon2.scaleDownIfNecessary(100, 100);
+        assertThat(icon1.sameAs(icon2)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNSCALE_URI_ICONS)
+    public void testUriIcon_parcel() throws Exception {
+        Uri uri = Uri.parse("content://test/image");
+        Icon icon1 = Icon.createWithContentUri(uri);
+        icon1.scaleDownIfNecessary(150, 150);
+
+        Parcel parcel = Parcel.obtain();
+        try {
+            icon1.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            Icon icon2 = Icon.CREATOR.createFromParcel(parcel);
+
+            assertThat(icon1.sameAs(icon2)).isTrue();
+        } finally {
+            parcel.recycle();
+        }
+    }
+
     // ======== utils ========
 
     static final char[] GRADIENT = " .:;+=xX$#".toCharArray();

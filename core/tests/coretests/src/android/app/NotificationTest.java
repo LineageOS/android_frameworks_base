@@ -30,6 +30,8 @@ import static android.app.Notification.EXTRA_DECLINE_INTENT;
 import static android.app.Notification.EXTRA_HANG_UP_INTENT;
 import static android.app.Notification.EXTRA_LARGE_ICON;
 import static android.app.Notification.EXTRA_LARGE_ICON_BIG;
+import static android.app.Notification.EXTRA_MESSAGES;
+import static android.app.Notification.EXTRA_SMALL_ICON;
 import static android.app.Notification.EXTRA_MEDIA_REMOTE_INTENT;
 import static android.app.Notification.EXTRA_MEDIA_SESSION;
 import static android.app.Notification.EXTRA_MESSAGING_PERSON;
@@ -77,6 +79,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.annotation.Nullable;
+import android.app.Flags;
 import android.app.Notification.Metric.FixedInt;
 import android.app.Notification.Metric.TimeDifference;
 import android.compat.testing.PlatformCompatChangeRule;
@@ -956,6 +959,81 @@ public class NotificationTest {
 
         assertFalse(messagingStyle.isGroupConversation());
         assertTrue(notification.extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFICATIONS_REDUCE_IMAGE_SIZES_SYNC_EXTRAS)
+    public void testReduceImageSizes_updatesExtras() {
+        Bitmap largeBitmap = Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888);
+        Icon largeIcon = Icon.createWithBitmap(largeBitmap);
+        Icon smallIcon = Icon.createWithBitmap(Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888));
+
+        Notification n = new Notification.Builder(mContext, "channel")
+                .setSmallIcon(smallIcon)
+                .setLargeIcon(largeIcon)
+                .build();
+
+        // Builder.setLargeIcon puts it in extras, but setSmallIcon doesn't (it's added during reduction or by SysUI)
+        // For the sake of this test verifying the surgical update, we ensure it's there.
+        n.extras.putParcelable(EXTRA_SMALL_ICON, smallIcon);
+
+        // Verify initial state
+        assertThat((Icon) n.extras.getParcelable(EXTRA_SMALL_ICON)).isSameInstanceAs(smallIcon);
+        assertThat((Icon) n.extras.getParcelable(EXTRA_LARGE_ICON)).isSameInstanceAs(largeIcon);
+
+        n.reduceImageSizes(mContext);
+
+        // Verify that extras were updated with downscaled icons
+        Icon reducedSmall = n.extras.getParcelable(EXTRA_SMALL_ICON);
+        Icon reducedLarge = n.extras.getParcelable(EXTRA_LARGE_ICON);
+
+        assertThat(reducedSmall).isNotNull();
+        assertThat(reducedLarge).isNotNull();
+
+        // They should be different instances (or at least have smaller bitmaps)
+        // In our implementation, scaleDownIfNecessary on TYPE_BITMAP returns true and calls setBitmap
+        // which might copy the bitmap.
+
+        int maxSmall = mContext.getResources().getDimensionPixelSize(R.dimen.notification_small_icon_size);
+        int maxLarge = mContext.getResources().getDimensionPixelSize(R.dimen.notification_right_icon_size);
+
+        assertThat(reducedSmall.getBitmap().getWidth()).isAtMost(maxSmall);
+        assertThat(reducedSmall.getBitmap().getHeight()).isAtMost(maxSmall);
+        assertThat(reducedLarge.getBitmap().getWidth()).isAtMost(maxLarge);
+        assertThat(reducedLarge.getBitmap().getHeight()).isAtMost(maxLarge);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFICATIONS_REDUCE_IMAGE_SIZES_SYNC_EXTRAS)
+    public void messagingStyle_reduceImageSizes_updatesExtras() {
+        Bitmap avatarBitmap = Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888);
+        Icon avatarIcon = Icon.createWithBitmap(avatarBitmap);
+        Person user = new Person.Builder().setName("User").setIcon(avatarIcon).build();
+
+        Notification.MessagingStyle style = new Notification.MessagingStyle(user)
+                .addMessage("Text", System.currentTimeMillis(), user);
+
+        Notification n = new Notification.Builder(mContext, "channel")
+                .setStyle(style)
+                .build();
+
+        n.reduceImageSizes(mContext);
+
+        // Verify messaging person in extras is updated
+        Person reducedUser = n.extras.getParcelable(EXTRA_MESSAGING_PERSON);
+        assertThat(reducedUser).isNotNull();
+
+        int maxAvatar = mContext.getResources().getDimensionPixelSize(R.dimen.notification_person_icon_max_size);
+        assertThat(reducedUser.getIcon().getBitmap().getWidth()).isAtMost(maxAvatar);
+        assertThat(reducedUser.getIcon().getBitmap().getHeight()).isAtMost(maxAvatar);
+
+        // Verify messages in extras are updated
+        Parcelable[] messages = n.extras.getParcelableArray(EXTRA_MESSAGES);
+        assertThat(messages).isNotNull();
+        assertThat(messages.length).isEqualTo(1);
+        Bundle messageBundle = (Bundle) messages[0];
+        Person reducedSender = messageBundle.getParcelable(KEY_SENDER_PERSON);
+        assertThat(reducedSender.getIcon().getBitmap().getWidth()).isAtMost(maxAvatar);
     }
 
     @Test

@@ -21,6 +21,7 @@ import static android.app.Flags.FLAG_BRIDGED_NOTIFICATIONS;
 import static android.app.Flags.FLAG_NM_SUMMARIZATION_ALL;
 import static android.app.Flags.FLAG_NOTIFICATION_IS_ANIMATED_ACTION_API;
 import static android.app.Flags.apiMetricStyle;
+import static android.app.Flags.notificationsReduceImageSizesSyncExtras;
 import static android.app.Flags.richOngoingImprovements;
 import static android.app.admin.DevicePolicyResources.Drawables.Source.NOTIFICATION;
 import static android.app.admin.DevicePolicyResources.Drawables.Style.SOLID_COLORED;
@@ -8769,7 +8770,7 @@ public class Notification implements Parcelable
      *
      * @hide
      */
-    void reduceImageSizes(Context context) {
+    public void reduceImageSizes(Context context) {
         if (extras.getBoolean(EXTRA_REDUCED_IMAGES)) {
             return;
         }
@@ -8777,7 +8778,10 @@ public class Notification implements Parcelable
 
         if (mSmallIcon != null) {
             int maxSize = resources.getDimensionPixelSize(R.dimen.notification_small_icon_size);
-            mSmallIcon.scaleDownIfNecessary(maxSize, maxSize);
+            if (mSmallIcon.scaleDownIfNecessary(maxSize, maxSize)
+                    && notificationsReduceImageSizesSyncExtras()) {
+                extras.putParcelable(EXTRA_SMALL_ICON, mSmallIcon);
+            }
         }
 
         if (mBridgedNotificationMetadata != null) {
@@ -8788,10 +8792,19 @@ public class Notification implements Parcelable
         if (mLargeIcon != null || largeIcon != null) {
             int maxSize = resources.getDimensionPixelSize(R.dimen.notification_right_icon_size);
             if (mLargeIcon != null) {
-                mLargeIcon.scaleDownIfNecessary(maxSize, maxSize);
+                if (mLargeIcon.scaleDownIfNecessary(maxSize, maxSize)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    extras.putParcelable(EXTRA_LARGE_ICON, mLargeIcon);
+                }
             }
             if (largeIcon != null) {
-                largeIcon = Icon.scaleDownIfNecessary(largeIcon, maxSize, maxSize);
+                Bitmap scaled = Icon.scaleDownIfNecessary(largeIcon, maxSize, maxSize);
+                if (scaled != largeIcon) {
+                    largeIcon = scaled;
+                    if (notificationsReduceImageSizesSyncExtras()) {
+                        extras.putParcelable(EXTRA_LARGE_ICON, largeIcon);
+                    }
+                }
             }
         }
         if (contentView != null) {
@@ -9579,12 +9592,24 @@ public class Notification implements Parcelable
                         R.dimen.notification_big_picture_max_height);
                 int maxPictureWidth = resources.getDimensionPixelSize(
                         R.dimen.notification_big_picture_max_width);
-                mPictureIcon.scaleDownIfNecessary(maxPictureWidth, maxPictureHeight);
+                if (mPictureIcon.scaleDownIfNecessary(maxPictureWidth, maxPictureHeight)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    if (mPictureIcon.getType() == Icon.TYPE_BITMAP) {
+                        mBuilder.mN.extras.putParcelable(EXTRA_PICTURE, mPictureIcon.getBitmap());
+                        mBuilder.mN.extras.putParcelable(EXTRA_PICTURE_ICON, null);
+                    } else {
+                        mBuilder.mN.extras.putParcelable(EXTRA_PICTURE_ICON, mPictureIcon);
+                        mBuilder.mN.extras.putParcelable(EXTRA_PICTURE, null);
+                    }
+                }
             }
             if (mBigLargeIcon != null) {
                 int rightIconSize = resources.getDimensionPixelSize(
                         R.dimen.notification_right_icon_size);
-                mBigLargeIcon.scaleDownIfNecessary(rightIconSize, rightIconSize);
+                if (mBigLargeIcon.scaleDownIfNecessary(rightIconSize, rightIconSize)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    mBuilder.mN.extras.putParcelable(EXTRA_LARGE_ICON_BIG, mBigLargeIcon);
+                }
             }
         }
 
@@ -10779,17 +10804,31 @@ public class Notification implements Parcelable
             if (mShortcutIcon != null) {
                 int maxSize = resources.getDimensionPixelSize(
                         R.dimen.notification_person_icon_max_size);
-                mShortcutIcon.scaleDownIfNecessary(maxSize, maxSize);
+                if (mShortcutIcon.scaleDownIfNecessary(maxSize, maxSize)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    mBuilder.mN.extras.putParcelable(EXTRA_CONVERSATION_ICON, mShortcutIcon);
+                }
             }
 
             int maxAvatarSize = resources.getDimensionPixelSize(
                     R.dimen.notification_person_icon_max_size);
             if (mUser != null && mUser.getIcon() != null) {
-                mUser.getIcon().scaleDownIfNecessary(maxAvatarSize, maxAvatarSize);
+                if (mUser.getIcon().scaleDownIfNecessary(maxAvatarSize, maxAvatarSize)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    mBuilder.mN.extras.putParcelable(EXTRA_MESSAGING_PERSON, mUser);
+                }
             }
 
-            reduceMessagesIconSizes(mMessages, maxAvatarSize);
-            reduceMessagesIconSizes(mHistoricMessages, maxAvatarSize);
+            if (reduceMessagesIconSizes(mMessages, maxAvatarSize)
+                    && notificationsReduceImageSizesSyncExtras()) {
+                mBuilder.mN.extras.putParcelableArray(EXTRA_MESSAGES,
+                        getBundleArrayForMessages(mMessages, false /* processSpans */));
+            }
+            if (reduceMessagesIconSizes(mHistoricMessages, maxAvatarSize)
+                    && notificationsReduceImageSizesSyncExtras()) {
+                mBuilder.mN.extras.putParcelableArray(EXTRA_HISTORIC_MESSAGES,
+                        getBundleArrayForMessages(mHistoricMessages, false /* processSpans */));
+            }
         }
 
         /**
@@ -10808,20 +10847,21 @@ public class Notification implements Parcelable
         /**
          * @hide
          */
-        private static void reduceMessagesIconSizes(@Nullable List<Message> messages, int maxSize) {
+        private static boolean reduceMessagesIconSizes(@Nullable List<Message> messages, int maxSize) {
             if (messages == null) {
-                return;
+                return false;
             }
-
+            boolean modified = false;
             for (Message message : messages) {
                 Person sender = message.mSender;
                 if (sender != null) {
                     Icon icon = sender.getIcon();
                     if (icon != null) {
-                        icon.scaleDownIfNecessary(maxSize, maxSize);
+                        modified |= icon.scaleDownIfNecessary(maxSize, maxSize);
                     }
                 }
             }
+            return modified;
         }
 
         /**
@@ -11925,12 +11965,18 @@ public class Notification implements Parcelable
             if (mVerificationIcon != null) {
                 int rightIconSize = context.getResources().getDimensionPixelSize(
                         R.dimen.notification_right_icon_size);
-                mVerificationIcon.scaleDownIfNecessary(rightIconSize, rightIconSize);
+                if (mVerificationIcon.scaleDownIfNecessary(rightIconSize, rightIconSize)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    mBuilder.mN.extras.putParcelable(EXTRA_VERIFICATION_ICON, mVerificationIcon);
+                }
             }
             if (mPerson.getIcon() != null) {
                 int leftIconSize = context.getResources().getDimensionPixelSize(
                         R.dimen.notification_person_icon_max_size);
-                mPerson.getIcon().scaleDownIfNecessary(leftIconSize, leftIconSize);
+                if (mPerson.getIcon().scaleDownIfNecessary(leftIconSize, leftIconSize)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    mBuilder.mN.extras.putParcelable(EXTRA_CALL_PERSON, mPerson);
+                }
             }
         }
 
@@ -14300,17 +14346,26 @@ public class Notification implements Parcelable
             int progressIconSize =
                     resources.getDimensionPixelSize(R.dimen.notification_progress_icon_size);
             if (mStartIcon != null) {
-                mStartIcon.scaleDownIfNecessary(progressIconSize, progressIconSize);
+                if (mStartIcon.scaleDownIfNecessary(progressIconSize, progressIconSize)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    mBuilder.mN.extras.putParcelable(EXTRA_PROGRESS_START_ICON, mStartIcon);
+                }
             }
             if (mEndIcon != null) {
-                mEndIcon.scaleDownIfNecessary(progressIconSize, progressIconSize);
+                if (mEndIcon.scaleDownIfNecessary(progressIconSize, progressIconSize)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    mBuilder.mN.extras.putParcelable(EXTRA_PROGRESS_END_ICON, mEndIcon);
+                }
             }
             if (mTrackerIcon != null) {
                 int progressTrackerWidth = resources.getDimensionPixelSize(
                         R.dimen.notification_progress_tracker_width);
                 int progressTrackerHeight = resources.getDimensionPixelSize(
                         R.dimen.notification_progress_tracker_height);
-                mTrackerIcon.scaleDownIfNecessary(progressTrackerWidth, progressTrackerHeight);
+                if (mTrackerIcon.scaleDownIfNecessary(progressTrackerWidth, progressTrackerHeight)
+                        && notificationsReduceImageSizesSyncExtras()) {
+                    mBuilder.mN.extras.putParcelable(EXTRA_PROGRESS_TRACKER_ICON, mTrackerIcon);
+                }
             }
         }
 
