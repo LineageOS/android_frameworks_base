@@ -96,6 +96,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -1498,7 +1499,8 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                         }
                         mOpeningTasks.add(updateTaskState(change, target.leash));
                         final boolean childOfOpeningPausedDesk = openingPausedDeskId != -1
-                                && mDesksOrganizer.getDeskAtEnd(change) == openingPausedDeskId;
+                                && Objects.equals(
+                                       mDesksOrganizer.getDeskAtEnd(change), openingPausedDeskId);
                         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                                 "  opening new leaf taskId=%d wasClosing=%b "
                                         + "childOfOpeningPausedDesk=%b",
