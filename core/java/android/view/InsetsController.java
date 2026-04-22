@@ -1789,7 +1789,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
             if (runningAnimation.mRunner == runner) {
                 mRunningAnimations.remove(i);
                 removedTypes = runner.getTypes();
-                if (invokeCallback) {
+                if (invokeCallback && runner instanceof WindowInsetsAnimationController) {
                     dispatchAnimationEnd(runner.getAnimation(),
                             isRealUserAnimation(runner),
                             runner.getAnimationType() == ANIMATION_TYPE_RESIZE,
