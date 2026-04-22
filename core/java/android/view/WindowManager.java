@@ -6237,7 +6237,7 @@ public interface WindowManager extends ViewManager {
             if (renderingHints != 0) {
                 sb.append(System.lineSeparator());
                 sb.append(prefix).append("  rh=").append(ViewDebug.flagsToString(
-                        LayoutParams.class, "renderingHint", renderingHints));
+                        LayoutParams.class, "renderingHints", renderingHints));
             }
 
             if (systemUiVisibility != 0) {
