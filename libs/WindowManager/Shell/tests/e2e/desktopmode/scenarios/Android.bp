@@ -123,6 +123,8 @@ test_module_config {
         "com.android.wm.shell.functional.fundamentals.switching.SwitchFocusBetweenAppsTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchToHomeFromDesktopTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchToOverviewFromDesktopTest",
+        "com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenPeekTest",
+        "com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenUnpeekTest",
         "com.android.wm.shell.functional.ime.AppMovesAboveImeTest",
         "com.android.wm.shell.functional.immersive.EnterImmersiveViaHeaderMenuTest",
         "com.android.wm.shell.functional.keyboardshortcuts.ActionTabSwitchToDesktopAppTest",
