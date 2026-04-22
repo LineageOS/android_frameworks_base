@@ -46,7 +46,6 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPrecondi
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
 import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
-import kotlin.collections.mutableListOf
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -78,7 +77,7 @@ class ParameterizationConfig {
     )
 
     internal val parameters = mutableMapOf<String, ApiParameterDefinition>()
-    internal var prepareScreenExtras: ((ValidatedKeyParameters, Bundle) -> Unit)? = null
+    internal var prepareScreenExtras: (suspend ApiOperationContext.(Bundle) -> Unit)? = null
     internal var prepareSpaRoute: ((ValidatedKeyParameters) -> String)? = null
 
     /**
@@ -106,7 +105,7 @@ class ParameterizationConfig {
      * Declares how to convert the API-First parameters into the `Bundle` of extras required to
      * launch the fragment for this screen.
      */
-    fun prepareScreenExtras(lambda: (ValidatedKeyParameters, Bundle) -> Unit) {
+    fun prepareScreenExtras(lambda: suspend ApiOperationContext.(Bundle) -> Unit) {
         if (prepareScreenExtras != null) {
             throw IllegalStateException(getExceptionMessageMultipleDefines("prepareScreenExtras"))
         }
@@ -296,28 +295,29 @@ private constructor(
 
     private var cachedLaunchScreenExtra: Bundle? = null
 
-    override val launchScreenExtra: Bundle
-        get() {
-            // Return cached version if available
-            cachedLaunchScreenExtra?.let {
-                return it
-            }
-
-            val bundle = super.launchScreenExtra ?: Bundle()
-            val keyParams = keyParameters ?: return bundle
-
-            prepareScreenExtras?.invoke(keyParams, bundle)
-
-            // Cache the result
-            cachedLaunchScreenExtra = bundle
-            return bundle
+    override fun getLaunchScreenExtra(context: Context): Bundle {
+        // Return cached version if available
+        cachedLaunchScreenExtra?.let {
+            return it
         }
+
+        val bundle = super.getLaunchScreenExtra(context) ?: Bundle()
+        val keyParams = keyParameters ?: return bundle
+
+        runBlocking {
+            prepareScreenExtras?.invoke(ApiOperationContext(context, parameters = keyParams), bundle)
+        }
+
+        // Cache the result
+        cachedLaunchScreenExtra = bundle
+        return bundle
+    }
 
     override val sensitivityLevel
         get() = screenSensitivityLevel ?: SensitivityLevel.NO_SENSITIVITY
 
     private lateinit var screenParameters: ValidatedKeyParameters
-    private var prepareScreenExtras: ((ValidatedKeyParameters, Bundle) -> Unit)? = null
+    private var prepareScreenExtras: (suspend ApiOperationContext.(Bundle) -> Unit)? = null
     private var prepareSpaRoute: ((ValidatedKeyParameters) -> String)? = null
     private var intentProvider: ((Context) -> Intent)? = null
     private var allPossibleParameters: suspend ((Context) -> Collection<ValidatedKeyParameters>) = {
@@ -514,7 +514,7 @@ private constructor(
      *         type = GeneratedParameterType(...)
      *     )
      *
-     *     prepareScreenExtras { parameters, extras ->
+     *     prepareScreenExtras { extras ->
      *         // Convert from the specified parameters into the extras required
      *         // to launch the screen. Look at the fragment to see what extras
      *         // it depends on to figure out how to do this
