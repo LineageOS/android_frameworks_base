@@ -430,3 +430,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_garbage_collect_command_in_activity_manager"
+    namespace: "stability"
+    description: "Enable Activity Manager command that triggers garbage collection."
+    bug: "333926583"
+}

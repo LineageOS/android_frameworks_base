@@ -117,6 +117,7 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.ZygoteProcess;
+import android.system.OsConstants;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -239,9 +240,6 @@ final class ActivityManagerShellCommand extends ShellCommand {
     private boolean mDebugLink;
 
     final boolean mDumping;
-
-    private static final String[] CAPABILITIES = {"start.suspend"};
-
 
     ActivityManagerShellCommand(ActivityManagerService service, boolean dumping) {
         mInterface = service;
@@ -468,6 +466,8 @@ final class ActivityManagerShellCommand extends ShellCommand {
                     return runGetBroadcastConstant(pw);
                 case "memory-limiter":
                     return runMemoryLimiter(pw);
+                case "gc":
+                    return runGarbageCollect();
                 default:
                     return handleDefaultCommands(cmd);
             }
@@ -548,13 +548,14 @@ final class ActivityManagerShellCommand extends ShellCommand {
         }
         String vmName = System.getProperty("java.vm.name", "?");
         String vmVersion = System.getProperty("java.vm.version", "?");
+        List<String> systemCapabilities = getSystemCapabilities();
 
         if (outputAsProtobuf) {
             Capabilities capabilities = new Capabilities();
-            capabilities.values =  new Capability[CAPABILITIES.length];
-            for (int i = 0; i < CAPABILITIES.length; i++) {
+            capabilities.values =  new Capability[systemCapabilities.size()];
+            for (int i = 0; i < systemCapabilities.size(); i++) {
                 Capability cap = new Capability();
-                cap.name = CAPABILITIES[i];
+                cap.name = systemCapabilities.get(i);
                 capabilities.values[i] = cap;
             }
 
@@ -589,7 +590,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
             // Unfortunately we don't have protobuf text format capabilities here.
             // Fallback to line separated list instead for text parser.
             pw.println("Format: 2");
-            for (String capability : CAPABILITIES) {
+            for (String capability : systemCapabilities) {
                 pw.println(capability);
             }
             for (String capability : Debug.getVmFeatureList()) {
@@ -602,6 +603,15 @@ final class ActivityManagerShellCommand extends ShellCommand {
             pw.println("vm_version:" + vmVersion);
         }
         return 0;
+    }
+
+    private List<String> getSystemCapabilities() {
+        final List<String> capabilities = new ArrayList<>();
+        capabilities.add("start.suspend");
+        if (Flags.enableGarbageCollectCommandInActivityManager()) {
+            capabilities.add("gc");
+        }
+        return capabilities;
     }
 
     private Intent makeIntent(int defUser) throws URISyntaxException {
@@ -4895,6 +4905,23 @@ final class ActivityManagerShellCommand extends ShellCommand {
         return 0;
     }
 
+    @NeverCompile
+    int runGarbageCollect() throws RemoteException {
+        if (!Flags.enableGarbageCollectCommandInActivityManager()) {
+            getErrPrintWriter().println("Error: Executing garbage collection not supported");
+            return -1;
+        }
+
+        final ProcessRecord app = getProcessFromShell();
+        if (app == null) {
+            return -1;
+        }
+
+        // Command to trigger garbage collection for a process. ART uses SIGUSR1 as the signal to GC
+        android.os.Process.sendSignalToProcessGroup(app.uid, app.mPid, OsConstants.SIGUSR1);
+        return 0;
+    }
+
     private static void showMemoryLimiterHelp(PrintWriter pw) {
         pw.println("  memory-limiter <SUBCOMMAND>");
         pw.println("      status: report the status of the limiter.");
@@ -5379,6 +5406,10 @@ final class ActivityManagerShellCommand extends ShellCommand {
             pw.println("         --protobuf: format output using protobuffer");
             pw.println("  set-app-zygote-preload-timeout <TIMEOUT_IN_MS>");
             pw.println("         Set the timeout for preloading code in the app-zygote");
+            if (Flags.enableGarbageCollectCommandInActivityManager()) {
+                pw.println("  gc <PROCESS>");
+                pw.println("         Trigger garbage collection for a process.");
+            }
             pw.println("  set-media-foreground-service inactive|active [--user USER_ID] <PACKAGE>"
                             + " <NOTIFICATION_ID>");
             pw.println("         Set an app's media service inactive or active.");
