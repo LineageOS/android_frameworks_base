@@ -27,10 +27,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import android.annotation.NonNull;
 import android.platform.test.annotations.Presubmit;
 import android.view.WindowManager.TransitionType;
+import android.window.ITransitionPlayer;
 
 import androidx.test.filters.SmallTest;
 
@@ -81,6 +84,37 @@ public class TransitionControllerTest extends WindowTestsBase {
         final boolean canBeIndependent = getCanBeIndependent(collecting, queued);
 
         assertTrue(canBeIndependent);
+    }
+
+
+    @Test
+    public void testStateValidators() {
+        final TransitionController controller = new TestTransitionController(mAtm);
+        controller.setSyncEngine(mWm.mSyncEngine);
+        controller.registerTransitionPlayer(new ITransitionPlayer.Default(), null /* playerProc */);
+
+        final Runnable validator1 = mock(Runnable.class);
+        final Runnable validator2 = mock(Runnable.class);
+
+        // Set up two transitions in the queue. Abort the syncs to make them ready right away.
+        final Transition transition1 = controller.createTransition(TRANSIT_OPEN);
+        mWm.mSyncEngine.abort(transition1.getSyncId());
+        final Transition transition2 = controller.createTransition(TRANSIT_OPEN);
+        mWm.mSyncEngine.abort(transition2.getSyncId());
+
+        // The run-on-idle validator should only run after *both* transitions finish
+        controller.mStateValidators.add(validator1);
+        controller.finishTransition(ActionChain.testFinish(transition1));
+        verify(validator1, never()).run();
+        controller.finishTransition(ActionChain.testFinish(transition2));
+        verify(validator1).run();
+
+        // Create and immediately abort a single transition. This should also cause the validator
+        // to run since there are not collecting, playing, or queued transitions any more.
+        final Transition transition3 = controller.createTransition(TRANSIT_OPEN);
+        controller.mStateValidators.add(validator2);
+        transition3.abort();
+        verify(validator2).run();
     }
 
     private Transition createTestTransition(@TransitionType int type) {
