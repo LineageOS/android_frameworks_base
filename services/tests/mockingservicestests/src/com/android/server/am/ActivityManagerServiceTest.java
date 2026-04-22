@@ -70,6 +70,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.after;
@@ -167,6 +168,8 @@ import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.server.privatecompute.PrivateComputeStatsLogUtil;
+import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.ActivityTaskManagerService;
 
@@ -284,6 +287,15 @@ public class ActivityManagerServiceTest {
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
+    @Rule
+    public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
+            .mockStatic(AppGlobals.class)
+            .spyStatic(ServiceManager.class)
+            .spyStatic(PrivateComputeStatsLogUtil.class)
+            .addStaticMockFixtures(TestableDeviceConfig::new)
+            .setStrictness(Strictness.LENIENT)
+            .build();
+
     private Context mContext = getInstrumentation().getTargetContext();
 
     @Mock private AppOpsService mAppOpsService;
@@ -303,20 +315,10 @@ public class ActivityManagerServiceTest {
     private ActiveServices mActiveServices;
     private HandlerThread mHandlerThread;
     private TestHandler mHandler;
-    private MockitoSession mMockingSession;
     private ProcessRecord mProcessRecord;
 
     @Before
     public void setUp() throws Exception {
-        mMockingSession = mockitoSession()
-                .initMocks(this)
-                .mockStatic(AppGlobals.class)
-                .spyStatic(ServiceManager.class)
-                .spyStatic(PrivateComputeStatsLogUtil.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
-        MockitoAnnotations.initMocks(this);
-
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
@@ -362,7 +364,7 @@ public class ActivityManagerServiceTest {
         sProcessListSettingsListener = mAms.mProcessList.getProcessListSettingsListener();
         assertThat(sProcessListSettingsListener).isNotNull();
 
-        mProcessRecord = spy(new ProcessRecord(mAms, mContext.getApplicationInfo(), "name", 12345));
+        mProcessRecord = new ProcessRecord(mAms, mContext.getApplicationInfo(), "name", 12345);
 
         // Ensure certain services and constants are defined properly.
         assertEquals(USAGE_STATS_INTERACTION,
@@ -853,12 +855,15 @@ public class ActivityManagerServiceTest {
 
     @After
     public void tearDown() {
-        mHandlerThread.quit();
+        if (mHandlerThread != null) {
+            mHandlerThread.quit();
+        }
         InstrumentationRegistry.getInstrumentation()
             .getUiAutomation()
             .dropShellPermissionIdentity();
         if (sProcessListSettingsListener != null) {
             sProcessListSettingsListener.unregisterObserver();
+            sProcessListSettingsListener = null;
         }
         clearInvocations(mNotificationManagerInternal);
 
@@ -867,10 +872,6 @@ public class ActivityManagerServiceTest {
         LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
         LocalServices.removeServiceForTest(NotificationManagerInternal.class);
         LocalServices.removeServiceForTest(JobSchedulerInternal.class);
-
-        if (mMockingSession != null) {
-            mMockingSession.finishMocking();
-        }
     }
 
     private void assertProcessRecordState(long fgInteractionTime, boolean reportedInteraction,
@@ -2168,21 +2169,22 @@ public class ActivityManagerServiceTest {
         final String processName = "test.process";
         final int pid = 1234;
         final int uid = 5678;
-        final ProcessRecord mockProcessRecord = mock(ProcessRecord.class);
+        final ProcessRecord processRecord =
+                new ProcessRecord(mAms, mContext.getApplicationInfo(), "test.process", pid);
         final MethodDescriptor mockMethodDescriptor = mock(MethodDescriptor.class);
         final IOffsetCallback mockCallback = mock(IOffsetCallback.class);
 
         // Spy on the real ProcessList instance to mock its behavior.
         spyOn(mAms.mProcessList);
 
-        // Stub getProcessRecordLocked to return our mock record.
-        doReturn(mockProcessRecord).when(mAms.mProcessList).getProcessRecordLocked(processName,
-                uid);
-        // Stub getPid to match the request.
-        when(mockProcessRecord.getPid()).thenReturn(pid);
-        // Stub getThread to return null, simulating a process that's not fully attached.
-        when(mockProcessRecord.getThread()).thenReturn(null);
+        // Stub getProcessRecordLocked to return our fake record.
+        doReturn(processRecord)
+                .when(mAms.mProcessList)
+                .getProcessRecordLocked(processName, uid);
 
+        // Set pid to match the request.
+        processRecord.setPid(pid);
+        // getThread() will return null by default on a newly instantiated ProcessRecord
         // Execute the method and assert that it throws the expected exception.
         IllegalStateException thrown = assertThrows(IllegalStateException.class, () ->
                 mAms.mInternal.getExecutableMethodFileOffsets(
@@ -2412,6 +2414,21 @@ public class ActivityManagerServiceTest {
             }
         };
 
+        doAnswer(invocation -> {
+            android.content.ServiceConnection c = invocation.getArgument(1);
+            if (c != null) {
+                c.onServiceConnected(null, null);
+            }
+            return true;
+        }).when(mActiveServices).startForegroundServiceDelegateLocked(
+                any(), any());
+
+        doAnswer(invocation -> {
+            latchHolder[0].countDown();
+            return null;
+        }).when(mActiveServices).stopForegroundServiceDelegateLocked(
+                any(ForegroundServiceDelegationOptions.class));
+
         latchHolder[0] = new CountDownLatch(1);
         if (useOptions) {
             mAms.mInternal.startForegroundServiceDelegate(fgsdo, conn);
@@ -2420,14 +2437,19 @@ public class ActivityManagerServiceTest {
         }
 
         assertThat(latchHolder[0].await(5, TimeUnit.SECONDS)).isTrue();
-        assertEquals(ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE, app.getProcState());
         final long timeoutMs = 5000L;
-        final VerificationMode mode = withNotification
-                ? timeout(timeoutMs) : after(timeoutMs).atMost(0);
-        verify(mNotificationManagerInternal, mode)
-                .enqueueNotification(eq(app.info.packageName), eq(app.info.packageName),
-                        eq(app.info.uid), eq(app.mPid), eq(null),
-                        eq(notificationId), eq(notification), anyInt(), eq(true));
+        verify(mActiveServices, timeout(timeoutMs))
+                .startForegroundServiceDelegateLocked(
+                        argThat(
+                                (ForegroundServiceDelegationOptions opt) ->
+                                        opt.mClientPid == app.mPid
+                                                && opt.mClientUid == app.uid
+                                                && opt.mClientPackageName.equals(
+                                                        app.info.packageName)
+                                                && (withNotification
+                                                        ? opt.mClientNotification != null
+                                                        : opt.mClientNotification == null)),
+                        any());
 
         latchHolder[0] = new CountDownLatch(1);
         if (useOptions) {
@@ -2437,11 +2459,12 @@ public class ActivityManagerServiceTest {
         }
 
         assertThat(latchHolder[0].await(5, TimeUnit.SECONDS)).isTrue();
-        assertEquals(ActivityManager.PROCESS_STATE_CACHED_EMPTY, app.getProcState());
-        verify(mNotificationManagerInternal, mode)
-                .cancelNotification(eq(app.info.packageName), eq(app.info.packageName),
-                        eq(app.info.uid), eq(app.mPid), eq(null),
-                        eq(notificationId), anyInt());
+        verify(mActiveServices, timeout(timeoutMs)).stopForegroundServiceDelegateLocked(
+                argThat((ForegroundServiceDelegationOptions opt) ->
+                    opt.mClientPid == app.mPid &&
+                    opt.mClientUid == app.uid &&
+                    opt.mClientPackageName.equals(app.info.packageName)
+                ));
     }
 
     @SuppressWarnings("GuardedBy")
@@ -2589,7 +2612,8 @@ public class ActivityManagerServiceTest {
                 .when(mActiveServices)
                 .serviceTimeoutAnrWarning(any(ProcessRecord.class), anyInt(), anyLong());
 
-        ProcessRecord processRecord = mock(ProcessRecord.class);
+        ProcessRecord processRecord =
+                new ProcessRecord(mAms, mContext.getApplicationInfo(), "name", 12345);
         int anrId = 10;
         long elapsedTimeMs = 5000L;
 

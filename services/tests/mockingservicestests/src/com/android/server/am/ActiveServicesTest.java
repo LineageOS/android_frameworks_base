@@ -72,6 +72,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.server.am.psc.ProcessRecordInternal;
+import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.am.psc.ServiceRecordInternal;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -81,6 +82,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mockito;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
@@ -94,6 +96,12 @@ import java.util.ArrayList;
 public final class ActiveServicesTest {
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule
+    public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
+            .setStrictness(Strictness.LENIENT)
+            .mockStatic(CompatChanges.class)
+            .build();
 
     private static final String PACKAGE_NAME_1 = "com.foo";
     private static final String PACKAGE_NAME_2 = "com.bar";
@@ -121,7 +129,6 @@ public final class ActiveServicesTest {
     private static final int ANR_ID = 1234;
     private static final long ELAPSED_TIME_MS = 2000L;
 
-    private MockitoSession mMockingSession;
     private ActivityManagerService mService;
     private ActiveServices mActiveServices;
     private PackageManagerInternal mPackageManagerInternal;
@@ -129,12 +136,6 @@ public final class ActiveServicesTest {
 
     @Before
     public void setUp() {
-        mMockingSession =
-                mockitoSession()
-                        .initMocks(this)
-                        .strictness(Strictness.LENIENT)
-                        .mockStatic(CompatChanges.class)
-                        .startMocking();
         // Most tests require a non-null ActivityManagerService.  Create one now.  If the test
         // requires a specialized mock, the test can replace this value.
         mService = mock(ActivityManagerService.class);
@@ -142,9 +143,6 @@ public final class ActiveServicesTest {
 
     @After
     public void tearDown() {
-        if (mMockingSession != null) {
-            mMockingSession.finishMocking();
-        }
     }
 
     @SuppressWarnings("GuardedBy")
