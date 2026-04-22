@@ -17,6 +17,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.animation.Animator
+import android.animation.Keyframe
 import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
@@ -127,7 +128,14 @@ class ToggleResizeDesktopTaskTransitionHandler(
         }
 
         val boundsHolder =
-            PropertyValuesHolder.ofObject(BOUNDS_PROPERTY, rectEvaluator, startBounds, endBounds)
+            PropertyValuesHolder.ofKeyframe(
+                    BOUNDS_PROPERTY,
+                    Keyframe.ofObject(0f, startBounds),
+                    Keyframe.ofObject(1f, endBounds).apply {
+                        interpolator = Interpolators.EMPHASIZED
+                    },
+                )
+                .apply { setEvaluator(rectEvaluator) }
         val holders =
             if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
             else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
@@ -172,7 +180,6 @@ class ToggleResizeDesktopTaskTransitionHandler(
                             tx.apply()
                         }
                     }
-                    interpolator = Interpolators.EMPHASIZED
                     start()
                 }
         return true

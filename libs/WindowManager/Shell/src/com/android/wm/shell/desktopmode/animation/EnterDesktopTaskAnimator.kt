@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.desktopmode.animation
 
+import android.animation.Keyframe
 import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
@@ -72,7 +73,14 @@ class EnterDesktopTaskAnimator(
 
         val updateTransaction = transactionSupplier()
         val boundsHolder =
-            PropertyValuesHolder.ofObject(BOUNDS_PROPERTY, rectEvaluator, startBounds, endBounds)
+            PropertyValuesHolder.ofKeyframe(
+                    BOUNDS_PROPERTY,
+                    Keyframe.ofObject(0f, startBounds),
+                    Keyframe.ofObject(1f, endBounds).apply {
+                        interpolator = enterDesktopTaskAnimatorInterpolator
+                    },
+                )
+                .apply { setEvaluator(rectEvaluator) }
         val holders =
             if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
             else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
@@ -89,7 +97,6 @@ class EnterDesktopTaskAnimator(
                     onAnimationEnd?.invoke()
                 }
             )
-            interpolator = enterDesktopTaskAnimatorInterpolator
             addUpdateListener { animation ->
                 val rect = animation.getAnimatedValue(BOUNDS_PROPERTY) as Rect
                 updateTransaction
