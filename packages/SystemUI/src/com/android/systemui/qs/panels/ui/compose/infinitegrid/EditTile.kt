@@ -92,7 +92,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -220,8 +222,6 @@ import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
 import com.android.systemui.qs.shared.model.groupAndSort
 import com.android.systemui.qs.ui.compose.borderOnFocus
-import com.android.systemui.qs.ui.compose.doubleBorderOnFocus
-import com.android.systemui.qs.ui.compose.roundBorderOnFocus
 import com.android.systemui.res.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -296,7 +296,6 @@ fun DefaultEditTileGrid(
                         containerColor = LocalAndroidColorScheme.current.surfaceEffect1,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ),
-                modifier = Modifier.roundBorderOnFocus(),
             ) {
                 Icon(
                     Undo,
@@ -313,114 +312,120 @@ fun DefaultEditTileGrid(
         allTiles.find { it.tileSpec == spec }?.isRemovable ?: false
     }
     val scaffold: @Composable (modifier: Modifier) -> Unit = { modifier ->
-        Scaffold(
-            modifier =
-                modifier
-                    .consumeWindowInsets(WindowInsets.displayCutout)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .sysuiResTag(EDIT_MODE_ROOT_TEST_TAG),
-            containerColor = Color.Transparent,
-            topBar = {
-                EditModeExpandableTopBar(
-                    onStopEditing = onStopEditing,
-                    subtitle = { expanded: Boolean ->
-                        if (expanded) {
-                            TopBarSubtitle(
-                                listState,
-                                selectionState,
-                                tabsViewModel,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    },
-                    modifier = Modifier.statusBarsPadding(),
-                    scrollBehavior = scrollBehavior,
-                    collapsibleActions = topBarActions,
-                    actions = {
-                        undoAction()
-
-                        AnimatedVisibility(
-                            tabsViewModel?.selectedTab?.isRemovalAllowed != false,
-                            enter = fadeIn(),
-                            exit = fadeOut(),
-                        ) {
-                            RemoveButton(
-                                enabled =
-                                    selectionState.selection?.let { isTileRemovable(it) } ?: false
-                            ) {
-                                selectionState.selection?.let { currentSelection ->
-                                    // Auto-select an adjacent tile when removing the selection,
-                                    // prioritizing the next tile and falling back to the previous
-                                    // tile
-                                    listState
-                                        .findNeighboringTile(currentSelection)
-                                        ?.let(selectionState::select)
-                                    onEditAction(EditAction.RemoveTile(currentSelection))
-                                }
+        CompositionLocalProvider(
+            LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
+        ) {
+            Scaffold(
+                modifier =
+                    modifier
+                        .consumeWindowInsets(WindowInsets.displayCutout)
+                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                        .sysuiResTag(EDIT_MODE_ROOT_TEST_TAG),
+                containerColor = Color.Transparent,
+                topBar = {
+                    EditModeExpandableTopBar(
+                        onStopEditing = onStopEditing,
+                        subtitle = { expanded: Boolean ->
+                            if (expanded) {
+                                TopBarSubtitle(
+                                    listState,
+                                    selectionState,
+                                    tabsViewModel,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
-                        }
-                    },
-                )
-            },
-        ) { innerPadding ->
-            CompositionLocalProvider(
-                LocalOverscrollFactory provides rememberOffsetOverscrollEffectFactory()
-            ) {
-                NavBarInsetScrollZone {
-                    val editTab: @Composable ColumnScope.(innerPadding: PaddingValues) -> Unit =
-                        { innerPadding ->
-                            EditTab(
-                                allTiles = allTiles,
-                                listState = listState,
-                                selectionState = selectionState,
-                                onEditAction = onEditAction,
-                                innerPadding = innerPadding,
-                                scrollState = scrollState,
-                            )
-                        }
+                        },
+                        modifier = Modifier.statusBarsPadding(),
+                        scrollBehavior = scrollBehavior,
+                        collapsibleActions = topBarActions,
+                        actions = {
+                            undoAction()
 
-                    if (tabsViewModel != null) {
-                        EditTabsPager(
-                            tabsComposer = editModeTabsComposer,
-                            tabsViewModel = tabsViewModel,
-                            innerPadding = innerPadding,
-                        ) { tab ->
-                            when (tab) {
-                                is EditModeTab.EditingTab -> {
-                                    EditModeScrollableColumn(
-                                        scrollState = scrollState,
-                                        listState = listState,
-                                        selectionState = selectionState,
-                                        onEditAction = onEditAction,
-                                        clipViewport = true,
-                                    ) {
-                                        editTab(innerPadding)
+                            AnimatedVisibility(
+                                tabsViewModel?.selectedTab?.isRemovalAllowed != false,
+                                enter = fadeIn(),
+                                exit = fadeOut(),
+                            ) {
+                                RemoveButton(
+                                    enabled =
+                                        selectionState.selection?.let { isTileRemovable(it) }
+                                            ?: false
+                                ) {
+                                    selectionState.selection?.let { currentSelection ->
+                                        // Auto-select an adjacent tile when removing the selection,
+                                        // prioritizing the next tile and falling back to the
+                                        // previous
+                                        // tile
+                                        listState
+                                            .findNeighboringTile(currentSelection)
+                                            ?.let(selectionState::select)
+                                        onEditAction(EditAction.RemoveTile(currentSelection))
                                     }
                                 }
+                            }
+                        },
+                    )
+                },
+            ) { innerPadding ->
+                CompositionLocalProvider(
+                    LocalOverscrollFactory provides rememberOffsetOverscrollEffectFactory()
+                ) {
+                    NavBarInsetScrollZone {
+                        val editTab: @Composable ColumnScope.(innerPadding: PaddingValues) -> Unit =
+                            { innerPadding ->
+                                EditTab(
+                                    allTiles = allTiles,
+                                    listState = listState,
+                                    selectionState = selectionState,
+                                    onEditAction = onEditAction,
+                                    innerPadding = innerPadding,
+                                    scrollState = scrollState,
+                                )
+                            }
 
-                                is EditModeTab.LayoutTab -> {
-                                    layoutTabComposer.Content(
-                                        viewmodel = layoutTabViewModel,
-                                        brightness = { Brightness() },
-                                        tilesGrid = { TilesGrid() },
-                                        media = { Media() },
-                                        modifier =
-                                            Modifier.fillMaxSize()
-                                                .sysuiResTag(EDIT_MODE_LAYOUT_TAB_ROOT_TAG),
-                                    )
+                        if (tabsViewModel != null) {
+                            EditTabsPager(
+                                tabsComposer = editModeTabsComposer,
+                                tabsViewModel = tabsViewModel,
+                                innerPadding = innerPadding,
+                            ) { tab ->
+                                when (tab) {
+                                    is EditModeTab.EditingTab -> {
+                                        EditModeScrollableColumn(
+                                            scrollState = scrollState,
+                                            listState = listState,
+                                            selectionState = selectionState,
+                                            onEditAction = onEditAction,
+                                            clipViewport = true,
+                                        ) {
+                                            editTab(innerPadding)
+                                        }
+                                    }
+
+                                    is EditModeTab.LayoutTab -> {
+                                        layoutTabComposer.Content(
+                                            viewmodel = layoutTabViewModel,
+                                            brightness = { Brightness() },
+                                            tilesGrid = { TilesGrid() },
+                                            media = { Media() },
+                                            modifier =
+                                                Modifier.fillMaxSize()
+                                                    .sysuiResTag(EDIT_MODE_LAYOUT_TAB_ROOT_TAG),
+                                        )
+                                    }
                                 }
                             }
-                        }
-                    } else {
-                        EditModeScrollableColumn(
-                            listState = listState,
-                            selectionState = selectionState,
-                            innerPadding = innerPadding,
-                            includeBottomWindowInsets = true,
-                            scrollState = scrollState,
-                            onEditAction = onEditAction,
-                        ) {
-                            editTab(innerPadding)
+                        } else {
+                            EditModeScrollableColumn(
+                                listState = listState,
+                                selectionState = selectionState,
+                                innerPadding = innerPadding,
+                                includeBottomWindowInsets = true,
+                                scrollState = scrollState,
+                                onEditAction = onEditAction,
+                            ) {
+                                editTab(innerPadding)
+                            }
                         }
                     }
                 }
@@ -898,9 +903,7 @@ private fun AnimatedAvailableTilesGrid(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
-                    modifier =
-                        Modifier.padding(vertical = 16.dp)
-                            .doubleBorderOnFocus(paddingVertical = -4.dp, paddingHorizontal = -2.dp),
+                    modifier = Modifier.padding(vertical = 16.dp),
                 ) {
                     Text(
                         text = stringResource(id = com.android.internal.R.string.reset),
