@@ -21,6 +21,7 @@ import static android.Manifest.permission.QUERY_ALLOWLIST;
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -335,8 +336,11 @@ public final class AllowlistManager {
      * Enable or disable the test AllowlistProviderService. This no-op provider is only used for
      * CTS tests.
      * @hide
+     * @deprecated Use {@link #setTestAllowlistProvider(String)} instead
      */
     @TestApi
+    @Deprecated
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_TEST_PROVIDER_ENABLED)
     @RequiresPermission(QUERY_ALLOWLIST)
     public void setTestProviderEnabled(boolean enabled) {
         try {
@@ -353,13 +357,32 @@ public final class AllowlistManager {
      * @param requests The allowlist requests that are registered with listeners
      * @throws IllegalStateException If the test provider isn't currently enabled.
      * @hide
+     * @deprecated Use {@link #setTestAllowlistProvider(String)} instead
      */
     @TestApi
+    @Deprecated
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_TEST_PROVIDER_ENABLED)
     @RequiresPermission(QUERY_ALLOWLIST)
     public void notifyAllowlistChangedListenersForTestProvider(
             @NonNull List<AllowlistRequest> requests) {
         try {
             mService.notifyAllowlistChangedListenersForTestProvider(requests);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Set the test package name of the allowlist provider service.
+     * This is only used for testing.
+     * @hide
+     */
+    @TestApi
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_TEST_PROVIDER_ENABLED)
+    @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
+    public void setTestAllowlistProvider(@Nullable String packageName) {
+        try {
+            mService.setTestAllowlistProvider(packageName);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

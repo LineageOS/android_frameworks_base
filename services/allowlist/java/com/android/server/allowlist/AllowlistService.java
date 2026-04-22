@@ -27,6 +27,7 @@ import android.annotation.UserIdInt;
 import android.app.appfunctions.flags.Flags;
 import android.content.Context;
 import android.content.pm.SignedPackage;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -34,7 +35,9 @@ import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
+import android.os.UserHandle;
 import android.os.allowlist.AllowlistManager;
+import android.os.allowlist.AllowlistManagerInternal;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
 import android.os.allowlist.IAllowlistProviderService;
@@ -60,6 +63,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -91,6 +95,14 @@ public final class AllowlistService extends SystemService {
     @GuardedBy("mLock")
     private final SparseArray<Bundle> mShellAllowlists = new SparseArray<>();
 
+    // Only used for testing purpose
+    @GuardedBy("mLock")
+    private String mTestProviderPackageName;
+
+    @GuardedBy("mLock")
+    private final ArraySet<AllowlistManagerInternal.TestProviderChangeListener>
+            mTestProviderChangeListeners = new ArraySet<>();
+
     private final IProviderOnAllowlistChangedListener mOnProviderAllowlistsChangedListener =
             new IProviderOnAllowlistChangedListener.Stub() {
                 @RequiresNoPermission
@@ -111,12 +123,25 @@ public final class AllowlistService extends SystemService {
         public void binderDied() {
             Slog.w(LOG_TAG, "AllowlistProviderService disconnected.");
 
-            final List<AllowlistRequest> requests;
+            List<AllowlistRequest> testRequests = new ArrayList<>();
+            List<AllowlistRequest> nonTestRequests = new ArrayList<>();
             synchronized (mLock) {
-                requests = new ArrayList<>(mRequestListeners.keySet());
+                for (AllowlistRequest request : mRequestListeners.keySet()) {
+                    if (request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST) {
+                        testRequests.add(request);
+                    } else {
+                        nonTestRequests.add(request);
+                    }
+                }
             }
 
-            dispatchAllowlistServiceEvent(getContext().getUserId(), service -> {
+            reRegisterListeners(testRequests, true);
+            reRegisterListeners(nonTestRequests, false);
+        }
+
+        private void reRegisterListeners(@NonNull List<AllowlistRequest> requests,
+                boolean isTestRequests) {
+            dispatchAllowlistServiceEvent(getContext().getUserId(), isTestRequests, service -> {
                 if (service == null) {
                     Slog.w(LOG_TAG, "AllowlistProviderService connection is null after binderDied");
                     return;
@@ -234,20 +259,22 @@ public final class AllowlistService extends SystemService {
                 wrapperCallback.sendResult(null);
             }
         } else {
-            dispatchAllowlistServiceEvent(getContext().getUserId(), service -> {
-                if (service == null) {
-                    Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
-                    wrapperCallback.sendResult(null);
-                    return;
-                }
+            dispatchAllowlistServiceEvent(getContext().getUserId(),
+                    request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST,
+                    service -> {
+                        if (service == null) {
+                            Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
+                            wrapperCallback.sendResult(null);
+                            return;
+                        }
 
-                try {
-                    service.queryAllowlist(request, wrapperCallback);
-                } catch (RemoteException e) {
-                    Slog.w(LOG_TAG, "Exception when querying allowlist");
-                    wrapperCallback.sendResult(null);
-                }
-            });
+                        try {
+                            service.queryAllowlist(request, wrapperCallback);
+                        } catch (RemoteException e) {
+                            Slog.w(LOG_TAG, "Exception when querying allowlist");
+                            wrapperCallback.sendResult(null);
+                        }
+                    });
         }
     }
 
@@ -284,29 +311,32 @@ public final class AllowlistService extends SystemService {
                 Slog.w(LOG_TAG, "Exception when adding test provider listener", e);
             }
         } else {
-            dispatchAllowlistServiceEvent(getContext().getUserId(), service -> {
-                if (service == null) {
-                    Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
-                    return;
-                }
+            dispatchAllowlistServiceEvent(getContext().getUserId(),
+                    request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST,
+                    service -> {
+                        if (service == null) {
+                            Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
+                            return;
+                        }
 
-                try {
-                    service.addRequestForAllowlistChange(request,
-                            mOnProviderAllowlistsChangedListener);
-                } catch (RemoteException e) {
-                    Slog.w(LOG_TAG, "Exception when adding allowlist listener", e);
-                    return;
-                }
-                // If this is the first listener, when receiving the IBinder, call
-                // linkToDeath so when the binder dies we can re-register listeners.
-                if (isFirstListener) {
-                    try {
-                        service.asBinder().linkToDeath(mProviderDeathRecipient, 0);
-                    } catch (RemoteException e) {
-                        Slog.e(LOG_TAG, "Failed to link to death for IAllowlistProviderService");
-                    }
-                }
-            });
+                        try {
+                            service.addRequestForAllowlistChange(request,
+                                    mOnProviderAllowlistsChangedListener);
+                        } catch (RemoteException e) {
+                            Slog.w(LOG_TAG, "Exception when adding allowlist listener");
+                            return;
+                        }
+                        // If this is the first listener, when receiving the IBinder, call
+                        // linkToDeath so when the binder dies we can re-register listeners.
+                        if (isFirstListener) {
+                            try {
+                                service.asBinder().linkToDeath(mProviderDeathRecipient, 0);
+                            } catch (RemoteException e) {
+                                Slog.e(LOG_TAG,
+                                        "Failed to link to death for IAllowlistProviderService");
+                            }
+                        }
+                    });
         }
     }
 
@@ -347,18 +377,20 @@ public final class AllowlistService extends SystemService {
                     Slog.w(LOG_TAG, "Exception when adding test provider listener", e);
                 }
             } else {
-                dispatchAllowlistServiceEvent(getContext().getUserId(), service -> {
-                    if (service == null) {
-                        Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
-                        return;
-                    }
+                dispatchAllowlistServiceEvent(getContext().getUserId(),
+                        request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST,
+                        service -> {
+                            if (service == null) {
+                                Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
+                                return;
+                            }
 
-                    try {
-                        service.removeRequestForAllowlistChange(request);
-                    } catch (RemoteException e) {
-                        Slog.w(LOG_TAG, "Exception when removing allowlist listener");
-                    }
-                });
+                            try {
+                                service.removeRequestForAllowlistChange(request);
+                            } catch (RemoteException e) {
+                                Slog.w(LOG_TAG, "Exception when removing allowlist listener");
+                            }
+                        });
             }
         }
     }
@@ -368,7 +400,8 @@ public final class AllowlistService extends SystemService {
         if (!Flags.enableAppFunctionPermissionV2()) {
             return;
         }
-        publishBinderService(Context.ALLOWLIST_SERVICE, new AllowlistBinderService());
+        publishBinderService(Context.ALLOWLIST_SERVICE, new BinderService());
+        LocalServices.addService(AllowlistManagerInternal.class, new InternalService());
     }
 
     @NonNull
@@ -396,19 +429,35 @@ public final class AllowlistService extends SystemService {
         }
     }
 
-    private void dispatchAllowlistServiceEvent(@UserIdInt int userId,
+    private void dispatchAllowlistServiceEvent(@UserIdInt int userId, boolean isTestAllowlist,
             @NonNull Consumer<IAllowlistProviderService> action) {
-        getAppBindingService().dispatchAppServiceEvent(AllowlistProviderServiceFinder.class, userId,
-                connection -> {
-                    if (connection == null) {
-                        Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
-                        action.accept(null);
-                        return;
-                    }
-                    IAllowlistProviderService binder =
-                            (IAllowlistProviderService) connection.getServiceBinder();
-                    action.accept(binder);
-                }, APP_BINDING_TIMEOUT_MS);
+        Binder.withCleanCallingIdentity(() -> {
+            getAppBindingService().dispatchAppServiceEvent(AllowlistProviderServiceFinder.class,
+                    userId,
+                    connection -> {
+                        if (connection == null) {
+                            Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
+                            action.accept(null);
+                            return;
+                        }
+
+                        synchronized (mLock) {
+                            boolean isTestProvider = Objects.equals(connection.getPackageName(),
+                                    mTestProviderPackageName);
+
+                            // Don't dispatch the event if a test provider receives a regular
+                            // allowlist,
+                            // or if a non-test provider receives a test allowlist.
+                            if (isTestAllowlist != isTestProvider) {
+                                return;
+                            }
+                        }
+
+                        IAllowlistProviderService binder =
+                                (IAllowlistProviderService) connection.getServiceBinder();
+                        action.accept(binder);
+                    }, APP_BINDING_TIMEOUT_MS);
+        });
     }
 
     void addPackagesToShellAllowlist(int allowlistId, @NonNull List<SignedPackage> signedPackages) {
@@ -537,7 +586,7 @@ public final class AllowlistService extends SystemService {
     private void dumpUnchecked(@NonNull IndentingPrintWriter ipw) {
         synchronized (mLock) {
             ipw.printf("mAppBindingService: %s\n", mAppBindingService);
-            ipw.printf("mTestProviderService: %s\n", mTestProviderService);
+            ipw.printf("mTestProviderPackageName: %s\n", mTestProviderPackageName);
             // TODO(b/461828838): dump the map contents instead
             ipw.printf("mListenerRecords: %d entries\n", mListenerRecords.size());
             ipw.printf("mRequestListeners: %d entries\n", mRequestListeners.size());
@@ -595,7 +644,47 @@ public final class AllowlistService extends SystemService {
         }
     }
 
-    private final class AllowlistBinderService extends IAllowlistService.Stub {
+    private final class InternalService implements AllowlistManagerInternal {
+
+        @NonNull
+        @Override
+        public Set<String> getAllowlistProviderPackageNames(int userId) {
+            Set<String> providerPackageNames = new ArraySet<String>();
+
+            if (userId != UserHandle.USER_SYSTEM) {
+                // allowlist provider only exists for the system user
+                return providerPackageNames;
+            }
+
+            providerPackageNames.add(getContext().getResources().getString(
+                    com.android.internal.R.string.config_allowlistProviderServicePackage));
+
+            synchronized (mLock) {
+                if (mTestProviderPackageName != null) {
+                    providerPackageNames.add(mTestProviderPackageName);
+                }
+            }
+            return providerPackageNames;
+        }
+
+        @Override
+        public void registerTestProviderChangeListener(
+                @NonNull AllowlistManagerInternal.TestProviderChangeListener listener) {
+            synchronized (mLock) {
+                mTestProviderChangeListeners.add(listener);
+            }
+        }
+
+        @Override
+        public void unregisterTestProviderChangeListener(
+                @NonNull AllowlistManagerInternal.TestProviderChangeListener listener) {
+            synchronized (mLock) {
+                mTestProviderChangeListeners.remove(listener);
+            }
+        }
+    }
+
+    private final class BinderService extends IAllowlistService.Stub {
 
         @Override
         @EnforcePermission(QUERY_ALLOWLIST)
@@ -664,6 +753,26 @@ public final class AllowlistService extends SystemService {
                 } catch (RemoteException e) {
                     Slog.w(LOG_TAG, "Exception when triggering listeners in test "
                             + "AllowlistProvider", e);
+                }
+            }
+        }
+
+        @Override
+        @EnforcePermission(android.Manifest.permission.QUERY_ALLOWLIST)
+        public void setTestAllowlistProvider(@Nullable String packageName) {
+            setTestAllowlistProvider_enforcePermission();
+
+            List<AllowlistManagerInternal.TestProviderChangeListener> listeners = null;
+            synchronized (mLock) {
+                mTestProviderPackageName = packageName;
+                // When the test provider is null, unbind the connection through listener invocation
+                if (packageName == null) {
+                    listeners = new ArrayList<>(mTestProviderChangeListeners);
+                }
+            }
+            if (listeners != null) {
+                for (AllowlistManagerInternal.TestProviderChangeListener listener : listeners) {
+                    listener.onTestProviderChanged();
                 }
             }
         }

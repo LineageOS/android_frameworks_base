@@ -41,4 +41,7 @@ interface IAllowlistService {
 
     @EnforcePermission("QUERY_ALLOWLIST")
     void notifyAllowlistChangedListenersForTestProvider(in List<AllowlistRequest> requests);
+
+    @EnforcePermission("QUERY_ALLOWLIST")
+    void setTestAllowlistProvider(String packageName);
 }

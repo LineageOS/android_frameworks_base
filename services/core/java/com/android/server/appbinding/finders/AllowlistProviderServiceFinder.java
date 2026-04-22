@@ -21,12 +21,13 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.UserHandle;
+import android.os.allowlist.AllowlistManagerInternal;
 import android.os.allowlist.AllowlistProviderService;
 import android.os.allowlist.IAllowlistProviderService;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
+import com.android.server.LocalServices;
 import com.android.server.appbinding.AppBindingConstants;
 
 import java.util.Set;
@@ -35,10 +36,14 @@ import java.util.function.BiConsumer;
 public class AllowlistProviderServiceFinder
         extends AppServiceFinder<AllowlistProviderService, IAllowlistProviderService> {
 
+    private AllowlistManagerInternal mAllowlistManagerInternal;
+
     public AllowlistProviderServiceFinder(Context context,
             BiConsumer<AppServiceFinder, Integer> listener,
             Handler callbackHandler) {
         super(context, listener, callbackHandler);
+        mAllowlistManagerInternal = LocalServices.getService(
+                AllowlistManagerInternal.class);
     }
 
     @Override
@@ -64,12 +69,7 @@ public class AllowlistProviderServiceFinder
 
     @Override
     public Set<String> getTargetPackages(int userId) {
-        if (userId != UserHandle.USER_SYSTEM) {
-            // allowlist provider only exists for the system user
-            return Set.of();
-        }
-        return Set.of(mContext.getResources().getString(
-                com.android.internal.R.string.config_allowlistProviderServicePackage));
+        return mAllowlistManagerInternal.getAllowlistProviderPackageNames(userId);
     }
 
     @NonNull
@@ -88,4 +88,13 @@ public class AllowlistProviderServiceFinder
     public int getBindFlags(AppBindingConstants constants) {
         return 0;
     }
+
+    @Override
+    public void startMonitoring() {
+        mAllowlistManagerInternal.registerTestProviderChangeListener(mTestProviderChangeListener);
+    }
+
+    private final AllowlistManagerInternal.TestProviderChangeListener mTestProviderChangeListener =
+            () -> mListener.accept(AllowlistProviderServiceFinder.this, UserHandle.USER_SYSTEM);
+
 }
