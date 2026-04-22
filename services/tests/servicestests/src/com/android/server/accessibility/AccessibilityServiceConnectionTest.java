@@ -94,6 +94,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Tests for AccessibilityServiceConnection
@@ -183,6 +184,15 @@ public class AccessibilityServiceConnectionTest {
                         mMockA11yWindowManager, mMockActivityTaskManagerInternal);
         when(mMockSecurityPolicy.canPerformGestures(mConnection)).thenReturn(true);
         when(mMockSecurityPolicy.checkAccessibilityAccess(mConnection)).thenReturn(true);
+        when(mMockContext.bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true);
+
+        // Ensure the mock userState returns real collections so our add/remove calls work
+        Set<ComponentName> bindingServices = new HashSet<>();
+        Set<ComponentName> crashedServices = new HashSet<>();
+        Set<AccessibilityServiceConnection> connections = new HashSet<>();
+        when(mMockUserState.getBindingServicesLocked()).thenReturn(bindingServices);
+        when(mMockUserState.getCrashedServicesLocked()).thenReturn(crashedServices);
+        when(mMockUserState.getServiceConnections()).thenReturn(connections);
     }
 
     @After

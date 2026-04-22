@@ -194,11 +194,14 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
             if (userState.getBindInstantServiceAllowedLocked()) {
                 flags |= Context.BIND_ALLOW_INSTANT;
             }
-            if (mClientBinder == null
-                    && mContext.bindServiceAsUser(
-                            mIntent, this, flags, new UserHandle(userState.mUserId))) {
+            if (mClientBinder == null) {
                 userState.getBindingServicesLocked().add(mComponentName);
                 userState.addServiceConnectionLocked(this);
+                if (!mContext.bindServiceAsUser(
+                        mIntent, this, flags, new UserHandle(userState.mUserId))) {
+                    userState.getBindingServicesLocked().remove(mComponentName);
+                    userState.removeServiceConnectionLocked(this);
+                }
             }
         } finally {
             Binder.restoreCallingIdentity(identity);

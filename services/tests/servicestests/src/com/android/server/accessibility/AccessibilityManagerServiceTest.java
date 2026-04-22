@@ -487,6 +487,7 @@ public class AccessibilityManagerServiceTest {
     @Test
     public void testOnSystemActionsChanged() throws Exception {
         setupAccessibilityServiceConnection(0);
+        mTestableLooper.processAllMessages();
         final AccessibilityUserState userState = mA11yms.mUserStates.get(
                 mA11yms.getCurrentUserIdLocked());
 
@@ -814,14 +815,18 @@ public class AccessibilityManagerServiceTest {
     @Test
     public void testOnClientChange_boundServiceCanControlMagnification_requestConnection() {
         when(mProxyManager.canRetrieveInteractiveWindowsLocked()).thenReturn(false);
+        doReturn(true).when(mMockSecurityPolicy).canControlMagnification(any());
 
         setupAccessibilityServiceConnection(0);
-        when(mMockSecurityPolicy.canControlMagnification(any())).thenReturn(true);
+        final AccessibilityUserState userState = mA11yms.mUserStates.get(
+                mA11yms.getCurrentUserIdLocked());
+        userState.getEnabledServicesLocked().add(COMPONENT_NAME);
 
         // Invokes client change to trigger onUserStateChanged.
         mA11yms.onClientChangeLocked(/* serviceInfoChanged= */false);
+        mTestableLooper.processAllMessages();
 
-        verify(mMockMagnificationConnectionManager).requestConnection(true);
+        verify(mMockMagnificationConnectionManager, atLeastOnce()).requestConnection(true);
     }
 
     @SmallTest
@@ -877,6 +882,7 @@ public class AccessibilityManagerServiceTest {
     @Test
     public void testUnbindIme_whenServiceCrashed() {
         setupAccessibilityServiceConnection(AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR);
+        mTestableLooper.processAllMessages();
         mAccessibilityServiceConnection.binderDied();
         verify(mMockSystemSupport).unbindImeLocked(mAccessibilityServiceConnection);
     }
@@ -884,6 +890,7 @@ public class AccessibilityManagerServiceTest {
     @Test
     public void testUnbindService_whenServiceCrashedThenUserSwitched() {
         setupAccessibilityServiceConnection(0);
+        mTestableLooper.processAllMessages();
         final int userId = mA11yms.getCurrentUserIdLocked();
         final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
         assertThat(userState.mBoundServices).contains(mAccessibilityServiceConnection);
