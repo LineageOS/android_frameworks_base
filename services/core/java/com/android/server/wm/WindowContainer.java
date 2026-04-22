@@ -1532,10 +1532,9 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
     @ScreenOrientation
     int setOrientation(@ScreenOrientation int requestedOrientation,
             @Nullable WindowContainer requestingContainer) {
-        if (getOverrideOrientation() == requestedOrientation) {
-            return requestedOrientation;
+        if (!setOverrideOrientation(requestedOrientation)) {
+            return getOverrideOrientation();
         }
-        setOverrideOrientation(requestedOrientation);
         final WindowContainer parent = getParent();
         if (parent == null) {
             return requestedOrientation;
@@ -1634,8 +1633,13 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
         return mOverrideOrientation;
     }
 
-    protected void setOverrideOrientation(@ScreenOrientation int orientation) {
+    /** Returns {@code true} if the orientation has changed. */
+    final boolean setOverrideOrientation(@ScreenOrientation int orientation) {
+        if (mOverrideOrientation == orientation) {
+            return false;
+        }
         mOverrideOrientation = orientation;
+        return true;
     }
 
     /**
