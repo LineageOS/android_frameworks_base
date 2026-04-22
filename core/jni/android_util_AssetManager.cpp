@@ -1165,15 +1165,15 @@ static jintArray NativeAttributeResolutionStack(JNIEnv* env, jclass /*clazz*/, j
   }
 
   const auto maybe_style_stack = assetmanager->GetBagResIdStack(xml_style_res);
-  if (!maybe_style_stack.ok()) {
-    jniThrowIOException(env, EBADMSG);
-    return nullptr;
+  if (!maybe_style_stack.has_value()) {
+      jniThrowIOException(env, EBADMSG);
+      return nullptr;
   }
   const auto& style_stack = *maybe_style_stack.value();
   const auto maybe_def_style_stack = assetmanager->GetBagResIdStack(def_style_resid);
-  if (!maybe_def_style_stack.ok()) {
-    jniThrowIOException(env, EBADMSG);
-    return nullptr;
+  if (!maybe_def_style_stack.has_value()) {
+      jniThrowIOException(env, EBADMSG);
+      return nullptr;
   }
   const auto& def_style_stack = *maybe_def_style_stack.value();
 

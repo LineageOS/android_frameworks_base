@@ -141,7 +141,7 @@ public:
                 mConsumerObject = nullptr;
             }
         });
-        if (!captureResults.fenceResult.ok() || captureResults.buffer == nullptr) {
+        if (!captureResults.fenceResult.has_value() || captureResults.buffer == nullptr) {
             env->CallVoidMethod(mConsumerObject, gConsumerClassInfo.accept, nullptr,
                                 fenceStatus(captureResults.fenceResult));
             checkAndClearException(env, "accept");

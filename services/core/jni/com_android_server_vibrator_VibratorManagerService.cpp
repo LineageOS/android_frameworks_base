@@ -621,7 +621,7 @@ static jint nativeReadHapticGeneratorStream(JNIEnv* env, jclass /* clazz */, jlo
 
     auto result = session->readStream(static_cast<int32_t>(vibratorId), bufferSpan);
 
-    if (!result.ok()) {
+    if (!result.has_value()) {
         ALOGE("%s: Error reading from haptic stream: %s", __func__,
               result.error().message().c_str());
         return -EIO;

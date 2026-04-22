@@ -416,7 +416,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < numDisplays; i++) {
         // 1. Capture the screen
         auto captureResult = screencap::capture(displaysToCapture[i], captureArgs);
-        if (!captureResult.ok()) {
+        if (!captureResult.has_value()) {
             fprintf(stderr, "%sCapturing failed.\n", captureResult.error().message().c_str());
             return 1;
         }

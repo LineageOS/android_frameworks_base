@@ -737,7 +737,7 @@ void NativeInputManager::setDisplayViewports(JNIEnv* env, jobjectArray viewportO
 void NativeInputManager::setDisplayTopology(JNIEnv* env, jobject topologyGraph) {
     const base::Result<DisplayTopologyGraph> result =
             android_hardware_display_DisplayTopologyGraph_toNative(env, topologyGraph);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         LOG(ERROR) << "Ignoring Invalid DisplayTopology" << result.error();
         return;
     }
@@ -1264,7 +1264,7 @@ std::shared_ptr<KeyCharacterMap> NativeInputManager::getKeyboardLayoutOverlay(
         base::Result<std::shared_ptr<KeyCharacterMap>> ret =
                 KeyCharacterMap::loadContents(filenameChars.c_str(), contentsChars.c_str(),
                                               KeyCharacterMap::Format::OVERLAY);
-        if (ret.ok()) {
+        if (ret.has_value()) {
             result = *ret;
         }
     }
@@ -2620,7 +2620,7 @@ static jobject nativeCreateInputChannel(JNIEnv* env, jobject nativeImplObj, jstr
 
     base::Result<std::unique_ptr<InputChannel>> inputChannel = im->createInputChannel(name);
 
-    if (!inputChannel.ok()) {
+    if (!inputChannel.has_value()) {
         std::string message = inputChannel.error().message();
         message += StringPrintf(" Status=%d", static_cast<int>(inputChannel.error().code()));
         jniThrowRuntimeException(env, message.c_str());
@@ -2652,7 +2652,7 @@ static jobject nativeCreateFocusInputMonitor(JNIEnv* env, jobject nativeImplObj,
     base::Result<std::unique_ptr<InputChannel>> inputChannel =
             im->createFocusInputMonitor(ui::LogicalDisplayId{displayId}, name, gui::Pid{pid});
 
-    if (!inputChannel.ok()) {
+    if (!inputChannel.has_value()) {
         std::string message = inputChannel.error().message();
         message += StringPrintf(" Status=%d", static_cast<int>(inputChannel.error().code()));
         jniThrowRuntimeException(env, message.c_str());

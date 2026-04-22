@@ -224,14 +224,14 @@ std::unique_ptr<uint8_t[]> Copy(const BigBuffer& buffer) {
 }
 
 StringPiece16 GetString16(const android::ResStringPool& pool, size_t idx) {
-  if (auto str = pool.stringAt(idx); str.ok()) {
+  if (auto str = pool.stringAt(idx); str.has_value()) {
     return *str;
   }
   return StringPiece16();
 }
 
 std::string GetString(const android::ResStringPool& pool, size_t idx) {
-  if (auto str = pool.string8At(idx); str.ok()) {
+  if (auto str = pool.string8At(idx); str.has_value()) {
     return ModifiedUtf8ToUtf8(*str);
   }
   return Utf16ToUtf8(GetString16(pool, idx));

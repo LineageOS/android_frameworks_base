@@ -50,7 +50,7 @@ static void android_view_MotionPredictor_nativeRecord(JNIEnv* env, jclass clazz,
     MotionEvent* motionEvent = android_view_MotionEvent_getNativePtr(env, event);
 
     android::base::Result<void> result = predictor->record(*motionEvent);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         jniThrowException(env, "java/lang/IllegalArgumentException",
                           result.error().message().c_str());
     }
