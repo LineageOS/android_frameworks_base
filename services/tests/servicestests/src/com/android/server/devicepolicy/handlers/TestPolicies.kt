@@ -178,7 +178,7 @@ object ListOfStringPolicy {
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
-            /* maxListLength= */ Integer.MAX_VALUE,
+            /* maxListLength= */ 10000,
         )
     val anyTransportValue: PolicyValueTransport =
         PolicyValueTransport.listOfStringField(listOf("anyValue"))
@@ -357,7 +357,7 @@ object ListOfPackagePolicy {
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
-            /* maxListLength= */ Integer.MAX_VALUE,
+            /* maxListLength= */ 10000,
         )
     val anyTransportValue: PolicyValueTransport =
         PolicyValueTransport.listOfPackageField(

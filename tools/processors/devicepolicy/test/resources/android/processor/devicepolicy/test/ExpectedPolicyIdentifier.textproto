@@ -645,6 +645,7 @@ policy_metadata {
       resolution_mechanism {
         custom: true
       }
+      max_list_length: 10000
     }
   }
   allowed_scopes: POLICY_SCOPE_USER
@@ -670,6 +671,7 @@ policy_metadata {
       resolution_mechanism {
         custom: true
       }
+      max_list_length: 10000
     }
   }
   allowed_scopes: POLICY_SCOPE_USER
@@ -694,6 +696,7 @@ policy_metadata {
       resolution_mechanism {
         union: true
       }
+      max_list_length: 10000
     }
   }
   allowed_scopes: POLICY_SCOPE_USER
@@ -719,6 +722,7 @@ policy_metadata {
       resolution_mechanism {
         custom: true
       }
+      max_list_length: 10000
     }
   }
   allowed_scopes: POLICY_SCOPE_USER
@@ -763,6 +767,7 @@ policy_metadata {
       resolution_mechanism {
         custom: true
       }
+      max_list_length: 10000
     }
   }
   allowed_scopes: POLICY_SCOPE_USER

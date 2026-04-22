@@ -80,6 +80,7 @@ class ListOfStringProcessor(processingEnv: ProcessingEnvironment) :
                         .setStringMetadata(getStringMetadata(listOfStringDefinition))
                         .setEmptyListAllowed(listOfStringDefinition.emptyListAllowed)
                         .setResolutionMechanism(resolutionMechanism)
+                        .setMaxListLength(listOfStringDefinition.maxListLength)
                 )
                 .build()
 

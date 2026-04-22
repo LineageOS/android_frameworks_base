@@ -62,7 +62,7 @@ class ListOfPackageGeneratorTest {
                         ),
                         /* resolutionMechanism= */ null,
                         /* emptyListAllowed= */ false,
-                        /* maxListLength= */ Integer.MAX_VALUE
+                        /* maxListLength= */ 10000
                     ));
                 """,
         )
@@ -134,7 +134,7 @@ class ListOfPackageGeneratorTest {
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<PackageIdentifier>>(),
                       /* emptyListAllowed= */ false,
-                      /* maxListLength= */ Integer.MAX_VALUE
+                      /* maxListLength= */ 10000
                   ));
                 """,
         )

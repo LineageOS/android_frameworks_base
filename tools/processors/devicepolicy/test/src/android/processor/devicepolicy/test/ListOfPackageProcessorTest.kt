@@ -153,6 +153,31 @@ class ListOfPackageProcessorTest {
         assertThat(generatedMaxListLength).isEqualTo(10)
     }
 
+    @Test
+    fun test_defaultMaxListLength_is10000() {
+        val generatedMaxListLength =
+            compiler
+                .compileExpectSuccess(
+                    """
+                        /** Default max list length.  */
+                        @ListOfPackagePolicyDefinition(
+                                base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    ${ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET}
+                                ),
+                                resolutionMechanism = @ListResolutionMechanism(union=true)
+                        )
+                        public static final PolicyIdentifier<List<PackageIdentifier>> POLICY_KEY =
+                            new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getListMetadata()
+                ?.maxListLength
+
+        assertThat(generatedMaxListLength).isEqualTo(10000)
+    }
+
     private fun PolicyMetadataList.getListMetadata(): ListPolicyMetadata? =
         this.getPolicyMetadataList()
             ?.getOrNull(0)
