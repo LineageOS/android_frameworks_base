@@ -291,16 +291,6 @@ flag {
 }
 
 flag {
-    name: "respect_requested_task_snapshot_resolution"
-    namespace: "windowing_frontend"
-    description: "Produce a task snapshot object that respects the requested resolution, and only cache low resolution snapshot in system server."
-    bug: "238206323"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_handlers_debugging_mode"
     namespace: "windowing_frontend"
     description: "collect data on handlers that did or did not play"
