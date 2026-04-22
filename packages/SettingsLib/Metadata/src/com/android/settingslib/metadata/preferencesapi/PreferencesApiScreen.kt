@@ -254,7 +254,8 @@ private constructor(
                 parameters = keyParameters ?: ValidatedKeyParameters.EMPTY,
             )
 
-        screenPreconditions?.check(opContext)?.let {
+        for (precondition in screenPreconditions) {
+            val it = precondition.check(opContext)
             if (it is Disallowed) {
                 Log.d(TAG, "Screen precondition failed: ${it.getReason(context)}")
             }
@@ -283,7 +284,7 @@ private constructor(
     var flag: FlagConfig? = null
     var parametersSchema: KeyParametersSchema? = null
     var screenPermissions: Permissions? = null
-    var screenPreconditions: PreconditionsConfig? = null
+    val screenPreconditions = mutableListOf<PreconditionConfig>()
     var screenTags: List<String>? = null
     var screenSensitivityLevel: @SensitivityLevel Int? = null
 
@@ -341,7 +342,7 @@ private constructor(
      * ) {
      *     flag { Flags.FooBarFlag() }
      *     permissions(Manifest.permission.PERMISSION)
-     *     preconditions("My precondition description") { context ->
+     *     precondition("My precondition description") { context ->
      *         if (conditionFoo(context)) {
      *             Allowed
      *         } else {
@@ -351,7 +352,7 @@ private constructor(
      *
      *     get {
      *         permissions(Manifest.permission.PERMISSION_GET)
-     *         preconditions("My get precondition description") { context ->
+     *         precondition("My get precondition description") { context ->
      *             if (conditionBar(context)) {
      *                 Allowed
      *             } else {
@@ -367,14 +368,14 @@ private constructor(
      *
      *     set {
      *         permissions(Manifest.permission.PERMISSION_SET)
-     *         preconditions("My set precondition description") { context ->
+     *         precondition("My set precondition description") { context ->
      *             if (conditionFooBar(context)) {
      *                 Allowed
      *             } else {
      *                 Custom("condition FooBar not met")
      *             }
      *         }
-     *         valuePreconditions("My value precondition description") { context, value ->
+     *         valuePrecondition("My value precondition description") { context, value ->
      *             if (conditionBarFoo(context, value)) {
      *                 Allowed
      *             } else {
@@ -488,7 +489,7 @@ private constructor(
             parametersSchema != null ||
                 preferences.isNotEmpty() ||
                 screenPermissions != null ||
-                screenPreconditions != null ||
+                screenPreconditions.isNotEmpty() ||
                 screenTags != null ||
                 screenSensitivityLevel != null
         ) {
@@ -531,7 +532,7 @@ private constructor(
             throw ApiDslValidationException(getExceptionMessageMultipleDefines("parameters"))
         }
 
-        if (preferences.isEmpty() && screenPermissions == null && screenPreconditions == null) {
+        if (preferences.isEmpty() && screenPermissions == null && screenPreconditions.isEmpty()) {
             val scope = ParameterizationConfig()
             scope.lambda()
             parametersSchema = scope.buildSchema()
@@ -617,7 +618,7 @@ private constructor(
             throw ApiDslValidationException(getExceptionMessageMultipleDefines("permissions"))
         }
 
-        if (preferences.isNotEmpty() || screenPreconditions != null) {
+        if (preferences.isNotEmpty() || screenPreconditions.isNotEmpty()) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("permissions"))
         }
 
@@ -641,30 +642,54 @@ private constructor(
     /** Create a [Permissions] which requires either of two permissions. */
     infix fun String.or(other: Permissions): Permissions = Permissions.anyOf(this) or other
 
+    protected fun precondition(
+        @StringRes description: Int,
+        lambda: suspend ApiOperationContext.() -> ApiPreconditions,
+    ) {
+        setPreconditions(PreconditionConfig(description, lambda))
+    }
+
+    protected fun precondition(
+        description: String,
+        lambda: suspend ApiOperationContext.() -> ApiPreconditions,
+    ) {
+        setPreconditions(PreconditionConfig(description, lambda))
+    }
+
+    /**
+     * @deprecated Use [precondition] instead.
+     */
+    @Deprecated(
+        message = "Use precondition instead",
+        replaceWith = ReplaceWith("precondition(description, lambda)")
+    )
     protected fun preconditions(
         @StringRes description: Int,
         lambda: suspend ApiOperationContext.() -> ApiPreconditions,
     ) {
-        setPreconditions(PreconditionsConfig(description, lambda))
+        precondition(description, lambda)
     }
 
+    /**
+     * @deprecated Use [precondition] instead.
+     */
+    @Deprecated(
+        message = "Use precondition instead",
+        replaceWith = ReplaceWith("precondition(description, lambda)")
+    )
     protected fun preconditions(
         description: String,
         lambda: suspend ApiOperationContext.() -> ApiPreconditions,
     ) {
-        setPreconditions(PreconditionsConfig(description, lambda))
+        precondition(description, lambda)
     }
 
-    private fun setPreconditions(config: PreconditionsConfig) {
-        if (screenPreconditions != null) {
-            throw ApiDslValidationException(getExceptionMessageMultipleDefines("preconditions"))
-        }
-
+    private fun setPreconditions(config: PreconditionConfig) {
         if (preferences.isNotEmpty()) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
 
-        screenPreconditions = config
+        screenPreconditions.add(config)
     }
 
     companion object {

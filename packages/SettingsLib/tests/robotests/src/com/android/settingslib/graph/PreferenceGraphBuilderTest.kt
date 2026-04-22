@@ -35,7 +35,6 @@ import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
 import com.google.common.truth.Truth.assertThat
-import com.android.settingslib.graph.PreferenceGetterFlags
 import com.android.settingslib.metadata.CatalystFlagProvider
 import com.android.settingslib.metadata.CatalystFlagProviderFactory
 import com.android.settingslib.metadata.KeyParametersSchema
@@ -43,7 +42,7 @@ import com.android.settingslib.metadata.PreferenceSetWarningProvider
 import com.android.settingslib.metadata.WarningInfo
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.GetConfig
-import com.android.settingslib.metadata.preferencesapi.PreconditionsConfig
+import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.SetConfig
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget
 import kotlinx.coroutines.CoroutineScope
@@ -105,8 +104,8 @@ class PreferenceGraphBuilderTest {
     private open class TestApiPreference(
         override val key: String = "key",
         override val purpose: Int = 0,
-        override val screenPreconditions: PreconditionsConfig? = null,
-        override val preconditions: PreconditionsConfig? = null,
+        override val screenPreconditions: List<PreconditionConfig> = emptyList(),
+        override val preconditions: List<PreconditionConfig> = emptyList(),
         override val get: GetConfig<Int> = GetConfig(execute = { 42 }),
         override val set: SetConfig<Int>? = null,
         val parametersSchema: KeyParametersSchema? = null,
@@ -205,7 +204,7 @@ class PreferenceGraphBuilderTest {
             purpose = 0,
         ) {
             init {
-                preconditions("screen_precondition_desc") { Allowed }
+                precondition("screen_precondition_desc") { Allowed }
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
@@ -217,7 +216,7 @@ class PreferenceGraphBuilderTest {
         }
         val preference = screen.preferences.first()
         val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
-        assertThat(proto.getPreconditionsList).containsExactly("screen_precondition_desc")
+        assertThat(proto.getPreconditionsStatusList.map { it.precondition }).containsExactly("screen_precondition_desc")
     }
 
     @Test
@@ -234,7 +233,7 @@ class PreferenceGraphBuilderTest {
                     type = AnyInt,
                     purpose = 0,
                 ) {
-                    preconditions("precondition_desc") { Allowed }
+                    precondition("precondition_desc") { Allowed }
                     get { execute { 42 } }
                 }
             }
@@ -242,7 +241,7 @@ class PreferenceGraphBuilderTest {
         val preference = screen.preferences.first()
         val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
 
-        assertThat(proto.getPreconditionsList).containsExactly("precondition_desc")
+        assertThat(proto.getPreconditionsStatusList.map { it.precondition }).containsExactly("precondition_desc")
     }
 
     @Test
@@ -260,7 +259,7 @@ class PreferenceGraphBuilderTest {
                     purpose = 0,
                 ) {
                     get {
-                        preconditions("get_precondition_desc") { Allowed }
+                        precondition("get_precondition_desc") { Allowed }
                         execute { 42 }
                     }
                 }
@@ -269,7 +268,7 @@ class PreferenceGraphBuilderTest {
         val preference = screen.preferences.first()
         val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
 
-        assertThat(proto.getPreconditionsList).containsExactly("get_precondition_desc")
+        assertThat(proto.getPreconditionsStatusList.map { it.precondition }).containsExactly("get_precondition_desc")
     }
 
     @Test
@@ -290,7 +289,7 @@ class PreferenceGraphBuilderTest {
                         execute { 1 }
                     }
                     set {
-                        preconditions("set_precondition_desc") { Allowed }
+                        precondition("set_precondition_desc") { Allowed }
                         execute {}
                     }
                 }
@@ -299,7 +298,7 @@ class PreferenceGraphBuilderTest {
         val preference = screen.preferences.first()
         val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
 
-        assertThat(proto.setPreconditionsList).containsExactly("set_precondition_desc")
+        assertThat(proto.setPreconditionsStatusList.map { it.precondition }).containsExactly("set_precondition_desc")
     }
 
     @Test
@@ -320,7 +319,7 @@ class PreferenceGraphBuilderTest {
                         execute { 1 }
                     }
                     set {
-                        valuePreconditions("set_value_precondition_desc") { _ -> Allowed }
+                        valuePrecondition("set_value_precondition_desc") { _ -> Allowed }
                         execute {}
                     }
                 }
@@ -329,7 +328,7 @@ class PreferenceGraphBuilderTest {
         val preference = screen.preferences.first()
         val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
 
-        assertThat(proto.setPreconditionsList).containsExactly("set_value_precondition_desc")
+        assertThat(proto.setPreconditionsStatusList.map { it.precondition }).containsExactly("set_value_precondition_desc")
     }
 
     @Test
@@ -341,12 +340,12 @@ class PreferenceGraphBuilderTest {
             purpose = 0,
         ) {
             init {
-                preconditions("get_precondition_desc") { Allowed }
+                precondition("get_precondition_desc") { Allowed }
             }
         }
         val proto = preference.toProto(context, 0, 0, screenMetadata, false, 0)
 
-        assertThat(proto.getPreconditionsList).containsExactly("get_precondition_desc")
+        assertThat(proto.getPreconditionsStatusList.map { it.precondition }).containsExactly("get_precondition_desc")
     }
 
     @Test
@@ -563,7 +562,7 @@ class PreferenceGraphBuilderTest {
                     }
                     set {
                         warning {
-                            preconditions("set_warning_preconditions_desc") { Allowed }
+                            precondition("set_warning_preconditions_desc") { Allowed }
                             warn("set_warning_with_preconditions_message")
                         }
                         execute {}
@@ -597,7 +596,7 @@ class PreferenceGraphBuilderTest {
                     }
                     set {
                         warning {
-                            valuePreconditions("set_warning_value_preconditions_desc") { _ -> Allowed }
+                            valuePrecondition("set_warning_value_preconditions_desc") { _ -> Allowed }
                             warn("set_warning_with_value_preconditions_message")
                         }
                         execute {}

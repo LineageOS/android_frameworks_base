@@ -52,6 +52,7 @@ import com.android.settingslib.metadata.EXTRA_BINDING_SCREEN_ARGS
 import com.android.settingslib.metadata.IntRangeValuePreference
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.PersistentPreference
+import com.android.settingslib.metadata.PreferenceSetWarningProvider
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
@@ -72,6 +73,7 @@ import com.android.settingslib.metadata.ValueDescriptor
 import com.android.settingslib.metadata.getTrampolinedLaunchIntent
 import com.android.settingslib.metadata.isExposable
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
+import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.extractSafety
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
@@ -733,53 +735,69 @@ fun PreferenceMetadata.toProto(
         purpose = metadata.purpose
         val includeValue = flags.includeValue()
         if (metadata is ApiPreference<*, *>) {
-            addPreconditionStatus(
-                context,
-                metadata.screenPreconditions?.getDescription(context),
-                includeValue,
-                isGet = true,
-                evaluate = { metadata.evaluatePreconditions(context, metadata.screenPreconditions) },
-            )
-            addPreconditionStatus(
-                context,
-                metadata.preconditions?.getDescription(context),
-                includeValue,
-                isGet = true,
-                evaluate = { metadata.evaluatePreconditions(context, metadata.preconditions) },
-            )
-            addPreconditionStatus(
-                context,
-                metadata.get.preconditions?.getDescription(context),
-                includeValue,
-                isGet = true,
-                evaluate = { metadata.evaluatePreconditions(context, metadata.get.preconditions) },
-            )
-            addPreconditionStatus(
-                context,
-                metadata.set?.preconditions?.getDescription(context),
-                includeValue,
-                isGet = false,
-                evaluate = { metadata.evaluatePreconditions(context, metadata.set?.preconditions) },
-            )
-            addPreconditionStatus(
-                context,
-                metadata.set?.valuePreconditions?.getDescription(context),
-                includeValue,
-                isGet = false,
-                // TODO: should this be null?
-                evaluate = { metadata.evaluatePreconditions(context, null) },
-            )
+            val operationContext = metadata.getApiOperationContext(context)
+
+            for (precondition in metadata.screenPreconditions) {
+                addPreconditionStatus(
+                    context,
+                    precondition.getDescription(context),
+                    includeValue,
+                    isGet = true,
+                    evaluate = { precondition.check(operationContext) },
+                )
+            }
+            for (precondition in metadata.preconditions) {
+                addPreconditionStatus(
+                    context,
+                    precondition.getDescription(context),
+                    includeValue,
+                    isGet = true,
+                    evaluate = { precondition.check(operationContext) },
+                )
+            }
+            for (precondition in metadata.get.preconditions) {
+                addPreconditionStatus(
+                    context,
+                    precondition.getDescription(context),
+                    includeValue,
+                    isGet = true,
+                    evaluate = { precondition.check(operationContext) },
+                )
+            }
+            val setPreconditions = metadata.set?.preconditions ?: emptyList()
+            for (precondition in setPreconditions) {
+                addPreconditionStatus(
+                    context,
+                    precondition.getDescription(context),
+                    includeValue,
+                    isGet = false,
+                    evaluate = { precondition.check(operationContext) },
+                )
+            }
+            val valuePreconditions = metadata.set?.valuePreconditions ?: emptyList()
+            for (precondition in valuePreconditions) {
+                addPreconditionStatus(
+                    context,
+                    precondition.getDescription(context),
+                    includeValue,
+                    isGet = false,
+                )
+            }
             metadata.set?.warning?.let { warningConfig ->
                 setWarning = setWarningProto {
                     warning = warningConfig.getWarning(context)
                     val preconditionsDescription =
                         when {
-                            warningConfig.preconditions != null -> {
-                                warningConfig.preconditions!!.getDescription(context)
+                            warningConfig.preconditions.isNotEmpty() -> {
+                                warningConfig.preconditions.joinToString(", ") {
+                                    it.getDescription(context)
+                                }
                             }
 
-                            warningConfig.valuePreconditions != null -> {
-                                warningConfig.valuePreconditions!!.getDescription(context)
+                            warningConfig.valuePreconditions.isNotEmpty() -> {
+                                warningConfig.valuePreconditions.joinToString(", ") {
+                                    it.getDescription(context)
+                                }
                             }
 
                             else -> null
@@ -788,13 +806,16 @@ fun PreferenceMetadata.toProto(
                 }
             }
         } else if (metadata is PreferencesApiScreen) {
-            addPreconditionStatus(
-                context,
-                metadata.screenPreconditions?.getDescription(context),
-                includeValue,
-                isGet = true,
-                evaluate = { metadata.evaluatePreconditions(context) },
-            )
+            val operationContext = ApiOperationContext(context, parameters = metadata.keyParameters ?: ValidatedKeyParameters.EMPTY)
+            for (precondition in metadata.screenPreconditions) {
+                addPreconditionStatus(
+                    context,
+                    precondition.getDescription(context),
+                    includeValue,
+                    isGet = true,
+                    evaluate = { precondition.check(operationContext) },
+                )
+            }
         } else if (metadata is PreferenceAvailabilityProvider) {
             addPreconditionStatus(
                 context,
@@ -810,6 +831,14 @@ fun PreferenceMetadata.toProto(
                         )
                 },
             )
+        }
+        if (metadata is PreferenceSetWarningProvider && metadata !is ApiPreference<*, *>) {
+            metadata.setWarning?.let { warningConfig ->
+                setWarning = setWarningProto {
+                    warning = warningConfig.warningMessage
+                    warningConfig.preconditionsDescription?.let { addPreconditions(it) }
+                }
+            }
         }
         // We treat enabled as "get" for screens as it appears that's the way they've been used.
         metadata.getEnabledDescription()?.let {
