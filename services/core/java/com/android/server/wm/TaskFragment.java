@@ -1904,6 +1904,12 @@ class TaskFragment extends WindowContainer<WindowContainer> {
 
     private boolean shouldAutoPip(@Nullable ActivityRecord resuming, @NonNull ActivityRecord prev,
             boolean userLeaving) {
+        if (mTransitionController.getCollectingTransition() != null
+                && mTransitionController.getCollectingTransition().getPipActivity() != null) {
+            // If there is a collecting transition with a cached PiP candidate already, then
+            // do not allow any other activities to auto-pip at the moment.
+            return false;
+        }
         // We do not want to trigger auto-PiP upon launch of a translucent activity.
         final boolean prevIsGettingOccluded = (resuming != null)
                 ? resuming.occludesParent()
