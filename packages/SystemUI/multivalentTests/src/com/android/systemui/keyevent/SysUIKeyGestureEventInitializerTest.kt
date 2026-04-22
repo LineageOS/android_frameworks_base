@@ -36,8 +36,8 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorLauncher
-import com.android.systemui.contextualcursor.domain.interactor.EntryPointType
+import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor
+import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.EntryPointType
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureKeyboardShortcutInteractor
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
@@ -77,7 +77,7 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
     @Mock private lateinit var launcherProxyService: LauncherProxyService
     @Mock private lateinit var launcherProxy: ILauncherProxy
 
-    @Mock private lateinit var contextualCursorLauncher: ContextualCursorLauncher
+    @Mock private lateinit var contextualCursorInteractor: ContextualCursorInteractor
 
     @Captor private lateinit var keyGestureEventsCaptor: ArgumentCaptor<List<Int>>
     @Captor
@@ -102,7 +102,7 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
                 shadeExpansionTargetDisplayInteractor,
                 screenCaptureKeyboardShortcutInteractor,
                 launcherProxyService,
-                Optional.of(contextualCursorLauncher),
+                Optional.of(contextualCursorInteractor),
             )
     }
 
@@ -276,7 +276,8 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
             /* focusedToken= */ null,
         )
 
-        verify(contextualCursorLauncher).launch(eq(EntryPointType.KEYBOARD_SHORTCUT), any())
+        verify(contextualCursorInteractor)
+            .onUserTrigger(eq(EntryPointType.KEYBOARD_SHORTCUT), any())
     }
 
     @Test

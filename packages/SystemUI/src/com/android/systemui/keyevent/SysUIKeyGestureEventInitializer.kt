@@ -34,8 +34,8 @@ import com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut
 import com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut
 import com.android.systemui.CoreStartable
 import com.android.systemui.LauncherProxyService
-import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorLauncher
-import com.android.systemui.contextualcursor.domain.interactor.EntryPointType
+import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor
+import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.EntryPointType
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.res.R
@@ -64,7 +64,7 @@ constructor(
     private val shadeExpansionTargetDisplayInteractor: ShadeExpansionTargetDisplayInteractor,
     private val screenCaptureKeyboardShortcutInteractor: ScreenCaptureKeyboardShortcutInteractor,
     private val launcherProxyService: LauncherProxyService,
-    private val optionalContextualCursorLauncher: Optional<ContextualCursorLauncher>,
+    private val optionalContextualCursorInteractor: Optional<ContextualCursorInteractor>,
 ) : CoreStartable {
     override fun start() {
         registerKeyGestureEventHandlers()
@@ -123,8 +123,8 @@ constructor(
                     )
                 }
                 KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR -> {
-                    optionalContextualCursorLauncher.ifPresent {
-                        it.launch(EntryPointType.KEYBOARD_SHORTCUT)
+                    optionalContextualCursorInteractor.ifPresent {
+                        it.onUserTrigger(EntryPointType.KEYBOARD_SHORTCUT)
                     }
                 }
                 else ->

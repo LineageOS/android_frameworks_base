@@ -14,10 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.systemui.contextualcursor.domain.interactor
+package com.android.systemui.contextualcursor
 
-import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.Kosmos.Fixture
-import org.mockito.kotlin.mock
+import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor
+import dagger.BindsOptionalOf
+import dagger.Module
 
-var Kosmos.contextualCursorLauncher by Fixture { mock<ContextualCursorLauncher>() }
+@Module
+abstract class ContextualCursorInteractorModule {
+    @BindsOptionalOf abstract fun bindContextualCursorInteractor(): ContextualCursorInteractor
+}
