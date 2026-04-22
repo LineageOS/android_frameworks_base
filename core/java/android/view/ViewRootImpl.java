@@ -123,7 +123,6 @@ import static android.view.flags.Flags.atomicTraversalBarrier;
 import static android.view.flags.Flags.enableWindowlessWindowFocusNavigation;
 import static android.view.flags.Flags.holdbackAtomicTraversalBarrier;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
-import static android.view.flags.Flags.sensitiveContentPrematureProtectionRemovedFix;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 import static android.view.flags.Flags.toolkitFrameRateDebug;
 import static android.view.flags.Flags.toolkitFrameRateTouchBoost25q1;
@@ -5158,10 +5157,6 @@ public final class ViewRootImpl implements ViewParent,
      * Remove sensitive content protection, when there is no visible sensitive view.
      */
     void removeSensitiveContentAppProtection() {
-        if (!sensitiveContentPrematureProtectionRemovedFix()) {
-            applySensitiveContentAppProtection(false);
-            return;
-        }
         if (DEBUG_SENSITIVE_CONTENT) {
             Log.d(TAG, "Add transaction to remove sensitive content protection, package="
                     + mContext.getPackageName() + ", token=" + getWindowToken());
