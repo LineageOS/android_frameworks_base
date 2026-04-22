@@ -588,14 +588,12 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             return;
         }
 
-        if (Flags.changeDefaultDisplayLidClosed()) {
-            if (mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)
-                    && !state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
-                prepareForTransitionOutOfDockedStateLocked();
-            } else if (!mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)
-                    && state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
-                createLayoutWithDefaultSecondaryDisplayLocked(state.getIdentifier());
-            }
+        if (mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)
+                && !state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+            prepareForTransitionOutOfDockedStateLocked();
+        } else if (!mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)
+                && state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+            createLayoutWithDefaultSecondaryDisplayLocked(state.getIdentifier());
         }
 
         // As part of a state transition, we may need to turn off some displays temporarily so that
@@ -641,8 +639,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                 // between the transition from one layout to another.
                 final int wakeReason;
                 final String wakeDetails;
-                if (!Flags.changeDefaultDisplayLidClosed() || state.hasProperty(
-                        PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_INNER_PRIMARY)) {
+                if (state.hasProperty(PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_INNER_PRIMARY)) {
                     wakeReason = PowerManager.WAKE_REASON_UNFOLD_DEVICE;
                     wakeDetails = "server.display:unfold";
                 } else if (state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_OPEN)) {
@@ -659,8 +656,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                 // Send the device to sleep when required.
                 final int goToSleepReason;
                 final int goToSleepFlag;
-                if (!Flags.changeDefaultDisplayLidClosed() || state.hasProperty(
-                        PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)) {
+                if (state.hasProperty(PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)) {
                     goToSleepReason = PowerManager.GO_TO_SLEEP_REASON_DEVICE_FOLD;
                     goToSleepFlag = mFoldSettingProvider.shouldSleepOnFold() ? 0
                             : PowerManager.GO_TO_SLEEP_FLAG_SOFT_SLEEP;
@@ -782,8 +778,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                     && !currentState.hasProperty(PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP)
                     && isInteractive
                     && isBootCompleted
-                    && !((!Flags.changeDefaultDisplayLidClosed() || pendingState.hasProperty(
-                    PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY))
+                    && !(pendingState.hasProperty(
+                    PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)
                     && mFoldSettingProvider.shouldStayAwakeOnFold());
         } else {
             return currentState.getIdentifier()
@@ -1563,8 +1559,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * the value of `Continue using app on fold` setting
      */
     private boolean shouldStayAwakeOnFold(DeviceState pendingState) {
-        return (!Flags.changeDefaultDisplayLidClosed() || pendingState.hasProperty(
-                PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY))
+        return pendingState.hasProperty(PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)
                 && (mFoldSettingProvider.shouldStayAwakeOnFold()
                 || mFoldSettingProvider.shouldSelectiveStayAwakeOnFold());
     }
@@ -1697,8 +1692,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      */
     private boolean findNewDefaultSecondaryDisplayIfNeededLocked(
             DisplayDevice removedDisplayDevice) {
-        if (!Flags.changeDefaultDisplayLidClosed() || !mDeviceState.hasProperty(
-                PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+        if (!mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
             return false;
         }
 
