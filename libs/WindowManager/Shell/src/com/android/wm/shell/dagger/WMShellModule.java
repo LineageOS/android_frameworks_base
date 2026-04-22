@@ -136,6 +136,7 @@ import com.android.wm.shell.desktopmode.PipDisplayReconnectHandler;
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator;
 import com.android.wm.shell.desktopmode.ShellDesktopState;
 import com.android.wm.shell.desktopmode.ShellDesktopStateImpl;
+import com.android.wm.shell.desktopmode.SlideToDeskFromFullscreenTransitionHandler;
 import com.android.wm.shell.desktopmode.SnapController;
 import com.android.wm.shell.desktopmode.SpringDragToDesktopTransitionHandler;
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler;
@@ -1829,7 +1830,8 @@ public abstract class WMShellModule {
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             DesktopState desktopState,
             Optional<DesksTransitionObserver> desksTransitionObserver,
-            DeskSwitchTransitionHandler deskSwitchTransitionHandler
+            DeskSwitchTransitionHandler deskSwitchTransitionHandler,
+            SlideToDeskFromFullscreenTransitionHandler slideToDeskFromFullscreenTransitionHandler
     ) {
         if (!desktopState.canEnterDesktopMode()
                 && !desktopState.overridesShowAppHandle()) {
@@ -1852,7 +1854,8 @@ public abstract class WMShellModule {
                         shellInit,
                         rootTaskDisplayAreaOrganizer,
                         desksTransitionObserver.get(),
-                        deskSwitchTransitionHandler));
+                        deskSwitchTransitionHandler,
+                        slideToDeskFromFullscreenTransitionHandler));
     }
 
     @WMSingleton

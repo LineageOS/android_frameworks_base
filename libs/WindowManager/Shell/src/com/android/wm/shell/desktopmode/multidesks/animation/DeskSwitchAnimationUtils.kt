@@ -19,8 +19,8 @@ import android.graphics.Rect
 import android.os.SystemProperties
 import android.view.Choreographer
 import android.view.SurfaceControl
-import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.DynamicAnimation
+import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringForce
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
@@ -50,40 +50,43 @@ object DeskSwitchAnimationUtils {
     private val FADE_OUT_SPRING_DAMPING_RATIO =
         propertyValue("fade_out_damping_ratio", default = SpringForce.DAMPING_RATIO_NO_BOUNCY)
     /** The spring to use for fading out desk windows. */
-    val FADE_OUT_SPRING_CONFIG = if (Flags.fixDeskSwitchAlphaAnimation()) {
-        PhysicsAnimator.SpringConfig(
-            stiffness = FADE_OUT_SPRING_STIFFNESS,
-            dampingRatio = FADE_OUT_SPRING_DAMPING_RATIO,
-            minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA,
-        )
-    } else {
-        PhysicsAnimator.SpringConfig(
-            stiffness = FADE_OUT_SPRING_STIFFNESS,
-            dampingRatio = FADE_OUT_SPRING_DAMPING_RATIO,
-        )
-    }
+    val FADE_OUT_SPRING_CONFIG =
+        if (Flags.fixDeskSwitchAlphaAnimation()) {
+            PhysicsAnimator.SpringConfig(
+                stiffness = FADE_OUT_SPRING_STIFFNESS,
+                dampingRatio = FADE_OUT_SPRING_DAMPING_RATIO,
+                minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA,
+            )
+        } else {
+            PhysicsAnimator.SpringConfig(
+                stiffness = FADE_OUT_SPRING_STIFFNESS,
+                dampingRatio = FADE_OUT_SPRING_DAMPING_RATIO,
+            )
+        }
     /** The start point of the fade out animation relative to the start of the lateral animation. */
-    val FADE_OUT_START_FRACTION = propertyValue("fade_out_start_fraction", default = 0.1f)
-
+    val FADE_OUT_START_FRACTION =
+        propertyValue("fade_out_start_fraction", scale = 10f, default = 0.1f)
     private val FADE_IN_SPRING_STIFFNESS =
         propertyValue("fade_in_stiffness", scale = 1000f, default = 800f)
     private val FADE_IN_SPRING_DAMPING_RATIO =
         propertyValue("fade_in_damping_ratio", default = SpringForce.DAMPING_RATIO_NO_BOUNCY)
     /** The spring to use for fading in desk windows. */
-    val FADE_IN_SPRING_CONFIG = if (Flags.fixDeskSwitchAlphaAnimation()) {
-        PhysicsAnimator.SpringConfig(
-            stiffness = FADE_IN_SPRING_STIFFNESS,
-            dampingRatio = FADE_IN_SPRING_DAMPING_RATIO,
-            minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA,
-        )
-    } else {
-        PhysicsAnimator.SpringConfig(
-            stiffness = FADE_IN_SPRING_STIFFNESS,
-            dampingRatio = FADE_IN_SPRING_DAMPING_RATIO,
-        )
-    }
+    val FADE_IN_SPRING_CONFIG =
+        if (Flags.fixDeskSwitchAlphaAnimation()) {
+            PhysicsAnimator.SpringConfig(
+                stiffness = FADE_IN_SPRING_STIFFNESS,
+                dampingRatio = FADE_IN_SPRING_DAMPING_RATIO,
+                minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA,
+            )
+        } else {
+            PhysicsAnimator.SpringConfig(
+                stiffness = FADE_IN_SPRING_STIFFNESS,
+                dampingRatio = FADE_IN_SPRING_DAMPING_RATIO,
+            )
+        }
     /** The start point of the fade in animation relative to the start of the lateral animation. */
-    val FADE_IN_START_FRACTION = propertyValue("fade_in_start_fraction", default = 0.4f)
+    val FADE_IN_START_FRACTION =
+        propertyValue("fade_in_start_fraction", scale = 10f, default = 0.4f)
 
     /** The animation duration of the wallpaper behind the desks. */
     val WALLPAPER_TRANSLATION_DURATION =
@@ -168,7 +171,7 @@ object DeskSwitchAnimationUtils {
                     WM_SHELL_DESKTOP_MODE,
                     "%s: DeskAlphaProperty: updating leashes alpha=%f",
                     TAG,
-                    value
+                    value,
                 )
             }
             aw.leashes.forEach { l -> tx.setAlpha(l, value) }

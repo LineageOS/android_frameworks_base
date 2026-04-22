@@ -42,10 +42,11 @@ object DesktopTestHelpers {
         bounds: Rect? = null,
         userId: Int = ActivityManager.getCurrentUser(),
         taskId: Int? = null,
+        parentTaskId: Int = displayId,
     ): RunningTaskInfo =
         TestRunningTaskInfoBuilder()
             .setDisplayId(displayId)
-            .setParentTaskId(displayId)
+            .setParentTaskId(parentTaskId)
             .setToken(MockToken().token())
             .setActivityType(ACTIVITY_TYPE_STANDARD)
             .setTopActivityType(ACTIVITY_TYPE_STANDARD)
