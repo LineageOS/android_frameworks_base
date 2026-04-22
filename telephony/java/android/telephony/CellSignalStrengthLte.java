@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.IntRange;
+import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -254,6 +255,13 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
     /** @hide */
     @Override
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
+        updateLevel(cc, ss, false);
+    }
+
+    /** @hide */
+    @Override
+    public void updateLevel(@Nullable PersistableBundle cc, @Nullable ServiceState ss,
+            boolean isInNtnCarrierRoamingMode) {
         int[] rsrpThresholds, rsrqThresholds, rssnrThresholds;
         boolean rsrpOnly;
         if (cc == null) {
@@ -263,7 +271,7 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
             rssnrThresholds = sRssnrThresholds;
             rsrpOnly = false;
         } else {
-            if (ss != null && ss.isUsingNonTerrestrialNetwork()) {
+            if (isInNtnCarrierRoamingMode) {
                 if (DBG) log("updateLevel: from NTN_LTE");
                 mParametersUseForLevel = cc.getInt(
                         CarrierConfigManager.KEY_PARAMETERS_USED_FOR_NTN_LTE_SIGNAL_BAR_INT);

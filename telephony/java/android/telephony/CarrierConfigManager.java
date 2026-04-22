@@ -10351,6 +10351,102 @@ public class CarrierConfigManager {
             "ntn_5g_nr_sssinr_thresholds_int_array";
 
     /**
+     * An interval in dB for NG-RAN reference signal received power (SSRSRP) measurement
+     * type defining the required magnitude change between reports when connected to a
+     * non-terrestrial NR network.
+     *
+     * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
+     * is set, the default value 2 is used.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_SIGNAL_HYSTERESIS_THRESHOLDS)
+    public static final String KEY_NTN_NGRAN_SSRSRP_HYSTERESIS_DB_INT =
+            "ntn_ngran_ssrsrp_hysteresis_db_int";
+
+    /**
+     * An interval in dB for NG-RAN reference signal received quality (SSRSRQ) measurement
+     * type defining the required magnitude change between reports when connected to a
+     * non-terrestrial NR network.
+     *
+     * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
+     * is set, the default value 2 is used.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_SIGNAL_HYSTERESIS_THRESHOLDS)
+    public static final String KEY_NTN_NGRAN_SSRSRQ_HYSTERESIS_DB_INT =
+            "ntn_ngran_ssrsrq_hysteresis_db_int";
+
+    /**
+     * An interval in dB for NG-RAN reference signal to noise and interference ratio (SSSINR)
+     * measurement type defining the required magnitude change between reports when connected to a
+     * non-terrestrial NR network.
+     *
+     * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
+     * is set, the default value 2 is used.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_SIGNAL_HYSTERESIS_THRESHOLDS)
+    public static final String KEY_NTN_NGRAN_SSSINR_HYSTERESIS_DB_INT =
+            "ntn_ngran_sssinr_hysteresis_db_int";
+
+    /**
+     * An interval in dB for E-UTRAN reference signal received power (RSRP) measurement
+     * type defining the required magnitude change between reports when connected to a
+     * non-terrestrial LTE network.
+     *
+     * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
+     * is set, the default value 2 is used.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_SIGNAL_HYSTERESIS_THRESHOLDS)
+    public static final String KEY_NTN_EUTRAN_RSRP_HYSTERESIS_DB_INT =
+            "ntn_eutran_rsrp_hysteresis_db_int";
+
+    /**
+     * An interval in dB for E-UTRAN reference signal received quality (RSRQ) measurement
+     * type defining the required magnitude change between reports when connected to a
+     * non-terrestrial LTE network.
+     *
+     * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
+     * is set, the default value 2 is used.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_SIGNAL_HYSTERESIS_THRESHOLDS)
+    public static final String KEY_NTN_EUTRAN_RSRQ_HYSTERESIS_DB_INT =
+            "ntn_eutran_rsrq_hysteresis_db_int";
+
+    /**
+     * An interval in dB for E-UTRAN reference signal to noise and interference ratio (RSSNR)
+     * measurement type defining the required magnitude change between reports when connected to a
+     * non-terrestrial LTE network.
+     *
+     * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
+     * is set, the default value 2 is used.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_SIGNAL_HYSTERESIS_THRESHOLDS)
+    public static final String KEY_NTN_EUTRAN_RSSNR_HYSTERESIS_DB_INT =
+            "ntn_eutran_rssnr_hysteresis_db_int";
+
+    /**
+     * An interval in milliseconds for NG-RAN signal reporting measurement
+     * type defining the required time change between reports when connected to a
+     * non-terrestrial NR network.
+     *
+     * <p>The default value is 5000 and the minimum allowed value is 0. If no value or negative
+     * value is set, the default value 5000 is used.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_SIGNAL_HYSTERESIS_THRESHOLDS)
+    public static final String KEY_NTN_NGRAN_SIGNAL_REPORTING_HYSTERESIS_MS_INT =
+            "ntn_ngran_signal_reporting_hysteresis_ms_int";
+
+    /**
+     * An interval in milliseconds for E-UTRAN signal reporting measurement
+     * type defining the required time change between reports when connected to a
+     * non-terrestrial LTE network.
+     *
+     * <p>The default value is 5000 and the minimum allowed value is 0. If no value or negative
+     * value is set, the default value 5000 is used.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_SIGNAL_HYSTERESIS_THRESHOLDS)
+    public static final String KEY_NTN_EUTRAN_SIGNAL_REPORTING_HYSTERESIS_MS_INT =
+            "ntn_eutran_signal_reporting_hysteresis_ms_int";
+
+    /**
      * Bit-field integer to determine whether to use SS reference signal received power (SSRSRP),
      * SS reference signal received quality (SSRSRQ), or/and SS signal-to-noise and interference
      * ratio (SSSINR) for the number of non-terrestrial 5G NR signal bars and
@@ -12269,6 +12365,14 @@ public class CarrierConfigManager {
         sDefaults.putInt(KEY_NGRAN_SSRSRP_HYSTERESIS_DB_INT, 2);
         sDefaults.putInt(KEY_NGRAN_SSRSRQ_HYSTERESIS_DB_INT, 2);
         sDefaults.putInt(KEY_NGRAN_SSSINR_HYSTERESIS_DB_INT, 2);
+        sDefaults.putInt(KEY_NTN_NGRAN_SSRSRP_HYSTERESIS_DB_INT, 2);
+        sDefaults.putInt(KEY_NTN_NGRAN_SSRSRQ_HYSTERESIS_DB_INT, 2);
+        sDefaults.putInt(KEY_NTN_NGRAN_SSSINR_HYSTERESIS_DB_INT, 2);
+        sDefaults.putInt(KEY_NTN_EUTRAN_RSRP_HYSTERESIS_DB_INT, 2);
+        sDefaults.putInt(KEY_NTN_EUTRAN_RSRQ_HYSTERESIS_DB_INT, 2);
+        sDefaults.putInt(KEY_NTN_EUTRAN_RSSNR_HYSTERESIS_DB_INT, 2);
+        sDefaults.putInt(KEY_NTN_NGRAN_SIGNAL_REPORTING_HYSTERESIS_MS_INT, 5000);
+        sDefaults.putInt(KEY_NTN_EUTRAN_SIGNAL_REPORTING_HYSTERESIS_MS_INT, 5000);
         sDefaults.putInt(KEY_UTRAN_ECNO_HYSTERESIS_DB_INT, 2);
         sDefaults.putInt(KEY_PARAMETERS_USE_FOR_5G_NR_SIGNAL_BAR_INT,
                 CellSignalStrengthNr.USE_SSRSRP);
