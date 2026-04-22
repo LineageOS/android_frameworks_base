@@ -945,6 +945,23 @@ private:
                                                    uint32_t seq) override;
 };
 
+class InputEventReceiverWrapper {
+public:
+    InputEventReceiverWrapper(bool useLegacy, JNIEnv* env, jobject receiverWeak,
+                              std::unique_ptr<InputChannel> inputChannel,
+                              const sp<MessageQueue>& messageQueue);
+    void dispose();
+    void finishInputEvent(uint32_t seq, bool handled);
+    bool probablyHasInput() const;
+    bool consumeBatchedInputEvents(std::optional<nsecs_t> frameTime);
+    uirenderer::FrameMetricsObserver* getFrameMetricsObserver();
+    sp<IBinder> getInputChannelToken() const;
+    std::string dump(const char* prefix) const;
+
+private:
+    std::variant<sp<NativeInputEventReceiver>, sp<NativeInputEventReceiver2>> mReceiver;
+};
+
 template <typename... Args>
 bool NativeInputEventReceiver2::CallStaticMethodWithWeakReceiver(jmethodID methodID, Args... args) {
     JNIEnv* env = AndroidRuntime::getJNIEnv();
@@ -1139,6 +1156,103 @@ void InputFrameMetricsObserver2::notify(const uirenderer::FrameInfoBuffer& buffe
     }
     publisher->enqueueTimeline(metrics->inputEventId, metrics->gpuCompletedTime,
                                metrics->presentTime);
+}
+
+InputEventReceiverWrapper::InputEventReceiverWrapper(bool useLegacy, JNIEnv* env,
+                                                     jobject receiverWeak,
+                                                     std::unique_ptr<InputChannel> inputChannel,
+                                                     const sp<MessageQueue>& messageQueue) {
+    if (useLegacy) {
+        mReceiver = sp<NativeInputEventReceiver>(
+                new NativeInputEventReceiver(env, receiverWeak, std::move(inputChannel),
+                                             messageQueue));
+    } else {
+        mReceiver = sp<NativeInputEventReceiver2>(
+                new NativeInputEventReceiver2(env, receiverWeak, std::move(inputChannel),
+                                              messageQueue));
+    }
+}
+
+void InputEventReceiverWrapper::dispose() {
+    std::visit(
+            [](auto& receiver) {
+                if (receiver) {
+                    receiver->dispose();
+                }
+            },
+            mReceiver);
+}
+
+void InputEventReceiverWrapper::finishInputEvent(uint32_t seq, bool handled) {
+    if (std::holds_alternative<sp<NativeInputEventReceiver>>(mReceiver)) {
+        sp<NativeInputEventReceiver> receiver = std::get<sp<NativeInputEventReceiver>>(mReceiver);
+        status_t status = receiver->finishInputEvent(seq, handled);
+        if (status != OK && status != WOULD_BLOCK && status != DEAD_OBJECT) {
+            JNIEnv* env = AndroidRuntime::getJNIEnv();
+            jniThrowRuntimeException(env,
+                                     std::format("Failed to finish input event. status={}({})",
+                                                 statusToString(status), status)
+                                             .c_str());
+        }
+    } else { // NativeInputEventReceiver2
+        sp<NativeInputEventReceiver2> receiver = std::get<sp<NativeInputEventReceiver2>>(mReceiver);
+        receiver->finishInputEvent(seq, handled);
+    }
+}
+
+bool InputEventReceiverWrapper::probablyHasInput() const {
+    return std::visit(
+            [](const auto& receiver) -> bool {
+                if (receiver) {
+                    return receiver->probablyHasInput();
+                }
+                return false;
+            },
+            mReceiver);
+}
+
+bool InputEventReceiverWrapper::consumeBatchedInputEvents(std::optional<nsecs_t> frameTime) {
+    return std::visit(
+            [frameTime](auto& receiver) -> bool {
+                if (receiver) {
+                    return receiver->consumeBatchedInputEvents(frameTime);
+                }
+                return false;
+            },
+            mReceiver);
+}
+
+uirenderer::FrameMetricsObserver* InputEventReceiverWrapper::getFrameMetricsObserver() {
+    return std::visit(
+            [](auto& receiver) -> uirenderer::FrameMetricsObserver* {
+                if (receiver) {
+                    return receiver->getFrameMetricsObserver();
+                }
+                return nullptr;
+            },
+            mReceiver);
+}
+
+sp<IBinder> InputEventReceiverWrapper::getInputChannelToken() const {
+    return std::visit(
+            [](const auto& receiver) -> sp<IBinder> {
+                if (receiver) {
+                    return receiver->getInputChannelToken();
+                }
+                return nullptr;
+            },
+            mReceiver);
+}
+
+std::string InputEventReceiverWrapper::dump(const char* prefix) const {
+    return std::visit(
+            [prefix](const auto& receiver) -> std::string {
+                if (receiver) {
+                    return receiver->dump(prefix);
+                }
+                return "<null>";
+            },
+            mReceiver);
 }
 
 int register_android_view_InputEventReceiver(JNIEnv* env) {
