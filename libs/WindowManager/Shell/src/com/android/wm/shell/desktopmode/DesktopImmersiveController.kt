@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.desktopmode
 
+import android.animation.Keyframe
 import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
@@ -334,13 +335,19 @@ class DesktopImmersiveController(
         }
         val updateTransaction = transactionSupplier()
         val boundsHolder =
-            PropertyValuesHolder.ofObject(BOUNDS_PROPERTY, rectEvaluator, startBounds, endBounds)
+            PropertyValuesHolder.ofKeyframe(
+                    BOUNDS_PROPERTY,
+                    Keyframe.ofObject(0f, startBounds),
+                    Keyframe.ofObject(1f, endBounds).apply {
+                        interpolator = DecelerateInterpolator()
+                    },
+                )
+                .apply { setEvaluator(rectEvaluator) }
         val holders =
             if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
             else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
         ValueAnimator.ofPropertyValuesHolder(*holders).apply {
             duration = FULL_IMMERSIVE_ANIM_DURATION_MS
-            interpolator = DecelerateInterpolator()
             addListener(
                 onEnd = {
                     finishTransaction
