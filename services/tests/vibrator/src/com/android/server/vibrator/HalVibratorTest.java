@@ -55,8 +55,7 @@ import org.mockito.junit.MockitoRule;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Base test class for {@link HalVibrator} implementations. */
-public abstract class HalVibratorTestCase {
+public class HalVibratorTest {
     static final int VIBRATOR_ID = 0;
 
     @Rule public MockitoRule rule = MockitoJUnit.rule();
@@ -68,7 +67,10 @@ public abstract class HalVibratorTestCase {
     private final TestLooper mTestLooper = new TestLooper();
     final HalVibratorHelper mHelper = new HalVibratorHelper(mTestLooper.getLooper());
 
-    abstract HalVibrator newVibrator(int vibratorId);
+    HalVibrator newVibrator(int vibratorId) {
+        HalNativeHandler nativeHandler = mHelper.newInitializedNativeHandler(mCallbacksMock);
+        return mHelper.newDefaultVibrator(vibratorId, nativeHandler);
+    }
 
     HalVibrator newInitializedVibrator(int vibratorId) {
         HalVibrator vibrator = newVibrator(vibratorId);
@@ -100,6 +102,17 @@ public abstract class HalVibratorTestCase {
         assertThat(vibrator.isVibrating()).isFalse();
         assertThat(mHelper.getOffCount()).isEqualTo(1);
         assertThat(mHelper.getExternalControlStates()).containsExactly(false).inOrder();
+    }
+
+    @Test
+    public void init_doesNotLoadInfo() {
+        // Values from HAL ignored.
+        mHelper.setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL);
+        mHelper.setSupportedEffects(VibrationEffect.EFFECT_CLICK);
+        HalVibrator vibrator = newVibrator(VIBRATOR_ID);
+
+        vibrator.init(mCallbacksMock);
+        assertThat(vibrator.getInfo()).isEqualTo(new VibratorInfo.Builder(VIBRATOR_ID).build());
     }
 
     @Test
@@ -259,6 +272,17 @@ public abstract class HalVibratorTestCase {
     }
 
     @Test
+    public void setExternalControl_failed_doesNotChangeVibrateState() {
+        mHelper.setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL);
+        mHelper.setExternalControlToFail();
+        HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
+        assertThat(vibrator.isVibrating()).isFalse();
+
+        assertThat(vibrator.setExternalControl(true)).isFalse();
+        assertThat(vibrator.isVibrating()).isFalse();
+    }
+
+    @Test
     public void setAlwaysOn_withCapability_enablesAndDisablesAlwaysOnEffect() {
         mHelper.setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
         mHelper.setSupportedEffects(EFFECT_CLICK);
@@ -332,6 +356,16 @@ public abstract class HalVibratorTestCase {
     }
 
     @Test
+    public void on_withDurationFailed_doesNotTurnVibratorOn() {
+        mHelper.setOnToFail();
+        HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
+
+        assertThat(vibrator.on(1, 1, /* milliseconds= */ 100)).isEqualTo(-1L);
+        assertThat(vibrator.isVibrating()).isFalse();
+        assertThat(vibrator.getCurrentAmplitude()).isEqualTo(0f);
+    }
+
+    @Test
     public void on_withDurationAndCallbackSupported_triggersCallbackFromHal() {
         long durationMs = 10;
         mHelper.setCapabilities(IVibrator.CAP_ON_CALLBACK);
@@ -357,6 +391,17 @@ public abstract class HalVibratorTestCase {
     }
 
     @Test
+    public void on_withDurationAndCallbackFailed_doesNotTurnVibratorOn() {
+        mHelper.setCapabilities(IVibrator.CAP_ON_CALLBACK);
+        mHelper.setOnToFail();
+        HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
+
+        assertThat(vibrator.on(1, 1, /* milliseconds= */ 100)).isEqualTo(-1L);
+        assertThat(vibrator.isVibrating()).isFalse();
+        assertThat(vibrator.getCurrentAmplitude()).isEqualTo(0f);
+    }
+
+    @Test
     public void on_withPrebaked_performsEffect() {
         mHelper.setSupportedEffects(EFFECT_CLICK);
         HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
@@ -366,6 +411,26 @@ public abstract class HalVibratorTestCase {
         assertThat(vibrator.isVibrating()).isTrue();
         assertThat(vibrator.getCurrentAmplitude()).isEqualTo(-1f);
         assertThat(mHelper.getEffectSegments()).containsExactly(prebaked).inOrder();
+    }
+
+    @Test
+    public void on_withPrebakedNotSupported_fail() {
+        HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
+        PrebakedSegment prebaked = createPrebaked(EFFECT_CLICK, EFFECT_STRENGTH_MEDIUM);
+
+        assertThat(vibrator.on(1, 1, prebaked)).isEqualTo(0L);
+    }
+
+    @Test
+    public void on_withPrebakedFailed_doesNotTurnVibratorOn() {
+        mHelper.setSupportedEffects(EFFECT_CLICK);
+        mHelper.setPrebakedToFail();
+        HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
+        PrebakedSegment prebaked = createPrebaked(EFFECT_CLICK, EFFECT_STRENGTH_MEDIUM);
+
+        assertThat(vibrator.on(1, 1, prebaked)).isEqualTo(-1L);
+        assertThat(vibrator.isVibrating()).isFalse();
+        assertThat(vibrator.getCurrentAmplitude()).isEqualTo(0f);
     }
 
     @Test
@@ -396,11 +461,16 @@ public abstract class HalVibratorTestCase {
     }
 
     @Test
-    public void on_withPrebakedNotSupported_fail() {
+    public void on_withPrebakedAndCallbackFailed_doesNotTurnVibratorOn() {
+        mHelper.setCapabilities(IVibrator.CAP_PERFORM_CALLBACK);
+        mHelper.setSupportedEffects(EFFECT_CLICK);
+        mHelper.setPrebakedToFail();
         HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
         PrebakedSegment prebaked = createPrebaked(EFFECT_CLICK, EFFECT_STRENGTH_MEDIUM);
 
-        assertThat(vibrator.on(1, 1, prebaked)).isEqualTo(0L);
+        assertThat(vibrator.on(1, 1, prebaked)).isEqualTo(-1L);
+        assertThat(vibrator.isVibrating()).isFalse();
+        assertThat(vibrator.getCurrentAmplitude()).isEqualTo(0f);
     }
 
     @Test
@@ -462,6 +532,21 @@ public abstract class HalVibratorTestCase {
     }
 
     @Test
+    public void on_withComposedFailed_doesNotTurnVibratorOn() {
+        mHelper.setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        mHelper.setSupportedPrimitives(PRIMITIVE_CLICK, PRIMITIVE_TICK);
+        mHelper.setPrimitivesToFail();
+        HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
+        PrimitiveSegment[] primitives = new PrimitiveSegment[]{
+                new PrimitiveSegment(PRIMITIVE_CLICK, 0.5f, 10),
+        };
+
+        assertThat(vibrator.on(1, 1, primitives)).isEqualTo(-1L);
+        assertThat(vibrator.isVibrating()).isFalse();
+        assertThat(vibrator.getCurrentAmplitude()).isEqualTo(0f);
+    }
+
+    @Test
     public void on_withComposedPwleV2_performsEffect() {
         mHelper.setCapabilities(IVibrator.CAP_GET_RESONANT_FREQUENCY,
                 IVibrator.CAP_FREQUENCY_CONTROL, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
@@ -503,6 +588,22 @@ public abstract class HalVibratorTestCase {
         };
 
         assertThat(vibrator.on(1, 1, points)).isEqualTo(0L);
+    }
+
+    @Test
+    public void on_withComposedPwleV2Failed_doesNotTurnVibratorOn() {
+        mHelper.setCapabilities(IVibrator.CAP_GET_RESONANT_FREQUENCY,
+                IVibrator.CAP_FREQUENCY_CONTROL, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+        mHelper.setPwleV2ToFail();
+        HalVibrator vibrator = newInitializedVibrator(VIBRATOR_ID);
+        PwlePoint[] points = new PwlePoint[]{
+                new PwlePoint(/*amplitude=*/ 0, /*frequencyHz=*/ 100, /*timeMillis=*/ 0),
+                new PwlePoint(/*amplitude=*/ 1, /*frequencyHz=*/ 200, /*timeMillis=*/ 30)
+        };
+
+        assertThat(vibrator.on(1, 1, points)).isEqualTo(-1L);
+        assertThat(vibrator.isVibrating()).isFalse();
+        assertThat(vibrator.getCurrentAmplitude()).isEqualTo(0f);
     }
 
     @Test

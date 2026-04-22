@@ -357,7 +357,6 @@ public class DeviceAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void testPrebakedUnsupported_withFallback_replacesUnsupportedPrebaked() {
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
                 new long[] { 10, 10, 10, 10 }, -1));
@@ -392,7 +391,6 @@ public class DeviceAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void testPrebakedUnsupported_withoutFallback_returnsNull() {
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
                 new long[] { 10, 10, 10, 10 }, -1));
@@ -411,7 +409,7 @@ public class DeviceAdapterTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_REMOVE_HIDL_SUPPORT, Flags.FLAG_NORMALIZED_PWLE_EFFECTS})
+    @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testAdaptToVibrator_propagatesStartTimeThroughMultipleAdapters() {
         // Config to enable RampDownAdapter
         Context context = ApplicationProvider.getApplicationContext();

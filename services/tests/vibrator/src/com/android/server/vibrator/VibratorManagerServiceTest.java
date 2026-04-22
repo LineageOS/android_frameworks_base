@@ -384,11 +384,6 @@ public class VibratorManagerServiceTest {
                     }
 
                     @Override
-                    HalVibratorManager createNativeHalVibratorManager() {
-                        return mHalHelper.newNativeHalVibratorManager();
-                    }
-
-                    @Override
                     void addService(String name, IBinder service) {
                         if (service instanceof VibratorManagerService.ExternalVibratorService) {
                             mExternalVibratorService =
@@ -461,31 +456,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void createService_withVibratorInfoAvailable_doNotCrashIfUsedBeforeSystemReady() {
-        mHalHelper.setVibratorIds(new int[]{1, 2});
-        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
-        mHalHelper.getVibratorHelper(2).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
-        VibratorManagerService service = createService();
-
-        assertNotNull(service.getVibratorIds());
-        assertNotNull(service.getVibratorInfo(1));
-        assertFalse(service.isVibrating(1));
-
-        CombinedVibration effect = CombinedVibration.createParallel(
-                VibrationEffect.createPredefined(EFFECT_CLICK));
-        vibrate(service, effect, HAPTIC_FEEDBACK_ATTRS);
-        service.cancelVibrate(VibrationAttributes.USAGE_FILTER_MATCH_ALL, service);
-
-        assertTrue(service.setAlwaysOnEffect(UID, PACKAGE_NAME, 1, effect, ALARM_ATTRS));
-
-        IVibratorStateListener listener = mockVibratorStateListener();
-        assertTrue(service.registerVibratorStateListener(1, listener));
-        assertTrue(service.unregisterVibratorStateListener(1, listener));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void createService_doNotCrashIfUsedBeforeSystemReady() {
         mHalHelper.setVibratorIds(new int[]{1, 2});
         mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
@@ -509,7 +479,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void createService_withLegacyManager_initializesEmptyManager() {
         int defaultVibratorId = VintfHalVibratorManager.DEFAULT_VIBRATOR_ID;
         mUseLegacyHalManager = true;
@@ -560,52 +529,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void getVibratorInfo_vibratorSuccessfulLoadBeforeSystemReady_returnsInfoForVibrator() {
-        mHalHelper.setVibratorIds(new int[]{1});
-        HalVibratorHelper vibratorHelper = mHalHelper.getVibratorHelper(1);
-        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL,
-                IVibrator.CAP_GET_RESONANT_FREQUENCY, IVibrator.CAP_COMPOSE_EFFECTS);
-        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
-        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
-        vibratorHelper.setResonantFrequency(123.f);
-        VibratorInfo info = createService().getVibratorInfo(1);
-
-        assertNotNull(info);
-        assertEquals(1, info.getId());
-        assertTrue(info.hasAmplitudeControl());
-        assertTrue(info.hasCapability(IVibrator.CAP_COMPOSE_EFFECTS));
-        assertFalse(info.hasCapability(IVibrator.CAP_ON_CALLBACK));
-        assertEquals(Vibrator.VIBRATION_EFFECT_SUPPORT_YES, info.isEffectSupported(EFFECT_CLICK));
-        assertEquals(Vibrator.VIBRATION_EFFECT_SUPPORT_NO, info.isEffectSupported(EFFECT_TICK));
-        assertTrue(info.isPrimitiveSupported(PRIMITIVE_CLICK));
-        assertFalse(info.isPrimitiveSupported(PRIMITIVE_TICK));
-        assertEquals(123.f, info.getResonantFrequencyHz(), 0.01 /*tolerance*/);
-        assertTrue(Float.isNaN(info.getQFactor()));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void getVibratorInfo_vibratorFailedThenSuccessfulLoad_returnsNullThenInfo() {
-        mHalHelper.setVibratorIds(new int[]{1});
-        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_GET_RESONANT_FREQUENCY);
-        mHalHelper.getVibratorHelper(1).setLoadInfoToFail();
-
-        VibratorManagerService service = createService();
-        assertNull(createService().getVibratorInfo(1));
-
-        mHalHelper.getVibratorHelper(1).setLoadInfoToFail();
-        mHalHelper.getVibratorHelper(1).setResonantFrequency(123.f);
-        service.systemReady();
-
-        VibratorInfo info = service.getVibratorInfo(1);
-        assertNotNull(info);
-        assertEquals(1, info.getId());
-        assertEquals(123.f, info.getResonantFrequencyHz(), 0.01 /*tolerance*/);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void getVibratorInfo_beforeSystemReady_returnsNull() {
         mHalHelper.setVibratorIds(new int[]{1});
         mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
@@ -1634,7 +1557,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void vibrate_withLegacyHal_skipPrepareAndTrigger() throws Exception {
         // Capabilities and IDs ignored by legacy HAL service, as it's backed by single IVibrator.
         mHalHelper.setCapabilities(IVibratorManager.CAP_SYNC, IVibratorManager.CAP_PREPARE_ON);
@@ -2977,7 +2899,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void startVibrationSession_withLegacyHal_doesNotStart() throws Exception {
         // Capabilities and IDs ignored by legacy HAL service, as it's backed by single IVibrator.
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);

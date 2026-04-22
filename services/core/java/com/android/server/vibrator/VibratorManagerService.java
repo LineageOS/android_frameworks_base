@@ -249,7 +249,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             };
 
     /** Create native objects and keep weak references to global callbacks. */
-    private static native long nativeNewInit(HalVibratorManager.Callbacks managerCallbacks,
+    private static native long nativeInit(HalVibratorManager.Callbacks managerCallbacks,
             HalVibrator.Callbacks vibratorCallbacks);
 
     /** Return pointer to function to destroy native objects created by {@link #nativeInit}. */
@@ -308,26 +308,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     private static native boolean nativeStopHapticGeneratorStream(long nativeServicePtr,
             long sessionId, int vibratorId);
 
-    // TODO(b/409002423): remove native methods below once remove_hidl_support flag removed
-    static native long nativeInit(HalVibratorManager.Callbacks callback);
-
-    static native long nativeGetCapabilities(long nativeServicePtr);
-
-    static native int[] nativeGetVibratorIds(long nativeServicePtr);
-
-    static native boolean nativePrepareSynced(long nativeServicePtr, int[] vibratorIds);
-
-    static native boolean nativeTriggerSynced(long nativeServicePtr, long vibrationId);
-
-    static native void nativeCancelSynced(long nativeServicePtr);
-
-    static native boolean nativeStartSession(long nativeServicePtr, long sessionId,
-            int[] vibratorIds);
-
-    static native void nativeEndSession(long nativeServicePtr, long sessionId, boolean shouldAbort);
-
-    static native void nativeClearSessions(long nativeServicePtr);
-
     @VisibleForTesting
     VibratorManagerService(Context context, Injector injector) {
         mContext = context;
@@ -345,9 +325,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         mInputDeviceDelegate = new InputDeviceDelegate(mContext, mHandler);
 
         HalListener halListener = new HalListener(this);
-        mVibratorManager = Flags.removeHidlSupport()
-                ? injector.createHalVibratorManager(mHandler)
-                : injector.createNativeHalVibratorManager();
+        mVibratorManager = injector.createHalVibratorManager(mHandler);
         mVibratorManager.init(halListener, halListener);
 
         int recentDumpSizeLimit = mContext.getResources().getInteger(
@@ -456,28 +434,12 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         if (vibrator == null) {
             return null;
         }
-        if (Flags.removeHidlSupport()) {
-            synchronized (mLock) {
-                if (!mServiceReady) {
-                    return null;
-                }
+        synchronized (mLock) {
+            if (!mServiceReady) {
+                return null;
             }
-            return vibrator.getInfo();
-        } else {
-            final VibratorInfo info = vibrator.getInfo();
-            synchronized (mLock) {
-                if (mServiceReady) {
-                    return info;
-                }
-            }
-            if (vibrator instanceof VibratorController controller) {
-                // If the service is not ready and the load was unsuccessful then return null while
-                // waiting for the service to be ready. It will retry to load the complete info from
-                // the HAL.
-                return controller.isVibratorInfoLoadSuccessful() ? info : null;
-            }
-            return null;
         }
+        return vibrator.getInfo();
     }
 
     @android.annotation.EnforcePermission(android.Manifest.permission.ACCESS_VIBRATOR_STATE)
@@ -703,9 +665,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         // Create Vibration.Stats as close to the received request as possible, for tracking.
         SingleVibrationSession session = new SingleVibrationSession(token, callerInfo, effect);
         HalVibration vib = session.getVibration();
-        if (!Flags.removeHidlSupport()) {
-            vib.fillFallbacks(mVibrationSettings::getFallbackEffect);
-        }
 
         if (attrs.isFlagSet(VibrationAttributes.FLAG_INVALIDATE_SETTINGS_CACHE)) {
             // Force update of user settings before checking if this vibration effect should
@@ -1929,10 +1888,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return VintfHalVibratorManager.createHalVibratorManager(handler, new NativeHandler());
         }
 
-        HalVibratorManager createNativeHalVibratorManager() {
-            return new NativeHalVibratorManager(new NativeWrapper());
-        }
-
         HapticFeedbackVibrationProvider createHapticFeedbackVibrationProvider(
                 Resources resources, VibratorInfo vibratorInfo) {
             return new HapticFeedbackVibrationProvider(resources, vibratorInfo);
@@ -2207,9 +2162,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                     }
                     // Create Vibration.Stats as close to the request as possible, for tracking.
                     HalVibration vib = new HalVibration(callerInfo, effect, mClock);
-                    if (!Flags.removeHidlSupport()) {
-                        vib.fillFallbacks(mVibrationSettings::getFallbackEffect);
-                    }
 
                     if (callerInfo.attrs.isFlagSet(
                             VibrationAttributes.FLAG_INVALIDATE_SETTINGS_CACHE)) {
@@ -2358,275 +2310,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
     }
 
-    /** Controls the vibrator manager HAL. */
-    // TODO(b/409002423): remove this class once remove_hidl_support flag removed
-    public static class NativeHalVibratorManager implements HalVibratorManager {
-        private final NativeWrapper mNativeWrapper;
-        private final SparseArray<HalVibrator> mVibrators = new SparseArray<>();
-
-        // Variables that are updated from synchronized blocks but can be read anytime
-        // for a snippet of the current known vibrator manager info.
-        private volatile long mCapabilities;
-        private volatile int[] mVibratorIds = new int[0];
-
-        NativeHalVibratorManager(NativeWrapper nativeWrapper) {
-            mNativeWrapper = nativeWrapper;
-        }
-
-        @Override
-        public void init(@NonNull Callbacks cb, @NonNull HalVibrator.Callbacks vibratorCb) {
-            mNativeWrapper.init(cb);
-
-            // Load vibrator hardware info. The vibrator ids and manager capabilities are loaded
-            // once and assumed unchanged for the lifecycle of this service. Each vibrator can still
-            // retry loading each individual vibrator hardware spec once more at systemReady.
-            mCapabilities = mNativeWrapper.getCapabilities();
-            // Keep original vibrator id order, which might be meaningful.
-            int[] vibratorIds = mNativeWrapper.getVibratorIds();
-            if (vibratorIds != null) {
-                mVibratorIds = vibratorIds;
-                for (int id : vibratorIds) {
-                    HalVibrator vibrator = mNativeWrapper.createVibrator(id);
-                    vibrator.init(vibratorCb);
-                    mVibrators.put(id, vibrator);
-                }
-            }
-
-            // Reset the hardware to a default state.
-            // In case this is a runtime restart instead of a fresh boot.
-            cancelSynced();
-            mNativeWrapper.clearSessions();
-        }
-
-        @Override
-        public void onSystemReady() {
-            for (int i = 0; i < mVibrators.size(); i++) {
-                mVibrators.valueAt(i).onSystemReady();
-            }
-        }
-
-        @Override
-        public long getCapabilities() {
-            return mCapabilities;
-        }
-
-        @NonNull
-        @Override
-        public int[] getVibratorIds() {
-            return mVibratorIds;
-        }
-
-        @Nullable
-        @Override
-        public HalVibrator getVibrator(int id) {
-            return mVibrators.get(id);
-        }
-
-        @Override
-        public boolean prepareSynced(@NonNull int[] vibratorIds) {
-            return mNativeWrapper.prepareSynced(vibratorIds);
-        }
-
-        @Override
-        public boolean triggerSynced(long vibrationId) {
-            return mNativeWrapper.triggerSynced(vibrationId);
-        }
-
-        @Override
-        public boolean cancelSynced() {
-            mNativeWrapper.cancelSynced();
-            return hasCapability(IVibratorManager.CAP_SYNC);
-        }
-
-        @Override
-        public boolean startSession(long sessionId, @NonNull int[] vibratorIds) {
-            return mNativeWrapper.startSession(sessionId, vibratorIds);
-        }
-
-        @Override
-        public boolean endSession(long sessionId, boolean shouldAbort) {
-            mNativeWrapper.endSession(sessionId, shouldAbort);
-            return hasCapability(IVibratorManager.CAP_START_SESSIONS);
-        }
-
-        @Override
-        public boolean startHapticGeneratorSession(long sessionId , int vibratorId,
-                @NonNull HapticGeneratorConfig config) {
-            return mNativeWrapper.startHapticGeneratorSession(sessionId, vibratorId, config);
-        }
-
-        @Override
-        public boolean closeHapticGeneratorSession(long sessionId) {
-            return mNativeWrapper.closeHapticGeneratorSession(sessionId);
-        }
-
-        @Override
-        public void clearHapticGeneratorSession(long sessionId) {
-            mNativeWrapper.clearHapticGeneratorSession(sessionId);
-        }
-
-        @Override
-        public boolean startHapticGeneratorStream(long sessionId, int vibratorId,
-                @NonNull VibrationEffectContent[] segments) {
-            return mNativeWrapper.startHapticGeneratorStream(sessionId, vibratorId, segments);
-        }
-
-        @Override
-        public int readHapticGeneratorStream(long sessionId, int vibratorId,
-                @NonNull byte[] buffer) {
-            return mNativeWrapper.readHapticGeneratorStream(sessionId, vibratorId, buffer);
-        }
-
-        @Override
-        public boolean stopHapticGeneratorStream(long sessionId, int vibratorId) {
-            return mNativeWrapper.stopHapticGeneratorStream(sessionId, vibratorId);
-        }
-
-        @Override
-        public void dump(IndentingPrintWriter pw) {
-            pw.println("Native HAL VibratorManager:");
-            pw.increaseIndent();
-
-            pw.println("capabilitiesFlags = " + Long.toBinaryString(mCapabilities));
-            pw.println("vibratorIds = " + Arrays.toString(mVibratorIds));
-            pw.println("Vibrators:");
-            pw.increaseIndent();
-            for (int i = 0; i < mVibrators.size(); i++) {
-                mVibrators.valueAt(i).dump(pw);
-            }
-            pw.decreaseIndent();
-
-            pw.decreaseIndent();
-            pw.println();
-        }
-
-        @Override
-        public String toString() {
-            return "NativeHalVibratorManager{"
-                    + "mCapabilities flags=" + Long.toBinaryString(mCapabilities)
-                    + ", mVibratorIds=" + Arrays.toString(mVibratorIds)
-                    + '}';
-        }
-    }
-
-    /** Wrapper around the static-native methods of {@link VibratorManagerService} for tests. */
-    // TODO(b/409002423): remove this class once remove_hidl_support flag removed
-    public static class NativeWrapper {
-
-        private long mNativeServicePtr = 0;
-
-        /** Create the {@link HalVibrator} instance for given vibrator ID. */
-        public HalVibrator createVibrator(int vibratorId) {
-            return new VibratorController(vibratorId);
-        }
-
-        /** Returns native pointer to newly created controller and connects with HAL service. */
-        public void init(HalVibratorManager.Callbacks callback) {
-            mNativeServicePtr = nativeInit(callback);
-            long finalizerPtr = nativeGetFinalizer();
-
-            if (finalizerPtr != 0) {
-                NativeAllocationRegistry registry =
-                        NativeAllocationRegistry.createMalloced(
-                                VibratorManagerService.class.getClassLoader(), finalizerPtr);
-                registry.registerNativeAllocation(this, mNativeServicePtr);
-            }
-        }
-
-        /** Returns manager capabilities. */
-        public long getCapabilities() {
-            return nativeGetCapabilities(mNativeServicePtr);
-        }
-
-        /** Returns vibrator ids. */
-        public int[] getVibratorIds() {
-            return nativeGetVibratorIds(mNativeServicePtr);
-        }
-
-        /** Prepare vibrators for triggering vibrations in sync. */
-        public boolean prepareSynced(int[] vibratorIds) {
-            return nativePrepareSynced(mNativeServicePtr, vibratorIds);
-        }
-
-        /** Trigger prepared synced vibration. */
-        public boolean triggerSynced(long vibrationId) {
-            return nativeTriggerSynced(mNativeServicePtr, vibrationId);
-        }
-
-        /** Cancel prepared synced vibration. */
-        public void cancelSynced() {
-            nativeCancelSynced(mNativeServicePtr);
-        }
-
-        /** Start vibration session. */
-        public boolean startSession(long sessionId, int[] vibratorIds) {
-            return nativeStartSession(mNativeServicePtr, sessionId, vibratorIds);
-        }
-
-        /** End vibration session. */
-        public void endSession(long sessionId, boolean shouldAbort) {
-            nativeEndSession(mNativeServicePtr, sessionId, shouldAbort);
-        }
-
-        /** Clear vibration sessions. */
-        public void clearSessions() {
-            nativeClearSessions(mNativeServicePtr);
-        }
-
-        /** Starts a native haptic generator session. */
-        public boolean startHapticGeneratorSession(long sessionId, int vibratorId,
-                @NonNull HapticGeneratorConfig config) {
-            Parcel parcel = Parcel.obtain();
-            try {
-                config.writeToParcel(parcel, /* flags= */ 0);
-                parcel.setDataPosition(0);
-                return nativeStartHapticGeneratorSessionWithCallback(mNativeServicePtr, sessionId,
-                        vibratorId, parcel);
-            } finally {
-                parcel.recycle();
-            }
-        }
-
-        /** Closes a haptic generator session. */
-        public boolean closeHapticGeneratorSession(long sessionId) {
-            return nativeCloseHapticGeneratorSession(mNativeServicePtr, sessionId);
-        }
-
-        /** Called when a haptic generator session is complete. */
-        public void clearHapticGeneratorSession(long sessionId) {
-            nativeClearHapticGeneratorSession(mNativeServicePtr, sessionId);
-        }
-
-        /** Starts a haptic generator stream. */
-        public boolean startHapticGeneratorStream(long sessionId, int vibratorId,
-                @NonNull android.hardware.vibrator.VibrationEffectContent[] effects) {
-            Parcel parcel = Parcel.obtain();
-            try {
-                parcel.writeInt(effects.length);
-                for (android.hardware.vibrator.VibrationEffectContent effect : effects) {
-                    effect.writeToParcel(parcel, /* flags= */ 0);
-                }
-                parcel.setDataPosition(0);
-                return nativeStartHapticGeneratorStream(mNativeServicePtr, sessionId, vibratorId,
-                        parcel);
-            } finally {
-                parcel.recycle();
-            }
-        }
-
-        /** Reads from a haptic generator stream. */
-        public int readHapticGeneratorStream(long sessionId, int vibratorId,
-                @NonNull byte[] buffer) {
-            return nativeReadHapticGeneratorStream(mNativeServicePtr, sessionId, vibratorId,
-                    buffer);
-        }
-
-        /** Stops a haptic generator stream. */
-        public boolean stopHapticGeneratorStream(long sessionId, int vibratorId) {
-            return nativeStopHapticGeneratorStream(mNativeServicePtr, sessionId, vibratorId);
-        }
-    }
-
     /** {@link HalNativeHandler} based on {@link VibratorManagerService} native methods. */
     private static class NativeHandler implements HalNativeHandler {
 
@@ -2646,7 +2329,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 @NonNull HalVibrator.Callbacks vibratorCallbacks) {
             mManagerCallbacks = managerCallback; // Used from native as a weak global reference
             mVibratorCallbacks = vibratorCallbacks; // Used from native as a weak global reference
-            mNativePtr = nativeNewInit(managerCallback, vibratorCallbacks);
+            mNativePtr = nativeInit(managerCallback, vibratorCallbacks);
             long finalizerPtr = nativeGetFinalizer();
 
             if (finalizerPtr != 0) {

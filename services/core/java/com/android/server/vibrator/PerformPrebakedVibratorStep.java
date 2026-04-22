@@ -19,7 +19,6 @@ package com.android.server.vibrator;
 import android.annotation.NonNull;
 import android.os.Trace;
 import android.os.VibrationEffect;
-import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.util.Slog;
@@ -27,12 +26,7 @@ import android.util.Slog;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents a step to turn the vibrator on with a single prebaked effect.
- *
- * <p>This step automatically falls back by replacing the prebaked segment with
- * {@link VibrationSettings#getFallbackEffect(int)}, if available.
- */
+/** Represents a step to turn the vibrator on with a single prebaked effect. */
 final class PerformPrebakedVibratorStep extends AbstractComposedVibratorStep {
 
     PerformPrebakedVibratorStep(VibrationStepConductor conductor, long startTime,
@@ -67,27 +61,6 @@ final class PerformPrebakedVibratorStep extends AbstractComposedVibratorStep {
             long vibratorOnResult = vibrator.on(getVibration().id, stepId, prebaked);
             handleVibratorOnResult(vibratorOnResult);
             getVibration().stats.reportPerformEffect(vibratorOnResult, prebaked);
-
-            if (!Flags.removeHidlSupport()) {
-                VibrationEffect fallback = getVibration().getFallback(prebaked.getEffectId());
-                if (vibratorOnResult == 0 && prebaked.shouldFallback()
-                        && (fallback instanceof VibrationEffect.Composed)) {
-                    if (VibrationThread.DEBUG) {
-                        Slog.d(VibrationThread.TAG, "Playing fallback for effect "
-                                + VibrationEffect.effectIdToString(prebaked.getEffectId()));
-                    }
-                    AbstractVibratorStep fallbackStep = conductor.nextVibrateStep(startTime,
-                            vibrator,
-                            replaceCurrentSegment((VibrationEffect.Composed) fallback),
-                            segmentIndex, mPendingVibratorOffDeadline);
-                    List<Step> fallbackResult = fallbackStep.play();
-                    // Update the result with the fallback result so this step is seamlessly
-                    // replaced by the fallback to any outer application of this.
-                    handleVibratorOnResult(fallbackStep.getVibratorOnDuration());
-                    return fallbackResult;
-                }
-            }
-
             return vibratorOnNextSteps(/* segmentsPlayed= */ 1);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIBRATOR);

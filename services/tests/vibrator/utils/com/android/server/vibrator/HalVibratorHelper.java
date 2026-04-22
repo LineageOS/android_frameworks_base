@@ -45,7 +45,6 @@ import android.os.vibrator.PwlePoint;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
 
-import com.android.internal.hidden_from_bootclasspath.android.os.vibrator.Flags;
 import com.android.server.vibrator.VintfHalVibrator.DefaultHalVibrator;
 
 import java.util.ArrayList;
@@ -111,11 +110,6 @@ public final class HalVibratorHelper {
         mHandler = new Handler(looper);
     }
 
-    /** Return new {@link VibratorController} instance. */
-    public VibratorController newVibratorController(int vibratorId) {
-        return new VibratorController(vibratorId, new FakeNativeWrapper());
-    }
-
     /** Return new {@link DefaultHalVibrator} instance. */
     public DefaultHalVibrator newDefaultVibrator(int vibratorId, HalNativeHandler nativeHandler) {
         FakeVibratorSupplier supplier = new FakeVibratorSupplier(new FakeVibrator());
@@ -124,12 +118,10 @@ public final class HalVibratorHelper {
 
     /** Return new and initialized {@link HalVibrator} instance. */
     public HalVibrator newInitializedHalVibrator(int vibratorId, HalVibrator.Callbacks callbacks) {
-        HalVibrator vibrator = Flags.removeHidlSupport()
-                ? newDefaultVibrator(vibratorId, newInitializedNativeHandler(callbacks))
-                : newVibratorController(vibratorId);
-        vibrator.init(callbacks);
-        vibrator.onSystemReady();
-        return vibrator;
+        HalVibrator vib = newDefaultVibrator(vibratorId, newInitializedNativeHandler(callbacks));
+        vib.init(callbacks);
+        vib.onSystemReady();
+        return vib;
     }
 
     /** Return an initialized {@link HalNativeHandler} instance. */
@@ -189,7 +181,7 @@ public final class HalVibratorHelper {
         mOnLatency = millis;
     }
 
-    /** Sets the latency this controller should fake for turning the vibrator off. */
+    /** Sets the latency it should fake to turn the vibrator off. */
     public void setOffLatency(long millis) {
         mOffLatency = millis;
     }
@@ -287,7 +279,7 @@ public final class HalVibratorHelper {
         mMaxEnvelopeEffectControlPointDurationMillis = millis;
     }
 
-    /** Return {@code true} if this controller was initialized. */
+    /** Return {@code true} if a connection was made to the vibrator hardware. */
     public boolean isInitialized() {
         return mConnectCount > 0;
     }
@@ -302,17 +294,17 @@ public final class HalVibratorHelper {
         return new ArrayList<>(mBraking);
     }
 
-    /** Return list of {@link VibrationEffectSegment} played by this controller, in order. */
+    /** Return list of {@link VibrationEffectSegment} played, in order. */
     public synchronized List<VibrationEffectSegment> getEffectSegments() {
         return new ArrayList<>(mEffectSegments);
     }
 
-    /** Return list of {@link VendorEffect} played by this controller, in order. */
+    /** Return list of {@link VendorEffect} played, in order. */
     public synchronized List<VendorEffect> getVendorEffects() {
         return new ArrayList<>(mVendorEffects);
     }
 
-    /** Return list of {@link PwlePoint} played by this controller, in order. */
+    /** Return list of {@link PwlePoint} played, in order. */
     public synchronized List<PwlePoint> getEffectPwlePoints() {
         return new ArrayList<>(mEffectPwlePoints);
     }
@@ -434,144 +426,6 @@ public final class HalVibratorHelper {
         mHandler.postDelayed(
                 () -> callbacks.onVibrationStepComplete(vibratorId, vibrationId, stepId),
                 durationMs + mCompletionCallbackLatency);
-    }
-
-    /** Fake {@link VibratorController.NativeWrapper} implementation for testing. */
-    private final class FakeNativeWrapper extends VibratorController.NativeWrapper {
-        public int vibratorId;
-        public HalVibrator.Callbacks listener;
-
-        @Override
-        public void init(int vibratorId, HalVibrator.Callbacks listener) {
-            mConnectCount++;
-            this.vibratorId = vibratorId;
-            this.listener = listener;
-        }
-
-        @Override
-        public long on(long milliseconds, long vibrationId, long stepId) {
-            int result = vibrate((int) milliseconds);
-            if (result > 0) {
-                scheduleCallback(vibrationId, stepId, milliseconds);
-            }
-            return result;
-        }
-
-        @Override
-        public void off() {
-            mOffCount++;
-            applyLatency(mOffLatency);
-        }
-
-        @Override
-        public void setAmplitude(float amplitude) {
-            mAmplitudes.add(amplitude);
-            applyLatency(mOnLatency);
-        }
-
-        @Override
-        public long perform(long effect, long strength, long vibrationId, long stepId) {
-            long duration = vibrate((int) effect, (byte) strength);
-            if (duration > 0) {
-                scheduleCallback(vibrationId, stepId, duration);
-            }
-            return duration;
-        }
-
-        @Override
-        public long performVendorEffect(Parcel vendorData, long strength, float scale,
-                float adaptiveScale, long vibrationId, long stepId) {
-            PersistableBundle bundle = PersistableBundle.CREATOR.createFromParcel(vendorData);
-            long duration = vibrate(new VendorEffect(bundle, (int) strength, scale, adaptiveScale));
-            if (duration > 0) {
-                scheduleCallback(vibrationId, stepId, mVendorEffectDuration);
-                // HAL has unknown duration for vendor effects.
-                return Long.MAX_VALUE;
-            }
-            return duration;
-        }
-
-        @Override
-        public long compose(PrimitiveSegment[] primitives, long vibrationId, long stepId) {
-            long duration = vibrate(primitives);
-            if (duration > 0) {
-                scheduleCallback(vibrationId, stepId, duration);
-            }
-            return duration;
-        }
-
-        @Override
-        public long composePwleV2(PwlePoint[] pwlePoints, long vibrationId, long stepId) {
-            long duration = vibrate(pwlePoints);
-            if (duration > 0) {
-                scheduleCallback(vibrationId, stepId, duration);
-            }
-            return duration;
-        }
-
-        @Override
-        public void setExternalControl(boolean enabled) {
-            if (!mExternalControlShouldFail) {
-                mExternalControlStates.add(enabled);
-            }
-        }
-
-        @Override
-        public void alwaysOnEnable(long id, long effect, long strength) {
-            PrebakedSegment prebaked = new PrebakedSegment((int) effect, false, (int) strength);
-            mEnabledAlwaysOnEffects.put(id, prebaked);
-        }
-
-        @Override
-        public void alwaysOnDisable(long id) {
-            mEnabledAlwaysOnEffects.remove(id);
-        }
-
-        @Override
-        public boolean getInfo(VibratorInfo.Builder infoBuilder) {
-            infoBuilder.setCapabilities(mCapabilities);
-            infoBuilder.setSupportedEffects(mSupportedEffects);
-            if ((mCapabilities & IVibrator.CAP_COMPOSE_EFFECTS) != 0) {
-                if (mSupportedPrimitives != null) {
-                    for (int primitive : mSupportedPrimitives) {
-                        infoBuilder.setSupportedPrimitive(primitive, (int) mPrimitiveDuration);
-                    }
-                }
-                infoBuilder.setPrimitiveDelayMax(mCompositionDelayMax);
-                infoBuilder.setCompositionSizeMax(mCompositionSizeMax);
-            }
-            if ((mCapabilities & IVibrator.CAP_GET_Q_FACTOR) != 0) {
-                infoBuilder.setQFactor(mQFactor);
-            }
-            float resonantFrequency =
-                    ((mCapabilities & IVibrator.CAP_GET_RESONANT_FREQUENCY) != 0)
-                            ? mResonantFrequency
-                            : Float.NaN;
-            if ((mCapabilities & IVibrator.CAP_FREQUENCY_CONTROL) != 0) {
-                infoBuilder.setFrequencyProfile(
-                        new VibratorInfo.FrequencyProfile(resonantFrequency, mFrequenciesHz,
-                                mOutputAccelerationsGs));
-                infoBuilder.setFrequencyProfileLegacy(new VibratorInfo.FrequencyProfileLegacy(
-                        resonantFrequency, mMinFrequency, mFrequencyResolution, mMaxAmplitudes));
-            } else {
-                infoBuilder.setFrequencyProfile(
-                        new VibratorInfo.FrequencyProfile(resonantFrequency, null, null));
-                infoBuilder.setFrequencyProfileLegacy(new VibratorInfo.FrequencyProfileLegacy(
-                        resonantFrequency, Float.NaN, Float.NaN, null));
-            }
-            if ((mCapabilities & IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2) != 0) {
-                infoBuilder.setMaxEnvelopeEffectSize(mMaxEnvelopeEffectSize);
-                infoBuilder.setMinEnvelopeEffectControlPointDurationMillis(
-                        mMinEnvelopeEffectControlPointDurationMillis);
-                infoBuilder.setMaxEnvelopeEffectControlPointDurationMillis(
-                        mMaxEnvelopeEffectControlPointDurationMillis);
-            }
-            return !mLoadInfoShouldFail;
-        }
-
-        private void scheduleCallback(long vibrationId, long stepId, long durationMs) {
-            scheduleVibrationCallback(listener, vibratorId, vibrationId, stepId, durationMs);
-        }
     }
 
     /** Provides fake implementation of {@link HalNativeHandler} for testing. */
