@@ -335,16 +335,6 @@ flag {
 }
 
 flag {
-    name: "fix_dismiss_flyout_persistent_taskbar"
-    namespace: "multitasking"
-    description: "Fixes a bug where bubble bar flyout is not hidden on persistent taskbars"
-    bug: "493963961"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fix_bubbles_stack_visible_in_immersive"
     namespace: "multitasking"
     description: "Fixes a bug where the floating stack is visible in immersive mode"
