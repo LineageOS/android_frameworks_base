@@ -119,9 +119,8 @@ public class SplitScreenUtils {
                         sb);
             }
         } else if (node instanceof LeafNode ln) {
-            ln.getTaskInfo();
             sb.append("Leaf (task=")
-                    .append(ln.getTaskInfo().taskId)
+                    .append(ln.getNodeRootId())
                     .append(", w=").append(String.format("%.2f", ln.getWeight()))
                     .append(")\n");
         }

@@ -17,7 +17,7 @@
 package com.android.wm.shell.shared.split
 
 import android.app.PendingIntent
-import android.content.Intent
+import android.content.pm.ShortcutInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.wm.shell.shared.split.SplitLaunchRequest.Builder.Companion.ORIENTATION_HORIZONTAL
 import com.android.wm.shell.shared.split.SplitLaunchRequest.Builder.Companion.ORIENTATION_VERTICAL
@@ -30,29 +30,29 @@ import org.mockito.Mockito.mock
 @RunWith(AndroidJUnit4::class)
 class SplitLaunchRequestTest {
 
-    private lateinit var intentA: Intent
-    private lateinit var intentB: Intent
-    private lateinit var intentC: Intent
+    private lateinit var shortcutInfoA: ShortcutInfo
+    private lateinit var shortcutInfoB: ShortcutInfo
+    private lateinit var shortcutInfoC: ShortcutInfo
     private lateinit var pendingIntentA: PendingIntent
 
     @Before
     fun setUp() {
-        intentA = mock(Intent::class.java)
-        intentB = mock(Intent::class.java)
-        intentC = mock(Intent::class.java)
+        shortcutInfoA = mock(ShortcutInfo::class.java)
+        shortcutInfoB = mock(ShortcutInfo::class.java)
+        shortcutInfoC = mock(ShortcutInfo::class.java)
         pendingIntentA = mock(PendingIntent::class.java)
     }
 
     @Test
-    fun testBuilder_addLeafByIntent() {
+    fun testBuilder_addLeafByShortcut() {
         val request = SplitLaunchRequest.Builder(ORIENTATION_HORIZONTAL)
-            .addLeafByIntent(0.5f, intentA)
+            .addLeafByShortcut(0.5f, shortcutInfoA)
             .build() as SplitLaunchRequest.Branch
 
         assertEquals(1, request.children.size)
-        val leaf = request.children[0] as SplitLaunchRequest.Leaf.ByIntent
+        val leaf = request.children[0] as SplitLaunchRequest.Leaf.ByShortcut
         assertEquals(0.5f, leaf.weight, 0.01f)
-        assertEquals(intentA, leaf.intent)
+        assertEquals(shortcutInfoA, leaf.shortcutInfo)
     }
 
     @Test
@@ -82,11 +82,11 @@ class SplitLaunchRequestTest {
     @Test
     fun testBuilder_addNode() {
         val innerRequest = SplitLaunchRequest.Builder(ORIENTATION_VERTICAL)
-            .addLeafByIntent(1.0f, intentB)
+            .addLeafByShortcut(1.0f, shortcutInfoB)
             .build()
 
         val outerRequest = SplitLaunchRequest.Builder(ORIENTATION_HORIZONTAL)
-            .addLeafByIntent(0.3f, intentA)
+            .addLeafByShortcut(0.3f, shortcutInfoA)
             .addNode(0.7f, innerRequest)
             .build() as SplitLaunchRequest.Branch
 
@@ -99,8 +99,8 @@ class SplitLaunchRequestTest {
     fun testBuilder_normalizesWeights() {
         // Weights add up to 2.0f, should be normalized to 0.25f and 0.75f
         val request = SplitLaunchRequest.Builder(ORIENTATION_HORIZONTAL)
-            .addLeafByIntent(0.5f, intentA)
-            .addLeafByIntent(1.5f, intentB)
+            .addLeafByShortcut(0.5f, shortcutInfoA)
+            .addLeafByShortcut(1.5f, shortcutInfoB)
             .build() as SplitLaunchRequest.Branch
 
         assertEquals(2, request.children.size)
@@ -111,50 +111,50 @@ class SplitLaunchRequestTest {
     @Test
     fun testBuilder_nestedTwoByOneLayout() {
         val innerRequest = SplitLaunchRequest.Builder(ORIENTATION_VERTICAL)
-            .addLeafByIntent(0.5f, intentB)
-            .addLeafByIntent(0.5f, intentC)
+            .addLeafByShortcut(0.5f, shortcutInfoB)
+            .addLeafByShortcut(0.5f, shortcutInfoC)
             .build()
 
         val outerRequest = SplitLaunchRequest.Builder(ORIENTATION_HORIZONTAL)
-            .addLeafByIntent(0.5f, intentA)
+            .addLeafByShortcut(0.5f, shortcutInfoA)
             .addNode(0.5f, innerRequest)
             .build() as SplitLaunchRequest.Branch
 
         assertEquals(2, outerRequest.children.size)
-        // Verify intent A
-        val leafA = outerRequest.children[0] as SplitLaunchRequest.Leaf.ByIntent
-        assertEquals(intentA, leafA.intent)
+        // Verify shortcut A
+        val leafA = outerRequest.children[0] as SplitLaunchRequest.Leaf.ByShortcut
+        assertEquals(shortcutInfoA, leafA.shortcutInfo)
         // Verify inner layout
         val inner = outerRequest.children[1] as SplitLaunchRequest.Branch
         assertEquals(2, inner.children.size)
-        val leafB = inner.children[0] as SplitLaunchRequest.Leaf.ByIntent
-        val leafC = inner.children[1] as SplitLaunchRequest.Leaf.ByIntent
-        assertEquals(intentB, leafB.intent)
-        assertEquals(intentC, leafC.intent)
+        val leafB = inner.children[0] as SplitLaunchRequest.Leaf.ByShortcut
+        val leafC = inner.children[1] as SplitLaunchRequest.Leaf.ByShortcut
+        assertEquals(shortcutInfoB, leafB.shortcutInfo)
+        assertEquals(shortcutInfoC, leafC.shortcutInfo)
     }
 
     @Test
     fun testBuilder_nestedOneByTwoLayout() {
         val innerRequest = SplitLaunchRequest.Builder(ORIENTATION_VERTICAL)
-            .addLeafByIntent(0.5f, intentA)
-            .addLeafByIntent(0.5f, intentB)
+            .addLeafByShortcut(0.5f, shortcutInfoA)
+            .addLeafByShortcut(0.5f, shortcutInfoB)
             .build()
 
         val outerRequest = SplitLaunchRequest.Builder(ORIENTATION_HORIZONTAL)
             .addNode(0.5f, innerRequest)
-            .addLeafByIntent(0.5f, intentC)
+            .addLeafByShortcut(0.5f, shortcutInfoC)
             .build() as SplitLaunchRequest.Branch
 
         assertEquals(2, outerRequest.children.size)
         // Verify inner layout
         val inner = outerRequest.children[0] as SplitLaunchRequest.Branch
         assertEquals(2, inner.children.size)
-        val leafA = inner.children[0] as SplitLaunchRequest.Leaf.ByIntent
-        val leafB = inner.children[1] as SplitLaunchRequest.Leaf.ByIntent
-        assertEquals(intentA, leafA.intent)
-        assertEquals(intentB, leafB.intent)
-        // Verify intent C
-        val leafC = outerRequest.children[1] as SplitLaunchRequest.Leaf.ByIntent
-        assertEquals(intentC, leafC.intent)
+        val leafA = inner.children[0] as SplitLaunchRequest.Leaf.ByShortcut
+        val leafB = inner.children[1] as SplitLaunchRequest.Leaf.ByShortcut
+        assertEquals(shortcutInfoA, leafA.shortcutInfo)
+        assertEquals(shortcutInfoB, leafB.shortcutInfo)
+        // Verify shortcut C
+        val leafC = outerRequest.children[1] as SplitLaunchRequest.Leaf.ByShortcut
+        assertEquals(shortcutInfoC, leafC.shortcutInfo)
     }
 }

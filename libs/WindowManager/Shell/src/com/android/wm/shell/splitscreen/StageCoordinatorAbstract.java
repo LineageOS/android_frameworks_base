@@ -16,7 +16,7 @@
 
 package com.android.wm.shell.splitscreen;
 
-import static com.android.wm.shell.Flags.enable2x1Split;
+import static com.android.wm.shell.splitscreen.SplitScreenController.FLAG_ENABLE_3_APP_SPLIT;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -107,7 +107,7 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
             IActivityTaskManager activityTaskManager, MSDLPlayer msdlPlayer,
             Optional<BubbleController> bubbleController,
             Optional<PackageUpdateController> packageUpdateController) {
-        if (enable2x1Split()) {
+        if (FLAG_ENABLE_3_APP_SPLIT) {
             return new StageCoordinator2(context, displayId, syncQueue, taskOrganizer,
                     displayController, displayImeController, displayInsetsController, transitions,
                     transactionPool, iconProvider, mainExecutor, mainHandler, recentTasks,

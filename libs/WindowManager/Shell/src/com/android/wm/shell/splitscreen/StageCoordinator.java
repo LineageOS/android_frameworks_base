@@ -212,19 +212,20 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private StageTaskListener mSideStage;
     @SplitPosition
     private int mSideStagePosition = SPLIT_POSITION_BOTTOM_OR_RIGHT;
+    protected StageOrderOperator mStageOrderOperator;
 
     // The display ID that the split root task is currently on.
-    private int mDisplayId;
+    protected int mDisplayId;
     private SplitLayout mSplitLayout;
     private final IActivityTaskManager mActivityTaskManager;
     private ValueAnimator mDividerFadeInAnimator;
     private boolean mDividerVisible;
     private boolean mKeyguardActive;
     private boolean mShowDecorImmediately;
-    private final SyncTransactionQueue mSyncQueue;
-    private final ShellTaskOrganizer mTaskOrganizer;
+    protected final SyncTransactionQueue mSyncQueue;
+    protected final ShellTaskOrganizer mTaskOrganizer;
     private final RootDisplayAreaOrganizer mRootDisplayAreaOrganizer;
-    private final Context mContext;
+    protected final Context mContext;
     private final List<SplitScreen.SplitScreenListener> mListeners = new ArrayList<>();
     private final Set<SplitScreen.SplitSelectListener> mSelectListeners = new HashSet<>();
     private final Transitions mTransitions;
@@ -232,7 +233,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private final DisplayImeController mDisplayImeController;
     private final DisplayInsetsController mDisplayInsetsController;
     private final TransactionPool mTransactionPool;
-    private SplitScreenTransitions mSplitTransitions;
+    SplitScreenTransitions mSplitTransitions;
     private final SplitscreenEventLogger mLogger;
     private final ShellExecutor mMainExecutor;
     private final Handler mMainHandler;
@@ -242,7 +243,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private final ArrayList<Integer> mPausingTasks = new ArrayList<>();
     private final Optional<RecentTasksController> mRecentTasks;
     private final LaunchAdjacentController mLaunchAdjacentController;
-    private final Optional<WindowDecorViewModel> mWindowDecorViewModel;
+    protected final Optional<WindowDecorViewModel> mWindowDecorViewModel;
     private final Optional<DesktopTasksController> mDesktopTasksController;
     private final Optional<DesktopUserRepositories> mDesktopUserRepositories;
     /** Singleton source of truth for the current state of split screen on this device. */
@@ -251,7 +252,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private final DesktopState mDesktopState;
     /** A haptics controller that plays haptic effects. */
     private final MSDLPlayer mMSDLPlayer;
-    private final Optional<BubbleController> mBubbleController;
+    protected final Optional<BubbleController> mBubbleController;
     private final Optional<PackageUpdateController> mPackageUpdateController;
 
 
@@ -286,7 +287,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private final Toast mSplitUnsupportedToast;
     private SplitRequest mSplitRequest;
     /** Used to notify others of when shell is animating into split screen */
-    private SplitScreen.SplitInvocationListener mSplitInvocationListener;
+    SplitScreen.SplitInvocationListener mSplitInvocationListener;
     private Executor mSplitInvocationListenerExecutor;
 
     // Re-enables launch-adjacent handling on the split root task.  This needs to be a member

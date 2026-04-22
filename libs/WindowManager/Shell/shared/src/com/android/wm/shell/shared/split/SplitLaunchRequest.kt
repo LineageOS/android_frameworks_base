@@ -17,12 +17,12 @@
 package com.android.wm.shell.shared.split
 
 import android.app.PendingIntent
-import android.content.Intent
+import android.content.pm.ShortcutInfo
 import android.os.Parcel
 import android.os.Parcelable
 
 private const val TYPE_BRANCH = 1
-private const val TYPE_LEAF_INTENT = 2
+private const val TYPE_LEAF_SHORTCUT = 2
 private const val TYPE_LEAF_TASKID = 3
 private const val TYPE_LEAF_PENDINGINTENT = 4
 
@@ -68,26 +68,26 @@ sealed class SplitLaunchRequest : Parcelable {
 
     /** Represents a single application to be launched. */
     sealed class Leaf(override val weight: Float) : SplitLaunchRequest() {
-        data class ByIntent(
-            val intent: Intent,
+        data class ByShortcut(
+            val shortcutInfo: ShortcutInfo,
             override val weight: Float = 1.0f
         ) : Leaf(weight) {
             override fun copyWithWeight(weight: Float) = this.copy(weight = weight)
 
             override fun writeToParcel(parcel: Parcel, flags: Int) {
-                parcel.writeInt(TYPE_LEAF_INTENT)
-                parcel.writeTypedObject(intent, flags)
+                parcel.writeInt(TYPE_LEAF_SHORTCUT)
+                parcel.writeTypedObject(shortcutInfo, flags)
                 parcel.writeFloat(weight)
             }
 
-            companion object CREATOR : Parcelable.Creator<ByIntent> {
-                override fun createFromParcel(parcel: Parcel): ByIntent {
-                    val intent = parcel.readTypedObject(Intent.CREATOR)!!
+            companion object CREATOR : Parcelable.Creator<ByShortcut> {
+                override fun createFromParcel(parcel: Parcel): ByShortcut {
+                    val shortcutInfo = parcel.readTypedObject(ShortcutInfo.CREATOR)!!
                     val weight = parcel.readFloat()
-                    return ByIntent(intent, weight)
+                    return ByShortcut(shortcutInfo, weight)
                 }
 
-                override fun newArray(size: Int): Array<ByIntent?> = arrayOfNulls(size)
+                override fun newArray(size: Int): Array<ByShortcut?> = arrayOfNulls(size)
             }
         }
 
@@ -169,13 +169,13 @@ sealed class SplitLaunchRequest : Parcelable {
         }
 
         /**
-         * Adds a leaf node (by Intent) to the layout.
+         * Adds a leaf node (by ShortcutInfo) to the layout.
          *
          * @param weight The proportional weight of the task.
-         * @param intent The intent to add.
+         * @param shortcutInfo The ShortcutInfo to add.
          */
-        fun addLeafByIntent(weight: Float, intent: Intent): Builder {
-            val leaf = Leaf.ByIntent(intent, weight)
+        fun addLeafByShortcut(weight: Float, shortcutInfo: ShortcutInfo): Builder {
+            val leaf = Leaf.ByShortcut(shortcutInfo, weight)
             children.add(leaf)
             totalWeight += weight
             return this
@@ -225,7 +225,7 @@ sealed class SplitLaunchRequest : Parcelable {
         override fun createFromParcel(parcel: Parcel): SplitLaunchRequest {
             return when (val type = parcel.readInt()) {
                 TYPE_BRANCH -> Branch.createFromParcel(parcel)
-                TYPE_LEAF_INTENT -> Leaf.ByIntent.createFromParcel(parcel)
+                TYPE_LEAF_SHORTCUT -> Leaf.ByShortcut.createFromParcel(parcel)
                 TYPE_LEAF_TASKID -> Leaf.ByTaskId.createFromParcel(parcel)
                 TYPE_LEAF_PENDINGINTENT -> Leaf.ByPendingIntent.createFromParcel(parcel)
                 else -> throw IllegalArgumentException("Unknown SplitLaunchRequest type: $type")

@@ -85,7 +85,7 @@ class LayoutAnimator<T>(private val animatable: Animatable<T>) {
         map: MutableMap<Int, Rect> = mutableMapOf(),
     ): Map<Int, Rect> {
         when (node) {
-            is LeafNode -> map[node.taskInfo.taskId] = node.bounds
+            is LeafNode -> map[node.stageTaskListener.runningTaskInfo.taskId] = node.bounds
             is BranchNode -> node.children.forEach { flattenTree(it, map) }
         }
         return map

@@ -24,6 +24,8 @@ import static android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.wm.shell.Flags.enable2x1Split;
+import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.MultiInstanceHelper.getComponent;
 import static com.android.wm.shell.common.MultiInstanceHelper.getShortcutComponent;
 import static com.android.wm.shell.common.split.SplitScreenUtils.isValidToSplit;
@@ -139,6 +141,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 // TODO(b/198577848): Implement split screen flicker test to consolidate CUJ of split screen.
 public class SplitScreenController implements SplitDragPolicy.Starter,
         RemoteCallable<SplitScreenController>, KeyguardChangeListener {
+    public static final boolean FLAG_ENABLE_3_APP_SPLIT = enable2x1Split() && enableShellModes();
+
     private static final String TAG = SplitScreenController.class.getSimpleName();
 
     public static final int EXIT_REASON_UNKNOWN = 0;
@@ -157,6 +161,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public static final int EXIT_REASON_FULLSCREEN_REQUEST = 13;
     public static final int EXIT_REASON_CHILD_TASK_ENTER_BUBBLE = 14;
     public static final int EXIT_REASON_DRAG_TO_FULLSCREEN = 15;
+
     @IntDef(value = {
             EXIT_REASON_UNKNOWN,
             EXIT_REASON_APP_DOES_NOT_SUPPORT_MULTIWINDOW,
@@ -937,8 +942,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                 false /* forceLaunchNewTask */, DEFAULT_DISPLAY);
     }
 
-    public void startSplitGroup(SplitLaunchRequest splitLaunchRequest, InstanceId instanceId) {
-        // TODO: Implement
+    public void startSplitGroup(SplitLaunchRequest splitLaunchRequest, InstanceId instanceId,
+            RemoteTransition remoteTransition) {
+        if (!FLAG_ENABLE_3_APP_SPLIT) {
+            return;
+        }
+        StageCoordinator2 stageCoordinator = (StageCoordinator2) mStageCoordinator;
+        stageCoordinator.startSplitIntents(splitLaunchRequest, instanceId, remoteTransition);
     }
 
     /**
@@ -1293,10 +1303,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
 
         @Override
-        public void startSplitGroup(@NonNull com.android.wm.shell.shared.split.SplitLaunchRequest request,
+        public void startSplitGroup(@NonNull SplitLaunchRequest request,
                 @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
             mMainExecutor.execute(() -> SplitScreenController.this.startSplitGroup(
-                    request, instanceId));
+                    request, instanceId, remoteTransition));
         }
 
         @Override
@@ -1536,7 +1546,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         public void startSplitGroup(SplitLaunchRequest request,
                 @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
             executeRemoteCallWithTaskPermission(mController, "startSplitGroup",
-                    (controller) -> controller.startSplitGroup(request, instanceId));
+                    (controller) -> controller.startSplitGroup(request, instanceId,
+                            remoteTransition));
         }
     }
 }

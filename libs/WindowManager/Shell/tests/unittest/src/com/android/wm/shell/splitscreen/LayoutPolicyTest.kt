@@ -29,14 +29,14 @@ import org.mockito.Mockito.mock
 class LayoutPolicyTest {
 
     private lateinit var layoutPolicy: LayoutPolicy
-    private lateinit var taskA: RunningTaskInfo
-    private lateinit var taskB: RunningTaskInfo
+    private lateinit var taskA: StageTaskListener
+    private lateinit var taskB: StageTaskListener
 
     @Before
     fun setUp() {
         layoutPolicy = LayoutPolicy()
-        taskA = mock(RunningTaskInfo::class.java)
-        taskB = mock(RunningTaskInfo::class.java)
+        taskA = mock(StageTaskListener::class.java)
+        taskB = mock(StageTaskListener::class.java)
     }
 
     @Test
@@ -59,7 +59,7 @@ class LayoutPolicyTest {
     fun testGetAvailableSnapPoints_threeWaySplit_returnsEqualDistribution() {
         val leafA = LeafNode(taskA, 0.33f)
         val leafB = LeafNode(taskB, 0.33f)
-        val leafC = LeafNode(mock(RunningTaskInfo::class.java), 0.34f)
+        val leafC = LeafNode(mock(StageTaskListener::class.java), 0.34f)
         BranchNode(BranchNode.ORIENTATION_HORIZONTAL, listOf(leafA, leafB, leafC), 1.0f)
 
         // For N-way splits, we expect a different logic.
