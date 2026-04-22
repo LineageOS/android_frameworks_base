@@ -19,14 +19,14 @@ package android.app.backup;
 import android.os.ParcelFileDescriptor;
 
 /**
- * Utility class for writing BackupHelpers with added logging capabilities.
- * Used for passing a logger object to Helper in key shared backup agents
+ * Utility class for writing BackupHelpers for shared backup agents.
  *
  * @hide
  */
-public abstract class BackupHelperWithLogger implements BackupHelper {
+public abstract class BackupHelperInternal implements BackupHelper {
     private BackupRestoreEventLogger mLogger;
     private boolean mIsLoggerSet = false;
+    private int mSourceVersion = -1;
 
     public abstract void writeNewStateDescription(ParcelFileDescriptor newState);
 
@@ -55,5 +55,14 @@ public abstract class BackupHelperWithLogger implements BackupHelper {
      */
     public boolean isLoggerSet() {
         return mIsLoggerSet;
+    }
+
+    /** {@return the source sdk version, or -1 if unset} */
+    public int getSourceVersion() {
+        return mSourceVersion;
+    }
+
+    public void setSourceVersion(int version) {
+        mSourceVersion = version;
     }
 }
