@@ -210,6 +210,16 @@ flag {
 }
 
 flag {
+    name: "computer_control_per_app_consent_v2"
+    namespace: "virtual_devices"
+    description: "Enable Computer Control User Consent 2.0 (tri-state consent)"
+    bug: "483624078"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "virtual_camera_close_session"
     namespace: "virtual_devices"
     description: "API for VirtualCamera owner to close the current camera session"

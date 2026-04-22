@@ -186,6 +186,10 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
     private void onAllow(View view) {
         resetDenialCount();
         setComputerControlOp(AppOpsManager.MODE_ALLOWED);
+        if (isPerAppConsentEnabled()
+                && android.companion.virtualdevice.flags.Flags.computerControlPerAppConsentV2()) {
+            setUserConsent(ComputerControlConsentManager.DEFAULT);
+        }
         sendResult(Activity.RESULT_OK);
     }
 
@@ -198,21 +202,7 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
             return;
         }
 
-        VirtualDeviceManager vdm = requireActivity().getSystemService(VirtualDeviceManager.class);
-        if (vdm == null) {
-            Log.w(TAG, "No VirtualDeviceManager found");
-            sendResult(Activity.RESULT_CANCELED);
-            return;
-        }
-        ComputerControlConsentManager computerControlConsentManager =
-                vdm.getComputerControlConsentManager();
-        if (computerControlConsentManager == null) {
-            Log.w(TAG, "No AllowlistManager found");
-            sendResult(Activity.RESULT_CANCELED);
-            return;
-        }
-        computerControlConsentManager.setUserConsent(mAgentUid,
-                mAgentPackageName, mTargetPackageName, ComputerControlConsentManager.ALLOWED);
+        setUserConsent(ComputerControlConsentManager.ALLOWED);
         sendResult(Activity.RESULT_OK);
     }
 
@@ -225,6 +215,10 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
     private void onDenied(View v) {
         if (increaseDenialCount() >= MAX_DENIALS) {
             setComputerControlOp(AppOpsManager.MODE_IGNORED);
+            if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsentV2()
+                    && isPerAppConsentEnabled()) {
+                setUserConsent(ComputerControlConsentManager.NOT_ALLOWED);
+            }
             resetDenialCount();
         }
         if (getDialog() != null) {
@@ -232,19 +226,43 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
         }
     }
 
+    private void setUserConsent(int consentState) {
+        VirtualDeviceManager vdm = requireActivity().getSystemService(VirtualDeviceManager.class);
+        if (vdm == null) {
+            Log.w(TAG, "No VirtualDeviceManager found");
+            return;
+        }
+        ComputerControlConsentManager computerControlConsentManager =
+                vdm.getComputerControlConsentManager();
+        if (computerControlConsentManager == null) {
+            Log.w(TAG, "No ComputerControlConsentManager found");
+            return;
+        }
+        computerControlConsentManager.setUserConsent(mAgentUid,
+                mAgentPackageName, mTargetPackageName, consentState);
+    }
+
     private int increaseDenialCount() {
         SharedPreferences preferences = getContext().getSharedPreferences(
-                "computer_control_access_counter", Context.MODE_PRIVATE);
-        int deniedCount = preferences.getInt(mAgentPackageName, 0);
+                PREF_COMPUTER_CONTROL_ACCESS_COUNTER, Context.MODE_PRIVATE);
+        final String key = getDenialCountKey();
+        int deniedCount = preferences.getInt(key, 0);
         deniedCount++;
-        preferences.edit().putInt(mAgentPackageName, deniedCount).apply();
+        preferences.edit().putInt(key, deniedCount).apply();
         return deniedCount;
     }
 
     private void resetDenialCount() {
         SharedPreferences preferences = getContext().getSharedPreferences(
                 PREF_COMPUTER_CONTROL_ACCESS_COUNTER, Context.MODE_PRIVATE);
-        preferences.edit().remove(mAgentPackageName).apply();
+        preferences.edit().remove(getDenialCountKey()).apply();
+    }
+
+    private String getDenialCountKey() {
+        if (mTargetPackageName != null) {
+            return mAgentPackageName + "|" + mTargetPackageName;
+        }
+        return mAgentPackageName;
     }
 
     private Spanned getHtmlFromResources(@StringRes int resId, CharSequence... formatArgs) {
