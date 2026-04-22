@@ -21,7 +21,6 @@ import androidx.test.filters.SmallTest
 import com.android.settingslib.SignalIcon
 import com.android.settingslib.mobile.MobileMappings
 import com.android.settingslib.mobile.TelephonyIcons
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.Events
 import com.android.systemui.kairos.Incremental
@@ -72,7 +71,6 @@ class MobileIconsInteractorKairosAdapterTest : MobileIconsInteractorTestBase() {
                     connectivityRepository = connectivityRepository,
                     userSetupRepo = userSetupRepo,
                     context = context,
-                    featureFlagsClassic = featureFlagsClassic,
                 )
                 .also { activateKairosActivatable(it) }
         return MobileIconsInteractorKairosAdapter(

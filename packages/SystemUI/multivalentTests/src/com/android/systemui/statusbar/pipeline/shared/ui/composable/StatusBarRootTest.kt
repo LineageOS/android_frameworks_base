@@ -32,9 +32,6 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
-import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.scene.ui.view.mockShadeRootView
@@ -63,10 +60,7 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class StatusBarRootTest : SysuiTestCase() {
-    private val kosmos =
-        testKosmosNew().apply {
-            featureFlagsClassic.fake.setDefault(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
-        }
+    private val kosmos = testKosmosNew()
 
     @get:Rule
     val composeTestRule =

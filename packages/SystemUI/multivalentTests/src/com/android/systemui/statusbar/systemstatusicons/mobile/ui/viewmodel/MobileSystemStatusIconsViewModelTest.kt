@@ -21,9 +21,6 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags
-import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
@@ -52,8 +49,6 @@ class MobileSystemStatusIconsViewModelTest(flags: FlagsParameterization) : Sysui
 
     private val kosmos =
         testKosmos().useUnconfinedTestDispatcher().apply {
-            featureFlagsClassic.fake.setDefault(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
-
             if (StatusBarMobileIconKairos.isEnabled) {
                 mobileIconsInteractorKairos = mobileIconsInteractorKairosWrapper
             }

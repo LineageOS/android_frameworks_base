@@ -30,8 +30,6 @@ import com.android.systemui.common.shared.model.ContentDescription.Companion.loa
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.common.shared.model.Text.Companion.loadText
 import com.android.systemui.coroutines.collectLastValue
-import com.android.systemui.flags.FakeFeatureFlagsClassic
-import com.android.systemui.flags.Flags
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
@@ -99,11 +97,6 @@ class InternetTileDataInteractorTest : SysuiTestCase() {
 
     private val mobileContextProvider = mock<MobileContextProvider>()
 
-    private val flags =
-        FakeFeatureFlagsClassic().also {
-            it.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
-        }
-
     private val internet = context.getString(R.string.quick_settings_internet_label)
 
     @Before
@@ -132,7 +125,6 @@ class InternetTileDataInteractorTest : SysuiTestCase() {
                 userSetupRepo,
                 testScope.backgroundScope,
                 context,
-                flags,
             )
 
         context.orCreateTestableResources.apply {

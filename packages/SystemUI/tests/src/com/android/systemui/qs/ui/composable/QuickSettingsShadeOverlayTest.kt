@@ -42,9 +42,6 @@ import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.display.data.repository.setDisplayType
 import com.android.systemui.flags.DesktopSizing
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
-import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.qs.panels.data.repository.defaultLargeTilesRepository
@@ -90,7 +87,6 @@ class QuickSettingsShadeOverlayTest : SysuiTestCase() {
     private val kosmos =
         testKosmos().apply {
             useUnconfinedTestDispatcher()
-            featureFlagsClassic.fake.apply { setDefault(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS) }
             setDisplayType(Display.DEFAULT_DISPLAY, Display.TYPE_INTERNAL)
         }
 

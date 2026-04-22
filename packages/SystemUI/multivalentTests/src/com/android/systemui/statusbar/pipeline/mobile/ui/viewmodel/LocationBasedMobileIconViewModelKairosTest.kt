@@ -19,9 +19,7 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.ActivatedKairosFixture
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.runKairosTest
@@ -124,9 +122,6 @@ class LocationBasedMobileIconViewModelKairosTest : SysuiTestCase() {
                     )
                 }
             connectivityRepository.fake.apply { setMobileConnected() }
-            featureFlagsClassic.fake.apply {
-                set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
-            }
         }
 
     private fun runTest(block: suspend KairosTestScope.() -> Unit) =

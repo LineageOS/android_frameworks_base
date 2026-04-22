@@ -35,9 +35,6 @@ import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
-import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
@@ -72,9 +69,6 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
 
     @Before
     fun setUp() {
-        kosmos.apply {
-            featureFlagsClassic.fake.setDefault(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
-        }
         composeTestRule.activity.requestedOrientation = orientation
     }
 

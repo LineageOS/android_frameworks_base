@@ -24,8 +24,6 @@ import com.android.settingslib.SignalIcon.MobileIconGroup
 import com.android.systemui.KairosActivatable
 import com.android.systemui.activated
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.flags.FeatureFlagsClassic
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
 import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.Incremental
 import com.android.systemui.kairos.State
@@ -146,7 +144,6 @@ constructor(
     connectivityRepository: ConnectivityRepository,
     userSetupRepo: UserSetupRepository,
     private val context: Context,
-    private val featureFlagsClassic: FeatureFlagsClassic,
 ) : MobileIconsInteractorKairos, BaseKairosActivatableWithBuilder() {
 
     override val mobileIsDefault: State<Boolean> =
@@ -184,12 +181,9 @@ constructor(
             it.asSequence().filterBasedOnProvisioning().filterBasedOnNtn().toList()
         }
 
-    private fun Sequence<SubscriptionModel>.filterBasedOnProvisioning() =
-        if (!featureFlagsClassic.isEnabled(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)) {
-            this
-        } else {
-            filter { it.profileClass != PROFILE_CLASS_PROVISIONING }
-        }
+    private fun Sequence<SubscriptionModel>.filterBasedOnProvisioning() = filter {
+        it.profileClass != PROFILE_CLASS_PROVISIONING
+    }
 
     /**
      * Subscriptions that exclusively support non-terrestrial networks should **never** directly

@@ -22,9 +22,7 @@ import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.runKairosTest
 import com.android.systemui.kosmos.Kosmos
@@ -48,9 +46,6 @@ class StackedMobileIconViewModelKairosTest : SysuiTestCase() {
     private val kosmos by lazy {
         testKosmos().useUnconfinedTestDispatcher().apply {
             mobileConnectionsRepositoryKairos = fakeMobileConnectionsRepositoryKairos
-            featureFlagsClassic.fake.apply {
-                setDefault(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
-            }
         }
     }
 

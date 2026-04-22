@@ -26,9 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.mobile.MobileMappings
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.runKairosTest
 import com.android.systemui.kosmos.Kosmos
@@ -67,7 +65,6 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
                     setActiveMobileDataSubscriptionId(SUB_1_ID)
                     subscriptions.setValue(listOf(SUB_1, SUB_2, SUB_3_OPP, SUB_4_OPP))
                 }
-            featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
         }
     }
 
@@ -248,29 +245,6 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
 
         val latest by underTest.filteredSubscriptions.collectLastValue()
 
-        assertThat(latest).isEqualTo(listOf(sub1))
-    }
-
-    @Test
-    fun filteredSubscriptions_doesNotFilterProvisioningWhenFlagIsFalse() = runTest {
-        // GIVEN the flag is false
-        featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, false)
-
-        // GIVEN 1 sub that is in PROFILE_CLASS_PROVISIONING
-        val sub1 =
-            SubscriptionModel(
-                subscriptionId = SUB_1_ID,
-                isOpportunistic = false,
-                carrierName = "Carrier 1",
-                profileClass = PROFILE_CLASS_PROVISIONING,
-            )
-
-        mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(sub1))
-
-        // WHEN filtering is applied
-        val latest by underTest.filteredSubscriptions.collectLastValue()
-
-        // THEN the provisioning sub is still present (unfiltered)
         assertThat(latest).isEqualTo(listOf(sub1))
     }
 

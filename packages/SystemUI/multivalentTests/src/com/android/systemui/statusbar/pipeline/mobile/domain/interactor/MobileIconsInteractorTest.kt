@@ -26,9 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.mobile.MobileMappings
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.collectLastValue
@@ -69,7 +67,6 @@ class MobileIconsInteractorTest : MobileIconsInteractorTestBase() {
             FakeUserSetupRepository(),
             testScope.backgroundScope,
             context,
-            featureFlagsClassic,
         )
 
     @Test
@@ -122,7 +119,6 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
                 )
                 setActiveMobileDataSubscriptionId(SUB_1_ID)
             }
-            featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
         }
     }
 
@@ -312,30 +308,6 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
 
             val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(sub1))
-        }
-
-    @Test
-    fun filteredSubscriptions_doesNotFilterProvisioningWhenFlagIsFalse() =
-        kosmos.runTest {
-            // GIVEN the flag is false
-            featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, false)
-
-            // GIVEN 1 sub that is in PROFILE_CLASS_PROVISIONING
-            val sub1 =
-                SubscriptionModel(
-                    subscriptionId = SUB_1_ID,
-                    isOpportunistic = false,
-                    carrierName = "Carrier 1",
-                    profileClass = PROFILE_CLASS_PROVISIONING,
-                )
-
-            connectionsRepository.setSubscriptions(listOf(sub1))
-
-            // WHEN filtering is applied
-            val latest by collectLastValue(underTest.filteredSubscriptions)
-
-            // THEN the provisioning sub is still present (unfiltered)
             assertThat(latest).isEqualTo(listOf(sub1))
         }
 

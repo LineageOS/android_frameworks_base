@@ -28,9 +28,7 @@ import com.android.settingslib.mobile.TelephonyIcons.UNKNOWN
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.ActivatedKairosFixture
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.kairos
@@ -129,13 +127,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     private val Kosmos.tableLogBuffer by
         Kosmos.Fixture { logcatTableLogBuffer(this, "MobileIconViewModelKairosTest") }
 
-    private val kosmos =
-        testKosmos().apply {
-            useUnconfinedTestDispatcher()
-            featureFlagsClassic.fake.apply {
-                set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
-            }
-        }
+    private val kosmos = testKosmos().apply { useUnconfinedTestDispatcher() }
 
     @Before
     fun setUp() {

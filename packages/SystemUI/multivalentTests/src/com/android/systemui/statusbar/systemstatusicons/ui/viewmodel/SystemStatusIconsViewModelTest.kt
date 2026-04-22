@@ -21,8 +21,6 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
-import com.android.systemui.flags.Flags
-import com.android.systemui.flags.fakeFeatureFlagsClassic
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -101,7 +99,6 @@ class SystemStatusIconsViewModelTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        kosmos.fakeFeatureFlagsClassic.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
         slotAirplane = context.getString(com.android.internal.R.string.status_bar_airplane)
         slotBluetooth = context.getString(com.android.internal.R.string.status_bar_bluetooth)
         slotConnectedDisplay =

@@ -27,7 +27,6 @@ import android.text.Html
 import androidx.test.filters.SmallTest
 import com.android.settingslib.mobile.TelephonyIcons
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.flags.fake
 import com.android.systemui.flags.featureFlagsClassic
@@ -59,7 +58,6 @@ import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.CarrierConfigTracker
 import com.google.common.truth.Truth.assertThat
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -103,7 +101,6 @@ class MobileDataTileDataInteractorTest(flags: FlagsParameterization) : SysuiTest
             userSetupRepo,
             testScope.backgroundScope,
             context,
-            featureFlags,
         )
 
     private val mobileContextProvider: MobileContextProvider = mock {
@@ -119,11 +116,6 @@ class MobileDataTileDataInteractorTest(flags: FlagsParameterization) : SysuiTest
             mobileContextProvider,
             connectivityConstants,
         )
-
-    @Before
-    fun setUp() {
-        featureFlags.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
-    }
 
     @Test
     fun tileData_noDefaultDataSim_emitsInactiveModel() =

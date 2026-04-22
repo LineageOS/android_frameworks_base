@@ -29,9 +29,6 @@ import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
-import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
@@ -60,10 +57,7 @@ class SwipeDownToMediaTest : IntegrationTestBase() {
 
     @Before
     fun setup() {
-        kosmos.apply {
-            featureFlagsClassic.fake.setDefault(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
-            setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
-        }
+        kosmos.apply { setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData)) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
