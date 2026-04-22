@@ -378,7 +378,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:src="@drawable/ic_arrow_forward" />
+                        android:src="@drawable/ic_arrow_forward"
+                        android:tint="@color/materialColorOnPrimaryContainer" />
                 </FrameLayout>
 
                 <FrameLayout
@@ -393,7 +394,7 @@
                         android:layout_height="match_parent"
                         android:gravity="start|center_vertical"
                         android:text="@string/see_all_networks"
-                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle"
+                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle.Inactive"
                         android:textSize="14sp" />
                 </FrameLayout>
             </LinearLayout>
@@ -418,7 +419,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:tint="@color/materialColorOnSurface" />
+                        android:tint="@color/materialColorOnPrimaryContainer" />
                 </FrameLayout>
 
                 <FrameLayout
@@ -433,7 +434,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="match_parent"
                         android:gravity="start|center_vertical"
-                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle"
+                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle.Inactive"
                         android:textSize="14sp" />
                 </FrameLayout>
             </LinearLayout>
@@ -558,7 +559,7 @@
                             android:src="@drawable/ic_screenshot_share"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:tint="@color/materialColorOnSurface" />
+                            android:tint="@color/materialColorOnPrimaryContainer" />
                     </FrameLayout>
 
                     <FrameLayout
@@ -573,7 +574,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="marquee"
                             android:singleLine="true"
-                            android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle" />
+                            android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle.Inactive" />
                     </FrameLayout>
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>

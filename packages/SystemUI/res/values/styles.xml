@@ -1730,6 +1730,10 @@
         <item name="android:textColor">@color/materialColorOnPrimary</item>
     </style>
 
+    <style name="TextAppearance.TileDetailsEntryTitle.Inactive">
+        <item name="android:textColor">@color/materialColorOnPrimaryContainer</item>
+    </style>
+
     <style name="InternetDetails.EntryTitle.Active">
         <item name="android:textAppearance">@style/TextAppearance.TileDetailsEntryTitle.Active</item>
         <item name="android:textColor">@color/materialColorOnPrimary</item>
@@ -1744,6 +1748,10 @@
 
     <style name="TextAppearance.TileDetailsEntrySubTitle.Active">
         <item name="android:textColor">@color/materialColorOnPrimary</item>
+    </style>
+
+    <style name="TextAppearance.TileDetailsEntrySubTitle.Inactive">
+        <item name="android:textColor">@color/materialColorOnPrimaryContainer</item>
     </style>
 
     <style name="InternetDetails.EntrySubTitle.Active">

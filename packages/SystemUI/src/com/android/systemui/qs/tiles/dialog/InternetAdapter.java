@@ -272,11 +272,14 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
 
             // Set the UI styles for details view only.
             if (mIsInDetailsView) {
-                mWifiTitleText.setTextAppearance(R.style.TextAppearance_TileDetailsEntryTitle);
-                mWifiSummaryText.setTextAppearance(R.style.TextAppearance_TileDetailsEntrySubTitle);
+                mWifiTitleText.setTextAppearance(
+                        R.style.TextAppearance_TileDetailsEntryTitle_Inactive);
+                mWifiSummaryText.setTextAppearance(
+                        R.style.TextAppearance_TileDetailsEntrySubTitle_Inactive);
                 if (mWifiIcon.getDrawable() != null) {
                     mWifiIcon.setColorFilter(
-                            mContext.getColor(com.android.internal.R.color.materialColorOnSurface));
+                            mContext.getColor(
+                                    com.android.internal.R.color.materialColorOnPrimaryContainer));
                 }
             }
 
