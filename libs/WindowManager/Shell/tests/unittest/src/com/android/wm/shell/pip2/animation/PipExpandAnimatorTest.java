@@ -293,7 +293,7 @@ public class PipExpandAnimatorTest {
     @Test
     public void onAnimationEnd_expandInDesktopMode_setRoundedCorners() {
         mRotation = Surface.ROTATION_0;
-        mBaseBounds = new Rect(0, 0, 1_000, 2_000);
+        mBaseBounds = new Rect(200, 200, 1_000, 2_000);
         mStartBounds = new Rect(500, 1_000, 1_000, 2_000);
         mEndBounds = new Rect(mBaseBounds);
         mPipExpandAnimator = new PipExpandAnimator(mMockContext,
@@ -316,7 +316,8 @@ public class PipExpandAnimatorTest {
         verify(mMockFinishTransaction).setScale(eq(mTestLeash), eq(1.0f), eq(1.0f));
         verify(mMockFinishTransaction).setPosition(eq(mTestLeash), eq((float) mEndBounds.left),
                 eq((float) mEndBounds.top));
-        verify(mMockFinishTransaction).setCrop(eq(mTestLeash), any());
+        Rect offsetBounds = new Rect(0, 0, 1_000 - 200, 2_000 - 200);
+        verify(mMockFinishTransaction).setCrop(eq(mTestLeash), eq(offsetBounds));
 
         verify(mPipSurfaceTransactionHelper, atLeastOnce())
                 .round(eq(mMockTransaction), eq(mTestLeash), eq(true));

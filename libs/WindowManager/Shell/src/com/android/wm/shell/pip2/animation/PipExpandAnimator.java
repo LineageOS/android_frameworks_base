@@ -178,6 +178,9 @@ public class PipExpandAnimator extends PipAnimator {
             float posY = mInitialPosY + (mEndBounds.top - mInitialPosY) * fraction;
 
             mAnimatedRect.set(mBaseBounds);
+            // we want to position the surface relative to the screen coordinates so offset the
+            // bounds to 0,0
+            mAnimatedRect.offsetTo(0, 0);
             mAnimatedRect.inset(insets);
             tx.setScale(mLeash, scale, scale)
                     .setPosition(mLeash, posX, posY)
