@@ -267,6 +267,7 @@ fun ContentScope.Tile(
                 // Bounce the tile's container if it is toggleable and is not a large
                 // dual target tile. These don't toggle on main click.
                 val bounceContainer = uiState.isToggleable && (iconOnly || !isDualTarget)
+                val isTileEnabled = isClickable || longClick != null
                 TileContainer(
                     interactionSource = interactionSource.takeIf { bounceContainer },
                     onClick = onClick@{
@@ -307,6 +308,7 @@ fun ContentScope.Tile(
                     iconOnly = iconOnly,
                     isDualTarget = isDualTarget,
                     modifier = contentRevealModifier,
+                    enabled = isTileEnabled,
                 ) {
                     val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
                     if (iconOnly) {
@@ -386,6 +388,7 @@ fun TileContainer(
     isDualTarget: Boolean,
     interactionSource: MutableInteractionSource?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -400,6 +403,7 @@ fun TileContainer(
                     iconOnly = iconOnly,
                     isDualTarget = isDualTarget,
                     interactionSource = interactionSource,
+                    enabled = enabled,
                 )
                 .tileTestTag(iconOnly),
         content = content,
@@ -480,6 +484,7 @@ fun Modifier.tileCombinedClickable(
     interactionSource: MutableInteractionSource?,
     iconOnly: Boolean,
     isDualTarget: Boolean,
+    enabled: Boolean = true,
 ): Modifier {
     val longPressLabel =
         if (iconOnly && isDualTarget) longPressLabelMoreDetails() else longPressLabelSettings()
@@ -490,6 +495,7 @@ fun Modifier.tileCombinedClickable(
             onLongClickLabel = longPressLabel,
             hapticFeedbackEnabled = false, // Haptics handled separately
             interactionSource = interactionSource,
+            enabled = enabled,
         )
         .semantics {
             val accessibilityRole =
