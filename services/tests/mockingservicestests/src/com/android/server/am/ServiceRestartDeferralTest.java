@@ -61,6 +61,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
@@ -111,6 +112,7 @@ public class ServiceRestartDeferralTest {
         if (mMockingSession != null) {
             mMockingSession.finishMocking();
         }
+        Mockito.framework().clearInlineMocks();
     }
 
     @NonNull
