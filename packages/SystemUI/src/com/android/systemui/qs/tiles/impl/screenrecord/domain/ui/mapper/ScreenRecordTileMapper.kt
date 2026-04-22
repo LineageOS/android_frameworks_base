@@ -39,24 +39,24 @@ constructor(
         QSTileState.build(resources, theme, config.uiConfig) {
             label = getLabel(data.isLargeScreenRecordingEnabled)
             supportedActions = setOf(QSTileState.UserAction.CLICK)
-            val iconRes: Int
+            val iconResId: Int
             when (val state = data.screenRecordModel) {
                 is ScreenRecordModel.Recording -> {
                     activationState = QSTileState.ActivationState.ACTIVE
-                    iconRes = R.drawable.qs_screen_record_icon_on
+                    iconResId = R.drawable.qs_screen_record_icon_on
                     sideViewIcon = QSTileState.SideViewIcon.None
                     secondaryLabel = resources.getString(R.string.quick_settings_screen_record_stop)
                 }
                 is ScreenRecordModel.Starting -> {
                     activationState = QSTileState.ActivationState.ACTIVE
-                    iconRes = R.drawable.qs_screen_record_icon_on
+                    iconResId = R.drawable.qs_screen_record_icon_on
                     val countDown = state.countdownSeconds
                     sideViewIcon = QSTileState.SideViewIcon.None
                     secondaryLabel = String.format("%d...", countDown)
                 }
                 is ScreenRecordModel.DoingNothing -> {
                     activationState = QSTileState.ActivationState.INACTIVE
-                    iconRes = R.drawable.qs_screen_record_icon_off
+                    iconResId = R.drawable.qs_screen_record_icon_off
                     sideViewIcon = QSTileState.SideViewIcon.Chevron // tapping will open dialog
                     // Omit the "Start" sub-label for large screen capture
                     secondaryLabel =
@@ -65,7 +65,9 @@ constructor(
                             .takeUnless { data.isLargeScreenRecordingEnabled }
                 }
             }
-            icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
+            if (iconResId != config.uiConfig.iconRes) {
+                icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+            }
 
             contentDescription =
                 if (TextUtils.isEmpty(secondaryLabel)) label
