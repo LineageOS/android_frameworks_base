@@ -39,6 +39,10 @@ import androidx.compose.ui.unit.dp
  *
  * This should be used for elements that are themselves rounded rects.
  */
+@Deprecated(
+    message =
+        "Use standard Material 3 Inset Focus Rings via Modifier.indication and ripple() instead to comply with GMDC standards."
+)
 fun Modifier.borderOnFocus(
     color: Color,
     cornerSize: CornerSize,
