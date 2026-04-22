@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.airplane.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.airplaneModeInteractor
 
-val Kosmos.airplaneModeIconViewModelFactory: AirplaneModeIconViewModel.Factory by
+val Kosmos.airplaneModeIconViewModel: AirplaneModeIconViewModel by
     Kosmos.Fixture {
-        object : AirplaneModeIconViewModel.Factory {
-            override fun create(context: Context) =
-                AirplaneModeIconViewModel(context, airplaneModeInteractor)
+        AirplaneModeIconViewModel(testableContext, airplaneModeInteractor).apply {
+            activateIn(testScope)
         }
     }

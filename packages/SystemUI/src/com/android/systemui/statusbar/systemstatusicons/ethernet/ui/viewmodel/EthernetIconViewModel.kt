@@ -19,21 +19,22 @@ package com.android.systemui.statusbar.systemstatusicons.ethernet.ui.viewmodel
 import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.pipeline.ethernet.domain.EthernetInteractor
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
 /**
  * View model for the ethernet system status icon. Emits an icon when ethernet is connected and the
  * default connection. Null icon otherwise.
  */
+@SysUISingleton
 class EthernetIconViewModel
-@AssistedInject
-constructor(@Assisted context: Context, interactor: EthernetInteractor) :
+@Inject
+constructor(@Application context: Context, interactor: EthernetInteractor) :
     SystemStatusIconViewModel.Default, HydratedActivatable() {
 
     init {
@@ -47,9 +48,4 @@ constructor(@Assisted context: Context, interactor: EthernetInteractor) :
 
     override val visible: Boolean
         get() = icon != null
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): EthernetIconViewModel
-    }
 }

@@ -20,22 +20,23 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.domain.interactor.NextAlarmInteractor
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
 /**
  * View model for the next alarm system status icon. Emits an alarm clock icon when an alarm is set
  * and null icon otherwise.
  */
+@SysUISingleton
 class NextAlarmIconViewModel
-@AssistedInject
-constructor(@Assisted context: Context, interactor: NextAlarmInteractor) :
+@Inject
+constructor(@Application context: Context, interactor: NextAlarmInteractor) :
     SystemStatusIconViewModel.Default, HydratedActivatable() {
     init {
         SystemStatusIconsInCompose.expectInNewMode()
@@ -58,9 +59,4 @@ constructor(@Assisted context: Context, interactor: NextAlarmInteractor) :
         } else {
             null
         }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): NextAlarmIconViewModel
-    }
 }

@@ -24,9 +24,7 @@ import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.domain.interactor.fakeTtyStatusInteractor
 import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
@@ -43,10 +41,7 @@ import org.mockito.kotlin.whenever
 class TtyIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            kosmos.ttyIconViewModelFactory.create(mContext).apply { activateIn(kosmos.testScope) }
-        }
+    private val underTest = kosmos.ttyIconViewModel
 
     @Test
     fun initialState_iconIsNull_notVisible() =

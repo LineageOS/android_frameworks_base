@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.systemstatusicons
 
 import android.content.Context
+import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
@@ -24,6 +25,8 @@ import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatu
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import dagger.multibindings.ClassKey
+import dagger.multibindings.IntoMap
 import javax.inject.Qualifier
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class SystemStatusOrderedIconSlotNames
@@ -36,6 +39,11 @@ interface SystemStatusIconsModule {
     fun bindSystemStatusIconsViewModelFactory(
         impl: SystemStatusIconsViewModelImpl.Factory
     ): SystemStatusIconsViewModel.Factory
+
+    @Binds
+    @IntoMap
+    @ClassKey(SystemStatusIconsStartable::class)
+    fun bindSystemStatusIconsStartable(impl: SystemStatusIconsStartable): CoreStartable
 
     companion object {
         /**

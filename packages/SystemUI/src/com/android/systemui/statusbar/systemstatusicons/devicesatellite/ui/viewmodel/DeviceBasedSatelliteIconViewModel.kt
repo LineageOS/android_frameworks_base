@@ -19,22 +19,23 @@ package com.android.systemui.statusbar.systemstatusicons.devicesatellite.ui.view
 import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.pipeline.satellite.ui.viewmodel.DeviceBasedSatelliteViewModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose.expectInNewMode
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
 /**
  * View model for the Device Based Satellite system status icon. Emits a Satellite icon when
  * satellite is available AND all other service states are considered OOS.
  */
+@SysUISingleton
 class DeviceBasedSatelliteIconViewModel
-@AssistedInject
+@Inject
 constructor(
-    @Assisted context: Context,
+    @Application context: Context,
     deviceBasedSatelliteViewModel: DeviceBasedSatelliteViewModel,
 ) : SystemStatusIconViewModel.Default, HydratedActivatable() {
 
@@ -53,9 +54,4 @@ constructor(
 
     override val visible: Boolean
         get() = icon != null
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): DeviceBasedSatelliteIconViewModel
-    }
 }

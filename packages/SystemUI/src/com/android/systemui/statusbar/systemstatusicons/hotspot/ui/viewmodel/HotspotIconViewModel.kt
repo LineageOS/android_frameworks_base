@@ -20,22 +20,23 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.domain.interactor.HotspotStatusInteractor
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
 /**
  * View model for the hotspot system status icon. Emits a hotspot icon when hotspot is enabled. Null
  * icon otherwise.
  */
+@SysUISingleton
 class HotspotIconViewModel
-@AssistedInject
-constructor(@Assisted context: Context, interactor: HotspotStatusInteractor) :
+@Inject
+constructor(@Application context: Context, interactor: HotspotStatusInteractor) :
     SystemStatusIconViewModel.Default, HydratedActivatable() {
     init {
         SystemStatusIconsInCompose.expectInNewMode()
@@ -59,9 +60,4 @@ constructor(@Assisted context: Context, interactor: HotspotStatusInteractor) :
         } else {
             null
         }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): HotspotIconViewModel
-    }
 }

@@ -16,15 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.headset.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.pipeline.audio.domain.interactor.wiredAudioDeviceInteractor
 import com.android.systemui.statusbar.systemstatusicons.heaset.ui.viewmodel.HeadsetIconViewModel
 
-val Kosmos.headsetIconViewModelFactory: HeadsetIconViewModel.Factory by
+val Kosmos.headsetIconViewModel: HeadsetIconViewModel by
     Kosmos.Fixture {
-        object : HeadsetIconViewModel.Factory {
-            override fun create(context: Context) =
-                HeadsetIconViewModel(context, wiredAudioDeviceInteractor)
-        }
+        HeadsetIconViewModel(context = testableContext, interactor = wiredAudioDeviceInteractor)
+            .apply { activateIn(testScope) }
     }

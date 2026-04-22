@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.wifiViewModel
 
-val Kosmos.wifiIconViewModelFactory: WifiIconViewModel.Factory by
+val Kosmos.wifiIconViewModel: WifiIconViewModel by
     Kosmos.Fixture {
-        object : WifiIconViewModel.Factory {
-            override fun create(context: Context): WifiIconViewModel =
-                WifiIconViewModel(context, wifiViewModel)
+        WifiIconViewModel(context = testableContext, wifiViewModel = wifiViewModel).apply {
+            activateIn(testScope)
         }
     }

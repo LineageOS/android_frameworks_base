@@ -26,7 +26,6 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.fakeNextAlarmController
 import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
@@ -44,8 +43,7 @@ class NextAlarmIconViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val testScope = kosmos.testScope
 
-    private val underTest: NextAlarmIconViewModel =
-        kosmos.nextAlarmIconViewModelFactory.create(context).apply { activateIn(testScope) }
+    private val underTest: NextAlarmIconViewModel = kosmos.nextAlarmIconViewModel
 
     @Test
     fun icon_visible_isCorrect() =

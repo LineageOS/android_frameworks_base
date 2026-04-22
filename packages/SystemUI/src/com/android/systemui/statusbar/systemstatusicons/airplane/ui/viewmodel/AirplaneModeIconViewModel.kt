@@ -20,23 +20,24 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.AirplaneModeInteractor
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 import kotlinx.coroutines.flow.combine
 
 /**
  * View model for the airplane mode system status icon. Emits an airplane icon when airplane mode is
  * active and the icon should be shown. Null icon otherwise.
  */
+@SysUISingleton
 class AirplaneModeIconViewModel
-@AssistedInject
-constructor(@Assisted context: Context, interactor: AirplaneModeInteractor) :
+@Inject
+constructor(@Application context: Context, interactor: AirplaneModeInteractor) :
     SystemStatusIconViewModel.Default, HydratedActivatable() {
     init {
         /* check if */ SystemStatusIconsInCompose.isUnexpectedlyInLegacyMode()
@@ -64,9 +65,4 @@ constructor(@Assisted context: Context, interactor: AirplaneModeInteractor) :
         } else {
             null
         }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): AirplaneModeIconViewModel
-    }
 }

@@ -43,11 +43,9 @@ import com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel.Zen
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 /**
  * ViewModel for managing and displaying a list of system status icons.
@@ -78,46 +76,28 @@ constructor(
     @Assisted val systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
     orderedIconSlotNamesInteractor: OrderedIconSlotNamesInteractor,
     externalSystemStatusIconInteractor: ExternalSystemStatusIconInteractor,
-    airplaneModeIconViewModelFactory: AirplaneModeIconViewModel.Factory,
-    bluetoothIconViewModelFactory: BluetoothIconViewModel.Factory,
-    connectedDisplayIconViewModelFactory: ConnectedDisplayIconViewModel.Factory,
-    dataSaverIconViewModelFactory: DataSaverIconViewModel.Factory,
-    deviceBasedSatelliteIconViewModelFactory: DeviceBasedSatelliteIconViewModel.Factory,
-    ethernetIconViewModelFactory: EthernetIconViewModel.Factory,
-    headsetIconsViewModelFactory: HeadsetIconViewModel.Factory,
-    hotspotIconViewModelFactory: HotspotIconViewModel.Factory,
-    managedProfileIconViewModelFactory: ManagedProfileIconViewModel.Factory,
-    mobileSystemStatusIconsViewModelFactory: MobileSystemStatusIconsViewModel.Factory,
-    muteIconViewModelFactory: MuteIconViewModel.Factory,
-    nextAlarmIconViewModelFactory: NextAlarmIconViewModel.Factory,
-    ttyIconViewModelFactory: TtyIconViewModel.Factory,
-    vibrateIconViewModelFactory: VibrateIconViewModel.Factory,
-    vpnIconViewModelFactory: VpnIconViewModel.Factory,
-    wifiIconViewModelFactory: WifiIconViewModel.Factory,
-    zenModeIconViewModelFactory: ZenModeIconViewModel.Factory,
+    airplaneModeIconViewModel: AirplaneModeIconViewModel,
+    bluetoothIconViewModel: BluetoothIconViewModel,
+    connectedDisplayIconViewModel: ConnectedDisplayIconViewModel,
+    dataSaverIconViewModel: DataSaverIconViewModel,
+    deviceBasedSatelliteIconViewModel: DeviceBasedSatelliteIconViewModel,
+    ethernetIconViewModel: EthernetIconViewModel,
+    headsetIconViewModel: HeadsetIconViewModel,
+    hotspotIconViewModel: HotspotIconViewModel,
+    managedProfileIconViewModel: ManagedProfileIconViewModel,
+    mobileSystemStatusIconsViewModel: MobileSystemStatusIconsViewModel,
+    muteIconViewModel: MuteIconViewModel,
+    nextAlarmIconViewModel: NextAlarmIconViewModel,
+    ttyIconViewModel: TtyIconViewModel,
+    vibrateIconViewModel: VibrateIconViewModel,
+    vpnIconViewModel: VpnIconViewModel,
+    wifiIconViewModel: WifiIconViewModel,
+    zenModeIconViewModel: ZenModeIconViewModel,
 ) : HydratedActivatable(), SystemStatusIconsViewModel {
 
     init {
         SystemStatusIconsInCompose.expectInNewMode()
     }
-
-    private val airplaneModeIcon = airplaneModeIconViewModelFactory.create(context)
-    private val bluetoothIcon = bluetoothIconViewModelFactory.create(context)
-    private val connectedDisplayIcon = connectedDisplayIconViewModelFactory.create(context)
-    private val dataSaverIcon = dataSaverIconViewModelFactory.create(context)
-    private val deviceSatelliteIcon = deviceBasedSatelliteIconViewModelFactory.create(context)
-    private val ethernetIcon = ethernetIconViewModelFactory.create(context)
-    private val headsetIcon = headsetIconsViewModelFactory.create(context)
-    private val hotspotIcon = hotspotIconViewModelFactory.create(context)
-    private val managedProfileIcon = managedProfileIconViewModelFactory.create(context)
-    private val mobileIcons = mobileSystemStatusIconsViewModelFactory.create(context)
-    private val muteIcon = muteIconViewModelFactory.create(context)
-    private val nextAlarmIcon = nextAlarmIconViewModelFactory.create(context)
-    private val ttyIcon = ttyIconViewModelFactory.create(context)
-    private val vibrateIcon = vibrateIconViewModelFactory.create(context)
-    private val vpnIcon = vpnIconViewModelFactory.create(context)
-    private val wifiIcon = wifiIconViewModelFactory.create(context)
-    private val zenModeIcon = zenModeIconViewModelFactory.create(context)
 
     private val externalIconViewModels: Flow<List<SystemStatusIconViewModel.External>> =
         externalSystemStatusIconInteractor.icons.map { icons ->
@@ -132,23 +112,23 @@ constructor(
 
     private val unOrderedIconViewModels: List<SystemStatusIconViewModel> =
         listOf(
-            airplaneModeIcon,
-            bluetoothIcon,
-            connectedDisplayIcon,
-            dataSaverIcon,
-            deviceSatelliteIcon,
-            ethernetIcon,
-            headsetIcon,
-            hotspotIcon,
-            managedProfileIcon,
-            mobileIcons,
-            muteIcon,
-            nextAlarmIcon,
-            ttyIcon,
-            vibrateIcon,
-            vpnIcon,
-            wifiIcon,
-            zenModeIcon,
+            airplaneModeIconViewModel,
+            bluetoothIconViewModel,
+            connectedDisplayIconViewModel,
+            dataSaverIconViewModel,
+            deviceBasedSatelliteIconViewModel,
+            ethernetIconViewModel,
+            headsetIconViewModel,
+            hotspotIconViewModel,
+            managedProfileIconViewModel,
+            mobileSystemStatusIconsViewModel,
+            muteIconViewModel,
+            nextAlarmIconViewModel,
+            ttyIconViewModel,
+            vibrateIconViewModel,
+            vpnIconViewModel,
+            wifiIconViewModel,
+            zenModeIconViewModel,
         )
 
     private val viewModelMap: Map<String, SystemStatusIconViewModel> =
@@ -169,28 +149,6 @@ constructor(
                 externalIcons + internalIcons
             }
             .hydratedStateOf(initialValue = emptyList())
-
-    override suspend fun onActivated() {
-        coroutineScope {
-            launch { airplaneModeIcon.activate() }
-            launch { bluetoothIcon.activate() }
-            launch { connectedDisplayIcon.activate() }
-            launch { dataSaverIcon.activate() }
-            launch { deviceSatelliteIcon.activate() }
-            launch { ethernetIcon.activate() }
-            launch { headsetIcon.activate() }
-            launch { hotspotIcon.activate() }
-            launch { managedProfileIcon.activate() }
-            launch { mobileIcons.activate() }
-            launch { muteIcon.activate() }
-            launch { nextAlarmIcon.activate() }
-            launch { ttyIcon.activate() }
-            launch { vibrateIcon.activate() }
-            launch { vpnIcon.activate() }
-            launch { wifiIcon.activate() }
-            launch { zenModeIcon.activate() }
-        }
-    }
 
     private fun sortViewModelsBySlotNames(
         orderedSlotNames: Set<String>

@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.systemstatusicons.profile.ui.viewmodel
 
-import android.content.testableContext
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -29,9 +28,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
 import com.android.systemui.scene.shared.model.Scenes
@@ -51,12 +48,7 @@ import org.junit.runner.RunWith
 class ManagedProfileIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            managedProfileIconViewModelFactory.create(kosmos.testableContext).apply {
-                activateIn(kosmos.testScope)
-            }
-        }
+    private val underTest = kosmos.managedProfileIconViewModel
 
     @Before
     fun setUp() {

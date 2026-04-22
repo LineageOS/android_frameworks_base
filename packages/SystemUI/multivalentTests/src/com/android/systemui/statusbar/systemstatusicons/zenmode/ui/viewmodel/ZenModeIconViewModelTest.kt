@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel
 
 import android.app.AutomaticZenRule
-import android.content.testableContext
 import android.graphics.drawable.TestStubDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -28,9 +27,7 @@ import com.android.systemui.SysuiTestableContext
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.data.repository.fakeZenModeRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -43,10 +40,7 @@ import org.junit.runner.RunWith
 class ZenModeIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private var underTest: ZenModeIconViewModel =
-        kosmos.zenModeIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private var underTest: ZenModeIconViewModel = kosmos.zenModeIconViewModel
 
     @Before
     fun setUp() {

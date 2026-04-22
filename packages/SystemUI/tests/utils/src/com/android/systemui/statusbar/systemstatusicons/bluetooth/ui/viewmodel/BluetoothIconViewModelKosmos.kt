@@ -16,14 +16,17 @@
 
 package com.android.systemui.statusbar.systemstatusicons.bluetooth.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.bluetooth.domain.interactor.bluetoothConnectionStatusInteractor
 
-val Kosmos.bluetoothIconViewModelFactory: BluetoothIconViewModel.Factory by
+val Kosmos.bluetoothIconViewModel: BluetoothIconViewModel by
     Kosmos.Fixture {
-        object : BluetoothIconViewModel.Factory {
-            override fun create(context: Context) =
-                BluetoothIconViewModel(context, bluetoothConnectionStatusInteractor)
-        }
+        BluetoothIconViewModel(
+                context = testableContext,
+                interactor = bluetoothConnectionStatusInteractor,
+            )
+            .apply { activateIn(testScope) }
     }
