@@ -1303,42 +1303,43 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     @VisibleForTesting
     public int getVisualTypeForHeight(float viewHeight) {
-        boolean noExpandedChild = mExpandedChild == null;
-        if (!noExpandedChild && viewHeight == getViewHeight(VISIBLE_TYPE_EXPANDED)) {
+        boolean expandedExists = mExpandedChild != null;
+        if (expandedExists && viewHeight == getViewHeight(VISIBLE_TYPE_EXPANDED)) {
             return VISIBLE_TYPE_EXPANDED;
         }
-        final boolean isSingleLinePresent =  mSingleLineView != null;
 
-        if (!mUserExpanding && shouldShowSingleLineView() && isSingleLinePresent) {
+        boolean singleLineExists = mSingleLineView != null;
+        if (singleLineExists && !mUserExpanding && shouldShowSingleLineView()) {
             return VISIBLE_TYPE_SINGLELINE;
         }
 
-        if (Flags.richOngoingImprovements() && !noExpandedChild
+        if (Flags.richOngoingImprovements() && expandedExists
                 && mContainingNotification.isPromotedOngoing()
                 && mContainingNotification.canPromotedNotificationShowExpanded(
-                        /* allowOnKeyguard = */false)) {
+                        /* allowOnKeyguard= */false)) {
             return VISIBLE_TYPE_EXPANDED;
         }
 
-        if ((mIsHeadsUp || mHeadsUpAnimatingAway) && mHeadsUpChild != null
+        boolean headsUpExists = mHeadsUpChild != null;
+        if (headsUpExists && (mIsHeadsUp || mHeadsUpAnimatingAway)
                 && mContainingNotification.canShowHeadsUp()) {
-            if (viewHeight <= getViewHeight(VISIBLE_TYPE_HEADSUP) || noExpandedChild) {
-                return VISIBLE_TYPE_HEADSUP;
-            } else {
+            if (expandedExists && viewHeight > getViewHeight(VISIBLE_TYPE_HEADSUP)) {
                 return VISIBLE_TYPE_EXPANDED;
             }
-        } else {
-            if (noExpandedChild || (mContractedChild != null
-                    && viewHeight <= getViewHeight(VISIBLE_TYPE_CONTRACTED)
-                    && (!mIsChildInGroup || isGroupExpanded()
-                    || !mContainingNotification.isExpanded(true /* allowOnKeyguard */)))) {
-                return VISIBLE_TYPE_CONTRACTED;
-            } else if (!noExpandedChild) {
-                return VISIBLE_TYPE_EXPANDED;
-            } else {
-                return VISIBLE_TYPE_NONE;
-            }
+            return VISIBLE_TYPE_HEADSUP;
         }
+
+        boolean contractedExists = mContractedChild != null;
+        if (contractedExists && viewHeight <= getViewHeight(VISIBLE_TYPE_CONTRACTED)
+                && (!mIsChildInGroup || isGroupExpanded()
+                || !mContainingNotification.isExpanded(/* allowOnKeyguard= */true))) {
+            return VISIBLE_TYPE_CONTRACTED;
+        }
+
+        if (expandedExists) {
+            return VISIBLE_TYPE_EXPANDED;
+        }
+        return VISIBLE_TYPE_CONTRACTED;
     }
 
     public boolean isContentExpandable() {
