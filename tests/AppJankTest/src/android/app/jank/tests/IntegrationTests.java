@@ -120,10 +120,7 @@ public class IntegrationTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-        Flags.FLAG_DETAILED_APP_JANK_METRICS_API,
-        Flags.FLAG_RETAIN_WIDGET_PARAMETERS
-    })
+    @RequiresFlagsEnabled(Flags.FLAG_DETAILED_APP_JANK_METRICS_API)
     public void reportJankStats_confirmPendingStatsIncreases() {
         Activity jankTrackerActivity = mJankTrackerActivityRule.launchActivity(null);
         mDevice.wait(Until.findObject(
