@@ -3345,6 +3345,15 @@ public class UserManagerService extends IUserManager.Stub {
 
     // Called by UserManagerServiceShellCommand
     boolean isUserVisibleOnDisplay(@UserIdInt int userId, int displayId) {
+        if (Flags.checkPermissionCmdIsUserVisible()) {
+            int callingUserId = UserHandle.getCallingUserId();
+            if (callingUserId != userId && !hasManageUsersOrPermission(
+                    android.Manifest.permission.INTERACT_ACROSS_USERS)) {
+                throw new SecurityException("Caller from user " + callingUserId
+                        + " needs MANAGE_USERS or INTERACT_ACROSS_USERS permission to check if "
+                        + "another user (" + userId + ") is visible on display " + displayId);
+            }
+        }
         return mUserVisibilityMediator.isUserVisible(userId, displayId);
     }
 
