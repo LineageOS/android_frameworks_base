@@ -191,9 +191,11 @@ final class LocalDisplayAdapter extends DisplayAdapter {
                 device = new LocalDisplayDevice(displayToken, physicalDisplayId, staticInfo,
                         dynamicInfo, modeSpecs, isFirstDisplay);
                 mDevices.put(physicalDisplayId, device);
+                mModeRequestManager.onDisplayConnected(device.getUniqueId());
                 sendDisplayDeviceEventLocked(device, DISPLAY_DEVICE_EVENT_ADDED);
             } else if (device.updateDisplayPropertiesLocked(staticInfo, dynamicInfo,
                     modeSpecs)) {
+                mModeRequestManager.onDisplayConnected(device.getUniqueId());
                 sendDisplayDeviceEventLocked(device, DISPLAY_DEVICE_EVENT_CHANGED);
             }
         } else {
@@ -1196,8 +1198,12 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             }
             LocalDisplayAdapter adapter = (LocalDisplayAdapter) getAdapterLocked();
 
-            // if any of the supported modes are currently being applied bail
-            if (adapter.getModeRequestManager().isAnyModeInProgress(mSupportedModes)) {
+            // if any of the supported modes are currently being applied or will be applied soon as
+            // a part of a batch, bail
+            if (com.android.server.display.feature.flags.Flags.atomicModeSetAggregationEnabled()
+                    && Flags.modesetMultiDisplay()
+                    && adapter.getModeRequestManager().shouldPostponeModeSpecsUpdate(
+                            mSupportedModes, this.getUniqueId())) {
                 return;
             }
 

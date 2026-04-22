@@ -68,6 +68,11 @@ public class ModeRequestManager {
     private SparseArray<DisplayInfo> mCachedDisplayInfos = new SparseArray<>();
 
     @GuardedBy("mLock")
+    private final ArraySet<String> mPendingDisplayDevices = new ArraySet<>();
+    @GuardedBy("mLock")
+    private final SparseArray<PotentialModeRequest> mPendingRequests = new SparseArray<>();
+
+    @GuardedBy("mLock")
     private final Map<DisplayDevice, DisplayModeDirector.DesiredDisplayModeSpecs> mSpecs =
             new HashMap<>();
 
@@ -76,28 +81,34 @@ public class ModeRequestManager {
 
     private final HandlerWrapper mHandlerWrapper;
     private static final long MODE_REQUEST_TIMEOUT_MS = 5000;
+    private static final long PENDING_REQUESTS_TIMEOUT_MS = 2500;
+    private final ModeSetter mModeSetter;
 
     private final boolean mEnabled = Flags.modesetMultiDisplay();
+    private volatile boolean mNextRequestReady = false;
 
     /**
      * Interface for the action to be taken when a mode request times out.
      */
     @FunctionalInterface
-    public interface RollbackListener {
+    public interface ModeSetter {
         /**
-         * Called when the mode request times out or is manually rolled back.
-         * @param originalData The data needed to rollback the changes.
+         * Called to set a batch of requested modes - could be for a rollback, timeout, pending
+         * batch flow initiation etc.
+         * @param requests mode change requests to be applied
          */
-        void rollback(UserPreferredModeRequest[] originalData);
+        void setModes(UserPreferredModeRequest[] requests);
     }
 
-    ModeRequestManager(Looper looper, RollbackListener rollbackAction) {
-        mHandlerWrapper = new HandlerWrapper(new Handler(looper), rollbackAction);
+    ModeRequestManager(Looper looper, ModeSetter modeSetter) {
+        mHandlerWrapper = new HandlerWrapper(new Handler(looper), modeSetter, this);
+        mModeSetter = modeSetter;
     }
 
     @VisibleForTesting
-    ModeRequestManager(Handler dmsHandler, RollbackListener rollbackAction) {
-        mHandlerWrapper = new HandlerWrapper(dmsHandler, rollbackAction);
+    ModeRequestManager(Handler dmsHandler, ModeSetter modeSetter) {
+        mHandlerWrapper = new HandlerWrapper(dmsHandler, modeSetter, this);
+        mModeSetter = modeSetter;
     }
 
     /**
@@ -152,6 +163,11 @@ public class ModeRequestManager {
             mHandlerWrapper.cancelTimeout();
             mSurfaceFlingerCallbackCache.clear();
         }
+        // apply the next pending batch if ready
+        if (mNextRequestReady) {
+            mNextRequestReady = false;
+            addPendingRequestsToFlow();
+        }
     }
 
     /**
@@ -163,6 +179,7 @@ public class ModeRequestManager {
             mModes.remove(displayId);
             mCachedDisplayInfos.remove(displayId);
             mStoreModes.remove(displayId);
+            mPendingRequests.remove(displayId);
         }
     }
 
@@ -221,6 +238,37 @@ public class ModeRequestManager {
                 Slog.w(TAG, "Mismatch between info and expected mode id. Clearing the"
                         + " requests");
                 return false;
+            }
+        }
+    }
+
+    /**
+     * Stores the display which will potentially become a part of a batched request
+     */
+    public void onDisplayConnected(String uniqueId) {
+        if (isDisabled()) {
+            return;
+        }
+        synchronized (mLock) {
+            mPendingDisplayDevices.add(uniqueId);
+        }
+    }
+
+    /**
+     * Stores the DisplayInfo which will potentially become a part of a batched request, maps to
+     * already recorded unique device ID
+     * @param deviceUniqueId The unique ID of the device
+     * @param info The DisplayInfo to store
+     */
+    public void mapAddedLogicalDisplay(String deviceUniqueId, DisplayInfo info) {
+        if (isDisabled()) {
+            return;
+        }
+        synchronized (mLock) {
+            if (mPendingDisplayDevices.contains(deviceUniqueId)) {
+                mPendingRequests.put(info.displayId, new PotentialModeRequest(info.displayId,
+                        /* mode= */ null, /* storeMode= */ false, info));
+                mHandlerWrapper.scheduleInfoAddition(PENDING_REQUESTS_TIMEOUT_MS);
             }
         }
     }
@@ -402,11 +450,17 @@ public class ModeRequestManager {
      * different displays.
      * @param modes The modes to check for
      */
-    boolean isAnyModeInProgress(SparseArray<LocalDisplayAdapter.DisplayModeRecord> modes) {
+    boolean shouldPostponeModeSpecsUpdate(SparseArray<LocalDisplayAdapter.DisplayModeRecord> modes,
+                                          String deviceId) {
         if (isDisabled()) {
             return false;
         }
         synchronized (mLock) {
+            // already received request on hotplug or reboot for this device, so will be in progress
+            // soon.
+            if (mPendingDisplayDevices.contains(deviceId)) {
+                return true;
+            }
             for (int i = 0; i < modes.size(); i++) {
                 LocalDisplayAdapter.DisplayModeRecord mode = modes.valueAt(i);
                 if (mModes.indexOfValue(mode.mMode) >= 0) {
@@ -453,13 +507,10 @@ public class ModeRequestManager {
      * Checks if all displays in a batch have reached a specific status.
      */
     boolean allDisplaysReachedStatus(RequestStatus expectedStatus) {
-        if (isDisabled()) {
+        if (isDisabled() || !hasActiveRequests()) {
             return false;
         }
         synchronized (mLock) {
-            if (!hasActiveRequests()) {
-                return false;
-            }
             for (int i = 0; i < mStates.size(); i++) {
                 RequestStatus actualStatus = mStates.valueAt(i);
                 if (expectedStatus != actualStatus) {
@@ -481,14 +532,68 @@ public class ModeRequestManager {
         }
     }
 
+    void addNewPendingRequests(UserPreferredModeRequest[] requests) {
+        if (isDisabled()) {
+            return;
+        }
+        synchronized (mLock) {
+            for (UserPreferredModeRequest request : requests) {
+                mPendingRequests.put(request.mDisplayId, new PotentialModeRequest(
+                        request.mDisplayId, request.mMode, request.mStoreMode, /* info= */ null));
+            }
+            mHandlerWrapper.scheduleInfoAddition(PENDING_REQUESTS_TIMEOUT_MS);
+        }
+    }
+
+    private void addPendingRequestsToFlow() {
+        if (isDisabled()) {
+            return;
+        }
+        if (hasActiveRequests()) {
+            // wait until the current requests finish processing
+            mNextRequestReady = true;
+            return;
+        }
+        ArrayList<UserPreferredModeRequest> newRequests = new ArrayList<>();
+        SparseArray<PotentialModeRequest> requestsWithInfo = new SparseArray<>();
+        synchronized (mLock) {
+            for (int i = 0; i < mPendingRequests.size(); i++) {
+                PotentialModeRequest modeRequest = mPendingRequests.valueAt(i);
+                if (modeRequest.mInfo != null) {
+                    requestsWithInfo.put(mPendingRequests.keyAt(i), modeRequest);
+                } else {
+                    newRequests.add(new UserPreferredModeRequest(modeRequest.mDisplayId,
+                            modeRequest.mMode, modeRequest.mStoreMode));
+                }
+            }
+            mPendingRequests.clear();
+            mPendingDisplayDevices.clear();
+        }
+        if (!newRequests.isEmpty()) {
+            mModeSetter.setModes(newRequests.toArray(UserPreferredModeRequest[]::new));
+        }
+        if (requestsWithInfo.size() > 0) {
+            addDisplaysWithInfoToFlow(requestsWithInfo);
+        }
+    }
+
+    private void addDisplaysWithInfoToFlow(SparseArray<PotentialModeRequest> requests) {
+        synchronized (mLock) {
+            for (int i = 0; i < requests.size(); i++) {
+                PotentialModeRequest modeRequest = requests.valueAt(i);
+                mStates.put(modeRequest.mDisplayId, RequestStatus.DEVICE_INFO_CREATED);
+                mCachedDisplayInfos.put(modeRequest.mDisplayId, modeRequest.mInfo);
+            }
+        }
+    }
+
     void cancelAndRollback() {
         synchronized (mLock) {
             if (!hasActiveRequests()) {
                 return;
             }
-            mHandlerWrapper.cancelTimeout();
-            mHandlerWrapper.rollbackNow();
         }
+        mHandlerWrapper.rollbackNow();
     }
 
     boolean isDisabled() {
@@ -497,33 +602,52 @@ public class ModeRequestManager {
 
     private class HandlerWrapper {
         private final Handler mDmsHandler;
-        private final RollbackListener mRollbackAction;
-        private static final Object TIMEOUT_TOKEN = new Object();
+        private final ModeSetter mModeSetter;
+        private final ModeRequestManager mModeRequestManager;
+
+        private final Runnable mInfoAdditionRunner;
+
 
         // Executes the onTimeoutAction provided by DMS.
         private final Runnable mTimeoutRunner;
 
-        HandlerWrapper(Handler dmsHandler, RollbackListener rollbackAction) {
+        HandlerWrapper(Handler dmsHandler, ModeSetter modeSetter,
+                       ModeRequestManager modeRequestManager) {
             mDmsHandler = dmsHandler;
-            mRollbackAction = rollbackAction;
+            mModeSetter = modeSetter;
             mTimeoutRunner = () -> {
                 Slog.i(TAG, "DmsHandlerWrapper: Timeout triggered, executing onTimeoutAction.");
-                mRollbackAction.rollback(getRollbackData());
+                mModeSetter.setModes(getRollbackData());
+                modeRequestManager.clearRequests();
+            };
+            mModeRequestManager = modeRequestManager;
+            mInfoAdditionRunner = () -> {
+                Slog.i(TAG, "DmsHandlerWrapper: Adding pending infos to flow.");
+                mModeRequestManager.addPendingRequestsToFlow();
             };
         }
 
-        void scheduleTimeout(long delayMillis) {
-            mDmsHandler.removeCallbacks(mTimeoutRunner, TIMEOUT_TOKEN);
-            mDmsHandler.postDelayed(mTimeoutRunner, TIMEOUT_TOKEN, delayMillis);
+        void scheduleInfoAddition(long delayMillis) {
+            mDmsHandler.removeCallbacks(mInfoAdditionRunner);
+            mDmsHandler.postDelayed(mInfoAdditionRunner, delayMillis);
         }
 
         void cancelTimeout() {
-            mDmsHandler.removeCallbacks(mTimeoutRunner, TIMEOUT_TOKEN);
+            mDmsHandler.removeCallbacks(mTimeoutRunner);
+        }
+
+        void scheduleTimeout(long delayMillis) {
+            mDmsHandler.removeCallbacks(mTimeoutRunner);
+            mDmsHandler.postDelayed(mTimeoutRunner, delayMillis);
         }
 
         void rollbackNow() {
             Slog.i(TAG, "DmsHandlerWrapper: Manually running onTimeoutAction now.");
-            mRollbackAction.rollback(getRollbackData());
+            UserPreferredModeRequest[] rollbackData = getRollbackData();
+            if (rollbackData.length > 0) {
+                mModeSetter.setModes(rollbackData);
+            }
+            mModeRequestManager.clearRequests();
         }
     }
 
@@ -539,4 +663,22 @@ public class ModeRequestManager {
             mStoreMode = storeMode;
         }
     }
+
+    private static class PotentialModeRequest {
+        final int mDisplayId;
+        @Nullable
+        final Display.Mode mMode;
+        final boolean mStoreMode;
+        @Nullable
+        final DisplayInfo mInfo;
+
+        PotentialModeRequest(int displayId, @Nullable Display.Mode mode, boolean storeMode,
+                              @Nullable DisplayInfo info) {
+            mDisplayId = displayId;
+            mMode = mode;
+            mStoreMode = storeMode;
+            mInfo = info;
+        }
+    }
 }
+
