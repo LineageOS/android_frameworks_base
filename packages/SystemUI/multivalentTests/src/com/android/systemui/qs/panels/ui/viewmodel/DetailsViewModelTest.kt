@@ -22,10 +22,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_HSU_QS_DISABLE_SETTINGS_ICON_ON_DETAIL_PANELS
 import com.android.systemui.Flags.FLAG_QS_NEW_TILES
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -39,7 +41,9 @@ import com.android.systemui.qs.tiles.dialog.audioDetailsViewModelFactory
 import com.android.systemui.shade.domain.interactor.disableDualShade
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -57,9 +61,40 @@ class DetailsViewModelTest : SysuiTestCase() {
     private val Kosmos.underTest: DetailsViewModel by Kosmos.Fixture { detailsViewModel }
 
     @Test
+    @DisableFlags(FLAG_HSU_QS_DISABLE_SETTINGS_ICON_ON_DETAIL_PANELS)
+    fun showSettings_trueWhenFlagDisabled() =
+        kosmos.runTest {
+            kosmos.applicationCoroutineScope.launch { underTest.activate() }
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(true)
+
+            assertThat(underTest.showSettings).isTrue()
+        }
+
+    @Test
+    @EnableFlags(FLAG_HSU_QS_DISABLE_SETTINGS_ICON_ON_DETAIL_PANELS)
+    fun showSettings_falseWhenHsuAndFlagEnabled() =
+        kosmos.runTest {
+            kosmos.applicationCoroutineScope.launch { underTest.activate() }
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(true)
+
+            assertThat(underTest.showSettings).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_HSU_QS_DISABLE_SETTINGS_ICON_ON_DETAIL_PANELS)
+    fun showSettings_trueWhenNotHsuAndFlagEnabled() =
+        kosmos.runTest {
+            kosmos.applicationCoroutineScope.launch { underTest.activate() }
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+
+            assertThat(underTest.showSettings).isTrue()
+        }
+
+    @Test
     @EnableFlags(FLAG_DUAL_SHADE)
     fun changeTileDetailsViewModelWithDualShadeEnabled() =
         kosmos.runTest {
+            kosmos.applicationCoroutineScope.launch { underTest.activate() }
             enableDualShade()
             val specs = listOf(spec, specNoDetails)
             tileSpecRepository.setTiles(userId = 0, specs)
@@ -107,6 +142,7 @@ class DetailsViewModelTest : SysuiTestCase() {
     @DisableFlags(FLAG_DUAL_SHADE)
     fun ignoreChangingTileDetailsViewModelWithDualShadeDisabled() =
         kosmos.runTest {
+            kosmos.applicationCoroutineScope.launch { underTest.activate() }
             disableDualShade()
             val specs = listOf(spec, specNoDetails)
             tileSpecRepository.setTiles(userId = 0, specs)
@@ -138,6 +174,7 @@ class DetailsViewModelTest : SysuiTestCase() {
     @EnableFlags(FLAG_DUAL_SHADE)
     fun testMetricsLogging_openDetailsView() =
         kosmos.runTest {
+            kosmos.applicationCoroutineScope.launch { underTest.activate() }
             enableDualShade()
             val specs = listOf(spec)
             tileSpecRepository.setTiles(userId = 0, specs)
@@ -157,6 +194,7 @@ class DetailsViewModelTest : SysuiTestCase() {
     @EnableFlags(FLAG_DUAL_SHADE)
     fun testMetricsLogging_settingsClick() =
         kosmos.runTest {
+            kosmos.applicationCoroutineScope.launch { underTest.activate() }
             enableDualShade()
             val specs = listOf(spec)
             tileSpecRepository.setTiles(userId = 0, specs)
@@ -184,6 +222,7 @@ class DetailsViewModelTest : SysuiTestCase() {
     @EnableFlags(FLAG_DUAL_SHADE)
     fun testMetricsLogging_closeDetailsView() =
         kosmos.runTest {
+            kosmos.applicationCoroutineScope.launch { underTest.activate() }
             enableDualShade()
             val spec2 = TileSpec.create("another_tile")
             val specs = listOf(spec, spec2)

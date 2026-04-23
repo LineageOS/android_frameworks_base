@@ -21,6 +21,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,6 +102,8 @@ fun TileDetails(
 
     val tileDetailedViewModel = detailsViewModel.activeTileDetails ?: return
 
+    LaunchedEffect(detailsViewModel) { detailsViewModel.activate() }
+
     // State to track if the detailed content has finished loading.
     // If the tile requires async loading, it starts as false and should be set to true
     // once the content is ready; Otherwise, it is always true.
@@ -113,6 +117,7 @@ fun TileDetails(
 
         val title = tileDetailedViewModel.title
         val subTitle = tileDetailedViewModel.subTitle
+        val showSettings = detailsViewModel.showSettings
         val colors = MaterialTheme.colorScheme
 
         Column(
@@ -181,27 +186,33 @@ fun TileDetails(
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.onSurface,
                     )
-                    IconButton(
-                        onClick = {
-                            tileDetailedViewModel.clickOnSettingsButton()
-                            detailsViewModel.logOnSettingsClicked()
-                        },
-                        colors =
-                            IconButtonDefaults.iconButtonColors(contentColor = colors.onSurface),
-                        modifier =
-                            Modifier.borderOnFocus(
-                                    MaterialTheme.colorScheme.secondary,
-                                    CornerSize(TileDetailsEntryWideCornerRadius),
-                                )
-                                .size(TileDetailsDefaults.TitleRowButtonSize)
-                                .align(Alignment.CenterVertically),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            // Description is TBD
-                            contentDescription = "Go to Settings",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
+                    if (showSettings) {
+                        IconButton(
+                            onClick = {
+                                tileDetailedViewModel.clickOnSettingsButton()
+                                detailsViewModel.logOnSettingsClicked()
+                            },
+                            colors =
+                                IconButtonDefaults.iconButtonColors(
+                                    contentColor = colors.onSurface
+                                ),
+                            modifier =
+                                Modifier.borderOnFocus(
+                                        MaterialTheme.colorScheme.secondary,
+                                        CornerSize(TileDetailsEntryWideCornerRadius),
+                                    )
+                                    .size(TileDetailsDefaults.TitleRowButtonSize)
+                                    .align(Alignment.CenterVertically),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                // Description is TBD
+                                contentDescription = "Go to Settings",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.size(TileDetailsDefaults.TitleRowButtonSize))
                     }
                 }
                 if (subTitle.isNotEmpty()) {

@@ -710,6 +710,16 @@ flag {
 }
 
 flag {
+    name: "hsu_qs_disable_settings_icon_on_detail_panels"
+    namespace: "systemui"
+    description: "Disable Settings icon on detail panels when current user is the Headless System User"
+    bug: "498659993"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "hun_timer_pause_on_hover"
     namespace: "systemui"
     description: "Enables pausing the HUN dismissal timer when the mouse cursor is hovering over the notification"
