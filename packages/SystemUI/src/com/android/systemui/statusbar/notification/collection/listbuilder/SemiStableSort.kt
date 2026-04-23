@@ -113,15 +113,20 @@ class SemiStableSort {
 
     private inline fun <T : Any, R> withWorkspace(block: (ArrayList<T>) -> R): R {
         preallocatedWorkspace.clear()
-        val result = block(preallocatedWorkspace as ArrayList<T>)
-        preallocatedWorkspace.clear()
-        return result
+        return try {
+            block(preallocatedWorkspace as ArrayList<T>)
+        } finally {
+            preallocatedWorkspace.clear()
+        }
     }
 
     private inline fun <T : Any> withAdditions(block: (ArrayList<T>) -> Unit) {
         preallocatedAdditions.clear()
-        block(preallocatedAdditions as ArrayList<T>)
-        preallocatedAdditions.clear()
+        try {
+            block(preallocatedAdditions as ArrayList<T>)
+        } finally {
+            preallocatedAdditions.clear()
+        }
     }
 
     private inline fun <T : Any> withIndexOfComparator(
@@ -129,9 +134,12 @@ class SemiStableSort {
         block: (Comparator<in T>) -> Unit
     ) {
         preallocatedMapToIndex.clear()
-        sortedItems.forEachIndexed { i, item -> preallocatedMapToIndex[item] = i }
-        block(preallocatedMapToIndexComparator as Comparator<in T>)
-        preallocatedMapToIndex.clear()
+        try {
+            sortedItems.forEachIndexed { i, item -> preallocatedMapToIndex[item] = i }
+            block(preallocatedMapToIndexComparator as Comparator<in T>)
+        } finally {
+            preallocatedMapToIndex.clear()
+        }
     }
 
     companion object {
