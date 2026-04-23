@@ -51,7 +51,10 @@ constructor(
                     }
                     AnimationState.NEEDS_ANIMATION -> {
                         if (!drawable.isRunning) {
-                            mainExecutor.executeDelayed({ drawable.start() }, ICON_ANIMATION_DELAY)
+                            mainExecutor.executeDelayed(
+                                { drawable.start() },
+                                ICON_ANIMATION_DELAY,
+                            )
                             interactor.onTriggered(entryKey)
                         } else {
                             if (DEBUG) Log.d(TAG, "Skip $entryKey: Animation already running")
