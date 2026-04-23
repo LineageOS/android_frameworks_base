@@ -567,6 +567,18 @@ public abstract class VibrationEffect implements Parcelable {
     public abstract List<Event> getEvents();
 
     /**
+     * Returns true if the effect is timeline-anchored.
+     *
+     * <p>Timeline-anchored effects are those where at least the first segment has an absolute
+     * start time defined.
+     *
+     * @hide
+     */
+    public boolean isTimelineAnchored() {
+        return false;
+    }
+
+    /**
      * Returns true if this effect could represent a touch haptic feedback.
      *
      * <p>It is strongly recommended that an instance of {@link VibrationAttributes} is specified
@@ -756,6 +768,29 @@ public abstract class VibrationEffect implements Parcelable {
     }
 
     /**
+     * Estimates the duration of a single segment.
+     *
+     * <p>If the segment has a fixed duration, it returns that duration. Otherwise, it uses
+     * hardware-dependent estimates for primitives, presets, and prebaked effects.
+     */
+    private static long getEstimatedDurationForSegment(VibrationEffectSegment segment) {
+        long duration = segment.getDuration();
+        if (duration >= 0) {
+            return duration;
+        }
+        if (segment instanceof PresetSegment preset) {
+            return getEstimatedPrimitiveDuration(preset.getPresetId());
+        }
+        if (segment instanceof PrebakedSegment prebaked) {
+            return getEstimatedPredefinedDuration(prebaked.getEffectId());
+        }
+        if (segment instanceof PrimitiveSegment primitive) {
+            return getEstimatedPrimitiveDuration(primitive.getPrimitiveId());
+        }
+        return 1;
+    }
+
+    /**
      * Transforms a {@link VibrationEffect} using a generic parameter.
      *
      * <p>This can be used for scaling effects based on user settings or adapting them to the
@@ -868,25 +903,19 @@ public abstract class VibrationEffect implements Parcelable {
             return mRepeatingDurationMillis;
         }
 
-        /**
-         * Returns true if the effect is timeline-anchored.
-         *
-         * <p>Timeline-anchored effects are those where at least the first segment has an absolute
-         * start time defined.
-         *
-         * @hide
-         */
+        /** @hide */
+        @Override
         public boolean isTimelineAnchored() {
             return !mSegments.isEmpty() && mSegments.get(0).getStartTimeMillis() >= 0;
         }
 
         private boolean isLegacyPrimitiveComposition() {
             for (int i = 0; i < mSegments.size(); i++) {
-                if (mSegments.get(i) instanceof PrimitiveSegment) {
-                    return true;
+                if (!(mSegments.get(i) instanceof PrimitiveSegment)) {
+                    return false;
                 }
             }
-            return false;
+            return !mSegments.isEmpty();
         }
 
         /**
@@ -1100,6 +1129,30 @@ public abstract class VibrationEffect implements Parcelable {
             return getDuration(segment -> segment.getDuration(vibratorInfo));
         }
 
+        /**
+         * Returns an estimate of the duration of the effect in milliseconds.
+         *
+         * <p>This estimate is based on typical hardware durations for predefined and primitive
+         * effects.
+         *
+         * @return The estimated duration in milliseconds.
+         * @hide
+         */
+        public long getEstimatedDuration() {
+            if (isTimelineAnchored() && Flags.compositionApi()) {
+                return getTimelineAnchoredDuration(VibrationEffect::getEstimatedDurationForSegment);
+            }
+            if (isLegacyPrimitiveComposition()) {
+                return getLegacyPrimitiveCompositionDuration(
+                        VibrationEffect::getEstimatedDurationForSegment);
+            }
+            long estimatedDuration = 0;
+            for (VibrationEffectSegment segment : mSegments) {
+                estimatedDuration += getEstimatedDurationForSegment(segment);
+            }
+            return estimatedDuration;
+        }
+
         private long getDuration(Function<VibrationEffectSegment, Long> durationFn) {
             if (mRepeatIndex >= 0) {
                 return Long.MAX_VALUE;
@@ -1108,26 +1161,7 @@ public abstract class VibrationEffect implements Parcelable {
                 if (isLegacyPrimitiveComposition()) {
                     return -1;
                 }
-                List<Event> events = getEvents();
-                if (events.isEmpty()) {
-                    return 0;
-                }
-                Event lastEvent = events.get(events.size() - 1);
-                VibrationEffect.Composed lastEffect =
-                        (VibrationEffect.Composed) lastEvent.getEffect();
-                long lastEffectDuration = 0;
-                List<VibrationEffectSegment> segments = lastEffect.getSegments();
-                for (int i = 0; i < segments.size(); i++) {
-                    long segmentDuration = durationFn.apply(segments.get(i));
-                    if (segmentDuration < 0) {
-                        return -1;
-                    }
-                    lastEffectDuration += segmentDuration;
-                }
-                if (lastEffectDuration < 0) {
-                    return -1;
-                }
-                return lastEvent.getStartTimeMillis() + lastEffectDuration;
+                return getTimelineAnchoredDuration(durationFn);
             } else {
                 int segmentCount = mSegments.size();
                 long totalDuration = 0;
@@ -1140,6 +1174,58 @@ public abstract class VibrationEffect implements Parcelable {
                 }
                 return totalDuration;
             }
+        }
+
+        private long getTimelineAnchoredDuration(
+                Function<VibrationEffectSegment, Long> durationFn) {
+            List<Event> events = getEvents();
+            if (events.isEmpty()) {
+                return 0;
+            }
+            Event lastEvent = events.get(events.size() - 1);
+            VibrationEffect.Composed lastEffect = (VibrationEffect.Composed) lastEvent.getEffect();
+            long lastEffectDuration = 0;
+            List<VibrationEffectSegment> segments = lastEffect.getSegments();
+            for (int i = 0; i < segments.size(); i++) {
+                long segmentDuration = durationFn.apply(segments.get(i));
+                if (segmentDuration < 0) {
+                    return -1;
+                }
+                lastEffectDuration += segmentDuration;
+            }
+            if (lastEffectDuration < 0) {
+                return -1;
+            }
+            return lastEvent.getStartTimeMillis() + lastEffectDuration;
+        }
+
+        // Only used for legacy primitive compositions, i.e. when isLegacyPrimitiveComposition() is
+        // true.
+        private long getLegacyPrimitiveCompositionDuration(
+                Function<VibrationEffectSegment, Long> durationFn) {
+            long previousSegmentStartTime = 0;
+            long previousSegmentEndTime = 0;
+            for (VibrationEffectSegment segment : mSegments) {
+                if (segment instanceof PrimitiveSegment primitiveSegment) {
+                    long currentSegmentStartTime, currentSegmentEndTime;
+                    long primitiveDuration = durationFn.apply(segment);
+                    if (primitiveDuration < 0) {
+                        return -1;
+                    }
+                    if (primitiveSegment.getDelayType()
+                            == VibrationEffect.Composition.DELAY_TYPE_RELATIVE_START_OFFSET) {
+                        currentSegmentStartTime =
+                                previousSegmentStartTime + primitiveSegment.getDelay();
+                    } else { // DELAY_TYPE_PAUSE
+                        currentSegmentStartTime =
+                                previousSegmentEndTime + primitiveSegment.getDelay();
+                    }
+                    currentSegmentEndTime = currentSegmentStartTime + primitiveDuration;
+                    previousSegmentStartTime = currentSegmentStartTime;
+                    previousSegmentEndTime = currentSegmentEndTime;
+                }
+            }
+            return previousSegmentEndTime;
         }
 
         /** @hide */
@@ -1223,7 +1309,7 @@ public abstract class VibrationEffect implements Parcelable {
             } else if (loopDelayMs <= 0) {
                 // Loop with no delay: repeat at index zero.
                 long repeatingDurationMillis = (Flags.compositionApi() && isTimelineAnchored())
-                        ? estimateDurationMillis(this) : 0;
+                        ? getEstimatedDuration() : 0;
                 return new Composed(mSegments, 0, repeatingDurationMillis);
             } else {
                 // Append a delay and loop. It doesn't matter that there's a delay on the
@@ -1236,7 +1322,7 @@ public abstract class VibrationEffect implements Parcelable {
                 // We can estimate the duration by adding the delay to the original duration.
                 long repeatingDurationMillis = 0;
                 if (Flags.compositionApi() && isTimelineAnchored()) {
-                    long originalDuration = estimateDurationMillis(this);
+                    long originalDuration = getEstimatedDuration();
                     repeatingDurationMillis = originalDuration > 0
                             ? originalDuration + loopDelayMs : 0;
                 }
@@ -1574,8 +1660,7 @@ public abstract class VibrationEffect implements Parcelable {
          * of each cycle to fill the remaining time. For example, if the {@code effect} lasts 150ms
          * and
          * {@code durationMillis} is 1000ms, then the effect will play once and be followed by an
-         * 850ms pause before repeating again. If {@code durationMillis} is shorter than the natural
-         * duration, then late events within the repeating effect are skipped.
+         * 850ms pause before repeating again.
          *
          * <p>After this method is called, no more haptic elements can be added to the composition.
          *
@@ -1583,13 +1668,15 @@ public abstract class VibrationEffect implements Parcelable {
          *     composition to start the repeating effect.
          * @param effect The non-repeating {@link VibrationEffect} to be repeated.
          * @param durationMillis The positive total duration of each repeat cycle, including any
-         *     trailing pause.
+         *     trailing pause. Must be greater than or equal to the duration of the
+         *     effect if the duration is known; otherwise, a best-effort check based on
+         *     the estimated duration is performed to prevent impossible values.
          * @return This {@link Builder} object.
          * @throws NullPointerException if the provided {@code effect} is null.
          * @throws IllegalStateException if a repeating effect has already been set, or if other
          *     elements are added after this call.
-         * @throws IllegalArgumentException if the provided effect is already repeating, if
-         *     {@code startTimeMillis} is negative, or if {@code durationMillis} is not positive.
+         * @throws IllegalArgumentException if the provided effect is already repeating, if {@code
+         *     startTimeMillis} is negative, or if {@code durationMillis} is not positive.
          */
         @NonNull
         @FlaggedApi(Flags.FLAG_COMPOSITION_API)
@@ -1604,10 +1691,31 @@ public abstract class VibrationEffect implements Parcelable {
             Preconditions.checkArgument(durationMillis > 0,
                     "durationMillis must be positive");
             checkNotRepeating();
+            long estimatedDurationMillis =
+                effect instanceof Composed composed
+                    ? composed.getEstimatedDuration()
+                    : effect.getDuration();
+            Preconditions.checkArgument(durationMillis >= estimatedDurationMillis,
+                    "durationMillis (%d) must be greater than or equal to the effect duration (%d)",
+                    durationMillis, estimatedDurationMillis);
             int repeatIndex = mSegments.size();
             // Event must be non-repeating, otherwise getEvents() will throw an
             // IllegalStateException.
-            addEvents(startTimeMillis, effect.getEvents());
+            List<Event> events = effect.getEvents();
+            if (events.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Repeating effect must have at least one event.");
+            }
+            // Add a zero-amplitude waveform event at the beginning if the first event does not
+            // start at zero to ensure that the repeating effect always starts with an event and the
+            // repeatIndex's segment is always the start of the repeating effect.
+            long firstEventStartTime = events.get(0).getStartTimeMillis();
+            if (firstEventStartTime > 0) {
+                VibrationEffect newRepeatingStart = VibrationEffect.createWaveform(
+                        new long[] {firstEventStartTime}, new int[] {0}, -1);
+                addEvents(0, newRepeatingStart.getEvents());
+            }
+            addEvents(startTimeMillis, events);
             mRepeatIndex = repeatIndex;
             mRepeatingDurationMillis = durationMillis;
             return this;
@@ -2001,7 +2109,7 @@ public abstract class VibrationEffect implements Parcelable {
                 r = (Composed) new Builder(r).build();
             }
             return new Builder(p)
-                    .setRepeatingEffect(estimateDurationMillis(p), r, estimateDurationMillis(r))
+                    .setRepeatingEffect(p.getEstimatedDuration(), r, r.getEstimatedDuration())
                     .build();
         }
 
@@ -2014,39 +2122,6 @@ public abstract class VibrationEffect implements Parcelable {
         return repeating;
     }
 
-    private static long estimateDurationMillis(Composed effect) {
-        List<Event> events = effect.getEvents();
-        if (events.isEmpty()) {
-            return effect.getDuration();
-        }
-        Event lastEvent = events.get(events.size() - 1);
-        long lastDuration = 0;
-        VibrationEffect lastEffect = lastEvent.getEffect();
-        if (lastEffect instanceof Composed lastComposed) {
-            for (VibrationEffectSegment segment : lastComposed.getSegments()) {
-                long duration = segment.getDuration();
-                if (duration < 0) {
-                    if (segment instanceof PresetSegment preset
-                            && Preset.isPrimitive(preset.getPresetId())) {
-                        duration = getEstimatedPrimitiveDuration(preset.getPresetId());
-                    } else if (segment instanceof PrebakedSegment prebaked) {
-                        duration = getEstimatedPredefinedDuration(prebaked.getEffectId());
-                    } else {
-                        duration = 1;
-                    }
-                }
-                if (duration > 0) {
-                    lastDuration += duration;
-                }
-            }
-        } else {
-            lastDuration = lastEffect.getDuration();
-            if (lastDuration < 0) {
-                lastDuration = 1;
-            }
-        }
-        return lastEvent.getStartTimeMillis() + lastDuration;
-    }
 
     /**
      * A composition of haptic elements that are combined to be playable as a single

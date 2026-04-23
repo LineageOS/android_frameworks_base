@@ -19,6 +19,7 @@ package android.os;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
+import android.os.vibrator.Flags;
 import android.util.SparseArray;
 
 import com.android.internal.util.Preconditions;
@@ -121,6 +122,18 @@ public abstract class CombinedVibration implements Parcelable {
         return false;
     }
 
+
+    /**
+     * Returns whether this combined vibration is timeline anchored.
+     *
+     * <p>A combined vibration is timeline anchored if all its effects are timeline anchored.
+     * Parallel combinations require that all effects be either all timeline anchored or all not
+     * timeline anchored.
+     *
+     * @hide
+     */
+    public abstract boolean isTimelineAnchored();
+
     /** @hide */
     public abstract void validate();
 
@@ -208,18 +221,41 @@ public abstract class CombinedVibration implements Parcelable {
         /**
          * Combine all of the added effects into a {@link CombinedVibration}.
          *
-         * The {@link ParallelCombination} object is still valid after this
+         * <p>If {@link Flags#compositionApi()} is enabled, all effects added to this combination
+         * must be consistent regarding timeline anchoring: they must either all be timeline
+         * anchored (see {@link VibrationEffect#isTimelineAnchored()}) or none of them should be.
+         *
+         * <p>The {@link ParallelCombination} object is still valid after this
          * call, so you can continue adding more effects to it and generating more
          * {@link CombinedVibration}s by calling this method again.
          *
          * @return The {@link CombinedVibration} resulting from combining the added effects to
          * be played in parallel.
+         * @throws IllegalStateException if the combination is empty or if it contains a mix of
+         *                               timeline anchored and non-timeline anchored effects.
+         *
          */
         @NonNull
         public CombinedVibration combine() {
             if (mEffects.size() == 0) {
                 throw new IllegalStateException(
                         "Combination must have at least one element to combine.");
+            }
+            if (Flags.compositionApi()) {
+                boolean isAllEffectsTimelineAnchored = true;
+                int timelineAnchoredCount = 0;
+                for (int i = 0; i < mEffects.size(); i++) {
+                    if (mEffects.valueAt(i).isTimelineAnchored()) {
+                        timelineAnchoredCount++;
+                    } else {
+                        isAllEffectsTimelineAnchored = false;
+                    }
+                }
+                if (!isAllEffectsTimelineAnchored && timelineAnchoredCount > 0) {
+                    throw new IllegalStateException(
+                            "Composed effects with timeline anchoring cannot be combined in"
+                                + " parallel with non-timeline anchored effects.");
+                }
             }
             CombinedVibration combined = new Stereo(mEffects);
             combined.validate();
@@ -276,6 +312,12 @@ public abstract class CombinedVibration implements Parcelable {
         @Override
         public boolean isHapticFeedbackCandidate() {
             return mEffect.isHapticFeedbackCandidate();
+        }
+
+        /** @hide */
+        @Override
+        public boolean isTimelineAnchored() {
+            return mEffect.isTimelineAnchored();
         }
 
         /** @hide */
@@ -470,6 +512,12 @@ public abstract class CombinedVibration implements Parcelable {
                 }
             }
             return true;
+        }
+
+        /** @hide */
+        @Override
+        public boolean isTimelineAnchored() {
+            return mEffects.size() > 0 && mEffects.valueAt(0).isTimelineAnchored();
         }
 
         /** @hide */
