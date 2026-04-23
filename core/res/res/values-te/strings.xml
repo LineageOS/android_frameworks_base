@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"కనెక్ట్ చేయబడిన పంక్తి ID"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"కనెక్ట్ చేయబడిన పంక్తి ID నియంత్రణ"</string>
     <string name="CfMmi" msgid="8390012691099787178">"కాల్ ఫార్వర్డింగ్"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"కాల్ ఫార్వర్డింగ్\nఎల్లప్పుడూ ఫార్వర్డ్ చేయండి"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"కాల్ ఫార్వర్డింగ్\nబిజీగా ఉన్నప్పుడు"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"కాల్ ఫార్వార్డింగ్\nసమాధానం ఇవ్వనప్పుడు"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"కాల్ ఫార్వర్డింగ్\nకనెక్ట్ చేయడం సాధ్యపడనప్పుడు"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"కాల్ ఫార్వర్డింగ్\nషరతులతో కూడిన కాల్ ఫార్వర్డింగ్"</string>
     <string name="CwMmi" msgid="3164609577675404761">"కాల్ వెయిటింగ్"</string>
     <string name="BaMmi" msgid="7205614070543372167">"కాల్ బేరింగ్"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"పాస్‌వర్డ్ మార్పు"</string>

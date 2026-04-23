@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"Qo‘ng‘iroq qiluvchining raqami"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Qo‘ng‘iroq qiluvchining raqamini cheklash"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Chaqiruvlarni uzatish"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Chaqiruvni uzatish\nDoim uzatish"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Chaqiruvni uzatish\nBand boʻlganda"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Chaqiruvni uzatish\nJavob berilmaganda"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Chaqiruvni uzatish\nTarmoqdan tashqarida boʻlganda"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Chaqiruvni uzatish\nСhaqiruvni shartli uzatish"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Chaqiruvni kutish"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Qo‘ng‘iroqlarni taqiqlash"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Parolni o‘zgartirish"</string>
@@ -1416,13 +1421,13 @@
     <string name="volume_call" msgid="7625321655265747433">"Suhbat tovushi"</string>
     <string name="volume_bluetooth_call" msgid="2930204618610115061">"Kiruvchi bluetooth tovushi"</string>
     <string name="volume_alarm" msgid="4486241060751798448">"Signal tovushi"</string>
-    <string name="volume_notification" msgid="6864412249031660057">"Eslatma tovushi"</string>
+    <string name="volume_notification" msgid="6864412249031660057">"Bildirishnoma tovushi"</string>
     <string name="volume_unknown" msgid="4041914008166576293">"Tovush balandligi"</string>
     <string name="volume_icon_description_bluetooth" msgid="7540388479345558400">"Bluetooth tovushi"</string>
     <string name="volume_icon_description_ringer" msgid="2187800636867423459">"Rington balandligi"</string>
     <string name="volume_icon_description_incall" msgid="4491255105381227919">"Suhbat tovushi"</string>
     <string name="volume_icon_description_media" msgid="4997633254078171233">"Multimedia tovushi"</string>
-    <string name="volume_icon_description_notification" msgid="579091344110747279">"Eslatma tovushi"</string>
+    <string name="volume_icon_description_notification" msgid="579091344110747279">"Bildirishnoma tovushi"</string>
     <string name="ringtone_default" msgid="9118299121288174597">"Standart rington"</string>
     <string name="ringtone_default_with_actual" msgid="2709686194556159773">"Standart (<xliff:g id="ACTUAL_RINGTONE">%1$s</xliff:g>)"</string>
     <string name="ringtone_silent" msgid="397111123930141876">"Hech qanday"</string>

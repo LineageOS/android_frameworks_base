@@ -57,6 +57,16 @@
     <string name="ColpMmi" msgid="4736462893284419302">"সংযোজিত লাইন আইডি"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"সংযোজিত লাইন আইডিৰ সীমাবদ্ধতা"</string>
     <string name="CfMmi" msgid="8390012691099787178">"কল ফৰৱাৰ্ডিং"</string>
+    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
+    <skip />
+    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
+    <skip />
+    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
+    <skip />
+    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
+    <skip />
+    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
+    <skip />
     <string name="CwMmi" msgid="3164609577675404761">"কল অপেক্ষাৰত"</string>
     <string name="BaMmi" msgid="7205614070543372167">"কল অৱৰোধ কৰা সুবিধা"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"পাছৱর্ড সলনি কৰা"</string>

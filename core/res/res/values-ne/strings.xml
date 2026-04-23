@@ -57,6 +57,16 @@
     <string name="ColpMmi" msgid="4736462893284419302">"लाइन ID जोडियो"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"जोडिएको लाइन ID प्रतिबन्ध"</string>
     <string name="CfMmi" msgid="8390012691099787178">"कल अगाडि बढाउँदै"</string>
+    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
+    <skip />
+    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
+    <skip />
+    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
+    <skip />
+    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
+    <skip />
+    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
+    <skip />
     <string name="CwMmi" msgid="3164609577675404761">"कल प्रतिक्षा"</string>
     <string name="BaMmi" msgid="7205614070543372167">"कल ब्यारिङ"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"पासवर्ड परिवर्तन"</string>
@@ -1802,7 +1812,7 @@
     <string name="kg_pattern_instructions" msgid="8366024510502517748">"आफ्नो ढाँचा कोर्नुहोस्"</string>
     <string name="kg_sim_pin_instructions" msgid="6479401489471690359">"SIM PIN हाल्नुहोस्"</string>
     <string name="kg_pin_instructions" msgid="7355933174673539021">"PIN हाल्नुहोस्"</string>
-    <string name="kg_password_instructions" msgid="7179782578809398050">"पासवर्ड प्रविष्टि गर्नुहोस्"</string>
+    <string name="kg_password_instructions" msgid="7179782578809398050">"पासवर्ड हाल्नुहोस्"</string>
     <string name="kg_puk_enter_puk_hint" msgid="6696187482616360994">"SIM कार्ड अहिले असक्षम छ। सुचारु गर्नको लागि PUK कोड हाल्नुहोस्।  विवरणको लागि वाहकलाई सम्पर्क गर्नुहोस्।"</string>
     <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"इच्छित PIN कोड हाल्नुहोस्"</string>
     <string name="kg_enter_confirm_pin_hint" msgid="6372557107414074580">"मनपर्दो PIN कोड निश्चित गर्नुहोस्"</string>

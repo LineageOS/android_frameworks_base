@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"Connected Line ID"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Connected Line ID Restriction"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Call forwarding"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Call forwarding\nAlways forward"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Call forwarding\nWhen busy"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Call forwarding\nWhen unanswered"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Call forwarding\nWhen unreachable"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Call forwarding\nConditional call forwarding"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Call waiting"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Call barring"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Password change"</string>
