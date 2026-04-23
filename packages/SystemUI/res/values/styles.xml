@@ -715,6 +715,13 @@
         <item name="android:fontFamily">variable-label-large-emphasized</item>
     </style>
 
+    <style name="Theme.SystemUI.NotificationsShadeClock">
+        <item name="android:fontFamily">variable-title-large-emphasized</item>
+        <item name="android:textSize">56sp</item>
+        <item name="android:fontWeight">600</item>
+        <item name="android:textColor">@color/materialColorSecondary</item>
+    </style>
+
     <style name="QSIconTheme">
         <item name="backgroundColor">?android:attr/textColorHint</item>
         <item name="fillColor">@color/materialColorOnSurface</item>

@@ -36,13 +36,6 @@ fun TransitionBuilder.toNotificationsShadeTransition(
 ) {
     spec = tween(durationMillis = (DefaultDuration * durationScale).inWholeMilliseconds.toInt())
 
-    // Ensure the shared elements aren't clipped by the shade outline during the transition from
-    // lockscreen.
-    sharedElement(
-        LockscreenElementKeys.Clock.Small,
-        enabled = enableSharedElements,
-        elevateInContent = Overlays.NotificationsShade,
-    )
     sharedElement(
         LockscreenElementKeys.MediaCarousel,
         enabled = enableSharedElements,
@@ -56,7 +49,8 @@ fun TransitionBuilder.toNotificationsShadeTransition(
 
     verticalContainerReveal(NotificationsShade.Elements.Panel, shadeExpansionMotion, revealHaptics)
 
-    fractionRange(start = .16f, end = 0.8f) { fade(NotificationsShade.Elements.StatusBar) }
+    fractionRange(start = .1f, end = 0.2f) { fade(NotificationsShade.Elements.StatusBar) }
+    fractionRange(start = .25f, end = 0.33f) { fade(NotificationsShade.Elements.Clock) }
     fractionRange(start = .33f, end = 0.5f) { fade(Notifications.Elements.StackPlaceholder) }
     fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
 }
