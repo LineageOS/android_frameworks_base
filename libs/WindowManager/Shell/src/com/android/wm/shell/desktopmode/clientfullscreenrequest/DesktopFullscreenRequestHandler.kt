@@ -483,17 +483,20 @@ open class DesktopFullscreenRequestHandler(
             }
         }
 
-        val change =
-            requireNotNull(changeToAnimate) {
-                "The task moving to desktop must exist in the transition"
-            }
+        if (changeToAnimate == null) {
+            // This can happen if the task exited before the animation could start.
+            startTransaction.apply()
+            finishCallback.onTransitionFinished(null)
+            return
+        }
+
         EnterDesktopTaskAnimator(
                 animationConfig,
                 transactionSupplier,
                 onTaskResizeAnimationListener,
             )
             .animate(
-                change = change,
+                change = changeToAnimate,
                 startTransaction = startTransaction,
                 finishTransaction = finishTransaction,
                 finishCallback = finishCallback,

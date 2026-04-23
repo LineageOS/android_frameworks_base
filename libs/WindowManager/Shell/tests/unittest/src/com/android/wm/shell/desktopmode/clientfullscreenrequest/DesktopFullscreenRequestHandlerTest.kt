@@ -585,6 +585,30 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
         assertThat(result is ExitResult.Failed).isTrue()
     }
 
+    @Test
+    fun startExitFullscreenToDesktopAnimation_changeToAnimateGone_appliesTransactionAndFinishes() =
+        runTest {
+            val taskId = 1
+            val transition = Binder()
+            val info = android.window.TransitionInfo(TRANSIT_CHANGE, 0)
+            val startTransaction = mock<android.view.SurfaceControl.Transaction>()
+            val finishTransaction = mock<android.view.SurfaceControl.Transaction>()
+            val finishCallback =
+                mock<com.android.wm.shell.transition.Transitions.TransitionFinishCallback>()
+
+            handler.startExitFullscreenToDesktopAnimation(
+                taskId = taskId,
+                transition = transition,
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = finishCallback,
+            )
+
+            verify(startTransaction).apply()
+            verify(finishCallback).onTransitionFinished(null)
+        }
+
     private fun setUpActiveDeskWithTask(displayId: Int, deskId: Int, taskId: Int) {
         setUpActiveDesk(displayId, deskId)
         repository.addTaskToDesk(
