@@ -16,15 +16,12 @@
 
 package android.hardware.display;
 
-import android.annotation.FlaggedApi;
 import android.annotation.TestApi;
 import android.graphics.RectF;
 import android.util.IndentingPrintWriter;
 import android.util.SparseArray;
 
 import androidx.annotation.NonNull;
-
-import com.android.server.display.feature.flags.Flags;
 
 import java.io.StringWriter;
 import java.util.Arrays;
@@ -41,7 +38,7 @@ import java.util.Objects;
  * @hide
  */
 @TestApi
-@FlaggedApi(Flags.FLAG_DISPLAY_TOPOLOGY_API)
+
 public class DisplayTopologyGraph {
 
     private final int mPrimaryDisplayId;

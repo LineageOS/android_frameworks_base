@@ -22,7 +22,6 @@ import static android.hardware.flags.Flags.FLAG_DISPLAY_HDR_26Q2;
 import static android.hardware.flags.Flags.FLAG_OVERLAYPROPERTIES_CLASS_API;
 import static android.util.TypedValue.COMPLEX_UNIT_DIP;
 
-import static com.android.server.display.feature.flags.Flags.FLAG_DISPLAY_TOPOLOGY_API;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES;
 import static com.android.server.display.feature.flags.Flags.FLAG_FRAME_RATE_MAPPING_API;
@@ -880,7 +879,6 @@ public final class Display {
      * Check if this is a built-in display. A built-in display is physically part of the device;
      * it's not connected via an external cable, or a Wi-Fi/Overlay/Virtual display.
      */
-    @FlaggedApi(FLAG_DISPLAY_TOPOLOGY_API)
     public boolean isInternal() {
         return getType() == TYPE_INTERNAL;
     }
