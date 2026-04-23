@@ -21,6 +21,7 @@ package com.android.wm.shell.flicker.utils
 import android.graphics.Point
 import android.graphics.Rect
 import android.tools.PlatformConsts.DESKTOP_MODE_CASCADING_OFFSET_DP
+import android.tools.Rotation
 import android.tools.flicker.FlickerTest
 import android.tools.helpers.WindowUtils
 import android.tools.traces.component.IComponentMatcher
@@ -31,56 +32,71 @@ import com.android.window.flags.Flags
 
 // Common assertions for Desktop mode features.
 
+/**
+ * Returns whether the cascading effect is applied to the new window relative to the previous
+ * window.
+ */
+fun isCascadingEffectApplied(
+    newBounds: Rect,
+    prevBounds: Rect?,
+    rotation: Rotation,
+    displayDpi: Int,
+    assertCheck: ((String, Boolean, Boolean) -> Unit)? = null,
+): Boolean {
+    if (!Flags.enableSteppedCascading() || prevBounds == null) {
+        val displayAppBounds = WindowUtils.getInsetDisplayBounds(rotation)
+        val onRightSide = newBounds.right == displayAppBounds.right
+        val onLeftSide = newBounds.left == displayAppBounds.left
+        val onTopSide = newBounds.top == displayAppBounds.top
+        val onBottomSide = newBounds.bottom == displayAppBounds.bottom
+        val alignedOnCorners = onRightSide.xor(onLeftSide) and onTopSide.xor(onBottomSide)
+        assertCheck?.invoke("window corner must meet display corner", alignedOnCorners, true)
+        return alignedOnCorners
+    }
+
+    val offset = WindowManagerState.dpToPx(DESKTOP_MODE_CASCADING_OFFSET_DP.toFloat(), displayDpi)
+    val newPosition = Point(newBounds.left, newBounds.top)
+
+    val displayAppBounds = WindowUtils.getInsetDisplayBounds(rotation)
+    val cascadedPositions =
+        CascadingDirection.entries.map {
+            val cascadedBounds = Rect(prevBounds)
+            DesktopModeLaunchBoundsUtils.cascadeOneStep(
+                cascadedBounds,
+                displayAppBounds,
+                it,
+                offset,
+            )
+            Point(cascadedBounds.left, cascadedBounds.top)
+        }
+
+    return if (
+        newBounds.width() != prevBounds.width() || newBounds.height() != prevBounds.height()
+    ) {
+        val actual = newPosition in cascadedPositions
+        assertCheck?.invoke("window with different size must not cascade", actual, false)
+        !actual
+    } else {
+        val actual = newPosition in cascadedPositions
+        assertCheck?.invoke("new window must cascade from previous", actual, true)
+        actual
+    }
+}
+
 fun FlickerTest.cascadingEffectAppliedAtEnd(
     newComponent: IComponentMatcher,
     prevComponent: IComponentMatcher,
 ) {
     assertWmEnd {
-        if (!Flags.enableSteppedCascading() || prevComponent == null) {
-            val displayAppBounds = WindowUtils.getInsetDisplayBounds(scenario.startRotation)
-            val windowBounds = visibleRegion(newComponent).region.bounds
-
-            val onRightSide = windowBounds.right == displayAppBounds.right
-            val onLeftSide = windowBounds.left == displayAppBounds.left
-            val onTopSide = windowBounds.top == displayAppBounds.top
-            val onBottomSide = windowBounds.bottom == displayAppBounds.bottom
-            val alignedOnCorners = onRightSide.xor(onLeftSide) and onTopSide.xor(onBottomSide)
-
-            check { "window corner must meet display corner" }.that(alignedOnCorners).isEqual(true)
-        } else {
-            val offset =
-                WindowManagerState.dpToPx(
-                    DESKTOP_MODE_CASCADING_OFFSET_DP.toFloat(),
-                    WindowUtils.defaultDisplayDpi,
-                )
-            val newBounds = visibleRegion(newComponent).region.bounds
-            val newPosition = Point(newBounds.left, newBounds.top)
-            val prevBounds = visibleRegion(prevComponent).region.bounds
-
-            val displayAppBounds = WindowUtils.getInsetDisplayBounds(scenario.startRotation)
-            val cascadedPositions =
-                CascadingDirection.entries.map {
-                    val cascadedBounds = Rect(prevBounds)
-                    DesktopModeLaunchBoundsUtils.cascadeOneStep(
-                        cascadedBounds,
-                        displayAppBounds,
-                        it,
-                        offset,
-                    )
-                    Point(cascadedBounds.left, cascadedBounds.top)
-                }
-
-            if (
-                newBounds.width() != prevBounds.width() || newBounds.height() != prevBounds.height()
-            ) {
-                check { "window with different size must not cascade" }
-                    .that(newPosition in cascadedPositions)
-                    .isEqual(false)
-            } else {
-                check { "new window must cascade from previous" }
-                    .that(newPosition in cascadedPositions)
-                    .isEqual(true)
-            }
+        val newBounds = visibleRegion(newComponent).region.bounds
+        val prevBounds = visibleRegion(prevComponent).region.bounds
+        isCascadingEffectApplied(
+            newBounds,
+            prevBounds,
+            scenario.startRotation,
+            WindowUtils.defaultDisplayDpi,
+        ) { message, actual, expected ->
+            check { message }.that(actual).isEqual(expected)
         }
     }
 }
