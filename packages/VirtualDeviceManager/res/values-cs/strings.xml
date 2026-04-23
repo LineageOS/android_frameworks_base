@@ -30,12 +30,8 @@
 </xliff:g>Pokud teď úkol ukončíte, můžete přijít o dosavadní pokrok. Pokud chcete začít znovu, otevřete aplikaci <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>."</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Ukončit úkol a otevřít aplikaci"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Zavřít"</string>
-    <!-- no translation found for automated_app_launch_action_needed_title (1179063158602474582) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_action_needed_description (6369097499526355638) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_action_needed_open_button (628019383469753232) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_action_needed_stop_task_button (8972736040105409841) -->
-    <skip />
+    <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Je vyžadována akce"</string>
+    <string name="automated_app_launch_action_needed_description" msgid="6369097499526355638">"Úkol nemůže pokračovat, protože <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> potřebuje váš vstup."</string>
+    <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"Otevřít <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>"</string>
+    <string name="automated_app_launch_action_needed_stop_task_button" msgid="8972736040105409841">"Ukončit úkol a otevřít aplikaci"</string>
 </resources>
