@@ -83,8 +83,8 @@ interface LockscreenScope<out TScope : BaseContentScope> {
         fun scene(sceneKey: SceneKey, content: @Composable LockscreenScope<ContentScope>.() -> Unit)
     }
 
-    fun Modifier.burnInAware(isClock: Boolean): Modifier {
-        return this.then(if (isClock) context.burnInAwareClock else context.burnInAware)
+    fun Modifier.burnInAware(cfg: BurnInElementConfig = BurnInElementConfig()): Modifier {
+        return context.burnInAware(cfg)
     }
 
     fun Modifier.nonAuthUI(): Modifier {

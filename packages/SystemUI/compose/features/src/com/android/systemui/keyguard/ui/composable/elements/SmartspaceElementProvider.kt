@@ -102,7 +102,7 @@ constructor(
 
             LookaheadAndroidView(
                 factory = { view },
-                modifier = Modifier.burnInAware(isClock = false).nonAuthUI(),
+                modifier = Modifier.burnInAware().nonAuthUI(),
                 update = { view -> updateDWA(view as LinearLayout, isWeatherEnabled, isLargeClock) },
             )
         }
@@ -130,7 +130,7 @@ constructor(
 
             LookaheadAndroidView(
                 factory = { view },
-                modifier = Modifier.burnInAware(isClock = false).nonAuthUI(),
+                modifier = Modifier.burnInAware().nonAuthUI(),
                 update = { view -> updateDWA(view as LinearLayout, isWeatherEnabled, isLargeClock) },
             )
         }
@@ -238,7 +238,7 @@ constructor(
                                 bottom =
                                     dimensionResource(R.dimen.keyguard_status_view_bottom_margin)
                             )
-                            .burnInAware(isClock = false)
+                            .burnInAware()
                             .nonAuthUI(),
                 )
             }

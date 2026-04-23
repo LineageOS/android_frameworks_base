@@ -21,20 +21,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.android.systemui.keyguard.shared.model.BurnInModel.Companion.MAX_LARGE_CLOCK_SCALE
 import com.android.systemui.keyguard.ui.viewmodel.BurnInMovementState
+import com.android.systemui.plugins.keyguard.ui.composable.elements.BurnInElementConfig
 
-/**
- * Modifies the composable to account for anti-burn in translation, alpha, and scaling.
- *
- * Please override [isClock] as `true` if the composable is an element that's part of a clock.
- */
-fun Modifier.burnInAware(movement: BurnInMovementState, isClock: Boolean): Modifier {
+/** Modifies the composable to account for anti-burn in translation, alpha, and scaling. */
+fun Modifier.burnInAware(
+    movement: BurnInMovementState,
+    cfg: BurnInElementConfig = BurnInElementConfig(),
+): Modifier {
     return this.graphicsLayer {
-        this.translationX = if (isClock) 0f else movement.translation.x
+        this.translationX = if (cfg.suppressXTranslation) 0f else movement.translation.x
         this.translationY = movement.translation.y
 
         val scale =
             when {
-                !isClock -> 1f
+                !cfg.useClockScaling -> 1f
                 movement.scale.scaleClockOnly -> movement.scale.scale
                 else -> MAX_LARGE_CLOCK_SCALE
             }
