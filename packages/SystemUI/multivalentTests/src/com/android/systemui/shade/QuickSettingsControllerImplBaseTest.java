@@ -196,8 +196,8 @@ public class QuickSettingsControllerImplBaseTest extends SysuiTestCase {
                         mTestScope.getBackgroundScope(),
                         mKeyguardRepository,
                         mKosmos.getKeyguardTransitionInteractor(),
-                        mShadeRepository,
-                        mKosmos.getShadeConfigRepository()
+                        mKosmos.getShadeModeInteractor(),
+                        mShadeRepository
                 ),
                 mKosmos.getSceneInteractor(),
                 mKosmos.getShadeStatusBarComponentsInteractor());

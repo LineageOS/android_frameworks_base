@@ -49,6 +49,7 @@ import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.process.processWrapper
 import com.android.systemui.qs.user.UserSwitchDialogController
 import com.android.systemui.res.R
+import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.telephony.data.repository.fakeTelephonyRepository
 import com.android.systemui.telephony.domain.interactor.telephonyInteractor
@@ -129,9 +130,8 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
         spyContext = spy(context)
         keyguardReply =
             KeyguardInteractorFactory.create(
-                backgroundDispatcher = kosmos.testDispatcher,
-                context = spyContext,
                 featureFlags = kosmos.fakeFeatureFlagsClassic,
+                shadeModeInteractor = kosmos.shadeModeInteractor,
             )
         keyguardRepository = keyguardReply.repository
         refreshUsersScheduler =
@@ -570,9 +570,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
             verify(uiEventLogger, times(1))
                 .log(MultiUserActionsEvent.CREATE_GUEST_FROM_USER_SWITCHER)
             assertThat(dialogRequests)
-                .contains(
-                    ShowDialogRequestModel.ShowUserCreationDialog(isGuest = true),
-                )
+                .contains(ShowDialogRequestModel.ShowUserCreationDialog(isGuest = true))
             verify(activityManager).switchUser(guestUserInfo.id)
         }
     }
@@ -766,7 +764,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
 
             fakeBroadcastDispatcher.sendIntentToMatchingReceiversOnly(
                 spyContext,
-                Intent(Intent.ACTION_LOCALE_CHANGED)
+                Intent(Intent.ACTION_LOCALE_CHANGED),
             )
             runCurrent()
 
@@ -1041,7 +1039,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
                     50,
                     "Work Profile",
                     /* iconPath= */ "",
-                    /* flags= */ UserInfo.FLAG_MANAGED_PROFILE
+                    /* flags= */ UserInfo.FLAG_MANAGED_PROFILE,
                 )
             )
             userRepository.setUserInfos(userInfos)
@@ -1084,7 +1082,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
             userRepository.setSettings(
                 UserSwitcherSettingsModel(
                     isUserSwitcherEnabled = true,
-                    isAddUsersFromLockscreen = true
+                    isAddUsersFromLockscreen = true,
                 )
             )
 
@@ -1108,7 +1106,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
             userRepository.setSettings(
                 UserSwitcherSettingsModel(
                     isUserSwitcherEnabled = true,
-                    isAddUsersFromLockscreen = true
+                    isAddUsersFromLockscreen = true,
                 )
             )
 
@@ -1142,7 +1140,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
             whenever(
                     manager.hasUserRestrictionForUser(
                         UserManager.DISALLOW_ADD_USER,
-                        UserHandle.of(id)
+                        UserHandle.of(id),
                     )
                 )
                 .thenReturn(true)
@@ -1244,7 +1242,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
             whenever(
                     manager.hasUserRestrictionForUser(
                         UserManager.DISALLOW_ADD_USER,
-                        UserHandle.of(0)
+                        UserHandle.of(0),
                     )
                 )
                 .thenReturn(true)
@@ -1269,7 +1267,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
                 model = model,
                 id = index,
                 isSelected = index == selectedIndex,
-                isGuest = includeGuest && index == count - 1
+                isGuest = includeGuest && index == count - 1,
             )
         }
     }
@@ -1337,10 +1335,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
         assertThat(record.isSwitchToEnabled).isEqualTo(isSwitchToEnabled)
     }
 
-    private fun assertRecordForAction(
-        record: UserRecord,
-        type: UserActionModel,
-    ) {
+    private fun assertRecordForAction(record: UserRecord, type: UserActionModel) {
         assertThat(record.isGuest).isEqualTo(type == UserActionModel.ENTER_GUEST_MODE)
         assertThat(record.isAddUser).isEqualTo(type == UserActionModel.ADD_USER)
         assertThat(record.isAddSupervisedUser)
@@ -1394,10 +1389,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
             )
     }
 
-    private fun createUserInfos(
-        count: Int,
-        includeGuest: Boolean,
-    ): List<UserInfo> {
+    private fun createUserInfos(count: Int, includeGuest: Boolean): List<UserInfo> {
         return (0 until count).map { index ->
             val isGuest = includeGuest && index == count - 1
             createUserInfo(

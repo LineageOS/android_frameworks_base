@@ -37,7 +37,6 @@ import com.android.systemui.util.kotlin.emitOnStart
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
@@ -102,10 +101,6 @@ constructor(
      */
     var legacyUseSplitShade: Boolean by mutableStateOf(false)
         private set
-
-    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("legacyUseSplitShade"))
-    val legacyUseSplitShadeFlow: Flow<Boolean> =
-        snapshotFlowBuilder.snapshotFlow { legacyUseSplitShade }
 
     private fun updateFromResources() {
         isFullWidthShade = resources.getBoolean(R.bool.config_isFullWidthShade)

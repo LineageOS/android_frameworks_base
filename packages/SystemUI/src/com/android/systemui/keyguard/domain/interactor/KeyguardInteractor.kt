@@ -52,8 +52,8 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
-import com.android.systemui.shade.data.repository.ShadeConfigRepository
 import com.android.systemui.shade.data.repository.ShadeRepository
+import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.util.kotlin.sample
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
 import javax.inject.Inject
@@ -99,8 +99,8 @@ constructor(
     bouncerRepository: KeyguardBouncerRepository,
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
+    private val shadeModeInteractor: ShadeModeInteractor,
     shadeRepository: ShadeRepository,
-    shadeConfigRepository: ShadeConfigRepository,
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
     sceneInteractorProvider: Provider<SceneInteractor>,
     private val fromGoneTransitionInteractor: Provider<FromGoneTransitionInteractor>,
@@ -123,9 +123,9 @@ constructor(
                 keyguardTransitionInteractor.isInTransition(
                     edge = Edge.create(from = LOCKSCREEN, to = AOD)
                 ),
-                shadeConfigRepository.legacyUseSplitShadeFlow,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 configurationInteractor.dimensionPixelSize(R.dimen.keyguard_split_shade_top_margin),
-            ) { bounds, isTransitioningToAod, useSplitShade, keyguardSplitShadeTopMargin ->
+            ) { bounds, isTransitioningToAod, isFullWidthShade, keyguardSplitShadeTopMargin ->
                 if (isTransitioningToAod) {
                     // Keep bounds stable during this transition, to prevent cases like smartspace
                     // popping in and adjusting the bounds. A prime example would be media playing,
@@ -133,13 +133,13 @@ constructor(
                     return@combineTransform
                 }
 
-                // We offset the placeholder bounds by the configured top margin to account for
-                // legacy placement behavior within notifications for splitshade.
                 emit(
-                    if (useSplitShade) {
-                        bounds.copy(bottom = bounds.bottom - keyguardSplitShadeTopMargin)
-                    } else {
+                    if (isFullWidthShade) {
                         bounds
+                    } else {
+                        // We offset the placeholder bounds by the configured top margin to account
+                        // for legacy placement behavior within notifications for splitshade.
+                        bounds.copy(bottom = bounds.bottom - keyguardSplitShadeTopMargin)
                     }
                 )
             }

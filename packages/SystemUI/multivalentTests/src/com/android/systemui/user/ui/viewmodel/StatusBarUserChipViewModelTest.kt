@@ -246,10 +246,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
                     repository = userRepository,
                     activityStarter = activityStarter,
                     keyguardInteractor =
-                        KeyguardInteractorFactory.create(
-                                context = context,
-                                featureFlags = featureFlags,
-                            )
+                        KeyguardInteractorFactory.create(featureFlags = featureFlags)
                             .keyguardInteractor,
                     featureFlags = featureFlags,
                     manager = manager,
