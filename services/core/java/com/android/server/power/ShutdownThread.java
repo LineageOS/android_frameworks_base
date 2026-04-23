@@ -62,7 +62,6 @@ import android.widget.Button;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.PackageWatchdog;
-import com.android.server.power.feature.flags.Flags;
 import com.android.server.statusbar.StatusBarManagerInternal;
 import static com.android.server.power.feature.flags.Flags.allowExtendedShutdownBroadcastTimeout;
 
@@ -227,11 +226,8 @@ public final class ShutdownThread extends Thread {
             sConfirmDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG);
             sConfirmDialog.show();
 
-            if (Flags.enableInsetFocusRingsInSuw()
-                    && context.getResources()
-                            .getBoolean(
-                                    com.android.internal.R.bool
-                                            .config_enableInsetFocusRingsInSuw)) {
+            if (context.getResources()
+                    .getBoolean(com.android.internal.R.bool.config_enableInsetFocusRingsInSuw)) {
                 boolean inSetupWizard =
                         Settings.Global.getInt(
                                         context.getContentResolver(),
