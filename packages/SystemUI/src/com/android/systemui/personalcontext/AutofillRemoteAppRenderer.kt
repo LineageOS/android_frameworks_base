@@ -63,10 +63,11 @@ class AutofillRemoteAppRenderer @Inject constructor(private val autofillManager:
     }
 
     companion object {
-        private const val TAG = "AutofillRemoteAppRenderer"
         const val TYPE_AUTOFILL_REMOTE_APP = "AutofillRemoteApp"
-        const val EXTRA_ACTIVITY_ID = "activity_id"
-        const val EXTRA_AUTOFILL_ID = "autofill_id"
-        const val EXTRA_TEXT_TO_PASTE = "text_to_paste"
+
+        private const val TAG = "AutofillRemoteAppRenderer"
+        private const val EXTRA_ACTIVITY_ID = "activity_id"
+        private const val EXTRA_AUTOFILL_ID = "autofill_id"
+        private const val EXTRA_TEXT_TO_PASTE = "text_to_paste"
     }
 }

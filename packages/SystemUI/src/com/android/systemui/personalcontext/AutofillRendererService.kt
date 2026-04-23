@@ -71,9 +71,9 @@ constructor(
             // TODO(b/490164951): remove once there's a proper API for this
             // BundleInsight is used to signal there are no suggestions so that autofill framework
             // can stop waiting for a response from personal context.
-            // TODO(b/503850554): BundleInsight is also used to trigger autofill remote app
-            // actions from personal context.
             .addInsightType(BundleInsight::class.java)
+            // TODO(b/503850554): Used to trigger autofill remote app actions from personal context.
+            .addInsightType(AutofillRemoteAppRenderer.TYPE_AUTOFILL_REMOTE_APP)
             .build()
     }
 
