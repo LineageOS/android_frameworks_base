@@ -128,6 +128,7 @@ constructor(
     }
 
     override val userActions: Flow<Map<UserAction, UserActionResult>> = actionsViewModel.actions
+    override val userActionsInitialized = actionsViewModel.actionsInitialized
 
     override val alwaysCompose: Boolean = true
 

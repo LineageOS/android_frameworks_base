@@ -30,7 +30,7 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -75,7 +75,7 @@ class UserActionsViewModelTest : SysuiTestCase() {
                     Back to UserActionResult(toScene = Scenes.Gone),
                     Swipe.Up to UserActionResult(toScene = Scenes.Shade),
                 )
-            underTest.upstream.value = expected1
+            underTest.upstream.emit(expected1)
             runCurrent()
             assertThat(actions).isEqualTo(expected1)
 
@@ -84,7 +84,7 @@ class UserActionsViewModelTest : SysuiTestCase() {
                     Back to UserActionResult(toScene = Scenes.Lockscreen),
                     Swipe.Down to UserActionResult(toScene = Scenes.Shade),
                 )
-            underTest.upstream.value = expected2
+            underTest.upstream.emit(expected2)
             runCurrent()
             assertThat(actions).isEqualTo(expected2)
         }
@@ -102,7 +102,7 @@ class UserActionsViewModelTest : SysuiTestCase() {
                     Back to UserActionResult(toScene = Scenes.Lockscreen),
                     Swipe.Down to UserActionResult(toScene = Scenes.Shade),
                 )
-            underTest.upstream.value = expected
+            underTest.upstream.emit(expected)
             runCurrent()
             assertThat(actions).isEqualTo(expected)
 
@@ -111,9 +111,58 @@ class UserActionsViewModelTest : SysuiTestCase() {
             assertThat(actions).isEmpty()
         }
 
+    @Test
+    fun actionsInitialized_falseBeforeActivation() =
+        testScope.runTest {
+            val actionsInitialized by collectLastValue(underTest.actionsInitialized)
+
+            assertThat(actionsInitialized).isFalse()
+        }
+
+    @Test
+    fun actionsInitialized_falseBeforeFirstValue() =
+        testScope.runTest {
+            val actionsInitialized by collectLastValue(underTest.actionsInitialized)
+            underTest.activateIn(testScope)
+            runCurrent()
+
+            assertThat(actionsInitialized).isFalse()
+        }
+
+    @Test
+    fun actionsInitialized_trueAfterFirstValue() =
+        testScope.runTest {
+            val actionsInitialized by collectLastValue(underTest.actionsInitialized)
+            underTest.activateIn(testScope)
+            runCurrent()
+            assertThat(actionsInitialized).isFalse()
+
+            underTest.upstream.emit(mapOf(Back to UserActionResult(toScene = Scenes.Gone)))
+            runCurrent()
+
+            assertThat(actionsInitialized).isTrue()
+        }
+
+    @Test
+    fun actionsInitialized_falseAfterCancellation() =
+        testScope.runTest {
+            val actionsInitialized by collectLastValue(underTest.actionsInitialized)
+            val job = Job()
+            underTest.activateIn(testScope, job)
+            runCurrent()
+
+            underTest.upstream.emit(mapOf(Back to UserActionResult(toScene = Scenes.Gone)))
+            runCurrent()
+            assertThat(actionsInitialized).isTrue()
+
+            job.cancel()
+            runCurrent()
+            assertThat(actionsInitialized).isFalse()
+        }
+
     private class FakeUserActionsViewModel : UserActionsViewModel() {
 
-        val upstream = MutableStateFlow<Map<UserAction, UserActionResult>>(emptyMap())
+        val upstream = MutableSharedFlow<Map<UserAction, UserActionResult>>()
 
         override suspend fun hydrateActions(
             setActions: (Map<UserAction, UserActionResult>) -> Unit

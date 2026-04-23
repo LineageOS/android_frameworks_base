@@ -235,7 +235,30 @@ private fun InternalSceneContainer(
         onDispose { viewModel.setTransitionState(null) }
     }
 
-    if (blackScreenOnSceneContainerStartFix() && state.transitionState.isIdle()) {
+    val actionableContentKey =
+        viewModel.getActionableContentKey(state.currentScene, state.currentOverlays, overlayByKey)
+    val userActionsByContentKey: MutableMap<ContentKey, Map<UserAction, UserActionResult>> =
+        remember {
+            mutableStateMapOf()
+        }
+
+    val userActionsInitializedByContentKey: MutableMap<ContentKey, Boolean> = remember {
+        mutableStateMapOf()
+    }
+
+    if (
+        blackScreenOnSceneContainerStartFix() &&
+            state.transitionState.isIdle() &&
+            userActionsInitializedByContentKey.getOrDefault(
+                state.transitionState.currentScene,
+                false,
+            )
+    ) {
+        // No transition is ongoing (idle) and the [currentScene] has composed after its userActions
+        // have been initialized.
+        // The requirement for the scene to have initialized userActions is a workaround for
+        // userActions not being available on the first frame(s).
+        // TODO(b/505426111): Remove that condition when userActions are available on first frame.
         DisposableEffect(state.transitionState.currentScene) {
             viewModel.onIdleSceneEnteredComposition(state.transitionState.currentScene)
             onDispose { viewModel.onIdleSceneExitedComposition(state.transitionState.currentScene) }
@@ -254,12 +277,6 @@ private fun InternalSceneContainer(
         LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher?.hasEnabledCallbacks() ==
             true
 
-    val actionableContentKey =
-        viewModel.getActionableContentKey(state.currentScene, state.currentOverlays, overlayByKey)
-    val userActionsByContentKey: MutableMap<ContentKey, Map<UserAction, UserActionResult>> =
-        remember {
-            mutableStateMapOf()
-        }
     val aodOrDozing = viewModel.isAodOrDozing
     LaunchedEffect(
         actionableContentKey,
@@ -334,6 +351,14 @@ private fun InternalSceneContainer(
                 ) {
                     // Activate the scene.
                     LaunchedEffect(scene) { scene.activate() }
+
+                    if (blackScreenOnSceneContainerStartFix()) {
+                        LaunchedEffect(scene) {
+                            scene.userActionsInitialized.collect { value ->
+                                userActionsInitializedByContentKey[sceneKey] = value
+                            }
+                        }
+                    }
 
                     // Render the scene.
                     with(scene) {

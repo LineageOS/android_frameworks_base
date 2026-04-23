@@ -68,6 +68,7 @@ import kotlin.test.Ignore
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Rule
@@ -252,6 +253,7 @@ class BouncerPredictiveBackTest : SysuiTestCase() {
     private class FakeLockscreen : ExclusiveActivatable(), Scene {
         override val key: SceneKey = Scenes.Lockscreen
         override val userActions: Flow<Map<UserAction, UserActionResult>> = flowOf()
+        override val userActionsInitialized: StateFlow<Boolean> = MutableStateFlow<Boolean>(true)
         override val alwaysCompose: Boolean = false
 
         @Composable

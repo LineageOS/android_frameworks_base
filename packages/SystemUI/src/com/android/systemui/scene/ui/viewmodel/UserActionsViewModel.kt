@@ -39,11 +39,26 @@ abstract class UserActionsViewModel : ExclusiveActivatable() {
      */
     val actions: StateFlow<Map<UserAction, UserActionResult>> = _actions.asStateFlow()
 
+    /**
+     * Indicates whether this scene's userActions have been initialized.
+     *
+     * This is a workaround to ensure that scenes are composed *after* their userActions have been
+     * populated before composition is potentially paused due to SceneWindowRootView invisibility.
+     *
+     * TODO(b/xyz): Remove this when userActions are ready on first frame.
+     */
+    private val _actionsInitialized = MutableStateFlow(false)
+    val actionsInitialized: StateFlow<Boolean> = _actionsInitialized.asStateFlow()
+
     final override suspend fun onActivated() {
-        hydrateActions { state -> _actions.value = state }
+        hydrateActions { state ->
+            _actions.value = state
+            _actionsInitialized.value = true
+        }
     }
 
     override suspend fun onDeactivated() {
+        _actionsInitialized.value = false
         _actions.value = emptyMap()
     }
 
