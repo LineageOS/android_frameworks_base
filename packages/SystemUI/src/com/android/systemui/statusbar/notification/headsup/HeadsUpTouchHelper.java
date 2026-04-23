@@ -146,6 +146,10 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
                     if (!SceneContainerFlag.isEnabled()) {
                         setTrackingHeadsUp(true, "Intercept MOVE");
                         mCollapseSnoozes = h < 0;
+                        if (mCollapseSnoozes) {
+                            debugLog("Upward drag detected,"
+                                    + " mCollapseSnoozes set to true");
+                        }
                         mInitialTouchX = x;
                         mInitialTouchY = y;
                         int startHeight = (int) (mPickedChild.getActualHeight()
@@ -197,6 +201,8 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
 
     public void notifyFling(boolean collapse) {
         if (collapse && mCollapseSnoozes) {
+            debugLog("Upward fling,"
+                    + " calling mHeadsUpManager.snooze()");
             mHeadsUpManager.snooze();
         }
         mCollapseSnoozes = false;
