@@ -2397,8 +2397,9 @@ public final class PowerManagerService extends SystemService
         }
     }
 
-    // whether a wake lock summary means device is being kept asleep.
-    // will prevent power groups from leaving state of being asleep
+    // Returns true if the wake lock summary contains a lock that keeps the device asleep.
+    // This will prevent power groups from leaving the ASLEEP state, suppressing all
+    // standard wake triggers (power button, notifications, etc.).
     private boolean hasWakeLockKeepingGroupAsleep(int wakeLockSummary) {
         if ((wakeLockSummary & (WAKE_LOCK_PARTIAL_SLEEP)) != 0) {
             Slog.i(TAG, "Preventing waking device, due to wakelocks: 0x"

@@ -209,10 +209,10 @@ public final class PowerManager {
             OsProtoEnums.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK; // 0x00000100
 
     /**
-     * Wake lock level: Keep the device asleep - for the user, but ensure that the CPU
+     * Wake lock level: Keeps the device asleep for the user, but ensures that the CPU
      * remains awake.
-     * This level supersedes all other wakelocks - others will be ignored if this is held,
-     * and the device is asleep.
+     * This level supersedes all other wake locks, suppressing all standard wake triggers
+     * (e.g., power button, notifications).
      * @hide
      */
     public static final int PARTIAL_SLEEP_WAKE_LOCK =

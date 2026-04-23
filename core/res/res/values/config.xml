@@ -7953,10 +7953,15 @@
     <!-- Whether the system package installer supports the material design. -->
     <bool name="config_enableMaterialDesignInPackageInstaller">true</bool>
 
-    <!-- Whether to enable partial sleep wake locks. -->
+    <!-- Whether to enable partial sleep wake locks.
+         The intent of this lock is to simulate a powered-off state
+         It keeps the CPU awake and suppresses all standard wake triggers to ensure displays
+         remain off.
+         Note: Use with caution as this overrides standard user interactions. -->
     <bool name="config_allowPartialSleepWakeLocks">false</bool>
 
-    <!-- Maximum partial sleep wake lock duration in milliseconds. -->
+    <!-- Maximum partial sleep wake lock duration in milliseconds.
+         This timeout prevents permanent unresponsiveness if the lock is misused. -->
     <integer name="config_maximumPartialSleepWakeLockDuration">1000</integer>
 
     <!-- Package and class info to bind to ProximityProviderService -->
