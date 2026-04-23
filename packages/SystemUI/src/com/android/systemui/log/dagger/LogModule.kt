@@ -633,7 +633,7 @@ abstract class LogModule {
         @SysUISingleton
         @DeviceEntryIconLog
         fun provideDeviceEntryIconLogBuffer(factory: LogBufferFactory): LogBuffer {
-            return factory.create("DeviceEntryIconLog", 100)
+            return factory.create("DeviceEntryIconLog", 150)
         }
 
         /** Provides a [LogBuffer] for use by the volume loggers. */

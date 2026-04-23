@@ -19,7 +19,6 @@ package com.android.systemui.keyguard.ui.binder
 
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
-import android.util.Log
 import android.util.StateSet
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -31,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.keyguard.logging.DeviceEntryIconLogger
 import com.android.systemui.Flags
 import com.android.systemui.common.ui.view.TouchHandlingView
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
@@ -74,6 +74,7 @@ object DeviceEntryIconViewBinder {
         falsingManager: FalsingManager,
         vibratorHelper: VibratorHelper,
         msdlPlayer: MSDLPlayer,
+        logger: DeviceEntryIconLogger,
         overrideColor: Color? = null,
     ): DisposableHandle {
         val disposables = DisposableHandles()
@@ -84,10 +85,9 @@ object DeviceEntryIconViewBinder {
             object : TouchHandlingView.Listener {
                 override fun onLongPressDetected(view: View, x: Int, y: Int) {
                     if (falsingManager.isFalseLongTap(FalsingManager.LOW_PENALTY)) {
-                        Log.d(
-                            TAG,
-                            "Long press rejected because it is not a11yAction " +
-                                "and it is a falseLongTap",
+                        logger.d(
+                            "Long press rejected because it is not a11yAction and it is" +
+                                "a falseLongTap"
                         )
                         return
                     }
@@ -161,12 +161,14 @@ object DeviceEntryIconViewBinder {
                 repeatOnLifecycle(Lifecycle.State.CREATED) {
                     launch("$TAG#viewModel.isVisible") {
                         viewModel.isVisible.collect { isVisible ->
+                            logger.logDeviceEntryIconIsClickable(isVisible)
                             touchHandlingView.isInvisible = !isVisible
                             view.isClickable = isVisible
                         }
                     }
                     launch("$TAG#viewModel.isLongPressEnabled") {
                         viewModel.isLongPressEnabled.collect { isEnabled ->
+                            logger.logDeviceEntryIconIsLongPressEnabled(isEnabled)
                             touchHandlingView.setLongPressHandlingEnabled(isEnabled)
                         }
                     }
@@ -242,11 +244,11 @@ object DeviceEntryIconViewBinder {
             fgIconView.repeatWhenAttached {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     // Start with an empty state
-                    Log.d(TAG, "Initializing device entry fgIconView")
+                    logger.d("Initializing device entry fgIconView")
                     fgIconView.setImageState(StateSet.NOTHING, /* merge */ false)
                     launch("$TAG#fpIconView.viewModel") {
                         fgViewModel.viewModel.collect { viewModel ->
-                            Log.d(TAG, "Updating device entry icon image state $viewModel")
+                            logger.logUpdateDeviceEntryIconImageState(viewModel)
                             if (viewModel.type.contentDescriptionResId != -1) {
                                 fgIconView.contentDescription =
                                     fgIconView.resources.getString(

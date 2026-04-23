@@ -40,6 +40,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentScope
+import com.android.keyguard.logging.DeviceEntryIconLogger
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -90,6 +91,7 @@ constructor(
     private val vibratorHelper: Lazy<VibratorHelper>,
     private val msdlPlayer: Lazy<MSDLPlayer>,
     @param:LongPressTouchLog private val logBuffer: LogBuffer,
+    private val deviceEntryIconLogger: DeviceEntryIconLogger,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(LockIconElement()) }
 
@@ -136,6 +138,7 @@ constructor(
                                 falsingManager.get(),
                                 vibratorHelper.get(),
                                 msdlPlayer.get(),
+                                deviceEntryIconLogger,
                                 overrideColor,
                             )
                         )
