@@ -38,6 +38,8 @@ import com.android.server.SystemService;
 import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffController;
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffControllerCache;
+import com.android.server.companion.datatransfer.continuity.internal.TaskContinuityManagerServiceInternal;
+import com.android.server.companion.datatransfer.continuity.internal.TaskContinuityManagerServiceInternalImpl;
 import com.android.server.companion.datatransfer.continuity.settings.HandoffPreferenceStore;
 import com.android.server.companion.datatransfer.continuity.settings.HandoffSettingsManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardController;
@@ -113,6 +115,9 @@ public final class TaskContinuityManagerService extends SystemService {
     public void onStart() {
         mTaskContinuityManagerService = new TaskContinuityManagerServiceImpl();
         publishBinderService(Context.TASK_CONTINUITY_SERVICE, mTaskContinuityManagerService);
+        publishLocalService(
+                TaskContinuityManagerServiceInternal.class,
+                new TaskContinuityManagerServiceInternalImpl(mHandoffControllerCache));
     }
 
     private final class TaskContinuityManagerServiceImpl extends ITaskContinuityManager.Stub {
