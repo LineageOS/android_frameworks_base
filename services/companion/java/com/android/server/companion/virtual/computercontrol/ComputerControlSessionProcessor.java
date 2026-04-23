@@ -548,7 +548,9 @@ public final class ComputerControlSessionProcessor {
     @GuardedBy("mSessions")
     private boolean checkSessionCreationPreconditionsLocked(
             @NonNull ComputerControlSessionRequest request) {
-        if (mSessions.size() >= MAXIMUM_CONCURRENT_SESSIONS) {
+        final boolean isSuperAgent = mAllowlistController.isSuperAgent(
+                request.ownerPackageName(), request.ownerPackageManager());
+        if (mSessions.size() >= MAXIMUM_CONCURRENT_SESSIONS && !isSuperAgent) {
             dispatchSessionCreationFailed(request,
                     ComputerControlSession.ERROR_SESSION_LIMIT_REACHED);
             return false;
