@@ -47,7 +47,7 @@ private fun Notification.bigTitleExtra(): CharSequence? =
 private fun Notification.callPersonExtra(): Person? =
     extras?.getParcelable(EXTRA_CALL_PERSON, Person::class.java)
 
-public fun Notification.title(expanded: Boolean): CharSequence? {
+fun Notification.title(expanded: Boolean): CharSequence? {
     // bigTitle is only used in the expanded form of 3 styles.
     return when (notificationStyle) {
         BigTextStyle::class.java,
@@ -63,7 +63,7 @@ private fun Notification.textExtra(): CharSequence? = getCharSequenceExtraUnless
 private fun Notification.bigTextExtra(): CharSequence? =
     getCharSequenceExtraUnlessEmpty(EXTRA_BIG_TEXT)
 
-public fun Notification.text(expanded: Boolean): CharSequence? {
+fun Notification.text(expanded: Boolean): CharSequence? {
     val styleClass = notificationStyle
     if (styleClass == MetricStyle::class.java) return null
     return when (styleClass) {
@@ -72,31 +72,30 @@ public fun Notification.text(expanded: Boolean): CharSequence? {
     } ?: textExtra()
 }
 
-public fun Notification.subText(): CharSequence? = getCharSequenceExtraUnlessEmpty(EXTRA_SUB_TEXT)
+fun Notification.subText(): CharSequence? = getCharSequenceExtraUnlessEmpty(EXTRA_SUB_TEXT)
 
-public fun Notification.verificationText(): CharSequence? =
+fun Notification.verificationText(): CharSequence? =
     extras?.getCharSequence(EXTRA_VERIFICATION_TEXT)?.takeIf {
         it.isNotEmpty() && notificationStyle == CallStyle::class.java
     }
 
-public fun Notification.verificationIcon(): Icon? =
+fun Notification.verificationIcon(): Icon? =
     extras.getParcelable(EXTRA_VERIFICATION_ICON, Icon::class.java)?.takeIf {
         notificationStyle == CallStyle::class.java
     }
 
-public fun Notification.chronometerCountDown(): Boolean =
+fun Notification.chronometerCountDown(): Boolean =
     extras?.getBoolean(EXTRA_CHRONOMETER_COUNT_DOWN) ?: false
 
-public fun Notification.preferSmallIcon(): Boolean =
-    extras?.getBoolean(EXTRA_PREFER_SMALL_ICON) ?: false
+fun Notification.preferSmallIcon(): Boolean = extras?.getBoolean(EXTRA_PREFER_SMALL_ICON) ?: false
 
-public fun Notification.messages(): List<Notification.MessagingStyle.Message>? =
+fun Notification.messages(): List<Notification.MessagingStyle.Message>? =
     extras
         .getParcelableArray(EXTRA_MESSAGES, Parcelable::class.java)
         ?.takeIf { notificationStyle == Notification.MessagingStyle::class.java }
         ?.let { getMessagesFromBundleArray(it) }
 
-public fun Notification.MessagingStyle.Message.getImageUri(): Uri? =
+fun Notification.MessagingStyle.Message.getImageUri(): Uri? =
     dataUri?.takeIf { dataMimeType?.startsWith("image/") == true }
 
 private fun Notification.getCharSequenceExtraUnlessEmpty(key: String): CharSequence? =
