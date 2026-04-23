@@ -30,6 +30,7 @@ import com.android.systemui.shade.data.repository.privacyChipRepository
 import com.android.systemui.statusbar.dagger.PerDisplayStatusBarModule
 import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
 import com.android.systemui.statusbar.policy.FakeIndividualSensorPrivacyController
+import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
@@ -68,6 +69,7 @@ fun Kosmos.createAvControlsChipInteractorImpl(): AvControlsChipInteractorImpl =
         appOpsManager = appOpsManagerMock,
         activityManager = activityManagerInterface,
         activityStarter = activityStarter,
+        deviceProvisioningInteractor = deviceProvisioningInteractor,
     )
 
 val Kosmos.noOpAvControlsChipInteractor: NoOpAvControlsChipInteractor by

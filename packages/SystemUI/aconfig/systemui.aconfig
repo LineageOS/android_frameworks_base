@@ -1231,6 +1231,16 @@ flag {
 }
 
 flag {
+    name: "privacy_indicator_oobe_hide"
+    namespace: "systemui"
+    description: "Hide the privacy indicator (VC panel) during OOBE setup flow."
+    bug: "494003584"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
    name: "pss_task_switcher"
    namespace: "systemui"
    description: "Enable the task switcher feature for partial screen sharing"

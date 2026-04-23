@@ -16,13 +16,16 @@
 
 package com.android.systemui.statusbar.quickactions.av.domain.interactor
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN
+import com.android.systemui.Flags.FLAG_PRIVACY_INDICATOR_OOBE_HIDE
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.shade.data.repository.fakePrivacyChipRepository
 import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
+import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.first
@@ -45,44 +48,68 @@ class AvControlsChipInteractorImplTest() : AvControlsChipInteractorTestBase() {
         kosmos.runTest { assertThat(lastModel()).isEqualTo(inactiveModel()) }
 
     @Test
-    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
     fun cameraActiveModel() =
         kosmos.runTest {
+            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
             assertThat(lastModel()).isEqualTo(cameraModel())
         }
 
     @Test
-    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
     fun microphoneActiveModel() =
         kosmos.runTest {
+            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
             assertThat(lastModel()).isEqualTo(microphoneModel())
         }
 
     @Test
-    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
     fun cameraAndMicrophoneActiveModel() =
         kosmos.runTest {
+            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
             assertThat(lastModel()).isEqualTo(cameraAndMicrophoneModel())
         }
 
     @Test
-    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
     fun cameraActive_noFullscreen_shouldSuppressDot() =
         kosmos.runTest {
+            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
             fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = false
             assertThat(underTest.isShowingAvChip.first()).isEqualTo(true)
         }
 
     @Test
-    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
     fun cameraActive_fullscreen_shouldNotSuppressDot() =
         kosmos.runTest {
+            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
             fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
             fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = true
             assertThat(underTest.isShowingAvChip.first()).isEqualTo(false)
+        }
+
+    @Test
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
+    fun cameraActive_deviceNotProvisioned_modelIsInactive() =
+        kosmos.runTest {
+            fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
+            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+            assertThat(lastModel()).isEqualTo(inactiveModel())
+        }
+
+    @Test
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    @DisableFlags(FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
+    fun cameraActive_deviceNotProvisioned_flagDisabled_modelIsActive() =
+        kosmos.runTest {
+            fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
+            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+            assertThat(lastModel()).isEqualTo(cameraModel())
         }
 }
