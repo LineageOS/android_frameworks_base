@@ -311,6 +311,11 @@ final class ProcessGraph {
             mProc = Objects.requireNonNull(proc);
         }
 
+        /** Returns {@code true} if this node is the heavy-weight process. */
+        boolean isHeavyWeightProcess(@NonNull GlobalArgs args) {
+            return mProc == args.mOomGlobalState.getHeavyWeightProcess();
+        }
+
         // LINT.IfChange(ProcessNode_forEachOutgoingEdge)
         @Override
         void forEachOutgoingEdge(@NonNull Consumer<GraphEdge> consumer) {

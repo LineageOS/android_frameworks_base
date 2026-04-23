@@ -19,6 +19,7 @@ package com.android.server.am.psc;
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
@@ -457,6 +458,30 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluateReceivingBroadcastPolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateHeavyWeightProcessPolicy_IsHeavyWeight() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsHeavyWeightProcess(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHeavyWeightProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_HEAVY_WEIGHT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_HEAVY_WEIGHT);
+    }
+
+    @Test
+    public void testEvaluateHeavyWeightProcessPolicy_IsNotHeavyWeight() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsHeavyWeightProcess(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHeavyWeightProcessPolicy(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 }

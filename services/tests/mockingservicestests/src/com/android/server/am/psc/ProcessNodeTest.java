@@ -16,10 +16,13 @@
 
 package com.android.server.am.psc;
 
+import static com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import static com.android.server.am.psc.ProcessGraph.GraphEdge;
 import static com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import static com.android.server.am.psc.ProcessGraph.ProcessNode;
 import static com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
@@ -48,17 +51,36 @@ public final class ProcessNodeTest {
     private ProcessServiceRecordInternal mPsr;
     @Mock
     private Consumer<GraphEdge> mConsumer;
+    @Mock
+    private OomAdjuster.GlobalState mGlobalState;
+    @Mock
+    private OomAdjuster.Constants mConstants;
 
+    private GlobalArgs mArgs;
     private ProcessNode mProcessNode;
 
     @Before
     public void setUp() {
+        mArgs = new GlobalArgs(mGlobalState, mConstants);
+
         when(mProc.getProviders()).thenReturn(mPpr);
         when(mProc.getServices()).thenReturn(mPsr);
         mProcessNode = new ProcessNode(mProc);
         final ProcessEdge processEdge = new ProcessEdge(mProcessNode);
         when(mProc.getProcessNode()).thenReturn(mProcessNode);
         when(mProc.getProcessEdge()).thenReturn(processEdge);
+    }
+
+    @Test
+    public void testIsHeavyWeightProcess() {
+        when(mGlobalState.getHeavyWeightProcess()).thenReturn(mProc);
+        assertThat(mProcessNode.isHeavyWeightProcess(mArgs)).isTrue();
+
+        when(mGlobalState.getHeavyWeightProcess()).thenReturn(mock(ProcessRecordInternal.class));
+        assertThat(mProcessNode.isHeavyWeightProcess(mArgs)).isFalse();
+
+        when(mGlobalState.getHeavyWeightProcess()).thenReturn(null);
+        assertThat(mProcessNode.isHeavyWeightProcess(mArgs)).isFalse();
     }
 
     @Test
