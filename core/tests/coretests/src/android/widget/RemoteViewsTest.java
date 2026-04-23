@@ -17,6 +17,7 @@
 package android.widget;
 
 import static com.android.internal.R.id.pending_intent_tag;
+import static com.android.internal.R.layout.remote_compose_player;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -29,7 +30,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyBoolean;
@@ -62,6 +62,7 @@ import android.os.Looper;
 import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.SpannableStringBuilder;
@@ -85,6 +86,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.frameworks.coretests.R;
 import com.android.internal.widget.IRemoteViewsFactory;
+import com.android.internal.widget.remotecompose.player.RemoteComposePlayer;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -1332,6 +1334,65 @@ public class RemoteViewsTest {
         assertThat(ex.getMessage()).contains(
                 "MultiSomethingElseView doesn't have method: setNumberList(interface java.util"
                         + ".List<interface java.lang.CharSequence>)");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void getLayoutId_withDrawInstructions_returnsPlayerLayout() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        assertThat(rv.getLayoutId()).isEqualTo(remote_compose_player);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void getLayoutId_withDrawInstructions_flagDisabled_returnsZero() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        assertThat(rv.getLayoutId()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void apply_withDrawInstructions_inflatesPlayerLayout() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        View result = rv.apply(mContext, null);
+
+        assertThat(result).isInstanceOf(RemoteComposePlayer.class);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void apply_withDrawInstructions_flagDisabled_inflatesPlayerManually() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        View result = rv.apply(mContext, null);
+
+        assertThat(result).isInstanceOf(RemoteComposePlayer.class);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void apply_withDrawInstructions_withFactory_replacesPlayer() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+        View replacementView = new View(mContext);
+        rv.setLayoutInflaterFactory(createLayoutInflaterFactory(RemoteComposePlayer.class.getName(),
+                replacementView));
+
+        View result = rv.apply(mContext, null);
+
+        assertThat(result).isSameInstanceAs(replacementView);
     }
 
     private static LayoutInflater.Factory2 createLayoutInflaterFactory(String viewTypeToReplace,

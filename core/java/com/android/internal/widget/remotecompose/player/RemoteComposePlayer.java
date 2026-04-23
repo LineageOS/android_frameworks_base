@@ -24,6 +24,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -31,6 +32,7 @@ import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.RemoteViews.RemoteView;
 import android.widget.ScrollView;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -66,6 +68,7 @@ import java.io.InputStream;
  * passing sensor values, etc.). It also exposes player APIs that allows to control how the document
  * is displayed as well as reacting to document events.
  */
+@RemoteView
 public class RemoteComposePlayer extends FrameLayout implements RemoteContextActions {
 
     private static final int MAX_SUPPORTED_MAJOR_VERSION = MAJOR_VERSION;
@@ -76,7 +79,8 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
     public static final int THEME_LIGHT = Theme.LIGHT;
     public static final int THEME_DARK = Theme.DARK;
 
-    private RemoteComposeView mInner;
+    // Expose to subclasses to enable player extensibility.
+    protected RemoteComposeView mInner;
     private StateUpdater mStateUpdater;
 
     private final @NonNull ThemeSupport mThemeSupport = new ThemeSupport();
@@ -413,6 +417,7 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
                 new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         setBackgroundColor(Color.TRANSPARENT);
         mInner = new RemoteComposeView(context, attrs, defStyleAttr);
+        mInner.setDebug(Build.IS_USERDEBUG || Build.IS_ENG ? 1 : 0);
         if (mInner.getRemoteContext() instanceof AndroidRemoteContext) {
             ((AndroidRemoteContext) mInner.getRemoteContext())
                     .setAccessibilityAnimationEnabled(
