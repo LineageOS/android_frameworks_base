@@ -26,7 +26,6 @@ import com.android.app.animation.Interpolators
 import com.android.systemui.clock.ClockModernization
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.lifecycle.repeatWhenAttached
-import com.android.systemui.lifecycle.setSnapshotBinding
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
@@ -137,15 +136,12 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                     viewModel.operatorNameViewModel,
                     viewModel.areaTint,
                 )
-
-                view.setSnapshotBinding {
-                    if (!ClockModernization.isEnabled) {
-                        clockView.adjustVisibility(model = viewModel.isClockVisible)
-                    }
-                }
-
                 launch {
                     viewModel.shouldShowOperatorNameView.collect { operatorNameView.isVisible = it }
+                }
+
+                if (!ClockModernization.isEnabled) {
+                    launch { viewModel.isClockVisible.collect { clockView.adjustVisibility(it) } }
                 }
 
                 launch {
