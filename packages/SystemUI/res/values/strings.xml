@@ -3165,6 +3165,9 @@
     <!-- Label for placing tiles in edit mode for QS [CHAR LIMIT=60] -->
     <string name="tap_to_position_tile">Tap to position tile</string>
 
+    <!-- Label for placing components in edit mode for QS [CHAR LIMIT=60] -->
+    <string name="tap_to_position_component">Tap to position component</string>
+
     <!-- Title for QS Edit mode screen [CHAR LIMIT=30] -->
     <string name="qs_edit_tiles">Edit tiles</string>
 

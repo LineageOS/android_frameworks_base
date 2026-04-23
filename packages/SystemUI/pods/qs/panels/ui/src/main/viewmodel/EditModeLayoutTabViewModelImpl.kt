@@ -41,7 +41,25 @@ constructor(
 
     override var dragState: DragState? by mutableStateOf(null)
 
-    override fun onHover(source: QsShadeComponent, target: QsShadeComponent?) {
+    override var selectedComponentForMove: QsShadeComponent? by mutableStateOf(null)
+        private set
+
+    override fun onComponentDoubleTap(component: QsShadeComponent) {
+        if (selectedComponentForMove == null) {
+            selectedComponentForMove = component
+        }
+    }
+
+    override fun onComponentTap(component: QsShadeComponent) {
+        selectedComponentForMove?.let { source ->
+            if (source != component) {
+                onMove(source, component)
+            }
+            selectedComponentForMove = null
+        }
+    }
+
+    override fun onMove(source: QsShadeComponent, target: QsShadeComponent?) {
         if (target == null || source == target) return
 
         val newOrdering =
@@ -55,6 +73,7 @@ constructor(
     }
 
     override fun onDragStart(component: QsShadeComponent, offset: Int) {
+        selectedComponentForMove = null
         dragState = DragState(component, offset)
     }
 

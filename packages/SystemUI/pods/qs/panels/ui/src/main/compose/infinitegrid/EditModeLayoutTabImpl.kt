@@ -24,6 +24,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -33,10 +36,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -44,10 +51,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +73,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
+import com.android.systemui.common.ui.compose.gestures.detectEagerTapGestures
 import com.android.systemui.common.ui.icons.DragHandle
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel
@@ -137,35 +147,37 @@ private fun EditLayoutTabImpl(
             val isDragged by remember {
                 derivedStateOf { viewmodel.dragState?.component == component }
             }
-            val contentAlpha by animateFloatAsState(if (isDragged) 0f else 1f)
+            val isSelectedForMove = viewmodel.selectedComponentForMove == component
+            val isAnySelectedForMove = viewmodel.selectedComponentForMove != null
+
+            val contentAlpha by
+                animateFloatAsState(
+                    if (isDragged) 0f
+                    else if (isAnySelectedForMove && !isSelectedForMove) 0.4f else 1f
+                )
 
             // Only show resizing handle when idle
-            val showHandle by remember { derivedStateOf { viewmodel.dragState == null } }
-
-            val itemInfo by remember {
-                derivedStateOf {
-                    listState.layoutInfo.visibleItemsInfo.find { it.key == component }
-                }
-            }
+            val showHandle = viewmodel.dragState == null && !isAnySelectedForMove
+            val showBorder = !isDragged && (!isAnySelectedForMove || isSelectedForMove)
+            val backgroundAlpha by
+                animateFloatAsState(
+                    if (isSelectedForMove) DraggedContainerBackgroundAlpha
+                    else ContainerBackgroundAlpha
+                )
 
             DraggableContainer(
-                showBorder = !isDragged,
+                viewmodel = viewmodel,
+                component = component,
+                showBorder = showBorder,
                 showHandle = showHandle,
                 isDraggingEnabled = true,
-                onDragStart = {
-                    itemInfo?.let {
-                        viewmodel.onDragStart(component, it.offset + columnOffsetInRoot)
+                offsetInRoot = {
+                    listState.layoutInfo.findItem(component)?.let { info ->
+                        info.offset + columnOffsetInRoot
                     }
                 },
-                onDrag = { dragAmount ->
-                    itemInfo?.let {
-                        viewmodel.onDrag(
-                            dragAmount = dragAmount.y.roundToInt(),
-                            idleOffset = it.offset + columnOffsetInRoot,
-                        )
-                    }
-                },
-                onDragEnd = { viewmodel.onDragEnd() },
+                isPlacementEnabled = viewmodel.dragState == null,
+                backgroundAlpha = { backgroundAlpha },
                 modifier =
                     Modifier.animateItem().qsShadeComponentsTag(component).semantics {
                         collectionItemInfo =
@@ -202,9 +214,11 @@ private fun DragShadowImpl(
     Box(modifier = modifier.onLayoutRectChanged { offsetInRoot = it.positionInRoot.y }) {
         (drag.currentState ?: drag.targetState)?.let { dragState ->
             DraggableContainer(
+                viewmodel = viewmodel,
+                component = dragState.component,
                 showBorder = true,
-                showHandle = true,
-                backgroundAlpha = DraggedContainerBackgroundAlpha,
+                showHandle = false,
+                backgroundAlpha = { DraggedContainerBackgroundAlpha },
                 modifier =
                     Modifier.graphicsLayer {
                         val relativeOffset = animatedOffset - offsetInRoot
@@ -250,7 +264,7 @@ private fun DragEventListener(
                     }
             }
             .distinctUntilChanged()
-            .collect { (source, target) -> viewmodel.onHover(source, target) }
+            .collect { (source, target) -> viewmodel.onMove(source, target) }
     }
 }
 
@@ -270,35 +284,67 @@ private fun Component(
 
 @Composable
 private fun DraggableContainer(
+    viewmodel: EditModeLayoutTabViewModel,
+    component: QsShadeComponent,
     showBorder: Boolean,
     showHandle: Boolean,
     modifier: Modifier = Modifier,
-    backgroundAlpha: Float = ContainerBackgroundAlpha,
+    offsetInRoot: () -> Int? = { null },
     isDraggingEnabled: Boolean = false,
-    onDragStart: () -> Unit = {},
-    onDragEnd: () -> Unit = {},
-    onDrag: (dragAmount: Offset) -> Unit = {},
+    isPlacementEnabled: Boolean = false,
+    backgroundAlpha: () -> Float = { ContainerBackgroundAlpha },
     content: @Composable BoxScope.() -> Unit,
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
+    val currentViewModel by rememberUpdatedState(viewmodel)
 
     val container: @Composable () -> Unit =
         @Composable {
+            val interactionSource = remember { MutableInteractionSource() }
             Container(
                 color = primaryColor,
                 showBorder = showBorder,
                 backgroundAlpha = backgroundAlpha,
                 modifier =
-                    Modifier.thenIf(isDraggingEnabled) {
-                        Modifier.pointerInput(Unit) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { onDragStart() },
-                                onDrag = { _, dragAmount -> onDrag(dragAmount) },
-                                onDragEnd = onDragEnd,
-                                onDragCancel = onDragEnd,
-                            )
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(ContainerGridRadiusDp))
+                        .thenIf(isDraggingEnabled) {
+                            Modifier.pointerInput(Unit) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        offsetInRoot()?.let { offset ->
+                                            currentViewModel.onDragStart(component, offset)
+                                        }
+                                    },
+                                    onDrag = { _, dragAmount ->
+                                        offsetInRoot()?.let { offset ->
+                                            currentViewModel.onDrag(
+                                                dragAmount = dragAmount.y.roundToInt(),
+                                                idleOffset = offset,
+                                            )
+                                        }
+                                    },
+                                    onDragEnd = currentViewModel::onDragEnd,
+                                    onDragCancel = currentViewModel::onDragEnd,
+                                )
+                            }
                         }
-                    },
+                        .thenIf(isPlacementEnabled) {
+                            Modifier.hoverable(interactionSource)
+                                .indication(interactionSource, ripple())
+                                .pointerInput(Unit) {
+                                    detectEagerTapGestures(
+                                        interactionSource = interactionSource,
+                                        doubleTapEnabled = {
+                                            currentViewModel.selectedComponentForMove == null
+                                        },
+                                        onDoubleTap = {
+                                            currentViewModel.onComponentDoubleTap(component)
+                                        },
+                                        onTap = { currentViewModel.onComponentTap(component) },
+                                    )
+                                }
+                        },
                 content = content,
             )
         }
@@ -313,10 +359,21 @@ private fun DraggableContainer(
                     Modifier.thenIf(isDraggingEnabled) {
                         Modifier.pointerInput(Unit) {
                             detectDragGestures(
-                                onDragStart = { onDragStart() },
-                                onDrag = { _, dragAmount -> onDrag(dragAmount) },
-                                onDragEnd = onDragEnd,
-                                onDragCancel = onDragEnd,
+                                onDragStart = {
+                                    offsetInRoot()?.let { offset ->
+                                        currentViewModel.onDragStart(component, offset)
+                                    }
+                                },
+                                onDrag = { _, dragAmount ->
+                                    offsetInRoot()?.let { offset ->
+                                        currentViewModel.onDrag(
+                                            dragAmount = dragAmount.y.roundToInt(),
+                                            idleOffset = offset,
+                                        )
+                                    }
+                                },
+                                onDragEnd = currentViewModel::onDragEnd,
+                                onDragCancel = currentViewModel::onDragEnd,
                             )
                         }
                     },
@@ -349,7 +406,7 @@ private fun DraggableContainer(
 private fun Container(
     color: Color,
     showBorder: Boolean,
-    backgroundAlpha: Float,
+    backgroundAlpha: () -> Float,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -358,12 +415,11 @@ private fun Container(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .fillMaxWidth()
                 .drawBehind {
                     drawRoundRect(
                         color,
                         cornerRadius = CornerRadius(ContainerGridRadiusDp.toPx()),
-                        alpha = backgroundAlpha,
+                        alpha = backgroundAlpha(),
                     )
 
                     // Offset the border by half the width of the stroke to keep it from
@@ -436,6 +492,10 @@ private fun Transition<EditModeLayoutTabViewModel.DragState?>.componentVerticalO
         }
     }
     return animatable.asState()
+}
+
+private fun LazyListLayoutInfo.findItem(component: QsShadeComponent): LazyListItemInfo? {
+    return visibleItemsInfo.find { it.key == component }
 }
 
 private val ContainerGridRadiusDp = 28.dp
