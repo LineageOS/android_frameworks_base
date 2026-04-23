@@ -1218,7 +1218,7 @@ public class Process {
     public static final void setThreadPriority(int tid,
             @IntRange(from = -20, to = THREAD_PRIORITY_LOWEST) int priority)
             throws IllegalArgumentException, SecurityException {
-        if (com.android.libcore.Flags.nicenessApis() && Process.myTid() == tid) {
+        if (Process.myTid() == tid) {
             // Prefer the same thread version that informs ART of the priority change.
             setThreadPriority(priority);
         } else {
@@ -1414,11 +1414,6 @@ public class Process {
     public static final void setThreadPriority(
             @IntRange(from = -20, to = THREAD_PRIORITY_LOWEST) int priority)
             throws IllegalArgumentException, SecurityException {
-        if (!com.android.libcore.Flags.nicenessApis()) {
-            // Fall back to not updating the cached priority if we don't have libcore support.
-            setThreadPriority(myTid(), priority);
-            return;
-        }
         boolean succ = VMRuntime.getRuntime().setThreadNiceness(Thread.currentThread(), priority);
         // VMRuntime.setThreadNiceness() just returns false for out-of-range priority.
         if (!succ) {
