@@ -20,6 +20,7 @@ import android.view.Gravity
 import android.view.View
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -180,7 +182,8 @@ constructor(
                                     start = notificationStackPadding,
                                     top = 4.dp,
                                     end = notificationStackPadding,
-                                )
+                                ),
+                        onClick = viewModel::onClockClicked,
                     )
                 }
 
@@ -226,8 +229,7 @@ constructor(
 }
 
 @Composable
-private fun NotificationsShadeClock(modifier: Modifier = Modifier) {
-    // TODO(b/505368450): Open the clock app on click.
+private fun NotificationsShadeClock(modifier: Modifier = Modifier, onClick: () -> Unit) {
     AndroidView(
         factory = { context ->
             Clock(
@@ -240,7 +242,9 @@ private fun NotificationsShadeClock(modifier: Modifier = Modifier) {
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 }
         },
-        modifier = modifier.wrapContentWidth(unbounded = true),
+        modifier = modifier
+            .wrapContentWidth(unbounded = true)
+            .clickable(onClick = onClick, role = Role.Button),
     )
 }
 

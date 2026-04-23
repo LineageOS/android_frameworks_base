@@ -17,6 +17,7 @@
 package com.android.systemui.shade.ui.viewmodel
 
 import android.content.res.mainResources
+import com.android.systemui.clock.domain.interactor.clockInteractor
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.keyguard.ui.transitions.blurConfig
 import com.android.systemui.kosmos.Kosmos
@@ -45,6 +46,7 @@ val Kosmos.notificationsShadeOverlayContentViewModel:
         shadeInteractor = shadeInteractor,
         shadeModeInteractor = shadeModeInteractor,
         mediaCarouselInteractor = mediaCarouselInteractor,
+        clockInteractor = clockInteractor,
         blurConfig = blurConfig,
         windowRootViewBlurInteractor = windowRootViewBlurInteractor,
         desktopInteractor = desktopInteractor,
