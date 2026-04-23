@@ -90,7 +90,7 @@ import static android.view.WindowManagerGlobal.ADD_OKAY;
 import static android.view.WindowManagerGlobal.ADD_PERMISSION_DENIED;
 import static android.view.contentprotection.flags.Flags.createAccessibilityOverlayAppOpEnabled;
 
-import static com.android.hardware.input.Flags.useEventDisplayIdForKeyWakeup;
+
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_DISPLAY_SWITCH;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_UNKNOWN;
 import static com.android.server.policy.Flags.brightnessDialogOverrideToast;
@@ -5465,8 +5465,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     }
 
     private void wakeUpFromWakeKey(
-            int eventDisplayId, long eventTime, int keyCode, boolean isDown, int keyEventFlags) {
-        final int displayId = useEventDisplayIdForKeyWakeup() ? eventDisplayId : DEFAULT_DISPLAY;
+            int displayId, long eventTime, int keyCode, boolean isDown, int keyEventFlags) {
         if (mWindowWakeUpPolicy.wakeUpFromKey(
                 displayId, eventTime, keyCode, isDown, keyEventFlags)) {
             final boolean keyCanLaunchHome = keyCode == KEYCODE_HOME || keyCode == KEYCODE_POWER;
