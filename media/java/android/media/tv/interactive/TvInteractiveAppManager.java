@@ -1374,6 +1374,18 @@ public final class TvInteractiveAppManager {
             }
         }
 
+        void stopInteractiveApp(int handle) {
+            if (mToken == null) {
+                Log.w(TAG, "The session has been already released");
+                return;
+            }
+            try {
+                mService.stopInteractiveAppWithHandle(mToken, mUserId, handle);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+
         void createBiInteractiveApp(Uri biIAppUri, Bundle params) {
             if (mToken == null) {
                 Log.w(TAG, "The session has been already released");

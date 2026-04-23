@@ -536,6 +536,7 @@ public class TvInteractiveAppView extends ViewGroup {
 
     /**
      * Starts the interactive application.
+     * <p>This set of API is meant for the interactive app host environment.
      */
     public void startInteractiveApp() {
         if (DEBUG) {
@@ -548,6 +549,7 @@ public class TvInteractiveAppView extends ViewGroup {
 
     /**
      * Stops the interactive application.
+     * <p>This set of API is meant for the interactive app host environment.
      */
     public void stopInteractiveApp() {
         if (DEBUG) {
@@ -574,6 +576,10 @@ public class TvInteractiveAppView extends ViewGroup {
 
     /**
      * Starts an interactive application using the unique identifier to this session.
+     * <p>This is meant for interactive applications that are broadcasted and alive only within
+     * the host environment. While having multiple apps within one host environment is possible,
+     * only one app can be running at one time. {@link #stopInteractiveApp(int handle)} must be
+     * called before calling this API if there is an app currently running.
      *
      * @param handle the handle id of the interactive application.
      *
@@ -585,6 +591,24 @@ public class TvInteractiveAppView extends ViewGroup {
         }
         if (mSession != null) {
             mSession.startInteractiveApp(handle);
+        }
+    }
+
+    /**
+     * Stops an interactive application using the unique identifier to this session.
+     * <p>This is meant for interactive applications that are broadcasted and alive only within
+     * the host environment.
+     *
+     * @param handle the handle id of the interactive application.
+     *
+     * @hide
+     */
+    public void stopInteractiveApp(int handle) {
+        if (DEBUG) {
+            Log.d(TAG, "stopInteractiveApp");
+        }
+        if (mSession != null) {
+            mSession.stopInteractiveApp(handle);
         }
     }
 
