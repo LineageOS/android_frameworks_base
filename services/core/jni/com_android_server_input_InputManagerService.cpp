@@ -760,7 +760,10 @@ base::Result<std::unique_ptr<InputChannel>> NativeInputManager::createInputChann
 base::Result<std::unique_ptr<InputChannel>> NativeInputManager::createFocusInputMonitor(
         ui::LogicalDisplayId displayId, const std::string& name, gui::Pid pid) {
     ATRACE_CALL();
-    return mInputManager->getDispatcher().createFocusInputMonitor(displayId, name, pid);
+    const std::chrono::nanoseconds timeout = std::chrono::milliseconds(
+            android::os::IInputConstants::UNMULTIPLIED_DEFAULT_DISPATCHING_TIMEOUT_MILLIS *
+            android::base::HwTimeoutMultiplier());
+    return mInputManager->getDispatcher().createFocusInputMonitor(displayId, name, pid, timeout);
 }
 
 status_t NativeInputManager::removeInputChannel(const sp<IBinder>& connectionToken) {
