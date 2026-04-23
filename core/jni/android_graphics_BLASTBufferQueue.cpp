@@ -266,6 +266,54 @@ static void nativeSetWaitForBufferReleaseCallback(JNIEnv* env, jclass clazz, jlo
     }
 }
 
+// Wrapper to ensure that the nativeAidl* functions below only access the BBQ through the
+// AIDL-compatible IBLASTBufferQueue interface
+template <typename F>
+auto withIBLASTBufferQueue(jlong ptr, F&& func) {
+    auto queue = sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
+    LOG_ALWAYS_FATAL_IF(queue == nullptr, "BLASTBufferQueue is null");
+    gui::IBLASTBufferQueue* ibbq = queue.get();
+    return func(ibbq);
+}
+
+static bool nativeAidlSyncNextTransaction(JNIEnv* env, jclass clazz, jlong ptr, jobject callback,
+                                          jboolean acquireSingleBuffer) {
+    return withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        LOG_ALWAYS_FATAL_IF(callback == nullptr,
+                            "callback passed in to syncNextTransaction must not be NULL");
+        sp<IBinder> binder = ibinderForJavaObject(env, callback);
+        if (binder == nullptr) {
+            return false;
+        }
+        auto aidlCallback = interface_cast<gui::ITransactionReadyCallback>(binder);
+        bool success = false;
+        ibbq->syncNextTransaction(acquireSingleBuffer, aidlCallback, &success);
+        return success;
+    });
+}
+
+static void nativeAidlStopContinuousSyncTransaction(JNIEnv* env, jclass clazz, jlong ptr) {
+    withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        ibbq->stopContinuousSyncTransaction();
+    });
+}
+
+static void nativeAidlUpdate(JNIEnv* env, jclass clazz, jlong ptr, jlong surfaceControlPtr,
+                             jlong width, jlong height, jint format) {
+    withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        auto surfaceControl = SpFromRawPtr<SurfaceControl>(surfaceControlPtr);
+        ibbq->update(surfaceControl, width, height, format);
+    });
+}
+
+static void nativeAidlMergeWithNextTransaction(JNIEnv*, jclass clazz, jlong ptr,
+                                               jlong transactionPtr) {
+    withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionPtr);
+        ibbq->mergeWithNextTransaction(transaction);
+    });
+}
+
 static jobject nativeGetIBinder(JNIEnv* env, jclass clazz, jlong ptr) {
     auto queue = sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
     if (queue == nullptr) {
@@ -302,6 +350,12 @@ static const JNINativeMethod gMethods[] = {
          "(JLandroid/graphics/BLASTBufferQueue$CornerRadiiCallback;)V",
          (void*)nativeSetCornerRadiiCallback},
         {"nativeGetIBinder", "(J)Landroid/os/IBinder;", (void*)nativeGetIBinder},
+        {"nativeAidlSyncNextTransaction", "(JLandroid/gui/ITransactionReadyCallback;Z)Z",
+         (void*)nativeAidlSyncNextTransaction},
+        {"nativeAidlStopContinuousSyncTransaction", "(J)V",
+         (void*)nativeAidlStopContinuousSyncTransaction},
+        {"nativeAidlUpdate", "(JJJJI)V", (void*)nativeAidlUpdate},
+        {"nativeAidlMergeWithNextTransaction", "(JJ)V", (void*)nativeAidlMergeWithNextTransaction},
         // clang-format on
 };
 

@@ -45,7 +45,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Region;
 import android.graphics.RenderNode;
-import android.gui.IBLASTBufferQueue;
 import android.hardware.input.InputManager;
 import android.media.quality.PictureProfileHandle;
 import android.os.Build;
@@ -339,7 +338,6 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     private BLASTBufferQueue mBlastBufferQueue;
     private boolean mUseBlastBufferQueueAidl =
             com.android.graphics.libgui.flags.Flags.useBlastBufferQueueAidl();
-    private IBLASTBufferQueue mBlastBufferQueueAidl;
 
     private final ConcurrentLinkedQueue<WindowManager.LayoutParams> mEmbeddedWindowParams =
             new ConcurrentLinkedQueue<>();
@@ -1557,16 +1555,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                 if (shouldSyncBuffer) {
                     syncBufferTransactionCallback = new SyncBufferTransactionCallback();
                     if (mUseBlastBufferQueueAidl) {
-                        if (mBlastBufferQueueAidl == null) {
-                            throw new IllegalStateException(
-                                    "mBlastBufferQueueAidl is null when AIDL is enabled");
-                        }
-                        try {
-                            mBlastBufferQueueAidl.syncNextTransaction(
-                                    false /* acquireSingleBuffer */, syncBufferTransactionCallback);
-                        } catch (RemoteException e) {
-                            Log.e(TAG, "Failed to call syncNextTransaction", e);
-                        }
+                        mBlastBufferQueue.aidlSyncNextTransaction(
+                                false /* acquireSingleBuffer */, syncBufferTransactionCallback);
                     } else {
                         mBlastBufferQueue.syncNextTransaction(
                                 false /* acquireSingleBuffer */,
@@ -1710,15 +1700,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             Transaction t = null;
             if (mBlastBufferQueue != null) {
                 if (mUseBlastBufferQueueAidl) {
-                    if (mBlastBufferQueueAidl == null) {
-                        throw new IllegalStateException(
-                                "mBlastBufferQueueAidl is null when AIDL is enabled");
-                    }
-                    try {
-                        mBlastBufferQueueAidl.stopContinuousSyncTransaction();
-                    } catch (RemoteException e) {
-                        Log.e(TAG, "Failed to call stopContinuousSyncTransaction", e);
-                    }
+                    mBlastBufferQueue.aidlStopContinuousSyncTransaction();
                 } else {
                     mBlastBufferQueue.stopContinuousSyncTransaction();
                 }
@@ -1819,16 +1801,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         mBlastSurfaceControl.setTransformHint(mTransformHint);
         if (mBlastBufferQueue != null) {
             if (mUseBlastBufferQueueAidl) {
-                if (mBlastBufferQueueAidl == null) {
-                    throw new IllegalStateException(
-                            "mBlastBufferQueueAidl is null when AIDL is enabled");
-                }
-                try {
-                    mBlastBufferQueueAidl.update(
-                            mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight, mFormat);
-                } catch (RemoteException e) {
-                    Log.e(TAG, "Failed to call update", e);
-                }
+                mBlastBufferQueue.aidlUpdate(
+                        mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight, mFormat);
             } else {
                 mBlastBufferQueue.update(mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight,
                         mFormat);
@@ -1912,9 +1886,6 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         mBlastBufferQueue = new BLASTBufferQueue(name, false /* updateDestinationFrame */);
         mBlastBufferQueue.update(mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight, mFormat);
         mBlastBufferQueue.setTransactionHangCallback(ViewRootImpl.sTransactionHangCallback);
-        if (mUseBlastBufferQueueAidl) {
-            mBlastBufferQueueAidl = mBlastBufferQueue.getIBlastBufferQueue();
-        }
     }
 
     private void onDrawFinished() {
@@ -2765,15 +2736,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                 };
 
         if (mUseBlastBufferQueueAidl) {
-            if (mBlastBufferQueueAidl == null) {
-                throw new IllegalStateException(
-                        "mBlastBufferQueueAidl is null when AIDL is enabled");
-            }
-            try {
-                mBlastBufferQueueAidl.syncNextTransaction(true /* acquireSingleBuffer */, callback);
-            } catch (RemoteException e) {
-                Log.e(TAG, "Failed to call syncNextTransaction", e);
-            }
+            mBlastBufferQueue.aidlSyncNextTransaction(true /* acquireSingleBuffer */, callback);
         } else {
             mBlastBufferQueue.syncNextTransaction(true /* acquireSingleBuffer */, callback);
         }
@@ -2803,15 +2766,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             }
 
             if (mUseBlastBufferQueueAidl) {
-                if (mBlastBufferQueueAidl == null) {
-                    throw new IllegalStateException(
-                            "mBlastBufferQueueAidl is null when AIDL is enabled");
-                }
-                try {
-                    mBlastBufferQueueAidl.mergeWithNextTransaction(transaction);
-                } catch (RemoteException e) {
-                    Log.e(TAG, "Failed to call mergeWithNextTransaction", e);
-                }
+                mBlastBufferQueue.aidlMergeWithNextTransaction(transaction);
             } else {
                 long frameNumber = mBlastBufferQueue.getLastAcquiredFrameNum() + 1;
                 mBlastBufferQueue.mergeWithNextTransaction(transaction, frameNumber);
