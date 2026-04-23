@@ -34,6 +34,7 @@ import static com.android.server.accessibility.gestures.TouchState.STATE_GESTURE
 import static com.android.server.accessibility.gestures.TouchState.STATE_TOUCH_EXPLORING;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -553,6 +554,156 @@ public class TouchExplorerTest {
         passInGesture(com.android.frameworks.servicestests.R.raw.a11y_touch_explore_gesture,
                 AccessibilityService.GESTURE_TOUCH_EXPLORATION);
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DRAGGING_STATE_SYNC)
+    public void testRequestDraggingWithThreeFingers_preservesDraggingPointer() {
+        // 1. Enter state where TalkBack is detecting gestures
+        mTouchExplorer.setServiceDetectsGestures(true);
+
+        // 2. Put 3 fingers down
+        send(downEvent());
+        send(pointerDownEvent());
+        send(thirdPointerDownEvent());
+
+        // 3. TalkBack requests dragging on pointer 1
+        mTouchExplorer.requestDragging(1);
+        assertState(STATE_DRAGGING);
+
+        // 4. Move all 3 fingers
+        moveEachPointers(mLastEvent, p(10, 10), p(10, 10), p(10, 10));
+        send(mLastEvent);
+
+        // 5. Verify that we are still dragging
+        assertState(STATE_DRAGGING);
+
+        // 6. Lift the dragging pointer (pointer 1)
+        send(pointerUpEvent());
+
+        // 7. Verify that ACTION_UP was injected correctly
+        List<MotionEvent> events = getCapturedEvents();
+        assertWithMessage("ACTION_UP should be injected when dragging pointer is lifted")
+                .that(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP))
+                .isTrue();
+
+        // Verify pointer properties for the injected ACTION_UP
+        MotionEvent actionUpEvent = events.stream()
+                .filter(e -> e.getActionMasked() == ACTION_UP)
+                .findFirst()
+                .orElse(null);
+        assertThat(actionUpEvent).isNotNull();
+        assertThat(actionUpEvent.getPointerCount()).isEqualTo(1);
+        assertThat(actionUpEvent.getPointerId(0)).isEqualTo(1);
+
+        // 8. Verify expected state (should remain DRAGGING until all fingers lifted)
+        assertState(STATE_DRAGGING);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DRAGGING_STATE_SYNC)
+    public void testRequestDraggingWithThreeFingers_nonDraggingPointerUp_sendsActionUp() {
+        // 1. Enter state where TalkBack is detecting gestures
+        mTouchExplorer.setServiceDetectsGestures(true);
+
+        // 2. Put 3 fingers down
+        send(downEvent());
+        send(pointerDownEvent());
+        send(thirdPointerDownEvent());
+
+        // 3. TalkBack requests dragging on pointer 1
+        mTouchExplorer.requestDragging(1);
+        assertState(STATE_DRAGGING);
+
+        // 4. Move all 3 fingers
+        moveEachPointers(mLastEvent, p(10, 10), p(10, 10), p(10, 10));
+        send(mLastEvent);
+
+        // 5. Verify that we are still dragging
+        assertState(STATE_DRAGGING);
+
+        // 6. Lift a non-dragging pointer (index 0)
+        send(pointerUpEvent(0));
+
+        // 7. Verify that ACTION_UP was injected correctly
+        List<MotionEvent> events = getCapturedEvents();
+        assertThat(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP)).isTrue();
+
+        // Verify pointer properties for the injected ACTION_UP
+        MotionEvent actionUpEvent = events.stream()
+                .filter(e -> e.getActionMasked() == ACTION_UP)
+                .findFirst()
+                .orElse(null);
+        assertThat(actionUpEvent).isNotNull();
+        assertThat(actionUpEvent.getPointerCount()).isEqualTo(1);
+        assertThat(actionUpEvent.getPointerId(0)).isEqualTo(1);
+
+        // 8. Verify expected state
+        assertState(STATE_DRAGGING);
+    }
+
+    /**
+     * Test that when framework handles gestures (service does not detect gestures),
+     * putting a third finger down while dragging will abort the drag gesture
+     * (sending ACTION_UP) and transition to DELEGATING state. This transition
+     * sends an artificial ACTION_DOWN to the app to start the delegated stream.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DRAGGING_STATE_SYNC)
+    public void testActionPointerDown_whileDragging_sendsActionUpAndDelegates() {
+        // 1. Put 2 fingers down and start dragging
+        goFromStateClearTo(STATE_DRAGGING_2FINGERS);
+        assertState(STATE_DRAGGING);
+
+        // 2. Put a 3rd finger down (ACTION_POINTER_DOWN)
+        send(thirdPointerDownEvent());
+
+        // 3. Verify that ACTION_UP was injected to end the drag for the app
+        List<MotionEvent> events = getCapturedEvents();
+        assertWithMessage("ACTION_UP should be injected when drag is aborted")
+                .that(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP))
+                .isTrue();
+
+        // 4. Verify delegation event sequence (most recent first)
+        assertThat(events.get(0).getActionMasked()).isEqualTo(ACTION_POINTER_DOWN);
+        assertThat(events.get(1).getActionMasked()).isEqualTo(ACTION_POINTER_DOWN);
+        assertThat(events.get(2).getActionMasked()).isEqualTo(ACTION_DOWN);
+        assertThat(events.get(3).getActionMasked()).isEqualTo(ACTION_UP);
+
+        // 5. Verify that we transitioned to DELEGATING
+        assertState(STATE_DELEGATING);
+    }
+
+    /**
+     * Test that when service detects gestures, putting a third finger down while dragging
+     * will abort the drag gesture (sending ACTION_UP) and send the event to the listening
+     * services, without transitioning to DELEGATING state.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DRAGGING_STATE_SYNC)
+    public void testActionPointerDown_whileDragging_withService_sendsActionUpAndToService() {
+        // 1. Enter state where TalkBack is detecting gestures
+        mTouchExplorer.setServiceDetectsGestures(true);
+
+        // 2. Put 2 fingers down and start dragging on pointer 1
+        send(downEvent());
+        send(pointerDownEvent());
+        mTouchExplorer.requestDragging(1);
+        assertState(STATE_DRAGGING);
+
+        // 3. Put a 3rd finger down (ACTION_POINTER_DOWN)
+        send(thirdPointerDownEvent());
+
+        // 4. Verify that ACTION_UP was injected to end the drag for the app
+        List<MotionEvent> events = getCapturedEvents();
+        assertThat(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP)).isTrue();
+
+        // 5. Verify that the event was sent to listening services (TalkBack)
+        verify(mMockAms).sendMotionEventToListeningServices(mLastEvent);
+
+        // 6. Verify that we did NOT transition to DELEGATING (should remain in DRAGGING)
+        assertState(STATE_DRAGGING);
+    }
+
     @Test
     public void testThreeFingerSwipeDownGestureLog() {
         passInGesture(
@@ -902,8 +1053,12 @@ public class TouchExplorerTest {
     }
 
     private MotionEvent pointerUpEvent() {
-        final int secondPointerId = 0x0100;
-        final int action = ACTION_POINTER_UP | secondPointerId;
+        return pointerUpEvent(1);
+    }
+
+    private MotionEvent pointerUpEvent(int pointerIndex) {
+        final int action = ACTION_POINTER_UP
+                | (pointerIndex << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
         final MotionEvent event = MotionEvent.obtainNoHistory(mLastEvent);
         event.setAction(action);
         return event;
