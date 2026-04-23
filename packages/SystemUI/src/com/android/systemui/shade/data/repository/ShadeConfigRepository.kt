@@ -21,7 +21,6 @@ import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.common.ui.data.repository.ConfigurationRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -37,7 +36,6 @@ import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.emitOnStart
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -48,7 +46,6 @@ import kotlinx.coroutines.launch
  * Provides shade configuration values for the window currently hosting the shade. This is mainly a
  * convenience wrapper; the same values may be accessed directly from a [ShadeDisplayAware] context.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class ShadeConfigRepository
 @Inject
@@ -66,9 +63,6 @@ constructor(
         mutableStateOf(resources.getBoolean(R.bool.config_isFullWidthShade))
         private set
 
-    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("isFullWidthShade"))
-    val isFullWidthShadeFlow: Flow<Boolean> = snapshotFlowBuilder.snapshotFlow { isFullWidthShade }
-
     /**
      * Whether Dual Shade should be enabled in the absence of an explicit preference set by the
      * user.
@@ -77,13 +71,6 @@ constructor(
         mutableStateOf(resources.getBoolean(R.bool.config_dualShadeEnabledByDefault))
         private set
 
-    @Deprecated(
-        "Prefer the more performant non-Flow version.",
-        ReplaceWith("isDualShadeEnabledByDefault"),
-    )
-    val isDualShadeEnabledByDefaultFlow: Flow<Boolean> =
-        snapshotFlowBuilder.snapshotFlow { isDualShadeEnabledByDefault }
-
     /**
      * Whether an explicit preference set by the user enabled (`true`) or disabled (`false`) Dual
      * Shade. If no preference was set explicitly, this emits the same values as
@@ -91,13 +78,6 @@ constructor(
      */
     var isDualShadeSettingEnabled: Boolean by mutableStateOf(false)
         private set
-
-    @Deprecated(
-        "Prefer the more performant non-Flow version.",
-        ReplaceWith("isDualShadeSettingEnabled"),
-    )
-    val isDualShadeSettingEnabledFlow: Flow<Boolean> =
-        snapshotFlowBuilder.snapshotFlow { isDualShadeSettingEnabled }
 
     /**
      * Whether to allow the user to choose between Single and Dual Shade modes via the Settings app.
@@ -108,10 +88,6 @@ constructor(
     var useDualShadeSetting: Boolean by mutableStateOf(false)
         private set
 
-    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("useDualShadeSetting"))
-    val useDualShadeSettingFlow: Flow<Boolean> =
-        snapshotFlowBuilder.snapshotFlow { useDualShadeSetting }
-
     /**
      * Whether notifications shade should be in the top end position (e.g. the right side of the
      * screen in an LTR locale) on wide screens. Only used in Dual Shade mode, when
@@ -119,13 +95,6 @@ constructor(
      */
     var isNotificationShadeOnTopEnd: Boolean by mutableStateOf(false)
         private set
-
-    @Deprecated(
-        "Prefer the more performant non-Flow version.",
-        ReplaceWith("isNotificationShadeOnTopEnd"),
-    )
-    val isNotificationShadeOnTopEndFlow: Flow<Boolean> =
-        snapshotFlowBuilder.snapshotFlow { isNotificationShadeOnTopEnd }
 
     /**
      * Whether the shade layout should be Split Shade (`true`) or Single Shade (`false`). Only
