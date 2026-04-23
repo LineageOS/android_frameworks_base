@@ -83,3 +83,9 @@ message UniversalClipboardClipChunkData {
   bool is_final_chunk = 3;
   bytes chunk_content = 4;
 }
+
+message EncodedClipDataItem {
+  string text = 1;
+  string html_text = 2;
+  string raw_uri = 3;
+}
