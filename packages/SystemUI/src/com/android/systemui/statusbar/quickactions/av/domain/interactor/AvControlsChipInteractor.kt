@@ -248,7 +248,7 @@ constructor(
                     icon =
                         appIconProvider.getOrFetchAppIcon(
                             packageName = it.packageName,
-                            userHandle = UserHandle.of(selectedUserInteractor.getSelectedUserId()),
+                            userHandle = UserHandle.of(UserHandle.getUserId(it.uid)),
                             instanceKey = "AvControlsChipInteractor",
                         )
                 } catch (_: PackageManager.NameNotFoundException) {}

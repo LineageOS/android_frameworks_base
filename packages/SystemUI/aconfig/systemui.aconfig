@@ -216,6 +216,16 @@ flag {
 }
 
 flag {
+    name: "desktop_av_controls_icons"
+    namespace: "systemui"
+    description: "Guard the new app icons in AV controls behavior"
+    bug: "467631762"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_av_controls_popup"
     namespace: "systemui"
     description: "AV Popup on Large Screen"
