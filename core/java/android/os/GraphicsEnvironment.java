@@ -804,21 +804,32 @@ public class GraphicsEnvironment {
             }
         }
 
-        // Otherwise, check to see if ANGLE is properly installed
-        if (angleInfo == null) {
-            anglePkgName = getAnglePackageName(packageManager);
-            if (TextUtils.isEmpty(anglePkgName)) {
+        if (android.os.Flags.removeSetupAngleFromSettingsApk()) {
+            if (angleInfo == null) {
+                Log.v(
+                        TAG,
+                        "No ANGLE debug package found. Loading ANGLE libraries from ANGLE Settings"
+                            + " apk is deprecated in Android 17. ANGLE in system will be loaded");
                 return false;
             }
+        } else {
+            // Otherwise, check to see if ANGLE is properly installed
+            if (angleInfo == null) {
+                anglePkgName = getAnglePackageName(packageManager);
+                if (TextUtils.isEmpty(anglePkgName)) {
+                    return false;
+                }
 
-            Log.v(TAG, "ANGLE package enabled: " + anglePkgName);
-            try {
-                // Production ANGLE libraries must be pre-installed as a system app
-                angleInfo = packageManager.getApplicationInfo(anglePkgName,
-                        PackageManager.MATCH_SYSTEM_ONLY);
-            } catch (PackageManager.NameNotFoundException e) {
-                Log.v(TAG, "ANGLE package '" + anglePkgName + "' not installed");
-                return false;
+                Log.v(TAG, "ANGLE package enabled: " + anglePkgName);
+                try {
+                    // Production ANGLE libraries must be pre-installed as a system app
+                    angleInfo =
+                            packageManager.getApplicationInfo(
+                                    anglePkgName, PackageManager.MATCH_SYSTEM_ONLY);
+                } catch (PackageManager.NameNotFoundException e) {
+                    Log.v(TAG, "ANGLE package '" + anglePkgName + "' not installed");
+                    return false;
+                }
             }
         }
 
