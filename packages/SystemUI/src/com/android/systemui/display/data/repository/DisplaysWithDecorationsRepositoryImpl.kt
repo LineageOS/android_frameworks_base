@@ -28,9 +28,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 
@@ -64,24 +63,29 @@ constructor(
             .filter { windowManager.shouldShowSystemDecors(it) }
             .toSet()
 
+    private val _displayIdsWithSystemDecorations: Flow<Set<Int>> =
+        decorationEvents.scan(initialDisplayIdsWithDecorations) { displayIds: Set<Int>, event: Event
+            ->
+            when (event) {
+                is Event.Add -> displayIds + event.displayId
+                is Event.Remove -> displayIds - event.displayId
+            }
+        }
+
     /**
      * A [StateFlow] that maintains a set of display IDs that should have system decorations.
      *
-     * Updates to the set are triggered by:
-     * - Adding displays via [CommandQueue.Callbacks.onDisplayAddSystemDecorations].
-     * - Removing displays via [CommandQueue.Callbacks.onDisplayRemoveSystemDecorations].
-     * - Removing displays via [displayRemovalEvent] emissions.
+     * Only displays that are currently recognized as available by [DisplayRepository] are included
+     * in this set. This prevents race conditions where decorations might be requested for a display
+     * before it is fully registered in the system.
      *
      * The set is initialized with displays that qualify for system decorations based on
      * [WindowManager.shouldShowSystemDecors].
      */
     override val displayIdsWithSystemDecorations: StateFlow<Set<Int>> =
-        merge(decorationEvents, displayRepository.displayRemovalEvent.map { Event.Remove(it) })
-            .scan(initialDisplayIdsWithDecorations) { displayIds: Set<Int>, event: Event ->
-                when (event) {
-                    is Event.Add -> displayIds + event.displayId
-                    is Event.Remove -> displayIds - event.displayId
-                }
+        combine(_displayIdsWithSystemDecorations, displayRepository.displayIds) { decors, available
+                ->
+                decors.intersect(available)
             }
             .distinctUntilChanged()
             .stateIn(
