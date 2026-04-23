@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,12 +60,27 @@ import com.android.systemui.screencapture.common.ui.viewmodel.RecentTasksViewMod
 import com.android.systemui.screencapture.common.ui.viewmodel.TargetsViewModel
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 
+// UI container for the preview. Matches LargeScreenCaptureShareScreenContent.kt fetch resolution.
+private val PREVIEW_WIDTH = 230.dp
+private val PREVIEW_MIN_HEIGHT = 140.dp
+private val PREVIEW_MAX_HEIGHT = 224.dp
+// The list width is 214dp base. It expands to 280dp when icons are present.
+private val BASE_LIST_WIDTH = 214.dp
+// 36dp accounts for the 24dp icon + 12dp gap.
+private val ICON_COLUMN_WIDTH = 36.dp
+// Add 30dp of extra horizontal room for the text when in App/AppContent mode.
+private val EXTRA_TEXT_SPACE = 30.dp
+// ICON_RESERVED_SPACE = 66dp (36 + 30)
+private val ICON_RESERVED_SPACE = ICON_COLUMN_WIDTH + EXTRA_TEXT_SPACE
+
 @Composable
 fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel) {
     val targetsViewModel = shareScreenViewModel.currentTargetsModel
     val hasIcons = targetsViewModel !is DisplaysViewModel
-    val listWidth = if (hasIcons) 250.dp else 214.dp
-    val dialogWidth = if (hasIcons) 524.dp else 488.dp
+
+    val listWidth = if (hasIcons) BASE_LIST_WIDTH + ICON_RESERVED_SPACE else BASE_LIST_WIDTH
+    // Total = (Padding 14 * 2) + List + Gap 16 + Preview
+    val dialogWidth = 28.dp + listWidth + 16.dp + PREVIEW_WIDTH
 
     Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = RoundedCornerShape(20.dp)) {
         Column(
@@ -91,9 +107,20 @@ fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // The sharing content item list.
                 ShareContentList(viewModel = targetsViewModel, modifier = Modifier.width(listWidth))
+                val preview = selectedItem?.thumbnail?.getOrNull()?.asImageBitmap()
+                val heightModifier =
+                    if (preview != null) {
+                        val ratio = preview.width.toFloat() / preview.height.toFloat()
+                        val targetHeight = PREVIEW_WIDTH / ratio
+                        Modifier.height(
+                            targetHeight.coerceIn(PREVIEW_MIN_HEIGHT, PREVIEW_MAX_HEIGHT)
+                        )
+                    } else {
+                        Modifier.heightIn(min = PREVIEW_MIN_HEIGHT, max = PREVIEW_MAX_HEIGHT)
+                    }
                 ItemPreview(
-                    preview = selectedItem?.thumbnail?.getOrNull()?.asImageBitmap(),
-                    modifier = Modifier.height(140.dp).width(230.dp),
+                    preview = preview,
+                    modifier = heightModifier.width(PREVIEW_WIDTH),
                     itemSelected = selectedItem != null,
                     text =
                         stringResource(
@@ -137,7 +164,7 @@ private fun ItemPreview(
                 Image(
                     bitmap = preview,
                     contentDescription = null,
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.width(PREVIEW_WIDTH),
                     contentScale = ContentScale.Fit,
                 )
             }
