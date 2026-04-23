@@ -2,11 +2,15 @@ package com.android.systemui.scene.ui.view
 
 import android.content.Context
 import android.util.AttributeSet
+import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import androidx.collection.buildIntSet
+import androidx.collection.intSetOf
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import com.android.systemui.Flags
 import com.android.systemui.Flags.blackScreenOnSceneContainerStartFix
 import com.android.systemui.keyguard.ui.viewmodel.AuthRippleScrimViewModel
 import com.android.systemui.scene.shared.model.SceneContainerConfig
@@ -24,6 +28,12 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
     private var motionEventHandler: SceneContainerViewModel.MotionEventHandler? = null
     // TODO(b/298525212): remove once Compose exposes window inset bounds.
     private val windowInsets: MutableState<WindowInsets?> = mutableStateOf(null)
+
+    /** The set of pointer IDs that are considered valid for the current gesture. */
+    private var validPointerIds = intSetOf()
+
+    /** Flag indicating that a pointer anomaly (unexpected DOWN) was detected. */
+    private var pointerAnomalyDetected = false
 
     fun init(
         viewModelFactory: SceneContainerViewModel.Factory,
@@ -78,6 +88,10 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (Flags.sceneFilterMultipleTouchStreams() && !isValidEvent(ev)) {
+            return true
+        }
+
         motionEventHandler?.onMotionEvent(ev)
         return super.dispatchTouchEvent(ev).also {
             TouchLogger.logDispatchTouch(TAG, ev, it)
@@ -88,6 +102,48 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
     override fun onTouchEvent(event: MotionEvent?): Boolean {
         event?.let { motionEventHandler?.onEmptySpaceMotionEvent(it) }
         return super.onTouchEvent(event)
+    }
+
+    /**
+     * Workaround for b/496512353: Drop unexpected streams during gesture handoff. Handover from
+     * Launcher can cause a second finger to arrive as a new ACTION_DOWN, breaking Compose's stream
+     * expectation.
+     */
+    private fun isValidEvent(ev: MotionEvent): Boolean {
+        val action = ev.actionMasked
+
+        val pointerIds = buildIntSet {
+            (0 until ev.pointerCount).forEach { add(ev.getPointerId(it)) }
+        }
+
+        if (action == MotionEvent.ACTION_DOWN && validPointerIds.isNotEmpty()) {
+            Log.w(
+                TAG,
+                "Detect anomaly: new DOWN while gesture in progress. " +
+                    "pointerIds: $pointerIds validPointerIds: $validPointerIds",
+            )
+            pointerAnomalyDetected = true
+            return false
+        }
+
+        // Filter only if anomaly was detected.
+        if (pointerAnomalyDetected && !pointerIds.any { it in validPointerIds }) {
+            // Drop events not containing the whitelisted pointers.
+            return false
+        }
+
+        // Now we have valid pointers.
+
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            // Reset tracking on complete release.
+            validPointerIds = intSetOf()
+            pointerAnomalyDetected = false
+        } else {
+            // Tracking current pointers.
+            validPointerIds = pointerIds
+        }
+
+        return true
     }
 
     companion object {

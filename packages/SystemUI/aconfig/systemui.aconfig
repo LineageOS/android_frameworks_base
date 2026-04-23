@@ -1427,6 +1427,16 @@ flag {
 }
 
 flag {
+    name: "scene_filter_multiple_touch_streams"
+    namespace: "systemui"
+    description: "Filter out broken touch streams delivered to SystemUI window during gesture handoff from Launcher."
+    bug: "496512353"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "screen_reactions"
     namespace: "systemui"
     description: "Enables the new screen recording UX"
