@@ -25,24 +25,17 @@ import com.android.internal.os.PowerStats;
  * PowerStatsLayout for CPU cycle based power attribution.
  */
 public final class CpuCyclePowerStatsLayout extends PowerStatsLayout {
-    private static final String EXTRA_DEVICE_CPU_ENERGY_POSITION = "de";
-    private static final String EXTRA_UID_CPU_ENERGY_POSITION = "ue";
-
-    private int mDeviceCpuEnergyPosition;
-    private int mUidCpuEnergyPosition;
+    private static final int ENERGY_CONSUMER_INDEX = 0;
 
     public CpuCyclePowerStatsLayout() {
-        mDeviceCpuEnergyPosition = addDeviceSection(1, "energy");
+        addDeviceSectionEnergyConsumers(1);
         addDeviceSectionPowerEstimate();
-        mUidCpuEnergyPosition = addUidSection(1, "energy");
+        addUidSectionEnergyConsumers(1);
         addUidSectionPowerEstimate();
     }
 
     public CpuCyclePowerStatsLayout(@NonNull PowerStats.Descriptor descriptor) {
         super(descriptor);
-        PersistableBundle extras = descriptor.extras;
-        mDeviceCpuEnergyPosition = extras.getInt(EXTRA_DEVICE_CPU_ENERGY_POSITION);
-        mUidCpuEnergyPosition = extras.getInt(EXTRA_UID_CPU_ENERGY_POSITION);
     }
 
     /**
@@ -54,13 +47,9 @@ public final class CpuCyclePowerStatsLayout extends PowerStatsLayout {
      *
      * <ul>
      *   <li><b>Power Component:</b> {@link android.os.BatteryConsumer#POWER_COMPONENT_CPU}</li>
-     *   <li><b>Device-level stats:</b> A single value (statsArrayLength = 1) representing the
-     *       total CPU energy consumed by the entire device (in microcoulombs).</li>
-     *   <li><b>UID-level stats:</b> A single value (uidStatsArrayLength = 1) representing the
-     *       portion of CPU energy attributed to each specific UID (in microcoulombs).</li>
+     *   <li><b>Device-level stats:</b> Contains energy (1 value) and power estimate (1 value).</li>
+     *   <li><b>UID-level stats:</b> Contains energy (1 value) and power estimate (1 value).</li>
      * </ul>
-     *
-     * The names for these stats ("energy") are defined in the extras bundle.
      */
     public PowerStats.Descriptor createDescriptor() {
         PersistableBundle extras = new PersistableBundle();
@@ -74,39 +63,30 @@ public final class CpuCyclePowerStatsLayout extends PowerStatsLayout {
     }
 
     /**
-     * Serializes the layout into the extras bundle.
-     */
-    public void toExtras(PersistableBundle extras) {
-        super.toExtras(extras);
-        extras.putInt(EXTRA_DEVICE_CPU_ENERGY_POSITION, mDeviceCpuEnergyPosition);
-        extras.putInt(EXTRA_UID_CPU_ENERGY_POSITION, mUidCpuEnergyPosition);
-    }
-
-    /**
      * Sets the consumed energy for the entire device.
      */
     public void setDeviceCpuEnergy(long[] stats, long energyUc) {
-        stats[mDeviceCpuEnergyPosition] = energyUc;
+        setConsumedEnergy(stats, ENERGY_CONSUMER_INDEX, energyUc);
     }
 
     /**
      * Returns the consumed energy for the entire device.
      */
     public long getDeviceCpuEnergy(long[] stats) {
-        return stats[mDeviceCpuEnergyPosition];
+        return getConsumedEnergy(stats, ENERGY_CONSUMER_INDEX);
     }
 
     /**
      * Sets the consumed energy for a given UID.
      */
     public void setUidCpuEnergy(long[] uidStats, long energyUc) {
-        uidStats[mUidCpuEnergyPosition] = energyUc;
+        setUidConsumedEnergy(uidStats, ENERGY_CONSUMER_INDEX, energyUc);
     }
 
     /**
      * Returns the consumed energy for a given UID.
      */
     public long getUidCpuEnergy(long[] uidStats) {
-        return uidStats[mUidCpuEnergyPosition];
+        return getUidConsumedEnergy(uidStats, ENERGY_CONSUMER_INDEX);
     }
 }
