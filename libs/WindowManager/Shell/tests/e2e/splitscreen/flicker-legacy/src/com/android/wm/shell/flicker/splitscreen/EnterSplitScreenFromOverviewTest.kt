@@ -70,7 +70,7 @@ class EnterSplitScreenFromOverviewTest(override val flicker: FlickerTest) :
     fun primaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             primaryApp,
-            landscapePosLeft = tapl.isTablet,
+            landscapePosLeft = tapl.isLargeScreen,
             portraitPosTop = false,
         )
 
@@ -79,7 +79,7 @@ class EnterSplitScreenFromOverviewTest(override val flicker: FlickerTest) :
     fun secondaryAppBoundsBecomesVisible() {
         flicker.splitAppLayerBoundsBecomesVisible(
             secondaryApp,
-            landscapePosLeft = !tapl.isTablet,
+            landscapePosLeft = !tapl.isLargeScreen,
             portraitPosTop = true,
         )
     }

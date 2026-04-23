@@ -55,7 +55,7 @@ abstract class EnterSplitScreenByDragFromTaskbarBenchmark(override val flicker: 
 
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isTablet)
+        Assume.assumeTrue(tapl.isLargeScreen)
         tapl.enableBlockTimeout(true)
     }
 

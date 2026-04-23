@@ -46,7 +46,7 @@ abstract class DismissSplitScreenByDividerBenchmark(override val flicker: Flicke
                 )
             }
             transitions {
-                if (tapl.isTablet) {
+                if (tapl.isLargeScreen) {
                     SplitScreenUtils.dragDividerToDismissSplit(
                         device,
                         wmHelper,

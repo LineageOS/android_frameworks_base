@@ -48,7 +48,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
     @Before
     fun setup() {
-        Assume.assumeTrue(tapl.isTablet)
+        Assume.assumeTrue(tapl.isLargeScreen)
 
         tapl.goHome()
         SplitScreenUtils.createShortcutOnHotseatIfNotExist(tapl, secondaryApp.appName)

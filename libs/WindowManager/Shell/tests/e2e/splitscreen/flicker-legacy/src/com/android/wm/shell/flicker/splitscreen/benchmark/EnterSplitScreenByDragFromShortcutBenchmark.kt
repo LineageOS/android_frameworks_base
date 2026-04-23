@@ -39,7 +39,7 @@ abstract class EnterSplitScreenByDragFromShortcutBenchmark(override val flicker:
     SplitScreenBase(flicker) {
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isTablet)
+        Assume.assumeTrue(tapl.isLargeScreen)
     }
 
     @After
