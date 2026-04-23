@@ -336,6 +336,23 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
+    @Override
+    public void setUserRestrictionForUser(
+            @UserIdInt int userId,
+            @NonNull String restriction,
+            boolean enabled) {
+        if (!Flags.enableSupervisionSettingsSessionUpdates()) {
+            return;
+        }
+        checkCallAuthorization(isCallerSystem());
+
+        if (!areAllRequiredServicesAvailable()) {
+            return;
+        }
+
+        setUserRestrictionInternal(userId, restriction, enabled);
+    }
+
     private boolean shouldAllowBypassingSupervisionRoleQualificationBasedOnState() {
         if (hasNonTestDefaultUsers()) {
             return false;
@@ -1123,8 +1140,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
                             ? restrictFactoryReset
                             : isSupervised;
 
-            mDpmInternal.setUserRestrictionForUser(
-                    SupervisionManager.SUPERVISION_SYSTEM_ENTITY, restriction, enabled, userId);
+            setUserRestrictionInternal(userId, restriction, enabled);
         }
     }
 
@@ -1135,6 +1151,14 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 UserManager.DISALLOW_FACTORY_RESET,
                 enabled,
                 user.getIdentifier());
+    }
+
+    private void setUserRestrictionInternal(
+            @UserIdInt int userId,
+            @NonNull String restriction,
+            boolean enabled) {
+        mDpmInternal.setUserRestrictionForUser(
+                SupervisionManager.SUPERVISION_SYSTEM_ENTITY, restriction, enabled, userId);
     }
 
     private boolean shouldApplyFactoryResetRestriction(@NonNull UserHandle user) {

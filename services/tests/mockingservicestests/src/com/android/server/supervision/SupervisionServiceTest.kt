@@ -884,7 +884,8 @@ class SupervisionServiceTest {
         awaitServiceThreadIdle()
 
         UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.forEach { restriction ->
-            verify(mockDpmInternal).setUserRestrictionForUser(
+            verify(mockDpmInternal)
+                .setUserRestrictionForUser(
                     SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
                     restriction,
                     /* enabled= */ true,
@@ -907,19 +908,22 @@ class SupervisionServiceTest {
         setSupervisionEnabledForUser(USER_ID, true)
         awaitServiceThreadIdle()
 
-        verify(mockDpmInternal).setUserRestrictionForUser(
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
                 eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
                 eq(UserManager.DISALLOW_FACTORY_RESET),
                 eq(false),
                 eq(USER_ID),
             )
-        verify(mockDpmInternal).setUserRestrictionForUser(
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
                 eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
                 eq(UserManager.DISALLOW_ADD_USER),
                 eq(true),
                 eq(USER_ID),
             )
-        verify(mockDpmInternal).setUserRestrictionForUser(
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
                 eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
                 eq(UserManager.DISALLOW_CONFIG_DATE_TIME),
                 eq(true),
@@ -931,24 +935,50 @@ class SupervisionServiceTest {
     @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     fun maybeApplyUserRestrictions_flagEnabled_unsupervised_clearsAllRestrictions() {
         addDefaultAndTestUsers()
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID),
-            emptyList(),
-        )
+        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), emptyList())
 
         clearInvocations(mockDpmInternal)
         setSupervisionRecoveryInfo(state = STATE_PENDING)
         awaitServiceThreadIdle()
 
         UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.forEach { restriction ->
-            verify(mockDpmInternal).setUserRestrictionForUser(
+            verify(mockDpmInternal)
+                .setUserRestrictionForUser(
                     eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
                     eq(restriction),
                     eq(false),
                     eq(USER_ID),
                 )
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun setUserRestriction_callerIsSystem_succeeds() {
+        setUserRestriction()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun setUserRestriction_callerIsNotSystem_throwsException() {
+        injector.setCallingUid(9876)
+        assertFailsWith<SecurityException> { setUserRestriction() }
+    }
+
+    private fun setUserRestriction() {
+        service.setUserRestrictionForUser(
+            USER_ID,
+            UserManager.DISALLOW_ADD_USER,
+            /* enabled= */ false,
+        )
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_ADD_USER),
+                eq(false),
+                eq(USER_ID),
+            )
     }
 
     @Test

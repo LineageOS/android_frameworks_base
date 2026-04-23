@@ -48,4 +48,5 @@ interface ISupervisionManager {
     List<UserInfo> getUsersThatRequirePlatformCredential();
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.BYPASS_ROLE_QUALIFICATION)")
     void setShouldAllowBypassingSupervisionRoleQualification(boolean allowBypassing);
+    void setUserRestrictionForUser(int userId, String restriction, boolean enabled);
 }
