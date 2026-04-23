@@ -3100,6 +3100,17 @@ package android.os.vibrator {
     field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.BasicPwleSegment> CREATOR;
   }
 
+  @FlaggedApi("android.os.vibrator.beating_effect_api") public final class BeatingSegment extends android.os.vibrator.VibrationEffectSegment {
+    method public int describeContents();
+    method public float getBeatsPerSecond();
+    method public long getDuration();
+    method public float getEndIntensity();
+    method public float getSharpness();
+    method public float getStartIntensity();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.BeatingSegment> CREATOR;
+  }
+
   public final class PrebakedSegment extends android.os.vibrator.VibrationEffectSegment {
     method public int describeContents();
     method public long getDuration();

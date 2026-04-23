@@ -394,6 +394,7 @@ android.os.storage.operations.targets.OperationTarget
 android.os.storage.operations.targets.OperationTargetWrapper
 android.os.storage.operations.targets.PccTarget
 android.os.vibrator.BasicPwleSegment
+android.os.vibrator.BeatingSegment
 android.os.vibrator.HapticFeedbackRequest
 android.os.vibrator.MultiVibratorInfo
 android.os.vibrator.PrebakedSegment
