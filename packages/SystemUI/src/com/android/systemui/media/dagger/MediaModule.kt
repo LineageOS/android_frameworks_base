@@ -24,6 +24,7 @@ import com.android.systemui.media.controls.ui.controller.MediaCarouselController
 import com.android.systemui.media.controls.ui.controller.MediaCarouselControllerLogger
 import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager
 import com.android.systemui.media.controls.ui.controller.MediaHostStatesManager
+import com.android.systemui.media.controls.ui.controller.MediaReorderController
 import com.android.systemui.media.controls.ui.view.MediaHost
 import com.android.systemui.media.controls.ui.view.MediaHost.MediaHostStateHolder
 import com.android.systemui.media.remedia.data.MediaDataModule
@@ -173,6 +174,13 @@ interface MediaModule {
         @MediaTttReceiverLogBuffer
         fun provideMediaTttReceiverLogBuffer(factory: LogBufferFactory): LogBuffer {
             return factory.create("MediaTttReceiver", 20)
+        }
+
+        @JvmStatic
+        @Provides
+        @SysUISingleton
+        fun provideMediaReorderController(): MediaReorderController {
+            return MediaReorderController()
         }
 
         const val QS_PANEL: String = "media_qs_panel"

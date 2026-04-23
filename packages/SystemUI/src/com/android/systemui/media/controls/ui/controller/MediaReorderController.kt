@@ -17,25 +17,16 @@
 package com.android.systemui.media.controls.ui.controller
 
 import android.util.Log
-import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider
-import javax.inject.Inject
 
 @SysUISingleton
-class MediaReorderController
-@Inject
-constructor(private val visualStabilityProvider: VisualStabilityProvider) {
+class MediaReorderController {
     // Set up in MediaHierarchyManager
     internal lateinit var isCarouselCurrentlyVisible: () -> Boolean
 
     private lateinit var reorderCallback: () -> Unit
 
     fun isReorderingAllowed(): Boolean {
-        if (!Flags.mediaControlsReorderFix()) {
-            return visualStabilityProvider.isReorderingAllowed
-        }
-
         if (this::isCarouselCurrentlyVisible.isInitialized) {
             return !isCarouselCurrentlyVisible()
         }
@@ -46,14 +37,11 @@ constructor(private val visualStabilityProvider: VisualStabilityProvider) {
 
     fun setCallback(callback: () -> Unit) {
         reorderCallback = callback
-        if (!Flags.mediaControlsReorderFix()) {
-            visualStabilityProvider.addPersistentReorderingAllowedListener { reorderCallback() }
-        }
     }
 
     /** Called when carousel is made not visible */
     fun onReorderingAllowed() {
-        if (this::reorderCallback.isInitialized && Flags.mediaControlsReorderFix()) {
+        if (this::reorderCallback.isInitialized) {
             Log.d(TAG, "Notifying carousel to reorder")
             reorderCallback()
         }
