@@ -30,6 +30,7 @@ import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import com.android.hardware.input.Flags.FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.NotificationAppHelper
@@ -48,7 +49,10 @@ import org.junit.Test
  * windowing mode (freeform or fullscreen) based on their launch type (New Launch, Freeform refocus,
  * Fullscreen refocus), regardless of the background state or the launch source.
  */
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+@RequiresFlagsEnabled(
+    Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
+    FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX,
+)
 @Ignore("Base Test Class")
 abstract class DesktopFirstPolicy(
     private val launchSource: LaunchSource,

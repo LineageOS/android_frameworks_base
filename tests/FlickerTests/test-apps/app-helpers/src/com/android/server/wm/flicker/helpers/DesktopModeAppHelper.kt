@@ -419,7 +419,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
     ) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val keyEventHelper = KeyEventHelper(getInstrumentation())
-        keyEventHelper.press(KEYCODE_W, META_META_ON or META_CTRL_ON)
+        keyEventHelper.press(KEYCODE_W, META_META_ON)
 
         wmHelper
             .StateSyncBuilder()

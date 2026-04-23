@@ -22,6 +22,7 @@ import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_META_RIGHT
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import androidx.test.uiautomator.UiDevice
+import com.android.hardware.input.Flags.FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.ImmersiveAppHelper
@@ -33,7 +34,10 @@ import org.junit.After
 import org.junit.Test
 
 /** Base scenario test for closing a split screen task via the keyboard shortcut. */
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+@RequiresFlagsEnabled(
+    Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
+    FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX,
+)
 abstract class CloseSplitScreenTaskViaKeyboardShortcut : TestScenarioBase() {
     private val tapl = LauncherInstrumentation()
     private val wmHelper = WindowManagerStateHelper(getInstrumentation())
@@ -57,7 +61,7 @@ abstract class CloseSplitScreenTaskViaKeyboardShortcut : TestScenarioBase() {
         // Focus on the primary app.
         primaryApp.bringToFront(wmHelper, device)
 
-        keyEventHelper.press(KeyEvent.KEYCODE_W, KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON)
+        keyEventHelper.press(KeyEvent.KEYCODE_W, KeyEvent.META_META_ON)
         wmHelper
             .StateSyncBuilder()
             .withWindowSurfaceDisappeared(primaryApp)
@@ -67,7 +71,7 @@ abstract class CloseSplitScreenTaskViaKeyboardShortcut : TestScenarioBase() {
         // Focus on the secondary app.
         secondaryApp.bringToFront(wmHelper, device)
 
-        keyEventHelper.press(KeyEvent.KEYCODE_W, KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON)
+        keyEventHelper.press(KeyEvent.KEYCODE_W, KeyEvent.META_META_ON)
         wmHelper
             .StateSyncBuilder()
             .withWindowSurfaceDisappeared(secondaryApp)
