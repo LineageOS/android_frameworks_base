@@ -161,7 +161,7 @@ import com.android.wm.shell.desktopmode.education.data.AppHandleEducationDatasto
 import com.android.wm.shell.desktopmode.education.data.AppToWebEducationDatastoreRepository;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
-import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitorManager;
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
@@ -808,11 +808,9 @@ public abstract class WMShellModule {
             @NonNull ShellCommandHandler shellCommandHandler,
             @NonNull ShellTaskOrganizer shellTaskOrganizer,
             @NonNull LaunchAdjacentController launchAdjacentController,
-            @NonNull RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
-            @NonNull PeekTouchMonitorFactory peekTouchMonitorFactory) {
+            @NonNull RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer) {
         return new RootTaskDesksOrganizer(shellInit, shellCommandHandler,
-                shellTaskOrganizer, launchAdjacentController, rootTaskDisplayAreaOrganizer,
-                peekTouchMonitorFactory);
+                shellTaskOrganizer, launchAdjacentController, rootTaskDisplayAreaOrganizer);
     }
 
     @WMSingleton
@@ -2316,7 +2314,8 @@ public abstract class WMShellModule {
             BubbleRootTask bubbleRootTask,
             DesktopModeAidlProvider desktopModeAidlProvider,
             DesktopTasksTransitionHandler desktopTasksTransitionHandler,
-            DesktopModeShellCommandHandler desktopModeShellCommandHandler) {
+            DesktopModeShellCommandHandler desktopModeShellCommandHandler,
+            DesktopHomeScreenPeekTouchMonitorManager desktopHomeScreenPeekTouchMonitorManager) {
         return new Object();
     }
 
