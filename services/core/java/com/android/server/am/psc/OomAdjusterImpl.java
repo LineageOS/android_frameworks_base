@@ -1592,6 +1592,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
         // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateHeavyWeightProcessPolicy)
 
+        // LINT.IfChange(computeOomAdjLSP_isHomeProcess)
         if (isHomeProcess(app)) {
             if (adj > HOME_APP_ADJ) {
                 // This process is hosting what we currently consider to be the
@@ -1611,6 +1612,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 }
             }
         }
+        // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateHomeProcessPolicy)
+
         if (isPreviousProcess(app) && app.getHasActivities()) {
             // This was the previous process that showed UI to the user.  We want to
             // try to keep it around more aggressively, to give a good experience

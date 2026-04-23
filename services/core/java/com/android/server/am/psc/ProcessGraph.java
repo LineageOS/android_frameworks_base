@@ -316,6 +316,11 @@ final class ProcessGraph {
             return mProc == args.mOomGlobalState.getHeavyWeightProcess();
         }
 
+        /** Returns {@code true} if this node is the home process. */
+        boolean isHomeProcess(@NonNull GlobalArgs args) {
+            return mProc == args.mOomGlobalState.getHomeProcess();
+        }
+
         // LINT.IfChange(ProcessNode_forEachOutgoingEdge)
         @Override
         void forEachOutgoingEdge(@NonNull Consumer<GraphEdge> consumer) {

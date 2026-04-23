@@ -84,6 +84,15 @@ public final class ProcessNodeTest {
     }
 
     @Test
+    public void testIsHomeProcess() {
+        when(mGlobalState.getHomeProcess()).thenReturn(mProc);
+        assertThat(mProcessNode.isHomeProcess(mArgs)).isTrue();
+
+        when(mGlobalState.getHomeProcess()).thenReturn(mock(ProcessRecordInternal.class));
+        assertThat(mProcessNode.isHomeProcess(mArgs)).isFalse();
+    }
+
+    @Test
     public void testForEachIncomingEdge_PublishedProvider_AcceptsEdge() {
         final ContentProviderRecordInternal cpr = mock(ContentProviderRecordInternal.class);
         // Simulate a published provider by returning a non-null host process.
