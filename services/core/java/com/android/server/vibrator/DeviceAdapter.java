@@ -63,6 +63,8 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
                 new PrimitiveDelayAdapter(),
                 // Add extra ramp down segments as needed
                 new RampDownAdapter(settings.getRampDownDuration()),
+                // Convert BeatingSegments to BasicPwleSegments
+                new BeatingToBasicPwleSegmentAdapter(),
                 // Convert BasicPwleSegments to PwleSegments based on device capabilities
                 new BasicToPwleSegmentAdapter(),
                 // Split Pwle segments based on their duration and device supported limits
