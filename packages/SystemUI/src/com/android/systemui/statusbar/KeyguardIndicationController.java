@@ -31,7 +31,6 @@ import static com.android.keyguard.KeyguardUpdateMonitor.BIOMETRIC_HELP_FACE_NOT
 import static com.android.keyguard.KeyguardUpdateMonitor.BIOMETRIC_HELP_FACE_NOT_RECOGNIZED;
 import static com.android.keyguard.KeyguardUpdateMonitor.BIOMETRIC_HELP_FINGERPRINT_NOT_RECOGNIZED;
 import static com.android.systemui.DejankUtils.whitelistIpcs;
-import static com.android.systemui.Flags.showLockedByYourWatchKeyguardIndicator;
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.IMPORTANT_MSG_MIN_DURATION;
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_ADAPTIVE_AUTH;
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_ALIGNMENT;
@@ -559,9 +558,7 @@ public class KeyguardIndicationController {
         updateLockScreenLogoutView();
         updateLockScreenPersistentUnlockMsg();
         updateLockScreenAdaptiveAuthMsg(userId);
-        if (showLockedByYourWatchKeyguardIndicator()) {
-            updateLockScreenWatchDisconnectedMsg(userId);
-        }
+        updateLockScreenWatchDisconnectedMsg(userId);
         if (secureLockDevice()) {
             updateLockScreenSecureLockDeviceMsg();
         }
