@@ -20,7 +20,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.resolveString
 
-interface ApiPreconditions
+sealed interface ApiPreconditions
 
 /** All preconditions are met and get can be called. */
 object Allowed : ApiPreconditions
@@ -30,7 +30,7 @@ object Allowed : ApiPreconditions
  * Every implementation of `Disallowed` needs to provide A human-readable `reason` explaining why
  * the precondition failed.
  */
-abstract class Disallowed private constructor(
+sealed class Disallowed private constructor(
     @StringRes val reasonRes: Int?,
     val reason: String?,
     val stability: PreconditionStability
