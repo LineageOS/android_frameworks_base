@@ -87,7 +87,7 @@
     <string name="kg_fp_locked_out" msgid="6228277682396768830">"Entsperrung mit Finger geht nicht. Zu oft versucht."</string>
     <string name="kg_trust_agent_disabled" msgid="5400691179958727891">"Trust Agent nicht verfügbar"</string>
     <string name="kg_primary_auth_locked_out_pin" msgid="5492230176361601475">"Zu viele Versuche mit falscher PIN"</string>
-    <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"PIN bereits eingegeben. Versuch eine andere."</string>
+    <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"Diese PIN wurde bereits eingegeben. Versuch eine andere."</string>
     <string name="kg_primary_auth_duplicate_guess_pattern" msgid="3827593245962385968">"Dieses Muster wurde bereits eingegeben. Versuch es mit einem anderen."</string>
     <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"Dieses Passwort wurde bereits eingegeben. Versuch es mit einem anderen."</string>
     <string name="kg_primary_auth_locked_out_pattern" msgid="8266214607346180952">"Zu viele Versuche mit falschem Muster"</string>

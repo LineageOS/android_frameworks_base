@@ -69,7 +69,7 @@
     <string name="kg_bio_too_many_attempts_pattern" msgid="736884689355181602">"Padrão necessário após demasiadas tentativas"</string>
     <string name="kg_unlock_with_pin_or_fp" msgid="5635161174698729890">"Desbloqueie com PIN ou impressão digital"</string>
     <string name="kg_unlock_with_password_or_fp" msgid="2251295907826814237">"Desbloqueie com palavra-passe/impressão digital"</string>
-    <string name="kg_unlock_with_pattern_or_fp" msgid="2391870539909135046">"Desbloqueie com padrão/impressão digital"</string>
+    <string name="kg_unlock_with_pattern_or_fp" msgid="2391870539909135046">"Desbloq. com padrão/impressão digital"</string>
     <string name="kg_prompt_after_dpm_lock" msgid="6002804765868345917">"Dispositivo bloqueado pela Política de Trabalho"</string>
     <string name="kg_prompt_title_after_secure_lock_device" msgid="2646423690908627259">"Validação em dois passos"</string>
     <string name="kg_prompt_subtitle_for_secure_lock_device_biometric_auth_fingerprint" msgid="6596633555720510932">"Use o Desbloqueio por impressão digital"</string>
