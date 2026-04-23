@@ -116,6 +116,7 @@ import com.android.wm.shell.desktopmode.DesktopModeShellCommandHandler;
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger;
 import com.android.wm.shell.desktopmode.DesktopRemoteListener;
 import com.android.wm.shell.desktopmode.DesktopTaskChangeListener;
+import com.android.wm.shell.desktopmode.DesktopTaskFocusSnapshotHandler;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopTasksLimiter;
 import com.android.wm.shell.desktopmode.DesktopTasksTransitionObserver;
@@ -2315,7 +2316,8 @@ public abstract class WMShellModule {
             DesktopModeAidlProvider desktopModeAidlProvider,
             DesktopTasksTransitionHandler desktopTasksTransitionHandler,
             DesktopModeShellCommandHandler desktopModeShellCommandHandler,
-            DesktopHomeScreenPeekTouchMonitorManager desktopHomeScreenPeekTouchMonitorManager) {
+            DesktopHomeScreenPeekTouchMonitorManager desktopHomeScreenPeekTouchMonitorManager,
+            Optional<DesktopTaskFocusSnapshotHandler> desktopTaskFocusSnapshotHandler) {
         return new Object();
     }
 
