@@ -1213,6 +1213,7 @@ public class Process {
      * not have permission to modify the given thread, or to use the given
      * priority.
      */
+    @SuppressWarnings("AndroidFrameworkCompatChange")
     @RavenwoodRedirect
     public static final void setThreadPriority(int tid,
             @IntRange(from = -20, to = THREAD_PRIORITY_LOWEST) int priority)
@@ -1221,10 +1222,14 @@ public class Process {
             // Prefer the same thread version that informs ART of the priority change.
             setThreadPriority(priority);
         } else {
-            if (priority < -20 || priority > THREAD_PRIORITY_LOWEST) {
+            // We use a direct version check here, since this is only detectable by code that
+            // already violated the @IntRange spec, and we just made violations obvious.
+            if ((priority < -20 || priority > THREAD_PRIORITY_LOWEST)
+                    && VMRuntime.getRuntime().getTargetSdkVersion()
+                       >= Build.VERSION_CODES.CINNAMON_BUN) {
                 throw new IllegalArgumentException("Priority/niceness " + priority + " is invalid");
             }
-            setThreadPriorityNative(tid, priority);
+            setThreadPriorityNative(tid, priority);  // Clamps priority if needed.
         }
     }
 
@@ -1404,6 +1409,7 @@ public class Process {
      * not have permission to modify the given thread, or to use the given
      * priority.
      */
+    @SuppressWarnings("AndroidFrameworkCompatChange")
     @RavenwoodRedirect
     public static final void setThreadPriority(
             @IntRange(from = -20, to = THREAD_PRIORITY_LOWEST) int priority)
@@ -1417,9 +1423,29 @@ public class Process {
         // VMRuntime.setThreadNiceness() just returns false for out-of-range priority.
         if (!succ) {
             if (priority < -20 || priority > THREAD_PRIORITY_LOWEST) {
-                throw new IllegalArgumentException("Priority/niceness " + priority + " is invalid");
+                // TODO: Consider adding a test for the following old SDK workaround. We
+                // previously tested for the clamping behavior, though it always violated the
+                // @IntRange spec.
+                if (VMRuntime.getRuntime().getTargetSdkVersion()
+                        < Build.VERSION_CODES.CINNAMON_BUN) {
+                    // Some legacy apps pass out of range values, expecting Linux kernel behavior.
+                    // Apparently @IntRange was never enforced.
+                    if (priority < -20) {
+                        priority = -20;
+                    }
+                    if (priority > THREAD_PRIORITY_LOWEST) {
+                        priority = THREAD_PRIORITY_LOWEST;
+                    }
+                    succ = VMRuntime.getRuntime().setThreadNiceness(Thread.currentThread(),
+                                                                    priority);
+                } else {
+                    throw new IllegalArgumentException("Priority/niceness "
+                            + priority + " is invalid");
+                }
             }
-            throw new SecurityException("Cannot set priority to " + priority);
+            if (!succ) {
+                throw new SecurityException("Cannot set priority to " + priority);
+            }
         }
     }
 
