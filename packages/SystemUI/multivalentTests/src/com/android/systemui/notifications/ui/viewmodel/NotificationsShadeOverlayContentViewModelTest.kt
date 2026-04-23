@@ -324,7 +324,7 @@ class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun shadeModeChanged_toSingleShade_overlayWasOpen_switchesToShadeScene() =
+    fun replaceOverlayIfStale_toSingleShade_switchesToShadeScene() =
         kosmos.runTest {
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
@@ -335,21 +335,25 @@ class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
             assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
             enableSingleShade()
+            underTest.replaceOverlayIfStale()
             assertThat(currentScene).isEqualTo(Scenes.Shade)
             assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
         }
 
     @Test
-    fun shadeModeChanged_toSingleShade_overlayWasNotOpen_doesNotSwitchToShadeScene() =
+    fun replaceOverlayIfStale_toLockscreen_doesNotSwitchToShadeScene() =
         kosmos.runTest {
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
             enableDualShade()
+            shadeInteractor.expandNotificationsShade("test")
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
             enableSingleShade()
+            sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            underTest.replaceOverlayIfStale()
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
         }
