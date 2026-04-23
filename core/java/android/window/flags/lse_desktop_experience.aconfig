@@ -1152,6 +1152,16 @@ flag {
 }
 
 flag {
+    name: "projected_mode_app_display_move_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes an issue where a running app can't get moved across displays properly in projected mode."
+    bug: "497961735"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "protect_set_launch_windowing_mode_api"
     namespace: "lse_desktop_experience"
     description: "Protect setLaunchWindowingMode API from being called by 3P apps."
