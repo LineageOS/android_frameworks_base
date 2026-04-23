@@ -33,6 +33,7 @@ import android.hardware.vibrator.IVibrator;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.BeatingSegment;
 import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PresetSegment;
@@ -3049,6 +3050,159 @@ public abstract class VibrationEffect implements Parcelable {
         @NonNull
         public static Envelope create(@NonNull WaveformEnvelopeBuilder builder) {
             return new Envelope(builder.build());
+        }
+
+        /**
+         * A builder to help users create rich and expressive beating vibrations, taking beats per
+         * second, vibration sharpness, and an intensity envelope as input. Beats per second is the
+         * frequency of the beats, i.e., the number of beats per second. The intensity envelope
+         * defines the overall strength of the beats, which transitions from a starting intensity to
+         * an ending intensity over the specified duration. The sharpness defines the crispness of
+         * the vibration.
+         *
+         * <p><b>Intensity:</b> Defines the overall strength of the vibration, ranging from 0 (off)
+         * to 1 (maximum achievable strength). The envelope always starts at 0 intensity, and must
+         * end with 0 intensity.
+         *
+         * <p><b>DurationMillis:</b> Defines the transition time (in milliseconds) from the previous
+         * control point to this new one. It must be strictly positive (greater than zero).
+         *
+         * <p><b>Sharpness:</b> Defines the crispness of the vibration, maps to the carrier
+         * frequency of the vibration, ranging from 0 (smoothest) to 1 (sharpest), inclusive.
+         *
+         * <p><b>Beats Per Second:</b> The beating frequency in Hz, i.e., how many beats per second.
+         * It must be greater than zero. It is recommended to keep this value within the range of
+         * (0, 25] Hz. This ensures that the beating effect will have a more aligned and consistent
+         * behavior across different Android devices with basic envelope support.
+         *
+         * <p>For example, the following code creates a beating vibration effect with a snappy
+         * sharpness and 8 beats per second. The intensity ramps up to 0.8 over 500ms, stays at 0.8
+         * for 500ms, and then ramps down to 0 (off) over 500ms:
+         *
+         * <pre>{@code
+         * VibrationEffect.Envelope envelope =
+         *     new VibrationEffect.Envelope.BeatingEnvelopeBuilder(/* sharpness= *\/ 0.8f,
+         *             /* beatsPerSecond= *\/ 8.0f)
+         *         .addControlPoint(0.8f, 500)
+         *         .addControlPoint(0.8f, 500)
+         *         .addControlPoint(0.0f, 500)
+         *         .build();
+         * VibrationEffect effect = new VibrationEffect.Builder()
+         *     .addEnvelope(/* startTimeMillis= *\/ 0, envelope)
+         *     .build();
+         * }</pre>
+         */
+        @FlaggedApi(Flags.FLAG_BEATING_EFFECT_API)
+        public static final class BeatingEnvelopeBuilder {
+
+            public static final class ControlPoint {
+                private final float mIntensity;
+                private final long mDurationMillis;
+
+                /** @hide */
+                ControlPoint(float intensity, long durationMillis) {
+                    mIntensity = intensity;
+                    mDurationMillis = durationMillis;
+                }
+
+                /** @hide */
+                public float getIntensity() {
+                    return mIntensity;
+                }
+
+                /** @hide */
+                public long getDurationMillis() {
+                    return mDurationMillis;
+                }
+            }
+
+            private final ArrayList<ControlPoint> mControlPoints = new ArrayList<>();
+            private float mSharpness = Float.NaN;
+            private float mBeatsPerSecond = Float.NaN;
+
+            /**
+             * Creates a new {@link BeatingEnvelopeBuilder} with the specified sharpness and beats
+             * per second.
+             *
+             * @param sharpness The sharpness of the vibration, ranging from 0 (smoothest) to 1
+             *     (sharpest).
+             * @param beatsPerSecond The beating frequency in Hz. Must be strictly positive.
+             */
+            public BeatingEnvelopeBuilder(@FloatRange(from = 0f, to = 1f) float sharpness,
+                    @FloatRange(from = 0f, fromInclusive = false) float beatsPerSecond) {
+                Preconditions.checkArgumentInRange(sharpness, 0f, 1f,
+                    "sharpness must be between 0 and 1 (inclusive)");
+                Preconditions.checkArgumentPositive(beatsPerSecond, "beatsPerSecond must be > 0");
+                mSharpness = sharpness;
+                mBeatsPerSecond = beatsPerSecond;
+            }
+
+            /**
+             * Adds a new control point to the end of this beating envelope.
+             *
+             * <p>Intensity defines the overall strength of the vibration, ranging from 0 (off) to 1
+             * (maximum achievable strength).
+             *
+             * <p>Time specifies the duration (in milliseconds) for the vibrator to smoothly
+             * transition from the previous control point to this new one. It must be strictly
+             * positive (greater than zero).
+             *
+             * @param intensity The target vibration intensity, ranging from 0 (off) to 1 (maximum
+             *     strength), inclusive.
+             * @param durationMillis The transition time in milliseconds. Must be strictly positive.
+             * @return This {@link BeatingEnvelopeBuilder} object.
+             */
+            @SuppressWarnings(
+                    "MissingGetterMatchingBuilder") // No getters to segments once created.
+            @NonNull
+            public BeatingEnvelopeBuilder addControlPoint(
+                    @FloatRange(from = 0f, to = 1f) float intensity,
+                    @IntRange(from = 1) @DurationMillisLong long durationMillis) {
+                Preconditions.checkArgumentInRange(intensity, 0f, 1f,
+                    "intensity must be between 0 and 1 (inclusive)");
+                Preconditions.checkArgumentPositive(durationMillis,
+                    "durationMillis must be > 0");
+                mControlPoints.add(new ControlPoint(intensity, durationMillis));
+                return this;
+            }
+
+            /**
+             * Build the beating envelope as a single {@link Envelope}.
+             *
+             * @return The {@link Envelope} resulting from the list of control points.
+             * @throws IllegalStateException if no control points were added to the builder, or if
+             *     the last control point does not end at zero intensity.
+             */
+            @NonNull
+            public Envelope build() {
+                if (mControlPoints.isEmpty()) {
+                    throw new IllegalStateException(
+                            "BeatingEnvelopeBuilder must have at least one control point "
+                                    + "to build.");
+                }
+                if (mControlPoints.get(mControlPoints.size() - 1).getIntensity() != 0) {
+                    throw new IllegalStateException(
+                            "Beating envelope effects must end at a zero intensity control point.");
+                }
+
+                ArrayList<BeatingSegment> finalSegments = new ArrayList<>(mControlPoints.size());
+                float startIntensity = 0f;
+                for (int i = 0; i < mControlPoints.size(); i++) {
+                    ControlPoint cp = mControlPoints.get(i);
+                    finalSegments.add(
+                            new BeatingSegment(
+                                    startIntensity,
+                                    cp.getIntensity(),
+                                    cp.getDurationMillis(),
+                                    mBeatsPerSecond,
+                                    mSharpness));
+                    startIntensity = cp.getIntensity();
+                }
+
+                VibrationEffect effect = new Composed(finalSegments, /* repeatIndex= */ -1);
+                effect.validate();
+                return new Envelope(effect);
+            }
         }
     }
 

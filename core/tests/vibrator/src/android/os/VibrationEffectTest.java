@@ -40,6 +40,7 @@ import android.hardware.vibrator.IVibrator;
 import android.net.Uri;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
+import android.os.vibrator.BeatingSegment;
 import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PresetSegment;
@@ -748,6 +749,116 @@ public class VibrationEffectTest {
                 .addControlPoint(/*amplitude=*/ 0.0f, /*frequencyHz=*/ 120f, /*durationMillis=*/ 40)
                 .build();
 
+        assertNull(effect.computeCreateWaveformOffOnTimingsOrNull());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BEATING_EFFECT_API)
+    public void testBeatingEnvelopeBuilder() {
+        VibrationEffect.Envelope envelope =
+                new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                        .addControlPoint(1.0f, 100)
+                        .addControlPoint(0.5f, 200)
+                        .addControlPoint(0.0f, 50)
+                        .build();
+
+        VibrationEffect effect = new VibrationEffect.Builder().addEnvelope(0, envelope).build();
+
+        assertThat(effect).isInstanceOf(VibrationEffect.Composed.class);
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) effect;
+        assertThat(composed.getSegments()).hasSize(3);
+
+        // Assert some basic properties of the created BeatingSegment
+        assertThat(composed.getSegments().get(0))
+                .isInstanceOf(BeatingSegment.class);
+        BeatingSegment segment1 = (BeatingSegment) composed.getSegments().get(0);
+        assertThat(segment1.getStartIntensity()).isEqualTo(0.0f);
+        assertThat(segment1.getEndIntensity()).isEqualTo(1.0f);
+        assertThat(segment1.getSharpness()).isEqualTo(0.5f);
+        assertThat(segment1.getBeatsPerSecond()).isEqualTo(5.0f);
+        assertThat(segment1.getDuration()).isEqualTo(100);
+
+        BeatingSegment segment2 = (BeatingSegment) composed.getSegments().get(1);
+        assertThat(segment2.getStartIntensity()).isEqualTo(1.0f);
+        assertThat(segment2.getEndIntensity()).isEqualTo(0.5f);
+        assertThat(segment2.getDuration()).isEqualTo(200);
+
+        BeatingSegment segment3 = (BeatingSegment) composed.getSegments().get(2);
+        assertThat(segment3.getStartIntensity()).isEqualTo(0.5f);
+        assertThat(segment3.getEndIntensity()).isEqualTo(0.0f);
+        assertThat(segment3.getDuration()).isEqualTo(50);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BEATING_EFFECT_API)
+    public void testBeatingEnvelopeBuilder_missingParamsThrows() {
+        assertThrows(IllegalStateException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                        .build());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BEATING_EFFECT_API)
+    public void testValidateBeatingEnvelopeBuilder() {
+        new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                .addControlPoint(1.0f, 100)
+                .addControlPoint(0.0f, 50)
+                .build();
+
+        // test invalid intensity
+        assertThrows(IllegalArgumentException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                        .addControlPoint(-0.1f, 100));
+        assertThrows(IllegalArgumentException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                        .addControlPoint(1.1f, 100));
+
+        // test invalid duration
+        assertThrows(IllegalArgumentException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                        .addControlPoint(1.0f, -100));
+
+        // test invalid sharpness
+        assertThrows(IllegalArgumentException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(-0.1f, 5.0f));
+        assertThrows(IllegalArgumentException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(1.1f, 5.0f));
+
+        // test invalid beatsPerSecond
+        assertThrows(IllegalArgumentException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 0.0f));
+        assertThrows(IllegalArgumentException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, -5.0f));
+
+        // test empty builder
+        assertThrows(IllegalStateException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                        .build());
+
+        // test non-zero end intensity
+        assertThrows(IllegalStateException.class,
+                () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                        .addControlPoint(1.0f, 100)
+                        .build());
+
+        // test valid values with build
+        assertNotNull(new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                .addControlPoint(0.5f, 100)
+                .addControlPoint(0.0f, 50)
+                .build());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BEATING_EFFECT_API)
+    public void computeLegacyPattern_effectsViaBeatingEnvelopeBuilder() {
+        VibrationEffect.Envelope envelope =
+                new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
+                        .addControlPoint(1.0f, 100)
+                        .addControlPoint(0.0f, 50)
+                        .build();
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addEnvelope(0, envelope)
+                .build();
         assertNull(effect.computeCreateWaveformOffOnTimingsOrNull());
     }
 
