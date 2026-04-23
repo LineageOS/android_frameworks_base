@@ -43,7 +43,9 @@ import static org.mockito.Mockito.when;
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
+import android.graphics.Matrix;
 import android.graphics.PointF;
+import android.graphics.Rect;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.platform.test.annotations.EnableFlags;
@@ -52,6 +54,7 @@ import android.testing.DexmakerShareClassLoaderRule;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -580,6 +583,8 @@ public class TouchExplorerTest {
             BufferedReader br = new BufferedReader(isr);
         )  {
             String line;
+            List<MotionEvent> events = new ArrayList<>();
+            float maxY = 0f;
             while ((line = br.readLine()) != null) {
                 if (line.isEmpty() || !line.contains("MotionEvent")) {
                     continue;
@@ -587,7 +592,29 @@ public class TouchExplorerTest {
 
                 MotionEvent motionEvent = GestureLogParser.getMotionEventFromLogLine(line);
                 actions.add(motionEvent.getAction());
-                send(motionEvent);
+                events.add(motionEvent);
+
+                for (int i = 0; i < motionEvent.getPointerCount(); i++) {
+                    maxY = Math.max(maxY, motionEvent.getY(i));
+                }
+            }
+
+            Rect bounds = mContext.getSystemService(WindowManager.class)
+                    .getMaximumWindowMetrics().getBounds();
+            Matrix matrix = new Matrix();
+            // Scale down MotionEvents to fit into screen bounds if the logged coordinates exceed
+            // display dimensions (e.g. logged for 1553 height but AAOS emulator height is 792),
+            // otherwise the system drops events that are outside physical screen bounds.
+            if (bounds.height() < maxY) {
+                float scale = (float) bounds.height() / maxY;
+                matrix.setScale(scale, scale);
+            }
+
+            for (MotionEvent ev : events) {
+                if (!matrix.isIdentity()) {
+                    ev.transform(matrix);
+                }
+                send(ev);
             }
 
             // Fast forward to dispatch GESTURE_TOUCH_EXPLORATION
