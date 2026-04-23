@@ -1445,7 +1445,14 @@ public final class DisplayManagerService extends SystemService {
             Display.Mode newMode = new Display.Mode(res.x, res.y, /*refreshRate=*/ 0);
             Slog.i(TAG, "Restoring resolution from backup: (" + savedMode + ") "
                     + res.x + "x" + res.y);
-            setUserPreferredDisplayModeInternal(Display.DEFAULT_DISPLAY, newMode);
+            if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+                setUserPreferredDisplayModesInternal(
+                        new ModeRequestManager.UserPreferredModeRequest[]{
+                                new ModeRequestManager.UserPreferredModeRequest(
+                                        Display.DEFAULT_DISPLAY, newMode, true)});
+            } else {
+                setUserPreferredDisplayModeInternal(Display.DEFAULT_DISPLAY, newMode);
+            }
         }
     }
 
@@ -3029,7 +3036,14 @@ public final class DisplayManagerService extends SystemService {
                 DisplayDevice displayDevice = getDeviceForDisplayLocked(displayId);
                 mode = getStoredUserPreferredModeLocked(displayDevice);
             }
-            setUserPreferredDisplayModeInternal(displayId, mode, false);
+            if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+                setUserPreferredDisplayModesInternal(
+                        new ModeRequestManager.UserPreferredModeRequest[] {
+                            new ModeRequestManager.UserPreferredModeRequest(displayId, mode, false)
+                            });
+            } else {
+                setUserPreferredDisplayModeInternal(displayId, mode, false);
+            }
         }
     }
 
@@ -6294,7 +6308,14 @@ public final class DisplayManagerService extends SystemService {
             setUserPreferredDisplayMode_enforcePermission();
             final long token = Binder.clearCallingIdentity();
             try {
-                setUserPreferredDisplayModeInternal(displayId, mode, storeMode);
+                if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+                    setUserPreferredDisplayModesInternal(
+                            new ModeRequestManager.UserPreferredModeRequest[]{
+                                    new ModeRequestManager.UserPreferredModeRequest(
+                                            displayId, mode, storeMode)});
+                } else {
+                    setUserPreferredDisplayModeInternal(displayId, mode, storeMode);
+                }
             } finally {
                 Binder.restoreCallingIdentity(token);
             }
