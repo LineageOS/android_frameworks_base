@@ -18,6 +18,7 @@ package com.android.server.accessibility
 import android.content.Context
 import android.content.ContextWrapper
 import android.hardware.display.DisplayManagerGlobal
+import com.android.server.pm.UserManagerInternal
 import android.hardware.input.IInputManager
 import android.hardware.input.InputManager
 import android.hardware.input.InputManagerGlobal
@@ -137,6 +138,9 @@ class AccessibilityInputFilterInputTest {
     private lateinit var mockMagnificationProcessor: MagnificationProcessor
 
     @Mock
+    private lateinit var mockUserManagerInternal: UserManagerInternal
+
+    @Mock
     private lateinit var inputManager: IInputManager
     private lateinit var inputManagerGlobalSession: InputManagerGlobal.TestSession
 
@@ -178,6 +182,8 @@ class AccessibilityInputFilterInputTest {
         context = Mockito.spy(ContextWrapper(instrumentation.context))
         LocalServices.removeServiceForTest(WindowManagerInternal::class.java)
         LocalServices.addService(WindowManagerInternal::class.java, mockWindowManagerService)
+        LocalServices.removeServiceForTest(UserManagerInternal::class.java)
+        LocalServices.addService(UserManagerInternal::class.java, mockUserManagerInternal)
         inputManagerGlobalSession = InputManagerGlobal.createTestSession(inputManager)
         val inputManager = InputManager(context)
         doReturn(inputManager).whenever(context).getSystemService(Mockito.eq(Context.INPUT_SERVICE))
@@ -216,6 +222,8 @@ class AccessibilityInputFilterInputTest {
         if (this::inputManagerGlobalSession.isInitialized) {
             inputManagerGlobalSession.close()
         }
+        LocalServices.removeServiceForTest(WindowManagerInternal::class.java)
+        LocalServices.removeServiceForTest(UserManagerInternal::class.java)
         if (this::ams.isInitialized) {
             ams.unregisterObservers()
         }
