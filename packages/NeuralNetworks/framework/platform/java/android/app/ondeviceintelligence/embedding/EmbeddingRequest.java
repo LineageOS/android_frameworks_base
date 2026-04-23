@@ -91,6 +91,83 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
     public @interface TaskType {}
 
     /**
+     * Key for the request options bundle to specify the request kind. The value must be one of the
+     * REQUEST_KIND_* constants from {@link RequestKind}, for example {@link
+     * RequestKind#REQUEST_KIND_INTERACTIVE}.
+     *
+     * <p>Note: This is a best-effort override and the remote service might ignore the option
+     * provided.
+     *
+     * @hide
+     */
+    public static final String OPTION_OVERRIDE_REQUEST_KIND =
+            "android.app.ondeviceintelligence.embedding.OPTION_OVERRIDE_REQUEST_KIND";
+
+    /** @hide */
+    @IntDef(
+            value = {
+                REQUEST_KIND_UNSPECIFIED,
+                REQUEST_KIND_INTERACTIVE,
+                REQUEST_KIND_NON_INTERACTIVE,
+                REQUEST_KIND_OPPORTUNISTIC
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    @Target({ElementType.TYPE_USE, ElementType.METHOD, ElementType.PARAMETER, ElementType.FIELD})
+    public @interface RequestKind {}
+
+    /**
+     * Default request kind to use when request kind is not specified.
+     *
+     * @hide
+     */
+    public static final int REQUEST_KIND_UNSPECIFIED = 0;
+
+    /**
+     * Stacked (LIFO) processing.
+     *
+     * <p>When processing a new request of kind REQUEST_KIND_INTERACTIVE, if remote service is
+     * already busy with another request, the new request should be added at the FRONT of the
+     * priority queue and scheduled immediately, and the currently running request should be
+     * suspended or terminated: if the currently running request was of kind
+     * REQUEST_KIND_OPPORTUNISTIC, it should be terminated, otherwise it should be suspended, to be
+     * executed as soon as the new inference completes (unless another REQUEST_KIND_INTERACTIVE
+     * request comes in before then).
+     *
+     * <p>(The remote service should use a LIFO queuing strategy for interactive requests since the
+     * user is believed to be more likely to switch back to the UI screen corresponding to the most
+     * recent request rather than earlier requests.)
+     *
+     * @hide
+     */
+    public static final int REQUEST_KIND_INTERACTIVE = 1;
+
+    /**
+     * Queued (FIFO) processing.
+     *
+     * <p>When processing a new request of kind REQUEST_KIND_NON_INTERACTIVE, if remote service is
+     * already busy with another request, the new request should be added at the BACK of the
+     * priority queue, to be executed once there are no outstanding REQUEST_KIND_INTERACTIVE or
+     * REQUEST_KIND_OPPORTUNISTIC requests and all prior REQUEST_KIND_NON_INTERACTIVE requests have
+     * completed.
+     *
+     * @hide
+     */
+    public static final int REQUEST_KIND_NON_INTERACTIVE = 2;
+
+    /**
+     * Immediate processing, if resources are available.
+     *
+     * <p>When processing a new request of kind REQUEST_KIND_OPPORTUNISTIC, if remote service is
+     * already busy with another request, the new request should immediately fail. Also, if a new
+     * request of kind REQUEST_KIND_INTERACTIVE comes in while the opportunistic request is
+     * processing, the opportunistic request should be terminated and should immediately fail at
+     * that point.
+     *
+     * @hide
+     */
+    public static final int REQUEST_KIND_OPPORTUNISTIC = 3;
+
+    /**
      * Used to generate embeddings that are optimized for document search or information retrieval.
      *
      * @hide
