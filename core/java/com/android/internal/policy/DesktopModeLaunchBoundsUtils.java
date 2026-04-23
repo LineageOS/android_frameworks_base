@@ -25,6 +25,7 @@ import static com.android.internal.policy.DesktopModeLaunchBoundsUtils.Cascading
 import android.annotation.NonNull;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.os.SystemProperties;
 import android.util.Size;
 
 import com.android.internal.R;
@@ -35,6 +36,19 @@ import java.util.List;
  * Utility class for calculating launch bounds for desktop mode tasks.
  */
 public final class DesktopModeLaunchBoundsUtils {
+    /**
+     * The scale factor applied to the display size to determine the initial bounds of a new
+     * desktop mode window.
+     */
+    public static final float DESKTOP_MODE_INITIAL_BOUNDS_SCALE = SystemProperties
+            .getInt("persist.wm.debug.desktop_mode_initial_bounds_scale", 72) / 100f;
+
+    /**
+     * The padding to be applied to landscape applications when launched in desktop mode.
+     */
+    public static final int DESKTOP_MODE_LANDSCAPE_APP_PADDING = SystemProperties
+            .getInt("persist.wm.debug.desktop_mode_landscape_app_padding", 25);
+
     /**
      * Proportion of window height top offset with respect to bottom offset, used for central task
      * positioning.

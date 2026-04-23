@@ -38,6 +38,7 @@ import android.window.DesktopExperienceFlags
 import android.window.TaskConstants
 import androidx.core.animation.doOnEnd
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.policy.DesktopModeLaunchBoundsUtils.DESKTOP_MODE_INITIAL_BOUNDS_SCALE
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.R
 import com.android.wm.shell.common.DisplayController
