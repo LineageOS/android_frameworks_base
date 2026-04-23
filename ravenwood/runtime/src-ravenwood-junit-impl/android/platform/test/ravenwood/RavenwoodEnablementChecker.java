@@ -67,8 +67,8 @@ import java.util.regex.Pattern;
  *   execute all tests in MyTestClass1, and only testFoo() in MyTestClass2.
  *
  *   Note however, RAVENWOOD_FORCE_FILTER_REGEX still won't override enablement policy files.
- *   To override it, prefix it with an '@'. For example:
- *   RAVENWOOD_FORCE_FILTER_REGEX='@(MyTestClass1|MyTestClass2#testFoo)', which will execute
+ *   To override it, prefix it with an '='. For example:
+ *   RAVENWOOD_FORCE_FILTER_REGEX='=(MyTestClass1|MyTestClass2#testFoo)', which will execute
  *   MyTestClass1 and MyTestClass2#testFoo, even if they're disabled in the policy file.
  */
 public abstract class RavenwoodEnablementChecker {
@@ -328,9 +328,9 @@ public abstract class RavenwoodEnablementChecker {
                 chain.add(new SkipAllMethodsPolicyChecker());
             }
 
-            var forceOverride = overridingPattern != null && overridingPattern.startsWith("@");
+            var forceOverride = overridingPattern != null && overridingPattern.startsWith("=");
             if (forceOverride) {
-                // If the override pattern starts with a "!", we ignore the enablement file and
+                // If the override pattern starts with a "=", we ignore the enablement file and
                 // just run what's specified.
                 chain.add(new RegexRunFilter(
                         Pattern.compile(overridingPattern.substring(1), Pattern.CASE_INSENSITIVE),
@@ -338,7 +338,7 @@ public abstract class RavenwoodEnablementChecker {
                         RunPolicy.NeverRun
                 ));
             } else {
-                // If a pattern is set, but it doesn't start with an "!", then we use it
+                // If a pattern is set, but it doesn't start with an "=", then we use it
                 // to further filter the default enablement logic.
                 if (overridingPattern != null && !overridingPattern.isEmpty()) {
                     chain.add(new RegexRunFilter(
