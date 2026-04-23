@@ -36,7 +36,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
@@ -187,7 +187,7 @@ private fun ContentScope.GoneScene(modifier: Modifier = Modifier) {
         Box(
             Modifier.align(Alignment.Center)
                 .thenIf(elementKey != null) { Modifier.element(elementKey!!) }
-                .size(GoneSceneSize)
+                .size(0.dp)
                 .drawBehind { drawCircle(Color.Black) }
         )
     }
@@ -276,7 +276,7 @@ private fun ContentScope.HeadlineItemScene(
             )
 
             // Pill.
-            HeadlinePill(item, onItemClicked, Modifier.widthIn(max = 166.dp)) {
+            HeadlinePill(item, onItemClicked, Modifier.width(166.dp)) {
                 HeadlinePillContentsLayout(
                     startContent = {
                         HeadlineItemContents(
@@ -374,10 +374,8 @@ private fun HeadlinePillContentsLayout(
         val centerSize = constraints.maxHeight
         val maxChildWidth =
             ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
-        val minChildWidth =
-            (centerSize - DotIndicatorSize.roundToPx() / 2).coerceIn(0, maxChildWidth)
         val childConstraints =
-            Constraints(minWidth = minChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
+            Constraints(minWidth = maxChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
         val startPlaceable = measurables[0][0].measure(childConstraints)
         val endPlaceable = measurables[1][0].measure(childConstraints)
 
@@ -655,5 +653,4 @@ private val IconSize: Dp = 20.dp
 private val DotIndicatorSize = 8.dp
 private val DotIndicatorOffset = DotIndicatorSize * 1.5f
 private val OutlineWidth: Dp = 1.dp
-private val GoneSceneSize = 30.dp
 @IdRes private val StatusBarIconViewId = View.generateViewId()
