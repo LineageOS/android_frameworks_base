@@ -472,6 +472,16 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_windowing_mode_modifier_done"
+    namespace: "lse_desktop_experience"
+    description: "Makes DesktopModeLaunchParamsModifier return RESULT_DONE for desktop tasks by default."
+    bug: "501074744"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_windowing_transitions"
     namespace: "lse_desktop_experience"
     description: "Enables desktop windowing transition & motion polish changes"
