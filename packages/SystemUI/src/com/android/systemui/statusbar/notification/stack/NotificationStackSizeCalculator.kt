@@ -217,7 +217,9 @@ constructor(
         val isMediaShowingInStack = isMediaShowing && !isSplitShade
 
         log { "\tGet maxNotifWithoutSavingSpace ---" }
-        val maxNotifWithoutSavingSpace =
+        // stackHeightSequence has N+1 entries, so getting the last index ID is equivalent to
+        // getting the notification count.
+        val notifCountWithoutSavingSpace =
             stackHeightSequence.lastIndexWhile { heightResult ->
                 allowedByPolicy(heightResult) &&
                     canStackFitInSpace(
@@ -230,7 +232,7 @@ constructor(
         // How many notifications we can show at heightWithoutLockscreenConstraints
         val minCountAtHeightWithoutConstraints = if (isMediaShowingInStack) 2 else 1
         log {
-            "\t---maxNotifWithoutSavingSpace=$maxNotifWithoutSavingSpace " +
+            "\t---notifCountWithoutSavingSpace=$notifCountWithoutSavingSpace " +
                 "isMediaShowing=$isMediaShowing" +
                 "isMediaShowingInStack=$isMediaShowingInStack" +
                 "minCountAtHeightWithoutConstraints=$minCountAtHeightWithoutConstraints"
@@ -238,15 +240,21 @@ constructor(
         log { "\n" }
 
         var maxNotifications: Int
-        if (maxNotifWithoutSavingSpace >= minCountAtHeightWithoutConstraints) {
+        if (notifCountWithoutSavingSpace == stack.showableChildren().count()) {
             saveSpaceOnLockscreen = false
-            maxNotifications = maxNotifWithoutSavingSpace
+            maxNotifications = notifCountWithoutSavingSpace
+            log { "\tDo NOT save space. All notifications fit" }
+        } else if (notifCountWithoutSavingSpace >= minCountAtHeightWithoutConstraints) {
+            saveSpaceOnLockscreen = false
+            maxNotifications = notifCountWithoutSavingSpace
             log {
-                "\tDo NOT save space. maxNotifications=maxNotifWithoutSavingSpace=$maxNotifications"
+                "\tDo NOT save space. notifCountWithoutSavingSpace=$notifCountWithoutSavingSpace"
             }
         } else {
             log { "\tSAVE space ---" }
             saveSpaceOnLockscreen = true
+            // stackHeightSequence has N+1 entries, so getting the last index ID is equivalent to
+            // getting the notification count.
             maxNotifications =
                 stackHeightSequence.lastIndexWhile { heightResult ->
                     allowedByPolicy(heightResult) &&
@@ -340,23 +348,24 @@ constructor(
     }
 
     data class SpaceNeeded(
-        // Float height of spaceNeeded when showing heads up layout for FSI HUNs.
+        /** Float height of spaceNeeded when showing heads up layout for FSI HUNs. */
         val whenEnoughSpace: Float,
 
-        // Float height of space needed when showing collapsed layout for FSI HUNs.
+        /** Float height of space needed when showing collapsed layout for FSI HUNs. */
         val whenSavingSpace: Float,
     )
 
     private data class StackHeight(
-        // Float height with ith max notifications (not including shelf)
+        /** Float height with max notifications (not including shelf). */
         val notifsHeight: Float,
 
-        // Float height with ith max notifications
-        // (not including shelf, using collapsed layout for FSI HUN)
+        /** Float height with max notifications (not including shelf, using collapsed layout). */
         val notifsHeightSavingSpace: Float,
 
-        // Float height of shelf (0 if shelf is not showing), and space before the shelf that
-        // changes during the lockscreen <=> full shade transition.
+        /**
+         * Float height of shelf (0 if shelf is not showing), and space before the shelf that
+         * changes during the lockscreen <=> full shade transition.
+         */
         val shelfHeightWithSpaceBefore: Float,
 
         /** Whether the stack should actually be forced into the shelf before this height. */
