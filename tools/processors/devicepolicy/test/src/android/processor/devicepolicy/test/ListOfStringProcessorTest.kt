@@ -18,6 +18,7 @@ package android.processor.devicepolicy.test
 
 import android.processor.devicepolicy.protos.PolicyMetadataList
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.ListPolicyMetadata
+import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.StringPolicyMetadata
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -175,6 +176,63 @@ class ListOfStringProcessorTest {
 
         assertThat(generatedMaxListLength).isEqualTo(10000)
     }
+
+    @Test
+    fun test_pureWhitespaceAllowed_addedToTextProto() {
+        val generatedStringMetadata =
+            compiler
+                .compileExpectSuccess(
+                    """
+                        /** Pure whitespace allowed. */
+                        @ListOfStringPolicyDefinition(
+                                base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                                ),
+                                resolutionMechanism = @ListResolutionMechanism(union=true),
+                                pureWhitespaceAllowed = true
+                        )
+                        public static final PolicyIdentifier<List<String>> POLICY_KEY =
+                            new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getStringMetadata()
+
+        assertThat(generatedStringMetadata?.pureWhitespaceAllowed).isTrue()
+    }
+
+    @Test
+    fun test_pureWhitespaceNotAllowed_addedToTextProto() {
+        val generatedStringMetadata =
+            compiler
+                .compileExpectSuccess(
+                    """
+                        /** Pure whitespace not allowed. */
+                        @ListOfStringPolicyDefinition(
+                                base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                                ),
+                                resolutionMechanism = @ListResolutionMechanism(union=true),
+                                pureWhitespaceAllowed = false
+                        )
+                        public static final PolicyIdentifier<List<String>> POLICY_KEY =
+                            new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getStringMetadata()
+
+        assertThat(generatedStringMetadata?.pureWhitespaceAllowed).isFalse()
+    }
+
+    private fun PolicyMetadataList.getStringMetadata(): StringPolicyMetadata? =
+        this.getPolicyMetadataList()
+            ?.getOrNull(0)
+            ?.getTypeSpecificMetadata()
+            ?.getListMetadata()
+            ?.getStringMetadata()
 
     private fun PolicyMetadataList.getListResolutionMechanism():
         ListPolicyMetadata.ResolutionMechanism? =
