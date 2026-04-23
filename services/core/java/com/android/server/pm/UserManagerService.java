@@ -1498,9 +1498,7 @@ public class UserManagerService extends IUserManager.Stub {
                     mPrivateSpaceAutoLockSettingsObserver, UserHandle.ALL);
             updatePrivateSpaceAutoLockMonitoring();
 
-            if (android.multiuser.Flags.enablePrivateSpaceAutolockOnRestarts()) {
-                autoLockAllPrivateSpaces();
-            }
+            autoLockAllPrivateSpaces();
         } else {
             final int mainUserId = getMainUserIdUnchecked();
             if (mainUserId != UserHandle.USER_NULL) {
@@ -1516,11 +1514,9 @@ public class UserManagerService extends IUserManager.Stub {
                                 mainUserId));
             }
 
-            if (android.multiuser.Flags.enablePrivateSpaceAutolockOnRestarts()) {
-                final int privateProfileUserId = getPrivateProfileUserIdLegacy();
-                if (privateProfileUserId != UserHandle.USER_NULL) {
-                    autoLockPrivateSpace(privateProfileUserId);
-                }
+            final int privateProfileUserId = getPrivateProfileUserIdLegacy();
+            if (privateProfileUserId != UserHandle.USER_NULL) {
+                autoLockPrivateSpace(privateProfileUserId);
             }
         }
 
