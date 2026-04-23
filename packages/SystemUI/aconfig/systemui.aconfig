@@ -212,6 +212,16 @@ flag {
 }
 
 flag {
+    name: "controls_unbind_after_inactivity"
+    namespace: "systemui"
+    description: "Unbind from the Controls Provider after 36h of inactivity. Also, do not keep a binding for panels."
+    bug: "395120995"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "controls_validate_preferred_packages"
     namespace: "systemui"
     description: "Validate packages in the preferred list for authorization and seeding"

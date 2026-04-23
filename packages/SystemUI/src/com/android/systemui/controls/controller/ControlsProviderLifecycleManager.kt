@@ -36,9 +36,11 @@ import android.service.controls.actions.ControlAction
 import android.util.ArraySet
 import android.util.Log
 import com.android.internal.annotations.GuardedBy
+import com.android.systemui.Flags
 import com.android.systemui.util.concurrency.DelayableExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.hours
 
 /**
  * Manager for the lifecycle of the connection to a given [ControlsProviderService].
@@ -49,12 +51,16 @@ import java.util.concurrent.atomic.AtomicBoolean
  * If the provider app is updated, and we are currently bound to it, it will try to rebind after
  * update is completed.
  *
+ * Binds should be requested whenever they could be needed (start of process, opening of device
+ * controls space). The underlying system should make sure that there's at most one binding to the
+ * correct component.
+ *
  * @property context A SystemUI context for binding to the services
  * @property executor A delayable executor for posting timeouts
  * @property actionCallbackService a callback interface to hand the remote service for sending
- *                                 action responses
+ *   action responses
  * @property subscriberService an "subscriber" interface for requesting and accepting updates for
- *                             controls from the service.
+ *   controls from the service.
  * @property user the user for whose this service should be bound.
  * @property componentName the name of the component for the service.
  */
@@ -72,91 +78,101 @@ class ControlsProviderLifecycleManager(
     @GuardedBy("queuedServiceMethods")
     private val queuedServiceMethods: MutableSet<ServiceMethod> = ArraySet()
     private var wrapper: ServiceWrapper? = null
-    private val TAG = javaClass.simpleName
     private var onLoadCanceller: Runnable? = null
 
     private var lastForPanel = false
 
+    private var unbindCanceller: Runnable? = null
+
     companion object {
         private const val LOAD_TIMEOUT_SECONDS = 20L // seconds
+        private val UNBIND_AFTER_NOT_USING_FOR = 36.hours
         private const val DEBUG = true
-        private val BIND_FLAGS = Context.BIND_AUTO_CREATE or Context.BIND_FOREGROUND_SERVICE or
-            Context.BIND_NOT_PERCEPTIBLE
+        private val BIND_FLAGS =
+            Context.BIND_AUTO_CREATE or
+                Context.BIND_FOREGROUND_SERVICE or
+                Context.BIND_NOT_PERCEPTIBLE
         // Use BIND_NOT_PERCEPTIBLE so it will be at lower priority from SystemUI.
         // However, don't use WAIVE_PRIORITY, as by itself, it will kill the app
         // once the Task is finished in the device controls panel.
         private val BIND_FLAGS_PANEL = Context.BIND_AUTO_CREATE or Context.BIND_NOT_PERCEPTIBLE
+        private const val TAG = "ControlsProviderLifecycleManager"
     }
 
-    private val intent = Intent(ControlsProviderService.SERVICE_CONTROLS).apply {
-        component = componentName
-        putExtra(CALLBACK_BUNDLE, Bundle().apply {
-            putBinder(CALLBACK_TOKEN, token)
-        })
-    }
+    private val intent =
+        Intent(ControlsProviderService.SERVICE_CONTROLS).apply {
+            component = componentName
+            putExtra(CALLBACK_BUNDLE, Bundle().apply { putBinder(CALLBACK_TOKEN, token) })
+        }
 
-    private val packageUpdateMonitor = packageUpdateMonitorFactory.create(
-        user,
-        componentName.packageName,
-    ) {
-        if (requiresBound) {
-            // Let's unbind just in case. onBindingDied should have been called and unbound before.
-            executor.execute {
-                unbindAndCleanup("package updated")
-                bindService(true, lastForPanel)
+    private val packageUpdateMonitor =
+        packageUpdateMonitorFactory.create(user, componentName.packageName) {
+            if (requiresBound) {
+                // Let's unbind just in case. onBindingDied should have been called and unbound
+                // before.
+                executor.execute {
+                    unbindAndCleanup("package updated")
+                    bindService(true, lastForPanel)
+                }
             }
         }
-    }
 
     private fun bindService(bind: Boolean, forPanel: Boolean = false) {
-        executor.execute {
-            bindServiceBackground(bind, forPanel)
-        }
-    }
-
-    private val serviceConnection = object : ServiceConnection {
-
-        val connected = AtomicBoolean(false)
-
-        override fun onServiceConnected(name: ComponentName, service: IBinder) {
-            if (DEBUG) Log.d(TAG, "onServiceConnected $name")
-            wrapper = ServiceWrapper(IControlsProvider.Stub.asInterface(service))
-            packageUpdateMonitor.startMonitoring()
-            handlePendingServiceMethods()
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            if (DEBUG) Log.d(TAG, "onServiceDisconnected $name")
-            wrapper = null
-            // No need to call unbind. We may get a new `onServiceConnected`
-        }
-
-        override fun onNullBinding(name: ComponentName?) {
-            if (DEBUG) Log.d(TAG, "onNullBinding $name")
-            wrapper = null
-            executor.execute {
-                unbindAndCleanup("null binding")
+        if (Flags.controlsUnbindAfterInactivity()) {
+            // Because we always try to bind when the device controls space opens, a call to this
+            // method
+            // with bind = true happens whenever the user uses the feature.
+            if (bind) {
+                unbindCanceller?.run()
+                unbindCanceller =
+                    executor.executeDelayed(
+                        { unbindAndCleanup("Service not used for a $UNBIND_AFTER_NOT_USING_FOR") },
+                        UNBIND_AFTER_NOT_USING_FOR.inWholeMilliseconds,
+                    )
+            } else {
+                unbindCanceller?.run()
             }
         }
+        executor.execute { bindServiceBackground(bind, forPanel) }
+    }
 
-        override fun onBindingDied(name: ComponentName?) {
-            super.onBindingDied(name)
-            if (DEBUG) Log.d(TAG, "onBindingDied $name")
-            executor.execute {
-                unbindAndCleanup("binder died")
+    private val serviceConnection =
+        object : ServiceConnection {
+
+            val connected = AtomicBoolean(false)
+
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                if (DEBUG) Log.d(TAG, "onServiceConnected $name")
+                wrapper = ServiceWrapper(IControlsProvider.Stub.asInterface(service))
+                packageUpdateMonitor.startMonitoring()
+                handlePendingServiceMethods()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                if (DEBUG) Log.d(TAG, "onServiceDisconnected $name")
+                wrapper = null
+                // No need to call unbind. We may get a new `onServiceConnected`
+            }
+
+            override fun onNullBinding(name: ComponentName?) {
+                if (DEBUG) Log.d(TAG, "onNullBinding $name")
+                wrapper = null
+                executor.execute { unbindAndCleanup("null binding") }
+            }
+
+            override fun onBindingDied(name: ComponentName?) {
+                super.onBindingDied(name)
+                if (DEBUG) Log.d(TAG, "onBindingDied $name")
+                executor.execute { unbindAndCleanup("binder died") }
             }
         }
-    }
 
     private fun handlePendingServiceMethods() {
-        val queue = synchronized(queuedServiceMethods) {
-            ArraySet(queuedServiceMethods).also {
-                queuedServiceMethods.clear()
+        val queue =
+            synchronized(queuedServiceMethods) {
+                ArraySet(queuedServiceMethods).also { queuedServiceMethods.clear() }
             }
-        }
-        queue.forEach {
-            it.run()
-        }
+        queue.forEach { it.run() }
     }
 
     @WorkerThread
@@ -172,8 +188,7 @@ class ControlsProviderLifecycleManager(
                     val flags = if (forPanel) BIND_FLAGS_PANEL else BIND_FLAGS
                     var bound = false
                     if (serviceConnection.connected.compareAndSet(false, true)) {
-                        bound = context
-                            .bindServiceAsUser(intent, serviceConnection, flags, user)
+                        bound = context.bindServiceAsUser(intent, serviceConnection, flags, user)
                     }
                     if (!bound) {
                         Log.d(TAG, "Couldn't bind to $intent")
@@ -212,35 +227,37 @@ class ControlsProviderLifecycleManager(
     }
 
     private fun queueServiceMethod(sm: ServiceMethod) {
-        synchronized(queuedServiceMethods) {
-            queuedServiceMethods.add(sm)
-        }
+        synchronized(queuedServiceMethods) { queuedServiceMethods.add(sm) }
     }
 
     private fun invokeOrQueue(sm: ServiceMethod) {
-        wrapper?.run {
-            sm.run()
-        } ?: run {
-            queueServiceMethod(sm)
-            bindService(true)
-        }
+        wrapper?.run { sm.run() }
+            ?: run {
+                queueServiceMethod(sm)
+                bindService(true)
+            }
     }
 
     /**
      * Request a call to [IControlsProvider.load].
      *
-     * If the service is not bound, the call will be queued and the service will be bound first.
-     * The service will be unbound after the controls are returned or the call times out.
+     * If the service is not bound, the call will be queued and the service will be bound first. The
+     * service will be unbound after the controls are returned or the call times out.
      *
      * @param subscriber the subscriber that manages coordination for loading controls
      */
     fun maybeBindAndLoad(subscriber: IControlsSubscriber.Stub) {
-        onLoadCanceller = executor.executeDelayed({
-            // Didn't receive a response in time, log and send back error
-            Log.d(TAG, "Timeout waiting onLoad for $componentName")
-            subscriber.onError(token, "Timeout waiting onLoad")
-            unbindService()
-        }, LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        onLoadCanceller =
+            executor.executeDelayed(
+                {
+                    // Didn't receive a response in time, log and send back error
+                    Log.d(TAG, "Timeout waiting onLoad for $componentName")
+                    subscriber.onError(token, "Timeout waiting onLoad")
+                    unbindService()
+                },
+                LOAD_TIMEOUT_SECONDS,
+                TimeUnit.SECONDS,
+            )
 
         invokeOrQueue(Load(subscriber))
     }
@@ -248,18 +265,23 @@ class ControlsProviderLifecycleManager(
     /**
      * Request a call to [IControlsProvider.loadSuggested].
      *
-     * If the service is not bound, the call will be queued and the service will be bound first.
-     * The service will be unbound if the call times out.
+     * If the service is not bound, the call will be queued and the service will be bound first. The
+     * service will be unbound if the call times out.
      *
      * @param subscriber the subscriber that manages coordination for loading controls
      */
     fun maybeBindAndLoadSuggested(subscriber: IControlsSubscriber.Stub) {
-        onLoadCanceller = executor.executeDelayed({
-            // Didn't receive a response in time, log and send back error
-            Log.d(TAG, "Timeout waiting onLoadSuggested for $componentName")
-            subscriber.onError(token, "Timeout waiting onLoadSuggested")
-            unbindService()
-        }, LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        onLoadCanceller =
+            executor.executeDelayed(
+                {
+                    // Didn't receive a response in time, log and send back error
+                    Log.d(TAG, "Timeout waiting onLoadSuggested for $componentName")
+                    subscriber.onError(token, "Timeout waiting onLoadSuggested")
+                    unbindService()
+                },
+                LOAD_TIMEOUT_SECONDS,
+                TimeUnit.SECONDS,
+            )
 
         invokeOrQueue(Suggest(subscriber))
     }
@@ -318,20 +340,19 @@ class ControlsProviderLifecycleManager(
         wrapper?.cancel(subscription)
     }
 
-    /**
-     * Request bind to the service.
-     */
+    /** Request bind to the service. */
     fun bindService() {
         bindService(true)
     }
 
+    /** Bind with panel flags. Only works if [Flags.controlsUnbindAfterInactivity] is false */
     fun bindServiceForPanel() {
-        bindService(bind = true, forPanel = true)
+        if (!Flags.controlsUnbindAfterInactivity()) {
+            bindService(bind = true, forPanel = true)
+        }
     }
 
-    /**
-     * Request unbind from the service.
-     */
+    /** Request unbind from the service. */
     fun unbindService() {
         onLoadCanceller?.run()
         onLoadCanceller = null
@@ -340,16 +361,16 @@ class ControlsProviderLifecycleManager(
     }
 
     override fun toString(): String {
-        return StringBuilder("ControlsProviderLifecycleManager(").apply {
-            append("component=$componentName")
-            append(", user=$user")
-            append(")")
-        }.toString()
+        return StringBuilder("ControlsProviderLifecycleManager(")
+            .apply {
+                append("component=$componentName")
+                append(", user=$user")
+                append(")")
+            }
+            .toString()
     }
 
-    /**
-     * Service methods that can be queued or invoked, and are retryable for failure scenarios
-     */
+    /** Service methods that can be queued or invoked, and are retryable for failure scenarios */
     abstract inner class ServiceMethod {
         fun run() {
             if (!callWrapper()) {
@@ -378,10 +399,9 @@ class ControlsProviderLifecycleManager(
             return wrapper?.loadSuggested(subscriber) ?: false
         }
     }
-    inner class Subscribe(
-        val list: List<String>,
-        val subscriber: IControlsSubscriber
-    ) : ServiceMethod() {
+
+    inner class Subscribe(val list: List<String>, val subscriber: IControlsSubscriber) :
+        ServiceMethod() {
         override fun callWrapper(): Boolean {
             if (DEBUG) {
                 Log.d(TAG, "subscribe $componentName - $list")
