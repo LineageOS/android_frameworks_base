@@ -71,7 +71,6 @@ public class AccessControllerTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     @Test
     public void testHintPublishingAllowList() {
         final String allowedPackage = "com.foo.baz";
@@ -88,7 +87,6 @@ public class AccessControllerTest {
                 deniedPackage, AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST)).isFalse();
     }
 
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     @Test
     public void testInsightPublishingAllowList() {
         final String allowedPackage = "com.foo.baz";
@@ -105,7 +103,6 @@ public class AccessControllerTest {
                 deniedPackage, AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST)).isFalse();
     }
 
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     @Test
     public void testHintReceivingAllowList() {
         final String allowedPackage = "com.foo.baz";
@@ -122,7 +119,6 @@ public class AccessControllerTest {
                 deniedPackage, AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST)).isFalse();
     }
 
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     @Test
     public void testInsightReceivingAllowList() {
         final String allowedPackage = "com.foo.baz";
@@ -139,7 +135,6 @@ public class AccessControllerTest {
                 deniedPackage, AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST)).isFalse();
     }
 
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     @Test
     public void testInsightFilteringAllowList() {
         final String allowedPackage = "com.foo.baz";
@@ -220,7 +215,6 @@ public class AccessControllerTest {
                 deniedPackage, AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION)).isFalse();
     }
 
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     @Test
     public void testsRegisterVisualizerPackage() {
         final String allowedPackage = "com.foo.baz";
@@ -231,15 +225,18 @@ public class AccessControllerTest {
                 .build();
 
         assertThat(
-                controller.isPackageAllowed(
-                        allowedPackage, AccessController.ACCESS_REGISTER_VISUALIZER)).isTrue();
+                        controller.isPackageAllowed(
+                                allowedPackage,
+                                AccessController.ACCESS_REGISTER_VISUALIZER_ALLOWLIST))
+                .isTrue();
 
         assertThat(
-                controller.isPackageAllowed(
-                        deniedPackage, AccessController.ACCESS_REGISTER_VISUALIZER)).isFalse();
+                        controller.isPackageAllowed(
+                                deniedPackage,
+                                AccessController.ACCESS_REGISTER_VISUALIZER_ALLOWLIST))
+                .isFalse();
     }
 
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     @Test
     public void testMultipleAllowedPackage() {
         final String allowedPackage = "com.foo.baz";
@@ -504,7 +501,6 @@ public class AccessControllerTest {
         });
     }
 
-    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     @Test
     public void testIsPackageAllowed_SystemPackage() {
         final AccessController controller = new AccessControllerBuilder().build();
@@ -525,7 +521,7 @@ public class AccessControllerTest {
             AccessController.ACCESS_FILTER_INSIGHTS_ALLOWLIST)).isTrue();
         assertThat(controller.isPackageAllowed(
             PersonalContextManagerService.SYSTEM_PACKAGE,
-            AccessController.ACCESS_REGISTER_VISUALIZER)).isTrue();
+            AccessController.ACCESS_REGISTER_VISUALIZER_ALLOWLIST)).isTrue();
         assertThat(controller.isPackageAllowed(
             PersonalContextManagerService.SYSTEM_PACKAGE,
             AccessController.ACCESS_PUBLISH_HINTS_PERMISSION)).isTrue();

@@ -66,6 +66,7 @@ public class AccessController {
             ACCESS_PUBLISH_INSIGHTS_ALLOWLIST,
             ACCESS_RECEIVE_INSIGHTS_ALLOWLIST,
             ACCESS_FILTER_INSIGHTS_ALLOWLIST,
+            ACCESS_REGISTER_VISUALIZER_ALLOWLIST,
             ACCESS_PUBLISH_HINTS_PERMISSION,
             ACCESS_RECEIVE_HINTS_PERMISSION,
             ACCESS_PUBLISH_INSIGHTS_PERMISSION,
@@ -73,7 +74,6 @@ public class AccessController {
             ACCESS_HOST_INSIGHT_SURFACE_PERMISSION,
             ACCESS_PCC_OR_TRUSTED_PACKAGE,
             ACCESS_PCC_OR_AUTO_COMPANION_ROLE,
-            ACCESS_REGISTER_VISUALIZER,
             ACCESS_BIND_CONTEXT_PERMISSION,
             ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE,
     })
@@ -98,37 +98,37 @@ public class AccessController {
     /** Access to receive insights without RenderTokens via the allowlist. */
     public static final int ACCESS_FILTER_INSIGHTS_ALLOWLIST = 1 << 4;
 
+    /** Access to register a visualizer via the allowlist. */
+    public static final int ACCESS_REGISTER_VISUALIZER_ALLOWLIST = 1 << 5;
+
     /** Access to publish hints via permissions. */
-    public static final int ACCESS_PUBLISH_HINTS_PERMISSION = 1 << 5;
+    public static final int ACCESS_PUBLISH_HINTS_PERMISSION = 1 << 6;
 
     /** Access to receive hints via permissions. */
-    public static final int ACCESS_RECEIVE_HINTS_PERMISSION = 1 << 6;
+    public static final int ACCESS_RECEIVE_HINTS_PERMISSION = 1 << 7;
 
     /** Access to publish insights via permissions. */
-    public static final int ACCESS_PUBLISH_INSIGHTS_PERMISSION = 1 << 7;
+    public static final int ACCESS_PUBLISH_INSIGHTS_PERMISSION = 1 << 8;
 
     /** Access to receive insights via permissions. */
-    public static final int ACCESS_RECEIVE_INSIGHTS_PERMISSION = 1 << 8;
+    public static final int ACCESS_RECEIVE_INSIGHTS_PERMISSION = 1 << 9;
 
     /** Access to host insight surface */
-    public static final int ACCESS_HOST_INSIGHT_SURFACE_PERMISSION = 1 << 9;
+    public static final int ACCESS_HOST_INSIGHT_SURFACE_PERMISSION = 1 << 10;
 
     /**
      * Component is PCC compliant, trusted by PCC, or has restricted connection and internet access.
      *
      * <p>Used for refiners and understanders.</p>
      */
-    public static final int ACCESS_PCC_OR_TRUSTED_PACKAGE = 1 << 10;
+    public static final int ACCESS_PCC_OR_TRUSTED_PACKAGE = 1 << 11;
 
     /**
      * Component is PCC compliant or has the automotive companion app role.
      *
      * <p>Used for renderers.</p>
      */
-    public static final int ACCESS_PCC_OR_AUTO_COMPANION_ROLE = 1 << 11;
-
-    /** Access to register a visualizer. */
-    public static final int ACCESS_REGISTER_VISUALIZER = 1 << 12;
+    public static final int ACCESS_PCC_OR_AUTO_COMPANION_ROLE = 1 << 12;
 
     /** Access to bind context via permissions. */
     public static final int ACCESS_BIND_CONTEXT_PERMISSION = 1 << 13;
@@ -150,7 +150,8 @@ public class AccessController {
             | ACCESS_RECEIVE_HINTS_ALLOWLIST
             | ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
             | ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
-            | ACCESS_FILTER_INSIGHTS_ALLOWLIST;
+            | ACCESS_FILTER_INSIGHTS_ALLOWLIST
+            | ACCESS_REGISTER_VISUALIZER_ALLOWLIST;
 
     /** Interface to inject dependencies. */
     public interface Injector {
@@ -489,7 +490,7 @@ public class AccessController {
             }
         }
 
-        if ((accessFlags & ACCESS_REGISTER_VISUALIZER) != 0) {
+        if ((accessFlags & ACCESS_REGISTER_VISUALIZER_ALLOWLIST) != 0) {
             if (!checkAllowList(
                     packageName, R.array.config_allowlistPersonalContextVisualizers)) {
                 result = false;
@@ -641,10 +642,6 @@ public class AccessController {
         final String description = "AllowList " + (mResources == null
                 ? "[unknown]"
                 : mResources.getResourceName(allowListResId));
-        if (!Flags.enforcePersonalContextAllowlistAccessControl()) {
-            return makeAccessDecision(packageName, description, RESULT_BYPASSED);
-        }
-
         if (PersonalContextManagerService.isSystemPackage(packageName)) {
             return makeAccessDecision(packageName, description, RESULT_SYSTEM);
         }

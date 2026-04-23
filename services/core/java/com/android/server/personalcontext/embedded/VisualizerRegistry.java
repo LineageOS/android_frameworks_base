@@ -159,7 +159,7 @@ public class VisualizerRegistry {
             final List<ServiceInfo> result = new ArrayList<>(services.size());
             for (ResolveInfo resolveInfo : services) {
                 int permissions =
-                        AccessController.ACCESS_REGISTER_VISUALIZER
+                        AccessController.ACCESS_REGISTER_VISUALIZER_ALLOWLIST
                                 | AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE
                                 | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION
                                 | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST;

@@ -285,7 +285,7 @@ public class VisualizerRegistryTest {
         when(mOperatingModeProvider.filterAccessFlags(anyInt()))
                 .thenAnswer(invocation -> invocation.getArguments()[0]);
         when(mAccessController.isServiceAllowed(
-                any(), eq(AccessController.ACCESS_REGISTER_VISUALIZER
+                any(), eq(AccessController.ACCESS_REGISTER_VISUALIZER_ALLOWLIST
                         | AccessController.ACCESS_BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE
                         | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION
                         | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST)))
