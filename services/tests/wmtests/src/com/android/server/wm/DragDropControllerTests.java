@@ -49,7 +49,6 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import android.annotation.Nullable;
 import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -114,7 +113,8 @@ public class DragDropControllerTests extends WindowTestsBase {
     private static final String TEST_PACKAGE = "com.test.package";
 
     private TestDragDropController mTarget;
-    private WindowProcessController mProcess;
+    private WindowProcessController mDragSourceProcess;
+    private WindowProcessController mOtherAppProcess;
     private WindowState mWindow;
     private IBinder mToken;
 
@@ -169,31 +169,40 @@ public class DragDropControllerTests extends WindowTestsBase {
     }
 
     private WindowState createDropTargetWindow(String name) {
-        return createDropTargetWindow(name, null /* targetDisplay */);
+        return createDropTargetWindow(name, mDragSourceProcess);
+    }
+
+    private WindowState createDropTargetWindow(String name, DisplayContent targetDisplay) {
+        return createDropTargetWindow(newWindowBuilder(name, TYPE_BASE_APPLICATION).setDisplay(
+                targetDisplay).setClientWindow(new TestIWindow()));
     }
 
     /**
      * Creates a window state which can be used as a drop target.
      */
-    private WindowState createDropTargetWindow(String name,
-            @Nullable DisplayContent targetDisplay) {
-        final WindowState window;
-        if (targetDisplay == null) {
-            final Task task = new TaskBuilder(mSupervisor).build();
-            final ActivityRecord activity = new ActivityBuilder(mAtm).setTask(task).setUseProcess(
-                    mProcess).build();
-            window = newWindowBuilder(name, TYPE_BASE_APPLICATION).setWindowToken(
-                    activity).setClientWindow(new TestIWindow()).build();
-        } else {
-            window = newWindowBuilder(name, TYPE_BASE_APPLICATION).setDisplay(
-                    targetDisplay).setClientWindow(new TestIWindow()).build();
-        }
+    private WindowState createDropTargetWindow(String name, WindowProcessController process) {
+        final Task task = new TaskBuilder(mSupervisor).build();
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setTask(task)
+                .setUseProcess(process).setUid(process.mUid).build();
+        return createDropTargetWindow(newWindowBuilder(name, TYPE_BASE_APPLICATION).setWindowToken(
+                  activity).setClientWindow(new TestIWindow()));
+    }
+
+    private WindowState createDropTargetWindow(WindowStateBuilder windowStateBuilder) {
+        final WindowState window = windowStateBuilder.build();
 
         // Use a new TestIWindow so we don't collect events for other windows
         final InputChannel channel = window.openInputChannel();
         channel.dispose();
         window.mHasSurface = true;
         mWm.mWindowMap.put(window.mClient.asBinder(), window);
+        return window;
+    }
+
+    private WindowState createGlobalDragInterceptWindow() {
+        WindowState window = createDropTargetWindow("Global drag test window", mOtherAppProcess);
+        window.mAttrs.privateFlags |= PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP;
+        window.setViewVisibility(View.GONE);
         return window;
     }
 
@@ -211,7 +220,10 @@ public class DragDropControllerTests extends WindowTestsBase {
     @Before
     public void setUp() throws Exception {
         mTarget = new TestDragDropController(mWm, mWm.mH.getLooper());
-        mProcess = mSystemServicesTestRule.addProcess(TEST_PACKAGE, "testProc", TEST_PID, TEST_UID);
+        mDragSourceProcess =
+                mSystemServicesTestRule.addProcess(TEST_PACKAGE, "testProc", TEST_PID, TEST_UID);
+        mOtherAppProcess = mSystemServicesTestRule.addProcess(
+                TEST_PACKAGE, "otherAppProc", TEST_PID + 1, TEST_UID + 1);
         mWindow = createDropTargetWindow("Drag test window");
         doReturn(mWindow).when(mDisplayContent).getTouchableWinAtPointLocked(0, 0);
         when(mWm.mInputManager.startDragAndDrop(any(IBinder.class), any(IBinder.class))).thenReturn(
@@ -267,13 +279,12 @@ public class DragDropControllerTests extends WindowTestsBase {
 
     @Test
     public void testPrivateInterceptGlobalDragDropFlagBehaviour() {
-        mWindow.mAttrs.privateFlags |= PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP;
-        mWindow.setViewVisibility(View.GONE);
+        WindowState dropTargetWindow = createGlobalDragInterceptWindow();
 
         // Necessary for now since DragState.sendDragStartedLocked() will recycle drag events
         // immediately after dispatching, which is a problem when using mockito arguments captor
         // because it returns and modifies the same drag event
-        TestIWindow iwindow = (TestIWindow) mWindow.mClient;
+        TestIWindow iwindow = (TestIWindow) dropTargetWindow.mClient;
         final ArrayList<DragEvent> dragEvents = new ArrayList<>();
         iwindow.setDragEventJournal(dragEvents);
 
@@ -286,9 +297,10 @@ public class DragDropControllerTests extends WindowTestsBase {
                     // Verify after consuming that the drag surface is relinquished
                     try {
                         mTarget.deferDragStateClose();
-                        mTarget.reportDropWindow(mWindow.mInputChannelToken, 0, 0, 0, 0, 0);
+                        mTarget.reportDropWindow(
+                                dropTargetWindow.mInputChannelToken, 0, 0, 0, 0, 0);
                         // Verify the drop event includes the drag surface
-                        mTarget.handleMotionEvent(false, mWindow.getDisplayId(), 0, 0);
+                        mTarget.handleMotionEvent(false, dropTargetWindow.getDisplayId(), 0, 0);
                         final DragEvent dropEvent = dragEvents.get(dragEvents.size() - 1);
                         assertTrue(dropEvent.getDragSurface() != null);
 
@@ -302,9 +314,11 @@ public class DragDropControllerTests extends WindowTestsBase {
 
     @Test
     public void testPrivateInterceptGlobalDragDropIgnoresNonLocalWindows() {
-        WindowState nonLocalWindow = createDropTargetWindow("App drag test window");
-        WindowState globalInterceptWindow = createDropTargetWindow("Global drag test window");
-        globalInterceptWindow.mAttrs.privateFlags |= PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP;
+        WindowState sameAppWindow =
+                createDropTargetWindow("App drag same app test window", mDragSourceProcess);
+        WindowState otherAppWindow =
+                createDropTargetWindow("App drag test window", mOtherAppProcess);
+        WindowState globalInterceptWindow = createGlobalDragInterceptWindow();
 
         // Necessary for now since DragState.sendDragStartedLocked() will recycle drag events
         // immediately after dispatching, which is a problem when using mockito arguments captor
@@ -312,9 +326,15 @@ public class DragDropControllerTests extends WindowTestsBase {
         TestIWindow localIWindow = (TestIWindow) mWindow.mClient;
         final ArrayList<DragEvent> localWindowDragEvents = new ArrayList<>();
         localIWindow.setDragEventJournal(localWindowDragEvents);
-        TestIWindow nonLocalIWindow = (TestIWindow) nonLocalWindow.mClient;
-        final ArrayList<DragEvent> nonLocalWindowDragEvents = new ArrayList<>();
-        nonLocalIWindow.setDragEventJournal(nonLocalWindowDragEvents);
+
+        TestIWindow sameAppIWindow = (TestIWindow) sameAppWindow.mClient;
+        final ArrayList<DragEvent> sameAppWindowDragEvents = new ArrayList<>();
+        sameAppIWindow.setDragEventJournal(sameAppWindowDragEvents);
+
+        TestIWindow otherAppIWindow = (TestIWindow) otherAppWindow.mClient;
+        final ArrayList<DragEvent> otherAppWindowDragEvents = new ArrayList<>();
+        otherAppIWindow.setDragEventJournal(otherAppWindowDragEvents);
+
         TestIWindow globalInterceptIWindow = (TestIWindow) globalInterceptWindow.mClient;
         final ArrayList<DragEvent> globalInterceptWindowDragEvents = new ArrayList<>();
         globalInterceptIWindow.setDragEventJournal(globalInterceptWindowDragEvents);
@@ -323,7 +343,8 @@ public class DragDropControllerTests extends WindowTestsBase {
                 createClipDataForActivity(null, mock(UserHandle.class)), (unused) -> {
                     // Verify the start-drag event is sent for the local and global intercept window
                     // but not the other window
-                    assertTrue(nonLocalWindowDragEvents.isEmpty());
+                    assertTrue(otherAppWindowDragEvents.isEmpty());
+                    assertTrue(sameAppWindowDragEvents.isEmpty());
                     assertTrue(localWindowDragEvents.get(0).getAction() == ACTION_DRAG_STARTED);
                     assertTrue(globalInterceptWindowDragEvents.get(0).getAction()
                             == ACTION_DRAG_STARTED);
@@ -340,7 +361,8 @@ public class DragDropControllerTests extends WindowTestsBase {
                     mToken = globalInterceptWindow.mClient.asBinder();
 
                     // Verify the drop event is only sent for the global intercept window
-                    assertTrue(nonLocalWindowDragEvents.isEmpty());
+                    assertTrue(otherAppWindowDragEvents.isEmpty());
+                    assertTrue(sameAppWindowDragEvents.isEmpty());
                     assertNotEquals(ACTION_DROP, localWindowDragEvents.getLast().getAction());
                     assertEquals(ACTION_DROP,
                             globalInterceptWindowDragEvents.getLast().getAction());
@@ -353,14 +375,77 @@ public class DragDropControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void testPrivateInterceptGlobalDragDropGetsDragFlags() {
-        mWindow.mAttrs.privateFlags |= PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP;
-        mWindow.setViewVisibility(View.GONE);
+    public void testPrivateInterceptGlobalInSameAppDragDropIgnoresNonAppWindows() {
+        WindowState sameAppWindow =
+                createDropTargetWindow("App drag same app test window", mDragSourceProcess);
+        WindowState otherAppWindow =
+                createDropTargetWindow("App drag test window", mOtherAppProcess);
+        WindowState globalInterceptWindow = createGlobalDragInterceptWindow();
 
         // Necessary for now since DragState.sendDragStartedLocked() will recycle drag events
         // immediately after dispatching, which is a problem when using mockito arguments captor
         // because it returns and modifies the same drag event
-        TestIWindow iwindow = (TestIWindow) mWindow.mClient;
+        TestIWindow localIWindow = (TestIWindow) mWindow.mClient;
+        final ArrayList<DragEvent> localWindowDragEvents = new ArrayList<>();
+        localIWindow.setDragEventJournal(localWindowDragEvents);
+
+        TestIWindow sameAppIWindow = (TestIWindow) sameAppWindow.mClient;
+        final ArrayList<DragEvent> sameAppWindowDragEvents = new ArrayList<>();
+        sameAppIWindow.setDragEventJournal(sameAppWindowDragEvents);
+
+        TestIWindow otherAppIWindow = (TestIWindow) otherAppWindow.mClient;
+        final ArrayList<DragEvent> otherAppWindowDragEvents = new ArrayList<>();
+        otherAppIWindow.setDragEventJournal(otherAppWindowDragEvents);
+
+        TestIWindow globalInterceptIWindow = (TestIWindow) globalInterceptWindow.mClient;
+        final ArrayList<DragEvent> globalInterceptWindowDragEvents = new ArrayList<>();
+        globalInterceptIWindow.setDragEventJournal(globalInterceptWindowDragEvents);
+
+        startDrag(View.DRAG_FLAG_GLOBAL_SAME_APPLICATION | View.DRAG_FLAG_GLOBAL_URI_READ,
+                createClipDataForActivity(null, mock(UserHandle.class)), (unused) -> {
+                    // Verify the start-drag event is sent for the local and global intercept window
+                    // but not the other window
+                    assertTrue(otherAppWindowDragEvents.isEmpty());
+                    assertTrue(localWindowDragEvents.get(0).getAction() == ACTION_DRAG_STARTED);
+                    assertTrue(sameAppWindowDragEvents.get(0).getAction() == ACTION_DRAG_STARTED);
+                    assertTrue(globalInterceptWindowDragEvents.get(0).getAction()
+                            == ACTION_DRAG_STARTED);
+
+                    // Verify that only the global intercept window receives the clip data with the
+                    // resolved activity info for the drag
+                    assertNull(localWindowDragEvents.get(0).getClipData());
+                    assertNull(sameAppWindowDragEvents.get(0).getClipData());
+                    assertTrue(globalInterceptWindowDragEvents.get(
+                            0).getClipData().willParcelWithActivityInfo());
+
+                    mTarget.reportDropWindow(globalInterceptWindow.mInputChannelToken, 0, 0, 0, 0,
+                            0);
+                    mTarget.handleMotionEvent(false, globalInterceptWindow.getDisplayId(), 0, 0);
+                    mToken = globalInterceptWindow.mClient.asBinder();
+
+                    // Verify the drop event is only sent for the global intercept window
+                    assertTrue(otherAppWindowDragEvents.isEmpty());
+                    assertNotEquals(ACTION_DROP, localWindowDragEvents.getLast().getAction());
+                    assertNotEquals(ACTION_DROP, sameAppWindowDragEvents.getLast().getAction());
+                    assertEquals(ACTION_DROP,
+                            globalInterceptWindowDragEvents.getLast().getAction());
+
+                    // Verify that item extras were not sent with the drop event
+                    assertNull(localWindowDragEvents.getLast().getClipData());
+                    assertNull(sameAppWindowDragEvents.getLast().getClipData());
+                    assertFalse(globalInterceptWindowDragEvents.getLast().getClipData()
+                            .willParcelWithActivityInfo());
+                });
+    }
+
+    @Test
+    public void testPrivateInterceptGlobalDragDropGetsDragFlags() {
+        WindowState dropTargetWindow = createGlobalDragInterceptWindow();
+
+        // Necessary for now since DragState.sendDragStartedLocked() will recycle drag events
+        // immediately after dispatching, which is a problem when using mockito arguments captor
+        // because it returns and modifies the same drag event
+        TestIWindow iwindow = (TestIWindow) dropTargetWindow.mClient;
         final ArrayList<DragEvent> dragEvents = new ArrayList<>();
         iwindow.setDragEventJournal(dragEvents);
 
@@ -374,9 +459,10 @@ public class DragDropControllerTests extends WindowTestsBase {
 
                     try {
                         mTarget.deferDragStateClose();
-                        mTarget.reportDropWindow(mWindow.mInputChannelToken, 0, 0, 0, 0, 0);
+                        mTarget.reportDropWindow(
+                                dropTargetWindow.mInputChannelToken, 0, 0, 0, 0, 0);
                         // Verify the drop event does not have the drag flags
-                        mTarget.handleMotionEvent(false, mWindow.getDisplayId(), 0, 0);
+                        mTarget.handleMotionEvent(false, dropTargetWindow.getDisplayId(), 0, 0);
                         final DragEvent dropEvent = dragEvents.get(dragEvents.size() - 1);
                         assertTrue(dropEvent.getDragFlags() == (View.DRAG_FLAG_GLOBAL
                                 | View.DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG));
@@ -986,7 +1072,7 @@ public class DragDropControllerTests extends WindowTestsBase {
                     "drag surface").setBufferSize(100, 100).setFormat(
                     PixelFormat.TRANSLUCENT).build();
             assertTrue(mWm.mInputManager.startDragAndDrop(new Binder(), new Binder()));
-            mToken = mTarget.performDrag(TEST_PID, 0, mWindow.mClient, flag, surface,
+            mToken = mTarget.performDrag(TEST_PID, TEST_UID, mWindow.mClient, flag, surface,
                     InputDevice.SOURCE_MOUSE, 0, 0, 0, startInWindowX, startInWindowY, 0, 0, data);
             assertNotNull(mToken);
 
