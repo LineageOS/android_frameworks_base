@@ -41,7 +41,7 @@ import com.android.systemui.mediaprojection.permission.ENTIRE_SCREEN
 import com.android.systemui.mediaprojection.permission.SINGLE_APP
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
-import com.android.systemui.screenrecord.data.repository.screenRecordingStartStopRepository
+import com.android.systemui.screenrecord.data.repository.screenRecordingServiceRepository
 import com.android.systemui.shade.data.repository.shadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.systemUIDialogDotFactory
@@ -103,7 +103,7 @@ class ScreenRecordPermissionDialogDelegateTest : SysuiTestCase() {
                 kosmos.systemUIDialogDotFactory,
                 context,
                 displayManager,
-                kosmos.screenRecordingStartStopRepository,
+                kosmos.screenRecordingServiceRepository,
                 kosmos.shadeDialogContextInteractor,
             )
         dialog = underTest.createDialog()

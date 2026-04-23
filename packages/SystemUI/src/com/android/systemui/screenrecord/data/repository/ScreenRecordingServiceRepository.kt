@@ -84,7 +84,7 @@ constructor(
     private val screenRecordUxController: ScreenRecordUxController,
     private val serviceFlow: Flow<IScreenRecordingService?>,
     private val logger: ScreenRecordingLogger,
-) : ScreenRecordingStartStopRepository, ScreenRecordRepository {
+) : ScreenRecordRepository {
 
     @Inject
     constructor(
@@ -229,7 +229,7 @@ constructor(
         }
     }
 
-    override fun startRecording(parameters: ScreenRecordingParameters) {
+    fun startRecording(parameters: ScreenRecordingParameters) {
         require(parameters.displayId != Display.INVALID_DISPLAY) { "Provide a valid displayId" }
         statusUpdates.update { currentStatus -> currentStatus as? Started ?: Started(parameters) }
     }
@@ -353,7 +353,7 @@ private fun <T> countDownFlow(
         emit(onTick(millisLeft.milliseconds))
         val delayDuration = millisLeft.coerceAtMost(intervalInMillis)
         millisLeft -= delayDuration
-        delay(delayDuration)
+        delay(delayDuration.milliseconds)
     }
     emit(onTick(0.milliseconds))
     onFinished()

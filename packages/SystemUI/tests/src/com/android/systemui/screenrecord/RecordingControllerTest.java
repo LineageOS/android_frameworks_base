@@ -52,9 +52,8 @@ import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger;
 import com.android.systemui.mediaprojection.SessionCreationSource;
 import com.android.systemui.mediaprojection.devicepolicy.ScreenCaptureDevicePolicyResolver;
 import com.android.systemui.mediaprojection.devicepolicy.ScreenCaptureDisabledDialogDelegate;
+import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository;
 import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepositoryKosmosKt;
-import com.android.systemui.screenrecord.data.repository.ScreenRecordingStartStopRepository;
-import com.android.systemui.screenrecord.data.repository.ScreenRecordingStartStopRepositoryKosmosKt;
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters;
 import com.android.systemui.settings.UserTrackerKosmosKt;
 import com.android.systemui.statusbar.phone.SystemUIDialog;
@@ -133,11 +132,7 @@ public class RecordingControllerTest extends SysuiTestCase {
                 mScreenRecordPermissionContentManagerFactory
         );
         ScreenRecordUxControllerKosmosKt.setScreenRecordUxController(mKosmos, uxController);
-        ScreenRecordingStartStopRepositoryKosmosKt.setScreenRecordingStartStopRepository(
-                mKosmos,
-                ScreenRecordingServiceRepositoryKosmosKt.getScreenRecordingServiceRepository(
-                        mKosmos)
-        );
+
         mController = uxController.getRecordingController();
         mController.addCallback(mCallback);
     }
@@ -273,8 +268,8 @@ public class RecordingControllerTest extends SysuiTestCase {
     }
 
     private Runnable start() {
-        ScreenRecordingStartStopRepository repository =
-                ScreenRecordingStartStopRepositoryKosmosKt.getScreenRecordingStartStopRepository(
+        ScreenRecordingServiceRepository repository =
+                ScreenRecordingServiceRepositoryKosmosKt.getScreenRecordingServiceRepository(
                         mKosmos);
         return () -> repository.startRecording(
                 new ScreenRecordingParameters(null, ScreenRecordingAudioSource.NONE, 0,
@@ -282,8 +277,8 @@ public class RecordingControllerTest extends SysuiTestCase {
     }
 
     private Runnable stop() {
-        ScreenRecordingStartStopRepository repository =
-                ScreenRecordingStartStopRepositoryKosmosKt.getScreenRecordingStartStopRepository(
+        ScreenRecordingServiceRepository repository =
+                ScreenRecordingServiceRepositoryKosmosKt.getScreenRecordingServiceRepository(
                         mKosmos);
         return () -> repository.stopRecording(StopReason.STOP_HOST_APP);
     }
