@@ -40,7 +40,6 @@ import com.android.app.tracing.traceSection
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
 import com.android.systemui.Dumpable
-import com.android.systemui.Flags
 import com.android.systemui.Flags.enableSuggestedDeviceUi
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -576,29 +575,24 @@ constructor(
 
     private fun reorderAllPlayers() {
         mediaContent.removeAllViews()
-        if (Flags.mediaControlsReorderFix()) {
-            var left = 0
-            val width = mediaCarouselScrollHandler.playerWidthPlusPadding
-            if (isRtl) {
-                left = (MediaPlayerData.players().size - 1) * width
-            }
-            for (mediaPlayer in MediaPlayerData.players()) {
-                mediaPlayer.mediaViewHolder?.let {
-                    val player = it.player
-                    player.layout(left, 0, left + player.width, player.height)
-                    mediaContent.addView(player)
-                    if (isRtl) {
-                        left -= width
-                    } else {
-                        left += width
-                    }
+        var left = 0
+        val width = mediaCarouselScrollHandler.playerWidthPlusPadding
+        if (isRtl) {
+            left = (MediaPlayerData.players().size - 1) * width
+        }
+        for (mediaPlayer in MediaPlayerData.players()) {
+            mediaPlayer.mediaViewHolder?.let {
+                val player = it.player
+                player.layout(left, 0, left + player.width, player.height)
+                mediaContent.addView(player)
+                if (isRtl) {
+                    left -= width
+                } else {
+                    left += width
                 }
             }
-        } else {
-            for (mediaPlayer in MediaPlayerData.players()) {
-                mediaPlayer.mediaViewHolder?.let { mediaContent.addView(it.player) }
-            }
         }
+
         mediaCarouselScrollHandler.onPlayersChanged()
         mediaControlChipInteractor.updateMediaControlChipModelLegacy(
             MediaPlayerData.getFirstActiveMediaData()
