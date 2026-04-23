@@ -89,16 +89,14 @@ public abstract class AppServiceFinder<TServiceType, TServiceInterfaceType exten
     }
 
     /**
-     * Returns the required {@link ServiceInfo} flags that a service must declare to be eligible for
-     * binding.
-     *
-     * <p>If a service does not define these required flags, the system will not bind to it.
+     * Returns whether the Private Compute Core (PCC) sandbox is mandated for a service to be bound.
      *
      * @param userId the user ID
-     * @return the required flags; default is 0 (no flags required)
+     * @return {@code true} if the sandbox is mandated, or {@code false} otherwise; default is
+     *     {@code false} (no sandbox required)
      */
-    protected int getRequiredServiceFlags(int userId) {
-        return 0;
+    protected boolean requiresPcc(int userId) {
+        return false;
     }
 
     /** Human readable description of the type of apps; e.g. [Default SMS app] */
@@ -143,6 +141,7 @@ public abstract class AppServiceFinder<TServiceType, TServiceInterfaceType exten
             }
 
             final StringBuilder errorMessage = new StringBuilder();
+            final boolean requiresPcc = requiresPcc(userId);
             final ServiceInfo service = AppBindingUtils.findService(
                     targetPackage,
                     userId,
@@ -150,7 +149,8 @@ public abstract class AppServiceFinder<TServiceType, TServiceInterfaceType exten
                     getServicePermission(),
                     getServiceClass(),
                     ipm,
-                    errorMessage);
+                    errorMessage,
+                    requiresPcc);
 
             if (service == null) {
                 final String message = errorMessage.toString();
