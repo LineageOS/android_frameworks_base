@@ -46,6 +46,7 @@ import android.window.WindowContainerTransaction
 import androidx.core.content.res.use
 import com.android.app.tracing.traceSection
 import com.android.internal.annotations.VisibleForTesting
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.BoxShadowHelper
 import com.android.wm.shell.common.DisplayController
@@ -224,7 +225,6 @@ abstract class WindowDecoration2<T>(
             val taskBounds = taskInfo.getConfiguration().windowConfiguration.bounds
             val taskWidth = taskBounds.width()
             val taskHeight = taskBounds.height()
-
             val borderSettings =
                 if (params.borderSettingsId != Resources.ID_NULL) {
                     BoxShadowHelper.getBorderSettings(decorWindowContext, params.borderSettingsId)
@@ -340,7 +340,7 @@ abstract class WindowDecoration2<T>(
         val released = captionController?.close(finalWct, t) == true
         captionController = null
 
-        if (shouldApplyTransactions) {
+        if (!shouldApplyTransactions) {
             return released
         }
 
@@ -378,11 +378,12 @@ abstract class WindowDecoration2<T>(
 
         if (params.shouldSetBackground) {
             val backgroundColorInt =
-                if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
-                    params.runningTaskInfo.taskDescription?.backgroundColor?.takeIf { it != 0 }
-                        ?: getBackgroundColor(decorWindowContext)
-                } else {
-                    getBackgroundColor(decorWindowContext)
+                when {
+                    DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue ||
+                        Flags.useTaskDescriptionBackgroundColorBugfix() ->
+                        params.runningTaskInfo.taskDescription?.backgroundColor?.takeIf { it != 0 }
+                            ?: getBackgroundColor(decorWindowContext)
+                    else -> getBackgroundColor(decorWindowContext)
                 }
             val tmpColor =
                 floatArrayOf(
@@ -615,22 +616,28 @@ abstract class WindowDecoration2<T>(
     }
 
     /** Releases all window decoration views. */
-    private fun releaseViews(wct: WindowContainerTransaction) =
+    private fun releaseViews(wct: WindowContainerTransaction, isFromClose: Boolean = false) =
         traceSection(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
             name = "WindowDecoration2#releaseViews",
         ) {
             val t = surfaceControlTransactionSupplier()
+
             var released = false
 
             decorationContainerSurface?.let {
+                when {
+                    isFromClose &&
+                        !DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+                        Flags.useTaskDescriptionBackgroundColorBugfix() &&
+                        taskSurface.isValid -> t.unsetColor(taskSurface)
+                }
                 t.remove(it)
                 decorationContainerSurface = null
                 released = true
             }
 
             released = released or releaseCaptionController(wct, t)
-
             if (released) {
                 t.apply()
             }
@@ -641,7 +648,7 @@ abstract class WindowDecoration2<T>(
             displayController.removeDisplayWindowListener(onDisplaysChangedListener)
             taskDragResizer?.close()
             val wct = windowContainerTransactionSupplier()
-            releaseViews(wct)
+            releaseViews(wct, isFromClose = true)
             if (!wct.isEmpty) {
                 mainScope.launch {
                     transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
