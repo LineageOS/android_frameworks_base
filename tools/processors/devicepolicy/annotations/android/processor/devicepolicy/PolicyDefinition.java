@@ -82,5 +82,5 @@ public @interface PolicyDefinition {
      * required permissions to the role; make sure to update the permissions for the
      * DEVICE_CONTROLLER role in packages/modules/Permission/PermissionController/res/xml/roles.xml.
      */
-    AllowedRoles allowedRoles() default @AllowedRoles;
+    AllowedRoles allowedRoles();
 }

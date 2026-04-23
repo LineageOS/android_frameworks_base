@@ -21,6 +21,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 import android.app.admin.PackageIdentifier;
 import android.app.admin.PolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
+import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.PackagePolicyDefinition;
 import android.processor.devicepolicy.PackageResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
@@ -42,7 +43,8 @@ public final class PackagePolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             resolutionMechanism = @PackageResolutionMechanism(custom = true))
     public static final PolicyIdentifier<PackageIdentifier> SIMPLE_PACKAGE_POLICY =
             new PolicyIdentifier<>("SIMPLE_PACKAGE_POLICY");
