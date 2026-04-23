@@ -25,7 +25,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
-import com.android.systemui.Flags.FLAG_NOTIFICATION_SHADE_BLUR
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
@@ -60,7 +59,6 @@ import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.launch
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,7 +81,6 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
         with(kosmos) {
             sceneContainerStartable.start()
             enableDualShade()
-            runCurrent()
             underTest.activateIn(testScope)
         }
 
@@ -113,6 +110,41 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun replaceOverlayIfStale_toSingleShade_switchesToQuickSettingsScene() =
+        kosmos.runTest {
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+
+            enableDualShade()
+            shadeInteractor.expandQuickSettingsShade("test")
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
+
+            enableSingleShade()
+            underTest.replaceOverlayIfStale()
+            assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
+            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
+        }
+
+    @Test
+    fun replaceOverlayIfStale_toLockscreen_doesNotSwitchToQuickSettingsScene() =
+        kosmos.runTest {
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+
+            enableDualShade()
+            shadeInteractor.expandQuickSettingsShade("test")
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
+
+            enableSingleShade()
+            sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            underTest.replaceOverlayIfStale()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
+        }
+
+    @Test
     fun shadeNotTouchable_hidesShade() =
         kosmos.runTest {
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
@@ -123,25 +155,6 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
 
             lockDevice()
             assertThat(isShadeTouchable).isFalse()
-            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
-        }
-
-    @Test
-    fun shadeModeChanged_single_switchesToQuickSettingsScene() =
-        kosmos.runTest {
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-
-            testScope.backgroundScope.launch { underTest.detectShadeModeChanges() }
-            enableDualShade()
-            shadeInteractor.expandQuickSettingsShade("test")
-            runCurrent()
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
-
-            enableSingleShade()
-            runCurrent()
-            assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
             assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
         }
 
