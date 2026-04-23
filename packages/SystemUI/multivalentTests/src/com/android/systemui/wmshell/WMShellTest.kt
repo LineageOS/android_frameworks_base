@@ -48,6 +48,7 @@ import com.android.systemui.notetask.NoteTaskInitializer
 import com.android.systemui.settings.FakeDisplayTracker
 import com.android.systemui.settings.userTracker
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_HOME_SCREEN_PEEKING
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.commandQueue
 import com.android.systemui.statusbar.commandline.commandRegistry
@@ -56,8 +57,10 @@ import com.android.systemui.statusbar.policy.keyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.util.kotlin.javaAdapter
+import com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING
 import com.android.wm.shell.desktopmode.api.DesktopMode
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.onehanded.OneHanded
 import com.android.wm.shell.onehanded.OneHandedEventCallback
 import com.android.wm.shell.onehanded.OneHandedTransitionCallback
@@ -311,6 +314,38 @@ class WMShellTest : SysuiTestCase() {
 
             verify(shellInterface)
                 .onUserChanged(eq(userId), argThat { context -> context.userId == userId })
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun initDesktopMode_homeScreenPeekingEnabled_registersListener() =
+        kosmos.runTest {
+            underTest.initDesktopMode(desktopMode)
+            verify(desktopMode)
+                .addPeekStateListener(
+                    any(DesktopHomeScreenPeekState.OnPeekStateChangeListener::class.java)
+                )
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun homeScreenPeekingStateChange_updatesSystemUiFlag() =
+        kosmos.runTest {
+            val displayId = Display.DEFAULT_DISPLAY
+            val displaySysUiState = perDisplayRepository[displayId]
+            underTest.initDesktopMode(desktopMode)
+            val listenerCaptor =
+                ArgumentCaptor.forClass(
+                    DesktopHomeScreenPeekState.OnPeekStateChangeListener::class.java
+                )
+            verify(desktopMode).addPeekStateListener(listenerCaptor.capture())
+            val listener = listenerCaptor.value
+            displaySysUiState?.setFlag(SYSUI_STATE_HOME_SCREEN_PEEKING, false)?.commitUpdate()
+
+            listener.onPeekStarted(displayId)
+            fakeExecutor.runAllReady()
+
+            assertThat(displaySysUiState?.isFlagEnabled(SYSUI_STATE_HOME_SCREEN_PEEKING)).isTrue()
         }
 
     private companion object {

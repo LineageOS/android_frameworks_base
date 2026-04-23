@@ -820,11 +820,13 @@ public abstract class WMShellModule {
             Optional<DesktopTasksController> desktopTasksController,
             Optional<DesktopFirstListenerManager> desktopFirstListenerManager,
             DesktopHomeScreenPeekController desktopHomeScreenPeekController,
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState,
             @ShellMainThread ShellExecutor mainExecutor) {
         return new DesktopModeImpl(
                 desktopTasksController,
                 desktopFirstListenerManager,
                 desktopHomeScreenPeekController,
+                desktopHomeScreenPeekState,
                 mainExecutor);
     }
 

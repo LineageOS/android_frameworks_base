@@ -144,6 +144,8 @@ public class QuickStepContract {
     public static final long SYSUI_STATE_DUAL_SHADE_ENABLED = 1L << 38;
     // A SysUI dialog is showing that should stash the taskbar.
     public static final long SYSUI_STATE_DIALOG_STASH_TASKBAR = 1L << 39;
+    // The home screen is peeking in desktop mode.
+    public static final long SYSUI_STATE_HOME_SCREEN_PEEKING = 1L << 40;
 
     // Mask for SystemUiStateFlags to isolate SYSUI_STATE_AWAKE and
     // SYSUI_STATE_WAKEFULNESS_TRANSITION, to match WAKEFULNESS_* constants
@@ -198,6 +200,7 @@ public class QuickStepContract {
             SYSUI_STATE_BACK_DISMISS_IME,
             SYSUI_STATE_DUAL_SHADE_ENABLED,
             SYSUI_STATE_DIALOG_STASH_TASKBAR,
+            SYSUI_STATE_HOME_SCREEN_PEEKING,
     })
     public @interface SystemUiStateFlags {}
 
@@ -319,6 +322,9 @@ public class QuickStepContract {
         }
         if ((flags & SYSUI_STATE_DIALOG_STASH_TASKBAR) != 0) {
             str.add("dialog_stash_taskbar");
+        }
+        if ((flags & SYSUI_STATE_HOME_SCREEN_PEEKING) != 0) {
+            str.add("home_screen_peeking");
         }
 
         return str.toString();

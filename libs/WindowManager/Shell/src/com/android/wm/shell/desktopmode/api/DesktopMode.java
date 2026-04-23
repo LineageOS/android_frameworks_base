@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.graphics.Region;
 
 import com.android.wm.shell.desktopmode.data.DesktopRepository;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
 import com.android.wm.shell.shared.annotations.ExternalThread;
 import com.android.wm.shell.shared.desktopmode.DesktopFirstListener;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
@@ -115,4 +116,7 @@ public interface DesktopMode {
 
     /** Called when requested to toggle peek state in desktop mode. */
     void togglePeek(int displayId);
+
+    /** Adds a listener to update on Peek State changes. */
+    void addPeekStateListener(DesktopHomeScreenPeekState.OnPeekStateChangeListener listener);
 }

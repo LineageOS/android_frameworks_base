@@ -26,6 +26,7 @@ import com.android.wm.shell.desktopmode.data.DesktopRepository.DeskChangeListene
 import com.android.wm.shell.desktopmode.data.DesktopRepository.VisibleTasksListener
 import com.android.wm.shell.desktopmode.desktopfirst.DesktopFirstListenerManager
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.annotations.ExternalThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -43,6 +44,7 @@ class DesktopModeImpl(
     private val desktopTasksController: Optional<DesktopTasksController>,
     private val desktopFirstListenerManager: Optional<DesktopFirstListenerManager>,
     private val desktopHomeScreenPeekController: DesktopHomeScreenPeekController,
+    private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
     @ShellMainThread private val mainExecutor: ShellExecutor,
 ) : DesktopMode {
     override fun addVisibleTasksListener(
@@ -197,6 +199,12 @@ class DesktopModeImpl(
                 desktopHomeScreenPeekController.peek()
             }
         }
+    }
+
+    override fun addPeekStateListener(
+        listener: DesktopHomeScreenPeekState.OnPeekStateChangeListener
+    ) {
+        mainExecutor.execute { desktopHomeScreenPeekState.addListener(listener) }
     }
 
     companion object {
