@@ -17,12 +17,12 @@
 package com.android.server.am.psc;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager.ProcessState;
 import android.content.Context;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Slog;
 
-import com.android.server.am.Flags;
 import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
 
@@ -42,9 +42,9 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
     private BoundServiceSession mBoundServiceSession;
     /**
      * The service binding edge from the service client to the host.
-     * This is {@code null} unless {@link Flags#enableCapabilityControllerComputation} is true.
+     * This is {@code null} unless {@link ProcessGraph#isEnabled()} is true.
      */
-    private final ServiceBindingEdge mServiceBindingEdge;
+    private final @Nullable ServiceBindingEdge mServiceBindingEdge;
 
     /** Returns the {@link ActivityServiceConnectionsHolder} associated with this connection. */
     public abstract ActivityServiceConnectionsHolder getActivity();
@@ -70,7 +70,7 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
     public ConnectionRecordInternal(long flags) {
         this.mFlags = flags;
 
-        if (Flags.enableCapabilityControllerComputation()) {
+        if (ProcessGraph.isEnabled()) {
             mServiceBindingEdge = new ServiceBindingEdge(this);
         } else {
             mServiceBindingEdge = null;
@@ -160,8 +160,8 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
         mBoundServiceSession = boundServiceSession;
     }
 
-    /** This is {@code null} unless {@link Flags#enableCapabilityControllerComputation} is true. */
-    final ServiceBindingEdge getServiceBindingEdge() {
+    /** This is {@code null} unless {@link ProcessGraph#isEnabled()} is true. */
+    final @Nullable ServiceBindingEdge getServiceBindingEdge() {
         return mServiceBindingEdge;
     }
 

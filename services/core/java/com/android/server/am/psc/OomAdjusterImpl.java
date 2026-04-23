@@ -618,8 +618,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         super(serviceLock, procLock, processList, activeUids, adjusterThread, oomConstants,
                 globalState, injector, callback, updateHandler, hostingTypeProvider);
 
-        if (Flags.enableCapabilityControllerComputation()
-                || Flags.enableProcstateControllerComputation()) {
+        if (ProcessGraph.isEnabled()) {
             SystemNode.initInstance(processList);
             mEdgesToUpdate = new ArrayList<>();
             mAddEdgeToUpdateConsumer = mEdgesToUpdate::add;
@@ -898,8 +897,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         // TODO: b/479715665 - After the ProcStateController is launched, make CapabilityController
         //                     switch to use the procState from ProcStateController. Then the
         //                     computation can be moved before computeConnectionsLSP.
-        if (Flags.enableCapabilityControllerComputation()
-                || Flags.enableProcstateControllerComputation()) {
+        if (ProcessGraph.isEnabled()) {
             partialUpdateProcessGraphLSP(targets, reachables, topApp, now);
         }
 

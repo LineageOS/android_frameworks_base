@@ -57,6 +57,17 @@ final class ProcessGraph {
     // Prevent instantiation of this container class.
     private ProcessGraph() {}
 
+    /**
+     * Returns {@code true} if process graph computation is enabled.
+     *
+     * <p>The process graph is used by both {@link CapabilityController} and
+     * {@link ProcStateController} to track process dependencies and propagate importance.
+     */
+    static boolean isEnabled() {
+        return Flags.enableCapabilityControllerComputation()
+                || Flags.enableProcstateControllerComputation();
+    }
+
     /** Encapsulates the global arguments needed for evaluating process states in the graph. */
     static final class GlobalArgs {
         /** The global state of OomAdjuster. */
