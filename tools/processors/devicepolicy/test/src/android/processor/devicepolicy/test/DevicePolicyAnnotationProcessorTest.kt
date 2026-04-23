@@ -40,6 +40,17 @@ class DevicePolicyAnnotationProcessorTest {
         const val POLICY_IDENTIFIER_JAVA = "$RESOURCE_ROOT/TestPolicyIdentifier.java"
         const val POLICY_IDENTIFIER_LOCATION = "android/app/admin/PolicyIdentifier"
         const val POLICY_IDENTIFIER_TEXTPROTO = "$RESOURCE_ROOT/ExpectedPolicyIdentifier.textproto"
+        val POLICY_DEFINITION_FILE_NAMES =
+            listOf(
+                "BooleanPolicy.java",
+                "EnumPolicy.java",
+                "IntegerPolicy.java",
+                "ListOfPackagePolicy.java",
+                "ListOfStringPolicy.java",
+                "LongPolicy.java",
+                "PackagePolicy.java",
+                "StringPolicy.java",
+            )
 
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
@@ -65,6 +76,12 @@ class DevicePolicyAnnotationProcessorTest {
         val requiredSources =
             REQUIRED_SOURCE_FILES.map { JavaFileObjects.forResource(it) }.toTypedArray()
 
+        val policyFiles =
+            POLICY_DEFINITION_FILE_NAMES.map {
+                    JavaFileObjects.forResource("$RESOURCE_ROOT/policies/$it")
+                }
+                .toTypedArray()
+
         val generatedProto =
             compiler.compileExpectSuccess(
                 JavaFileObjects.forSourceString(
@@ -72,6 +89,7 @@ class DevicePolicyAnnotationProcessorTest {
                     loadTextResource(POLICY_IDENTIFIER_JAVA),
                 ),
                 *requiredSources,
+                *policyFiles,
             )
 
         assertThat(generatedProto).isEqualTo(expectedOutput.parseProto(PolicyMetadataList::class))
