@@ -27,13 +27,16 @@ import android.content.theming.ThemeStyle
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.gui.EarlyWakeupInfo
 import android.hardware.display.DisplayManager
+import android.os.Binder
 import android.os.Handler
 import android.provider.Settings
 import android.util.Log
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.DisplayInfo
 import android.view.LayoutInflater
+import android.view.SurfaceControl
 import android.view.SurfaceControlViewHost
 import android.view.View
 import android.view.ViewGroup
@@ -149,6 +152,34 @@ constructor(
 
     @ThemeStyle.Type private var themeStyle: Int? = null
 
+    /**
+     * Transaction to send early wakeup requests to SurfaceFlinger so that GPU can be ready for
+     * heavy rendering.
+     **/
+    private val transaction = SurfaceControl.Transaction()
+    private var isInEarlyWakeUp = false
+    /** Token for early wakeup requests to SurfaceFlinger. */
+    private val earlyWakeupInfo =
+        EarlyWakeupInfo().apply {
+            token = Binder()
+            trace = TAG
+        }
+
+    private val onAttachStateChangeListener =
+        object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+                    startEarlyWakeup()
+                }
+            }
+
+            override fun onViewDetachedFromWindow(view: View) {
+                if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+                    endEarlyWakeup()
+                }
+            }
+        }
+
     init {
         clockController.isPreview = true
         clockController.registerListeners()
@@ -166,6 +197,22 @@ constructor(
             mainHandler.post { provideSurfaceControlViewHost(displayManager) }
         } else {
             runBlocking(context = mainDispatcher) { provideSurfaceControlViewHost(displayManager) }
+        }
+    }
+
+    private fun startEarlyWakeup() {
+        if (!isInEarlyWakeUp) {
+            transaction.setEarlyWakeupStart(earlyWakeupInfo)
+            transaction.apply()
+            isInEarlyWakeUp = true
+        }
+    }
+
+    private fun endEarlyWakeup() {
+        if (isInEarlyWakeUp) {
+            transaction.setEarlyWakeupEnd(earlyWakeupInfo)
+            transaction.apply()
+            isInEarlyWakeUp = false
         }
     }
 
@@ -447,6 +494,14 @@ constructor(
                     launch {
                         windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { isSupported
                             ->
+                            if (finger.isAttachedToWindow) {
+                                if (isSupported) {
+                                    startEarlyWakeup()
+                                } else {
+                                    endEarlyWakeup()
+                                }
+                            }
+
                             if (finger.background is LayerDrawable) {
                                 val blurDrawable =
                                     (finger.background as LayerDrawable).getDrawable(0)
@@ -468,6 +523,8 @@ constructor(
                             }
                         }
                     }
+
+                    finger.addOnAttachStateChangeListener(onAttachStateChangeListener)
                 }
             }
         }
