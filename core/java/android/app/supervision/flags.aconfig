@@ -80,6 +80,17 @@ flag {
 }
 
 flag {
+  name: "forward_alternative_approval_activities_result_data"
+  is_exported: false
+  namespace: "supervision"
+  description: "Updates the Pin invocation activity to forward the result data of alternative approval methods."
+  bug: "497053177"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
  name: "enable_confirm_supervision_approval_api"
  is_exported: false
  namespace: "supervision"
