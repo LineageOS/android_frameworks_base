@@ -207,7 +207,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
 
     SurfaceControl mSurfaceControl;
     SurfaceControl mBackgroundControl;
-    private boolean mDisableBackgroundLayer = false;
+    private boolean mEnableBackgroundLayer = true;
 
     @SurfaceLifecycleStrategy
     private int mRequestedSurfaceLifecycleStrategy = SURFACE_LIFECYCLE_DEFAULT;
@@ -504,15 +504,15 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     }
 
     public SurfaceView(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
-        this(context, attrs, defStyleAttr, defStyleRes, false);
+        this(context, attrs, defStyleAttr, defStyleRes, true /* enableBackgroundLayer */);
     }
 
     /** @hide */
     public SurfaceView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
-            int defStyleRes, boolean disableBackgroundLayer) {
+            int defStyleRes, boolean enableBackgroundLayer) {
         super(context, attrs, defStyleAttr, defStyleRes);
         setWillNotDraw(true);
-        mDisableBackgroundLayer = disableBackgroundLayer;
+        mEnableBackgroundLayer = enableBackgroundLayer;
     }
 
     /**
@@ -1179,7 +1179,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             return;
         }
         if ((mSubLayer < 0) && ((mSurfaceFlags & SurfaceControl.OPAQUE) != 0)
-                && !mDisableBackgroundLayer) {
+                && mEnableBackgroundLayer) {
             t.show(mBackgroundControl);
         } else {
             t.hide(mBackgroundControl);
@@ -2174,6 +2174,18 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         }
         mBackgroundColor = bgColor;
         updateBackgroundColor(t);
+    }
+
+    /**
+     * Sets whether the background layer should be enabled.
+     * @hide
+     */
+    public void setBackgroundLayerEnabled(@NonNull SurfaceControl.Transaction t, boolean enabled) {
+        if (mEnableBackgroundLayer == enabled) {
+            return;
+        }
+        mEnableBackgroundLayer = enabled;
+        updateBackgroundVisibility(t);
     }
 
     @UnsupportedAppUsage(
