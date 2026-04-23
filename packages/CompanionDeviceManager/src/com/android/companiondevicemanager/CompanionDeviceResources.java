@@ -191,6 +191,19 @@ final class CompanionDeviceResources {
         PROFILE_NAMES = unmodifiableMap(map);
     }
 
+    static final Map<String, Integer> PROFILE_NAMES_POSSESSIVE;
+    static {
+        final Map<String, Integer> map = new ArrayMap<>();
+        map.put(DEVICE_PROFILE_WATCH, R.string.profile_name_watch_possessive);
+        map.put(DEVICE_PROFILE_FITNESS_TRACKER, R.string.profile_name_fitness_tracker_possessive);
+        map.put(DEVICE_PROFILE_GLASSES, R.string.profile_name_glasses_possessive);
+        map.put(DEVICE_PROFILE_MEDICAL, R.string.profile_name_medical_possessive);
+        map.put(DEVICE_PROFILE_VIRTUAL_DEVICE, R.string.profile_name_generic_possessive);
+        map.put(null, R.string.profile_name_generic_possessive);
+
+        PROFILE_NAMES_POSSESSIVE = unmodifiableMap(map);
+    }
+
     static final Map<String, Integer> PROFILE_ICONS;
     static {
         final Map<String, Integer> map = new ArrayMap<>();
