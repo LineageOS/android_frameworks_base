@@ -24,8 +24,6 @@ import com.android.settingslib.SignalIcon.MobileIconGroup
 import com.android.settingslib.mobile.TelephonyIcons
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.flags.FeatureFlagsClassic
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.statusbar.core.NewStatusBarIcons
@@ -158,7 +156,6 @@ constructor(
     userSetupRepo: UserSetupRepository,
     @Background private val scope: CoroutineScope,
     private val context: Context,
-    private val featureFlagsClassic: FeatureFlagsClassic,
 ) : MobileIconsInteractor {
 
     // Weak reference lookup for created interactors
@@ -221,10 +218,8 @@ constructor(
             .distinctUntilChanged()
 
     private fun List<SubscriptionModel>.filterBasedOnProvisioning(): List<SubscriptionModel> =
-        if (!featureFlagsClassic.isEnabled(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)) {
-            this
-        } else {
-            this.filter { it.profileClass != PROFILE_CLASS_PROVISIONING }
+        filter {
+            it.profileClass != PROFILE_CLASS_PROVISIONING
         }
 
     /**

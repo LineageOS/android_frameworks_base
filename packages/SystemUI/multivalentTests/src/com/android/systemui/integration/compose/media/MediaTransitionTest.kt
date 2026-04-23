@@ -31,9 +31,6 @@ import com.android.compose.theme.PlatformTheme
 import com.android.internal.logging.InstanceId
 import com.android.systemui.Flags
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
-import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
@@ -58,7 +55,6 @@ import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -69,13 +65,6 @@ import org.junit.runner.RunWith
 @DisableFlags(Flags.FLAG_DUAL_SHADE)
 @SystemUiIntegrationTest
 class MediaTransitionTest : IntegrationTestBase() {
-
-    @Before
-    fun setUp() {
-        kosmos.apply {
-            featureFlagsClassic.fake.setDefault(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)
-        }
-    }
 
     @Test
     fun transitFromShadeToQuickSettings() {

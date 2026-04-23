@@ -24,8 +24,6 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.FakeFeatureFlagsClassic
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
@@ -106,9 +104,6 @@ class WifiTileDataInteractorTest(flags: FlagsParameterization) : SysuiTestCase()
                 FakeUserSetupRepository(),
                 testScope.backgroundScope,
                 context,
-                FakeFeatureFlagsClassic().also {
-                    it.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
-                },
             )
 
         underTest = WifiTileDataInteractor(context, FakeAirplaneModeRepository(), wifiInteractor)

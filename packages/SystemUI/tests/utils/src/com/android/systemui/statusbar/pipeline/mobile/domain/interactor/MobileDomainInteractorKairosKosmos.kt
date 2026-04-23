@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.pipeline.mobile.domain.interactor
 import android.content.applicationContext
 import com.android.settingslib.SignalIcon
 import com.android.settingslib.mobile.TelephonyIcons
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.ActivatedKairosFixture
 import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.Incremental
@@ -56,7 +55,6 @@ val Kosmos.mobileIconsInteractorKairosImpl by ActivatedKairosFixture {
         connectivityRepository,
         userSetupRepository,
         applicationContext,
-        featureFlagsClassic,
     )
 }
 
