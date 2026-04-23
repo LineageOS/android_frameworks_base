@@ -91,6 +91,7 @@ flag {
     name: "beating_effect_api"
     description: "Enables beating vibration effect public API support."
     bug: "494145523"
+    is_exported: true
     metadata {
         purpose: PURPOSE_FEATURE
     }

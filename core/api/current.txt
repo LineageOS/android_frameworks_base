@@ -36717,6 +36717,15 @@ package android.os {
     method @NonNull public static android.os.VibrationEffect.Envelope create(@NonNull android.os.VibrationEffect.WaveformEnvelopeBuilder);
   }
 
+  @FlaggedApi("android.os.vibrator.beating_effect_api") public static final class VibrationEffect.Envelope.BeatingEnvelopeBuilder {
+    ctor public VibrationEffect.Envelope.BeatingEnvelopeBuilder(@FloatRange(from=0.0f, to=1.0f) float, @FloatRange(from=0.0f, fromInclusive=false) float);
+    method @NonNull public android.os.VibrationEffect.Envelope.BeatingEnvelopeBuilder addControlPoint(@FloatRange(from=0.0f, to=1.0f) float, @IntRange(from=1) long);
+    method @NonNull public android.os.VibrationEffect.Envelope build();
+  }
+
+  @FlaggedApi("android.os.vibrator.beating_effect_api") public static final class VibrationEffect.Envelope.BeatingEnvelopeBuilder.ControlPoint {
+  }
+
   @FlaggedApi("android.os.vibrator.composition_api") public static final class VibrationEffect.Event {
   }
 
