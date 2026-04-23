@@ -206,4 +206,9 @@
     <item msgid="9200787142547749446">"Pois päältä"</item>
     <item msgid="1965665798398064399">"Päällä"</item>
   </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"Ei saatavilla"</item>
+    <item msgid="1066087104657394367">"Pois päältä"</item>
+    <item msgid="176718350035680369">"Päällä"</item>
+  </string-array>
 </resources>

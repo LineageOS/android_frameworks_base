@@ -206,4 +206,9 @@
     <item msgid="9200787142547749446">"ஆஃப் செய்யப்பட்டுள்ளது"</item>
     <item msgid="1965665798398064399">"ஆன் செய்யப்பட்டுள்ளது"</item>
   </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"கிடைக்கவில்லை"</item>
+    <item msgid="1066087104657394367">"ஆஃப்"</item>
+    <item msgid="176718350035680369">"ஆன்"</item>
+  </string-array>
 </resources>

@@ -206,4 +206,9 @@
     <item msgid="9200787142547749446">"Imezimwa"</item>
     <item msgid="1965665798398064399">"Imewashwa"</item>
   </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"Haipatikani"</item>
+    <item msgid="1066087104657394367">"Imezimwa"</item>
+    <item msgid="176718350035680369">"Imewashwa"</item>
+  </string-array>
 </resources>

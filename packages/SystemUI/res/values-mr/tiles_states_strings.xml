@@ -206,4 +206,9 @@
     <item msgid="9200787142547749446">"बंद आहे"</item>
     <item msgid="1965665798398064399">"सुरू आहे"</item>
   </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"उपलब्ध नाही"</item>
+    <item msgid="1066087104657394367">"बंद आहे"</item>
+    <item msgid="176718350035680369">"सुरू आहे"</item>
+  </string-array>
 </resources>
