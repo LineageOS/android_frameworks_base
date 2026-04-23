@@ -62,11 +62,6 @@ public class DisplayManagerFlags {
             Flags::blockAutobrightnessChangesOnStylusUsage
     );
 
-    private final FlagState mHasArrSupport = new FlagState(
-            Flags.FLAG_ENABLE_HAS_ARR_SUPPORT,
-            Flags::enableHasArrSupport
-    );
-
     private final FlagState mGetSupportedRefreshRatesFlagState = new FlagState(
             Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES,
             Flags::enableGetSupportedRefreshRates
@@ -138,13 +133,6 @@ public class DisplayManagerFlags {
      */
     public boolean isBlockAutobrightnessChangesOnStylusUsage() {
         return mBlockAutobrightnessChangesOnStylusUsage.isEnabled();
-    }
-
-    /**
-     * @return {@code true} if hasArrSupport API is enabled.
-     */
-    public boolean hasArrSupportFlag() {
-        return mHasArrSupport.isEnabled();
     }
 
     /**
@@ -234,7 +222,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mFastHdrTransitions);
         pw.println(" " + mSensorBasedBrightnessThrottling);
         pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
-        pw.println(" " + mHasArrSupport);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
         pw.println(" " + mDisplayListenerPerformanceImprovementsFlagState);
         pw.println(" " + mSubscribeGranularDisplayEvents);

@@ -188,8 +188,6 @@ public class DisplayModeDirector {
     @DisplayManager.SwitchingType
     private int mModeSwitchingType = DisplayManager.SWITCHING_TYPE_WITHIN_GROUPS;
 
-    private final boolean mHasArrSupportFlagEnabled;
-
     private final DisplayManagerFlags mDisplayManagerFlags;
 
     private final DisplayDeviceConfigProvider mDisplayDeviceConfigProvider;
@@ -207,7 +205,6 @@ public class DisplayModeDirector {
                                @NonNull DisplayManagerFlags displayManagerFlags,
                                @NonNull DisplayDeviceConfigProvider displayDeviceConfigProvider,
                                ModeRequestManager modeRequestManager) {
-        mHasArrSupportFlagEnabled = displayManagerFlags.hasArrSupportFlag();
         mDisplayManagerFlags = displayManagerFlags;
         mDisplayDeviceConfigProvider = displayDeviceConfigProvider;
         mContext = context;
@@ -462,13 +459,7 @@ public class DisplayModeDirector {
     // TODO(b/372019752) Rename all the occurrences of the VRR with ARR.
     @GuardedBy("mLock")
     private boolean isVrrSupportedLocked(int displayId) {
-        if (mHasArrSupportFlagEnabled) {
-            Boolean hasArrSupport = mHasArrSupport.get(displayId);
-            return hasArrSupport != null && hasArrSupport;
-        }
-        // TODO(b/371041638) Remove config.isVrrSupportEnabled once hasArrSupport is rolled out
-        DisplayDeviceConfig config = mDisplayDeviceConfigByDisplay.get(displayId);
-        return config != null && config.isVrrSupportEnabled();
+        return mHasArrSupport.get(displayId, false);
     }
 
     /**

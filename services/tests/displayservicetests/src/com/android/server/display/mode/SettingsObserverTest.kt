@@ -244,7 +244,6 @@ class SettingsObserverTest {
 
     @Test
     fun testSettingsRefreshRates_peakRefreshRateIgnoredForArr() {
-        whenever(mockFlags.hasArrSupportFlag()).thenReturn(true)
         val displayModeDirector = DisplayModeDirector(
             spyContext, testHandler, mockInjector, mockFlags,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)

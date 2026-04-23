@@ -25,7 +25,6 @@ import static android.util.TypedValue.COMPLEX_UNIT_DIP;
 import static com.android.server.display.feature.flags.Flags.FLAG_DISPLAY_TOPOLOGY_API;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES;
-import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_HAS_ARR_SUPPORT;
 import static com.android.server.display.feature.flags.Flags.FLAG_FRAME_RATE_MAPPING_API;
 import static com.android.server.display.feature.flags.Flags.FLAG_HIGHEST_HDR_SDR_RATIO_API;
 
@@ -1373,7 +1372,6 @@ public final class Display {
      * Returns whether display supports adaptive refresh rate or not.
      */
     // TODO(b/372526856) Add a link to the documentation for ARR.
-    @FlaggedApi(FLAG_ENABLE_HAS_ARR_SUPPORT)
     public boolean hasArrSupport() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
