@@ -297,8 +297,7 @@ public abstract class KeyProperties {
                     && (KEY_ALGORITHM_ML_DSA.equalsIgnoreCase(algorithm)
                             || KEY_ALGORITHM_ML_DSA_65.equalsIgnoreCase(algorithm)
                             || KEY_ALGORITHM_ML_DSA_87.equalsIgnoreCase(algorithm))) {
-                // TODO(b/462036047): Replace with KeymasterDefs constant when KeyMint V5 is frozen.
-                return KM_ALGORITHM_ML_DSA;
+                return KeymasterDefs.KM_ALGORITHM_ML_DSA;
             } else {
                 throw new IllegalArgumentException("Unsupported key algorithm: " + algorithm);
             }
@@ -312,8 +311,7 @@ public abstract class KeyProperties {
                     return KEY_ALGORITHM_EC;
                 case KeymasterDefs.KM_ALGORITHM_RSA:
                     return KEY_ALGORITHM_RSA;
-                // TODO(b/462036047): Replace with KeymasterDefs constant when KeyMint V5 is frozen.
-                case KM_ALGORITHM_ML_DSA:
+                case KeymasterDefs.KM_ALGORITHM_ML_DSA:
                     return KEY_ALGORITHM_ML_DSA;
                 default:
                     throw new IllegalArgumentException(

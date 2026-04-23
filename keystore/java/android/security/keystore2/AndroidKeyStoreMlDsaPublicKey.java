@@ -19,6 +19,7 @@ package android.security.keystore2;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.MlDsaVariant;
 import android.security.KeyStoreSecurityLevel;
+import android.security.keymaster.KeymasterDefs;
 import android.security.keystore.KeyProperties;
 import android.system.keystore2.Authorization;
 import android.system.keystore2.KeyDescriptor;
@@ -86,7 +87,7 @@ public class AndroidKeyStoreMlDsaPublicKey extends AndroidKeyStorePublicKey
         // public key matches.
         String algorithm = null;
         for (Authorization a : metadata.authorizations) {
-            if (a.keyParameter.tag == KeyProperties.KM_TAG_ML_DSA_VARIANT) {
+            if (a.keyParameter.tag == KeymasterDefs.KM_TAG_ML_DSA_VARIANT) {
                 int variant = a.keyParameter.value.getMlDsaVariant();
                 switch (variant) {
                     case MlDsaVariant.ML_DSA_65:
