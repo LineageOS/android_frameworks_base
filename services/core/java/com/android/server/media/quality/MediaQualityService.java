@@ -845,6 +845,48 @@ public class MediaQualityService extends SystemService {
         }
 
         @Override
+        public boolean setPanelMute(boolean enabled, int userId) {
+            if (DEBUG) {
+                Slog.d(TAG, "setPanelMute: " + enabled);
+            }
+            int callingUid = Binder.getCallingUid();
+            int callingPid = Binder.getCallingPid();
+            if (!hasGlobalPictureQualityServicePermission(callingUid, callingPid)) {
+                Slog.e(TAG, "setPanelMute: no permission");
+                return false;
+            }
+
+            if (mMediaQuality != null) {
+                try {
+                    return mMediaQuality.setPanelMute(enabled);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to enable panel mute", e);
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean isPanelMuted(int userId) {
+            int callingUid = Binder.getCallingUid();
+            int callingPid = Binder.getCallingPid();
+            if (!hasGlobalPictureQualityServicePermission(callingUid, callingPid)) {
+                Slog.e(TAG, "isPanelMuted: no permission");
+                return false;
+            }
+
+            if (mMediaQuality != null) {
+                try {
+                    return mMediaQuality.isPanelMuted();
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to get panel mute state", e);
+                }
+            }
+            return false;
+        }
+
+        @Override
         public boolean usesDisplayTechnology(int panelTechnology, int userId) {
             if (DEBUG) {
                 Slog.d(TAG, "usesDisplayTechnology");
