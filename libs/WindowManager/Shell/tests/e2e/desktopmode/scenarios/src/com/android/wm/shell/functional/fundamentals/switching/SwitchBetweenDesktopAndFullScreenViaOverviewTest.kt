@@ -16,7 +16,7 @@
 
 package com.android.wm.shell.functional.fundamentals.switching
 
-import android.platform.test.annotations.Postsubmit
+import android.platform.test.annotations.Presubmit
 import android.platform.test.rule.ScreenRecordRule
 import com.android.wm.shell.scenarios.SwitchBetweenDesktopAndFullScreenViaOverview
 import org.junit.runner.RunWith
@@ -24,7 +24,7 @@ import org.junit.runners.BlockJUnit4ClassRunner
 
 /* Functional test for [SwitchBetweenDesktopAndFullScreenViaOverview]. */
 @RunWith(BlockJUnit4ClassRunner::class)
-@Postsubmit
+@Presubmit
 @ScreenRecordRule.ScreenRecord
 class SwitchBetweenDesktopAndFullScreenViaOverviewTest :
     SwitchBetweenDesktopAndFullScreenViaOverview()
