@@ -261,3 +261,10 @@ flag {
     description: "Enables separate routing controls for Notifications and Ringtones & Alarms"
     bug: "417319636"
 }
+
+flag {
+    name: "enable_focus_rings"
+    namespace: "android_settings"
+    description: "Enables showing focus rings around UI elements in Settings"
+    bug: "501483881"
+}
