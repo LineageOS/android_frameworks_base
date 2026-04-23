@@ -2298,6 +2298,7 @@ class ActivityMetricsLogger {
         private void cleanUp() {
             mActivityLaunchOrder.clear();
             mPriorTasks.clear();
+            mClusterHeads.clear();
             mSeqId++;
         }
 
@@ -2405,6 +2406,8 @@ class ActivityMetricsLogger {
                     entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_SOURCE;
                     isActivityToActivity = sourceRecord.getTask() == r.getTask();
                 } else {
+                    // First activity in the launch-chain. However, these can still be part of
+                    // a shared logical action if launched as a cluster (eg. startActivities).
                     entry.mClusterSource = sourceRecord;
                     boolean found = false;
                     for (int c = mClusterHeads.size() - 1; c >= 0; --c) {
