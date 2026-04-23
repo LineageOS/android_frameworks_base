@@ -62,7 +62,7 @@ constructor(
             // with StatusBar popups (NotificationsShade, QuickSettingsShade, QuickActions popups),
             // it needs to be hidden upon showing another popup.
             snapshotFlow {
-                    sceneInteractor.transitionState.currentOverlays.isNotEmpty() ||
+                    sceneInteractor.currentOverlaysAsState.isNotEmpty() ||
                         quickActionsInteractor.activePanel?.chipId != null
                 }
                 .collect { anotherOverlayIsActive ->

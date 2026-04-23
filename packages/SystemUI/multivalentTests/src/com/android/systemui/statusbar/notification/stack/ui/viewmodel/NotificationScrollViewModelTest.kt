@@ -286,15 +286,14 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
 
             // GIVEN the stack is interactive
             prepareStateForInteractive(isBouncerShowing = false)
-            assertThat(sceneInteractor.transitionState.currentOverlays)
-                .doesNotContain(Overlays.Bouncer)
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
             assertThat(interactive).isTrue()
 
             // WHEN the bouncer overlay is shown
             prepareStateForInteractive(isBouncerShowing = true)
 
             // THEN the notification stack is NOT interactive
-            assertThat(sceneInteractor.transitionState.currentOverlays).contains(Overlays.Bouncer)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
             assertThat(interactive).isFalse()
         }
 

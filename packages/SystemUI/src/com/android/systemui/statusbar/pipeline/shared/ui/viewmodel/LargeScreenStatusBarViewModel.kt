@@ -32,7 +32,7 @@ constructor(@Assisted val displayId: Int, private val sceneInteractor: SceneInte
 
     /** True if the DesktopStatusBar should be visible. */
     val isVisible: Boolean by derivedStateOf {
-        Overlays.Bouncer !in sceneInteractor.transitionState.currentOverlays
+        Overlays.Bouncer !in sceneInteractor.currentOverlaysAsState
     }
 
     /** Inject this to create the display-dependent view model */
