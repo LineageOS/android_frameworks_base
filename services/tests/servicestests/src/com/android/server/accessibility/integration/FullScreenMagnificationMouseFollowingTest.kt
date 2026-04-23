@@ -33,6 +33,7 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.Settings
 import android.testing.PollingCheck
 import android.util.Log
+import android.content.pm.PackageManager
 import android.view.Display
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -51,6 +52,7 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -121,10 +123,22 @@ class FullScreenMagnificationMouseFollowingTest {
     private var centerX = 0f
     private var centerY = 0f
 
+    private val isAutomotive by lazy {
+        instrumentation.context.packageManager.hasSystemFeature(
+            PackageManager.FEATURE_AUTOMOTIVE
+        )
+    }
+
     @Before
     fun setUp() {
+        // Skip tests on Automotive OS (AAOS) because magnification features are unsupported.
         uiAutomation =
             instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+
+        // Skip tests on Automotive OS (AAOS) because magnification features are unsupported.
+        // - System UI components for magnification are not started in CarSystemUI.
+        // - Programmatic fullscreen requests (Activity.requestFullscreenMode) are disabled.
+        assumeFalse(isAutomotive)
         uiAutomation.serviceInfo =
             uiAutomation.serviceInfo!!.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
