@@ -1269,8 +1269,10 @@ constructor(
     }
 
     private fun onNotifShadeOverlay() =
-        Overlays.NotificationsShade in sceneInteractor.transitionState.currentOverlays &&
-            !sceneInteractor.transitionState.isTransitioning(from = Overlays.NotificationsShade)
+        with(sceneInteractor.transitionState) {
+            Overlays.NotificationsShade in currentOverlays &&
+                !isTransitioning(from = Overlays.NotificationsShade)
+        }
 
     private suspend fun repeatWhen(condition: Flow<Boolean>, block: suspend () -> Unit) {
         condition.distinctUntilChanged().collectLatest { conditionMet ->

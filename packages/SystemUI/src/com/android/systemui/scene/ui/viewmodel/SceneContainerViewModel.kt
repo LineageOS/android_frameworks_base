@@ -195,7 +195,7 @@ constructor(
             .hydratedStateOf(initialValue = false)
 
     private val topmostCurrentOverlay: OverlayKey?
-        get() = sceneInteractor.transitionState.currentOverlays.lastOrNull()
+        get() = sceneInteractor.currentOverlaysAsState.lastOrNull()
 
     /** Whether the container is important for accessibility. */
     val isImportantForAccessibility: Boolean
@@ -295,10 +295,10 @@ constructor(
             shadeModeInteractor.isDualShade &&
                 isDesktopStatusBarEnabled &&
                 event.action == MotionEvent.ACTION_OUTSIDE &&
-                sceneInteractor.transitionState.currentOverlays.isNotEmpty() &&
+                sceneInteractor.currentOverlaysAsState.isNotEmpty() &&
                 sceneInteractor.transitionState.isIdle()
         ) {
-            sceneInteractor.transitionState.currentOverlays.forEach {
+            sceneInteractor.currentOverlaysAsState.forEach {
                 sceneInteractor.hideOverlay(it, "Empty space touch")
             }
         }

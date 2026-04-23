@@ -966,12 +966,12 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
 
             showOverlay(Overlays.QuickActions)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.QuickActions)
 
             underTest.expandNotificationsShade("reason")
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.NotificationsShade)
         }
 
@@ -1058,12 +1058,12 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
 
             showOverlay(Overlays.QuickActions)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.QuickActions)
 
             underTest.expandQuickSettingsShade("reason")
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.QuickSettingsShade)
         }
 
@@ -1078,7 +1078,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             underTest.collapseNotificationsShade("reason")
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
         }
 
     @Test
@@ -1091,11 +1091,11 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
 
             sceneInteractor.changeScene(Scenes.Shade, "reason")
             assertThat(currentScene).isEqualTo(Scenes.Shade)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
 
             underTest.collapseNotificationsShade("reason")
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
         }
 
     @Test
@@ -1109,12 +1109,12 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             // Change scene to Communal. Shade not open.
             sceneInteractor.changeScene(Scenes.Communal, "reason")
             assertThat(currentScene).isEqualTo(Scenes.Communal)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
 
             // Verify scene does not change.
             underTest.collapseNotificationsShade("reason")
             assertThat(currentScene).isEqualTo(Scenes.Communal)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
         }
 
     @Test
@@ -1128,7 +1128,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             underTest.collapseQuickSettingsShade("reason")
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
         }
 
     @Test
@@ -1141,7 +1141,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
 
             sceneInteractor.changeScene(Scenes.QuickSettings, "reason")
             assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
 
             underTest.collapseQuickSettingsShade(
                 loggingReason = "reason",
@@ -1149,7 +1149,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             )
 
             assertThat(currentScene).isEqualTo(Scenes.Shade)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
         }
 
     @Test
@@ -1205,13 +1205,13 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             showOverlay(Overlays.QuickSettingsShade)
             showOverlay(Overlays.NotificationsShade)
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.QuickSettingsShade, Overlays.NotificationsShade)
 
             underTest.collapseEitherShade("reason")
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
         }
 
     @Test
@@ -1242,7 +1242,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             underTest.toggleNotificationsShade("reason")
 
             // THEN all overlays are hidden
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
         }
 
     @Test
@@ -1257,7 +1257,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             underTest.toggleNotificationsShade("reason")
 
             // THEN the QS overlay is replaced by the notifications overlay
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.NotificationsShade)
         }
 
@@ -1273,7 +1273,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             underTest.toggleNotificationsShade("reason")
 
             // THEN the Quick Actions overlay is replaced by the notifications overlay
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.NotificationsShade)
         }
 
@@ -1305,7 +1305,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             underTest.toggleQuickSettingsShade("reason")
 
             // THEN all overlays are hidden
-            assertThat(sceneInteractor.transitionState.currentOverlays).isEmpty()
+            assertThat(sceneInteractor.currentOverlaysAsState).isEmpty()
         }
 
     @Test
@@ -1320,7 +1320,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             underTest.toggleQuickSettingsShade("reason")
 
             // THEN the notifications overlay is replaced by the QS overlay
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.QuickSettingsShade)
         }
 
@@ -1336,7 +1336,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             underTest.toggleQuickSettingsShade("reason")
 
             // THEN the Quick Actions overlay is replaced by the QS overlay
-            assertThat(sceneInteractor.transitionState.currentOverlays)
+            assertThat(sceneInteractor.currentOverlaysAsState)
                 .containsExactly(Overlays.QuickSettingsShade)
         }
 
@@ -1361,10 +1361,10 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
 
         sceneInteractor.showOverlay(overlay, "reason")
         setSceneTransition(
-            Idle(initialScene, checkNotNull(sceneInteractor.transitionState.currentOverlays)),
+            Idle(initialScene, checkNotNull(sceneInteractor.currentOverlaysAsState)),
             skipChangeScene = true,
         )
         assertThat(currentScene).isEqualTo(initialScene)
-        assertThat(sceneInteractor.transitionState.currentOverlays).contains(overlay)
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(overlay)
     }
 }

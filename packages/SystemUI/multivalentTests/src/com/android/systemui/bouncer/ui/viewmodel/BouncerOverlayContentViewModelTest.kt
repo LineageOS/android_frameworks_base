@@ -91,7 +91,7 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
         underTest.activateIn(testScope)
     }
 
-    suspend private fun prepareOnGoBackTest(
+    private suspend fun prepareOnGoBackTest(
         userManagerLogoutEnabled: Boolean,
         mainUserIsUserUnlocked: Boolean,
     ) {
@@ -384,64 +384,63 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun onGoBack_logoutToSystemUser_whenUserIsUnlocked() = kosmos.runTest {
-        prepareOnGoBackTest(userManagerLogoutEnabled = true, mainUserIsUserUnlocked = false)
+    fun onGoBack_logoutToSystemUser_whenUserIsUnlocked() =
+        kosmos.runTest {
+            prepareOnGoBackTest(userManagerLogoutEnabled = true, mainUserIsUserUnlocked = false)
 
-        kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
-        runCurrent()
-        assertThat(kosmos.sceneInteractor.transitionState.currentOverlays)
-            .contains(Overlays.Bouncer)
+            kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+            runCurrent()
+            assertThat(kosmos.sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
 
-        val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
+            val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
 
-        underTest.onGoBack()
-        runCurrent()
+            underTest.onGoBack()
+            runCurrent()
 
-        assertThat(kosmos.sceneInteractor.transitionState.currentOverlays)
-            .contains(Overlays.Bouncer)
-        assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
-            .isEqualTo(logoutToSystemUserCount + 1)
-    }
-
-    @Test
-    fun onGoBack_hidesBouncer_whenUserManagerLogoutDisabled() = kosmos.runTest {
-        prepareOnGoBackTest(userManagerLogoutEnabled = false, mainUserIsUserUnlocked = false)
-
-        kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
-        runCurrent()
-        assertThat(kosmos.sceneInteractor.transitionState.currentOverlays)
-            .contains(Overlays.Bouncer)
-
-        val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
-
-        underTest.onGoBack()
-        runCurrent()
-
-        assertThat(kosmos.sceneInteractor.transitionState.currentOverlays)
-            .doesNotContain(Overlays.Bouncer)
-        assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
-            .isEqualTo(logoutToSystemUserCount)
-    }
+            assertThat(kosmos.sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+            assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
+                .isEqualTo(logoutToSystemUserCount + 1)
+        }
 
     @Test
-    fun onGoBack_hidesBouncer_whenUserIsUnlocked() = kosmos.runTest {
-        prepareOnGoBackTest(userManagerLogoutEnabled = true, mainUserIsUserUnlocked = true)
+    fun onGoBack_hidesBouncer_whenUserManagerLogoutDisabled() =
+        kosmos.runTest {
+            prepareOnGoBackTest(userManagerLogoutEnabled = false, mainUserIsUserUnlocked = false)
 
-        kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
-        runCurrent()
-        assertThat(kosmos.sceneInteractor.transitionState.currentOverlays)
-            .contains(Overlays.Bouncer)
+            kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+            runCurrent()
+            assertThat(kosmos.sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
 
-        val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
+            val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
 
-        underTest.onGoBack()
-        runCurrent()
+            underTest.onGoBack()
+            runCurrent()
 
-        assertThat(kosmos.sceneInteractor.transitionState.currentOverlays)
-            .doesNotContain(Overlays.Bouncer)
-        assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
-            .isEqualTo(logoutToSystemUserCount)
-    }
+            assertThat(kosmos.sceneInteractor.currentOverlaysAsState)
+                .doesNotContain(Overlays.Bouncer)
+            assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
+                .isEqualTo(logoutToSystemUserCount)
+        }
+
+    @Test
+    fun onGoBack_hidesBouncer_whenUserIsUnlocked() =
+        kosmos.runTest {
+            prepareOnGoBackTest(userManagerLogoutEnabled = true, mainUserIsUserUnlocked = true)
+
+            kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+            runCurrent()
+            assertThat(kosmos.sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+
+            val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
+
+            underTest.onGoBack()
+            runCurrent()
+
+            assertThat(kosmos.sceneInteractor.currentOverlaysAsState)
+                .doesNotContain(Overlays.Bouncer)
+            assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
+                .isEqualTo(logoutToSystemUserCount)
+        }
 
     private fun authMethodsToTest(): List<AuthenticationMethodModel> {
         return listOf(None, Pin, Password, Pattern, Sim)

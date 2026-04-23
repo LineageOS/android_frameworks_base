@@ -50,7 +50,7 @@ constructor(
      * Closes any other overlays and then displays the provided panel in the QuickActions Overlay.
      */
     fun expand(panel: QuickActionPanelModel) {
-        val currentOverlays = sceneInteractor.transitionState.currentOverlays
+        val currentOverlays = sceneInteractor.currentOverlaysAsState
 
         currentOverlays
             .filter { it in MUTUALLY_EXCLUSIVE_OVERLAYS }

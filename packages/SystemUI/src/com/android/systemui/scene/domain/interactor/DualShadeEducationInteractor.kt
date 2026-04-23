@@ -67,7 +67,7 @@ constructor(
 
     /** Whether the educational tooltips are important for accessibility. */
     val isImportantForAccessibility: Boolean
-        get() = sceneInteractor.transitionState.currentOverlays.lastOrNull() != Overlays.Bouncer
+        get() = sceneInteractor.currentOverlaysAsState.lastOrNull() != Overlays.Bouncer
 
     /** The education that's still needed, regardless of the tooltip that needs to be shown. */
     var education: DualShadeEducationModel by mutableStateOf(DualShadeEducationModel.None)

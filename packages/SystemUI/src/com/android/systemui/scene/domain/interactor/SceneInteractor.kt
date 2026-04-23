@@ -122,9 +122,12 @@ constructor(
      * Note that during a transition between overlays, a different set of overlays may be rendered -
      * but only the ones in this set are considered the current overlays.
      */
+    val currentOverlaysAsState: Set<OverlayKey>
+        get() = transitionState.currentOverlays
+
     @Deprecated(
         "Prefer the more performant non-Flow version.",
-        ReplaceWith("transitionState.currentOverlays"),
+        ReplaceWith("currentOverlaysAsState"),
     )
     val currentOverlays: StateFlow<Set<OverlayKey>> = repository.currentOverlays
 
