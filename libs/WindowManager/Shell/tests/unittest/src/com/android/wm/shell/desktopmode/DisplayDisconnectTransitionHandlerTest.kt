@@ -87,11 +87,11 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
 
     @Before
     fun setUp() {
-        splitScreenControllerOptional = spy(Optional.of(splitScreenController))
-        desktopTasksControllerOptional = spy(Optional.of(desktopTasksController))
-        fullscreenDisconnectHandlerOptional = spy(Optional.of(fullscreenDisconnectHandler))
-        pinnedLayerControllerOptional = spy(Optional.of(pinnedLayerController))
-        pipDisconnectHandlerOptional = spy(Optional.of(pipDisconnectHandler))
+        splitScreenControllerOptional = Optional.of(splitScreenController)
+        desktopTasksControllerOptional = Optional.of(desktopTasksController)
+        fullscreenDisconnectHandlerOptional = Optional.of(fullscreenDisconnectHandler)
+        pinnedLayerControllerOptional = Optional.of(pinnedLayerController)
+        pipDisconnectHandlerOptional = Optional.of(pipDisconnectHandler)
         disconnectTransitionHandler =
             DisplayDisconnectTransitionHandler(
                 transitions,
@@ -124,9 +124,18 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 .apply { setDisplayChanges(listOf(displayChange)) }
 
         val transition = Binder()
-        whenever(splitScreenControllerOptional.isPresent).thenReturn(false)
-        whenever(desktopTasksControllerOptional.isPresent).thenReturn(true)
-        whenever(fullscreenDisconnectHandlerOptional.isPresent).thenReturn(true)
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                /* splitScreenControllerOptional */ Optional.empty(),
+                desktopTasksControllerOptional,
+                fullscreenDisconnectHandlerOptional,
+                pinnedLayerControllerOptional,
+                pipDisconnectHandlerOptional,
+                displayController,
+                focusTransitionObserver,
+            )
         val finalWct =
             WindowContainerTransaction().apply {
                 setBounds(mock(WindowContainerToken::class.java), Rect())
@@ -155,10 +164,18 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 )
                 .apply { setDisplayChanges(listOf(displayChange)) }
         val transition = Binder()
-        whenever(splitScreenControllerOptional.isPresent).thenReturn(false)
-        whenever(desktopTasksControllerOptional.isPresent).thenReturn(true)
-        whenever(fullscreenDisconnectHandlerOptional.isPresent).thenReturn(true)
-        whenever(pipDisconnectHandlerOptional.isPresent).thenReturn(true)
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                /* splitScreenControllerOptional */ Optional.empty(),
+                desktopTasksControllerOptional,
+                fullscreenDisconnectHandlerOptional,
+                pinnedLayerControllerOptional,
+                pipDisconnectHandlerOptional,
+                displayController,
+                focusTransitionObserver,
+            )
         val finalWct =
             WindowContainerTransaction().apply {
                 setBounds(mock(WindowContainerToken::class.java), Rect())
@@ -209,7 +226,18 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
             .thenReturn(WindowContainerTransaction())
         whenever(pipDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt()))
             .thenReturn(WindowContainerTransaction())
-        whenever(splitScreenControllerOptional.isPresent).thenReturn(false)
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                /* splitScreenControllerOptional */ Optional.empty(),
+                desktopTasksControllerOptional,
+                fullscreenDisconnectHandlerOptional,
+                pinnedLayerControllerOptional,
+                pipDisconnectHandlerOptional,
+                displayController,
+                focusTransitionObserver,
+            )
 
         val displayChanges =
             listOf(
@@ -400,11 +428,19 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 )
                 .apply { setDisplayChanges(listOf(displayChange)) }
 
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                /* splitScreenControllerOptional */ Optional.empty(),
+                /* desktopTasksControllerOptional */ Optional.empty(),
+                /* fullscreenDisconnectHandlerOptional */ Optional.empty(),
+                pinnedLayerControllerOptional,
+                /* pipDisconnectHandlerOptional */ Optional.empty(),
+                displayController,
+                focusTransitionObserver,
+            )
         val spyHandler = spy(disconnectTransitionHandler)
-        whenever(splitScreenControllerOptional.isPresent).thenReturn(false)
-        whenever(desktopTasksControllerOptional.isPresent).thenReturn(false)
-        whenever(fullscreenDisconnectHandlerOptional.isPresent).thenReturn(false)
-        whenever(pipDisconnectHandlerOptional.isPresent).thenReturn(false)
         spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
         verify(spyHandler).addPendingTransition((transition))
     }
@@ -425,11 +461,19 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                 )
                 .apply { setDisplayChanges(listOf(displayChange)) }
 
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                /* splitScreenControllerOptional */ Optional.empty(),
+                /* desktopTasksControllerOptional */ Optional.empty(),
+                /* fullscreenDisconnectHandlerOptional */ Optional.empty(),
+                pinnedLayerControllerOptional,
+                /* pipDisconnectHandlerOptional */ Optional.empty(),
+                displayController,
+                focusTransitionObserver,
+            )
         val spyHandler = spy(disconnectTransitionHandler)
-        whenever(splitScreenControllerOptional.isPresent).thenReturn(false)
-        whenever(desktopTasksControllerOptional.isPresent).thenReturn(false)
-        whenever(fullscreenDisconnectHandlerOptional.isPresent).thenReturn(false)
-        whenever(pipDisconnectHandlerOptional.isPresent).thenReturn(false)
         spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
 
         val startT = mock(SurfaceControl.Transaction::class.java)
@@ -460,11 +504,19 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                     /* remoteTransition= */ null,
                 )
                 .apply { setDisplayChanges(listOf(displayChange)) }
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                /* splitScreenControllerOptional */ Optional.empty(),
+                desktopTasksControllerOptional,
+                /* fullscreenDisconnectHandlerOptional */ Optional.empty(),
+                pinnedLayerControllerOptional,
+                /* pipDisconnectHandlerOptional */ Optional.empty(),
+                displayController,
+                focusTransitionObserver,
+            )
         val spyHandler = spy(disconnectTransitionHandler)
-        whenever(splitScreenControllerOptional.isPresent).thenReturn(false)
-        whenever(desktopTasksControllerOptional.isPresent).thenReturn(true)
-        whenever(fullscreenDisconnectHandlerOptional.isPresent).thenReturn(false)
-        whenever(pipDisconnectHandlerOptional.isPresent).thenReturn(false)
         val desktopWct = WindowContainerTransaction()
         desktopWct.reparent(
             mock(WindowContainerToken::class.java),
@@ -489,13 +541,19 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                     /* remoteTransition= */ null,
                 )
                 .apply { setDisplayChanges(listOf(displayChange)) }
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                splitScreenControllerOptional,
+                /* desktopTasksControllerOptional */ Optional.empty(),
+                /* fullscreenDisconnectHandlerOptional */ Optional.empty(),
+                /* pinnedLayerControllerOptional */ Optional.empty(),
+                /* pipDisconnectHandlerOptional */ Optional.empty(),
+                displayController,
+                focusTransitionObserver,
+            )
         val spyHandler = spy(disconnectTransitionHandler)
-        whenever(splitScreenControllerOptional.isPresent).thenReturn(true)
-        whenever(desktopTasksControllerOptional.isPresent).thenReturn(false)
-        whenever(fullscreenDisconnectHandlerOptional.isPresent).thenReturn(false)
-        whenever(pinnedLayerControllerOptional.isPresent).thenReturn(false)
-        whenever(pipDisconnectHandlerOptional.isPresent).thenReturn(false)
-        pinnedLayerControllerOptional.stub { on { isPresent } doReturn false }
         val wct = spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
         assertNotNull(wct, "wct should not be null if handled by splitscreen")
     }
@@ -512,16 +570,23 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
                     /* remoteTransition= */ null,
                 )
                 .apply { setDisplayChanges(listOf(displayChange)) }
+        disconnectTransitionHandler =
+            DisplayDisconnectTransitionHandler(
+                transitions,
+                shellInit,
+                /* splitScreenControllerOptional */ Optional.empty(),
+                /* desktopTasksControllerOptional */ Optional.empty(),
+                /* fullscreenDisconnectHandlerOptional */ Optional.empty(),
+                pinnedLayerControllerOptional,
+                /* pipDisconnectHandlerOptional */ Optional.empty(),
+                displayController,
+                focusTransitionObserver,
+            )
         val spyHandler = spy(disconnectTransitionHandler)
-        splitScreenControllerOptional.stub { on { isPresent } doReturn false }
-        desktopTasksControllerOptional.stub { on { isPresent } doReturn false }
-        fullscreenDisconnectHandlerOptional.stub { on { isPresent } doReturn false }
-        pinnedLayerControllerOptional.stub { on { isPresent } doReturn true }
         pinnedLayerController.stub {
             on { getDisplayDisconnectChanges(transition, SECOND_DISPLAY, DEFAULT_DISPLAY) } doReturn
                 WindowContainerTransaction()
         }
-        pipDisconnectHandlerOptional.stub { on { isPresent } doReturn false }
 
         val wct = spyHandler.handleRequest(transition = transition, request = transitionRequestInfo)
         assertNotNull(wct, "wct should not be null if handled by pinned layer")
