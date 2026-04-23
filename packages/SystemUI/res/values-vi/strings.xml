@@ -49,6 +49,10 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Luôn cho phép"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Chỉ lần này"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Huỷ"</string>
+    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
+    <skip />
+    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
+    <skip />
     <string name="label_view" msgid="6815442985276363364">"Xem"</string>
     <string name="always_use_device" msgid="210535878779644679">"Luôn mở <xliff:g id="APPLICATION">%1$s</xliff:g> khi kết nối <xliff:g id="USB_DEVICE">%2$s</xliff:g>"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Luôn mở <xliff:g id="APPLICATION">%1$s</xliff:g> khi kết nối <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>"</string>
@@ -420,13 +424,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Thông báo"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Trợ lý"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Bàn phím"</string>
-    <!-- no translation found for select_input_method (1137838146207658135) -->
-    <skip />
+    <string name="select_input_method" msgid="1137838146207658135">"Chọn phương thức nhập"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Bàn phím"</string>
-    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
-    <skip />
-    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
-    <skip />
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Cài đặt"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Cài đặt ngôn ngữ"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"chọn"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"đóng"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -585,6 +586,7 @@
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Phụ đề trực tiếp"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Cài đặt"</string>
     <string name="quick_settings_notes_label" msgid="1028004078001002623">"Ghi chú"</string>
+    <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Bàn phím"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Bỏ chặn micrô của thiết bị?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Bỏ chặn camera của thiết bị?"</string>
     <string name="sensor_privacy_start_use_mic_camera_dialog_title" msgid="4316471859905020023">"Bỏ chặn máy ảnh và micrô của thiết bị?"</string>
@@ -1117,6 +1119,7 @@
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"Phóng to cửa sổ"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"Thu nhỏ cửa sổ"</string>
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"Đóng cửa sổ hiện tại"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"Xem nhanh/ẩn nhanh màn hình"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Di chuyển giữa các màn hình"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Đầu vào"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Chuyển sang ngôn ngữ tiếp theo"</string>
@@ -1399,7 +1402,7 @@
     <string name="accessibility_floating_button_action_remove_menu" msgid="6730432848162552135">"Xoá"</string>
     <string name="accessibility_floating_button_action_double_tap_to_toggle" msgid="7976492639670692037">"bật/tắt"</string>
     <string name="accessibility_floating_button_action_edit" msgid="1688227814600463987">"Chỉnh sửa"</string>
-    <string name="quick_controls_title" msgid="6839108006171302273">"Điều khiển thiết bị"</string>
+    <string name="quick_controls_title" msgid="6839108006171302273">"Điều khiển thiết bị"</string>
     <string name="controls_providers_title" msgid="6879775889857085056">"Chọn ứng dụng để thêm các tùy chọn điều khiển"</string>
     <string name="controls_number_of_favorites" msgid="4481806788981836355">"{count,plural, =1{Đã thêm # chế độ điều khiển.}other{Đã thêm # chế độ điều khiển.}}"</string>
     <string name="controls_removed" msgid="3731789252222856959">"Đã xóa"</string>
@@ -1724,6 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"hoặc"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"dấu cộng"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"dấu gạch chéo lên"</string>
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"dấu ngoặc vuông trái"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"dấu ngoặc vuông phải"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"dấu chấm"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"trừ"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Nút kéo"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Cài đặt bàn phím"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Đặt phím tắt"</string>

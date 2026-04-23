@@ -49,6 +49,10 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Immer erlauben"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Nur dieses Mal"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Abbrechen"</string>
+    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
+    <skip />
+    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
+    <skip />
     <string name="label_view" msgid="6815442985276363364">"Anzeigen"</string>
     <string name="always_use_device" msgid="210535878779644679">"Beim Anschließen von <xliff:g id="USB_DEVICE">%2$s</xliff:g> immer <xliff:g id="APPLICATION">%1$s</xliff:g> öffnen"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Beim Anschließen von <xliff:g id="USB_ACCESSORY">%2$s</xliff:g> immer <xliff:g id="APPLICATION">%1$s</xliff:g> öffnen"</string>
@@ -161,7 +165,7 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Aufzeichnung beenden"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Gesamter Bildschirm"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"Einzelne App"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"App zum Aufnehmen"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Diese App aufnehmen"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Einzelne App (zum Auswählen öffnen)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Audio des Geräts aufnehmen"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Ton über Mikrofon aufnehmen"</string>
@@ -184,7 +188,7 @@
     <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"Wenn du diese Aufnahme löschst, wird die Videodatei endgültig vom Gerät gelöscht."</string>
     <string name="screen_record_play" msgid="4732544724679889445">"Wiedergeben"</string>
     <string name="screen_record_pause" msgid="1715012292444967776">"Pausieren"</string>
-    <string name="screen_record_mute" msgid="8111682249858638168">"Stummschalten"</string>
+    <string name="screen_record_mute" msgid="8111682249858638168">"Stumm­schalten"</string>
     <string name="screen_record_unmute" msgid="2207912659365156472">"Stummschaltung aufheben"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> von <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Selfie zum Anpassen zusammenziehen, ziehen und antippen"</string>
@@ -420,13 +424,10 @@
     <string name="accessibility_notification_bell" msgid="7149451526721220526">"Benachrichtigungen"</string>
     <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Assistent"</string>
     <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Tastatur"</string>
-    <!-- no translation found for select_input_method (1137838146207658135) -->
-    <skip />
+    <string name="select_input_method" msgid="1137838146207658135">"Eingabemethode wählen"</string>
     <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Tastatur"</string>
-    <!-- no translation found for input_method_switcher_settings_button (3914735499665986147) -->
-    <skip />
-    <!-- no translation found for input_method_language_settings (2531170493765267496) -->
-    <skip />
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Einstellungen"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Spracheinstellungen"</string>
     <string name="input_method_switcher_select_item" msgid="5370389660346295303">"Auswählen"</string>
     <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"Schließen"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
@@ -508,7 +509,7 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"Wird aktiviert…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"Datensparmodus an"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# Gerät}other{# Geräte}}"</string>
-    <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Taschenlampe"</string>
+    <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Taschen­lampe"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"Kamera wird verwendet"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"Helligkeit der Taschenlampe"</string>
     <string name="quick_settings_flashlight_tile_level_percentage" msgid="2071942013174794819">"<xliff:g id="PERCENTAGE">%1$d</xliff:g> %%"</string>
@@ -585,6 +586,7 @@
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Automatische Untertitel"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Einstellungen"</string>
     <string name="quick_settings_notes_label" msgid="1028004078001002623">"Notiz"</string>
+    <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Tastatur"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Blockierung des Gerätemikrofons aufheben?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Blockierung der Gerätekamera aufheben?"</string>
     <string name="sensor_privacy_start_use_mic_camera_dialog_title" msgid="4316471859905020023">"Blockierung von Gerätekamera und Gerätemikrofon aufheben?"</string>
@@ -879,7 +881,7 @@
     <string name="stream_assistant" msgid="2163992770504149386">"Assistant"</string>
     <string name="volume_ringer_status_normal" msgid="1339039682222461143">"Klingeln lassen"</string>
     <string name="volume_ringer_status_vibrate" msgid="6970078708957857825">"Vibrieren"</string>
-    <string name="volume_ringer_status_silent" msgid="3691324657849880883">"Stummschalten"</string>
+    <string name="volume_ringer_status_silent" msgid="3691324657849880883">"Stumm­schalten"</string>
     <string name="media_device_cast" msgid="4786241789687569892">"Stream"</string>
     <string name="stream_notification_unavailable" msgid="4313854556205836435">"Nicht verfügbar, da Klingelton stumm"</string>
     <string name="stream_alarm_unavailable" msgid="4059817189292197839">"Nicht verfügbar, weil „Bitte nicht stören“ an ist"</string>
@@ -900,7 +902,7 @@
     <string name="volume_ringer_change" msgid="3574969197796055532">"Zum Ändern des Klingeltonmodus tippen"</string>
     <string name="volume_ringer_mode" msgid="6867838048430807128">"Klingeltonmodus"</string>
     <string name="volume_ringer_drawer_closed_content_description" msgid="4737792429808781745">"<xliff:g id="VOLUME_RINGER_STATUS">%1$s</xliff:g>, zum Ändern des Klingeltonmodus tippen"</string>
-    <string name="volume_ringer_hint_mute" msgid="4263821214125126614">"Stummschalten"</string>
+    <string name="volume_ringer_hint_mute" msgid="4263821214125126614">"Stumm­schalten"</string>
     <string name="volume_ringer_hint_unmute" msgid="6119086890306456976">"Aufheben der Stummschaltung"</string>
     <string name="volume_ringer_hint_vibrate" msgid="6211609047099337509">"Vibrieren lassen"</string>
     <string name="volume_dialog_title" msgid="6502703403483577940">"Lautstärkeregler von %s"</string>
@@ -1117,6 +1119,7 @@
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"Fenster maximieren"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"Fenster minimieren"</string>
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"Aktuelles Fenster schließen"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"Desktop ein-/ausblenden"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Zwischen Desktops wechseln"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Eingabe"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Zur nächsten Sprache wechseln"</string>
@@ -1399,7 +1402,7 @@
     <string name="accessibility_floating_button_action_remove_menu" msgid="6730432848162552135">"Entfernen"</string>
     <string name="accessibility_floating_button_action_double_tap_to_toggle" msgid="7976492639670692037">"Wechseln"</string>
     <string name="accessibility_floating_button_action_edit" msgid="1688227814600463987">"Bearbeiten"</string>
-    <string name="quick_controls_title" msgid="6839108006171302273">"Gerätesteuerung"</string>
+    <string name="quick_controls_title" msgid="6839108006171302273">"Geräte­steuerung"</string>
     <string name="controls_providers_title" msgid="6879775889857085056">"App zum Hinzufügen von Steuerelementen auswählen"</string>
     <string name="controls_number_of_favorites" msgid="4481806788981836355">"{count,plural, =1{# Steuerelement hinzugefügt.}other{# Steuerelemente hinzugefügt.}}"</string>
     <string name="controls_removed" msgid="3731789252222856959">"Entfernt"</string>
@@ -1646,7 +1649,7 @@
     <string name="stylus_battery_low_percentage" msgid="2564243323894629626">"Akkustand des Eingabestifts: <xliff:g id="PERCENTAGE">%s</xliff:g>"</string>
     <string name="stylus_battery_low_subtitle" msgid="3583843128908823273">"Schließe deinen Eingabestift an ein Ladegerät an"</string>
     <string name="stylus_battery_low" msgid="7134370101603167096">"Stylus-Akkustand niedrig"</string>
-    <string name="video_camera" msgid="7654002575156149298">"Video­kamera"</string>
+    <string name="video_camera" msgid="7654002575156149298">"Video­­ka­mera"</string>
     <string name="call_from_work_profile_title" msgid="5418253516453177114">"Telefonieren über private App nicht möglich"</string>
     <string name="call_from_work_profile_text" msgid="2856337395968118274">"Deine Organisation lässt das Telefonieren nur über geschäftliche Apps zu"</string>
     <string name="call_from_work_profile_action" msgid="2937701298133010724">"Zum Arbeitsprofil wechseln"</string>
@@ -1724,6 +1727,14 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"oder"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"plus"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"Schrägstrich"</string>
+    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
+    <skip />
+    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
+    <skip />
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Ziehpunkt"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Tastatureinstellungen"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Speichern"</string>

@@ -49,6 +49,10 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Consenti sempre"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Solo questa volta"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Annulla"</string>
+    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
+    <skip />
+    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
+    <skip />
     <string name="label_view" msgid="6815442985276363364">"Visualizza"</string>
     <string name="always_use_device" msgid="210535878779644679">"Apri sempre <xliff:g id="APPLICATION">%1$s</xliff:g> quando si collega <xliff:g id="USB_DEVICE">%2$s</xliff:g>"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Apri sempre <xliff:g id="APPLICATION">%1$s</xliff:g> quando si collega <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>"</string>
@@ -582,6 +586,7 @@
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Sottotitoli in tempo reale"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Impostazioni"</string>
     <string name="quick_settings_notes_label" msgid="1028004078001002623">"Nota"</string>
+    <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Tastiera"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Sbloccare il microfono del dispositivo?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Sbloccare la fotocamera del dispositivo?"</string>
     <string name="sensor_privacy_start_use_mic_camera_dialog_title" msgid="4316471859905020023">"Sbloccare la fotocamera e il microfono del dispositivo?"</string>
@@ -703,12 +708,10 @@
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Inizia"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Mostra i tuoi salvaschermo preferiti durante la ricarica"</string>
     <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Seleziona Sogno"</string>
-    <!-- no translation found for dream_switcher_choose_screensaver (5619350468982740772) -->
-    <skip />
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Scegli un salvaschermo"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Modifica <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Vai a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <!-- no translation found for dream_switcher_more_screensavers (7010250121178116609) -->
-    <skip />
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"Altri salvaschermi"</string>
     <string name="dreams_switcher_accessibility_action" msgid="2910870945341642369">"Apri il menu di selezione Sogno"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Cambio utente"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"menu a discesa"</string>
@@ -1116,6 +1119,7 @@
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"Ingrandisci la finestra"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"Riduci a icona la finestra"</string>
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"Chiudi la finestra in uso"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"Mostra/nascondi desktop"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Passa da un desktop all\'altro"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Inserimento"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Passa alla lingua successiva"</string>
@@ -1645,7 +1649,7 @@
     <string name="stylus_battery_low_percentage" msgid="2564243323894629626">"Batteria dello stilo: <xliff:g id="PERCENTAGE">%s</xliff:g>"</string>
     <string name="stylus_battery_low_subtitle" msgid="3583843128908823273">"Connetti lo stilo a un caricabatterie"</string>
     <string name="stylus_battery_low" msgid="7134370101603167096">"Batteria stilo in esaurimento"</string>
-    <string name="video_camera" msgid="7654002575156149298">"Videocamera"</string>
+    <string name="video_camera" msgid="7654002575156149298">"Videoca­mera"</string>
     <string name="call_from_work_profile_title" msgid="5418253516453177114">"Impossibile fare chiamate da un\'app personale"</string>
     <string name="call_from_work_profile_text" msgid="2856337395968118274">"La tua organizzazione consente di fare chiamate solo dalle app di lavoro"</string>
     <string name="call_from_work_profile_action" msgid="2937701298133010724">"Passa al profilo di lavoro"</string>
@@ -1723,6 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"oppure"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"più"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"barra"</string>
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"parentesi quadra sinistra"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"parentesi quadra destra"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"punto"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"meno"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Punto di trascinamento"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Impostazioni tastiera"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Imposta scorciatoia"</string>
