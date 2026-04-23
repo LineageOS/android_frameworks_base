@@ -2032,73 +2032,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                         .logSampleWithUid(callingUid, jobStatus.getWorkCount());
             }
 
-            final int sourceUid = jobStatus.getSourceUid();
-            FrameworkStatsLog.write(FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED,
-                    jobStatus.isProxyJob()
-                            ? new int[]{sourceUid, callingUid} : new int[]{sourceUid},
-                    // Given that the source tag is set by the calling app, it should be connected
-                    // to the calling app in the attribution for a proxied job.
-                    jobStatus.isProxyJob()
-                            ? new String[]{null, jobStatus.getSourceTag()}
-                            : new String[]{jobStatus.getSourceTag()},
-                    jobStatus.getBatteryName(),
-                    FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED,
-                    JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN, jobStatus.getStandbyBucket(),
-                    jobStatus.getLoggingJobId(),
-                    jobStatus.hasChargingConstraint(),
-                    jobStatus.hasBatteryNotLowConstraint(),
-                    jobStatus.hasStorageNotLowConstraint(),
-                    jobStatus.hasTimingDelayConstraint(),
-                    jobStatus.hasDeadlineConstraint(),
-                    jobStatus.hasIdleConstraint(),
-                    jobStatus.hasConnectivityConstraint(),
-                    jobStatus.hasContentTriggerConstraint(),
-                    jobStatus.isRequestedExpeditedJob(),
-                    /* isRunningAsExpeditedJob */ false,
-                    JobProtoEnums.STOP_REASON_UNDEFINED,
-                    jobStatus.getJob().isPrefetch(),
-                    jobStatus.getJob().getPriority(),
-                    jobStatus.getEffectivePriority(),
-                    jobStatus.getNumPreviousAttempts(),
-                    jobStatus.getJob().getMaxExecutionDelayMillis(),
-                    /* isDeadlineConstraintSatisfied */ false,
-                    /* isChargingSatisfied */ false,
-                    /* batteryNotLowSatisfied */ false,
-                    /* storageNotLowSatisfied */false,
-                    /* timingDelayConstraintSatisfied */ false,
-                    /* isDeviceIdleSatisfied */ false,
-                    /* hasConnectivityConstraintSatisfied */ false,
-                    /* hasContentTriggerConstraintSatisfied */ false,
-                    /* jobStartLatencyMs */ 0,
-                    jobStatus.getJob().isUserInitiated(),
-                    /* isRunningAsUserInitiatedJob */ false,
-                    jobStatus.getJob().isPeriodic(),
-                    jobStatus.getJob().getMinLatencyMillis(),
-                    jobStatus.getEstimatedNetworkDownloadBytes(),
-                    jobStatus.getEstimatedNetworkUploadBytes(),
-                    jobStatus.getWorkCount(),
-                    ActivityManager.processStateAmToProto(mUidProcStates.get(jobStatus.getUid())),
-                    jobStatus.getNamespaceHash(),
-                    /* system_measured_source_download_bytes */0,
-                    /* system_measured_source_upload_bytes */ 0,
-                    /* system_measured_calling_download_bytes */0,
-                    /* system_measured_calling_upload_bytes */ 0,
-                    jobStatus.getJob().getIntervalMillis(),
-                    jobStatus.getJob().getFlexMillis(),
-                    jobStatus.hasFlexibilityConstraint(),
-                    /* isFlexConstraintSatisfied */ false,
-                    jobStatus.canApplyTransportAffinities(),
-                    jobStatus.getNumAppliedFlexibleConstraints(),
-                    jobStatus.getNumDroppedFlexibleConstraints(),
-                    jobStatus.getFilteredTraceTag(),
-                    jobStatus.getFilteredDebugTags(),
-                    jobStatus.getNumAbandonedFailures(),
-                    /* 0 is reserved for UNKNOWN_POLICY */
-                    jobStatus.getJob().getBackoffPolicy() + 1,
-                    shouldUseAggressiveBackoff(
-                            jobStatus.getNumAbandonedFailures(), jobStatus.getSourceUid()));
-
-            traceJobScheduledLocked(jobStatus);
+            logAndTraceJobScheduledLocked(jobStatus);
             // If the job is immediately ready to run, then we can just immediately
             // put it in the pending list and try to schedule it.  This is especially
             // important for jobs with a 0 deadline constraint, since they will happen a fair
@@ -2588,73 +2522,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                 cancelled, reason, internalReasonCode, debugReason);
         // If the job was running, the JobServiceContext should log with state FINISHED.
         if (!wasRunning) {
-            final int sourceUid = cancelled.getSourceUid();
-            FrameworkStatsLog.write(FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED,
-                    cancelled.isProxyJob()
-                            ? new int[]{sourceUid, cancelled.getUid()} : new int[]{sourceUid},
-                    // Given that the source tag is set by the calling app, it should be connected
-                    // to the calling app in the attribution for a proxied job.
-                    cancelled.isProxyJob()
-                            ? new String[]{null, cancelled.getSourceTag()}
-                            : new String[]{cancelled.getSourceTag()},
-                    cancelled.getBatteryName(),
-                    FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__CANCELLED,
-                    internalReasonCode, cancelled.getStandbyBucket(),
-                    cancelled.getLoggingJobId(),
-                    cancelled.hasChargingConstraint(),
-                    cancelled.hasBatteryNotLowConstraint(),
-                    cancelled.hasStorageNotLowConstraint(),
-                    cancelled.hasTimingDelayConstraint(),
-                    cancelled.hasDeadlineConstraint(),
-                    cancelled.hasIdleConstraint(),
-                    cancelled.hasConnectivityConstraint(),
-                    cancelled.hasContentTriggerConstraint(),
-                    cancelled.isRequestedExpeditedJob(),
-                    /* isRunningAsExpeditedJob */ false,
-                    reason,
-                    cancelled.getJob().isPrefetch(),
-                    cancelled.getJob().getPriority(),
-                    cancelled.getEffectivePriority(),
-                    cancelled.getNumPreviousAttempts(),
-                    cancelled.getJob().getMaxExecutionDelayMillis(),
-                    cancelled.isConstraintSatisfied(JobStatus.CONSTRAINT_DEADLINE),
-                    cancelled.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_CHARGING),
-                    cancelled.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_BATTERY_NOT_LOW),
-                    cancelled.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_STORAGE_NOT_LOW),
-                    cancelled.isConstraintSatisfied(JobStatus.CONSTRAINT_TIMING_DELAY),
-                    cancelled.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_DEVICE_IDLE),
-                    cancelled.isConstraintSatisfied(JobStatus.CONSTRAINT_CONNECTIVITY),
-                    cancelled.isConstraintSatisfied(JobStatus.CONSTRAINT_CONTENT_TRIGGER),
-                    /* jobStartLatencyMs */ 0,
-                    cancelled.getJob().isUserInitiated(),
-                    /* isRunningAsUserInitiatedJob */ false,
-                    cancelled.getJob().isPeriodic(),
-                    cancelled.getJob().getMinLatencyMillis(),
-                    cancelled.getEstimatedNetworkDownloadBytes(),
-                    cancelled.getEstimatedNetworkUploadBytes(),
-                    cancelled.getWorkCount(),
-                    ActivityManager.processStateAmToProto(mUidProcStates.get(cancelled.getUid())),
-                    cancelled.getNamespaceHash(),
-                    /* system_measured_source_download_bytes */ 0,
-                    /* system_measured_source_upload_bytes */ 0,
-                    /* system_measured_calling_download_bytes */0,
-                    /* system_measured_calling_upload_bytes */ 0,
-                    cancelled.getJob().getIntervalMillis(),
-                    cancelled.getJob().getFlexMillis(),
-                    cancelled.hasFlexibilityConstraint(),
-                    cancelled.isConstraintSatisfied(JobStatus.CONSTRAINT_FLEXIBLE),
-                    cancelled.canApplyTransportAffinities(),
-                    cancelled.getNumAppliedFlexibleConstraints(),
-                    cancelled.getNumDroppedFlexibleConstraints(),
-                    cancelled.getFilteredTraceTag(),
-                    cancelled.getFilteredDebugTags(),
-                    cancelled.getNumAbandonedFailures(),
-                    /* 0 is reserved for UNKNOWN_POLICY */
-                    cancelled.getJob().getBackoffPolicy() + 1,
-                    shouldUseAggressiveBackoff(
-                            cancelled.getNumAbandonedFailures(), cancelled.getSourceUid()));
-
-            traceJobCancelledLocked(cancelled, reason, internalReasonCode);
+            logAndTraceJobCancelledLocked(cancelled, reason, internalReasonCode);
         }
         // If this is a replacement, bring in the new version of the job
         if (incomingJob != null) {
@@ -2767,6 +2635,7 @@ public class JobSchedulerService extends com.android.server.SystemService
         }
     }
 
+    @GuardedBy("mLock")
     private JobPerfettoTracer addCommonTraceFieldsLocked(JobPerfettoTracer tracer, JobStatus job) {
         tracer = tracer.addField(JOB_ID, job.getLoggingJobId())
                 .addField(SOURCE_UID, job.getSourceUid())
@@ -2781,16 +2650,29 @@ public class JobSchedulerService extends com.android.server.SystemService
         return tracer;
     }
 
-    private void traceJobScheduledLocked(JobStatus jobStatus) {
+    @GuardedBy("mLock")
+    private void logAndTraceJobScheduledLocked(JobStatus jobStatus) {
+        final long scheduledJobStateFlags = JobStatus.packStatesToBits(jobStatus)
+                & JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_SCHEDULE;
+
+        jobStatus.logJobStateChanged(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED,
+                JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN,
+                JobProtoEnums.STOP_REASON_UNDEFINED,
+                scheduledJobStateFlags,
+                /* jobStartLatencyMs */ 0,
+                mUidProcStates.get(jobStatus.getUid()),
+                shouldUseAggressiveBackoff(
+                        jobStatus.getNumAbandonedFailures(), jobStatus.getSourceUid()),
+                /* systemMeasuredSourceDownloadBytes */ 0,
+                /* systemMeasuredSourceUploadBytes */ 0,
+                /* systemMeasuredCallingDownloadBytes */ 0,
+                /* systemMeasuredCallingUploadBytes */ 0);
+
         if (!mPerfettoTracer.isTraceEnabled()) {
             return;
         }
         final int scheduledState = FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED;
-        // For a newly scheduled job, satisfaction status is not meaningful yet.
-        // Set them to false to match what we do for FrameworkStatsLog.
-        long jobStateFlags = JobStatus.packStatesToBits(jobStatus);
-        jobStateFlags &= JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_SCHEDULE;
-
         final String eventName = Flags.internJobNamesInPerfetto()
                 ? JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME
                 : jobStatus.getBatteryName();
@@ -2810,7 +2692,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             .addField(BACK_OFF_POLICY_TYPE, jobStatus.getJob().getBackoffPolicy() + 1)
             .addField(INTERNAL_STOP_REASON, JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN)
             .addField(PUBLIC_STOP_REASON, JobProtoEnums.STOP_REASON_UNDEFINED)
-            .addField(JOB_STATE_FLAGS, jobStateFlags)
+            .addField(JOB_STATE_FLAGS, scheduledJobStateFlags)
             .emit();
     }
 
@@ -2867,17 +2749,31 @@ public class JobSchedulerService extends com.android.server.SystemService
         // take a look at its job state for feedback purposes.
     }
 
-    private void traceJobCancelledLocked(JobStatus cancelled,
+    @GuardedBy("mLock")
+    private void logAndTraceJobCancelledLocked(JobStatus cancelled,
             @JobParameters.StopReason int reason, int internalReasonCode) {
+        final long cancelledJobStateFlags = JobStatus.packStatesToBits(cancelled)
+                & JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_CANCEL;
+
+        cancelled.logJobStateChanged(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__CANCELLED,
+                internalReasonCode,
+                reason,
+                cancelledJobStateFlags,
+                /* jobStartLatencyMs */ 0,
+                mUidProcStates.get(cancelled.getUid()),
+                shouldUseAggressiveBackoff(
+                        cancelled.getNumAbandonedFailures(), cancelled.getSourceUid()),
+                /* systemMeasuredSourceDownloadBytes */ 0,
+                /* systemMeasuredSourceUploadBytes */ 0,
+                /* systemMeasuredCallingDownloadBytes */ 0,
+                /* systemMeasuredCallingUploadBytes */ 0);
+
         if (!mPerfettoTracer.isTraceEnabled()) {
             return;
         }
         final int cancelledState =
                 FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__CANCELLED;
-        // A cancelled job is not running.
-        long jobStateFlags = JobStatus.packStatesToBits(cancelled);
-        jobStateFlags &= JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_CANCEL;
-
         final String eventName = Flags.internJobNamesInPerfetto()
                 ? JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME
                 : cancelled.getBatteryName();
@@ -2887,7 +2783,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             .addField(STATE, cancelledState)
             .addField(INTERNAL_STOP_REASON, internalReasonCode)
             .addField(PUBLIC_STOP_REASON, reason)
-            .addField(JOB_STATE_FLAGS, jobStateFlags)
+            .addField(JOB_STATE_FLAGS, cancelledJobStateFlags)
             .emit();
     }
 

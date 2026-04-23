@@ -385,6 +385,7 @@ public final class JobStatus {
      */
     @Nullable
     private String mFilteredTraceTag;
+
     /**
      * Tag to identify the wakelock held for this job. Lazily loaded in
      * {@link #getWakelockTag()} since it's not typically needed until the job is about to run.
@@ -826,8 +827,9 @@ public final class JobStatus {
         if (namespace != null) {
             batteryName.append("@").append(namespace).append("@");
         }
-        if (sourceTag != null) {
-            batteryName.append(sourceTag).append(":").append(job.getService().getPackageName());
+        if (this.sourceTag != null) {
+            batteryName.append(this.sourceTag).append(":").append(
+                    job.getService().getPackageName());
         } else {
             batteryName.append(job.getService().flattenToShortString());
         }
@@ -1268,6 +1270,17 @@ public final class JobStatus {
      * The bit definitions are {@code JOB_STATE_FLAG_*} constants.
      */
     public static long packStatesToBits(@NonNull JobStatus jobStatus) {
+        return packStatesToBits(jobStatus,
+                jobStatus.isConstraintSatisfied(CONSTRAINT_DEADLINE));
+    }
+
+    /**
+     * Packs various job state booleans into a bit-field for logging and metrics purposes.
+     * This is mainly for memory optimization.
+     * The bit definitions are {@code JOB_STATE_FLAG_*} constants.
+     */
+    public static long packStatesToBits(@NonNull JobStatus jobStatus,
+            boolean isDeadlineSatisfied) {
         long flags = 0;
         if (jobStatus.hasChargingConstraint()) {
             flags |= JOB_STATE_FLAG_HAS_CHARGING_CONSTRAINT;
@@ -1302,7 +1315,7 @@ public final class JobStatus {
         if (jobStatus.getJob().isPrefetch()) {
             flags |= JOB_STATE_FLAG_IS_PREFETCH;
         }
-        if (jobStatus.isConstraintSatisfied(CONSTRAINT_DEADLINE)) {
+        if (isDeadlineSatisfied) {
             flags |= JOB_STATE_FLAG_IS_CONSTRAINT_DEADLINE_SATISFIED;
         }
         if (jobStatus.isConstraintSatisfied(CONSTRAINT_CHARGING)) {
@@ -2717,48 +2730,230 @@ public final class JobStatus {
         mPendingJobReasonsStats.put(pendingReason, previousWaitTime + waitingTime);
     }
 
-    /**
-     * Returns a map of pending job reasons mapped to how long the job has been pending for because
-     * of each reason.
-     */
     @NonNull
-    public Map<String, ParcelDuration> getPendingJobReasonStats() {
-        final Map<String, ParcelDuration> returnMap = new HashMap<>();
-        // Add all existing stats (previously satisfied constraints) and create the base return map
-        for (int i = mPendingJobReasonsStats.size() - 1; i >= 0; i--) {
-            returnMap.put(String.valueOf(mPendingJobReasonsStats.keyAt(i)),
-                    new ParcelDuration(mPendingJobReasonsStats.valueAt(i)));
-        }
+    private SparseLongArray calculatePendingJobReasonStats() {
+        final SparseLongArray stats = mPendingJobReasonsStats.clone();
 
         final ArrayList<Integer> reasons = constraintsToPendingJobReasons(unsatisfiedConstraints());
         final long timeNow = JobSchedulerService.sElapsedRealtimeClock.millis();
         // Append each constraint that the job is still pending because of
         for (int i = reasons.size() - 1; i >= 0; i--) {
             final int pendingReason = reasons.get(i);
-            // The job has been pending because of this constraint since it was enqueued
-            if (!returnMap.containsKey(String.valueOf(pendingReason))) {
-                returnMap.put(String.valueOf(pendingReason),
-                        new ParcelDuration(timeNow - enqueueTime));
+
+            if (stats.indexOfKey(pendingReason) < 0) {
+                // The job has been pending because of this constraint since it was enqueued
+                // If a constraint was already satisfied at the time of enqueue, the
+                // respective controller would have notified JobStatus and the transition
+                // would be tracked in the stats. Thus, if it's currently unsatisfied and
+                // not yet in stats, it has been unsatisfied since enqueueTime.
+                stats.put(pendingReason, timeNow - enqueueTime);
                 continue;
             }
 
             final int unsatisfiedConstraintIdx =
                     mLastTimesConstraintsUnsatisfied.indexOfKey(pendingReason);
-            // The job may be pending again due to a constraint it earlier satisfied, update map
+            // The job may be pending again due to a constraint it earlier satisfied, update stats
             if (unsatisfiedConstraintIdx >= 0) {
-                long previousWaitTime = mPendingJobReasonsStats.get(pendingReason);
+                long previousWaitTime = stats.get(pendingReason);
                 long currentWaitTime = timeNow
                         - mLastTimesConstraintsUnsatisfied.valueAt(unsatisfiedConstraintIdx);
-                returnMap.put(String.valueOf(pendingReason),
-                        new ParcelDuration(previousWaitTime + currentWaitTime));
+                stats.put(pendingReason, previousWaitTime + currentWaitTime);
             } else {
                 Slog.w(TAG, "Unsatisfied constraint not being tracked: "
                         + constraintsToString(pendingReason));
             }
         }
 
+        return stats;
+    }
+
+    /**
+     * Returns aggregated statistics about the job pending reasons and duration spent
+     * in each pending reason.
+     */
+    @NonNull
+    public Map<String, ParcelDuration> getPendingJobReasonStats() {
+        final SparseLongArray statsArray = calculatePendingJobReasonStats();
+        final Map<String, ParcelDuration> returnMap = new HashMap<>();
+        for (int i = 0; i < statsArray.size(); i++) {
+            returnMap.put(String.valueOf(statsArray.keyAt(i)),
+                    new ParcelDuration(statsArray.valueAt(i)));
+        }
         return returnMap;
     }
+
+    /**
+     * Aggregated statistics about the job pending reasons and duration spent
+     * in each pending reason, suitable for logging.
+     */
+    static final class PendingReasonStats {
+        private final int[] mReasons;
+        private final long[] mDurationsMs;
+
+        PendingReasonStats(int[] reasons, long[] durationsMs) {
+            mReasons = reasons;
+            mDurationsMs = durationsMs;
+        }
+
+        int[] getReasons() {
+            return mReasons;
+        }
+
+        long[] getDurationsMs() {
+            return mDurationsMs;
+        }
+    }
+
+    /**
+     * Returns aggregated statistics about the job pending reasons and duration spent
+     * in each pending reason, suitable for logging.
+     */
+    PendingReasonStats getPendingJobReasonLoggingStats() {
+        final SparseLongArray statsArray = calculatePendingJobReasonStats();
+        final int[] reasons = new int[statsArray.size()];
+        final long[] durations = new long[statsArray.size()];
+        for (int i = 0; i < statsArray.size(); i++) {
+            reasons[i] = statsArray.keyAt(i);
+            durations[i] = statsArray.valueAt(i);
+        }
+        return new PendingReasonStats(reasons, durations);
+    }
+
+    /**
+     * Logs the job state change to statsd.
+     */
+    // TODO(b/511161359): Add new fields to Perfetto traces to maintain parity with statsd.
+    public void logJobStateChanged(
+            int state,
+            int internalStopReason,
+            int stopReason,
+            long jobStateFlags,
+            long jobStartLatencyMs,
+            int procState,
+            boolean aggressiveBackoff,
+            long systemMeasuredSourceDownloadBytes,
+            long systemMeasuredSourceUploadBytes,
+            long systemMeasuredCallingDownloadBytes,
+            long systemMeasuredCallingUploadBytes) {
+        final boolean skipStats =
+                state == FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED
+                || state == FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED;
+        final PendingReasonStats stats = skipStats ? null : getPendingJobReasonLoggingStats();
+
+        final boolean hasCharging =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_CHARGING_CONSTRAINT) != 0;
+        final boolean hasBatteryNotLow =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_BATTERY_NOT_LOW_CONSTRAINT) != 0;
+        final boolean hasStorageNotLow =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_STORAGE_NOT_LOW_CONSTRAINT) != 0;
+        final boolean hasTimingDelay =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_TIMING_DELAY_CONSTRAINT) != 0;
+        final boolean hasDeadline =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_DEADLINE_CONSTRAINT) != 0;
+        final boolean hasIdle =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_IDLE_CONSTRAINT) != 0;
+        final boolean hasConnectivity =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_CONNECTIVITY_CONSTRAINT) != 0;
+        final boolean hasContentTrigger =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_CONTENT_TRIGGER_CONSTRAINT) != 0;
+        final boolean isRequestedExpedited =
+                (jobStateFlags & JOB_STATE_FLAG_IS_REQUESTED_EXPEDITED_JOB) != 0;
+        final boolean isRunningAsExpedited =
+                (jobStateFlags & JOB_STATE_FLAG_IS_RUNNING_AS_EXPEDITED_JOB) != 0;
+        final boolean isPrefetch =
+                (jobStateFlags & JOB_STATE_FLAG_IS_PREFETCH) != 0;
+        final boolean isDeadlineSatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_DEADLINE_SATISFIED) != 0;
+        final boolean isChargingSatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_CHARGING_SATISFIED) != 0;
+        final boolean isBatteryNotLowSatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_BATTERY_NOT_LOW_SATISFIED) != 0;
+        final boolean isStorageNotLowSatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_STORAGE_NOT_LOW_SATISFIED) != 0;
+        final boolean isTimingDelaySatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_TIMING_DELAY_SATISFIED) != 0;
+        final boolean isIdleSatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_IDLE_SATISFIED) != 0;
+        final boolean isConnectivitySatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_CONNECTIVITY_SATISFIED) != 0;
+        final boolean isContentTriggerSatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_CONTENT_TRIGGER_SATISFIED) != 0;
+        final boolean isRequestedUserInitiated =
+                (jobStateFlags & JOB_STATE_FLAG_IS_REQUESTED_USER_INITIATED_JOB) != 0;
+        final boolean isRunningAsUserInitiated =
+                (jobStateFlags & JOB_STATE_FLAG_IS_RUNNING_AS_USER_INITIATED_JOB) != 0;
+        final boolean isPeriodic =
+                (jobStateFlags & JOB_STATE_FLAG_IS_PERIODIC) != 0;
+        final boolean hasFlexibility =
+                (jobStateFlags & JOB_STATE_FLAG_HAS_FLEXIBILITY_CONSTRAINT) != 0;
+        final boolean isFlexSatisfied =
+                (jobStateFlags & JOB_STATE_FLAG_IS_CONSTRAINT_FLEXIBLE_SATISFIED) != 0;
+        final boolean canApplyTransportAffinities =
+                (jobStateFlags & JOB_STATE_FLAG_CAN_APPLY_TRANSPORT_AFFINITIES) != 0;
+
+        FrameworkStatsLog.write(FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED,
+                isProxyJob() ? new int[]{sourceUid, callingUid} : new int[]{sourceUid},
+                isProxyJob() ? new String[]{null, sourceTag} : new String[]{sourceTag},
+                getBatteryName(),
+                state,
+                internalStopReason,
+                getStandbyBucket(),
+                getLoggingJobId(),
+                hasCharging,
+                hasBatteryNotLow,
+                hasStorageNotLow,
+                hasTimingDelay,
+                hasDeadline,
+                hasIdle,
+                hasConnectivity,
+                hasContentTrigger,
+                isRequestedExpedited,
+                isRunningAsExpedited,
+                stopReason,
+                isPrefetch,
+                job.getPriority(),
+                getEffectivePriority(),
+                getNumPreviousAttempts(),
+                job.getMaxExecutionDelayMillis(),
+                isDeadlineSatisfied,
+                isChargingSatisfied,
+                isBatteryNotLowSatisfied,
+                isStorageNotLowSatisfied,
+                isTimingDelaySatisfied,
+                isIdleSatisfied,
+                isConnectivitySatisfied,
+                isContentTriggerSatisfied,
+                jobStartLatencyMs,
+                isRequestedUserInitiated,
+                isRunningAsUserInitiated,
+                isPeriodic,
+                job.getMinLatencyMillis(),
+                getEstimatedNetworkDownloadBytes(),
+                getEstimatedNetworkUploadBytes(),
+                getWorkCount(),
+                android.app.ActivityManager.processStateAmToProto(procState),
+                getNamespaceHash(),
+                systemMeasuredSourceDownloadBytes,
+                systemMeasuredSourceUploadBytes,
+                systemMeasuredCallingDownloadBytes,
+                systemMeasuredCallingUploadBytes,
+                job.getIntervalMillis(),
+                job.getFlexMillis(),
+                hasFlexibility,
+                isFlexSatisfied,
+                canApplyTransportAffinities,
+                getNumAppliedFlexibleConstraints(),
+                getNumDroppedFlexibleConstraints(),
+                getFilteredTraceTag(),
+                getFilteredDebugTags(),
+                getNumAbandonedFailures(),
+                /* 0 is reserved for UNKNOWN_POLICY */
+                job.getBackoffPolicy() + 1,
+                aggressiveBackoff,
+                skipStats ? null : stats.getReasons(),
+                skipStats ? null : stats.getDurationsMs());
+    }
+
 
     /** @return whether or not the @param constraint is satisfied */
     public boolean isConstraintSatisfied(int constraint) {
