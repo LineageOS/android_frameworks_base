@@ -209,7 +209,6 @@ class PipMode(
         changedContainers: List<Container>,
         globalStateChanged: Boolean,
         snapshot: HierarchySnapshot,
-        animationPlan: AnimationPlan?,
     ) {
         val subject = (enteringContainers + changedContainers).firstOrNull() ?: return
         val displayId = subject.props<TaskContainerProperties>().taskInfo.displayId
@@ -240,17 +239,6 @@ class PipMode(
         } else {
             overlay.surface.hide(tx)
         }
-
-        if (animationPlan != null) {
-            val changes = snapshot.getChanges(subject)
-            val parentChanged = changes.get(HierarchySnapshot.CHANGED_PARENT)
-            val modeChanged = changes.get(HierarchySnapshot.CHANGED_MODE)
-            val windowingModeChanged = changes.get(HierarchySnapshot.CHANGED_WINDOWING_MODE)
-
-            if (parentChanged || modeChanged || windowingModeChanged) {
-                animationPlan.setAnimation(subject.token, PipEnterAnimation(subject, snapshot))
-            }
-        }
     }
 
     override fun containersRemoved(
@@ -258,7 +246,6 @@ class PipMode(
         leavingContainers: List<Container>,
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
-        animationPlan: AnimationPlan?,
     ) {
         val child = activeContainer
         if (child != null && leavingContainers.contains(child)) {

@@ -88,6 +88,12 @@ class HierarchyUpdater(
 ) {
     // Hooks into updates to the container hierarchy
     var updaterHook: UpdaterHook? = null
+    // Used to ensure that the transition-phase has access to the pre-update-phase snapshot (for
+    // internal use), and is only set to a valid snapshot upon update, and reset to EMPTY_SNAPSHOT
+    // after the transition.
+    var prevUpdateSnapshot = EMPTY_SNAPSHOT
+    // This is the snapshot taken after the last update, and is updated after the update-phase, and
+    // before the transition-phase.
     // Note: We only need to initialize it to the hierarchy state for tests in which the hierarchy
     //       may be prepopulated
     var lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
@@ -128,7 +134,8 @@ class HierarchyUpdater(
         }
         shellController.addUserChangeListener(UserChangeUpdater())
         shellController.addKeyguardChangeListener(KeyguardStateUpdater())
-        transitions.addPlanner(ContainerHierarchyMixpatcherHandler())
+        transitions.setHierarchyObserverPlanner(ContainerHierarchyTransitionObserver())
+        transitions.addPlanner(ContainerHierarchyAnimationPlanner())
         shellTaskOrganizer.setContainerHierarchyCreateRootTaskListener(
             ContainerHierarchyRootTaskHook()
         )
@@ -155,7 +162,6 @@ class HierarchyUpdater(
             ProtoLog.v(WM_SHELL_MODES, "Skipping notifying modes: %s", updateContext.reason)
             return
         }
-
         ProtoLog.v(WM_SHELL_MODES, "Hierarchy updated requested: %s", updateContext.reason)
 
         // If a transaction was not provided, then create one now for convenience and apply it
@@ -165,8 +171,7 @@ class HierarchyUpdater(
             updateContext.preTransitionTx = SurfaceControl.Transaction()
         }
 
-        // Iterate the pre-existing containers from bottom-up to notify old modes that their
-        // descendants have been removed
+        // Notify previous modes that their descendants have been removed
         val postUpdateContainers = hierarchy.toContainerList()
         val postUpdateContainersSet = postUpdateContainers.toSet()
         val leavingContainersByMode = snapshot.preUpdateContainers
@@ -188,7 +193,6 @@ class HierarchyUpdater(
                 leaving,
                 removed,
                 snapshot,
-                animationPlan
             )
         }
 
@@ -200,10 +204,8 @@ class HierarchyUpdater(
             postUpdateContainers.filter { it.props is DisplayContainerProperties }
         val removedDisplays = preUpdateDisplays - postUpdateDisplays
         for (display in removedDisplays) {
-            val modes = formFactorModes.getAvailableModesForDisplay(
-                display.displayProps().displayId
-            )
-            for (mode in modes) {
+            val displayId = display.displayProps().displayId
+            for (mode in formFactorModes.getAvailableModesForDisplay(displayId)) {
                 mode.onDisplayRemoved(updateContext, display)
             }
         }
@@ -212,10 +214,8 @@ class HierarchyUpdater(
         // that have been added
         val addedDisplays = postUpdateDisplays - preUpdateDisplays
         for (display in addedDisplays) {
-            val modes = formFactorModes.getAvailableModesForDisplay(
-                display.displayProps().displayId
-            )
-            for (mode in modes) {
+            val displayId = display.displayProps().displayId
+            for (mode in formFactorModes.getAvailableModesForDisplay(displayId)) {
                 mode.onDisplayAdded(updateContext, display)
             }
         }
@@ -234,6 +234,9 @@ class HierarchyUpdater(
                     snapshot.snapshots.containsKey(it!!) &&
                             snapshot.getChangedAncestors(it).isNotEmpty()
                 }
+            if (globalStateChanged) {
+                ProtoLog.v(WM_SHELL_MODES, "\tGlobal state changed: %s", mode.getId())
+            }
             val entering = containers.filter {
                 val oldMode = snapshot.snapshots[it]?.mode
                 oldMode == null || oldMode != mode
@@ -246,21 +249,17 @@ class HierarchyUpdater(
                 if (!changed.isEmpty()) {
                     ProtoLog.v(WM_SHELL_MODES, "\tChanged: %s in %s", changed, mode.getId())
                 }
-                if (globalStateChanged) {
-                    ProtoLog.v(WM_SHELL_MODES, "\tGlobal state changed")
-                }
                 mode.containersChanged(
                     updateContext,
                     entering,
                     changed,
                     globalStateChanged,
                     snapshot,
-                    animationPlan
                 )
             }
         }
 
-        // Update the last snapshot
+        // Update the last snapshot after we've notified the modes
         lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
 
         // Apply the tx created above if one was created inline above
@@ -355,34 +354,38 @@ class HierarchyUpdater(
         }
     }
 
-    fun handleTransition(
-        transition: IBinder,
+    fun observeTransition(
         plan: AnimationPlan,
-        info: TransitionInfo,
+        fullInfo: TransitionInfo,
+        plannableInfo: TransitionInfo,
         startTransaction: SurfaceControl.Transaction
     ) {
-        ProtoLog.v(WM_SHELL_MODES, "Updating hierarchy from transition: %d", info.debugId)
+        ProtoLog.v(WM_SHELL_MODES, "Updating hierarchy from transition: %d", fullInfo.debugId)
+
+        // Save the last update snapshot
+        prevUpdateSnapshot = lastUpdateSnapshot
 
         // Update the hierarchy
-        updateHierarchyFromTransition(info)
+        updateHierarchyFromTransition(fullInfo)
 
-        // Notify all the modes
+        // Notify all the modes & states, at this point we are only updating from the transition and
+        // should not set any animations in the animation plan, only detaching if necessary
         notifyModes(
             Mode.UpdateContext(
-                reason = "Transition #${info.debugId}",
+                reason = "Transition #${fullInfo.debugId}",
                 preTransitionTx = startTransaction
             ),
             animationPlan = plan
         )
 
         if (HierarchyUtils.hasTemporaryAnimatingContainers(hierarchy.root)) {
-            // If there are temporary containers, then schedule them to be cleaned up after all
+            // If temporary containers were added, then schedule them to be cleaned up after all
             // transitions finish playing
             transitions.runOnIdle {
                 ProtoLog.v(
                     WM_SHELL_MODES,
                     "Cleaning up temporary animating containers from transition: %d",
-                    info.debugId
+                    fullInfo.debugId
                 )
                 HierarchyUtils.removeAllTemporaryAnimatingContainers(hierarchy.root)
                 notifyModes(Mode.UpdateContext(reason = "Removing temporary animating containers"))
@@ -399,6 +402,17 @@ class HierarchyUpdater(
         if (display.displayProps().updateInsetsState(insetsState)) {
             notifyModes(Mode.UpdateContext(reason = "${display.name} insets changed"))
         }
+    }
+
+    fun planTransition(
+        animationPlan: AnimationPlan,
+        fullInfo: TransitionInfo,
+        plannableInfo: TransitionInfo,
+    ) {
+        ProtoLog.v(WM_SHELL_MODES, "Planning transition: %d", fullInfo.debugId)
+
+        // After we've observed and planned the transition, we can discard preUpdateSnapshot
+        prevUpdateSnapshot = EMPTY_SNAPSHOT
     }
 
     /**
@@ -595,8 +609,8 @@ class HierarchyUpdater(
     // Hooks
     //
 
-    /** Hooks into Mixpatcher transition planning. */
-    private inner class ContainerHierarchyMixpatcherHandler : ITransitionPlanner {
+    /** Hooks into Mixpatcher to update the hierarchy & notify modes for all changes. */
+    private inner class ContainerHierarchyTransitionObserver : ITransitionPlanner {
         override fun plan(
             plan: AnimationPlan,
             fullInfo: TransitionInfo,
@@ -604,11 +618,29 @@ class HierarchyUpdater(
             plannableInfo: TransitionInfo,
             startTransaction: SurfaceControl.Transaction
         ) {
-            handleTransition(transition, plan, fullInfo, startTransaction)
+            // Note: the plannableInfo is necessary to add local transition changes
+            observeTransition(plan, fullInfo, plannableInfo, startTransaction)
         }
 
         override fun getDebugName(): String {
-            return "ContainerHierarchy"
+            return "ContainerHierarchyTransitionObserver"
+        }
+    }
+
+    /** Hooks into Mixpatcher to plan animations on containers in the hierarchy. */
+    private inner class ContainerHierarchyAnimationPlanner : ITransitionPlanner {
+        override fun plan(
+            plan: AnimationPlan,
+            fullInfo: TransitionInfo,
+            transition: IBinder,
+            plannableInfo: TransitionInfo,
+            startTransaction: SurfaceControl.Transaction
+        ) {
+            planTransition(plan, fullInfo, plannableInfo)
+        }
+
+        override fun getDebugName(): String {
+            return "ContainerHierarchyAnimationPlanner"
         }
     }
 

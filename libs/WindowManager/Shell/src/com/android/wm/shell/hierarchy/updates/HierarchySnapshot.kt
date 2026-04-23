@@ -78,7 +78,9 @@ class HierarchySnapshot {
     }
 
     /**
-     * Returns the container in the pre-update snapshot with the given token.
+     * Returns the container in the pre-update snapshot set with the given token.
+     * NOTE: This does NOT return the container with the previous snapshot values, use the
+     * `snapshots` map to access that info.
      */
     fun getContainer(token: WindowContainerToken): Container? {
         for (container in preUpdateContainers) {

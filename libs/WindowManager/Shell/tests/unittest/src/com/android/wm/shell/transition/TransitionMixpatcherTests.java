@@ -215,6 +215,44 @@ public class TransitionMixpatcherTests extends ShellTestCase {
     }
 
     @Test
+    public void hierarchyObserverPlannerPriority() {
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        final WindowContainerToken ctnrA = createTestContainer("CtnrA");
+        final TestTransitAnim anim1 = new TestTransitAnim(mMainHandler);
+        final TestTransitAnim anim2 = new TestTransitAnim(mMainHandler);
+
+        final TestPlanner observerPlanner = new TestPlanner(mMainHandler);
+        final TestPlanner regularPlanner = new TestPlanner(mMainHandler);
+
+        mMixpatcher.setHierarchyObserverPlanner(observerPlanner);
+        mMixpatcher.mPlanners.add(regularPlanner);
+
+        observerPlanner.mAccept = new WindowContainerToken[] { ctnrA };
+        observerPlanner.mAcceptAnims = new ITransitionAnimation[] { anim1 };
+
+        regularPlanner.mAccept = new WindowContainerToken[] { ctnrA };
+        regularPlanner.mAcceptAnims = new ITransitionAnimation[] { anim2 };
+
+        final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
+                null /* interest */);
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
+                .build();
+
+        mMixpatcher.onTransitionReady(transit, info, mStubTx, mStubTx);
+
+        // Observer planner should claim ctnrA
+        assertEquals(1, anim1.mInfo.getChanges().size());
+        assertEquals(ctnrA, anim1.mInfo.getChanges().get(0).getContainer());
+
+        // Regular planner should NOT claim ctnrA
+        assertNull(anim2.mInfo);
+
+        assertEquals(1, observerPlanner.mCallCount);
+        assertEquals(1, regularPlanner.mCallCount);
+    }
+
+    @Test
     public void queueingDispatch() {
         final WindowContainerToken opening = createTestContainer("Open");
         final TestTransitAnim testAnim = new TestTransitAnim(mMainHandler);

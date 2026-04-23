@@ -20,13 +20,16 @@ import android.window.WindowContainerTransaction
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
-import com.android.wm.shell.transition.AnimationPlan
 import java.io.PrintWriter
 
 val NULL_SURFACE_TRANSACTION = SurfaceControl.Transaction()
 
 /**
- * Encapsulates logic for a particular container in the hierarchy.
+ * Encapsulates logic for a part of the container hierarchy. Modes are responsible for defining the
+ * policy for containers it manages, bookkeeping of internal states, defining how to move a
+ * container into the mode.
+ *
+ * Each mode defines a default State for how its containers should be presented.
  */
 interface Mode {
 
@@ -58,12 +61,10 @@ interface Mode {
      * A hook into new containers entering this mode, existing containers changing, or a global
      * state changing.
      *
-     * The mode's responsibility is to:
-     * - Perform any local setup for all `enteringContainers`
-     * - Handle updates to the mode's state (or root tasks)
-     * - Handle updates to the dependent "global" containers (ie. root or display containers)
-     * - Create animations for added or changed containers if desired by calling
-     *   `AnimationPlan.setAnimation()`.
+     * This mode should update any setup (ie. creating adjacent containers) or bookkeeping/internal
+     * state for all `enteringContainers` or `changedContainers`, as well as update the default
+     * presentation state to reflect changes to the containers or any descendants (ie. display
+     * containers changing properties).
      *
      * A mode can use the snapshot to query for which global states have changed, ie:
      * ```kotlin
@@ -73,7 +74,7 @@ interface Mode {
      * }
      * ```
      *
-     * This is always called AFTER `containersRemoved()` for the containers passed into this method.
+     * This is always called AFTER `containersRemoved()` for the containers provided.
      *
      * @param updateContext Additional information related to the change.
      * @param enteringContainers The set of containers that are newly added to this mode. These
@@ -84,8 +85,6 @@ interface Mode {
      * @param globalStateChanged Whether the global state outside the mode has changed (ie. changes
      *                           in the root or display container properties)
      * @param snapshot The snapshot of containers in the hierarchy prior to this update
-     * @param animationPlan The animation plan for an ongoing Mixpatcher transition, if this update
-     *                      is the result of a transition.
      */
     fun containersChanged(
         updateContext: UpdateContext,
@@ -93,19 +92,13 @@ interface Mode {
         changedContainers: List<Container>,
         globalStateChanged: Boolean,
         snapshot: HierarchySnapshot,
-        animationPlan: AnimationPlan?,
     ) {}
 
     /**
      * A hook into containers leaving this mode.
      *
-     * The mode's responsibility is to:
-     * - Perform any local cleanup for all `leavingContainers`
-     * - Prepare leaving containers for animation (if there are any surface overrides that are
-     *   important wrt. preparing a container for an animation) by calling `AnimationPlan.detach()`
-     *   on those containers to hand-off animation state to the next animator
-     * - Create animations for `removedContainers` if desired (otherwise it is animated by the
-     *   new mode for leaving containers) by calling `AnimationPlan.setAnimation()`.
+     * This mode should update any setup (ie. removing adjacent containers) or bookkeeping/internal
+     * state for all `leavingContainers`.
      *
      * This is always called BEFORE `containersChanged()` to ensure an ordering of calls between
      * the last & current mode managing a container.
@@ -117,15 +110,12 @@ interface Mode {
      * @param removedContainers The subset of `leavingContainers` containers that were removed from
      *                          the hierarchy entirely.
      * @param snapshot The snapshot of containers in the hierarchy prior to this update.
-     * @param animationPlan The animation plan for an ongoing Mixpatcher transition, if this update
-     *                      is the result of a transition.
      */
     fun containersRemoved(
         updateContext: UpdateContext,
         leavingContainers: List<Container>,
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
-        animationPlan: AnimationPlan?,
     ) {}
 
     //
@@ -142,7 +132,7 @@ interface Mode {
      * side-effects, and subsequent handling of the request should be equivalent to a Core-initiated
      * change of the same type).
      *
-     * The caller is expected to apply the transaction.
+     * The caller is expected to apply the transaction, NOT the mode.
      *
      * If the mode supports a more specific request type, then it must validate the request given.
      */
@@ -158,7 +148,7 @@ interface Mode {
      * in the new display configuration. This happens prior to the display change being applied
      * to the hierarchy.
      *
-     * The mode is NOT expected to apply the transaction.
+     * The caller is expected to apply the transaction, NOT the mode.
      *
      * FUTURE: Revisit to see if we need intermediate containers to be updated as well (ie. if there
      *         are roots who are built within parent containers, updating the display may require

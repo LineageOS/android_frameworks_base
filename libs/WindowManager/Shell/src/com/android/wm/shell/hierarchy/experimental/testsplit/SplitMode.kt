@@ -488,7 +488,6 @@ class SplitMode(
         changedContainers: List<Container>,
         globalStateChanged: Boolean,
         snapshot: HierarchySnapshot,
-        animationPlan: AnimationPlan?,
     ) {
         val modeContainers =
             (enteringContainers + changedContainers)
@@ -569,10 +568,6 @@ class SplitMode(
                 buttonLaunch = false
             }
         }
-
-        if (animationPlan != null && mUseTransitions) {
-            applySplitAnimation(enteringContainers + changedContainers, snapshot, animationPlan)
-        }
     }
 
     private fun applySplitAnimation(
@@ -601,7 +596,6 @@ class SplitMode(
         leavingContainers: List<Container>,
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
-        animationPlan: AnimationPlan?,
     ) {
         if (leavingContainers.isEmpty() && removedContainers.isEmpty()) {
             Log.d(TAG, "containersRemoved no valid changes")
@@ -612,10 +606,6 @@ class SplitMode(
             "containersRemoved leavingContainers: $leavingContainers\n" +
                 "removedContainers: $removedContainers",
         )
-        if (animationPlan != null && mUseTransitions) {
-            val allLeavingContainers = leavingContainers + removedContainers
-            applySplitAnimation(allLeavingContainers, snapshot, animationPlan)
-        }
     }
 
     /** @see Mode.onDisplayRemoved */
