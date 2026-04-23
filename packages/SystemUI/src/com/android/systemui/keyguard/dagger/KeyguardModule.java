@@ -20,6 +20,8 @@ import android.app.IActivityTaskManager;
 import android.app.trust.TrustManager;
 import android.content.Context;
 import android.content.res.Resources;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.PowerManager;
 import android.uilatencystats.UiLatencyStatsManager;
 
@@ -304,4 +306,22 @@ public interface KeyguardModule {
     @IntoMap
     @ClassKey(KeyguardChipbarViewBinder.class)
     CoreStartable keyguardChipbarViewBinder(KeyguardChipbarViewBinder impl);
+
+    /**
+     * Dedicated [Handler] for AlternateBouncer overlay window management. Runs view inflation,
+     * addView and removeView on a separate thread to avoid blocking the main thread during keyguard
+     * transitions.
+     */
+    @SysUISingleton
+    @AlternateBouncerUiHandler
+    @Provides
+    static Handler providesAlternateBouncerUiHandler(@Main Handler mainHandler) {
+        if (Flags.alternateBouncerHandlerThread()) {
+            HandlerThread thread = new HandlerThread("alternatebouncer.uithread");
+            thread.start();
+            return new Handler(thread.getLooper());
+        } else {
+            return mainHandler;
+        }
+    }
 }
