@@ -16,8 +16,12 @@
 
 package com.android.mediaroutertest;
 
+import static android.media.MediaRoute2Info.FEATURE_LIVE_AUDIO;
+import static android.media.MediaRoute2Info.TYPE_BUILTIN_SPEAKER;
 import static android.media.MediaRouter2.SCANNING_STATE_NOT_SCANNING;
 import static android.media.MediaRouter2.SCANNING_STATE_WHILE_INTERACTIVE;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
 import static org.mockito.AdditionalMatchers.aryEq;
@@ -28,6 +32,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -35,13 +40,18 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.UiAutomation;
+import android.content.ComponentName;
 import android.content.Context;
 import android.media.IMediaRouterService;
 import android.media.MediaRoute2Info;
 import android.media.MediaRouter2;
 import android.media.MediaRouter2.ScanRequest;
 import android.media.MediaRouter2.ScanToken;
+import android.media.RouteDiscoveryPreference;
+import android.media.RouteListingPreference;
 import android.media.RoutingSessionInfo;
+import android.media.SuggestedDeviceInfo;
+import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -53,16 +63,23 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.media.flags.Flags;
 
 import org.junit.After;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Tests for {@link MediaRouter2} API interactions with {@link IMediaRouterService}. */
 @RunWith(AndroidJUnit4.class)
@@ -72,6 +89,7 @@ public class MediaRouter2Test {
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final String SYSTEM_ROUTE_ID = "system_route";
+    private static final String SYSTEM_ROUTE_NAME = "System Route";
 
     private Context mContext;
     private MediaRouter2 mLocalMediaRouter2;
@@ -79,6 +97,11 @@ public class MediaRouter2Test {
     private IMediaRouterService.Stub mMockService;
     private UiAutomation mUiAutomation;
     private final Map<ScanToken, MediaRouter2> mScanTokens = new HashMap<>();
+    MediaRouter2.RouteCallback mRouteCallback = new MediaRouter2.RouteCallback() {};
+    ExecutorService mExecutorService;
+    @Captor ArgumentCaptor<List<SuggestedDeviceInfo>> mSuggestedDevicesCaptor;
+    @Captor ArgumentCaptor<RouteListingPreference> mRouteListingPreferenceCaptor;
+    @Rule public final MockitoRule mockito = MockitoJUnit.rule();
 
     @Before
     public void setup() throws Exception {
@@ -88,9 +111,10 @@ public class MediaRouter2Test {
                 Manifest.permission.MEDIA_ROUTING_CONTROL);
         mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
         mMockService = mock(IMediaRouterService.Stub.class);
+        mExecutorService = Executors.newSingleThreadExecutor();
         doReturn(mMockService).when(mMockService).queryLocalInterface(anyString());
         MediaRoute2Info systemRoute =
-                new MediaRoute2Info.Builder(SYSTEM_ROUTE_ID, "System Route")
+                new MediaRoute2Info.Builder(SYSTEM_ROUTE_ID, SYSTEM_ROUTE_NAME)
                         .addFeature("feature")
                         .build();
         when(mMockService.getSystemRoutes(any(), anyBoolean())).thenReturn(List.of(systemRoute));
@@ -113,12 +137,14 @@ public class MediaRouter2Test {
         for (Map.Entry<ScanToken, MediaRouter2> entry : mScanTokens.entrySet()) {
             entry.getValue().cancelScanRequest(entry.getKey());
         }
+        mLocalMediaRouter2.unregisterRouteCallback(mRouteCallback);
         mScanTokens.clear();
         // We need to wait for the MediaRouter2 handler to process the scan request
         // cancellations before we can reset the state. Otherwise, resetStateForTesting
         // will throw an IllegalStateException because MediaRouter2 is still bound to the service.
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         MediaRouter2.resetStateForTesting();
+        mExecutorService.shutdown();
         mUiAutomation.dropShellPermissionIdentity();
     }
 
@@ -251,9 +277,7 @@ public class MediaRouter2Test {
 
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public void
-            cancelScanRequest_screenOnCancelWithScreenOffRemaining_doesNotCallUpdateScanningState()
-                    throws Exception {
+    public void cancelScanRequest_screenOnCancelWithScreenOffRemaining_doesNotCallService() {
         ScanRequest screenOffRequest = new ScanRequest.Builder().setScreenOffScan(true).build();
         ScanRequest screenOnRequest = new ScanRequest.Builder().build();
         requestScanWithCleanup(mLocalMediaRouter2, screenOffRequest);
@@ -404,9 +428,261 @@ public class MediaRouter2Test {
                         aryEq(new int[] {MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING}));
     }
 
+    @Test
+    public void getDeviceSuggestions_beforeLocalRouterRegistration_returnsEmptyMap() {
+        Map<String, List<SuggestedDeviceInfo>> deviceSuggestions =
+                mLocalMediaRouter2.getDeviceSuggestions();
+
+        assertThat(deviceSuggestions).isEmpty();
+    }
+
+    @Test
+    public void getDeviceSuggestions_beforeLocalRouterRegistration_doesNotCallService() {
+        mLocalMediaRouter2.getDeviceSuggestions();
+
+        verifyNoInteractions(mMockService);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setDeviceSuggestions_beforeLocalRouterRegistration_doesNotCallService() {
+        SuggestedDeviceInfo suggestedDevice =
+                new SuggestedDeviceInfo.Builder(
+                                SYSTEM_ROUTE_NAME, SYSTEM_ROUTE_ID, TYPE_BUILTIN_SPEAKER)
+                        .build();
+
+        mLocalMediaRouter2.setDeviceSuggestions(List.of(suggestedDevice));
+
+        verifyNoInteractions(mMockService);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setDeviceSuggestions_onLocalRouterRegistration_areSetWithService()
+            throws RemoteException {
+        SuggestedDeviceInfo suggestedDevice =
+                new SuggestedDeviceInfo.Builder(
+                                SYSTEM_ROUTE_NAME, SYSTEM_ROUTE_ID, TYPE_BUILTIN_SPEAKER)
+                        .build();
+
+        mLocalMediaRouter2.setDeviceSuggestions(List.of(suggestedDevice));
+        mLocalMediaRouter2.registerRouteCallback(
+                mExecutorService,
+                mRouteCallback,
+                (new RouteDiscoveryPreference.Builder(
+                                List.of(FEATURE_LIVE_AUDIO), /* activeScan= */ false))
+                        .build());
+
+        verify(mMockService)
+                .setDeviceSuggestionsWithRouter2(any(), mSuggestedDevicesCaptor.capture());
+        List<SuggestedDeviceInfo> suggestedDevices = mSuggestedDevicesCaptor.getValue();
+        assertThat(suggestedDevices.size()).isEqualTo(1);
+        SuggestedDeviceInfo capturedSuggestedDevice = suggestedDevices.getFirst();
+        assertThat(suggestedDevice).isEqualTo(capturedSuggestedDevice);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setDeviceSuggestions_afterLocalRouterRegistration_areSetWithService()
+            throws RemoteException {
+        SuggestedDeviceInfo suggestedDevice =
+                new SuggestedDeviceInfo.Builder(
+                                SYSTEM_ROUTE_NAME, SYSTEM_ROUTE_ID, TYPE_BUILTIN_SPEAKER)
+                        .build();
+
+        mLocalMediaRouter2.registerRouteCallback(
+                mExecutorService,
+                mRouteCallback,
+                (new RouteDiscoveryPreference.Builder(
+                                List.of(FEATURE_LIVE_AUDIO), /* activeScan= */ false))
+                        .build());
+        mLocalMediaRouter2.setDeviceSuggestions(List.of(suggestedDevice));
+
+        verify(mMockService)
+                .setDeviceSuggestionsWithRouter2(any(), mSuggestedDevicesCaptor.capture());
+        List<SuggestedDeviceInfo> suggestedDevices = mSuggestedDevicesCaptor.getValue();
+        assertThat(suggestedDevices.size()).isEqualTo(1);
+        SuggestedDeviceInfo capturedSuggestedDevice = suggestedDevices.getFirst();
+        assertThat(suggestedDevice).isEqualTo(capturedSuggestedDevice);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void clearDeviceSuggestions_beforeLocalRouterRegistration_doesNotCallService() {
+        mLocalMediaRouter2.clearDeviceSuggestions();
+
+        verifyNoInteractions(mMockService);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void clearDeviceSuggestions_onLocalRouterRegistration_doesNotCallService()
+            throws RemoteException {
+        mLocalMediaRouter2.clearDeviceSuggestions();
+
+        mLocalMediaRouter2.registerRouteCallback(
+                mExecutorService,
+                mRouteCallback,
+                (new RouteDiscoveryPreference.Builder(
+                                List.of(FEATURE_LIVE_AUDIO), /* activeScan= */ false))
+                        .build());
+
+        verify(mMockService, never()).setDeviceSuggestionsWithRouter2(any(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void clearDeviceSuggestions_localRouterRegisteredWithSuggestions_clearsWithService()
+            throws RemoteException {
+        SuggestedDeviceInfo suggestedDevice =
+                new SuggestedDeviceInfo.Builder(
+                                SYSTEM_ROUTE_NAME, SYSTEM_ROUTE_ID, TYPE_BUILTIN_SPEAKER)
+                        .build();
+        mLocalMediaRouter2.registerRouteCallback(
+                mExecutorService,
+                mRouteCallback,
+                (new RouteDiscoveryPreference.Builder(
+                                List.of(FEATURE_LIVE_AUDIO), /* activeScan= */ false))
+                        .build());
+        mLocalMediaRouter2.setDeviceSuggestions(List.of(suggestedDevice));
+
+        mLocalMediaRouter2.clearDeviceSuggestions();
+
+        verify(mMockService).setDeviceSuggestionsWithRouter2(any(), eq((null)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void
+            clearDeviceSuggestions_localRouterRegisteredAndSuggestionsNotSet_doesNotCallService()
+                    throws RemoteException {
+        mLocalMediaRouter2.registerRouteCallback(
+                mExecutorService,
+                mRouteCallback,
+                (new RouteDiscoveryPreference.Builder(
+                                List.of(FEATURE_LIVE_AUDIO), /* activeScan= */ false))
+                        .build());
+
+        mLocalMediaRouter2.clearDeviceSuggestions();
+
+        verify(mMockService, never()).setDeviceSuggestionsWithRouter2(any(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void getRouteListingPreference_beforeLocalRouterRegistration_doesNotCallService() {
+        mLocalMediaRouter2.getRouteListingPreference();
+
+        verifyNoInteractions(mMockService);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setRouteListingPreference_beforeLocalRouterRegistration_doesNotCallService() {
+        RouteListingPreference.Item rlpItem =
+                new RouteListingPreference.Item.Builder(SYSTEM_ROUTE_ID).build();
+        RouteListingPreference routeListingPreference =
+                (new RouteListingPreference.Builder().setItems(List.of(rlpItem))).build();
+
+        mLocalMediaRouter2.setRouteListingPreference(routeListingPreference);
+
+        verifyNoInteractions(mMockService);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setRouteListingPreference_onLocalRouterRegistration_areSetWithService()
+            throws RemoteException {
+        RouteListingPreference.Item rlpItem =
+                new RouteListingPreference.Item.Builder(SYSTEM_ROUTE_ID).build();
+        RouteListingPreference routeListingPreference =
+                (new RouteListingPreference.Builder().setItems(List.of(rlpItem))).build();
+
+        mLocalMediaRouter2.setRouteListingPreference(routeListingPreference);
+        mLocalMediaRouter2.registerRouteCallback(
+                mExecutorService,
+                mRouteCallback,
+                (new RouteDiscoveryPreference.Builder(
+                                List.of(FEATURE_LIVE_AUDIO), /* activeScan= */ false))
+                        .build());
+
+        verify(mMockService)
+                .setRouteListingPreference(any(), mRouteListingPreferenceCaptor.capture());
+        RouteListingPreference capturedRouteListingPreference =
+                mRouteListingPreferenceCaptor.getValue();
+        assertThat(routeListingPreference).isEqualTo(capturedRouteListingPreference);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setRouteListingPreference_afterLocalRouterRegistration_areSetWithService()
+            throws RemoteException {
+        RouteListingPreference.Item rlpItem =
+                new RouteListingPreference.Item.Builder(SYSTEM_ROUTE_ID).build();
+        RouteListingPreference routeListingPreference =
+                (new RouteListingPreference.Builder().setItems(List.of(rlpItem))).build();
+
+        mLocalMediaRouter2.registerRouteCallback(
+                mExecutorService,
+                mRouteCallback,
+                (new RouteDiscoveryPreference.Builder(
+                                List.of(FEATURE_LIVE_AUDIO), /* activeScan= */ false))
+                        .build());
+        mLocalMediaRouter2.setRouteListingPreference(routeListingPreference);
+
+        verify(mMockService)
+                .setRouteListingPreference(any(), mRouteListingPreferenceCaptor.capture());
+        RouteListingPreference capturedRouteListingPreference =
+                mRouteListingPreferenceCaptor.getValue();
+        assertThat(routeListingPreference).isEqualTo(capturedRouteListingPreference);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setRouteListingPreference_withIllegalPackageName_throws() {
+        // Package name does not belong to caller.
+        Assert.assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        setRouteListingPreferenceWithComponentName(
+                                new ComponentName(
+                                        /* package= */ "android",
+                                        /* class= */ getClass().getCanonicalName())));
+        verifyNoInteractions(mMockService);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setRouteListingPreference_withInvalidClassName_throws() {
+        Assert.assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        setRouteListingPreferenceWithComponentName(
+                                new ComponentName(mContext.getPackageName(), "invalidClassName")));
+        verifyNoInteractions(mMockService);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void setRouteListingPreference_withServiceComponentName_throws() {
+        Assert.assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        setRouteListingPreferenceWithComponentName(
+                                new ComponentName(mContext, IMediaRouterService.class)));
+        verifyNoInteractions(mMockService);
+    }
+
     /** Triggers a scan request and cancels the request during tear down. */
     private void requestScanWithCleanup(MediaRouter2 router, ScanRequest request) {
         ScanToken token = router.requestScan(request);
         mScanTokens.put(token, router);
+    }
+
+    private void setRouteListingPreferenceWithComponentName(ComponentName componentName) {
+        mLocalMediaRouter2.setRouteListingPreference(
+                new RouteListingPreference.Builder()
+                        .setLinkedItemComponentName(componentName)
+                        .build());
     }
 }
