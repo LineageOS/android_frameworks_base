@@ -1164,8 +1164,8 @@ public abstract class WMShellModule {
             Optional<FullscreenDisconnectHandler> fullscreenDisconnectHandler,
             Optional<PinnedLayerController> pinnedLayerController,
             Optional<PipDisplayDisconnectHandler> pipDisplayDisconnectHandler,
-            DisplayController displayController
-    ) {
+            DisplayController displayController,
+            FocusTransitionObserver focusTransitionObserver) {
         if (!DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue()) {
             return Optional.empty();
         } else {
@@ -1173,9 +1173,8 @@ public abstract class WMShellModule {
                     new DisplayDisconnectTransitionHandler(transitions, shellInit,
                             splitScreenOptional, desktopTasksController,
                             fullscreenDisconnectHandler, pinnedLayerController,
-                            pipDisplayDisconnectHandler, displayController
-                    )
-            );
+                            pipDisplayDisconnectHandler, displayController,
+                            focusTransitionObserver));
         }
     }
 

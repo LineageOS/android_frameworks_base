@@ -35,6 +35,7 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import java.util.Optional
 
@@ -53,6 +54,7 @@ class DisplayDisconnectTransitionHandler(
     private val pinnedLayerController: Optional<PinnedLayerController>,
     private val pipDisplayDisconnectHandler: Optional<PipDisplayDisconnectHandler>,
     private val displayController: DisplayController,
+    private val focusTransitionObserver: FocusTransitionObserver,
 ) : Transitions.TransitionHandler, OnDisplaysChangedListener {
 
     private val pendingTransitions = mutableSetOf<IBinder>()
@@ -136,12 +138,15 @@ class DisplayDisconnectTransitionHandler(
             uniqueIdByDisplayId[displayChange.displayId] ==
                 displayController.getDisplay(DEFAULT_DISPLAY).uniqueId
 
+        val focusedTaskId = focusTransitionObserver.globallyFocusedTaskId
+
         if (splitScreenController.isPresent && enableDisplayDisconnectSplitscreen()) {
             Log.w(
                 TAG,
                 "Handling disconnecting displayId=${displayChange.displayId}" +
                     " with splitScreen active",
             )
+            val isFocused = splitScreenController.get().isTaskInSplitScreen(focusedTaskId)
             splitScreenController
                 .get()
                 .multiDisplayProvider
@@ -149,7 +154,7 @@ class DisplayDisconnectTransitionHandler(
                     displayChange.displayId,
                     reparentDisplay,
                     wct,
-                    false, /* toTop */
+                    isFocused, /* toTop */
                 )
             handled = !wct.isEmpty
         }
@@ -167,7 +172,7 @@ class DisplayDisconnectTransitionHandler(
             val fullscreenWct =
                 fullscreenDisconnectHandler
                     .get()
-                    .onDisplayDisconnect(displayChange.displayId, reparentDisplay)
+                    .onDisplayDisconnect(displayChange.displayId, reparentDisplay, focusedTaskId)
             if (!fullscreenWct.isEmpty) {
                 wct.merge(fullscreenWct, true)
                 handled = true

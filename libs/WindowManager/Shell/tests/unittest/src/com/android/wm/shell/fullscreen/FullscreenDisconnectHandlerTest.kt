@@ -49,8 +49,7 @@ import org.mockito.kotlin.eq
 /**
  * Tests for [FullscreenDisconnectHandler].
  *
- * Usage: atest
- * WMShellUnitTests:FullscreenDisconnectHandlerTest#onDisplayDisconnect_reparentsValidFullscreenTask
+ * Usage: atest WMShellUnitTests:FullscreenDisconnectHandlerTest
  */
 @SmallTest
 @RunWith(JUnit4::class)
@@ -87,7 +86,7 @@ class FullscreenDisconnectHandlerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_FULLSCREEN)
-    fun onDisplayDisconnect_reparentsValidFullscreenTask() {
+    fun onDisplayDisconnect_taskIsFocused_reparentsToTop() {
         val validTask =
             setupTask(
                 taskId = 1,
@@ -99,6 +98,29 @@ class FullscreenDisconnectHandlerTest : ShellTestCase() {
             handler.onDisplayDisconnect(
                 disconnectedDisplayId = DISCONNECTED_DISPLAY_ID,
                 reparentDisplay = REPARENT_DISPLAY_ID,
+                focusedTaskId = 1,
+            )
+
+        assertThat(wct.hasReparentHop(validTask.token, displayAreaInfo.token, true)).isTrue()
+        verify(fullscreenReconnectHandler)
+            .preserveTask(eq(validTask.taskId), eq(DISCONNECTED_DISPLAY_ID), anyInt(), eq(false))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_FULLSCREEN)
+    fun onDisplayDisconnect_taskNotFocused_reparentsToBottom() {
+        val validTask =
+            setupTask(
+                taskId = 1,
+                windowingMode = WINDOWING_MODE_FULLSCREEN,
+                activityType = ACTIVITY_TYPE_STANDARD,
+            )
+
+        val wct =
+            handler.onDisplayDisconnect(
+                disconnectedDisplayId = DISCONNECTED_DISPLAY_ID,
+                reparentDisplay = REPARENT_DISPLAY_ID,
+                focusedTaskId = 2,
             )
 
         assertThat(wct.hasReparentHop(validTask.token, displayAreaInfo.token, false)).isTrue()
@@ -119,6 +141,7 @@ class FullscreenDisconnectHandlerTest : ShellTestCase() {
             handler.onDisplayDisconnect(
                 disconnectedDisplayId = DISCONNECTED_DISPLAY_ID,
                 reparentDisplay = REPARENT_DISPLAY_ID,
+                focusedTaskId = 1,
             )
 
         assertThat(wct.isEmpty).isTrue()
@@ -137,6 +160,7 @@ class FullscreenDisconnectHandlerTest : ShellTestCase() {
             handler.onDisplayDisconnect(
                 disconnectedDisplayId = DISCONNECTED_DISPLAY_ID,
                 reparentDisplay = REPARENT_DISPLAY_ID,
+                focusedTaskId = 1,
             )
 
         assertThat(wct.isEmpty).isTrue()
@@ -159,6 +183,7 @@ class FullscreenDisconnectHandlerTest : ShellTestCase() {
             handler.onDisplayDisconnect(
                 disconnectedDisplayId = DISCONNECTED_DISPLAY_ID,
                 reparentDisplay = REPARENT_DISPLAY_ID,
+                focusedTaskId = 2,
             )
 
         assertThat(wct.isEmpty).isTrue()
