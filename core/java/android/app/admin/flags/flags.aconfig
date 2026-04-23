@@ -767,3 +767,13 @@ flag {
   description: "Redirect addUserRestriction/getUserRestriction for DISALLOW_CONFIG_VPN to the generic set/getPolicy APIs."
   bug: "491048428"
 }
+
+flag {
+  name: "skip_admin_feature_check_for_keyguard_restrictions"
+  namespace: "enterprise"
+  description: "Remove device_admin feature check from keyguard restrictions APIs."
+  bug: "455659969"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

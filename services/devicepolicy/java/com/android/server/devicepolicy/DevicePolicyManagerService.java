@@ -9079,7 +9079,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public void setKeyguardDisabledFeatures(
             ComponentName who, String callerPackageName, int which, boolean parent) {
-        if (!mHasFeature) {
+        if (!mHasFeature && !Flags.skipAdminFeatureCheckForKeyguardRestrictions()) {
             return;
         }
 
@@ -9153,7 +9153,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public int getKeyguardDisabledFeatures(ComponentName who, int userHandle, boolean parent) {
-        if (!mHasFeature) {
+        if (!mHasFeature && !Flags.skipAdminFeatureCheckForKeyguardRestrictions()) {
             return 0;
         }
         Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
