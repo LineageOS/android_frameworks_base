@@ -23,8 +23,12 @@ import static junit.framework.Assert.assertTrue;
 import static org.testng.Assert.assertThrows;
 
 import android.hardware.vibrator.IVibrator;
+import android.os.vibrator.Flags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -33,9 +37,42 @@ import java.util.ArrayList;
 
 @RunWith(JUnit4.class)
 public class CombinedVibrationTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final VibrationEffect VALID_EFFECT = VibrationEffect.createOneShot(10, 255);
     private static final VibrationEffect INVALID_EFFECT = new VibrationEffect.Composed(
             new ArrayList<>(), 0);
+
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testCombineAnchoredEffects() {
+        VibrationEffect anchoredEffect = new VibrationEffect.Builder()
+                .addPreset(
+                        0, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .build();
+        VibrationEffect nonAnchoredEffect = VibrationEffect.createOneShot(10, 255);
+
+        // Success: both non-anchored
+        CombinedVibration.startParallel()
+                .addVibrator(0, nonAnchoredEffect)
+                .addVibrator(1, nonAnchoredEffect)
+                .combine();
+
+        // Success: both anchored
+        CombinedVibration.startParallel()
+                .addVibrator(0, anchoredEffect)
+                .addVibrator(1, anchoredEffect)
+                .combine();
+
+        // Failure: mix of anchored and non-anchored
+        assertThrows(IllegalStateException.class,
+                () -> CombinedVibration.startParallel()
+                        .addVibrator(0, anchoredEffect)
+                        .addVibrator(1, nonAnchoredEffect)
+                        .combine());
+    }
 
     @Test
     public void testValidateMono() {

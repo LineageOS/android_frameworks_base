@@ -38,8 +38,11 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.hardware.vibrator.IVibrator;
 import android.net.Uri;
+import android.os.PersistableBundle;
+import android.os.RemoteException;
 import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
+import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
@@ -318,8 +321,11 @@ public class VibrationEffectTest {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
                 .compose();
 
-        assertTrue(((VibrationEffect.Composed) timelineAnchored).isTimelineAnchored());
-        assertFalse(((VibrationEffect.Composed) notTimelineAnchored).isTimelineAnchored());
+        assertTrue(timelineAnchored.isTimelineAnchored());
+        assertFalse(notTimelineAnchored.isTimelineAnchored());
+
+        VibrationEffect vendorEffect = VibrationEffect.createVendorEffect(createNonEmptyBundle());
+        assertFalse(vendorEffect.isTimelineAnchored());
     }
 
     @Test
@@ -335,16 +341,16 @@ public class VibrationEffectTest {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
                 .compose();
 
-        assertTrue(((VibrationEffect.Composed) anchored).isTimelineAnchored());
-        assertFalse(((VibrationEffect.Composed) legacy).isTimelineAnchored());
+        assertTrue(anchored.isTimelineAnchored());
+        assertFalse(legacy.isTimelineAnchored());
 
         // Preamble non-legacy, repeating legacy
         VibrationEffect mixed1 = VibrationEffect.createRepeatingEffect(anchored, legacy);
         // Preamble legacy, repeating non-legacy
         VibrationEffect mixed2 = VibrationEffect.createRepeatingEffect(legacy, anchored);
 
-        assertTrue(((VibrationEffect.Composed) mixed1).isTimelineAnchored());
-        assertTrue(((VibrationEffect.Composed) mixed2).isTimelineAnchored());
+        assertTrue(mixed1.isTimelineAnchored());
+        assertTrue(mixed2.isTimelineAnchored());
 
         // Check that the legacy segments are now anchored (startTime >= 0)
         // mixed1: [anchored(0), legacy(converted)]
@@ -371,13 +377,13 @@ public class VibrationEffectTest {
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
                 .compose();
 
-        assertTrue(((VibrationEffect.Composed) anchored).isTimelineAnchored());
-        assertFalse(((VibrationEffect.Composed) legacy).isTimelineAnchored());
+        assertTrue(anchored.isTimelineAnchored());
+        assertFalse(legacy.isTimelineAnchored());
 
         VibrationEffect mixed = VibrationEffect.createRepeatingEffect(anchored, legacy);
 
         // Resulting effect should have the anchored preamble's segment first
-        assertTrue(((VibrationEffect.Composed) mixed).isTimelineAnchored());
+        assertTrue(mixed.isTimelineAnchored());
 
         // But the legacy part should NOT have been converted (startTime should remain -1)
         assertThat(((VibrationEffect.Composed) mixed).getSegments().get(1).getStartTimeMillis())
@@ -1488,7 +1494,7 @@ public class VibrationEffectTest {
         repeatingSegments.add(new StepSegment(0, loopDelayMs));
 
         if (!Flags.compositionApi()
-                || !((VibrationEffect.Composed) original).isTimelineAnchored()) {
+                || !original.isTimelineAnchored()) {
             VibrationEffect loopingWithDelay = new VibrationEffect.Composed(repeatingSegments, 0);
             loopingWithDelay.validate();
             assertEquals(Long.MAX_VALUE, loopingWithDelay.getDuration());
@@ -2022,6 +2028,53 @@ public class VibrationEffectTest {
         assertThat(effect.getDuration(info)).isEqualTo(120);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testGetEstimatedDuration() {
+        // OneShot
+        assertEquals(10, getEstimatedDuration(VibrationEffect.createOneShot(10, 100)));
+
+        // Predefined
+        assertEquals(12, getEstimatedDuration(VibrationEffect.get(VibrationEffect.EFFECT_CLICK)));
+        assertEquals(24,
+                getEstimatedDuration(VibrationEffect.get(VibrationEffect.EFFECT_DOUBLE_CLICK)));
+        assertEquals(12,
+                getEstimatedDuration(VibrationEffect.get(VibrationEffect.EFFECT_HEAVY_CLICK)));
+        assertEquals(1,
+                getEstimatedDuration(VibrationEffect.get(VibrationEffect.EFFECT_POP))); // Unknown
+
+        // Waveform
+        assertEquals(60, getEstimatedDuration(VibrationEffect.createWaveform(
+                new long[]{10, 20, 30}, new int[]{1, 2, 3}, -1)));
+
+        // Legacy Primitive Composition
+        // CLICK (12ms), pause 100ms, TICK (5ms)
+        assertEquals(117, getEstimatedDuration(VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 1f, 100)
+                .compose()));
+
+        // Legacy with RELATIVE_START_OFFSET
+        // CLICK (12ms), offset 10ms from CLICK start -> TICK starts at 10ms.
+        // Total duration = 10ms (offset) + 5ms (TICK) = 15ms.
+        assertEquals(15, getEstimatedDuration(VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 1f, 10,
+                        VibrationEffect.Composition.DELAY_TYPE_RELATIVE_START_OFFSET)
+                .compose()));
+
+        // Timeline Anchored
+        // Segment 1: start 0, duration 100
+        // Segment 2: start 200, duration 50
+        // Total duration = 200 + 50 = 250
+        VibrationEffect anchored = new VibrationEffect.Builder()
+                .addEvents(0L, VibrationEffect.createOneShot(100, 100).getEvents())
+                .addEvents(200L, VibrationEffect.createOneShot(50, 100).getEvents())
+                .build();
+        assertTrue(anchored.isTimelineAnchored());
+        assertEquals(250, getEstimatedDuration(anchored));
+    }
+
     private void assertArrayEq(long[] expected, long[] actual) {
         assertTrue(
                 String.format("Expected pattern %s, but was %s",
@@ -2079,6 +2132,11 @@ public class VibrationEffectTest {
         VibrationEffectSegment segment = getEffectSegment(effect, index);
         assertThat(segment).isInstanceOf(PrebakedSegment.class);
         return (PrebakedSegment) segment;
+    }
+
+    private long getEstimatedDuration(VibrationEffect effect) {
+        assertThat(effect).isInstanceOf(VibrationEffect.Composed.class);
+        return ((VibrationEffect.Composed) effect).getEstimatedDuration();
     }
 
     private VibrationEffectSegment getEffectSegment(VibrationEffect effect, int index) {
