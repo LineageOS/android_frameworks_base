@@ -24,6 +24,7 @@ import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntr
 import static com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints;
 import static com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut;
 import static com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut;
+import static com.android.hardware.input.Flags.enableCloseWindowMetaWBugfix;
 import static com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
@@ -324,13 +325,23 @@ final class InputGestureManager {
                         KeyGestureEvent.KEY_GESTURE_TYPE_SWITCH_TO_NEXT_DESK,
                         /* allowCaptureByFocusedWindow = */false
                 ));
-        systemShortcuts.add(
-                createKeyGesture(
-                        KeyEvent.KEYCODE_W,
-                        KeyEvent.META_META_ON | KeyEvent.META_CTRL_ON,
-                        KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
-                        /* allowCaptureByFocusedWindow = */false
-                ));
+        if (enableCloseWindowMetaWBugfix()) {
+            systemShortcuts.add(
+                    createKeyGesture(
+                            KeyEvent.KEYCODE_W,
+                            KeyEvent.META_META_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
+                            /* allowCaptureByFocusedWindow = */true
+                    ));
+        } else {
+            systemShortcuts.add(
+                    createKeyGesture(
+                            KeyEvent.KEYCODE_W,
+                            KeyEvent.META_META_ON | KeyEvent.META_CTRL_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
+                            /* allowCaptureByFocusedWindow = */true
+                    ));
+        }
         if (enableQuickSettingsPanelShortcut()) {
             systemShortcuts.add(
                     createKeyGesture(
