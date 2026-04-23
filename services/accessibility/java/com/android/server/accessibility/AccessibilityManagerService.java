@@ -55,6 +55,7 @@ import static com.android.internal.accessibility.AccessibilityShortcutController
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.MOUSE_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.CHOOSER_PACKAGE_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.USER_SHORTCUT_TYPES;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
@@ -712,6 +713,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
         if (enableKeyboardA11yConfirmationDialogs()) {
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS);
+            supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS);
         }
         if (!supportedGestures.isEmpty()) {
             mInputManager.registerKeyGestureEventHandler(supportedGestures,
@@ -791,6 +793,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         if (enableKeyboardA11yConfirmationDialogs()) {
             if (gestureType == KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS) {
                 return BOUNCE_KEYS_COMPONENT_NAME.flattenToString();
+            } else if (gestureType == KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS) {
+                return MOUSE_KEYS_COMPONENT_NAME.flattenToString();
             }
         }
 
@@ -836,6 +840,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 targetName = getTargetNameFromKeyGestureType(gestureType);
                 break;
             case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS:
+            case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS:
                 if (enableKeyboardA11yConfirmationDialogs()) {
                     targetName = getTargetNameFromKeyGestureType(gestureType);
                     break;

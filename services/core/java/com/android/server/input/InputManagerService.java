@@ -2989,12 +2989,12 @@ public class InputManagerService extends IInputManager.Stub
                 KeyGestureEvent.KEY_GESTURE_TYPE_KEYBOARD_BACKLIGHT_DOWN,
                 KeyGestureEvent.KEY_GESTURE_TYPE_KEYBOARD_BACKLIGHT_TOGGLE,
                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_CAPS_LOCK,
-                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS,
                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS,
                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SLOW_KEYS
         ));
         if (!enableKeyboardA11yConfirmationDialogs()) {
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS);
+            supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS);
         }
         im.registerKeyGestureEventHandler(supportedGestures,
                 (event, focusedToken) -> InputManagerService.this.handleKeyGestureEvent(event));
@@ -3039,10 +3039,12 @@ public class InputManagerService extends IInputManager.Stub
                 }
                 break;
             case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS:
-                if (complete) {
-                    final boolean mouseKeysEnabled = InputSettings.isAccessibilityMouseKeysEnabled(
-                            mContext);
-                    InputSettings.setAccessibilityMouseKeysEnabled(mContext, !mouseKeysEnabled);
+                if (!enableKeyboardA11yConfirmationDialogs()) {
+                    if (complete) {
+                        final boolean mouseKeysEnabled =
+                                InputSettings.isAccessibilityMouseKeysEnabled(mContext);
+                        InputSettings.setAccessibilityMouseKeysEnabled(mContext, !mouseKeysEnabled);
+                    }
                 }
                 break;
             case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS:

@@ -24,6 +24,7 @@ import static android.provider.Settings.Secure.ACCESSIBILITY_BUTTON_MODE_NAVIGAT
 import static com.android.internal.accessibility.AccessibilityShortcutController.BOUNCE_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.MOUSE_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType.INVISIBLE_TOGGLE;
 import static com.android.internal.accessibility.common.ShortcutConstants.SERVICES_SEPARATOR;
 import static com.android.internal.accessibility.common.ShortcutConstants.USER_SHORTCUT_TYPES;
@@ -438,6 +439,8 @@ public final class ShortcutUtils {
         if (enableKeyboardA11yConfirmationDialogs()) {
             if (keyCode == KeyEvent.KEYCODE_3) {
                 return "3";
+            } else if (keyCode == KeyEvent.KEYCODE_4) {
+                return "4";
             }
         }
         return switch (keyCode) {
@@ -489,6 +492,8 @@ public final class ShortcutUtils {
         if (enableKeyboardA11yConfirmationDialogs()) {
             if (targetName.equals(BOUNCE_KEYS_COMPONENT_NAME.flattenToString())) {
                 return KeyEvent.KEYCODE_3;
+            } else if (targetName.equals(MOUSE_KEYS_COMPONENT_NAME.flattenToString())) {
+                return KeyEvent.KEYCODE_4;
             }
         }
 
@@ -530,6 +535,8 @@ public final class ShortcutUtils {
         if (enableKeyboardA11yConfirmationDialogs()) {
             if (keyCode == KeyEvent.KEYCODE_3) {
                 return BOUNCE_KEYS_COMPONENT_NAME.flattenToString();
+            } else if (keyCode == KeyEvent.KEYCODE_4) {
+                return MOUSE_KEYS_COMPONENT_NAME.flattenToString();
             }
         }
 
