@@ -105,20 +105,10 @@
     <item msgid="2553206901068987657">"LDAC"</item>
     <item msgid="3026476115049855657">"Opus"</item>
   </string-array>
-  <string-array name="bluetooth_a2dp_codec_sample_rate_titles">
-    <item msgid="926809261293414607">"Tumia Uteuzi wa Mfumo (Chaguomsingi)"</item>
-    <item msgid="8003118270854840095">"kHz 44.1"</item>
-    <item msgid="3208896645474529394">"kHz 48.0"</item>
-    <item msgid="8420261949134022577">"kHz 88.2"</item>
-    <item msgid="8887519571067543785">"kHz 96.0"</item>
-  </string-array>
-  <string-array name="bluetooth_a2dp_codec_sample_rate_summaries">
-    <item msgid="2284090879080331090">"Tumia Uteuzi wa Mfumo (Chaguomsingi)"</item>
-    <item msgid="1872276250541651186">"kHz 44.1"</item>
-    <item msgid="8736780630001704004">"kHz 48.0"</item>
-    <item msgid="7698585706868856888">"kHz 88.2"</item>
-    <item msgid="8946330945963372966">"kHz 96.0"</item>
-  </string-array>
+    <!-- no translation found for bluetooth_a2dp_codec_sample_rate_titles:5 (1720008228752682778) -->
+    <!-- no translation found for bluetooth_a2dp_codec_sample_rate_titles:6 (7398082926383868728) -->
+    <!-- no translation found for bluetooth_a2dp_codec_sample_rate_summaries:5 (8356008652388603897) -->
+    <!-- no translation found for bluetooth_a2dp_codec_sample_rate_summaries:6 (8873030621544120532) -->
   <string-array name="bluetooth_a2dp_codec_bits_per_sample_titles">
     <item msgid="2574107108483219051">"Tumia Uteuzi wa Mfumo (Chaguomsingi)"</item>
     <item msgid="4671992321419011165">"Biti 16 kwa kila sampuli"</item>
