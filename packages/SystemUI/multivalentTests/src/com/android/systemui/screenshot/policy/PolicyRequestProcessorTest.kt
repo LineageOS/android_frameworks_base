@@ -20,7 +20,6 @@ import android.graphics.Bitmap
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
@@ -242,8 +241,7 @@ class PolicyRequestProcessorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_SCREENSHOT_DISABLE_LONG_SCREENSHOT_FOR_SYSTEM_SHADE)
-    fun testProcess_shadeExpanded_flagOn_suppressesLongScreenshot() =
+    fun testProcess_shadeExpanded_suppressesLongScreenshot() =
         kosmos.runTest {
             val displayContentRepository = DisplayContentRepository {
                 emptyDisplayContent.copy(systemUiState = SystemUiState(shadeExpanded = true))
@@ -267,33 +265,7 @@ class PolicyRequestProcessorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_SCREENSHOT_DISABLE_LONG_SCREENSHOT_FOR_SYSTEM_SHADE)
-    fun testProcess_shadeExpanded_flagOff_doesNotSuppressLongScreenshot() =
-        kosmos.runTest {
-            val displayContentRepository = DisplayContentRepository {
-                emptyDisplayContent.copy(systemUiState = SystemUiState(shadeExpanded = true))
-            }
-            val requestProcessor =
-                PolicyRequestProcessor(
-                    Dispatchers.Unconfined,
-                    createImageCapture(),
-                    policy = ScreenshotPolicy(kosmos.profileTypeRepository),
-                    policies = emptyList(),
-                    defaultOwner = defaultOwner,
-                    defaultComponent = defaultComponent,
-                    displayTasks = displayContentRepository,
-                    screenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor,
-                )
-            val initialRequest = screenshotRequest.copy(suppressLongScreenshot = false)
-
-            val result = requestProcessor.process(initialRequest)
-
-            assertThat(result.suppressLongScreenshot).isFalse()
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_SCREENSHOT_DISABLE_LONG_SCREENSHOT_FOR_SYSTEM_SHADE)
-    fun testProcess_shadeCollapsed_flagOn_doesNotSuppressLongScreenshot() =
+    fun testProcess_shadeCollapsed_doesNotSuppressLongScreenshot() =
         kosmos.runTest {
             val displayContentRepository = DisplayContentRepository {
                 emptyDisplayContent.copy(systemUiState = SystemUiState(shadeExpanded = false))
