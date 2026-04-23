@@ -90,6 +90,7 @@ class FakeAccessibilityShortcutsRepository(
     private val featureNameTestMap =
         mapOf(
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION to "Color Inversion",
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS to "Bounce Keys",
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION to "Magnification",
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER to "Screen Reader",
             KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK to "Select to Speak",
@@ -126,6 +127,7 @@ class FakeAccessibilityShortcutsRepository(
     ): KeyGestureConfirmInfo? =
         when (keyGestureType) {
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION,
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_VOICE_ACCESS,
             KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK,

@@ -20,6 +20,7 @@ import static android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL
 import static android.view.WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG;
 
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.HARDWARE;
+import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 import static com.android.internal.accessibility.dialog.AccessibilityTargetHelper.getTargets;
 import static com.android.internal.os.RoSystemProperties.SUPPORT_ONE_HANDED_MODE;
 import static com.android.internal.util.ArrayUtils.convertToLongArray;
@@ -38,6 +39,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
+import android.hardware.input.InputSettings;
 import android.media.AudioAttributes;
 import android.media.Ringtone;
 import android.net.Uri;
@@ -96,6 +98,8 @@ public class AccessibilityShortcutController {
             new ComponentName("com.android.server.accessibility", "FontSize");
     public static final ComponentName AUTOCLICK_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "Autoclick");
+    public static final ComponentName BOUNCE_KEYS_COMPONENT_NAME =
+            new ComponentName("com.android.server.accessibility", "BounceKeys");
     public static final ComponentName MOUSE_KEYS_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "MouseKeys");
 
@@ -203,6 +207,17 @@ public class AccessibilityShortcutController {
                             Settings.Secure.ACCESSIBILITY_AUTOCLICK_ENABLED,
                             "1" /* Value to enable */, "0" /* Value to disable */,
                             R.string.autoclick_feature_name));
+            if (enableKeyboardA11yConfirmationDialogs()) {
+                final String bounceKeysThresholdMillis =
+                        String.valueOf(InputSettings.DEFAULT_BOUNCE_KEYS_THRESHOLD_MILLIS);
+                featuresMap.put(
+                        BOUNCE_KEYS_COMPONENT_NAME,
+                        new ToggleableFrameworkFeatureInfo(
+                                Settings.Secure.ACCESSIBILITY_BOUNCE_KEYS,
+                                bounceKeysThresholdMillis /* Value to enable */,
+                                "0" /* Value to disable */,
+                                R.string.bounce_keys_feature_name));
+            }
             featuresMap.put(MOUSE_KEYS_COMPONENT_NAME,
                     new ToggleableFrameworkFeatureInfo(
                             Settings.Secure.ACCESSIBILITY_MOUSE_KEYS_ENABLED,
