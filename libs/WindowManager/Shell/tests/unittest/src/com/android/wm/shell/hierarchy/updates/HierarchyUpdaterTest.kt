@@ -597,10 +597,10 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
 
         var hookCalled = false
-        updater.updaterTestHook = object : HierarchyUpdater.UpdaterTestHook {
-            override fun onHierarchyUpdated() {
+        updater.updaterHook = object : HierarchyUpdater.UpdaterHook {
+            override fun onHierarchyUpdated(reason: String) {
                 // Reset once hit
-                updater.updaterTestHook = null
+                updater.updaterHook = null
                 hookCalled = true
                 // Verify transient containers exist
                 val activity = hierarchy.getContainer(activityToken)

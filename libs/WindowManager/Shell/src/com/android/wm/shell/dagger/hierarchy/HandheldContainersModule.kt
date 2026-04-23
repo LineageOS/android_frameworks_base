@@ -16,6 +16,7 @@
 package com.android.wm.shell.dagger.hierarchy
 
 import android.content.Context
+import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.dagger.WMShellConcurrencyModule
 import com.android.wm.shell.dagger.WMShellCoroutinesModule
 import com.android.wm.shell.dagger.WMSingleton
@@ -109,6 +110,7 @@ class HandheldContainersModule {
     // This provides the override FormFactorModes in ContainerHierarchyModule
     @WMSingleton
     @Provides
+    @DynamicOverride
     fun provideOverrideFormFactorModes(
         hierarchy: ContainerHierarchy,
         rootMode: HandheldRootMode,
