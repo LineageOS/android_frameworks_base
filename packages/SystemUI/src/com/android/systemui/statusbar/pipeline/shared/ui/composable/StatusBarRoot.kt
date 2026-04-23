@@ -476,34 +476,29 @@ private fun addStartSideComposable(
 
                 if (ClockModernization.isEnabled) {
                     clockView.visibility = View.GONE
-
-                    ModelDrivenVisibility(statusBarViewModel.isClockVisible) {
-                        WithAdaptiveTint(
-                            isDarkProvider = { bounds ->
-                                statusBarViewModel.areaDark.isDarkTheme(bounds)
-                            }
-                        ) { tint ->
-                            Clock(
-                                clockViewModel = checkNotNull(clockViewModel),
-                                textColor = tint,
-                                modifier =
-                                    Modifier.padding(end = 2.dp)
-                                        .wrapContentSize()
-                                        .onGloballyPositioned { coordinates ->
-                                            val boundsInWindow = coordinates.boundsInWindow()
-                                            val bounds =
-                                                Rect(
-                                                    boundsInWindow.left.toInt(),
-                                                    boundsInWindow.top.toInt(),
-                                                    boundsInWindow.right.toInt(),
-                                                    boundsInWindow.bottom.toInt(),
-                                                )
-                                            statusBarBoundsViewModel.updateComposeClockBounds(
-                                                bounds
-                                            )
-                                        },
-                            )
+                    WithAdaptiveTint(
+                        isDarkProvider = { bounds ->
+                            statusBarViewModel.areaDark.isDarkTheme(bounds)
                         }
+                    ) { tint ->
+                        Clock(
+                            clockViewModel = checkNotNull(clockViewModel),
+                            textColor = tint,
+                            modifier =
+                                Modifier.padding(end = 2.dp)
+                                    .wrapContentSize()
+                                    .onGloballyPositioned { coordinates ->
+                                        val boundsInWindow = coordinates.boundsInWindow()
+                                        val bounds =
+                                            Rect(
+                                                boundsInWindow.left.toInt(),
+                                                boundsInWindow.top.toInt(),
+                                                boundsInWindow.right.toInt(),
+                                                boundsInWindow.bottom.toInt(),
+                                            )
+                                        statusBarBoundsViewModel.updateComposeClockBounds(bounds)
+                                    },
+                        )
                     }
                 }
 
@@ -673,8 +668,7 @@ private fun addEndSideComposable(
                 SystemStatusIconsContainer(
                     viewModelFactory = statusBarViewModel.systemStatusIconsViewModelFactory,
                     isDark = statusBarViewModel.areaDark,
-                    systemStatusIconBlockListInteractor =
-                        statusBarViewModel.systemStatusIconBlockListInteractor,
+                    systemStatusIconBlockListInteractor = statusBarViewModel.systemStatusIconBlockListInteractor,
                     batteryViewModel = batteryViewModel,
                     modifier =
                         Modifier.widthIn(max = with(LocalDensity.current) { endSideWidth.toDp() })
