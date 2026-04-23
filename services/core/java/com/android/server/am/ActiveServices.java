@@ -9165,12 +9165,10 @@ public final class ActiveServices {
         int ret = REASON_DENIED;
 
         // Allow FGS while-in-use if the FGS start is allowed by the tile onclick logic.
-        if (com.android.server.am.Flags.fgsWiuQsTileClicked()) {
-            final ActivityManagerService.FgsTempAllowListItem item =
-                    mAm.isAllowlistedForFgsStartLOSP(callingUid);
-            if (item != null && item.mReasonCode == REASON_TILE_ONCLICK) {
-                return REASON_TILE_ONCLICK;
-            }
+        final ActivityManagerService.FgsTempAllowListItem item =
+                mAm.isAllowlistedForFgsStartLOSP(callingUid);
+        if (item != null && item.mReasonCode == REASON_TILE_ONCLICK) {
+            return REASON_TILE_ONCLICK;
         }
 
         final int uidState = mAm.getUidStateLocked(callingUid);
