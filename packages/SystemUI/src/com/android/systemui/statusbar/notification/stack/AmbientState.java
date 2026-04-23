@@ -860,6 +860,10 @@ public class AmbientState implements Dumpable {
         mTrackedHeadsUpRow = row;
     }
 
+    public boolean isTrackedHeadsUpRow() {
+        return mTrackedHeadsUpRow != null;
+    }
+
     /**
      * Returns the currently tracked heads up row, if there is one and it is currently above the
      * shelf (still appearing).

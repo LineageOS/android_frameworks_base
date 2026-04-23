@@ -381,6 +381,15 @@ constructor(
         }
     }
 
+    /** Whether the user is swiping on a heads up row. */
+    val isTrackingHeadsUp: Flow<Boolean> by lazy {
+        if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) {
+            flowOf(false)
+        } else {
+            headsUpNotificationInteractor.isTrackingHeadsUp.dumpWhileCollecting("isTrackingHeadsUp")
+        }
+    }
+
     /**
      * A list of keys and on-screen bounds for the visible status bar chips.
      *

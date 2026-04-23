@@ -46,18 +46,16 @@ constructor(
                         viewModel.pinnedHeadsUpRowKeys,
                         viewModel.activeHeadsUpRowKeys,
                         visibleNotificationChipsWithBounds(),
-                        ::Triple,
-                    )
+                    ) { pinned, active, chips ->
+                        Triple(pinned, active, chips)
+                    }
                     .sample(viewModel.headsUpAnimationsEnabled, ::Pair)
-                    .collect { (newKeys, animationsEnabled) ->
-                        val pinned = newKeys.first
-                        val all = newKeys.second
-                        val statusBarChips: Map<String, RectF> = newKeys.third
+                    .collect { (data, animationsEnabled) ->
+                        val (pinned, all, statusBarChips) = data
 
                         val added = all.union(pinned) - previousKeys
                         val removed = previousKeys - pinned
                         previousKeys = pinned
-                        Pair(added, removed)
 
                         if (animationsEnabled) {
                             added.forEach { key ->
@@ -72,7 +70,7 @@ constructor(
                             removed.forEach { key ->
                                 val row = obtainView(key)
                                 val statusBarChipBounds: RectF? = statusBarChips[row.key]
-                                if (!parentView.isBeingDragged()) {
+                                if (!parentView.isBeingDragged && !parentView.isTrackingHeadsUp) {
                                     parentView.generateHeadsUpAnimation(
                                         row,
                                         /* isHeadsUp= */ false,
@@ -94,6 +92,14 @@ constructor(
             }
             launch {
                 parentView.isHeadsUpAnimatingAway.collect { viewModel.setHeadsUpAnimatingAway(it) }
+            }
+            launch {
+                combine(viewModel.isTrackingHeadsUp, viewModel.topHeadsUpRow, ::Pair).collect {
+                    (isTracking, topRow) ->
+                    parentView.setTrackingHeadsUp(
+                        if (isTracking) topRow?.let(::obtainView) else null
+                    )
+                }
             }
         }
 

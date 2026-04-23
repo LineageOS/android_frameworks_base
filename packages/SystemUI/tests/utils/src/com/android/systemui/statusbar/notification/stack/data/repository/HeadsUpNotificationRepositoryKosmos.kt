@@ -59,6 +59,10 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
         // do nothing
     }
 
+    override fun setTrackingHeadsUp(isTrackingHeadsUp: Boolean) {
+        this.isTrackingHeadsUp.value = isTrackingHeadsUp
+    }
+
     fun setNotifications(notifications: List<HeadsUpRowRepository>) {
         this.orderedHeadsUpRows.value = notifications.toList()
     }
