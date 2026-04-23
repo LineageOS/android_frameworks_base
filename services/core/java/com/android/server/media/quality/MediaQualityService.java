@@ -213,35 +213,48 @@ public class MediaQualityService extends SystemService {
         if (mMediaQuality != null) {
             try {
                 mMediaQuality.setAmbientBacklightCallback(mHalAmbientBacklightCallback);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to set ambient backlight callback", e);
+            }
 
+            try {
                 mPpChangedListener = mMediaQuality.getPictureProfileListener();
-                mSpChangedListener = mMediaQuality.getSoundProfileListener();
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to get picture profile listener", e);
+            }
 
+            try {
+                mSpChangedListener = mMediaQuality.getSoundProfileListener();
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to get sound profile listener", e);
+            }
+
+            try {
                 mMediaQuality.setPictureProfileAdjustmentListener(mPictureProfileAdjListener);
                 mMediaQuality.setSoundProfileAdjustmentListener(mSoundProfileAdjListener);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to set profile adjustment listeners", e);
+            }
 
-                synchronized (mPictureProfileLock) {
-                    String selection = BaseParameters.PARAMETER_TYPE + " = ? AND ("
-                            + BaseParameters.PARAMETER_NAME + " = ? OR "
-                            + BaseParameters.PARAMETER_NAME + " = ?)";
-                    String[] selectionArguments = {
-                            Integer.toString(PictureProfile.TYPE_SYSTEM),
-                            PictureProfile.NAME_DEFAULT,
-                            PictureProfile.NAME_DEFAULT + "/" + PictureProfile.STATUS_SDR
-                    };
-                    List<PictureProfile> packageDefaultPictureProfiles =
-                            mMqDatabaseUtils.getPictureProfilesBasedOnConditions(MediaQualityUtils
-                                .getMediaProfileColumns(false), selection, selectionArguments);
-                    mPackageDefaultPictureProfileHandleMap.clear();
-                    for (PictureProfile profile : packageDefaultPictureProfiles) {
-                        if (isPackageDefaultPictureProfile(profile)) {
-                            mPackageDefaultPictureProfileHandleMap.put(
-                                    profile.getPackageName(), profile.getHandle().getId());
-                        }
+            synchronized (mPictureProfileLock) {
+                String selection = BaseParameters.PARAMETER_TYPE + " = ? AND ("
+                        + BaseParameters.PARAMETER_NAME + " = ? OR "
+                        + BaseParameters.PARAMETER_NAME + " = ?)";
+                String[] selectionArguments = {
+                        Integer.toString(PictureProfile.TYPE_SYSTEM),
+                        PictureProfile.NAME_DEFAULT,
+                        PictureProfile.NAME_DEFAULT + "/" + PictureProfile.STATUS_SDR
+                };
+                List<PictureProfile> packageDefaultPictureProfiles =
+                        mMqDatabaseUtils.getPictureProfilesBasedOnConditions(MediaQualityUtils
+                            .getMediaProfileColumns(false), selection, selectionArguments);
+                mPackageDefaultPictureProfileHandleMap.clear();
+                for (PictureProfile profile : packageDefaultPictureProfiles) {
+                    if (isPackageDefaultPictureProfile(profile)) {
+                        mPackageDefaultPictureProfileHandleMap.put(
+                                profile.getPackageName(), profile.getHandle().getId());
                     }
                 }
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to set ambient backlight detector callback", e);
             }
         }
 
