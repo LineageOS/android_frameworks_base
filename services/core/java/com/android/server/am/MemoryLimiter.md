@@ -37,10 +37,10 @@ MemoryLimiter assigns memory limits based on the process's current state:
     Memory limits are defined by the configuration file.
 
 -   **Not Visible Processes**: Background processes that are not currently
-    interacting with or visible to the user.  Memory limits are defined by the
+    interacting with or visible to the user. Memory limits are defined by the
     configuration file.
 
--   **Cached Processes**: `memory.swap.max` is unlimited.  `memory.high` is left
+-   **Cached Processes**: `memory.swap.max` is unlimited. `memory.high` is left
     unchanged from whatever previous setting it had.
 
 -   **Unrestricted Processes**: `memory.swap.max` and `memory.high` are both
@@ -50,39 +50,39 @@ MemoryLimiter assigns memory limits based on the process's current state:
 
 This table maps process states (defined in `ActivityManger`) to memory limits:
 
-| Process state            | Limit          |
-| :---                     | :---           |
-| UNKNOWN                  | <none>         |
-| PERSISTENT               | Unrestricted   |
-| PERSISTENT_UI            | Unrestricted   |
-| TOP                      | Visible        |
-| BOUND_TOP                | Visible        |
-| FOREGROUND_SERVICE       | Not-visible    |
-| BOUND_FOREGROUND_SERVICE | Not-visible    |
-| IMPORTANT_FOREGROUND     | Visible        |
-| IMPORTANT_BACKGROUND     | Not-visible    |
-| TRANSIENT_BACKGROUND     | Not-visible    |
-| BACKUP                   | Not-visible    |
-| SERVICE                  | Not-visible    |
-| RECEIVER                 | Not-visible    |
-| TOP_SLEEPING             | Visible        |
-| HEAVY_WEIGHT             | Not-visible    |
-| HOME                     | Not-visible    |
-| LAST_ACTIVITY            | Not-visible    |
-| CACHED_ACTIVITY          | Cached         |
-| CACHED_ACTIVITY_CLIENT   | Cached         |
-| CACHED_RECENT            | Cached         |
-| CACHED_EMPTY             | Cached         |
-| NONEXISTENT              | <none>         |
+Process state            | Limit
+:----------------------- | :-----------
+UNKNOWN                  | <none>
+PERSISTENT               | Unrestricted
+PERSISTENT_UI            | Unrestricted
+TOP                      | Visible
+BOUND_TOP                | Visible
+FOREGROUND_SERVICE       | Not-visible
+BOUND_FOREGROUND_SERVICE | Not-visible
+IMPORTANT_FOREGROUND     | Visible
+IMPORTANT_BACKGROUND     | Not-visible
+TRANSIENT_BACKGROUND     | Not-visible
+BACKUP                   | Not-visible
+SERVICE                  | Not-visible
+RECEIVER                 | Not-visible
+TOP_SLEEPING             | Visible
+HEAVY_WEIGHT             | Not-visible
+HOME                     | Not-visible
+LAST_ACTIVITY            | Not-visible
+CACHED_ACTIVITY          | Cached
+CACHED_ACTIVITY_CLIENT   | Cached
+CACHED_RECENT            | Cached
+CACHED_EMPTY             | Cached
+NONEXISTENT              | <none>
 
 ### Over-limit Actions
 
 When a process exceeds its assigned `memory.high` limit or its `memory.swap.max`
 limit, the native layer notifies the Java layer. The Java layer generates a
-statsd atom and a log message.  Atoms are generated once for each process.
+statsd atom and a log message. Atoms are generated once for each process.
 
-If the sum of a process's anon memory and swap exceed the sum of `memory.high` and
-`memory.swap.max` then MemoryLimiter will generate a third atom.  The process
+If the sum of a process's anon memory and swap exceed the sum of `memory.high`
+and `memory.swap.max` then MemoryLimiter will generate a third atom. The process
 will be notified via the ProfilingManager service and 30s later the process will
 be killed.
 
@@ -96,15 +96,10 @@ The configuration file is optional but if it does not exist, MemoryLimiter is
 disabled. If the file does exist but is unreadable or invalid, MemoryLimiter
 throws a fatal exception.
 
-The configuration file contains metadata (such as the minimum required RAM)
-that is used to determine which, if any, of its parts apply to the current
-system.  If no parts apply to the current system, MemoryLimiter is disabled.
-This is not an error.
-
-NOTE: A developer can locally bypass the need for a configuration file on the
-vendor partition by enabling the trunk-stable flag
-
--    `com.android.serve.am.memory_limiter_force_on`.
+The configuration file contains metadata (such as the minimum required RAM) that
+is used to determine which, if any, of its parts apply to the current system. If
+no parts apply to the current system, MemoryLimiter is disabled. This is not an
+error.
 
 ### XML Format
 
@@ -134,20 +129,21 @@ The configuration file follows the schema defined in
   </configList>
 </MemoryLimiterConfig>
 ```
--   **version**: A positive integer identifying the configuration version.  This
+
+-   **version**: A positive integer identifying the configuration version. This
     must be 1.
--   **configList**: The list of **LimitSet** elements.  There must be at least
+-   **configList**: The list of **LimitSet** elements. There must be at least
     one element.
 
-Each **LimitSet** element contains the following elements.  All memory values
-are in units of MiB.
+Each **LimitSet** element contains the following elements. All memory values are
+in units of MiB.
 
 -   **minimumRequiredMemTotal**: The minimum required available memory for this
     entry to be valid.
 -   **memVisible**: The memory allowed to visible processes.
 -   **memNotVisible**: The memory allowed to not-visible processes.
 -   **swapVisible**: The amount of swap allowed to visible processes.
--   **swapNotVisible**: The  amount of swap allowed to not-visible processes.
+-   **swapNotVisible**: The amount of swap allowed to not-visible processes.
 
 ### Modifying Configuration
 
@@ -157,7 +153,7 @@ To change the system-wide limits:
 2.  Reboot the device or restart `system_server` for the changes to take effect.
 
 Tip: Use the unit test `MemoryLimiterTests#testXmlConfig` to validate the format
-of a new configuration file.  Temporarily replace `data/config-default.xml` with
+of a new configuration file. Temporarily replace `data/config-default.xml` with
 the new configuration file and run the test.
 
 ## Shell Commands

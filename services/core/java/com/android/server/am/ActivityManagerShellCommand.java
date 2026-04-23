@@ -4928,9 +4928,9 @@ final class ActivityManagerShellCommand extends ShellCommand {
         pw.println("      ignore <UID|none|all>: do not configure limits for the UID.");
         pw.println("          none: resume normal operation for all UIDs.");
         pw.println("          all: ignore all processes (disable limiting globally).");
-        pw.println("      manual <PID> <PERCENT|max|none>: set a manual memory limit"
+        pw.println("      manual <PID> <MB|max|none>: set a manual memory limit"
                 + " for a process.");
-        pw.println("          PERCENT: percentage of total RAM (1-99).");
+        pw.println("          MB: absolute memory limit in megabytes.");
         pw.println("          max: set the limit to \"unlimited\".");
         pw.println("          none: remove the manual limit override.");
     }
