@@ -32,6 +32,7 @@ import android.view.KeyEvent.KEYCODE_W
 import android.view.KeyEvent.META_CTRL_ON
 import android.view.KeyEvent.META_META_ON
 import android.view.KeyboardShortcutGroup
+import com.android.hardware.input.Flags.enableCloseWindowMetaWBugfix
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
@@ -131,13 +132,23 @@ constructor(
                     command(META_META_ON, KEYCODE_V)
                 }
             )
-            // Close focused task:
-            //  - Meta + Ctrl + W
-            add(
-                shortcutInfo(resources.getString(R.string.system_desktop_mode_close_window)) {
-                    command(META_META_ON or META_CTRL_ON, KEYCODE_W)
-                }
-            )
+            if (enableCloseWindowMetaWBugfix()) {
+                // Close focused task:
+                //  - Meta + W
+                add(
+                    shortcutInfo(resources.getString(R.string.system_desktop_mode_close_window)) {
+                        command(META_META_ON, KEYCODE_W)
+                    }
+                )
+            } else {
+                // Close focused task:
+                //  - Meta + Ctrl + W
+                add(
+                    shortcutInfo(resources.getString(R.string.system_desktop_mode_close_window)) {
+                        command(META_META_ON or META_CTRL_ON, KEYCODE_W)
+                    }
+                )
+            }
             // Move between desktops
             //  - Meta + Ctrl + [ or ]
             add(

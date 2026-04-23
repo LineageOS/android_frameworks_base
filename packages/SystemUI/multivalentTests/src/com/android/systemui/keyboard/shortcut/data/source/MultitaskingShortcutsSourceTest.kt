@@ -29,8 +29,11 @@ import android.view.KeyEvent.META_ALT_ON
 import android.view.KeyEvent.META_CTRL_ON
 import android.view.KeyEvent.META_META_ON
 import android.view.KeyEvent.META_SHIFT_ON
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.hardware.input.Flags.FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.res.R
@@ -93,7 +96,7 @@ class MultitaskingShortcutsSourceTest : SysuiTestCase() {
             ),
             Triple(
                 context.getString(R.string.system_desktop_mode_close_window),
-                META_META_ON or META_CTRL_ON,
+                META_META_ON,
                 KEYCODE_W,
             ),
             Triple(
@@ -140,6 +143,7 @@ class MultitaskingShortcutsSourceTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX)
     fun shortcutGroups_containsDesktopShortcuts() {
         testScope.runTest {
             val groups = source.shortcutGroups(TEST_DEVICE_ID)
@@ -151,6 +155,7 @@ class MultitaskingShortcutsSourceTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX)
     fun shortcutGroups_desktopDisabled_doesNotContainDesktopShortcuts() {
         testScope.runTest {
             desktopState.canEnterDesktopMode = false
