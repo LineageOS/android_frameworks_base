@@ -102,6 +102,8 @@ public class AccessibilityShortcutController {
             new ComponentName("com.android.server.accessibility", "BounceKeys");
     public static final ComponentName MOUSE_KEYS_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "MouseKeys");
+    public static final ComponentName STICKY_KEYS_COMPONENT_NAME =
+            new ComponentName("com.android.server.accessibility", "StickyKeys");
 
     // The component name for the sub setting of Accessibility button in Accessibility settings
     public static final ComponentName ACCESSIBILITY_BUTTON_COMPONENT_NAME =
@@ -217,6 +219,11 @@ public class AccessibilityShortcutController {
                                 bounceKeysThresholdMillis /* Value to enable */,
                                 "0" /* Value to disable */,
                                 R.string.bounce_keys_feature_name));
+                featuresMap.put(STICKY_KEYS_COMPONENT_NAME,
+                        new ToggleableFrameworkFeatureInfo(
+                                Settings.Secure.ACCESSIBILITY_STICKY_KEYS,
+                                 "1" /* Value to enable */, "0" /* Value to disable */,
+                                R.string.sticky_keys_feature_name));
             }
             featuresMap.put(MOUSE_KEYS_COMPONENT_NAME,
                     new ToggleableFrameworkFeatureInfo(

@@ -273,6 +273,7 @@ constructor(
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS,
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION,
             KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_VOICE_ACCESS -> {
@@ -478,6 +479,8 @@ constructor(
                 resources.getString(com.android.internal.R.string.bounce_keys_feature_name)
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS ->
                 resources.getString(com.android.internal.R.string.mouse_keys_feature_name)
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS ->
+                resources.getString(com.android.internal.R.string.sticky_keys_feature_name)
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION ->
                 resources.getString(
                     com.android.settingslib.R.string.accessibility_screen_magnification_title
@@ -512,6 +515,9 @@ constructor(
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS -> {
                 resources.getString(R.string.accessibility_key_gesture_mouse_keys_dialog_title)
             }
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS -> {
+                resources.getString(R.string.accessibility_key_gesture_sticky_keys_dialog_title)
+            }
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION,
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER,
             KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK,
@@ -540,6 +546,8 @@ constructor(
                     R.string.accessibility_key_gesture_bounce_keys_dialog_content
                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS ->
                     R.string.accessibility_key_gesture_mouse_keys_dialog_content
+                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS ->
+                    R.string.accessibility_key_gesture_sticky_keys_dialog_content
                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION ->
                     R.string.accessibility_key_gesture_magnification_dialog_content
                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER ->

@@ -43,6 +43,7 @@ import com.android.internal.accessibility.AccessibilityShortcutController.BOUNCE
 import com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME
 import com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME
 import com.android.internal.accessibility.AccessibilityShortcutController.MOUSE_KEYS_COMPONENT_NAME
+import com.android.internal.accessibility.AccessibilityShortcutController.STICKY_KEYS_COMPONENT_NAME
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType
 import com.android.internal.accessibility.util.ShortcutUtils
 import com.android.systemui.SysuiTestCase
@@ -206,6 +207,34 @@ class AccessibilityShortcutsRepositoryImplTest : SysuiTestCase() {
             assertThat(contentText.toString())
                 .isEqualTo(
                     "Action icon + Alt + 4 is the keyboard shortcut to use mouse keys. This allows you to use your keyboard to control the cursor."
+                )
+        }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_KEYBOARD_A11Y_CONFIRMATION_DIALOGS)
+    fun getKeyGestureConfirmInfo_onStickyKeysTypeReceived_getExpectedInfo() =
+        kosmos.runTest {
+            val metaState = KeyEvent.META_META_ON or KeyEvent.META_ALT_ON
+            val type = KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS
+
+            val info =
+                underTest.getKeyGestureConfirmInfo(
+                    type,
+                    metaState,
+                    KeyEvent.KEYCODE_5,
+                    getTargetNameByType(type),
+                    DEFAULT_DISPLAY,
+                )
+
+            assertThat(info).isNotNull()
+            assertThat(info!!.title).isEqualTo("Turn on sticky keys keyboard shortcut?")
+            val contentText = info.contentText
+            assertThat(hasExpectedAnnotation(contentText)).isTrue()
+            // `contentText` here is an instance of SpannableStringBuilder, so we only need to
+            // compare its value here.
+            assertThat(contentText.toString())
+                .isEqualTo(
+                    "Action icon + Alt + 5 is the keyboard shortcut to use sticky keys. This allows you to press one key at a time for shortcuts instead of holding keys down together."
                 )
         }
 
@@ -769,6 +798,8 @@ class AccessibilityShortcutsRepositoryImplTest : SysuiTestCase() {
                 BOUNCE_KEYS_COMPONENT_NAME.flattenToString()
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS ->
                 MOUSE_KEYS_COMPONENT_NAME.flattenToString()
+            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS ->
+                STICKY_KEYS_COMPONENT_NAME.flattenToString()
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION -> MAGNIFICATION_CONTROLLER_NAME
             KeyGestureEvent.KEY_GESTURE_TYPE_ACTIVATE_SELECT_TO_SPEAK ->
                 mainResources.getString(
