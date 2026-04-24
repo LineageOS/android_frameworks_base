@@ -563,6 +563,11 @@ public final class MediaProjectionManagerService extends SystemService
     }
 
     @VisibleForTesting
+    void notifyShareScreenDisplaySelected(int hostUid) {
+        mMediaProjectionMetricsLogger.logShareScreenDisplaySelected(hostUid);
+    }
+
+    @VisibleForTesting
     void notifyWindowingModeChanged(int contentToRecord, int targetUid, int windowingMode) {
         synchronized (mLock) {
             if (mProjectionGrant == null) {
@@ -1120,6 +1125,19 @@ public final class MediaProjectionManagerService extends SystemService
             final long token = Binder.clearCallingIdentity();
             try {
                 MediaProjectionManagerService.this.notifyAppSelectorDisplayed(hostProcessUid);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+
+        @Override // Binder call
+        @EnforcePermission(MANAGE_MEDIA_PROJECTION)
+        public void notifyShareScreenDisplaySelected(int hostProcessUid) {
+            notifyShareScreenDisplaySelected_enforcePermission();
+            final long token = Binder.clearCallingIdentity();
+            try {
+                MediaProjectionManagerService.this.notifyShareScreenDisplaySelected(
+                        hostProcessUid);
             } finally {
                 Binder.restoreCallingIdentity(token);
             }
