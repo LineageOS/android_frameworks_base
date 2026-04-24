@@ -58,7 +58,7 @@ fun SystemStatusIcons(
             viewModelFactory.create(context, systemStatusIconBlocklistInteractor)
         }
 
-    val visibleIcons = viewModel.iconViewModels.filter { it.visible }
+    val visibleIcons = viewModel.iconViewModels
     if (visibleIcons.isNotEmpty()) {
         CompositionLocalProvider(
             LocalContentColor provides tint,
@@ -69,27 +69,18 @@ fun SystemStatusIcons(
                 modifier = modifier.sysuiResTag("statusIcons"),
             ) {
                 visibleIcons.forEach { iconViewModel ->
-                    when (iconViewModel) {
-                        is SystemStatusIconViewModel.Default ->
-                            item(key = iconViewModel.slotName) {
+                    item(key = iconViewModel.slotName) {
+                        when (iconViewModel) {
+                            is SystemStatusIconViewModel.Default ->
                                 iconViewModel.icon?.let { StatusBarIcon(icon = it) }
-                            }
-                        is SystemStatusIconViewModel.External -> {
-                            item(key = iconViewModel.slotName) {
+                            is SystemStatusIconViewModel.External ->
                                 ExternalSystemStatusIcon(iconViewModel)
-                            }
-                        }
-                        is SystemStatusIconViewModel.Wifi -> {
-                            item(key = iconViewModel.slotName) { WifiIcon(iconViewModel) }
-                        }
-
-                        is SystemStatusIconViewModel.MobileIcons -> {
-                            item(key = iconViewModel.slotName) {
+                            is SystemStatusIconViewModel.Wifi -> WifiIcon(iconViewModel)
+                            is SystemStatusIconViewModel.MobileIcons ->
                                 MobileIcons(
                                     iconViewModel.mobileIcons,
                                     iconViewModel.stackedMobileIconViewModel,
                                 )
-                            }
                         }
                     }
                 }
