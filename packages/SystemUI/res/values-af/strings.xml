@@ -1727,14 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"of"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"plus"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"vorentoe-skuinsstreep"</string>
-    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
-    <skip />
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"beginblokhakie"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"eindblokhakie"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"punt"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"minus"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Sleephandvatsel"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Sleutelbordinstellings"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Stel kortpad"</string>

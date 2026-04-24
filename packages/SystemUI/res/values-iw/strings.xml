@@ -1182,7 +1182,7 @@
     <string name="right_keycode" msgid="2480715509844798438">"קוד מפתח ימני"</string>
     <string name="left_icon" msgid="5036278531966897006">"סמל שמאלי"</string>
     <string name="right_icon" msgid="1103955040645237425">"סמל ימני"</string>
-    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"כדי לשנות את הסדר והגודל של כפתור, צריך ללחוץ עליו"</string>
+    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"כדי להעביר, להגדיל או להקטין כפתור, צריך ללחוץ עליו"</string>
     <string name="drag_to_reorder" msgid="7513498847205344152">"אפשר לגרור כדי לסדר מחדש את הפריסה"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"עריכה"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"פריסה"</string>

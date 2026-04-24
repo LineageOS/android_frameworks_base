@@ -690,7 +690,7 @@
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"hapus widget"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"letakkan widget yang dipilih"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"Widget layar kunci"</string>
-    <string name="communal_widget_picker_description" msgid="6927728582371632782">"Siapa saja dapat melihat widget di layar kunci Anda, meskipun perangkat terkunci."</string>
+    <string name="communal_widget_picker_description" msgid="6927728582371632782">"Siapa saja dapat melihat widget di layar kunci meskipun perangkat terkunci."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"batalkan pilihan widget"</string>
     <string name="accessibility_action_label_resize_widget" msgid="639756010934310745">"Ubah ukuran widget"</string>
     <string name="accessibility_action_label_shrink_widget" msgid="8259511040536438771">"Kurangi tinggi"</string>
@@ -1182,7 +1182,7 @@
     <string name="right_keycode" msgid="2480715509844798438">"Kode tombol kanan"</string>
     <string name="left_icon" msgid="5036278531966897006">"Ikon kiri"</string>
     <string name="right_icon" msgid="1103955040645237425">"Ikon kanan"</string>
-    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Pilih kartu untuk mengatur ulang dan mengubah ukuran"</string>
+    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Pilih kartu yang akan dipindah atau diubah ukurannya"</string>
     <string name="drag_to_reorder" msgid="7513498847205344152">"Tarik untuk mengurutkan ulang tata letak"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Edit"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Tata letak"</string>
@@ -1727,14 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"atau"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"plus"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"garis miring"</string>
-    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
-    <skip />
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"tanda kurung siku kiri"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"tanda kurung siku kanan"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"titik"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"minus"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Handel geser"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Setelan Keyboard"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Setel pintasan"</string>

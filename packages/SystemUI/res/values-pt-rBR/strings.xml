@@ -165,14 +165,14 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Parar gravação"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Tela inteira"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"Apenas um app"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"App para gravar"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Selecione o app"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Apenas um app (abra o escolhido)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Gravar áudio do dispositivo"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Gravar microfone"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Não é possível mudar as configurações de áudio durante a gravação"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Mostrar câmera de selfie"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Mostrar toques"</string>
-    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Escolha um app para gravar"</string>
+    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Selecione o app que vai gravar"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Mostrar próximo"</string>
     <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"Mostrar anterior"</string>
     <string name="screen_record_settings" msgid="2377267679200139285">"Configurações da gravação de tela"</string>
@@ -1727,14 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"ou"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"mais"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"barra para a direita"</string>
-    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
-    <skip />
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"colchete esquerdo"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"colchete direito"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"ponto final"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"menos"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Alça de arrastar"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Configurações do teclado"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Definir atalho"</string>
