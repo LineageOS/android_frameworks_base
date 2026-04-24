@@ -476,8 +476,8 @@ class KeyguardController {
         final KeyguardDisplayState state = getDisplayState(displayId);
 
         final boolean visibleChange = isKeyguardLocked(displayId)
-                && !(Display.isOffState(dc.getDisplayInfo().state)
-                        && Flags.commitKeyguardOcclusionBeforeWakingUp());
+                && (dc.getDisplayPolicy().isAwake()
+                        || !Flags.commitKeyguardOcclusionBeforeWakingUp());
 
         final int transitType, transitFlags, notFlags;
         if (state.mOccluded) {
