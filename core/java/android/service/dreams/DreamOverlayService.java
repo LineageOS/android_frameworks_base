@@ -321,7 +321,6 @@ public abstract class DreamOverlayService extends Service {
     /**
      * Returns whether dream is in preview mode.
      */
-    @FlaggedApi(Flags.FLAG_PUBLISH_PREVIEW_STATE_TO_OVERLAY)
     public final boolean isDreamInPreviewMode() {
         if (mCurrentClient == null) {
             throw new IllegalStateException(
