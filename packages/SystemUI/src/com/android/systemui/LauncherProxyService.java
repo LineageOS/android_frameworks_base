@@ -602,12 +602,6 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
                 retryConnectionWithBackoff();
                 return;
             }
-
-            if (!Flags.launcherProxyServiceShortReconnect()) {
-                // NOTE: When the flag is enabled, `mCurrentBoundedUSerId` is set when service
-                // binding starts.
-                mCurrentBoundedUserId = mUserTracker.getUserId();
-            }
             mLauncherProxy = ILauncherProxy.Stub.asInterface(service);
 
             Bundle params = new Bundle();
@@ -705,8 +699,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
             new UserTracker.Callback() {
                 @Override
                 public void onUserChanged(int newUser, @NonNull Context userContext) {
-                    if (Flags.launcherProxyServiceShortReconnect()
-                            && newUser == mCurrentBoundedUserId) {
+                    if (newUser == mCurrentBoundedUserId) {
                         return;
                     }
                     mConnectionBackoffAttempts = 0;
@@ -1050,9 +1043,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
             Log.e(TAG_OPS, "Unable to bind because of security error", e);
         }
         if (mBound) {
-            if (Flags.launcherProxyServiceShortReconnect()) {
-                mCurrentBoundedUserId = mUserTracker.getUserId();
-            }
+            mCurrentBoundedUserId = mUserTracker.getUserId();
             mIsPrevServiceCleanedUp = false;
             // Ensure that connection has been established even if it thinks it is bound
             mHandler.postDelayed(mDeferredConnectionCallback, DEFERRED_CALLBACK_MILLIS);
@@ -1107,9 +1098,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
             // Always unbind the service (ie. if called through onNullBinding or onBindingDied)
             mContext.unbindService(mLauncherServiceConnection);
             mBound = false;
-            if (Flags.launcherProxyServiceShortReconnect()) {
-                mCurrentBoundedUserId = -1;
-            }
+            mCurrentBoundedUserId = -1;
             if (mLauncherProxy != null) {
                 try {
                     mLauncherProxy.onUnbind(new IRemoteCallback.Stub() {
@@ -1127,7 +1116,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
                     Log.w(TAG_OPS, "disconnectFromLauncherService failed to notify Launcher");
                     mIsPrevServiceCleanedUp = true;
                 }
-            } else if (Flags.launcherProxyServiceShortReconnect()) {
+            } else {
                 mHandler.removeCallbacks(mDeferredConnectionCallback);
                 mIsPrevServiceCleanedUp = true;
             }
