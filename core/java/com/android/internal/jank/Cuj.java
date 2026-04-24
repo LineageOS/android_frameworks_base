@@ -649,7 +649,7 @@ public class Cuj {
      */
     public static final int CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK = 168;
 
-     /**
+    /**
      * Tracks the Wear Origin Transition Open animation.
      *
      * <p>This includes transitions such as opening a complication (on a Koru Watchface) or tapping
@@ -664,9 +664,11 @@ public class Cuj {
      */
     public static final int CUJ_WEAR_APP_LAUNCH_TRANSITION = 170;
 
-    // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
-    @VisibleForTesting static final int LAST_CUJ = CUJ_WEAR_APP_LAUNCH_TRANSITION;
+    /** Track drag window release animation in desktop mode. */
+    public static final int CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE = 171;
 
+    // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
+    @VisibleForTesting static final int LAST_CUJ = CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE;
 
     /** @hide */
     @IntDef({
@@ -829,6 +831,7 @@ public class Cuj {
             CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK,
             CUJ_WEAR_ORIGIN_TRANSITION_OPEN,
             CUJ_WEAR_APP_LAUNCH_TRANSITION,
+            CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -999,8 +1002,9 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_RECENTS_TO_HOME] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_RECENTS_TO_HOME;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_HOME_SCREEN_PEEK;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_HOME_SCREEN_UNPEEK;
-         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_ORIGIN_TRANSITION_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_ORIGIN_TRANSITION_OPEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_ORIGIN_TRANSITION_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_ORIGIN_TRANSITION_OPEN;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_APP_LAUNCH_TRANSITION] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_APP_LAUNCH_TRANSITION;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_DRAG_WINDOW_RELEASE;
     }
 
     private Cuj() {
@@ -1337,6 +1341,8 @@ public class Cuj {
                 return "WEAR_ORIGIN_TRANSITION_OPEN";
             case CUJ_WEAR_APP_LAUNCH_TRANSITION:
                 return "WEAR_APP_LAUNCH_TRANSITION";
+            case CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE:
+                return "DESKTOP_MODE_DRAG_WINDOW_RELEASE";
         }
         return "UNKNOWN";
     }

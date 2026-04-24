@@ -37,6 +37,7 @@ import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import android.window.WindowContainerTransaction.Change.CHANGE_DRAG_RESIZING
 import androidx.test.filters.SmallTest
+import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
@@ -310,6 +311,8 @@ class FluidResizeTaskPositionerTest : ShellTestCase() {
         taskPositioner.onDragPositioningMove(DISPLAY_ID, newX, newY)
 
         taskPositioner.onDragPositioningEnd(DISPLAY_ID, newX, newY)
+
+        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
 
         verify(mockShellTaskOrganizer, never())
             .applyTransaction(

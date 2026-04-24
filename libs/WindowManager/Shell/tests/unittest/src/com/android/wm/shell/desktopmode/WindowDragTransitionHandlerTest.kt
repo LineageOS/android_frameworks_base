@@ -120,7 +120,7 @@ class WindowDragTransitionHandlerTest : ShellTestCase() {
 
         verify(mockMultiDisplayDragMoveIndicatorController)
             .onDragEnd(eq(10), eq(mockFinishTransaction))
-        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
     }
 
     @Test
@@ -128,6 +128,6 @@ class WindowDragTransitionHandlerTest : ShellTestCase() {
         handler.onTransitionConsumed(mockTransition, false, mockFinishTransaction)
         verify(mockMultiDisplayDragMoveIndicatorController)
             .disposeAllIndicators(mockFinishTransaction)
-        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
     }
 }

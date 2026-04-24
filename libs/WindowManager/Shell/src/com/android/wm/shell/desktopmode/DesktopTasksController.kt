@@ -89,6 +89,7 @@ import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_P
 import androidx.annotation.BinderThread
 import com.android.app.tracing.traceSection
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN
@@ -6866,6 +6867,13 @@ class DesktopTasksController(
                     prevDisplayLayout?.let { taskInfo.freeformCaptionInsets(prevDisplayLayout) }
                         ?: 0
                 var transition: IBinder? = null
+                interactionJankMonitor.begin(
+                    taskSurface,
+                    context,
+                    handler,
+                    CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE,
+                    "drag_release",
+                )
                 if (isCrossDisplayDrag) {
                     val captionInsetsDp = prevDisplayLayout?.pxToDp(prevCaptionInsets)?.toInt() ?: 0
                     val destDisplayLayout = displayController.getDisplayLayout(newDisplayId)
@@ -6878,7 +6886,6 @@ class DesktopTasksController(
                             inputCoordinate.x,
                             captionInsets,
                         )
-
                     transition =
                         moveToDisplay(
                             taskInfo,
