@@ -270,6 +270,14 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                 } else if (isTopTask) {
                     allTasksSeamless = true;
                 }
+            } else if (com.android.window.flags.Flags.extendedSeamlessRotation()
+                    && change.hasFlags(TransitionInfo.FLAGS_IS_NON_APP_WINDOW)) {
+                // A non-activity window in the rotation transition suggests it is significant
+                // enough to fall back to regular animation to avoid an obvious jump-cut.
+                ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                        "  %s isn't seamless", change.getLeash());
+                rejectSeamless = true;
+                break;
             }
         }
 

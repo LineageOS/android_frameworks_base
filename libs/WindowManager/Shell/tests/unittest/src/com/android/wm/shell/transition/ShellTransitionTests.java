@@ -1001,6 +1001,18 @@ public class ShellTransitionTests extends ShellTestCase {
                 .build();
         assertEquals(ROTATION_ANIMATION_SEAMLESS, DefaultTransitionHandler.getRotationAnimationHint(
                 displayChange, seamlessDisplay, displays));
+
+        // Not seamless if a non-activity window is found, e.g. expanded notification shade.
+        displayChange = new ChangeBuilder(TRANSIT_CHANGE).setFlags(FLAG_IS_DISPLAY).build();
+        final TransitionInfo withNotSeamless = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(new ChangeBuilder(TRANSIT_CHANGE)
+                        .setFlags(TransitionInfo.FLAG_IS_SYSTEM_WINDOW).build())
+                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
+                        .setRotate(ROTATION_ANIMATION_SEAMLESS).build())
+                .addChange(displayChange)
+                .build();
+        assertEquals(ROTATION_ANIMATION_ROTATE, DefaultTransitionHandler.getRotationAnimationHint(
+                displayChange, withNotSeamless, displays));
     }
 
     @Test
