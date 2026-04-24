@@ -22,9 +22,11 @@ import android.provider.Settings
 import android.util.Log
 import androidx.compose.runtime.getValue
 import com.android.app.tracing.coroutines.coroutineScopeTraced
+import com.android.app.tracing.coroutines.withContextTraced
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dreams.domain.interactor.DreamInteractor
-import com.android.systemui.dreams.shared.model.DreamPlaylistModel
+import com.android.systemui.dreams.shared.model.toUiState
 import com.android.systemui.dreams.ui.model.DreamItemUiModel
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.plugins.ActivityStartOptions
@@ -33,12 +35,14 @@ import com.android.systemui.settings.UserTracker
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /** View model for the dream switcher dialog. */
@@ -48,9 +52,9 @@ constructor(
     @param:Application private val context: Context,
     private val dreamInteractor: DreamInteractor,
     private val userTracker: UserTracker,
+    @param:Background private val bgDispatcher: CoroutineDispatcher,
     private val activityStarter: ActivityStarter,
     @Assisted private val dialogController: DreamDialogController,
-    @Assisted private val initialPlaylist: DreamPlaylistModel,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
 
     private companion object {
@@ -78,9 +82,13 @@ constructor(
 
     /** The list of dream items to display in the switcher dialog. */
     val dreamItems: List<DreamItemUiModel> by
-        dreamInteractor.dreamUiItems.hydratedStateOf(
-            initialValue = dreamInteractor.dreamUiItems.value
-        )
+        dreamInteractor.dreamState
+            .mapLatest {
+                withContextTraced("$TAG#toUiState", bgDispatcher) {
+                    it.toUiState { icon -> icon.loadDrawableAsUser(context, userTracker.userId) }
+                }
+            }
+            .hydratedStateOf(initialValue = emptyList())
 
     /** Whether the currently active dream has an edit action (settings or launch app). */
     val hasEditAction: Boolean
@@ -139,9 +147,6 @@ constructor(
     @AssistedFactory
     fun interface Factory {
         /** Creates a new [DreamSwitcherDialogViewModel]. */
-        fun create(
-            dialogController: DreamDialogController,
-            initialPlaylist: DreamPlaylistModel,
-        ): DreamSwitcherDialogViewModel
+        fun create(dialogController: DreamDialogController): DreamSwitcherDialogViewModel
     }
 }
