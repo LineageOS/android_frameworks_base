@@ -84,7 +84,7 @@
     <string name="bubbles_user_education_title" msgid="2112319053732691899">"使用消息气泡，聊天更便捷"</string>
     <string name="bubbles_user_education_description" msgid="4215862563054175407">"新对话会以悬浮图标或消息气泡形式显示。点按即可打开消息气泡。拖动即可移动消息气泡。"</string>
     <string name="bubbles_user_education_manage_title" msgid="7042699946735628035">"随时控制消息气泡"</string>
-    <string name="bubbles_user_education_manage" msgid="3460756219946517198">"点按“管理”，可关闭来自此应用的消息气泡"</string>
+    <string name="bubbles_user_education_manage" msgid="3460756219946517198">"点按“管理”即可关闭此应用的消息气泡"</string>
     <string name="bubbles_user_education_got_it" msgid="3382046149225428296">"知道了"</string>
     <string name="bubble_overflow_empty_title" msgid="2397251267073294968">"最近没有消息气泡"</string>
     <string name="bubble_overflow_empty_subtitle" msgid="2627417924958633713">"最近的和已关闭的消息气泡会显示在此处"</string>
