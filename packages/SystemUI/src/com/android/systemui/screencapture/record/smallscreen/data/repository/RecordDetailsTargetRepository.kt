@@ -22,6 +22,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 @ScreenCaptureScope
 class RecordDetailsTargetRepository @Inject constructor() {
@@ -29,11 +30,11 @@ class RecordDetailsTargetRepository @Inject constructor() {
     private val _currentlySelectedTask = MutableStateFlow<ScreenCaptureRecentTask?>(null)
     val currentlySelectedTask: StateFlow<ScreenCaptureRecentTask?> =
         _currentlySelectedTask.asStateFlow()
-    private val _selectedIndex = MutableStateFlow(0)
+    private val _selectedIndex = MutableStateFlow(Int.MAX_VALUE)
     val selectedIndex: StateFlow<Int> = _selectedIndex.asStateFlow()
 
-    fun selectIndex(index: Int) {
-        _selectedIndex.value = index
+    fun updateIndex(update: (Int) -> Int) {
+        _selectedIndex.update(update)
     }
 
     fun selectTask(task: ScreenCaptureRecentTask?) {

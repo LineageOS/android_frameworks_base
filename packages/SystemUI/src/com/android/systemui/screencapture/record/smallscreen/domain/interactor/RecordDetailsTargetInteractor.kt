@@ -50,8 +50,8 @@ import kotlinx.coroutines.flow.onEach
 class RecordDetailsTargetInteractor
 @Inject
 constructor(
-    @ScreenCaptureUi private val display: Display,
-    @ScreenCaptureUi private val coroutineScope: CoroutineScope,
+    @param:ScreenCaptureUi private val display: Display,
+    @param:ScreenCaptureUi private val coroutineScope: CoroutineScope,
     private val recordDetailsTargetRepository: RecordDetailsTargetRepository,
     recordingServiceInteractor: ScreenRecordingServiceInteractor,
     recentTaskInteractor: ScreenCaptureRecentTaskInteractor,
@@ -88,6 +88,14 @@ constructor(
                             label = Text.Resource(R.string.screen_record_entire_screen),
                         )
                     )
+                    for (display in displays) {
+                        add(
+                            RecordDetailsTargetModel.EntireScreen(
+                                display = display,
+                                label = Text.Loaded(display.name),
+                            )
+                        )
+                    }
                     add(
                         if (recentTasks.isEmpty()) {
                             RecordDetailsTargetModel.SingleAppNoRecents
@@ -99,14 +107,6 @@ constructor(
                             )
                         }
                     )
-                    for (display in displays) {
-                        add(
-                            RecordDetailsTargetModel.EntireScreen(
-                                display = display,
-                                label = Text.Loaded(display.name),
-                            )
-                        )
-                    }
                 }
             }
             .stateInTraced(
@@ -117,7 +117,8 @@ constructor(
                     RecordDetailsTargetModel.EntireScreen(
                         display = display,
                         label = Text.Resource(R.string.screen_record_entire_screen),
-                    )
+                    ),
+                    RecordDetailsTargetModel.SingleAppNoRecents,
                 ),
             )
 
@@ -135,9 +136,7 @@ constructor(
         combine(items, recordDetailsTargetRepository.selectedIndex) { items, selectedIndex ->
                 SmallScreenRecordTargetsModel(
                     items = items,
-                    selectedIndex =
-                        selectedIndex.coerceIn(items.indices).takeIf { items[it].isSelectable }
-                            ?: items.indexOfFirst { it is RecordDetailsTargetModel.EntireScreen },
+                    selectedIndex = selectedIndex.coerceIn(items.indices),
                 )
             }
             .stateInTraced(
@@ -163,7 +162,13 @@ constructor(
     }
 
     fun selectItem(index: Int) {
-        recordDetailsTargetRepository.selectIndex(index)
+        recordDetailsTargetRepository.updateIndex { currentIndex ->
+            if (items.value.getOrNull(index)?.isSelectable == true) {
+                index
+            } else {
+                currentIndex
+            }
+        }
     }
 
     fun selectTask(task: ScreenCaptureRecentTask?) {
