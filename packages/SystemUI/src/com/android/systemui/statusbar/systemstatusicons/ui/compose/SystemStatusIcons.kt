@@ -25,13 +25,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.dimensionResource
 import com.android.internal.statusbar.StatusBarIcon
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon as IconModel
+import com.android.systemui.common.ui.compose.EllipsizingRow
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.common.ui.compose.EllipsizingRow
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.mobile.ui.compose.MobileIcons
 import com.android.systemui.statusbar.pipeline.wifi.ui.compose.WifiIcon
 import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
@@ -57,14 +58,17 @@ fun SystemStatusIcons(
             viewModelFactory.create(context, systemStatusIconBlocklistInteractor)
         }
 
-    CompositionLocalProvider(
-        LocalContentColor provides tint,
-        LocalSharedSystemStatusIconCache provides viewModel.sharedSystemStatusIconCache,
-    ) {
-        EllipsizingRow(spacing = 6.dp, modifier = modifier.sysuiResTag("statusIcons")) {
-            viewModel.iconViewModels
-                .filter { it.visible }
-                .forEach { iconViewModel ->
+    val visibleIcons = viewModel.iconViewModels.filter { it.visible }
+    if (visibleIcons.isNotEmpty()) {
+        CompositionLocalProvider(
+            LocalContentColor provides tint,
+            LocalSharedSystemStatusIconCache provides viewModel.sharedSystemStatusIconCache,
+        ) {
+            EllipsizingRow(
+                spacing = dimensionResource(R.dimen.status_bar_composable_icon_spacing),
+                modifier = modifier.sysuiResTag("statusIcons"),
+            ) {
+                visibleIcons.forEach { iconViewModel ->
                     when (iconViewModel) {
                         is SystemStatusIconViewModel.Default ->
                             item(key = iconViewModel.slotName) {
@@ -89,6 +93,7 @@ fun SystemStatusIcons(
                         }
                     }
                 }
+            }
         }
     }
 }

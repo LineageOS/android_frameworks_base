@@ -629,7 +629,7 @@ private fun addBatteryComposable(
     val batteryComposeView =
         ComposeView(phoneStatusBarView.context).apply {
             setContent {
-                val height = dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
+                val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
                 val viewModel =
                     rememberViewModel(traceName = "UnifiedBattery") {
                         statusBarViewModel.unifiedBatteryViewModel.create()
@@ -668,7 +668,8 @@ private fun addEndSideComposable(
                 SystemStatusIconsContainer(
                     viewModelFactory = statusBarViewModel.systemStatusIconsViewModelFactory,
                     isDark = statusBarViewModel.areaDark,
-                    systemStatusIconBlockListInteractor = statusBarViewModel.systemStatusIconBlockListInteractor,
+                    systemStatusIconBlockListInteractor =
+                        statusBarViewModel.systemStatusIconBlockListInteractor,
                     batteryViewModel = batteryViewModel,
                     modifier =
                         Modifier.widthIn(max = with(LocalDensity.current) { endSideWidth.toDp() })
@@ -711,7 +712,7 @@ fun SystemStatusIconsContainer(
             systemStatusIconBlocklistInteractor = systemStatusIconBlockListInteractor,
         )
 
-        val height = dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
+        val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
         UnifiedBattery(
             viewModel = batteryViewModel,
             isDarkProvider = { isDark },

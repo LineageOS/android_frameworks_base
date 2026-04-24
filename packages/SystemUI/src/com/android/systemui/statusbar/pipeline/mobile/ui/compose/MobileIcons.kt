@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.compose
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -42,7 +41,7 @@ fun MobileIcons(
 ) {
 
     // TODO(414653733): The icon size should always be the same as the battery.
-    val iconHeightDp = dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
+    val iconHeightDp = dimensionResource(R.dimen.status_bar_composable_icon_height)
 
     val isStackable = state.isStackable
     if (isStackable) {

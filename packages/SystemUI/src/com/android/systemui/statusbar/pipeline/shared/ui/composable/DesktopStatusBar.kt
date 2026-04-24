@@ -424,7 +424,7 @@ private fun QuickSettingsChip(
                 )
             }
 
-            val batteryHeight = dimensionResource(R.dimen.status_bar_composable_icon_height_sp)
+            val batteryHeight = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
 
             val isDarkTheme = isSystemInDarkTheme()
             val batteryDarkProvider: IsAreaDark =
