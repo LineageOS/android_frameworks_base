@@ -1082,6 +1082,8 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     @Override
     public void onTracingInstanceStart(
             int instanceIdx, @NonNull ProtoLogDataSource.ProtoLogConfig config) {
+        // NOTE: This method may be executed while holding native locks (g_callback_mutex).
+        // Do NOT add blocking operations or acquire other locks that might invert lock order.
         Log.d(LOG_TAG, "Executing onTracingInstanceStart");
 
         var writeLock = mConfigUpdaterLock.writeLock();
@@ -1160,17 +1162,11 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     }
 
     @Override
-    public synchronized void onTracingInstanceStop(
+    public void onTracingInstanceStop(
             int instanceIdx, @NonNull ProtoLogDataSource.ProtoLogConfig config) {
+        // NOTE: This method may be executed while holding native locks (g_callback_mutex).
+        // Do NOT add blocking operations or acquire other locks that might invert lock order.
         Log.d(LOG_TAG, "Executing onTracingInstanceStop");
-
-        // Similar to onTracingInstanceStart, it's crucial to remove the instanceIdx
-        // via the mSingleThreadedExecutor. This ensures that the removal happens
-        // *after* all log messages enqueued *before* this tracing instance was stopped
-        // have been processed and had a chance to be included in this trace.
-        // If we removed instanceIdx directly, log messages still in the queue that
-        // belong to this session might be dropped.
-        queueTracingInstanceRemoval(instanceIdx);
 
         var writeLock = mConfigUpdaterLock.writeLock();
         writeLock.lock();
@@ -1179,6 +1175,14 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         } finally {
             writeLock.unlock();
         }
+
+        // Similar to onTracingInstanceStart, it's crucial to remove the instanceIdx
+        // via the mSingleThreadedExecutor. This ensures that the removal happens
+        // *after* all log messages enqueued *before* this tracing instance was stopped
+        // have been processed and had a chance to be included in this trace.
+        // If we removed instanceIdx directly, log messages still in the queue that
+        // belong to this session might be dropped.
+        queueTracingInstanceRemoval(instanceIdx);
 
         Log.d(LOG_TAG, "Finished onTracingInstanceStop");
     }
