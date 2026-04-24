@@ -452,6 +452,9 @@ abstract class WindowDecoration2<T>(
         if (borderSettings != null && borderSettings.strokeWidth > 0) {
             startT.setBorderSettings(taskSurface, borderSettings)
             finishT.setBorderSettings(taskSurface, borderSettings)
+        } else {
+            startT.setBorderSettings(taskSurface, BorderSettings())
+            finishT.setBorderSettings(taskSurface, BorderSettings())
         }
 
         if (boxShadowSettings != null && boxShadowSettings.boxShadows.isNotEmpty()) {
