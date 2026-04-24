@@ -50,8 +50,10 @@ import android.view.DisplayInfo;
 import android.view.IWindowManager;
 import android.view.IWindowSession;
 import android.view.WindowManagerGlobal;
+import android.view.accessibility.IAccessibilityManager;
 import android.view.autofill.IAutoFillManager;
 
+import com.android.internal.app.IVoiceInteractionManagerService;
 import com.android.internal.view.IInputMethodManager;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.server.FakeClipboardService;
@@ -113,9 +115,7 @@ public class RavenwoodSystemServer {
     private static SystemServiceManager sServiceManager;
 
     public static void init(Context systemServerContext) {
-        if (RavenwoodEnvironment.getInstance().shouldRegisterAllBinderServices()) {
-            initStubServices();
-        }
+        initStubServices();
 
         // Always start PlatformCompat, regardless of the requested services.
         // PlatformCompat is not really a SystemService, so it won't receive boot phases / etc.
@@ -195,6 +195,12 @@ public class RavenwoodSystemServer {
 
         ServiceManager.addService(Context.AUTOFILL_SERVICE,
                 IAutoFillManager_ravenwood.sIBinder.asBinder());
+
+        ServiceManager.addService(Context.ACCESSIBILITY_SERVICE,
+                IAccessibilityManager_ravenwood.sIBinder.asBinder());
+
+        ServiceManager.addService(Context.VOICE_INTERACTION_MANAGER_SERVICE,
+                IVoiceInteractionManagerService_ravenwood.sIBinder.asBinder());
 
         ServiceManager.addService(Context.ACTIVITY_SERVICE,
                 IActivityManager_ravenwood.sIBinder.asBinder());
@@ -382,6 +388,41 @@ public class RavenwoodSystemServer {
 
         public static final IAutoFillManager sIBinder =
                 newExperimentalProxy(IAutoFillManager.class, sDefaultHandler);
+    }
+
+    /**
+     * Minimal implementation of {@link IAccessibilityManager} to allow experimental APIs to work.
+     */
+    public static class IAccessibilityManager_ravenwood {
+        private static final String TAG = "IAccessibilityManager_ravenwood";
+
+        public static final IAccessibilityManager sIBinder =
+                newExperimentalProxy(IAccessibilityManager.class, (proxy, method, args) -> {
+                    return switch (method.getName()) {
+                        case "addClient" -> 0L;
+                        case "getRecommendedTimeoutMillis" -> 0L;
+                        case "getFocusStrokeWidth",
+                             "getFocusColor" -> 0;
+                        default -> sNotImplementedHandler.invoke(proxy, method, args);
+                    };
+                });
+    }
+
+    /**
+     * Minimal implementation of {@link IVoiceInteractionManagerService} to allow experimental
+     * APIs to work.
+     */
+    public static class IVoiceInteractionManagerService_ravenwood {
+        private static final String TAG = "IVoiceInteractionManagerService_ravenwood";
+
+        public static final IVoiceInteractionManagerService sIBinder =
+                newExperimentalProxy(IVoiceInteractionManagerService.class,
+                        (proxy, method, args) -> {
+                    return switch (method.getName()) {
+                        case "notifyActivityEventChanged" -> null;
+                        default -> sNotImplementedHandler.invoke(proxy, method, args);
+                    };
+                });
     }
 
     /**
