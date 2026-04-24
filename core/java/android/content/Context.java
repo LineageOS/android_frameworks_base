@@ -893,6 +893,10 @@ public abstract class Context {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PermissionRequestState {}
 
+    /** @hide */
+    protected static final String CACHE_DIR = "cache";
+
+
     /**
      * Interface for a single unbind or rebind request within a batch update
      * operation.
@@ -2028,8 +2032,12 @@ public abstract class Context {
      * @hide
      */
     @Nullable
-    public String getCachePathNoCheck() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+    public final String getCachePathNoCheck() {
+        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+            throw new UnsupportedOperationException("flag "
+                    + "improve_message_on_invalid_context_storage_access is disabled");
+        }
+        return new File(getDataDir(), CACHE_DIR).getAbsolutePath();
     }
 
     /**
