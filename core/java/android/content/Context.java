@@ -1378,7 +1378,7 @@ public abstract class Context {
     @NonNull
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public String getOpPackageName() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -1694,7 +1694,7 @@ public abstract class Context {
     @NonNull
     @TestApi
     public File getCrateDir(@NonNull String crateId) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -2462,7 +2462,7 @@ public abstract class Context {
     @SystemApi
     public void startActivityAsUser(@RequiresPermission @NonNull Intent intent,
             @NonNull @CanBeCURRENT UserHandle user) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -2510,7 +2510,7 @@ public abstract class Context {
     @SystemApi
     public void startActivityAsUser(@RequiresPermission @NonNull Intent intent,
             @Nullable Bundle options, @NonNull @CanBeCURRENT UserHandle userId) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -2615,7 +2615,7 @@ public abstract class Context {
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     public int startActivitiesAsUser(Intent[] intents, Bundle options,
             @CanBeCURRENT UserHandle userHandle) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -2742,7 +2742,7 @@ public abstract class Context {
      */
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -2778,7 +2778,7 @@ public abstract class Context {
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions, @Nullable String[] excludedPermissions,
             @Nullable String[] excludedPackages, @Nullable BroadcastOptions options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -2798,7 +2798,7 @@ public abstract class Context {
      */
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions, @Nullable Bundle options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -2907,7 +2907,7 @@ public abstract class Context {
     public void sendBroadcast(@NonNull Intent intent,
             @Nullable String receiverPermission,
             @Nullable Bundle options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -2966,7 +2966,7 @@ public abstract class Context {
      */
     public void sendOrderedBroadcast(@NonNull Intent intent, @Nullable String receiverPermission,
             @Nullable Bundle options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -3060,7 +3060,7 @@ public abstract class Context {
             @Nullable String receiverPermission, @Nullable Bundle options,
             @Nullable BroadcastReceiver resultReceiver, @Nullable Handler scheduler,
             int initialCode, @Nullable String initialData, @Nullable Bundle initialExtras) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -3232,7 +3232,7 @@ public abstract class Context {
             @CanBeALL @CanBeCURRENT UserHandle user, String[] receiverPermissions, int appOp,
             Bundle options, BroadcastReceiver resultReceiver, Handler scheduler, int initialCode,
             String initialData, Bundle initialExtras) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -3270,7 +3270,7 @@ public abstract class Context {
             @Nullable String receiverAppOp, @Nullable BroadcastReceiver resultReceiver,
             @Nullable Handler scheduler, int initialCode, @Nullable String initialData,
             @Nullable Bundle initialExtras) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -3313,7 +3313,7 @@ public abstract class Context {
             @Nullable BroadcastReceiver resultReceiver, @Nullable Handler scheduler,
             @Nullable String initialData, @Nullable Bundle initialExtras,
             @Nullable Bundle options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -3328,7 +3328,7 @@ public abstract class Context {
             @Nullable String receiverAppOp, @Nullable BroadcastReceiver resultReceiver,
             @Nullable Handler scheduler, int initialCode, @Nullable String initialData,
             @Nullable Bundle initialExtras, @Nullable Bundle options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -3343,7 +3343,7 @@ public abstract class Context {
             @Nullable BroadcastReceiver resultReceiver, @Nullable Handler scheduler,
             int initialCode, @Nullable String initialData, @Nullable Bundle initialExtras,
             @Nullable Bundle options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -3398,7 +3398,7 @@ public abstract class Context {
     @RequiresPermission(android.Manifest.permission.BROADCAST_STICKY)
     public void sendStickyBroadcast(@RequiresPermission @NonNull Intent intent,
             @Nullable Bundle options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -3831,7 +3831,7 @@ public abstract class Context {
     public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
             @NonNull IntentFilter filter, @Nullable String broadcastPermission,
             @Nullable Handler scheduler) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -3873,7 +3873,7 @@ public abstract class Context {
     public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
             @NonNull IntentFilter filter, @Nullable String broadcastPermission,
             @Nullable Handler scheduler, @RegisterReceiverFlags int flags) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -3979,7 +3979,7 @@ public abstract class Context {
     @TestApi
     @NonNull
     public List<IntentFilter> getRegisteredIntentFilters(@NonNull BroadcastReceiver receiver) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4258,7 +4258,7 @@ public abstract class Context {
      */
     public boolean bindService(@RequiresPermission @NonNull Intent service,
             @NonNull ServiceConnection conn, @NonNull BindServiceFlags flags) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4279,7 +4279,7 @@ public abstract class Context {
     public boolean bindService(@RequiresPermission @NonNull Intent service,
             @BindServiceFlagsBits int flags, @NonNull @CallbackExecutor Executor executor,
             @NonNull ServiceConnection conn) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4289,7 +4289,7 @@ public abstract class Context {
     public boolean bindService(@RequiresPermission @NonNull Intent service,
             @NonNull BindServiceFlags flags, @NonNull @CallbackExecutor Executor executor,
             @NonNull ServiceConnection conn) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4327,7 +4327,7 @@ public abstract class Context {
     public boolean bindIsolatedService(@RequiresPermission @NonNull Intent service,
             int flags, @NonNull String instanceName,
             @NonNull @CallbackExecutor Executor executor, @NonNull ServiceConnection conn) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4337,7 +4337,7 @@ public abstract class Context {
     public boolean bindIsolatedService(@RequiresPermission @NonNull Intent service,
             @NonNull BindServiceFlags flags, @NonNull String instanceName,
             @NonNull @CallbackExecutor Executor executor, @NonNull ServiceConnection conn) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4382,7 +4382,7 @@ public abstract class Context {
     public boolean bindServiceAsUser(
             @NonNull @RequiresPermission Intent service, @NonNull ServiceConnection conn, int flags,
             @NonNull @CanBeCURRENT UserHandle user) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4398,7 +4398,7 @@ public abstract class Context {
     public boolean bindServiceAsUser(
             @NonNull @RequiresPermission Intent service, @NonNull ServiceConnection conn,
             @NonNull BindServiceFlags flags, @NonNull @CanBeCURRENT UserHandle user) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4414,7 +4414,7 @@ public abstract class Context {
     @UnsupportedAppUsage(trackingBug = 136728678)
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn, int flags,
             Handler handler, @CanBeCURRENT UserHandle user) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4431,7 +4431,7 @@ public abstract class Context {
     public boolean bindServiceAsUser(@NonNull Intent service, @NonNull ServiceConnection conn,
             @NonNull BindServiceFlags flags, @NonNull Handler handler,
             @NonNull @CanBeCURRENT UserHandle user) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -4469,7 +4469,7 @@ public abstract class Context {
      */
     public void updateServiceGroup(@NonNull ServiceConnection conn, int group,
             int importance) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -4488,7 +4488,7 @@ public abstract class Context {
      */
     @FlaggedApi(FLAG_ENABLE_UPDATE_SERVICE_BINDINGS)
     public void updateServiceBindings(@NonNull Collection<UpdateBindingParams> params) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -4518,7 +4518,7 @@ public abstract class Context {
     @FlaggedApi(FLAG_ENABLE_UPDATE_SERVICE_BINDINGS)
     public void rebindService(@NonNull ServiceConnection conn,
             @NonNull BindServiceFlags flags) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -7611,7 +7611,7 @@ public abstract class Context {
     @CheckResult
     @PermissionRequestState
     public int getPermissionRequestState(@NonNull String permission) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -7629,7 +7629,7 @@ public abstract class Context {
     @FlaggedApi(
             android.permission.flags.Flags.FLAG_SHOULD_SHOW_PERMISSION_RATIONALE_IN_CONTEXT_ENABLED)
     public boolean shouldShowRequestPermissionRationale(@NonNull String permission) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -7770,7 +7770,7 @@ public abstract class Context {
     @PackageManager.PermissionResult
     public int checkContentUriPermissionFull(@NonNull Uri uri, int pid, int uid,
             @Intent.AccessUriMode int modeFlags) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -7800,7 +7800,7 @@ public abstract class Context {
     @PackageManager.PermissionResult
     public int[] checkUriPermissions(@NonNull List<Uri> uris, int pid, int uid,
             @Intent.AccessUriMode int modeFlags) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /** @hide */
@@ -7855,7 +7855,7 @@ public abstract class Context {
     @PackageManager.PermissionResult
     public int[] checkCallingUriPermissions(@NonNull List<Uri> uris,
             @Intent.AccessUriMode int modeFlags) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -7897,7 +7897,7 @@ public abstract class Context {
     @PackageManager.PermissionResult
     public int[] checkCallingOrSelfUriPermissions(@NonNull List<Uri> uris,
             @Intent.AccessUriMode int modeFlags) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8210,7 +8210,7 @@ public abstract class Context {
     @NonNull
     public Context createContextForSdkInSandbox(@NonNull ApplicationInfo sdkInfo,
             @CreatePackageOptions int flags) throws PackageManager.NameNotFoundException {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8326,7 +8326,7 @@ public abstract class Context {
      * device or a virtual device.
      */
     public @NonNull Context createDeviceContext(int deviceId) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8439,7 +8439,7 @@ public abstract class Context {
     @UiContext
     @NonNull
     public Context createWindowContext(@WindowType int type, @Nullable Bundle options)  {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8469,7 +8469,7 @@ public abstract class Context {
     public Context createWindowContext(@NonNull Display display, @WindowType int type,
             @SuppressLint("NullableCollection")
             @Nullable Bundle options) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8482,7 +8482,7 @@ public abstract class Context {
      */
     @NonNull
     public Context createContext(@NonNull ContextParams contextParams) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8497,7 +8497,7 @@ public abstract class Context {
      * @see #getAttributionTag()
      */
     public @NonNull Context createAttributionContext(@Nullable String attributionTag) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     // TODO moltmann: remove
@@ -8582,7 +8582,7 @@ public abstract class Context {
     @UiContext
     @NonNull
     public Context createTokenContext(@NonNull IBinder token, @NonNull Display display) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8609,7 +8609,7 @@ public abstract class Context {
      */
     @NonNull
     public Display getDisplay() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8622,7 +8622,7 @@ public abstract class Context {
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl",
             comment = "Always returns null for now, until we fully support Display")
     public Display getDisplayNoVerify() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8647,7 +8647,7 @@ public abstract class Context {
      * @hide
      */
     public int getAssociatedDisplayId() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8678,7 +8678,7 @@ public abstract class Context {
      */
     @TestApi
     public void updateDeviceId(int deviceId) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -8714,7 +8714,7 @@ public abstract class Context {
      */
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public int getDeviceId() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8737,7 +8737,7 @@ public abstract class Context {
      */
     public void registerDeviceIdChangeListener(@NonNull @CallbackExecutor Executor executor,
             @NonNull IntConsumer listener) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -8750,7 +8750,7 @@ public abstract class Context {
      * @see #registerDeviceIdChangeListener(Executor, IntConsumer)
      */
     public void unregisterDeviceIdChangeListener(@NonNull IntConsumer listener) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        throwNotOverridden();
     }
 
     /**
@@ -8802,7 +8802,7 @@ public abstract class Context {
      */
     @Nullable
     public IBinder getActivityToken() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8814,7 +8814,7 @@ public abstract class Context {
      */
     @Nullable
     public IBinder getWindowContextToken() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8838,14 +8838,14 @@ public abstract class Context {
     @Nullable
     public IServiceConnection getServiceDispatcher(ServiceConnection conn, Handler handler,
             long flags) {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
      * @hide
      */
     public IApplicationThread getIApplicationThread() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8855,7 +8855,7 @@ public abstract class Context {
     @NonNull
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public IBinder getProcessToken() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8863,7 +8863,7 @@ public abstract class Context {
      */
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public Handler getMainThreadHandler() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8965,7 +8965,7 @@ public abstract class Context {
      */
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public boolean isUiContext() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -8997,7 +8997,7 @@ public abstract class Context {
      * @hide
      */
     public boolean isConfigurationContext() {
-        throw new RuntimeException("Not implemented. Must override in a subclass.");
+        return throwNotOverridden();
     }
 
     /**
@@ -9008,6 +9008,10 @@ public abstract class Context {
      */
     @RequiresPermission(android.Manifest.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS)
     public void closeSystemDialogs() {
+        throwNotOverridden();
+    }
+
+    private static <T> T throwNotOverridden() {
         throw new RuntimeException("Not implemented. Must override in a subclass.");
     }
 }
