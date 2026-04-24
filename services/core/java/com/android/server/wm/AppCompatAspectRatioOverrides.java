@@ -45,6 +45,7 @@ import static com.android.server.wm.AppCompatUtils.isDisplayIgnoreActivitySizeRe
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.pm.ActivityInfo;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -53,6 +54,7 @@ import android.graphics.Rect;
 import android.os.RemoteException;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
+import android.view.WindowManager;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -99,7 +101,8 @@ class AppCompatAspectRatioOverrides {
         mUserAspectRatioState = new UserAspectRatioState();
         mAppCompatReachabilityOverrides = appCompatReachabilityOverrides;
         mAllowMinAspectRatioOverrideOptProp = optPropBuilder.create(
-                PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE);
+                PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE,
+                this::isMinAspectRatioOnlyForScreenSizeEnabled);
         mAllowUserAspectRatioOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE,
                 mAppCompatConfiguration::isUserAppAspectRatioSettingsEnabled);
@@ -108,6 +111,41 @@ class AppCompatAspectRatioOverrides {
                 mAppCompatConfiguration::isUserAppAspectRatioFullscreenEnabled);
         mAllowOrientationOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE);
+    }
+
+    private boolean isMinAspectRatioOnlyForScreenSizeEnabled() {
+        // If neither the override for large screens nor the override for small screens is enabled,
+        // we can apply the min aspect ratio treatment.
+        final boolean isLargeScreenOnly = isChangeEnabled(mActivityRecord,
+                ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN);
+        final boolean isSmallScreenOnly = isChangeEnabled(mActivityRecord,
+                ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN);
+
+        if (!isLargeScreenOnly && !isSmallScreenOnly) {
+            return true;
+        }
+
+        final Task task = mActivityRecord.getTask();
+        if (task == null) {
+            return true;
+        }
+
+        final boolean isLargeScreen = task.getConfiguration().smallestScreenWidthDp
+                >= WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP;
+
+        // If MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN is enabled, we apply the treatment only on
+        // large screens.
+        if (isLargeScreenOnly && !isLargeScreen) {
+            return false;
+        }
+
+        // If MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN is enabled, we apply the treatment only on
+        // small screens.
+        if (isSmallScreenOnly && isLargeScreen) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
