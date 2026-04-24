@@ -42,8 +42,8 @@ import com.android.cts.input.BlockingQueueEventVerifier
 import com.android.cts.input.EvdevInputEventCodes
 import com.android.cts.input.EvdevInputEventCodes.Companion.BTN_LEFT
 import com.android.cts.input.InputDeviceAssociationByDescriptor
+import com.android.cts.input.UinputAbsoluteMouse
 import com.android.cts.input.UinputKeyboard
-import com.android.cts.input.UinputMouse
 import com.android.cts.input.VirtualDisplayActivityScenario
 import com.android.cts.input.inputeventmatchers.withKeyAction
 import com.android.cts.input.inputeventmatchers.withMotionAction
@@ -68,6 +68,7 @@ class DragDropTest {
     companion object {
         private const val TAG = "DragDropTest"
         private const val TIMEOUT_MS = 2000L
+        private const val MT_SLOT = 0
 
         private val sClipDescription = ClipDescription("TestLabel", arrayOf("text/plain"))
         private val sClipData = ClipData(sClipDescription, ClipData.Item("TestText"))
@@ -76,14 +77,14 @@ class DragDropTest {
         private val META_TO_KEYCODE =
             mapOf(
                 KeyEvent.META_SHIFT_LEFT_ON or
-                        KeyEvent.META_SHIFT_ON to
-                        EvdevInputEventCodes.KEY_LEFTSHIFT,
+                    KeyEvent.META_SHIFT_ON to
+                    EvdevInputEventCodes.KEY_LEFTSHIFT,
                 KeyEvent.META_ALT_LEFT_ON or
-                        KeyEvent.META_ALT_ON to
-                        EvdevInputEventCodes.KEY_LEFTALT,
+                    KeyEvent.META_ALT_ON to
+                    EvdevInputEventCodes.KEY_LEFTALT,
                 KeyEvent.META_META_LEFT_ON or
-                        KeyEvent.META_META_ON to
-                        EvdevInputEventCodes.KEY_LEFTMETA,
+                    KeyEvent.META_META_ON to
+                    EvdevInputEventCodes.KEY_LEFTMETA,
             )
     }
 
@@ -97,14 +98,9 @@ class DragDropTest {
 
     private lateinit var displayManager: DisplayManager
 
-    @get:Rule
-    val testName = TestName()
+    @get:Rule val testName = TestName()
     @get:Rule
     val virtualDisplayActivity = VirtualDisplayActivityScenario.Rule<DragDropActivity>(testName)
-
-    private val density: Float by lazy {
-        activity.resources.displayMetrics.density
-    }
 
     /** A View.OnDragListener that stores received DragEvents in a BlockingQueue. */
     class BlockingDragEventListener(private val name: String) : View.OnDragListener {
@@ -126,7 +122,7 @@ class DragDropTest {
         ) {
             val event = pollEvent(TIMEOUT_MS)
             try {
-                val tolerance = 20f
+                val tolerance = 0.1f
                 assertWithMessage("DragEvent action mismatch")
                     .that(event.action)
                     .isEqualTo(expectedAction)
@@ -157,11 +153,6 @@ class DragDropTest {
             assertWithMessage("$name: Expected no more events, but got $event").that(event).isNull()
         }
 
-        fun clear() {
-            events.forEach { it.recycle() }
-            events.clear()
-        }
-
         private fun pollEvent(timeoutMs: Long): DragEvent {
             val event = events.poll(timeoutMs, TimeUnit.MILLISECONDS)
             assertWithMessage("$name: Timeout waiting for drag event").that(event).isNotNull()
@@ -183,16 +174,14 @@ class DragDropTest {
 
         instrumentation.runOnMainSync {
             activity.findViewById<View>(R.id.draggable_view).setOnDragListener(draggableListener)
-            activity
-                .findViewById<View>(R.id.drop_target_view)
-                .setOnDragListener(dropTargetListener)
+            activity.findViewById<View>(R.id.drop_target_view).setOnDragListener(dropTargetListener)
         }
     }
 
     @After
     fun tearDown() {
-        draggableListener.clear()
-        dropTargetListener.clear()
+        draggableListener.assertNoMoreEvents()
+        dropTargetListener.assertNoMoreEvents()
         verifier.assertNoEvents()
     }
 
@@ -202,34 +191,32 @@ class DragDropTest {
         // It seems the system will always attach the generic SHIFT_ON (1) flag
         // alongside the specific SHIFT_LEFT_ON (64) flag. Expect the combined
         // bitmask (65).
-        val initialMetaState =
-            KeyEvent.META_SHIFT_LEFT_ON or KeyEvent.META_SHIFT_ON
+        val initialMetaState = KeyEvent.META_SHIFT_LEFT_ON or KeyEvent.META_SHIFT_ON
         val moveMetaState = KeyEvent.META_ALT_LEFT_ON or KeyEvent.META_ALT_ON
 
         UinputKeyboard(instrumentation).use { keyboard ->
             displayAssociation(keyboard.deviceId, virtualDisplayActivity.displayId).use {
-                UinputMouse(instrumentation).use { mouse ->
-                    displayAssociation(mouse.deviceId, virtualDisplayActivity.displayId).use {
+                val display = displayManager.getDisplay(virtualDisplayActivity.displayId)
+                UinputAbsoluteMouse(instrumentation, display).use { mouse ->
                         val draggableView = activity.findViewById<View>(R.id.draggable_view)
                         val draggableCenter = getCoords(R.id.draggable_view)
                         val dropTargetCenter = getCoords(R.id.drop_target_view)
                         val dropTargetOrigin = getViewLocationOnScreen(R.id.drop_target_view)
 
-                        val startDragX = (draggableCenter.x / density).toInt()
-                        val startDragY = (draggableCenter.y / density).toInt()
-
-                        moveMouseToTopLeft(mouse)
+                        // IMPORTANT: To ensure UinputAbsoluteMouse is treated as a mouse rather
+                        // than a trackpad, we MUST explicitly inject BTN_TOOL_MOUSE. Otherwise,
+                        // the absolute coordinates will be lost and converted into relative ones.
+                        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, true)
+                        mouse.sendDown(MT_SLOT, draggableCenter)
+                        mouse.sync()
                         verifier.assertReceivedMotion(
                             withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
-
-                        pressKeys(initialMetaState, keyboard)
-
-                        mouse.move(startDragX, startDragY)
-                        mouse.sync()
                         verifier.assertReceivedMotion(
                             withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
 
-                        mouse.pressButton(BTN_LEFT)
+                        pressKeys(initialMetaState, keyboard)
+
+                        mouse.sendBtn(BTN_LEFT, isDown = true)
                         mouse.sync()
                         verifier.assertReceivedMotion(
                             withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
@@ -249,8 +236,7 @@ class DragDropTest {
                         // ACTION_DRAG_STARTED, ACTION_DRAG_LOCATION, ACTION_DROP), which are
                         // dispatched to the relevant OnDragListeners rather than being sent as
                         // MotionEvents to the original window's dispatchTouchEvent.
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_CANCEL))
+                        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_CANCEL))
 
                         val startXInDraggable = draggableView.width.toFloat() / 2
                         val startYInDraggable = draggableView.height.toFloat() / 2
@@ -278,15 +264,7 @@ class DragDropTest {
                         releaseKeys(initialMetaState, keyboard)
                         pressKeys(moveMetaState, keyboard)
 
-                        val targetDragX = dropTargetCenter.x - draggableCenter.x
-                        val targetDragY = dropTargetCenter.y - draggableCenter.y
-
-                        // Convert to raw coordinates
-                        val rawTargetDragX = (targetDragX / density).toInt()
-                        val rawTargetDragY = (targetDragY / density).toInt()
-
-                        // Move the mouse
-                        mouse.move(rawTargetDragX, rawTargetDragY)
+                        mouse.sendMove(MT_SLOT, dropTargetCenter)
                         mouse.sync()
 
                         val expectedX = dropTargetCenter.x.toFloat() - dropTargetOrigin.x
@@ -310,11 +288,13 @@ class DragDropTest {
                             moveMetaState,
                         )
 
-                        mouse.releaseButton(BTN_LEFT)
+                        mouse.sendBtn(BTN_LEFT, isDown = false)
                         mouse.sync()
 
                         verifier.assertReceivedMotion(
                             withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
+                        verifier.assertReceivedMotion(
+                            withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
 
                         releaseKeys(moveMetaState, keyboard)
 
@@ -333,7 +313,7 @@ class DragDropTest {
                             0f,
                             true,
                             source,
-                            moveMetaState
+                            moveMetaState,
                         )
                         dropTargetListener.assertDragEvent(
                             ACTION_DRAG_ENDED,
@@ -341,16 +321,18 @@ class DragDropTest {
                             0f,
                             true,
                             source,
-                            moveMetaState
+                            moveMetaState,
                         )
 
                         draggableListener.assertNoMoreEvents()
                         dropTargetListener.assertNoMoreEvents()
-                    }
+
+                        mouse.sendUp(MT_SLOT)
+                        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, false)
+                        mouse.sync()
                 }
                 // Consume the HOVER_EXIT event generated by mouse.close()
-                verifier.assertReceivedMotion(
-                    withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
+                verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
             }
         }
     }
@@ -361,34 +343,32 @@ class DragDropTest {
         // It seems the system will always attach the generic SHIFT_ON (1) flag
         // alongside the specific SHIFT_LEFT_ON (64) flag. Expect the combined
         // bitmask (65).
-        val initialMetaState =
-            KeyEvent.META_SHIFT_LEFT_ON or KeyEvent.META_SHIFT_ON
+        val initialMetaState = KeyEvent.META_SHIFT_LEFT_ON or KeyEvent.META_SHIFT_ON
         val moveMetaState = KeyEvent.META_ALT_LEFT_ON or KeyEvent.META_ALT_ON
 
         UinputKeyboard(instrumentation).use { keyboard ->
             displayAssociation(keyboard.deviceId, virtualDisplayActivity.displayId).use {
-                UinputMouse(instrumentation).use { mouse ->
-                    displayAssociation(mouse.deviceId, virtualDisplayActivity.displayId).use {
+                val display = displayManager.getDisplay(virtualDisplayActivity.displayId)
+                UinputAbsoluteMouse(instrumentation, display).use { mouse ->
                         val draggableView = activity.findViewById<View>(R.id.draggable_view)
                         val draggableCenter = getCoords(R.id.draggable_view)
                         val dropTargetCenter = getCoords(R.id.drop_target_view)
                         val dropTargetOrigin = getViewLocationOnScreen(R.id.drop_target_view)
 
-                        val startDragX = (draggableCenter.x / density).toInt()
-                        val startDragY = (draggableCenter.y / density).toInt()
-
-                        moveMouseToTopLeft(mouse)
+                        // IMPORTANT: To ensure UinputAbsoluteMouse is treated as a mouse rather
+                        // than a trackpad, we MUST explicitly inject BTN_TOOL_MOUSE. Otherwise,
+                        // the absolute coordinates will be lost and converted into relative ones.
+                        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, true)
+                        mouse.sendDown(MT_SLOT, draggableCenter)
+                        mouse.sync()
                         verifier.assertReceivedMotion(
                             withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
-
-                        pressKeys(initialMetaState, keyboard)
-
-                        mouse.move(startDragX, startDragY)
-                        mouse.sync()
                         verifier.assertReceivedMotion(
                             withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
 
-                        mouse.pressButton(BTN_LEFT)
+                        pressKeys(initialMetaState, keyboard)
+
+                        mouse.sendBtn(BTN_LEFT, isDown = true)
                         mouse.sync()
                         verifier.assertReceivedMotion(
                             withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
@@ -427,14 +407,7 @@ class DragDropTest {
                         releaseKeys(initialMetaState, keyboard)
                         pressKeys(moveMetaState, keyboard)
 
-                        val targetDragX = dropTargetCenter.x - draggableCenter.x
-                        val targetDragY = dropTargetCenter.y - draggableCenter.y
-
-                        val rawTargetDragX = (targetDragX / density).toInt()
-                        val rawTargetDragY = (targetDragY / density).toInt()
-
-                        // Move the mouse
-                        mouse.move(rawTargetDragX, rawTargetDragY)
+                        mouse.sendMove(MT_SLOT, dropTargetCenter)
                         mouse.sync()
 
                         val expectedX = dropTargetCenter.x.toFloat() - dropTargetOrigin.x
@@ -492,11 +465,16 @@ class DragDropTest {
                         dropTargetListener.assertNoMoreEvents()
 
                         // Release the mouse button while the display association is still active
-                        mouse.releaseButton(BTN_LEFT)
+                        mouse.sendBtn(BTN_LEFT, isDown = false)
                         mouse.sync()
                         verifier.assertReceivedMotion(
                             withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
-                    }
+                        verifier.assertReceivedMotion(
+                            withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
+
+                        mouse.sendUp(MT_SLOT)
+                        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, false)
+                        mouse.sync()
                 }
                 verifier.assertReceivedMotion(
                     withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
@@ -546,15 +524,6 @@ class DragDropTest {
         instrumentation.runOnMainSync { draggableView.cancelDragAndDrop() }
     }
 
-    private fun moveMouseToTopLeft(mouse: UinputMouse) {
-        // Attempt to move the cursor to the top-left corner (0,0).
-        // UinputMouse.move sends relative offsets. Since the starting position is unknown,
-        // we're injecting a large negative movement to push the cursor against the
-        // screen's top-left edge.
-        mouse.move(-10000, -10000)
-        mouse.sync()
-    }
-
     private fun getCoords(viewId: Int): Point {
         val view = activity.findViewById<View>(viewId)
         val pos = getViewLocationOnScreen(viewId)
@@ -568,7 +537,7 @@ class DragDropTest {
     }
 
     /** Activity used for drag and drop testing. */
-    class DragDropActivity : android.app.Activity() {
+    class DragDropActivity : Activity() {
         private val inputEvents: BlockingQueue<InputEvent> = LinkedBlockingQueue()
         val inputEventVerifier = BlockingQueueEventVerifier(inputEvents)
 
