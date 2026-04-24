@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.compose.gesture.effect.OffsetOverscrollEffect.Companion.DefaultMaxDistance
+import com.android.compose.gesture.effect.ProgressConverter.Companion.linear
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 
@@ -42,12 +42,11 @@ import kotlinx.coroutines.CoroutineScope
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberOffsetOverscrollEffect(
-    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec(),
-    maxDistance: Dp = DefaultMaxDistance,
+    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
 ): OffsetOverscrollEffect {
     val animationScope = rememberCoroutineScope()
-    return remember(animationScope, animationSpec, maxDistance) {
-        OffsetOverscrollEffect(animationScope, animationSpec, maxDistance)
+    return remember(animationScope, animationSpec) {
+        OffsetOverscrollEffect(animationScope, animationSpec)
     }
 }
 
@@ -75,11 +74,8 @@ data class OffsetOverscrollEffectFactory(
 }
 
 /** An [OverscrollEffect] that offsets the content by the overscroll value. */
-class OffsetOverscrollEffect(
-    animationScope: CoroutineScope,
-    animationSpec: AnimationSpec<Float>,
-    maxDistance: Dp = DefaultMaxDistance,
-) : BaseContentOverscrollEffect(animationScope, animationSpec) {
+class OffsetOverscrollEffect(animationScope: CoroutineScope, animationSpec: AnimationSpec<Float>) :
+    BaseContentOverscrollEffect(animationScope, animationSpec) {
     override val node: DelegatableNode =
         object : Modifier.Node(), LayoutModifierNode {
             override fun MeasureScope.measure(
@@ -89,7 +85,7 @@ class OffsetOverscrollEffect(
                 val placeable = measurable.measure(constraints)
                 return layout(placeable.width, placeable.height) {
                     val offsetPx =
-                        computeOffset(density = this@measure, rawDistance.value, maxDistance)
+                        computeOffset(density = this@measure, rawDistance.value, DefaultMaxDistance)
                     if (offsetPx != 0) {
                         placeable.placeWithLayer(
                             with(requireConverter()) { offsetPx.toIntOffset() }
