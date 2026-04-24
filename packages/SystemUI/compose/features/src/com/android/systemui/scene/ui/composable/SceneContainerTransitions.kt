@@ -57,6 +57,7 @@ import com.android.systemui.scene.ui.composable.transitions.shadeToAlwaysOnDispl
 import com.android.systemui.scene.ui.composable.transitions.shadeToQuickSettingsTransition
 import com.android.systemui.scene.ui.composable.transitions.sharedBouncerTransitions
 import com.android.systemui.scene.ui.composable.transitions.toBouncerTransition
+import com.android.systemui.scene.ui.composable.transitions.toGoneWithActivityLaunchTransition
 import com.android.systemui.scene.ui.composable.transitions.toNotificationsShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.toQuickActionsTransition
 import com.android.systemui.scene.ui.composable.transitions.toQuickSettingsShadeTransition
@@ -253,6 +254,15 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             }
             from(
                 Scenes.QuickSettings,
+                to = Scenes.Gone,
+                key = KeyguardTransitionKeys.WithAnimationOverLockscreen,
+                cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
+                cujTag = TAG_COLLAPSE,
+            ) {
+                toGoneWithActivityLaunchTransition()
+            }
+            from(
+                Scenes.QuickSettings,
                 to = Scenes.Lockscreen,
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_COLLAPSE,
@@ -298,6 +308,13 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                         singleShadeMarginHorizontalPx = singleShadeMarginHorizontalPx
                     )
                 }
+            }
+            from(
+                Scenes.Shade,
+                to = Scenes.Gone,
+                key = KeyguardTransitionKeys.WithAnimationOverLockscreen,
+            ) {
+                toGoneWithActivityLaunchTransition()
             }
             from(Scenes.Occluded, to = Scenes.Shade) {
                 goneToSingleShadeTransition(
