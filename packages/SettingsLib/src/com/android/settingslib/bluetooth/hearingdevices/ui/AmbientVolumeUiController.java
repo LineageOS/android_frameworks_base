@@ -33,6 +33,7 @@ import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.util.ArraySet;
 import android.util.Log;
+import android.util.SparseBooleanArray;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -52,9 +53,9 @@ import com.android.settingslib.utils.ThreadUtils;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** This class controls ambient volume UI with local and remote ambient data. */
 public class AmbientVolumeUiController implements
@@ -75,7 +76,6 @@ public class AmbientVolumeUiController implements
 
     private final Set<CachedBluetoothDevice> mCachedDevices = new ArraySet<>();
     private final BiMap<Integer, BluetoothDevice> mSideToDeviceMap = HashBiMap.create();
-    private final Set<Integer> mRangeInitializedSliderSides = new ArraySet<>();
     private CachedBluetoothDevice mCachedDevice;
     private boolean mShowUiWhenLocalDataExist = true;
     private boolean mStarted = false;
@@ -353,7 +353,7 @@ public class AmbientVolumeUiController implements
     /**
      * Loads all devices in the same set with {@code cachedDevice} and create corresponding sliders.
      *
-     * <p>If the devices has valid ambient control points, the ambient volume UI will be visible.
+     * <p>If the device has valid ambient control points, the ambient volume UI will be visible.
      * @param cachedDevice the remote device
      */
     public void loadDevice(CachedBluetoothDevice cachedDevice) {
@@ -451,21 +451,27 @@ public class AmbientVolumeUiController implements
         }
 
         // Update ambient range. This should be done first since the muted state and enabled state
-        // will set the value to minimum value
+        // will set the value to minimum value.
+        final AtomicInteger unifiedMin = new AtomicInteger(Integer.MIN_VALUE);
+        final AtomicInteger unifiedMax = new AtomicInteger(Integer.MAX_VALUE);
+        final SparseBooleanArray validRangeMap = new SparseBooleanArray();
         mSideToDeviceMap.forEach((side, device) -> {
-            if (!mRangeInitializedSliderSides.contains(side)) {
-                int ambientMax = mVolumeController.getAmbientMax(device);
-                int ambientMin = mVolumeController.getAmbientMin(device);
-                if (ambientMin != ambientMax) {
-                    mAmbientLayout.setSliderRange(side, ambientMin, ambientMax);
-                    mAmbientLayout.setSliderRange(SIDE_UNIFIED, ambientMin, ambientMax);
-                    mRangeInitializedSliderSides.add(side);
-                    mRangeInitializedSliderSides.add(SIDE_UNIFIED);
-                }
+            final int ambientMax = mVolumeController.getAmbientMax(device);
+            final int ambientMin = mVolumeController.getAmbientMin(device);
+            final boolean isRangeValid = isSliderRangeValid(ambientMin, ambientMax);
+            validRangeMap.put(side, isRangeValid);
+            if (isRangeValid) {
+                mAmbientLayout.setSliderRange(side, ambientMin, ambientMax);
+                unifiedMin.set(Math.max(unifiedMin.get(), ambientMin));
+                unifiedMax.set(Math.min(unifiedMax.get(), ambientMax));
             }
         });
+        final boolean isUnifiedRangeValid = isSliderRangeValid(unifiedMin.get(), unifiedMax.get());
+        if (isUnifiedRangeValid) {
+            mAmbientLayout.setSliderRange(SIDE_UNIFIED, unifiedMin.get(), unifiedMax.get());
+        }
 
-        // Expand the controls if two devices have different remote state
+        // Expand the controls if two devices are connected and have different remote state
         final int leftAmbient = leftState != null ? leftState.gainSetting() : INVALID_VOLUME;
         final int rightAmbient = rightState != null ? rightState.gainSetting() : INVALID_VOLUME;
         if (leftAmbient != INVALID_VOLUME && rightAmbient != INVALID_VOLUME
@@ -479,35 +485,37 @@ public class AmbientVolumeUiController implements
             setAmbientControlExpanded(true);
         }
 
-        // Update ambient volume
+        // Update ambient volume from remote.
         if (mAmbientLayout.isControlExpanded()) {
             setVolumeIfValid(SIDE_LEFT, leftAmbient);
             setVolumeIfValid(SIDE_RIGHT, rightAmbient);
         } else {
-            int unifiedAmbient = leftAmbient != INVALID_VOLUME ? leftAmbient : rightAmbient;
+            final int unifiedAmbient = leftAmbient != INVALID_VOLUME ? leftAmbient : rightAmbient;
             setVolumeIfValid(SIDE_UNIFIED, unifiedAmbient);
         }
-        // Initialize local data between side and group value
+        // Initialize local data between side and group value.
         initLocalAmbientDataIfNeeded();
 
         // Update slider mute state. This should be done after loading remote ambient into local
-        // database since we'll show minimum value of the slider instead of the remote value if the
-        // device is muted.
+        // database since we'll overwrite minimum value of the slider instead of the remote value if
+        // the device is muted.
         mAmbientLayout.setSliderMuteState(SIDE_LEFT, leftMuteState);
         mAmbientLayout.setSliderMuteState(SIDE_RIGHT, rightMuteState);
 
         // Update slider enabled state. This should be done after loading remote ambient into local
-        // database since we'll show minimum value of the slider instead of the remote value if the
-        // slider is not enabled.
-        boolean isAnySliderEnabled = false;
-        for (Map.Entry<Integer, BluetoothDevice> entry : mSideToDeviceMap.entrySet()) {
-            final int side = entry.getKey();
-            final BluetoothDevice device = entry.getValue();
-            final boolean enabled = isDeviceAmbientControlAvailable(device);
-            isAnySliderEnabled |= enabled;
+        // database since we'll overwrite minimum value of the slider instead of the remote value if
+        // the slider is disabled.
+        final AtomicBoolean isAnySliderEnabled = new AtomicBoolean(false);
+        mSideToDeviceMap.forEach((side, device) -> {
+            final boolean isValidRange = validRangeMap.get(side, false);
+            final boolean enabled = isValidRange && isDeviceAmbientControlAvailable(device);
             mAmbientLayout.setSliderEnabled(side, enabled);
-        }
-        mAmbientLayout.setSliderEnabled(SIDE_UNIFIED, isAnySliderEnabled);
+            if (enabled) {
+                isAnySliderEnabled.set(true);
+            }
+        });
+        final boolean unifiedEnabled = isUnifiedRangeValid && isAnySliderEnabled.get();
+        mAmbientLayout.setSliderEnabled(SIDE_UNIFIED, unifiedEnabled);
     }
 
     private void setAmbientControlExpanded(boolean expanded) {
@@ -557,6 +565,11 @@ public class AmbientVolumeUiController implements
             }
         }
         mLocalDataManager.flush();
+    }
+
+    private boolean isSliderRangeValid(int min, int max) {
+        return min < max && min != INVALID_VOLUME && max != INVALID_VOLUME
+                && min != Integer.MIN_VALUE && max != Integer.MAX_VALUE;
     }
 
     private boolean isDeviceAmbientControlAvailable(BluetoothDevice device) {
