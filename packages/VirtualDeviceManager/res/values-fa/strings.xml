@@ -33,5 +33,5 @@
     <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"اقدام لازم است"</string>
     <string name="automated_app_launch_action_needed_description" msgid="6369097499526355638">"تکلیف شما نمی‌تواند ادامه یابد، زیرا <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> به ورودی شما نیاز دارد."</string>
     <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"باز کردن <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>"</string>
-    <string name="automated_app_launch_action_needed_stop_task_button" msgid="8972736040105409841">"تکلیف متوقف شود و برنامه باز شود"</string>
+    <string name="automated_app_launch_action_needed_stop_task_button" msgid="8972736040105409841">"توقف تکلیف و باز کردن برنامه"</string>
 </resources>
