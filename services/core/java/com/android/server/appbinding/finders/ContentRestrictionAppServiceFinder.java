@@ -15,6 +15,7 @@
  */
 package com.android.server.appbinding.finders;
 
+import android.app.admin.DevicePolicyManagerInternal;
 import android.app.contentrestriction.ContentRestrictionAppService;
 import android.app.contentrestriction.IContentRestrictionAppService;
 import android.app.role.OnRoleHoldersChangedListener;
@@ -29,10 +30,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.os.BackgroundThread;
-import com.android.internal.util.CollectionUtils;
+import com.android.server.LocalServices;
 import com.android.server.appbinding.AppBindingConstants;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
@@ -43,6 +45,7 @@ public class ContentRestrictionAppServiceFinder
         extends AppServiceFinder<ContentRestrictionAppService, IContentRestrictionAppService> {
 
     private final RoleManager mRoleManager;
+    private final DevicePolicyManagerInternal mDevicePolicyManagerInternal;
 
     public ContentRestrictionAppServiceFinder(
             Context context,
@@ -50,6 +53,7 @@ public class ContentRestrictionAppServiceFinder
             Handler callbackHandler) {
         super(context, listener, callbackHandler);
         mRoleManager = context.getSystemService(RoleManager.class);
+        mDevicePolicyManagerInternal = LocalServices.getService(DevicePolicyManagerInternal.class);
     }
 
     @Override
@@ -76,8 +80,9 @@ public class ContentRestrictionAppServiceFinder
     @Override
     public Set<String> getTargetPackages(int userId) {
         final Set<String> ret = new HashSet<>();
-        ret.addAll(mRoleManager.getRoleHoldersAsUser(
-                RoleManager.ROLE_CONTENT_RESTRICTION, UserHandle.of(userId)));
+        ret.addAll(
+                mRoleManager.getRoleHoldersAsUser(
+                        RoleManager.ROLE_CONTENT_RESTRICTION, UserHandle.of(userId)));
         return ret;
     }
 
@@ -102,6 +107,27 @@ public class ContentRestrictionAppServiceFinder
     @Override
     protected String validateService(ServiceInfo service) {
         return null; // Null means accept this service.
+    }
+
+    @Override
+    protected boolean requiresPcc(int userId) {
+        final boolean allowBypassConfig =
+                mContext.getResources()
+                        .getBoolean(
+                                com.android.internal.R.bool
+                                        .config_allowBypassingContentSafetySandboxing);
+        if (!allowBypassConfig) {
+            return true;
+        }
+        if (mDevicePolicyManagerInternal == null) {
+            return true;
+        }
+
+        boolean isManagedDevice = mDevicePolicyManagerInternal.isDeviceOrganizationManaged();
+        boolean isManagedUser = mDevicePolicyManagerInternal.isUserOrganizationManaged(userId);
+        boolean isAffiliated = mDevicePolicyManagerInternal.isUserAffiliatedWithDevice(userId);
+
+        return !(isManagedDevice && isManagedUser && isAffiliated);
     }
 
     @Override
