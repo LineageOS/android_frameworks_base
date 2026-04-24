@@ -28,6 +28,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Trace;
 import android.telephony.ServiceState;
 import android.telephony.SignalStrength;
 import android.telephony.SubscriptionManager;
@@ -408,6 +409,7 @@ public class InternetDialogDelegateLegacy implements
         if (com.android.settings.flags.Flags.receiveTroubleshootingMessageOnInternetDialog()) {
             mMobileTroubleshootingEntry.setOnClickListener(null);
             mTroubleshootingJob.cancel(null);
+            Trace.endAsyncSection(TAG + "#initializeTroubleshootingUi", 0);
         }
     }
 
@@ -543,6 +545,7 @@ public class InternetDialogDelegateLegacy implements
         if (!com.android.settings.flags.Flags.receiveTroubleshootingMessageOnInternetDialog()) {
             return;
         }
+        Trace.beginAsyncSection(TAG + "#initializeTroubleshootingUi", 0);
 
         mMobileTroubleshootingEntry.setOnClickListener(v -> {
             mInternetDetailsContentController.startActivity(

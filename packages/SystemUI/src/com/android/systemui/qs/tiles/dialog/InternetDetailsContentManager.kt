@@ -61,6 +61,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.tracing.Trace
 import com.android.internal.logging.UiEvent
 import com.android.internal.logging.UiEventLogger
 import com.android.internal.telephony.flags.Flags as telephonyFlags
@@ -1131,6 +1132,7 @@ constructor(
             return
         }
 
+        Trace.beginAsyncSection("$TAG#initializeTroubleshootingUi", 0)
         val vm = troubleshootingViewModelFactory.create().also { troubleshootingViewModel = it }
 
         mobileTroubleshootingEntry = contentView.requireViewById(R.id.mobile_troubleshooting_entry)
@@ -1205,6 +1207,7 @@ constructor(
         internetDialogSubTitle = null
         if (SettingsFlags.receiveTroubleshootingMessageOnInternetDialog()) {
             mobileTroubleshootingEntry.setOnClickListener(null)
+            Trace.endAsyncSection("$TAG#initializeTroubleshootingUi", 0)
         }
         internetDetailsContentController.onStop()
     }
