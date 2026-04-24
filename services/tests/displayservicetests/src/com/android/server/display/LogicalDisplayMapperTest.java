@@ -50,7 +50,6 @@ import static com.android.server.display.LogicalDisplayMapper.LOGICAL_DISPLAY_EV
 import static com.android.server.display.LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_REMOVED;
 import static com.android.server.display.LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
 import static com.android.server.display.TestUtilsKt.createTestDisplayAddress;
-import static com.android.server.display.feature.flags.Flags.FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED;
 import static com.android.server.display.feature.flags.Flags.FLAG_SKIP_TRANSITION_PHASE_FOR_DOCKED_DEVICE_STATE;
 import static com.android.server.display.layout.Layout.Display.POSITION_REAR;
 import static com.android.server.display.layout.Layout.Display.POSITION_UNKNOWN;
@@ -396,7 +395,6 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     public void testRemoveDefaultSecondaryDisplay_SwitchDefaultToOtherSecondaryDisplay() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
@@ -447,7 +445,6 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     public void testRemoveDefaultSecondaryDisplay_SwitchDefaultToInternalDisplay() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
@@ -878,7 +875,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testUnfoldDevice_ShouldWake() {
         when(mPowerManagerMock.isInteractive()).thenReturn(false);
         initLogicalDisplayMapper();
@@ -892,7 +889,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testFoldDevice_ShouldNotSleepWhenStayAwakeSettingTrue() {
         when(mPowerManagerMock.isInteractive()).thenReturn(true);
         initLogicalDisplayMapper();
@@ -905,7 +902,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testFoldDevice_SleepSettingTrue() {
         when(mPowerManagerMock.isInteractive()).thenReturn(true);
         initLogicalDisplayMapper();
@@ -920,7 +917,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testFoldDevice_ShouldSleepWhenFoldSettingSelective() {
         when(mPowerManagerMock.isInteractive()).thenReturn(true);
         initLogicalDisplayMapper();
@@ -935,7 +932,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testStateChange_TriggersSleepWithUnknownReason() {
         DeviceState triggerSleepState = createDeviceState(0,
                 "Trigger sleep", Set.of(DeviceState.PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP),
@@ -977,7 +974,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testOpenLid_ShouldWake() {
         when(mPowerManagerMock.isInteractive()).thenReturn(false);
         initLogicalDisplayMapper();
@@ -990,7 +987,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testCloseLid_ShouldSleep() {
         initLogicalDisplayMapper();
 
@@ -1002,7 +999,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testOpenLid_ShouldNotWakeIfInteractive() {
         when(mPowerManagerMock.isInteractive()).thenReturn(true);
         initLogicalDisplayMapper();
@@ -1014,7 +1011,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testCloseLid_ShouldNotSleepIfNotInteractive() {
         when(mPowerManagerMock.isInteractive()).thenReturn(false);
         initLogicalDisplayMapper();
@@ -1026,7 +1023,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testOpenLid_ShouldNotWakeIfBootNotCompleted() {
         when(mPowerManagerMock.isInteractive()).thenReturn(false);
         initLogicalDisplayMapper();
@@ -1041,7 +1038,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_DEVICE_STATE_PROPERTY_MIGRATION, FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED})
+    @EnableFlags(FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
     public void testCloseLid_ShouldNotSleepIfBootNotCompleted() {
         initLogicalDisplayMapper();
 
@@ -1261,7 +1258,6 @@ public class LogicalDisplayMapperTest {
         testDeviceState_LaptopLidClosed();
     }
 
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     private void testDeviceState_LaptopLidClosed() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
@@ -1320,7 +1316,6 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     public void testDeviceState_LaptopLidClosed_InternalDisplaysOnly() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
@@ -1358,7 +1353,6 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     public void testDeviceState_LaptopLidClosed_SecondaryDisplayDisabled() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
@@ -1394,7 +1388,6 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     public void testDeviceState_LaptopLidClosed_SecondaryDisplayCannotHostTasks() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
@@ -1430,7 +1423,6 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     public void testDeviceState_LaptopLidClosed_SecondaryDisplayNotAllowedInTopology() {
         initLogicalDisplayMapper();
         DisplayDevice device1 = createDisplayDevice(TYPE_INTERNAL, 600, 800,
@@ -1468,7 +1460,6 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     public void testDeviceState_LaptopLidClosed_SecondaryDisplayNoFlag() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
@@ -1503,7 +1494,6 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @EnableFlags(FLAG_CHANGE_DEFAULT_DISPLAY_LID_CLOSED)
     public void testDisplayDeviceAddAndRemove_GoBackToDockedState() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);

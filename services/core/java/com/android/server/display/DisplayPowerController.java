@@ -1033,8 +1033,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     private void setUpAutoBrightness(Context context, Handler handler) {
         mUseSoftwareAutoBrightnessConfig = mDisplayDeviceConfig.isAutoBrightnessAvailable();
 
-        if (!mUseSoftwareAutoBrightnessConfig || (Flags.changeDefaultDisplayLidClosed()
-                && !mIsDisplayInternal)) {
+        if (!mUseSoftwareAutoBrightnessConfig || !mIsDisplayInternal) {
             mAutomaticBrightnessController = null;
             mDisplayBrightnessController.resetAutoBrightness();
             return;

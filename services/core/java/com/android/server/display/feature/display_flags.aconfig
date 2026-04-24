@@ -29,13 +29,6 @@ flag {
 }
 
 flag {
-    name: "change_default_display_lid_closed"
-    namespace: "display_manager"
-    description: "Make one of the secondary displays the default display when the device's lid is closed"
-    bug: "400351704"
-}
-
-flag {
     name: "skip_transition_phase_for_docked_device_state"
     namespace: "display_manager"
     description: "Skip the transition phase when entering the docked device state."
