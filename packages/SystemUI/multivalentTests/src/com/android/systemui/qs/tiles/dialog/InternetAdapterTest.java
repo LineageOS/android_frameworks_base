@@ -12,11 +12,13 @@ import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.graphics.drawable.Drawable;
+import android.net.wifi.WifiConfiguration;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
@@ -32,9 +34,14 @@ import com.android.systemui.SysuiTestCase;
 import com.android.systemui.flags.SceneContainerFlagParameterizationKt;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.qs.flags.QsDetailedView;
+import com.android.systemui.qs.tiles.dialog.data.repository.TroubleshootingRepository;
+import com.android.systemui.qs.tiles.dialog.shared.model.EntryState;
+import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingState;
+import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel;
 import com.android.systemui.res.R;
 import com.android.wifitrackerlib.WifiEntry;
 
+import kotlinx.coroutines.flow.MutableStateFlow;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -84,6 +91,14 @@ public class InternetAdapterTest extends SysuiTestCase {
     private Drawable mLockIcon;
     @Mock
     private Drawable mSharedIcon;
+    @Mock
+    private MutableStateFlow<TroubleshootingState> mTroubleshootingStateFlow;
+    @Mock
+    private TroubleshootingRepository mTroubleshootingRepository;
+    @Mock
+    private InternetAdapter.WifiTroubleshootingClickListener mTroubleshootingClickListener;
+
+    private TroubleshootingViewModel mTroubleshootingViewModel;
 
     private TestableResources mTestableResources;
     private InternetAdapter mInternetAdapter;
@@ -128,9 +143,10 @@ public class InternetAdapterTest extends SysuiTestCase {
         mTestableResources.addOverride(SHARED_ICON_RES_ID, mSharedIcon);
 
         mKosmos = new KosmosJavaAdapter(this);
+        mTroubleshootingViewModel = spy(new TroubleshootingViewModel(mTroubleshootingRepository));
         mInternetAdapter = new InternetAdapter(mInternetDetailsContentController,
             mKosmos.getTestScope(), QsDetailedView.isEnabled(),
-            mKosmos.getFakeUserRepository());
+            mKosmos.getFakeUserRepository(), mTroubleshootingViewModel);
         mViewHolder = mInternetAdapter.onCreateViewHolder(new LinearLayout(mContext), 0);
         mInternetAdapter.setWifiEntries(Arrays.asList(mWifiEntry), 1 /* wifiEntriesCount */);
     }
@@ -521,5 +537,66 @@ public class InternetAdapterTest extends SysuiTestCase {
 
         verify(mInternetDetailsContentController).launchWifiDetailsSetting(eq(WIFI_KEY),
                 any());
+    }
+
+    @Test
+    @EnableFlags(com.android.settings.flags.Flags
+            .FLAG_RECEIVE_TROUBLESHOOTING_MESSAGE_ON_INTERNET_DIALOG)
+    public void onBind_wifiConnectedAndTroubleshootingVisible_showsEntryWithCorrectText() {
+        WifiConfiguration mockConfig = new WifiConfiguration();
+        mockConfig.networkId = 123;
+        String expectedTitle = "Fix Wi-Fi Connection";
+        when(mWifiEntry.getConnectedState()).thenReturn(WifiEntry.CONNECTED_STATE_CONNECTED);
+        when(mWifiEntry.getWifiConfiguration()).thenReturn(mockConfig);
+        when(mWifiEntry.getTitle()).thenReturn(expectedTitle);
+
+
+        EntryState.Data wifiState = new EntryState.Data(true, expectedTitle);
+
+        mViewHolder.onBind(mWifiEntry, false /* hasMultipleFullUsers */, wifiState,
+                mTroubleshootingClickListener);
+
+        assertThat(mViewHolder.mWifiTroubleshootingEntry.getVisibility()).isEqualTo(View.VISIBLE);
+        assertThat(mViewHolder.mWifiTroubleshootingEntry.getText().toString())
+                .isEqualTo(expectedTitle);
+
+        mViewHolder.mWifiTroubleshootingEntry.performClick();
+
+        verify(mTroubleshootingClickListener).onTroubleshootingClicked(
+                expectedTitle, 123, mViewHolder.mWifiTroubleshootingEntry);
+    }
+
+    @Test
+    @EnableFlags(com.android.settings.flags.Flags
+            .FLAG_RECEIVE_TROUBLESHOOTING_MESSAGE_ON_INTERNET_DIALOG)
+    public void onBind_wifiDisconnected_hidesTroubleshootingEntry() {
+        when(mWifiEntry.getConnectedState()).thenReturn(WifiEntry.CONNECTED_STATE_DISCONNECTED);
+        EntryState.Data wifiState = new EntryState.Data(true, "Show Me");
+        EntryState.Data mobileState = new EntryState.Data(false, "");
+        when(mTroubleshootingViewModel.getUiState()).thenReturn(mTroubleshootingStateFlow);
+        when(mTroubleshootingStateFlow.getValue())
+                .thenReturn(new TroubleshootingState(wifiState, mobileState));
+
+        mViewHolder.onBind(mWifiEntry, false, wifiState, mTroubleshootingClickListener);
+
+        assertThat(mViewHolder.mWifiTroubleshootingEntry.getVisibility()).isEqualTo(View.GONE);
+    }
+
+    @Test
+    @EnableFlags(com.android.settings.flags.Flags
+            .FLAG_RECEIVE_TROUBLESHOOTING_MESSAGE_ON_INTERNET_DIALOG)
+    public void onBind_stateIsHidden_hidesTroubleshootingEntry() {
+        when(mWifiEntry.getConnectedState()).thenReturn(WifiEntry.CONNECTED_STATE_CONNECTED);
+        when(mWifiEntry.getWifiConfiguration()).thenReturn(new WifiConfiguration());
+
+        EntryState.Data wifiState = new EntryState.Data(false, "hide");
+        EntryState.Data mobileState = new EntryState.Data(false, "");
+        when(mTroubleshootingViewModel.getUiState()).thenReturn(mTroubleshootingStateFlow);
+        when(mTroubleshootingStateFlow.getValue())
+                .thenReturn(new TroubleshootingState(wifiState, mobileState));
+
+        mViewHolder.onBind(mWifiEntry, false, wifiState, mTroubleshootingClickListener);
+
+        assertThat(mViewHolder.mWifiTroubleshootingEntry.getVisibility()).isEqualTo(View.GONE);
     }
 }

@@ -16,10 +16,13 @@
 
 package com.android.systemui.qs.tiles.dialog;
 
+import static com.android.settings.flags.Flags.receiveTroubleshootingMessageOnInternetDialog;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
+import android.net.wifi.WifiConfiguration;
 import android.text.Html;
 import android.text.TextUtils;
 import android.util.Log;
@@ -39,6 +42,8 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.settingslib.Utils;
 import com.android.settingslib.wifi.WifiUtils;
 import com.android.systemui.qs.flags.QsWifiConfig;
+import com.android.systemui.qs.tiles.dialog.shared.model.EntryState;
+import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel;
 import com.android.systemui.res.R;
 import com.android.systemui.user.data.repository.UserRepository;
 import com.android.systemui.util.kotlin.JavaAdapterKt;
@@ -69,6 +74,7 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
     protected int mWifiEntriesCount;
     @VisibleForTesting
     protected int mMaxEntriesCount = InternetDetailsContentController.MAX_WIFI_ENTRY_COUNT;
+    private TroubleshootingViewModel mTroubleshootingViewModel;
 
     protected View mHolderView;
     protected Context mContext;
@@ -80,15 +86,34 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
     private Drawable mBackgroundInactive;
     private boolean mHasMoreWifiEntries = false;
 
+    private final WifiTroubleshootingClickListener mTroubleshootingClickListener =
+            (title, networkId, view) -> {
+                if (mTroubleshootingViewModel == null) {
+                    return;
+                }
+                Log.i(TAG, "TroubleshootingClickListener - title : " + title
+                        + " / network id : " + networkId);
+                Intent intent = mTroubleshootingViewModel
+                        .getWifiTroubleshootingPageIntent(title, networkId);
+                if (intent != null) {
+                    startActivity(intent, view);
+                }
+            };
+
     public void setHasMoreWifiEntries(boolean hasMore) {
         mHasMoreWifiEntries = hasMore;
     }
 
     public InternetAdapter(InternetDetailsContentController controller,
-            CoroutineScope coroutineScope, boolean isInDetailsView, UserRepository userRepository) {
+            CoroutineScope coroutineScope,
+            boolean isInDetailsView,
+            UserRepository userRepository,
+            TroubleshootingViewModel troubleshootingViewModel
+    ) {
         mInternetDetailsContentController = controller;
         mCoroutineScope = coroutineScope;
         mIsInDetailsView = isInDetailsView;
+        mTroubleshootingViewModel = troubleshootingViewModel;
         JavaAdapterKt.collectFlow(
                 coroutineScope,
                 userRepository.getHasMultipleFullUsers(),
@@ -185,7 +210,20 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
         if (mWifiEntries == null || position >= mWifiEntriesCount) {
             return;
         }
-        viewHolder.onBind(mWifiEntries.get(position), mHasMultipleFullUsers);
+        if (receiveTroubleshootingMessageOnInternetDialog()) {
+            EntryState troubleshootingState =
+                    mTroubleshootingViewModel.getUiState().getValue().wifiState;
+
+            viewHolder.onBind(
+                    mWifiEntries.get(position),
+                    mHasMultipleFullUsers,
+                    troubleshootingState,
+                    mTroubleshootingClickListener
+            );
+        } else {
+            viewHolder.onBind(
+                    mWifiEntries.get(position), mHasMultipleFullUsers);
+        }
 
         if (mIsInDetailsView) {
             Drawable background;
@@ -264,6 +302,16 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
         notifyDataSetChanged();
     }
 
+    interface WifiTroubleshootingClickListener {
+        void onTroubleshootingClicked(String title, int networkId, View view);
+    }
+
+    private void startActivity(Intent intent, View view) {
+        if (mInternetDetailsContentController != null) {
+            mInternetDetailsContentController.startActivity(intent, view);
+        }
+    }
+
     /**
      * ViewHolder for binding Wi-Fi view.
      */
@@ -277,6 +325,7 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
         final TextView mWifiSummaryText;
         final ImageView mFirstWifiEndIcon;
         final ImageView mSecondWifiEndIcon;
+        final TextView mWifiTroubleshootingEntry;
         final Context mContext;
         final InternetDetailsContentController mInternetDetailsContentController;
         final CoroutineScope mCoroutineScope;
@@ -301,9 +350,22 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
             mFirstWifiEndIcon = view.requireViewById(R.id.first_wifi_end_icon);
             mSecondWifiEndIcon =
                     view.requireViewById(R.id.second_wifi_end_icon);
+            mWifiTroubleshootingEntry = view.requireViewById(R.id.wifi_troubleshooting_entry);
         }
 
-        void onBind(@NonNull WifiEntry wifiEntry, boolean hasMultipleFullUsers) {
+        void onBind(
+                @NonNull WifiEntry wifiEntry,
+                boolean hasMultipleFullUsers,
+                EntryState troubleshootingState,
+                WifiTroubleshootingClickListener listener) {
+            setTroubleshootingEntry(wifiEntry, troubleshootingState, listener);
+            onBind(wifiEntry, hasMultipleFullUsers);
+        }
+
+        void onBind(
+                @NonNull WifiEntry wifiEntry,
+                boolean hasMultipleFullUsers
+        ) {
             mWifiIcon.setImageDrawable(getWifiDrawable(wifiEntry));
             setWifiNetworkLayout(wifiEntry.getTitle(),
                     Html.fromHtml(wifiEntry.getSummary(false), Html.FROM_HTML_MODE_LEGACY));
@@ -397,6 +459,38 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
             }
             mWifiSummaryText.setVisibility(View.VISIBLE);
             mWifiSummaryText.setText(summary);
+        }
+
+        void setTroubleshootingEntry(
+                WifiEntry wifiEntry,
+                EntryState troubleshootingState,
+                WifiTroubleshootingClickListener listener
+        ) {
+            final WifiConfiguration wifiConfiguration = wifiEntry.getWifiConfiguration();
+            boolean isWifiReady =
+                    wifiEntry.getConnectedState() == WifiEntry.CONNECTED_STATE_CONNECTED
+                            && wifiConfiguration != null;
+
+
+            if (isWifiReady
+                    && troubleshootingState instanceof EntryState.Data data && data.isVisible()) {
+                mWifiTroubleshootingEntry.setVisibility(View.VISIBLE);
+                mWifiTroubleshootingEntry.setText(data.getTitle());
+
+                final String title = wifiEntry.getTitle();
+                final int networkId = wifiConfiguration.networkId;
+
+                mWifiTroubleshootingEntry.setOnClickListener(v -> {
+                    listener.onTroubleshootingClicked(title, networkId, v);
+                });
+            } else {
+                if (!isWifiReady) {
+                    Log.i(TAG, "wifiEntry" + wifiEntry.getTitle()
+                            + "Troubleshooting hidden: Not connected or no wifi configuration");
+                }
+                mWifiTroubleshootingEntry.setVisibility(View.GONE);
+                mWifiTroubleshootingEntry.setOnClickListener(null);
+            }
         }
 
         @Nullable
