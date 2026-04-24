@@ -47,7 +47,7 @@ import java.util.concurrent.TimeUnit;
 class AuditModeContext {
     private static final String TAG = "PccSandboxManagerServiceAuditMode";
 
-    static final String AUDIT_LOG_FILES_DIRNAME = "audit_logs";
+    static final String AUDIT_LOG_FILES_DIRNAME = "auditlogs";
 
     // Max number of audit log files to keep on disk. When this limit is reached, old files will be
     // overwritten. Overridden by the system property `persist.pcc.audit_mode.max_log_files` if set.
