@@ -31,6 +31,7 @@ import com.android.systemui.shared.statusbar.phone.BarTransitions.TransitionMode
  * See the associated [BarTransitions] mode documentation for information about each of the modes
  * and how they're used.
  */
+// LINT.IfChange
 enum class StatusBarMode {
     /** Use a semi-transparent (aka translucent) background for the status bar. */
     SEMI_TRANSPARENT,
@@ -49,6 +50,8 @@ enum class StatusBarMode {
     OPAQUE_LIGHT,
     /** Use a transparent background for the status bar. */
     TRANSPARENT;
+
+    // LINT.ThenChange(platform_testing/libraries/systemui-tapl/src/android/platform/systemui_tapl/ui/StatusBar.java)
 
     /** Converts a [StatusBarMode] to its [BarTransitions] integer. */
     @TransitionMode
