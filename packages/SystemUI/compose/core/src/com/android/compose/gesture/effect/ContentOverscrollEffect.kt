@@ -46,12 +46,30 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * An [OverscrollEffect] that uses an [Animatable] to track and animate overscroll values along a
- * specific [Orientation].
+ * An [OverscrollEffect] that tracks overscroll along a specific [Orientation].
+ *
+ * This interface provides two views of the same overscroll state: [rawDistance] and
+ * [visualDistance]. They are always kept in sync via the [OverscrollDistanceConverter]
+ * transformation: while [rawDistance] represents the physical accumulation of pixels (input),
+ * [visualDistance] represents the actual displacement seen by the user (output).
  */
 interface ContentOverscrollEffect : OverscrollEffect {
-    /** The current overscroll value. */
-    val overscrollDistance: Float
+    /**
+     * The total accumulated raw distance of the current overscroll.
+     *
+     * During [applyToScroll], this value is the primary state, accumulating unconsumed scroll
+     * deltas linearly to track the "physical" tension of the drag.
+     */
+    val rawDistance: RawDistance
+
+    /**
+     * The current visual offset or displacement of the content.
+     *
+     * This is the transformed version of [rawDistance] used for rendering. During a fling recoil or
+     * spring-back animation in [applyToFling], the system may animate this visual value directly
+     * back to zero, with the underlying [rawDistance] updating in lockstep to remain synchronized.
+     */
+    val visualDistance: VisualDistance
 }
 
 open class BaseContentOverscrollEffect(
@@ -79,15 +97,21 @@ open class BaseContentOverscrollEffect(
     private val resumableAnimation = InstantResumableAnimation()
     private var lastConverter: SpaceVectorConverter? = null
 
-    override val overscrollDistance: Float
+    override val rawDistance: RawDistance
         get() =
-            if (stlFlingAnimationConsumeOvershoot()) resumableAnimation.value else animatable.value
+            RawDistance(
+                if (stlFlingAnimationConsumeOvershoot()) resumableAnimation.value
+                else animatable.value
+            )
+
+    override val visualDistance: VisualDistance
+        get() = TODO("Implement in next CL")
 
     override val isInProgress: Boolean by derivedStateOf {
         // We need both checks, because [overscrollDistance] can be
         // - zero while it is already being animated, if the animation starts from 0
         // - greater than zero without an animation, if the content is still being dragged
-        overscrollDistance != 0f ||
+        rawDistance.isNonZero ||
             if (stlFlingAnimationConsumeOvershoot()) resumableAnimation.isRunning
             else animatable.isRunning
     }
@@ -111,14 +135,14 @@ open class BaseContentOverscrollEffect(
         // If we're currently overscrolled, and the user scrolls in the opposite direction, we need
         // to "relax" the overscroll by consuming some of the scroll delta to bring it back towards
         // zero.
-        val currentOffset = overscrollDistance
-        val sameDirection = deltaForAxis.sign == currentOffset.sign
+        val currentRawDistance = rawDistance
+        val sameDirection = deltaForAxis.sign == currentRawDistance.sign
         val consumedByPreScroll =
-            if (currentOffset.isNonZero && !sameDirection) {
+            if (currentRawDistance.isNonZero && !sameDirection) {
                     // The user has scrolled in the opposite direction.
-                    val prevOverscrollValue = currentOffset
-                    val newOverscrollValue = currentOffset + deltaForAxis
-                    if (sign(prevOverscrollValue) != sign(newOverscrollValue)) {
+                    val prevRawDistance = currentRawDistance
+                    val newRawDistance = currentRawDistance + deltaForAxis
+                    if (prevRawDistance.sign != newRawDistance.sign) {
                         // Enough to completely cancel the overscroll. We snap the overscroll value
                         // back to zero and consume the corresponding amount of the scroll delta.
                         if (stlFlingAnimationConsumeOvershoot()) {
@@ -126,14 +150,14 @@ open class BaseContentOverscrollEffect(
                         } else {
                             animationScope.launch { animatable.snapTo(0f) }
                         }
-                        -prevOverscrollValue
+                        -prevRawDistance.value
                     } else {
                         // Not enough to cancel the overscroll. We update the overscroll value
                         // accordingly and consume the entire scroll delta.
                         if (stlFlingAnimationConsumeOvershoot()) {
-                            resumableAnimation.snapTo(newOverscrollValue)
+                            resumableAnimation.snapTo(newRawDistance.value)
                         } else {
-                            animationScope.launch { animatable.snapTo(newOverscrollValue) }
+                            animationScope.launch { animatable.snapTo(newRawDistance.value) }
                         }
                         deltaForAxis
                     }
@@ -158,9 +182,11 @@ open class BaseContentOverscrollEffect(
         val consumedByPostScroll =
             if (overscroll.isNonZero && source == NestedScrollSource.UserInput) {
                 if (stlFlingAnimationConsumeOvershoot()) {
-                    resumableAnimation.snapTo(currentOffset + overscroll)
+                    resumableAnimation.snapTo((currentRawDistance + overscroll).value)
                 } else {
-                    animationScope.launch { animatable.snapTo(currentOffset + overscroll) }
+                    animationScope.launch {
+                        animatable.snapTo((currentRawDistance + overscroll).value)
+                    }
                 }
                 overscroll.toOffset()
             } else {

@@ -89,7 +89,7 @@ class OffsetOverscrollEffect(
                 val placeable = measurable.measure(constraints)
                 return layout(placeable.width, placeable.height) {
                     val offsetPx =
-                        computeOffset(density = this@measure, overscrollDistance, maxDistance)
+                        computeOffset(density = this@measure, rawDistance.value, maxDistance)
                     if (offsetPx != 0) {
                         placeable.placeWithLayer(
                             with(requireConverter()) { offsetPx.toIntOffset() }

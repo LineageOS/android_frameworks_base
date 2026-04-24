@@ -296,7 +296,7 @@ class SwipeAnimationMotionTest(val flags: FlagsParameterization) {
                 )
         }
 
-    val overscrollDistanceKey = MotionTestValueKey<Float>("overscrollDistance")
+    val rawOverscrollDistance = MotionTestValueKey<Float>("rawOverscrollDistance")
     val scrollValueKey = MotionTestValueKey<Int>("scrollValue")
 
     @Composable
@@ -306,10 +306,9 @@ class SwipeAnimationMotionTest(val flags: FlagsParameterization) {
                 Modifier.overscroll(horizontalOverscrollEffect)
                     .element(TestElements.Foo)
                     .motionTestValues {
-                        val overscrollDistance =
-                            (horizontalOverscrollEffect as OffsetOverscrollEffect)
-                                .overscrollDistance
-                        overscrollDistance exportAs overscrollDistanceKey
+                        val rawDistance =
+                            (horizontalOverscrollEffect as OffsetOverscrollEffect).rawDistance
+                        rawDistance.value exportAs rawOverscrollDistance
                     }
                     .size(10.dp)
                     .align(alignment)
@@ -335,10 +334,9 @@ class SwipeAnimationMotionTest(val flags: FlagsParameterization) {
                 Modifier.overscroll(horizontalOverscrollEffect)
                     .element(TestElements.Foo)
                     .motionTestValues {
-                        val overscrollDistance =
-                            (horizontalOverscrollEffect as OffsetOverscrollEffect)
-                                .overscrollDistance
-                        overscrollDistance exportAs overscrollDistanceKey
+                        val rawDistance =
+                            (horizontalOverscrollEffect as OffsetOverscrollEffect).rawDistance
+                        rawDistance.value exportAs rawOverscrollDistance
                         scrollState.value exportAs scrollValueKey
                     }
                     .size(width = 120.dp, 10.dp)
@@ -355,10 +353,9 @@ class SwipeAnimationMotionTest(val flags: FlagsParameterization) {
                 Modifier.overscroll(horizontalOverscrollEffect)
                     .element(TestElements.Foo)
                     .motionTestValues {
-                        val overscrollDistance =
-                            (horizontalOverscrollEffect as OffsetOverscrollEffect)
-                                .overscrollDistance
-                        overscrollDistance exportAs overscrollDistanceKey
+                        val rawDistance =
+                            (horizontalOverscrollEffect as OffsetOverscrollEffect).rawDistance
+                        rawDistance.value exportAs rawOverscrollDistance
                     }
                     .size(10.dp)
                     .align(alignment)
@@ -424,9 +421,9 @@ class SwipeAnimationMotionTest(val flags: FlagsParameterization) {
                     feature(isSharedElement(TestElements.Foo), positionInRoot)
 
                     feature(
-                        overscrollDistanceKey,
+                        rawOverscrollDistance,
                         Float.dataPointType,
-                        matcher = hasMotionTestValue(overscrollDistanceKey) and isPlaced(),
+                        matcher = hasMotionTestValue(rawOverscrollDistance) and isPlaced(),
                     )
 
                     if (recordScrollState) {

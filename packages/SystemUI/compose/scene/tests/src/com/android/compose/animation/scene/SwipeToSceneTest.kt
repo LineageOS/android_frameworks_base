@@ -1253,13 +1253,13 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
         }
 
         val overscrollB = recordingOverscrollEffectOfContent(SceneB)
-        assertThat(overscrollB).overscrollDistance().isZero()
+        assertThat(overscrollB).rawDistance().isZero()
 
         onRoot().performTouchInput { moveBy(Offset(0f, -LayoutHeight.toPx())) }
-        assertThat(overscrollB).overscrollDistance().isZero()
+        assertThat(overscrollB).rawDistance().isZero()
 
         onRoot().performTouchInput { moveBy(Offset(0f, -50f)) }
-        assertThat(overscrollB).overscrollDistance().isEqualTo(-50f)
+        assertThat(overscrollB).rawDistance().isEqualTo(-50f)
 
         // No overscroll must have been reported on scene A
         val overscrollA = recordingOverscrollEffectOfContent(SceneA)
@@ -1288,13 +1288,13 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
         }
 
         val overscrollC = recordingOverscrollEffectOfContent(SceneC)
-        assertThat(overscrollC).overscrollDistance().isZero()
+        assertThat(overscrollC).rawDistance().isZero()
 
         onRoot().performTouchInput { moveBy(Offset(0f, LayoutHeight.toPx())) }
-        assertThat(overscrollC).overscrollDistance().isZero()
+        assertThat(overscrollC).rawDistance().isZero()
 
         onRoot().performTouchInput { moveBy(Offset(0f, 50f)) }
-        assertThat(overscrollC).overscrollDistance().isEqualTo(50f)
+        assertThat(overscrollC).rawDistance().isEqualTo(50f)
 
         // No overscroll must have been reported on scene A
         val overscrollA = recordingOverscrollEffectOfContent(SceneA)
@@ -1327,15 +1327,15 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
 
         onRoot().performTouchInput { moveBy(Offset(0f, 10f)) }
         assertThat(overscrollC).verticalScrollsContainExactly(10f)
-        assertThat(overscrollC).overscrollDistance().isZero()
+        assertThat(overscrollC).rawDistance().isZero()
         assertThat(overscrollA).hasNoScrollInvocations()
-        assertThat(overscrollA).overscrollDistance().isZero()
+        assertThat(overscrollA).rawDistance().isZero()
 
         onRoot().performTouchInput { moveBy(Offset(0f, -5f)) }
         assertThat(overscrollC).verticalScrollsContainExactly(10f)
-        assertThat(overscrollC).overscrollDistance().isZero()
+        assertThat(overscrollC).rawDistance().isZero()
         assertThat(overscrollA).verticalScrollsContainExactly(-5f)
-        assertThat(overscrollA).overscrollDistance().isZero()
+        assertThat(overscrollA).rawDistance().isZero()
     }
 
     @Test
@@ -1368,24 +1368,24 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
 
         onRoot().performTouchInput { moveBy(Offset(0f, 10f)) }
         assertThat(overscrollC).verticalScrollsContainExactly(10f)
-        assertThat(overscrollC).overscrollDistance().isEqualTo(10f)
+        assertThat(overscrollC).rawDistance().isEqualTo(10f)
 
         onRoot().performTouchInput { moveBy(Offset(0f, -5f)) }
         assertThat(overscrollC).verticalScrollsContainExactly(10f, -5f)
-        assertThat(overscrollC).overscrollDistance().isEqualTo(5f)
+        assertThat(overscrollC).rawDistance().isEqualTo(5f)
 
         onRoot().performTouchInput { moveBy(Offset(0f, -6f)) }
         assertThat(overscrollC).verticalScrollsContainExactly(10f, -5f, -6f)
-        assertThat(overscrollC).overscrollDistance().isZero()
+        assertThat(overscrollC).rawDistance().isZero()
 
         // Up to now, all invocations were dispatched to C
         overscrollC.scrollInvocations.clear()
         assertThat(overscrollA).hasNoScrollInvocations()
-        assertThat(overscrollA).overscrollDistance().isZero()
+        assertThat(overscrollA).rawDistance().isZero()
 
         onRoot().performTouchInput { moveBy(Offset(0f, -6f)) }
         assertThat(overscrollA).verticalScrollsContainExactly(-6f)
-        assertThat(overscrollA).overscrollDistance().isZero()
+        assertThat(overscrollA).rawDistance().isZero()
 
         assertThat(overscrollC).hasNoScrollInvocations()
     }
@@ -1414,13 +1414,13 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
         val overscrollA =
             recordingOverscrollEffectOfContent(SceneA).also {
                 assertThat(it).verticalScrollsContainExactly(-5f)
-                assertThat(it).overscrollDistance().isZero()
+                assertThat(it).rawDistance().isZero()
             }
 
         val overscrollC =
             recordingOverscrollEffectOfContent(SceneC).also {
                 assertThat(it).verticalScrollsContainExactly(5f)
-                assertThat(it).overscrollDistance().isZero()
+                assertThat(it).rawDistance().isZero()
             }
 
         onRoot().performTouchInput { up() }
@@ -1691,8 +1691,8 @@ private class RecordingOverscrollEffect(val delegate: OffsetOverscrollEffect) : 
         }
     }
 
-    val overscrollDistance
-        get() = delegate.overscrollDistance
+    val rawDistance
+        get() = delegate.rawDistance
 
     override val isInProgress: Boolean
         get() = delegate.isInProgress
@@ -1718,8 +1718,8 @@ private class RecordingOverscrollEffectSubject(
     metadata: FailureMetadata,
     private val actual: RecordingOverscrollEffect?,
 ) : Subject(metadata, actual) {
-    fun overscrollDistance(): FloatSubject {
-        return check("overscrollDistance").that(actual?.overscrollDistance)
+    fun rawDistance(): FloatSubject {
+        return check("rawDistance").that(actual?.rawDistance?.value)
     }
 
     fun verticalScrollsContainExactly(vararg expected: Float) {
