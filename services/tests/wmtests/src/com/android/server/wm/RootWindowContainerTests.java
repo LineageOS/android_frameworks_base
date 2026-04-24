@@ -74,6 +74,7 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
+import android.content.pm.UserProperties;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
@@ -82,12 +83,15 @@ import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.util.IntArray;
 import android.util.Pair;
 import android.view.DisplayInfo;
 
 import androidx.test.filters.MediumTest;
 
 import com.android.internal.app.ResolverActivity;
+import com.android.server.LocalServices;
+import com.android.server.pm.UserManagerInternal;
 import com.android.window.flags.Flags;
 
 import org.junit.Before;
@@ -115,6 +119,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
     public void setUp() throws Exception {
         doNothing().when(mAtm).sleepIfNeededLocked();
         doNothing().when(mAtm).wakeIfNeededLocked();
+        mRootWindowContainer.mUserVisibleRootTasks.clear();
     }
 
     @Test
@@ -1475,6 +1480,109 @@ public class RootWindowContainerTests extends WindowTestsBase {
                 new int[]{rootTask2.mTaskId, rootTask3.mTaskId},
                 mRootWindowContainer.mUserVisibleRootTasks.get(currentUser).toArray()
         );
+    }
+
+    @Test
+    public void testSwitchUser_withVisibleRootTasks_onlyStoresTasksOnHomeDisplay() {
+        // Set up root task on default display (home display)
+        final Task rootTask1 = mRootWindowContainer.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        spyOn(rootTask1);
+        doReturn(true).when(rootTask1).isVisible();
+        rootTask1.mUserId = mRootWindowContainer.mCurrentUser;
+
+        // Set up root task on secondary display
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+        final Task rootTask2 = secondDisplay.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        spyOn(rootTask2);
+        doReturn(true).when(rootTask2).isVisible();
+        rootTask2.mUserId = mRootWindowContainer.mCurrentUser;
+
+        // Switch to a different user
+        int currentUser = mRootWindowContainer.mCurrentUser;
+        int otherUser = currentUser + 1;
+        mRootWindowContainer.switchUser(otherUser, null);
+
+        // Verify only the root task on home display is preserved
+        assertArrayEquals(
+                new int[]{rootTask1.mTaskId},
+                mRootWindowContainer.mUserVisibleRootTasks.get(currentUser).toArray()
+        );
+    }
+
+    @Test
+    public void testUpdateUserRootTask_onlyUpdatesForHomeDisplay() {
+        final int otherUserId = 10;
+        // Task on home display
+        final Task rootTask1 = mRootWindowContainer.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+
+        // Task on secondary display
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+        final Task rootTask2 = secondDisplay.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+
+        // Case 1: Task on home display should be updated
+        mRootWindowContainer.updateUserRootTask(otherUserId, rootTask1);
+        assertEquals(rootTask1.mTaskId,
+                mRootWindowContainer.mUserVisibleRootTasks.get(otherUserId).get(0));
+
+        // Clear for next case
+        mRootWindowContainer.mUserVisibleRootTasks.clear();
+
+        // Case 2: Task NOT on home display should NOT be updated
+        mRootWindowContainer.updateUserRootTask(otherUserId, rootTask2);
+        assertNull(mRootWindowContainer.mUserVisibleRootTasks.get(otherUserId));
+    }
+
+    @Test
+    public void testSwitchUser_alwaysVisibleUserOnHomeDisplay_stored() {
+        // Set up an always-visible user and a task on home display
+        final int alwaysVisibleUserId = 10;
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        final UserProperties props = new UserProperties.Builder().setAlwaysVisible(true).build();
+        doReturn(props).when(umi).getUserProperties(alwaysVisibleUserId);
+
+        final Task rootTask = mRootWindowContainer.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        rootTask.mUserId = alwaysVisibleUserId;
+        doReturn(rootTask).when(mRootWindowContainer).getTopDisplayFocusedRootTask();
+
+        // Switch user
+        mRootWindowContainer.switchUser(alwaysVisibleUserId + 1, null);
+
+        // Verify task is stored (persisted because it's always-visible and on home display)
+        final IntArray storedTasks = mRootWindowContainer.mUserVisibleRootTasks.get(
+                mRootWindowContainer.mCurrentUser);
+        assertNotNull(storedTasks);
+        assertEquals(rootTask.mTaskId, storedTasks.get(0));
+    }
+
+    @Test
+    public void testSwitchUser_alwaysVisibleUserOnSecondaryDisplay_notStored() {
+        // Set up an always-visible user and a task on secondary display
+        final int alwaysVisibleUserId = 10;
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        final UserProperties props = new UserProperties.Builder().setAlwaysVisible(true).build();
+        doReturn(props).when(umi).getUserProperties(alwaysVisibleUserId);
+
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+        final Task rootTask = secondDisplay.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        rootTask.mUserId = alwaysVisibleUserId;
+        doReturn(rootTask).when(mRootWindowContainer).getTopDisplayFocusedRootTask();
+
+        // Switch user
+        mRootWindowContainer.switchUser(alwaysVisibleUserId + 1, null);
+
+        // Verify task is NOT stored because it's on a secondary display
+        final IntArray storedTasks = mRootWindowContainer.mUserVisibleRootTasks.get(
+                mRootWindowContainer.mCurrentUser);
+        assertNull(storedTasks);
     }
 
     @Test

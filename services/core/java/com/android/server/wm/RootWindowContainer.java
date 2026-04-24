@@ -1950,7 +1950,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             // redundant and might accidentally exclude a non-leaf tasks that
             // aren't associated with one particular user.
             final boolean restoreTask = rootTask.isVisible();
-            if (restoreTask) {
+            // Only preserve the rootTask that is on the home display
+            if (restoreTask && rootTask.isOnHomeDisplay()) {
                 visibleRootTasks.add(rootTask.getRootTaskId());
             }
         }, /* traverseTopToBottom */ false);
@@ -1966,11 +1967,12 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         });
 
 
-        if (topFocusedRootTask != null && isAlwaysVisibleUser(topFocusedRootTask.mUserId)) {
+        if (topFocusedRootTask != null && isAlwaysVisibleUser(topFocusedRootTask.mUserId)
+                && topFocusedRootTask.isOnHomeDisplay()) {
             Slog.i(TAG, "Persisting top task because it belongs to an always-visible user");
             // For a normal user-switch, we will restore the new user's task. But if the pre-switch
             // top task is an always-visible (Communal) one, keep it even after the switch.
-            final IntArray rootTasks = mUserVisibleRootTasks.get(mCurrentUser);
+            final IntArray rootTasks = mUserVisibleRootTasks.get(mCurrentUser, new IntArray());
             rootTasks.add(focusRootTaskId);
             mUserVisibleRootTasks.put(mCurrentUser, rootTasks);
 
@@ -2031,6 +2033,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         if (userId != mCurrentUser) {
             if (rootTask == null) {
                 rootTask = getDefaultTaskDisplayArea().getOrCreateRootHomeTask();
+            }
+
+            // Only update it when the rootTask that is on the home display
+            if (!rootTask.isOnHomeDisplay()) {
+                return;
             }
 
             final IntArray rootTasks = mUserVisibleRootTasks.get(userId, new IntArray());
