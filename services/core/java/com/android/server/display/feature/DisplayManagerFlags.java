@@ -68,11 +68,6 @@ public class DisplayManagerFlags {
             Flags::enableHdrOverridePluginType
     );
 
-    private final FlagState mDisplayListenerPerformanceImprovementsFlagState = new FlagState(
-            Flags.FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS,
-            Flags::displayListenerPerformanceImprovements
-    );
-
     private final FlagState mSubscribeGranularDisplayEvents = new FlagState(
             Flags.FLAG_SUBSCRIBE_GRANULAR_DISPLAY_EVENTS,
             Flags::subscribeGranularDisplayEvents
@@ -140,13 +135,6 @@ public class DisplayManagerFlags {
 
     public boolean isHdrOverrideEnabled() {
         return mEnableHdrOverridePluginTypeFlagState.isEnabled();
-    }
-
-    /**
-     * @return {@code true} if the flag for display listener performance improvements is enabled
-     */
-    public boolean isDisplayListenerPerformanceImprovementsEnabled() {
-        return mDisplayListenerPerformanceImprovementsFlagState.isEnabled();
     }
 
     /**
@@ -218,7 +206,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mSensorBasedBrightnessThrottling);
         pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
-        pw.println(" " + mDisplayListenerPerformanceImprovementsFlagState);
         pw.println(" " + mSubscribeGranularDisplayEvents);
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
         pw.println(" " + mRefreshRateEventForForegroundApps);

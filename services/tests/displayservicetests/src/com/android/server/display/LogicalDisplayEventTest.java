@@ -17,9 +17,11 @@
 package com.android.server.display;
 
 import static android.view.Display.STATE_OFF;
+
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import android.platform.test.annotations.EnableFlags;
@@ -66,7 +68,6 @@ public class LogicalDisplayEventTest {
                 .isEqualTo(LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED);
     }
 
-    @EnableFlags(Flags.FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS)
     @Test
     public void forNonBasicDisplayPropertyChanges_stateChanges_stateChanged() {
         DisplayInfo newInfo = new DisplayInfo();

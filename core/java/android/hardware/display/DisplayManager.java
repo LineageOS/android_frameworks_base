@@ -21,8 +21,6 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.HdrCapabilities.HdrType;
 import static android.view.Display.INVALID_DISPLAY;
 
-import static com.android.server.display.feature.flags.Flags.FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS;
-
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
@@ -742,7 +740,6 @@ public final class DisplayManager {
      * @see #registerDisplayListener(DisplayListener, Handler, long)
      *
      */
-    @FlaggedApi(FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS)
     public static final long EVENT_TYPE_DISPLAY_ADDED = 1L << 0;
 
     /**
@@ -752,7 +749,6 @@ public final class DisplayManager {
      * @see #registerDisplayListener(DisplayListener, Handler, long)
      *
      */
-    @FlaggedApi(FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS)
     public static final long EVENT_TYPE_DISPLAY_REMOVED = 1L << 1;
 
     /**
@@ -766,7 +762,6 @@ public final class DisplayManager {
      * @see #registerDisplayListener(DisplayListener, Handler, long)
      *
      */
-    @FlaggedApi(FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS)
     public static final long EVENT_TYPE_DISPLAY_CHANGED = 1L << 2;
 
     /**
@@ -777,7 +772,6 @@ public final class DisplayManager {
      *
      * @see #registerDisplayListener(DisplayListener, Handler, long)
      */
-    @FlaggedApi(FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS)
     public static final long EVENT_TYPE_DISPLAY_REFRESH_RATE = 1L << 3;
 
     /**
@@ -788,7 +782,6 @@ public final class DisplayManager {
      *
      * @see #registerDisplayListener(DisplayListener, Handler, long)
      */
-    @FlaggedApi(FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS)
     public static final long EVENT_TYPE_DISPLAY_STATE = 1L << 4;
 
     /**
@@ -1059,7 +1052,6 @@ public final class DisplayManager {
      * @see #unregisterDisplayListener
      *
      */
-    @FlaggedApi(FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS)
     public void registerDisplayListener(@NonNull Executor executor, @EventType long eventFilter,
             @NonNull DisplayListener listener) {
         registerDisplayListener(listener, executor, eventFilter, 0,
