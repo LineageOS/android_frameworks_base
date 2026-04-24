@@ -25,6 +25,7 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayInsetsController
 import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.dagger.WMShellConcurrencyModule
 import com.android.wm.shell.dagger.WMShellCoroutinesModule
 import com.android.wm.shell.dagger.WMSingleton
@@ -41,6 +42,7 @@ import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.Provides
 import java.util.Optional
@@ -59,6 +61,11 @@ import java.util.Optional
     ]
 )
 abstract class ContainerHierarchyModule {
+
+    @BindsOptionalOf
+    @DynamicOverride
+    abstract fun optionalFormFactorModes() : FormFactorModes
+
     companion object {
         @WMSingleton
         @Provides
@@ -181,6 +188,17 @@ abstract class ContainerHierarchyModule {
             // we add the root task hook and populate the hierarchy before any other shell component
             // creates their own root tasks.
             return Optional.empty()
+        }
+
+        @WMSingleton
+        @Provides
+        fun provideFormFactorModes(
+            @DynamicOverride formFactorModes: Optional<FormFactorModes>,
+        ): FormFactorModes {
+            if (formFactorModes.isPresent) {
+                return formFactorModes.get()
+            }
+            return object : FormFactorModes {}
         }
 
         //

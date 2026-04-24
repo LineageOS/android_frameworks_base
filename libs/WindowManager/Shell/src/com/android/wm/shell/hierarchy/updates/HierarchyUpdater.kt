@@ -36,7 +36,10 @@ import com.android.internal.policy.FoldLockSettingsObserver
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.Flags
 import com.android.wm.shell.ShellTaskOrganizer
+import com.android.wm.shell.ShellTaskOrganizer.TaskInfoChangedListener
+import com.android.wm.shell.ShellTaskOrganizer.TaskVanishedListener
 import com.android.wm.shell.common.DisplayInsetsController
+import com.android.wm.shell.common.DisplayInsetsController.OnInsetsChangedListener
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.hierarchy.ContainerHierarchy
@@ -83,9 +86,8 @@ class HierarchyUpdater(
     @ShellMainThread private val mainExecutor: ShellExecutor,
     @ShellMainThread private val mainHandler: Handler,
 ) {
-    // For testing use only
-    var updaterTestHook: UpdaterTestHook? = null
-    // This is the snapshot taken after the last update.
+    // Hooks into updates to the container hierarchy
+    var updaterHook: UpdaterHook? = null
     // Note: We only need to initialize it to the hierarchy state for tests in which the hierarchy
     //       may be prepopulated
     var lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
@@ -112,6 +114,9 @@ class HierarchyUpdater(
             ContainerHierarchyRootTaskHook()
         )
         shellTaskOrganizer.addTaskInfoChangedListener(ContainerHierarchyTaskInfoListener())
+        if (!com.android.window.flags.Flags.transitInvisibleExistenceChangeV2()) {
+            shellTaskOrganizer.addTaskVanishedListener(ContainerHierarchyTaskVanishedListener())
+        }
     }
 
     /**
@@ -143,13 +148,15 @@ class HierarchyUpdater(
         snapshot: HierarchySnapshot = lastUpdateSnapshot,
         animationPlan: AnimationPlan? = null,
     ) {
+        // Always notify the updater hook if we aren't using modes
+        updaterHook?.onHierarchyUpdated(updateContext.reason)
+
         if (!Flags.enableShellModes()) {
             ProtoLog.v(WM_SHELL_MODES, "Skipping notifying modes: %s", updateContext.reason)
             return
         }
 
         ProtoLog.v(WM_SHELL_MODES, "Hierarchy updated requested: %s", updateContext.reason)
-        updaterTestHook?.onHierarchyUpdated()
 
         // If a transaction was not provided, then create one now for convenience and apply it
         // after notifying the modes
@@ -252,7 +259,6 @@ class HierarchyUpdater(
                 )
             }
         }
-        updaterTestHook?.onModesNotified()
 
         // Update the last snapshot
         lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
@@ -634,14 +640,29 @@ class HierarchyUpdater(
     }
 
     /** Hooks into ShellTaskOrganizer to listen for task info changes. */
-    private inner class ContainerHierarchyTaskInfoListener : ShellTaskOrganizer.TaskInfoChangedListener {
+    private inner class ContainerHierarchyTaskInfoListener : TaskInfoChangedListener {
         override fun onTaskInfoChanged(taskInfo: ActivityManager.RunningTaskInfo?) {
             handleTaskInfoChanged(taskInfo!!)
         }
     }
 
+    /**
+     * Hooks into ShellTaskOrganizer to listen for task vanished, this is only used when the shell
+     * hierarchy is enabled *without* modes.
+     * TODO(b/463244329): Remove once a CLOSE transition is created for invisible tasks
+     */
+    private inner class ContainerHierarchyTaskVanishedListener : TaskVanishedListener {
+        override fun onTaskVanished(taskInfo: ActivityManager.RunningTaskInfo?) {
+            val container = hierarchy.getContainer(taskInfo!!.token)
+            if (container != null) {
+                ProtoLog.v(WM_SHELL_MODES, "\tVanished: %s", container.name)
+                container.parent = null
+            }
+        }
+    }
+
     /** Hooks into display insets updates from WM. */
-    private inner class DisplayContainerInsetsUpdater : DisplayInsetsController.OnInsetsChangedListener {
+    private inner class DisplayContainerInsetsUpdater : OnInsetsChangedListener {
         /** @see DisplayInsetsController.OnInsetsChangedListener.insetsChanged */
         override fun insetsChanged(displayId: Int, insetsState: InsetsState?) {
             handleDisplayInsetsChanged(displayId, insetsState!!)
@@ -705,11 +726,9 @@ class HierarchyUpdater(
     }
 
     /**
-     * Only for testing. Hooks into the update path to allow tests to validate the update after
-     * specific stages.
+     * Notifies callers of changes to the container hierarchy.
      */
-    interface UpdaterTestHook {
-        fun onHierarchyUpdated() {}
-        fun onModesNotified() {}
+    interface UpdaterHook {
+        fun onHierarchyUpdated(reason: String) {}
     }
 }
