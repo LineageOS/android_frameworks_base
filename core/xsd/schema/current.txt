@@ -69,9 +69,9 @@ package com.android.xml.permission.configfile {
   public class AssignPermission {
     ctor public AssignPermission();
     method public String getName();
-    method public int getUid();
+    method public String getUid();
     method public void setName(String);
-    method public void setUid(int);
+    method public void setUid(String);
   }
 
   public class BackupTransportWhitelistedService {

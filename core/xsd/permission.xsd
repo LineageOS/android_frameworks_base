@@ -60,7 +60,7 @@
     </xs:complexType>
     <xs:complexType name="assign-permission">
         <xs:attribute name="name" type="xs:string"/>
-        <xs:attribute name="uid" type="xs:int"/>
+        <xs:attribute name="uid" type="xs:string" />
     </xs:complexType>
     <xs:complexType name="split-permission">
         <xs:sequence>
