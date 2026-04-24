@@ -69,7 +69,7 @@
     <string name="kg_bio_too_many_attempts_pattern" msgid="736884689355181602">"אחרי יותר מדי ניסיונות נדרש קו פתיחת נעילה"</string>
     <string name="kg_unlock_with_pin_or_fp" msgid="5635161174698729890">"פתיחה באמצעות קוד אימות או טביעת אצבע"</string>
     <string name="kg_unlock_with_password_or_fp" msgid="2251295907826814237">"פתיחה באמצעות סיסמה או טביעת אצבע"</string>
-    <string name="kg_unlock_with_pattern_or_fp" msgid="2391870539909135046">"פתיחה באמצעות קו ביטול נעילה או טביעת אצבע"</string>
+    <string name="kg_unlock_with_pattern_or_fp" msgid="2391870539909135046">"פתיחה באמצעות קו או טביעת אצבע"</string>
     <string name="kg_prompt_after_dpm_lock" msgid="6002804765868345917">"לאבטחה מוגברת, המכשיר ננעל כחלק ממדיניות מקום העבודה"</string>
     <string name="kg_prompt_title_after_secure_lock_device" msgid="2646423690908627259">"אימות דו-שלבי"</string>
     <string name="kg_prompt_subtitle_for_secure_lock_device_biometric_auth_fingerprint" msgid="6596633555720510932">"שימוש בפתיחה בטביעת אצבע"</string>
