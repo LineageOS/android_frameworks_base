@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -53,6 +54,7 @@ import com.android.window.flags.Flags;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
 import com.android.wm.shell.shared.FocusTransitionListener;
+import com.android.wm.shell.shared.IFocusTransitionListener;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellInit;
 
@@ -404,6 +406,56 @@ public class FocusTransitionObserverTest extends ShellTestCase {
     public void testAddDump() {
         verify(mShellCommandHandler, times(1)).addDumpCallback(
                 any(), isA(FocusTransitionObserver.class));
+    }
+
+    @Test
+    public void testRemoteListenerNotifiedOnTaskFocusChange() throws RemoteException {
+        IFocusTransitionListener remoteListener = mock(IFocusTransitionListener.class);
+        Transitions transitions = mock(Transitions.class);
+        mFocusTransitionObserver.setRemoteFocusTransitionListener(transitions, remoteListener);
+
+        // Verify that setting the listener notifies the current focused display
+        verify(remoteListener, times(1)).onFocusedDisplayChanged(DEFAULT_DISPLAY);
+        clearInvocations(remoteListener);
+
+        // Open a task on the default display.
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        TransitionInfo.Change change = setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, true /* focused */);
+        when(info.getChanges()).thenReturn(changes);
+
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        // Verify that the remote listener is notified of the task focus change
+        verify(remoteListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+    }
+
+    @Test
+    public void testRemoteListenerNotifiedOnTaskFocusChange_remoteException() throws RemoteException {
+        IFocusTransitionListener remoteListener = mock(IFocusTransitionListener.class);
+        Transitions transitions = mock(Transitions.class);
+        mFocusTransitionObserver.setRemoteFocusTransitionListener(transitions, remoteListener);
+
+        // Simulate a RemoteException when the listener is called
+        doThrow(new RemoteException()).when(remoteListener).onFocusedTaskChanged(
+                any(), anyBoolean(), anyBoolean());
+
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, true /* focused */);
+        when(info.getChanges()).thenReturn(changes);
+
+        // Trigger the focus state update. This should catch the RemoteException and not crash.
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        // Verify the method was actually called
+        verify(remoteListener, times(1)).onFocusedTaskChanged(any(), anyBoolean(), anyBoolean());
     }
 
     private TransitionInfo.Change setupTaskChange(List<TransitionInfo.Change> changes, int taskId,
