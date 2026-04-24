@@ -46,6 +46,7 @@ class ScreenRecordTileDataInteractorTest : SysuiTestCase() {
         ScreenRecordTileDataInteractor(
             screenRecordRepo,
             kosmos.screenCaptureRecordFeaturesInteractor,
+            kosmos.fakeScreenCaptureDeviceStateRepository,
         )
 
     @Test
@@ -92,6 +93,23 @@ class ScreenRecordTileDataInteractorTest : SysuiTestCase() {
                 )
 
             assertThat(lastModel?.isLargeScreenRecordingEnabled).isTrue()
+        }
+
+    @Test
+    fun dataMatchesRepo_largeScreenRecordingEnabled_dynamicChange() =
+        kosmos.runTest {
+            val lastModel by
+                collectLastValue(
+                    underTest.tileData(TEST_USER, flowOf(DataUpdateTrigger.InitialRequest))
+                )
+
+            assertThat(lastModel?.isLargeScreenRecordingEnabled).isFalse()
+
+            kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
+            assertThat(lastModel?.isLargeScreenRecordingEnabled).isTrue()
+
+            kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(false)
+            assertThat(lastModel?.isLargeScreenRecordingEnabled).isFalse()
         }
 
     private companion object {

@@ -20,12 +20,13 @@ import android.os.UserHandle
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
 import com.android.systemui.qs.tiles.impl.screenrecord.domain.model.ScreenRecordTileModel
+import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 
 /** Observes screen record state changes providing the [ScreenRecordTileModel]. */
 class ScreenRecordTileDataInteractor
@@ -33,17 +34,22 @@ class ScreenRecordTileDataInteractor
 constructor(
     private val screenRecordRepository: ScreenRecordingServiceRepository,
     private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
+    private val screenCaptureDeviceStateRepository: ScreenCaptureDeviceStateRepository,
 ) : QSTileDataInteractor<ScreenRecordTileModel> {
 
     override fun tileData(
         user: UserHandle,
         triggers: Flow<DataUpdateTrigger>,
     ): Flow<ScreenRecordTileModel> =
-        screenRecordRepository.screenRecordState.map {
+        combine(
+            screenRecordRepository.screenRecordState,
+            screenCaptureDeviceStateRepository.isLargeScreen,
+        ) { state, isLargeScreen ->
+            val isLargeScreenRecordingEnabled =
+                screenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled(isLargeScreen)
             ScreenRecordTileModel(
-                screenRecordModel = it,
-                isLargeScreenRecordingEnabled =
-                    screenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled,
+                screenRecordModel = state,
+                isLargeScreenRecordingEnabled = isLargeScreenRecordingEnabled,
             )
         }
 
