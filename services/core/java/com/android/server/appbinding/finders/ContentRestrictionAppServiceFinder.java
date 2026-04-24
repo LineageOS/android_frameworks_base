@@ -82,7 +82,7 @@ public class ContentRestrictionAppServiceFinder
         final Set<String> ret = new HashSet<>();
         ret.addAll(
                 mRoleManager.getRoleHoldersAsUser(
-                        RoleManager.ROLE_CONTENT_RESTRICTION, UserHandle.of(userId)));
+                        RoleManager.ROLE_CONTENT_SAFETY, UserHandle.of(userId)));
         return ret;
     }
 
@@ -137,7 +137,7 @@ public class ContentRestrictionAppServiceFinder
 
     private final OnRoleHoldersChangedListener mRoleHolderChangedListener =
             (role, user) -> {
-                if (RoleManager.ROLE_CONTENT_RESTRICTION.equals(role)) {
+                if (RoleManager.ROLE_CONTENT_SAFETY.equals(role)) {
                     mListener.accept(ContentRestrictionAppServiceFinder.this, user.getIdentifier());
                 }
             };

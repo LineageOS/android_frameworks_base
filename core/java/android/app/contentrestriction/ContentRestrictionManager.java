@@ -52,7 +52,7 @@ public class ContentRestrictionManager {
     /**
      * Activity Action: Launch an activity showing information about restricted content.
      * <p>
-     * Apps holding the {@link android.app.role.RoleManager#ROLE_CONTENT_RESTRICTION} must
+     * Apps holding the {@link android.app.role.RoleManager#ROLE_CONTENT_SAFETY} must
      * declare an activity that handles this action to show specific content restriction details.
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)

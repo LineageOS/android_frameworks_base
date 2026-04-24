@@ -355,7 +355,7 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Policy that sets the list of packages as the holders of the {@link
-     * android.app.role.RoleManager#ROLE_CONTENT_RESTRICTION} role.
+     * android.app.role.RoleManager#ROLE_CONTENT_SAFETY} role.
      *
      * <p>When a package is removed from this list, the role will be removed from the package as
      * well.
