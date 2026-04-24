@@ -33,6 +33,7 @@ import com.android.systemui.scene.ui.viewmodel.SceneContainerToastDisplayer
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.scene.ui.viewmodel.SceneTransitionBlurViewModel
 import com.android.systemui.scene.ui.viewmodel.dualShadeEducationalTooltipsViewModelFactory
+import com.android.systemui.scene.ui.viewmodel.lockscreenNotificationsShadeViewModelFactory
 import com.android.systemui.scene.ui.viewmodel.toBouncerTransitionViewModelFactory
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
@@ -170,6 +171,8 @@ val Kosmos.sceneContainerViewModelFactory by Fixture {
                         override fun create() = BurnInMovementState(aodBurnInViewModel)
                     },
                 accessibilityInteractor = accessibilityInteractor,
+                lockscreenNotificationsShadeViewModelFactory =
+                    lockscreenNotificationsShadeViewModelFactory,
             )
     }
 }

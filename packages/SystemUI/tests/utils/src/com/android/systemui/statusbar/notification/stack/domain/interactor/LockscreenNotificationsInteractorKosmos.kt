@@ -16,14 +16,22 @@
 
 package com.android.systemui.statusbar.notification.stack.domain.interactor
 
+import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.plugins.activityStarter
+import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.shared.notifications.domain.interactor.notificationSettingsInteractor
 
 val Kosmos.lockscreenNotificationsInteractor by Fixture {
     LockscreenNotificationsInteractor(
         sceneInteractor = sceneInteractor,
+        notificationSettingsInteractor = notificationSettingsInteractor,
+        deviceUnlockedInteractor = deviceUnlockedInteractor,
         sharedNotificationContainerInteractor = sharedNotificationContainerInteractor,
         notificationStackAppearanceInteractor = notificationStackAppearanceInteractor,
+        statusBarStateController = statusBarStateController,
+        activityStarter = activityStarter,
     )
 }

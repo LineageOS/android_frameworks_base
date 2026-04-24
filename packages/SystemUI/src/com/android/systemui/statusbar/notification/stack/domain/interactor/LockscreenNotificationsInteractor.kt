@@ -20,9 +20,13 @@ import com.android.compose.animation.scene.ObservableTransitionState.Idle
 import com.android.compose.animation.scene.ObservableTransitionState.Transition
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shared.notifications.domain.interactor.NotificationSettingsInteractor
+import com.android.systemui.statusbar.SysuiStatusBarStateController
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +34,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * Data class representing a configuration for displaying Notifications on the Lockscreen.
@@ -45,8 +50,12 @@ class LockscreenNotificationsInteractor
 @Inject
 constructor(
     private val sceneInteractor: SceneInteractor,
+    notificationSettingsInteractor: NotificationSettingsInteractor,
+    deviceUnlockedInteractor: DeviceUnlockedInteractor,
     private val sharedNotificationContainerInteractor: SharedNotificationContainerInteractor,
     private val notificationStackAppearanceInteractor: NotificationStackAppearanceInteractor,
+    private val statusBarStateController: SysuiStatusBarStateController,
+    private val activityStarter: ActivityStarter,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val isStackConstrained: Flow<Boolean> =
@@ -85,6 +94,23 @@ constructor(
         }
 
     /**
+     * If true, this means that if there were notifications, the notifications would be hidden by
+     * the "Show notifications on lockscreen" setting. This does not imply that there are currently
+     * notifications being hidden, only that the conditions are such that any notifications present
+     * would be suppressed.
+     */
+    val notifsHiddenByShowNotificationsOnLockscreenSetting: Flow<Boolean> =
+        notificationSettingsInteractor.isShowNotificationsOnLockScreenEnabled().flatMapLatest {
+            showNotificationsOnLockScreenEnabled ->
+            if (showNotificationsOnLockScreenEnabled) {
+                flowOf(false)
+            } else {
+                // notifications are only suppressed when device isn't unlocked
+                deviceUnlockedInteractor.deviceUnlockStatus.map { !it.isUnlocked }
+            }
+        }
+
+    /**
      * When on keyguard, there is limited space to display notifications so calculate how many could
      * be shown. Otherwise, there is no limit since the vertical space will be scrollable.
      *
@@ -112,6 +138,35 @@ constructor(
                 }
             }
             .distinctUntilChanged()
+    }
+
+    /**
+     * Requests a device entry attempt that, on successful authentication, will show the
+     * notifications shade.
+     *
+     * @param onCancelScene the scene to navigate to if the device entry CUJ gets cancelled. For
+     *   example, the user navigates "back" from the bouncer.
+     */
+    fun requestAuthToShowShade(onCancelScene: SceneKey) {
+        // If there's already a pending runnable to open the shade, don't re-request auth
+        if (statusBarStateController.leaveOpenOnKeyguardHide()) {
+            return
+        }
+        statusBarStateController.setLeaveOpenOnKeyguardHide(true)
+        activityStarter.executeRunnableDismissingKeyguard(
+            /* runnable */ { statusBarStateController.setLeaveOpenOnKeyguardHide(false) },
+            /* cancelAction */
+            {
+                statusBarStateController.setLeaveOpenOnKeyguardHide(false)
+                sceneInteractor.changeScene(
+                    toScene = onCancelScene,
+                    loggingReason = "Auth to show shade cancelled",
+                )
+            },
+            /* dismissShade */ false,
+            /* afterKeyguardGone */ true,
+            /* deferred */ true,
+        )
     }
 
     companion object {
