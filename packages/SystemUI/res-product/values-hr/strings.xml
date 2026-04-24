@@ -91,7 +91,7 @@
     <string name="find_hub_active" product="default" msgid="8884083861904230143">"Telefon možete pronaći pomoću usluge Lociranje uređaja čak i kada je isključen"</string>
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"Tablet možete pronaći pomoću usluge Lociranje uređaja čak i kada je isključen"</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"Uređaj možete pronaći pomoću usluge Lociranje uređaja čak i kada je isključen"</string>
-    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"Prikazuj sat, fotografije ili vremenske uvjete dok se telefon puni"</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"Dok se telefon puni, može se prikazivati sat, fotografije ili vrijeme"</string>
     <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"Prikazuj sat, fotografije ili vremenske uvjete dok se tablet puni"</string>
     <string name="dream_setup_description" product="device" msgid="3098487756905462324">"Prikazuj sat, fotografije ili vremenske uvjete dok se uređaj puni"</string>
     <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"Prikazuj sat, fotografije ili vremenske uvjete dok se uređaj puni"</string>

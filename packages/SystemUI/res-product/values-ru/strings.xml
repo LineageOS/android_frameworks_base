@@ -91,10 +91,10 @@
     <string name="find_hub_active" product="default" msgid="8884083861904230143">"С помощью Портала поиска вы можете узнать местоположение телефона, даже когда он выключен."</string>
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"С помощью Портала поиска вы можете узнать местоположение планшета, даже когда он выключен."</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"С помощью Портала поиска вы можете узнать местоположение этого устройства, даже когда оно выключено."</string>
-    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"Во время зарядки на экране будут показаны часы, фото или прогноз погоды."</string>
-    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"Во время зарядки на экране будут показаны часы, фото или прогноз погоды."</string>
-    <string name="dream_setup_description" product="device" msgid="3098487756905462324">"Во время зарядки на экране будут показаны часы, фото или прогноз погоды."</string>
-    <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"Во время зарядки на экране будут показаны часы, фото или прогноз погоды."</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"Когда телефон заряжается, на экране можно видеть время, фотографии или прогноз погоды"</string>
+    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"Когда планшет заряжается, на экране можно видеть время, фотографии или прогноз погоды"</string>
+    <string name="dream_setup_description" product="device" msgid="3098487756905462324">"Когда устройство заряжается, на экране можно видеть время, фотографии или прогноз погоды"</string>
+    <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"Когда устройство заряжается, на экране можно видеть время, фотографии или прогноз погоды"</string>
     <string name="accessibility_retry_face_auth" product="default" msgid="92100916134164459">"Повторить распознавание лица"</string>
     <string name="accessibility_retry_face_auth" product="desktop" msgid="5630058255754932537">"Повторить разблокировку по лицу"</string>
     <string name="face_re_enroll_notification_title" product="default" msgid="1533872824718008968">"Настройте фейсконтроль заново"</string>
