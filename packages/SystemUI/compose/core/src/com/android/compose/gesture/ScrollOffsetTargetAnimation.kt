@@ -24,7 +24,6 @@ import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.spring
-import com.android.systemui.Flags
 import kotlin.math.absoluteValue
 import kotlin.math.exp
 import kotlin.math.sign
@@ -55,7 +54,7 @@ suspend fun Animatable<Float, AnimationVector1D>.animateToScrollOffsetTarget(
     decayAnimationSpec: DecayAnimationSpec<Float>,
     springAnimationSpec: AnimationSpec<Float>,
 ): AnimationResult<Float, AnimationVector1D> {
-    return if (Flags.stlFlingDynamicSpring()) {
+    return if (DynamicFlingSpringFlag.isEnabled) {
         animateToScrollOffsetTargetDynamicSpring(targetOffset, initialVelocity)
     } else {
         animateToScrollOffsetTargetLegacy(
