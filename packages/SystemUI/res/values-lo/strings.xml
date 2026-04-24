@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"ອະນຸຍາດທຸກເທື່ອ"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"ສະເພາະເທື່ອນີ້"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"ຍົກເລີກ"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"ອຸປະກອນທີ່ບໍ່ຮູ້ຈັກຈາກ <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"ອຸປະກອນທີ່ບໍ່ຮູ້ຈັກ [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"ເບິ່ງ"</string>
     <string name="always_use_device" msgid="210535878779644679">"ເປີດ <xliff:g id="APPLICATION">%1$s</xliff:g> ທຸກເທື່ອທີ່ເຊື່ອມຕໍ່ <xliff:g id="USB_DEVICE">%2$s</xliff:g>"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"ເປີດ <xliff:g id="APPLICATION">%1$s</xliff:g> ທຸກເທື່ອທີ່ເຊື່ອມຕໍ່ <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>"</string>
@@ -1727,14 +1725,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"ຫຼື"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"ບວກ"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"ເຄື່ອງໝາຍທັບອຽງໄປໜ້າ"</string>
-    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
-    <skip />
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"ວົງຂໍເປີດ"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"ວົງຂໍປິດ"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"ເຄື່ອງໝາຍຈ້ຳເມັດ"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"ເຄື່ອງໝາຍລົບ"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"ບ່ອນຈັບລາກ"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"ການຕັ້ງຄ່າແປ້ນພິມ"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"ຕັ້ງທາງລັດ"</string>

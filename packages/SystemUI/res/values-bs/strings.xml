@@ -1182,12 +1182,12 @@
     <string name="right_keycode" msgid="2480715509844798438">"Kôd tipke desno"</string>
     <string name="left_icon" msgid="5036278531966897006">"Ikona lijevo"</string>
     <string name="right_icon" msgid="1103955040645237425">"Ikona desno"</string>
-    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Odaberite kartice da ih preuredite i promijenite im veličinu"</string>
+    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Odaberite pločice da ih preuredite i promijenite im veličinu"</string>
     <string name="drag_to_reorder" msgid="7513498847205344152">"Prevucite da promijenite redoslijed rasporeda"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Uredite"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Raspored"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Dodirnite da postavite karticu"</string>
-    <string name="qs_edit_tiles" msgid="2105215324060865035">"Uredite kartice"</string>
+    <string name="qs_edit_tiles" msgid="2105215324060865035">"Uredite pločice"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Promjena veličine kartica Brze postavke"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Postavke"</string>
     <string name="qs_edit_menu_content_description" msgid="4420651071119623791">"Opcije"</string>
@@ -1631,7 +1631,7 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Odaberite zadanu aplikaciju za bilješke da koristite prečicu za zapisivanje bilješki"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Odaberi aplikaciju"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="289769740148789050">"Bilješke mogu biti vidljive kada je uređaj zaključan\n\nOdređene aplikacije mogu prikazivati bilješke i dozvoljavati uređivanje ili brisanje kada je uređaj zaključan. Vodite računa o informacijama koje uključujete u bilješke.\n\nOvu funkciju možete isključiti bilo kada u Postavkama."</string>
-    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Pristanak"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="2371263116270660443">"Pristajem"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Dodirnite i zadržite prečicu"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Otkaži"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Promijenite ekran sada"</string>
@@ -1727,14 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"ili"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"plus"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"kosa crta"</string>
-    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
-    <skip />
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"otvorena uglasta zagrada"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"zatvorena uglasta zagrada"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"tačka"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"minus"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Ručica za prevlačenje"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Postavke tastature"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Postavi prečicu"</string>

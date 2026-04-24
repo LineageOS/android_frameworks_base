@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"എപ്പോഴും അനുവദിക്കുക"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"ഇത്തവണ മാത്രം"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"റദ്ദാക്കുക"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"<xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g> എന്നതിൽ നിന്നുള്ള അജ്ഞാത ഉപകരണം"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"അജ്ഞാത ഉപകരണം [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"കാണുക"</string>
     <string name="always_use_device" msgid="210535878779644679">"<xliff:g id="USB_DEVICE">%2$s</xliff:g> കണക്‌റ്റ് ചെയ്‌തിരിക്കുമ്പോൾ എപ്പോഴും <xliff:g id="APPLICATION">%1$s</xliff:g> തുറക്കൂ"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"<xliff:g id="USB_ACCESSORY">%2$s</xliff:g> കണക്‌റ്റ് ചെയ്‌തിരിക്കുമ്പോൾ എപ്പോഴും <xliff:g id="APPLICATION">%1$s</xliff:g> തുറക്കൂ"</string>
@@ -439,7 +437,7 @@
     <string name="ethernet_label" msgid="2203544727007463351">"ഇതർനെറ്റ്"</string>
     <string name="quick_settings_dnd_label" msgid="7728690179108024338">"ശല്യപ്പെടുത്തരുത്"</string>
     <string name="quick_settings_modes_label" msgid="879156359479504244">"മോഡുകൾ"</string>
-    <string name="quick_settings_bluetooth_label" msgid="7018763367142041481">"Bluetooth"</string>
+    <string name="quick_settings_bluetooth_label" msgid="7018763367142041481">"ബ്ലൂടൂത്ത്"</string>
     <string name="quick_settings_bluetooth_detail_empty_text" msgid="5760239584390514322">"ജോടിയാക്കിയ ഉപകരണങ്ങളൊന്നും ലഭ്യമല്ല"</string>
     <string name="quick_settings_bluetooth_tile_subtitle" msgid="212752719010829550">"ഒരു ഉപകരണം കണക്റ്റ് ചെയ്യാനോ വിച്ഛേദിക്കാനോ ടാപ്പ് ചെയ്യുക"</string>
     <string name="pair_new_bluetooth_devices" msgid="4601767620843349645">"പുതിയ ഉപകരണം ജോടിയാക്കുക"</string>

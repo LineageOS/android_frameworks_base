@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"ಯಾವಾಗಲೂ ಅನುಮತಿಸಿ"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"ಈ ಬಾರಿ ಮಾತ್ರ"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"ರದ್ದುಮಾಡಿ"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"<xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g> ನಿಂದ ಅಪರಿಚಿತ ಸಾಧನ"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"ಅಪರಿಚಿತ ಸಾಧನ [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"ವೀಕ್ಷಿಸು"</string>
     <string name="always_use_device" msgid="210535878779644679">"<xliff:g id="USB_DEVICE">%2$s</xliff:g> ಸಂಪರ್ಕಗೊಂಡಾಗ ಯಾವಾಗಲೂ <xliff:g id="APPLICATION">%1$s</xliff:g> ಅನ್ನು ತೆರೆಯಿರಿ"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"<xliff:g id="USB_ACCESSORY">%2$s</xliff:g> ಸಂಪರ್ಕಗೊಂಡಾಗ ಯಾವಾಗಲೂ <xliff:g id="APPLICATION">%1$s</xliff:g> ಅನ್ನು ತೆರೆಯಿರಿ"</string>
@@ -165,14 +163,14 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"ರೆಕಾರ್ಡಿಂಗ್ ನಿಲ್ಲಿಸಿ"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"ಸಂಪೂರ್ಣ ಸ್ಕ್ರೀನ್"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"ಒಂದೇ ಆ್ಯಪ್"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"ರೆಕಾರ್ಡ್ ಮಾಡಲು ಆ್ಯಪ್"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"ರೆಕಾರ್ಡ್ ಮಾಡಬೇಕಾದ ಆ್ಯಪ್"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"ಒಂದೇ ಆ್ಯಪ್ (ಆರಿಸಲು ಆ್ಯಪ್ ತೆರೆಯಿರಿ)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"ಸಾಧನದ ಆಡಿಯೋವನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಿ"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"ಮೈಕ್ರೊಫೋನ್‌‍ನಿಂದ ರೆಕಾರ್ಡ್ ಮಾಡಿ"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"ರೆಕಾರ್ಡ್ ಮಾಡುವಾಗ ಆಡಿಯೋ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"ಸೆಲ್ಫೀ ಕ್ಯಾಮರಾ ತೋರಿಸಿ"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"ಸ್ಪರ್ಶಗಳನ್ನು ತೋರಿಸಿ"</string>
-    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"ರೆಕಾರ್ಡ್ ಮಾಡಲು ಆ್ಯಪ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
+    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"ರೆಕಾರ್ಡ್ ಮಾಡಬೇಕಾದ ಆ್ಯಪ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"ಮುಂದಿನದನ್ನು ತೋರಿಸಿ"</string>
     <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"ಹಿಂದಿನದನ್ನು ತೋರಿಸಿ"</string>
     <string name="screen_record_settings" msgid="2377267679200139285">"ಸ್ಕ್ರೀನ್ ರೆಕಾರ್ಡಿಂಗ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು"</string>

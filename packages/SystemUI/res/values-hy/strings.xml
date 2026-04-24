@@ -165,7 +165,7 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Կանգնեցնել տեսագրումը"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Ամբողջ էկրանը"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"Մեկ հավելված"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Ձայնագրման հավելված"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Տեսագրվող հավելված"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Մեկ հավելված (բացեք և ընտրեք)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Ձայնագրել սարքից"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Ձայնագրել խոսափողից"</string>

@@ -165,14 +165,14 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Жазуды тоқтату"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"Бүкіл экран"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"Бір қолданба"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Жазуға арналған қолданба"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Жазылатын қолданба"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Бір қолданба (қолданбаны ашыңыз)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Құрылғы аудиосын жазу"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Микрофонды жазу"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Жазу кезінде аудио параметрлерін өзгерту мүмкін емес."</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Селфи камерасын көрсету"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Түрту әрекетін көрсету"</string>
-    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Жазу үшін қолданба таңдаңыз"</string>
+    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Жазылатын қолданбаны таңдаңыз"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Келесісін көрсету"</string>
     <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"Алдыңғысын көрсету"</string>
     <string name="screen_record_settings" msgid="2377267679200139285">"Экран жазу параметрлері"</string>
@@ -1727,14 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"немесе"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"қосу"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"қиғаш сызық"</string>
-    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
-    <skip />
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"ашатын тік жақша"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"жабатын тік жақша"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"нүкте"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"минус"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Сүйрейтін тетік"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Пернетақта параметрлері"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Пернелер тіркесімін орнату"</string>

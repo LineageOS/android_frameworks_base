@@ -1727,14 +1727,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"یا"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"و"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"کج‌خط روبه جلو"</string>
-    <!-- no translation found for shortcut_helper_key_combinations_left_square_bracket (5311293681198181564) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_right_square_bracket (374260657416135537) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_period (4814427998273785901) -->
-    <skip />
-    <!-- no translation found for shortcut_helper_key_combinations_minus (9052886009386758045) -->
-    <skip />
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"قلاب سمت چپ"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"قلاب سمت راست"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"نقطه"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"منها"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"دستگیره کشاندن"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"تنظیمات صفحه‌کلید"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"تنظیم میان‌بر"</string>
@@ -1894,7 +1890,7 @@
     <string name="more_options_move" msgid="2226159413422979066">"انتقال"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"برداشتن همه"</string>
     <string name="floating_menu_more_options_label" msgid="7859269790323628599">"گزینه‌های بیشتر"</string>
-    <string name="dream_setup_title" msgid="7996530071414508238">"راه‌اندازی محافظ صفحه‌نمایش"</string>
+    <string name="dream_setup_title" msgid="7996530071414508238">"راه‌اندازی کردن محافظ صفحه‌نمایش"</string>
     <string name="dream_setup_button_not_now" msgid="8028385323668620805">"حالا نه"</string>
     <string name="dream_setup_button_setup" msgid="4755361016017554826">"راه‌اندازی"</string>
     <string name="ace_attribution_dialog_settings_label" msgid="8898211593287114433">"تنظیمات"</string>

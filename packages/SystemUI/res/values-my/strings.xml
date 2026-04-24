@@ -165,7 +165,7 @@
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"ရိုက်ကူးမှု ရပ်ရန်"</string>
     <string name="screen_record_entire_screen" msgid="66944996337928170">"ဖန်သားပြင်တစ်ခုလုံး"</string>
     <string name="screen_record_single_app" msgid="7355880948574569290">"အက်ပ်တစ်ခုတည်း"</string>
-    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"မှတ်တမ်းတင်ရန်အက်ပ်"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"မှတ်တမ်းတင်မည့်အက်ပ်"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"အက်ပ်တစ်ခုတည်း (ရွေးရန်အက်ပ်ဖွင့်)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"စက်အသံဖမ်းရန်"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"မိုက်ခရိုဖုန်း အသံဖမ်းရန်"</string>
@@ -689,8 +689,8 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"ဝိဂျက် ရွေးရန်"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"ဝိဂျက် ဖယ်ရှားရန်"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"ရွေးချယ်ထားသော ဝိဂျက်ကို တင်ရန်"</string>
-    <string name="communal_widget_picker_title" msgid="1953369090475731663">"လော့ခ်မျက်နှာပြင် ဝိဂျက်များ"</string>
-    <string name="communal_widget_picker_description" msgid="6927728582371632782">"စက်ပစ္စည်းလော့ခ်ချထားသော်လည်း မည်သူမဆို လော့ခ်မျက်နှာပြင်ဝိဂျက်ကို ကြည့်နိုင်သည်။"</string>
+    <string name="communal_widget_picker_title" msgid="1953369090475731663">"လော့ခ်စခရင် ဝိဂျက်များ"</string>
+    <string name="communal_widget_picker_description" msgid="6927728582371632782">"စက်လော့ခ်ချထားသော်လည်း မည်သူမဆို လော့ခ်စခရင်တွင် ဝိဂျက်များ ကြည့်နိုင်သည်။"</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"ဝိဂျက် ပြန်ဖြုတ်ရန်"</string>
     <string name="accessibility_action_label_resize_widget" msgid="639756010934310745">"ဝိဂျက်ကို အရွယ်ပြင်ရန်"</string>
     <string name="accessibility_action_label_shrink_widget" msgid="8259511040536438771">"အမြင့်ကို လျှော့ရန်"</string>
@@ -699,7 +699,7 @@
     <string name="accessibility_announcement_shrink_widget" msgid="2720176058287945622">"အမြင့်ကို လျှော့ထားသည်"</string>
     <string name="accessibility_action_label_umo_show_next" msgid="8033581654789193281">"နောက်တစ်ခု ပြပါ"</string>
     <string name="accessibility_action_label_umo_show_previous" msgid="5935831384525173810">"ယခင်တစ်ခု ပြပါ"</string>
-    <string name="communal_widgets_disclaimer_title" msgid="1150954395585308868">"လော့ခ်မျက်နှာပြင် ဝိဂျက်များ"</string>
+    <string name="communal_widgets_disclaimer_title" msgid="1150954395585308868">"လော့ခ်စခရင် ဝိဂျက်များ"</string>
     <string name="communal_widgets_disclaimer_text" msgid="7363411191173297965">"ဝိဂျက်သုံး၍ အက်ပ်ဖွင့်ရန်အတွက် သင်ဖြစ်ကြောင်း အတည်ပြုရန်လိုသည်။ ထို့ပြင် သင့်စက်ပစ္စည်း လော့ခ်ချထားချိန်၌ပင် မည်သူမဆို ၎င်းတို့ကို ကြည့်နိုင်ကြောင်း သတိပြုပါ။ ဝိဂျက်အချို့ကို လော့ခ်မျက်နှာပြင်အတွက် ရည်ရွယ်ထားခြင်း မရှိသဖြင့် ဤနေရာတွင် ထည့်ပါက မလုံခြုံနိုင်ပါ။"</string>
     <string name="communal_widgets_disclaimer_button" msgid="4423059765740780753">"နားလည်ပြီ"</string>
     <string name="accessibility_glanceable_hub_to_dream_button" msgid="7552776300297055307">"စခရင်နားချိန်ပုံ ပြရန်ခလုတ်"</string>
