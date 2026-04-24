@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -190,7 +191,13 @@ constructor(
             }
         }
 
-        LaunchedEffectWithLifecycle(key1 = Unit) { contentViewModel.detectShadeModeChanges() }
+        DisposableEffect(contentViewModel.isDualShade) {
+            // If Dual Shade got disabled while this overlay was shown, the overlay should be
+            // replaced. This can happen when the device is folded.
+            contentViewModel.replaceOverlayIfStale()
+
+            onDispose {}
+        }
 
         Box(
             modifier =

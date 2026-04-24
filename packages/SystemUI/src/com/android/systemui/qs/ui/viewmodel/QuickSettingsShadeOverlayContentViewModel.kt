@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.settingslib.volume.shared.model.AudioStream
-import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
@@ -34,6 +33,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.SceneInteractor.HideOverlayCommand.HideSome
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
@@ -54,12 +54,9 @@ import dagger.assisted.AssistedInject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -108,18 +105,22 @@ constructor(
             mutableStateOf(true)
         }
 
+    /** @see ShadeModeInteractor.isDualShade */
+    val isDualShade: Boolean
+        get() = shadeModeInteractor.isDualShade
+
     /**
      * Whether the shade container transparency effect should be enabled (`true`), or whether to
      * render a fully-opaque shade container (`false`).
      */
     val isTransparencyEnabled: Boolean by
-        windowRootViewBlurInteractor.isBlurCurrentlySupported.map {
-            it && windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
-        }.hydratedStateOf(
-            initialValue =
-                windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
-                    windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
-        )
+        windowRootViewBlurInteractor.isBlurCurrentlySupported
+            .map { it && windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported }
+            .hydratedStateOf(
+                initialValue =
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
+                        windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+            )
 
     val statusBarHeightPx: Int by
         systemBarUtilsState.statusBarHeight.hydratedStateOf(
@@ -174,27 +175,23 @@ constructor(
     }
 
     /**
-     * Monitors changes to the shade mode that would make this overlay stale, and snaps to the
-     * appropriate scene/overlay instead.
-     *
-     * This function must only run while the overlay is shown. Therefore, it shouldn't be part of
-     * [onActivated()] while this overlay uses `alwaysCompose`.
+     * Notifies that this overlay may need to be replaced by a scene. This can happen when the
+     * device is folded.
      */
-    suspend fun detectShadeModeChanges(): Nothing {
-        shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
-            withContext(mainDispatcher) {
-                val loggingReason = "Fold while on quick settings shade"
-                when (shadeMode) {
-                    is ShadeMode.Single ->
-                        sceneInteractor.snapToScene(Scenes.QuickSettings, loggingReason)
-
-                    is ShadeMode.Split -> sceneInteractor.snapToScene(Scenes.Shade, loggingReason)
-
-                    is ShadeMode.Dual -> Unit // Standard case, nothing to do
-                }
+    fun replaceOverlayIfStale() {
+        if (Overlays.QuickSettingsShade in sceneInteractor.currentOverlaysAsState) {
+            when (shadeModeInteractor.shadeMode) {
+                is ShadeMode.Single -> Scenes.QuickSettings
+                is ShadeMode.Split -> Scenes.Shade
+                is ShadeMode.Dual -> null // Standard case, nothing to do
+            }?.let { targetScene ->
+                sceneInteractor.snapToScene(
+                    toScene = targetScene,
+                    loggingReason = "Fold while on quick settings shade",
+                    hideOverlays = HideSome(Overlays.QuickSettingsShade),
+                )
             }
         }
-        awaitCancellation()
     }
 
     /** Notifies that the bounds of the QuickSettings panel have changed. */

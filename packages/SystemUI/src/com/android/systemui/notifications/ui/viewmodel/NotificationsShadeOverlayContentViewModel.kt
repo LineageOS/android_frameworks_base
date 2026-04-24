@@ -34,6 +34,7 @@ import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.SceneInteractor.HideOverlayCommand.HideSome
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.TransitionKeys.SlightlyFasterShadeTransition
@@ -41,7 +42,6 @@ import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
-import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
@@ -129,13 +129,15 @@ constructor(
                         windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
             )
 
-    /**
-     * The horizontal alignment of the notifications shade panel. Ignored on narrow screens, where
-     * the panel is always center-aligned.
-     */
+    /** @see ShadeModeInteractor.notificationStackHorizontalAlignment */
     val alignmentOnWideScreens: Alignment.Horizontal
         get() = shadeModeInteractor.notificationStackHorizontalAlignment
 
+    /** @see ShadeModeInteractor.isDualShade */
+    val isDualShade: Boolean
+        get() = shadeModeInteractor.isDualShade
+
+    /** @see SystemBarUtilsState.statusBarHeight */
     val statusBarHeightPx: Int by
         systemBarUtilsState.statusBarHeight.hydratedStateOf(
             traceName = "NotificationsShadeOverlayContentViewModel#statusBarHeight",
@@ -179,26 +181,20 @@ constructor(
                         }
                     }
             }
+        }
+    }
 
-            // TODO(b/458409871): Does this need to be moved to a detectShadeModeChanges function,
-            //  just like the QuickSettingsShadeOverlayContentViewModel, now that the ShadeScene is
-            //  always composed?
-            launch {
-                shadeModeInteractor.shadeModeFlow
-                    .filter { it !is ShadeMode.Dual }
-                    .distinctUntilChanged()
-                    .collect {
-                        withContext(mainDispatcher) {
-                            val currentOverlays = sceneInteractor.currentOverlaysAsState
-                            if (Overlays.NotificationsShade in currentOverlays) {
-                                sceneInteractor.snapToScene(
-                                    Scenes.Shade,
-                                    loggingReason = "Fold or rotate while on notifications shade",
-                                )
-                            }
-                        }
-                    }
-            }
+    /**
+     * Notifies that this overlay may need to be replaced by a scene. This can happen when the
+     * device is folded.
+     */
+    fun replaceOverlayIfStale() {
+        if (!isDualShade && Overlays.NotificationsShade in sceneInteractor.currentOverlaysAsState) {
+            sceneInteractor.snapToScene(
+                Scenes.Shade,
+                loggingReason = "Fold while on notifications shade",
+                hideOverlays = HideSome(Overlays.NotificationsShade),
+            )
         }
     }
 

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -119,6 +120,14 @@ constructor(
             } else {
                 null
             }
+
+        DisposableEffect(viewModel.isDualShade) {
+            // If Dual Shade got disabled while this overlay was shown, the overlay should be
+            // replaced. This can happen when the device is folded.
+            viewModel.replaceOverlayIfStale()
+
+            onDispose {}
+        }
 
         DisposableEffectWithLifecycle(Unit) {
             onDispose { viewModel.onShadeOverlayBoundsChanged(null) }
@@ -242,9 +251,10 @@ private fun NotificationsShadeClock(modifier: Modifier = Modifier, onClick: () -
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 }
         },
-        modifier = modifier
-            .wrapContentWidth(unbounded = true)
-            .clickable(onClick = onClick, role = Role.Button),
+        modifier =
+            modifier
+                .wrapContentWidth(unbounded = true)
+                .clickable(onClick = onClick, role = Role.Button),
     )
 }
 
