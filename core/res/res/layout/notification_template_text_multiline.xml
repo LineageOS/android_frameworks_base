@@ -20,7 +20,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="top"
-    android:layout_marginTop="@dimen/notification_text_margin_top"
+    android:layout_marginTop="@dimen/notification_2025_text_margin_top"
     android:minHeight="@dimen/notification_text_height"
     android:ellipsize="end"
     android:fadingEdge="horizontal"

@@ -605,9 +605,6 @@
     <!-- Top padding for notification when text is large and narrow (i.e. it has 3 lines -->
     <dimen name="notification_top_pad_large_text_narrow">-4dp</dimen>
 
-    <!-- The margin on top of the text of the notification -->
-    <dimen name="notification_text_margin_top">6dp</dimen>
-
     <!-- The margin on top of the text of the notification to accommodate the large icon -->
     <dimen name="notification_2025_text_margin_top">8dp</dimen>
 
