@@ -52,6 +52,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -944,6 +945,76 @@ class DragResizeInputListenerTest : ShellTestCase() {
                 PointerCoordsBuilder.newBuilder().setCoords(x, y).build(),
             )
             .build()
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_NO_RESIZE_CURSOR)
+    fun testThemedCustomPointerIconManager_registersSettingsObservers() {
+        val mockContext = mock<Context>()
+        val mockContentResolver = mock<android.content.ContentResolver>()
+        whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
+
+        DragResizeInputListener.TaskResizeInputEventReceiver.ThemedCustomPointerIconManager(
+            mockContext,
+            TestHandler(Looper.myLooper()),
+        )
+
+        verify(mockContentResolver)
+            .registerContentObserver(
+                eq(
+                    android.provider.Settings.System.getUriFor(
+                        android.provider.Settings.System.POINTER_SCALE
+                    )
+                ),
+                eq(false),
+                any(),
+                any(),
+            )
+        verify(mockContentResolver)
+            .registerContentObserver(
+                eq(
+                    android.provider.Settings.System.getUriFor(
+                        android.provider.Settings.System.POINTER_FILL_STYLE
+                    )
+                ),
+                eq(false),
+                any(),
+                any(),
+            )
+        verify(mockContentResolver)
+            .registerContentObserver(
+                eq(
+                    android.provider.Settings.System.getUriFor(
+                        android.provider.Settings.System.POINTER_STROKE_STYLE
+                    )
+                ),
+                eq(false),
+                any(),
+                any(),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_NO_RESIZE_CURSOR)
+    fun testThemedCustomPointerIconManager_onChangeClearsCache() {
+        val mockContext = mock<Context>()
+        val mockContentResolver = mock<android.content.ContentResolver>()
+        whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
+
+        val manager =
+            DragResizeInputListener.TaskResizeInputEventReceiver.ThemedCustomPointerIconManager(
+                mockContext,
+                TestHandler(Looper.myLooper()),
+            )
+
+        val observerCaptor = argumentCaptor<android.database.ContentObserver>()
+        verify(mockContentResolver, atLeastOnce())
+            .registerContentObserver(any(), any(), observerCaptor.capture(), any())
+
+        // Trigger onChange
+        observerCaptor.firstValue.onChange(false)
+
+        assertThat(manager.isCacheEmpty).isTrue()
+    }
 
     private fun verifyNoInputChannelGrantRequests() {
         verify(mockWindowSession, never()).grantInputChannel(any())
