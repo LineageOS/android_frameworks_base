@@ -40,3 +40,28 @@ phony {
 phony {
     name: "frameworks-base-overlays-debug",
 }
+
+filegroup {
+    name: "layoutlib-overlays-sources",
+    srcs: [
+        "AvoidAppsInCutoutOverlay/res/**/*",
+        "DesktopCommon/res/**/*",
+        "DisplayCutoutEmulationCornerOverlay/res/**/*",
+        "DisplayCutoutEmulationDoubleOverlay/res/**/*",
+        "DisplayCutoutEmulationHoleOverlay/res/**/*",
+        "DisplayCutoutEmulationNarrowOverlay/res/**/*",
+        "DisplayCutoutEmulationTallOverlay/res/**/*",
+        "DisplayCutoutEmulationWaterfallOverlay/res/**/*",
+        "DisplayCutoutEmulationWideOverlay/res/**/*",
+        "FontNotoSerifSourceOverlay/res/**/*",
+        "HsuAsLogin/res/**/*",
+        "HsumDefaultConfigOverlay/res/**/*",
+        "NavigationBarMode2ButtonOverlay/res/**/*",
+        "NavigationBarMode3ButtonOverlay/res/**/*",
+        "NavigationBarModeGesturalOverlay/res/**/*",
+        "NoCutoutOverlay/res/**/*",
+        "NotesRoleEnabledOverlay/res/**/*",
+        "TransparentNavigationBarOverlay/res/**/*",
+    ],
+    visibility: ["//frameworks/layoutlib"],
+}
