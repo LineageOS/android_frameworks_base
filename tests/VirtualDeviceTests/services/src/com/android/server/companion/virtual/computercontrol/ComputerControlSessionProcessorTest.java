@@ -20,6 +20,7 @@ import static android.companion.virtual.computercontrol.ComputerControlSessionPa
 
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionProcessor.MAXIMUM_CONCURRENT_SESSIONS;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -91,6 +92,7 @@ import com.android.server.companion.virtual.computercontrol.allowlist.ComputerCo
 import com.android.server.input.InputManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -221,6 +223,10 @@ public class ComputerControlSessionProcessorTest {
     @Mock
     private ComputerControlAllowlistController mAllowlistController;
     @Mock
+    private ComputerControlConsentController mConsentController;
+    @Mock
+    private PermissionManagerServiceInterface mPermissionManager;
+    @Mock
     private IComputerControlLifecycleCallback mLifecycleCallback;
     @Mock
     private Surface mSurface;
@@ -228,6 +234,9 @@ public class ComputerControlSessionProcessorTest {
     private ArgumentCaptor<Intent> mIntentArgumentCaptor;
     @Captor
     private ArgumentCaptor<IComputerControlSession> mSessionArgumentCaptor;
+    @Captor
+    private ArgumentCaptor<ComputerControlConsentController.ConsentRevocationListener>
+            mConsentListenerCaptor;
 
     private ComputerControlSessionProcessor mProcessor;
     private AutoCloseable mMockitoSession;
@@ -254,6 +263,9 @@ public class ComputerControlSessionProcessorTest {
 
         LocalServices.removeServiceForTest(NotificationManagerInternal.class);
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
+
+        LocalServices.removeServiceForTest(PermissionManagerServiceInterface.class);
+        LocalServices.addService(PermissionManagerServiceInterface.class, mPermissionManager);
 
         Context context = spy(new ContextWrapper(
                 InstrumentationRegistry.getInstrumentation().getTargetContext()));
@@ -307,7 +319,7 @@ public class ComputerControlSessionProcessorTest {
                 anyInt())).thenReturn(true);
         when(mAllowlistController.isPackageAutomatable(
                 eq(TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), any())).thenReturn(true);
-        when(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
+        when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
                 anyString())).thenReturn(true);
 
         when(mAuthenticationPolicyService.isAgentAuthorized(any(), anyInt(), any()))
@@ -315,7 +327,7 @@ public class ComputerControlSessionProcessorTest {
 
         mProcessor = new ComputerControlSessionProcessor(
                 context, mVirtualDeviceManagerInternal, mVirtualDeviceFactory,
-                mPendingIntentFactory, mAllowlistController);
+                mPendingIntentFactory, mAllowlistController, mConsentController);
     }
 
     @After
@@ -328,6 +340,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.initialize();
 
         verify(mAllowlistController).initialize();
+        verify(mConsentController).initialize();
     }
 
     @Test
@@ -889,49 +902,66 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    public void removeAppFromAutomatableAppListForAgent_closesSession() throws Exception {
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+    public void addAppToAutomatableAppListForAgent_delegatesToConsentController() {
+        mProcessor.addAppToAutomatableAppListForAgent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
 
+        verify(mConsentController).addAppToAutomatableAppListForAgent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
+    }
+
+    @Test
+    public void removeAppFromAutomatableAppListForAgent_delegatesToConsentController() {
         mProcessor.removeAppFromAutomatableAppListForAgent(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
 
-        verify(mVirtualDevice, timeout(SESSION_CLOSE_TIMEOUT_MS)).close();
+        verify(mConsentController).removeAppFromAutomatableAppListForAgent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
     }
 
     @Test
-    public void removeAppFromAutomatableAppListForAgent_differentPackage_doesNotCloseSession()
-            throws Exception {
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
-
-        mProcessor.removeAppFromAutomatableAppListForAgent(
-                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, ANOTHER_TARGET_PACKAGE);
-
-        verify(mVirtualDevice, never()).close();
-    }
-
-    @Test
-    public void clearAutomatableAppListForAgent_closesSession() throws Exception {
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
-
+    public void clearAutomatableAppListForAgent_delegatesToConsentController() {
         mProcessor.clearAutomatableAppListForAgent(ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
 
+        verify(mConsentController).clearAutomatableAppListForAgent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
+    }
+
+    @Test
+    public void onConsentRevoked_closesSession() throws Exception {
+        verify(mConsentController).setConsentRevocationListener(mConsentListenerCaptor.capture());
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
+                .onSessionCreated(anyInt(), any());
+
+        when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(
+                anyInt(), anyString(), anyString())).thenReturn(false);
+        mConsentListenerCaptor.getValue().onConsentRevoked(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
+
         verify(mVirtualDevice, timeout(SESSION_CLOSE_TIMEOUT_MS)).close();
+    }
+
+    @Test
+    public void getAutomatableAppListForAgent_delegatesToConsentController() {
+        String[] apps = {"app1", "app2"};
+        when(mConsentController.getAutomatableAppListForAgent(anyInt(), anyString()))
+                .thenReturn(apps);
+
+        String[] result = mProcessor.getAutomatableAppListForAgent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
+
+        assertArrayEquals(apps, result);
+        verify(mConsentController).getAutomatableAppListForAgent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
     }
 
     @Test
     @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void processNewSessionRequest_perAppConsentEnabled_notAutomatable_sendsPendingIntent()
             throws Exception {
-        when(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
+        when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
                 anyString())).thenReturn(false);
 
         mProcessor.processNewSessionRequest(
@@ -947,7 +977,7 @@ public class ComputerControlSessionProcessorTest {
             throws Exception {
         when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
                 .thenReturn(AppOpsManager.MODE_IGNORED);
-        when(mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
+        when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
                 anyString())).thenReturn(false);
 
         mProcessor.processNewSessionRequest(

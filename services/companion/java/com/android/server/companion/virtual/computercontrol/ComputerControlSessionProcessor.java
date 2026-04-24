@@ -63,6 +63,7 @@ import android.util.Slog;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
@@ -106,6 +107,7 @@ public final class ComputerControlSessionProcessor {
     private final VirtualDeviceFactory mVirtualDeviceFactory;
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlAllowlistController mAllowlistController;
+    private final ComputerControlConsentController mConsentController;
 
     // Lazily initialized on-demand by getAuthenticationPolicyManager()
     @Nullable
@@ -141,7 +143,8 @@ public final class ComputerControlSessionProcessor {
             VirtualDeviceFactory virtualDeviceFactory) {
         this(context, virtualDeviceManagerInternal, virtualDeviceFactory,
                 ComputerControlPendingIntentFactory.DEFAULT,
-                new ComputerControlAllowlistController(context));
+                new ComputerControlAllowlistController(context),
+                new ComputerControlConsentController(context, BackgroundThread.getExecutor()));
     }
 
     @VisibleForTesting
@@ -149,7 +152,8 @@ public final class ComputerControlSessionProcessor {
             Context context, VirtualDeviceManagerInternal virtualDeviceManagerInternal,
             VirtualDeviceFactory virtualDeviceFactory,
             ComputerControlPendingIntentFactory pendingIntentFactory,
-            ComputerControlAllowlistController allowlistController) {
+            ComputerControlAllowlistController allowlistController,
+            ComputerControlConsentController consentController) {
         mContext = context;
         mVirtualDeviceManagerInternal = virtualDeviceManagerInternal;
         mVirtualDeviceFactory = virtualDeviceFactory;
@@ -163,13 +167,34 @@ public final class ComputerControlSessionProcessor {
         mActivityTaskManagerInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
         mNotificationManagerInternal = LocalServices.getService(NotificationManagerInternal.class);
         mAllowlistController = allowlistController;
+        mConsentController = consentController;
+        mConsentController.setConsentRevocationListener(this::onConsentRevoked);
         mReferenceDisplayAddress = context.getString(
                 R.string.config_computerControlReferenceDisplayPhysicalAddress);
+    }
+
+    private void onConsentRevoked(int agentUid, @NonNull String agentPackageName) {
+        synchronized (mSessions) {
+            for (int i = mSessions.size() - 1; i >= 0; i--) {
+                ComputerControlSessionImpl session = mSessions.valueAt(i);
+                if (session.getOwnerPackageName().equals(agentPackageName)
+                        && session.getOwnerUserId() == UserHandle.getUserId(agentUid)) {
+                    for (String targetPkg : session.getAllowlistedPackages()) {
+                        if (!mConsentController.doesAgentHaveConsentToAutomateTargetApp(
+                                agentUid, agentPackageName, targetPkg)) {
+                            session.close(CLOSE_REASON_USER_INITIATED);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** Perform initialization tasks (if any). */
     public void initialize() {
         mAllowlistController.initialize();
+        mConsentController.initialize();
     }
 
     /** Listen to state changes for all ComputerControlSessions. */
@@ -226,7 +251,7 @@ public final class ComputerControlSessionProcessor {
             if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
                 for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
                     final String packageName = request.params().getTargetPackageNames().get(i);
-                    if (!mAllowlistController.doesAgentHaveConsentToAutomateTargetApp(
+                    if (!mConsentController.doesAgentHaveConsentToAutomateTargetApp(
                             request.ownerUid(), request.ownerPackageName(), packageName)) {
                         targetPackagesForConsentRequest.add(packageName);
                     }
@@ -380,7 +405,7 @@ public final class ComputerControlSessionProcessor {
      */
     public void addAppToAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName,
             @NonNull String packageName) {
-        mAllowlistController.addAppToAutomatableAppListForAgent(agentUid, agentPackageName,
+        mConsentController.addAppToAutomatableAppListForAgent(agentUid, agentPackageName,
                 packageName);
     }
 
@@ -390,42 +415,22 @@ public final class ComputerControlSessionProcessor {
     public void removeAppFromAutomatableAppListForAgent(int agentUid,
             @NonNull String agentPackageName,
             @NonNull String packageName) {
-        mAllowlistController.removeAppFromAutomatableAppListForAgent(agentUid, agentPackageName,
+        mConsentController.removeAppFromAutomatableAppListForAgent(agentUid, agentPackageName,
                 packageName);
-        // Close any ongoing automation session for the agent where the agent is automating the
-        // removed automatable app.
-        synchronized (mSessions) {
-            for (int i = 0; i < mSessions.size(); i++) {
-                ComputerControlSessionImpl session = mSessions.valueAt(i);
-                if (session.getOwnerPackageName().equals(agentPackageName)
-                        && session.isAutomatingPackage(packageName)) {
-                    session.close(CLOSE_REASON_USER_INITIATED);
-                }
-            }
-        }
     }
 
     /**
      * Clears the automatable app list for the specified agent.
      */
     public void clearAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
-        mAllowlistController.clearAutomatableAppListForAgent(agentUid, agentPackageName);
-        // Close any ongoing automation session for the agent
-        synchronized (mSessions) {
-            for (int i = 0; i < mSessions.size(); i++) {
-                ComputerControlSessionImpl session = mSessions.valueAt(i);
-                if (session.getOwnerPackageName().equals(agentPackageName)) {
-                    session.close(CLOSE_REASON_USER_INITIATED);
-                }
-            }
-        }
+        mConsentController.clearAutomatableAppListForAgent(agentUid, agentPackageName);
     }
 
     /**
      * Returns the automatable app list for the specified agent.
      */
     public String[] getAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
-        return mAllowlistController.getAutomatableAppListForAgent(agentUid, agentPackageName);
+        return mConsentController.getAutomatableAppListForAgent(agentUid, agentPackageName);
     }
 
     /**
