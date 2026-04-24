@@ -9535,7 +9535,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public @MultiuserManagedDeviceProvisioningState int
             getMultiuserManagedDeviceProvisioningState() {
         Preconditions.checkCallAuthorization(
-                hasCallingOrSelfPermission(MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE));
+                hasCallingOrSelfPermission(MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE)
+                || hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
         return getMultiuserManagedDeviceProvisioningStateUnchecked();
     }
 

@@ -50,6 +50,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLI
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIPE_DATA;
 import static android.Manifest.permission.MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE;
+import static android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS;
 import static android.Manifest.permission.QUERY_ADMIN_POLICY;
 import static android.Manifest.permission.QUERY_DEVICE_STOLEN_STATE;
 import static android.Manifest.permission.REQUEST_PASSWORD_COMPLEXITY;
@@ -10357,12 +10358,15 @@ public class DevicePolicyManager {
      * @return The current managed provisioning state of the multiuser device.
      *
      * @throws SecurityException if the caller does not hold
-     *         {@code MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE} permission.
+     *         {@code MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE} or
+     *         {@code MANAGE_PROFILE_AND_DEVICE_OWNERS} permission.
      * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
-    @RequiresPermission(value = MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE)
+    @RequiresPermission(anyOf = {
+            MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE,
+            MANAGE_PROFILE_AND_DEVICE_OWNERS})
     public @MultiuserManagedDeviceProvisioningState int
             getMultiuserManagedDeviceProvisioningState() {
         if (mService != null) {
