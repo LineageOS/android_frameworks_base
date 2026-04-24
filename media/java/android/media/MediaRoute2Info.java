@@ -1525,6 +1525,24 @@ public final class MediaRoute2Info implements Parcelable {
     }
 
     /**
+     * Whether the given routing type is a privileged type.
+     *
+     * @hide
+     */
+    public static boolean isPrivilegedRoutingType(@RoutingType int routingType) {
+        return switch (routingType) {
+            case ROUTING_TYPE_AUDIO_PROJECTION,
+                    ROUTING_TYPE_DISPLAY_MIRRORING,
+                    ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION,
+                    ROUTING_TYPE_DISPLAY_EXTENSION,
+                    ROUTING_TYPE_APP_PROJECTION ->
+                    true;
+            case ROUTING_TYPE_OTHER, ROUTING_TYPE_REMOTE -> false;
+            default -> throw new IllegalArgumentException();
+        };
+    }
+
+    /**
      * Returns the string representation of a specific {@code routingType}.
      *
      * @hide
