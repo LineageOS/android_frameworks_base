@@ -45,6 +45,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -91,6 +92,7 @@ import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.UiServiceTestCase;
+import com.android.server.notification.ManagedServices.ManagedServiceInfo;
 
 import com.google.android.collect.Lists;
 
@@ -173,7 +175,8 @@ public class ManagedServicesTest extends UiServiceTestCase {
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
         return FlagsParameterization.allCombinationsOf(
-                android.app.Flags.FLAG_BACKUP_RESTORE_LOGGING);
+                android.app.Flags.FLAG_BACKUP_RESTORE_LOGGING,
+                Flags.FLAG_MANAGED_SERVICES_DISCARD_ZOMBIE_CALLBACKS);
     }
 
     public ManagedServicesTest(FlagsParameterization flags) {
@@ -1180,6 +1183,7 @@ public class ManagedServicesTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(Flags.FLAG_IGNORE_DUPLICATE_BINDINGS)
+    @DisableFlags(Flags.FLAG_MANAGED_SERVICES_DISCARD_ZOMBIE_CALLBACKS)
     public void duplicateBindingsIgnored() throws PackageManager.NameNotFoundException {
         Context context = mock(Context.class);
         PackageManager pm = mock(PackageManager.class);
@@ -2817,6 +2821,172 @@ public class ManagedServicesTest extends UiServiceTestCase {
 
         assertThat(mService.isBound(cn, mUserId)).isFalse();
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGED_SERVICES_DISCARD_ZOMBIE_CALLBACKS)
+    public void registerUnregister_serviceIsNotConnected() throws Exception {
+        Context context = mockContext();
+        ArgumentCaptor<ServiceConnection> connectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        when(context.bindServiceAsUser(any(), connectionCaptor.capture(), any(), any()))
+                .thenReturn(true);
+        ManagedServices managedServices = new TestManagedServices(context, mLock, mUserProfiles,
+                mIpm, APPROVAL_BY_COMPONENT);
+        ComponentName cn = ComponentName.unflattenFromString("a/a");
+        mockServiceInfoWithMetaData(List.of(cn), managedServices, new ArrayMap<>());
+        managedServices.addApprovedList("a/a", mUserId, true);
+
+        managedServices.registerService(cn, mUserId);
+        assertThat(connectionCaptor.getAllValues()).hasSize(1);
+        ServiceConnection sc = connectionCaptor.getAllValues().get(0);
+        // BEFORE we got onServiceConnected, we immediately disable!
+        managedServices.setComponentState(cn, mUserId, false);
+        sc.onServiceConnected(cn, mock(IBinder.class), NULL_BINDER_SESSION);
+
+        // The "late" onServiceConnected was ignored.
+        assertThat(managedServices.getServices()).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGED_SERVICES_DISCARD_ZOMBIE_CALLBACKS)
+    public void zombieOnServiceConnected_noDuplicateService() throws Exception {
+        Context context = mockContext();
+        ArgumentCaptor<ServiceConnection> connectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        when(context.bindServiceAsUser(any(), connectionCaptor.capture(), any(), any()))
+                .thenReturn(true);
+        ManagedServices managedServices = new TestManagedServices(context, mLock, mUserProfiles,
+                mIpm, APPROVAL_BY_COMPONENT);
+        ComponentName cn = ComponentName.unflattenFromString("a/a");
+        mockServiceInfoWithMetaData(List.of(cn), managedServices, new ArrayMap<>());
+        managedServices.addApprovedList("a/a", mUserId, true);
+
+        // 1. First bind request (generates sc1).
+        managedServices.registerService(cn, mUserId);
+        ServiceConnection sc1 = connectionCaptor.getAllValues().get(0);
+
+        // 2. Unbind Request. Removes the "intent" to be bound from mServicesBoundWithConnection
+        // also unbinding from the connextion.
+        managedServices.setComponentState(cn, mUserId, false);
+        verify(context).unbindService(eq(sc1));
+        clearInvocations(context);
+
+        // 3. Second bind request.
+        managedServices.setComponentState(cn, mUserId, true);
+        assertThat(connectionCaptor.getAllValues()).hasSize(2);
+        ServiceConnection sc2 = connectionCaptor.getAllValues().get(1);
+
+        // We haven't received any onServiceConnected() yet.
+        assertThat(managedServices.getServices()).isEmpty();
+
+        // Trigger the "zombie" callback (i.e. we simulate the system delivering the callback for
+        // the FIRST connection sc1, which was already unbound in step 2).
+        sc1.onServiceConnected(cn, mock(IBinder.class), NULL_BINDER_SESSION);
+
+        // This was IGNORED because we know it's not the one we wanted. The binding was also
+        // immediately discarded.
+        assertThat(managedServices.getServices()).isEmpty();
+        verify(context).unbindService(eq(sc1));
+
+        // Trigger the "real" callback now.
+        sc2.onServiceConnected(cn, mock(IBinder.class), NULL_BINDER_SESSION);
+
+        // And verify that only one service is now connected.
+        assertThat(managedServices.getServices()).hasSize(1);
+        assertThat(managedServices.getServices().get(0).connection).isEqualTo(sc2);
+        verify(context, never()).unbindService(eq(sc2));
+    }
+
+    /** Returns a {@link Context} with a PackageManager for which every app is valid. */
+    private Context mockContext() {
+        Context context = mock(Context.class);
+        PackageManager pm = mock(PackageManager.class);
+        ApplicationInfo ai = new ApplicationInfo();
+        ai.targetSdkVersion = Build.VERSION_CODES.CUR_DEVELOPMENT;
+        when(context.getPackageName()).thenReturn(mPkg);
+        when(context.getUserId()).thenReturn(mUserId);
+        when(context.getPackageManager()).thenReturn(pm);
+        try {
+            when(pm.getApplicationInfo(anyString(), anyInt())).thenReturn(ai);
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new RuntimeException("Should not throw; it's a mock!", e);
+        }
+        return context;
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGED_SERVICES_DISCARD_ZOMBIE_CALLBACKS)
+    @DisableFlags(Flags.FLAG_IGNORE_DUPLICATE_BINDINGS)
+    public void testAvoidDuplicateBindings() throws Exception {
+        Context context = mock(Context.class);
+        PackageManager pm = mock(PackageManager.class);
+        ApplicationInfo ai = new ApplicationInfo();
+        ai.targetSdkVersion = Build.VERSION_CODES.CUR_DEVELOPMENT;
+
+        when(context.getPackageName()).thenReturn(mPkg);
+        when(context.getUserId()).thenReturn(mUser.getIdentifier());
+        when(context.getPackageManager()).thenReturn(pm);
+        when(pm.getApplicationInfo(anyString(), anyInt())).thenReturn(ai);
+
+        ManagedServices service = new TestManagedServices(context, mLock, mUserProfiles, mIpm,
+                APPROVAL_BY_COMPONENT) {
+            @Override
+            protected void onServiceAdded(ManagedServiceInfo info) {
+                super.onServiceAdded(info);
+            }
+        };
+        ComponentName cn = ComponentName.unflattenFromString("a/a");
+        ArgumentCaptor<ServiceConnection> connectionCaptor = ArgumentCaptor.forClass(
+                ServiceConnection.class);
+        when(context.bindServiceAsUser(any(), connectionCaptor.capture(), any(), any())).thenReturn(
+                true);
+
+        // Bind service successfully
+        service.registerService(cn, 0);
+        assertThat(connectionCaptor.getAllValues().size()).isEqualTo(1);
+        ServiceConnection sc = connectionCaptor.getAllValues().get(0);
+        sc.onServiceConnected(cn, mock(IBinder.class), NULL_BINDER_SESSION);
+        assertEquals(1, service.mServices.size());
+        assertTrue(service.isBound(cn, 0));
+
+        // Then kill the binding
+        sc.onBindingDied(cn);
+        assertFalse(service.isBound(cn, 0));
+
+        // Check that the mServices still contains the service
+        List<ManagedServiceInfo> servicesList = service.getServices();
+        assertThat(servicesList.size()).isEqualTo(1);
+        Mockito.reset(context);
+        when(context.getPackageName()).thenReturn(mPkg);
+        when(context.getUserId()).thenReturn(mUser.getIdentifier());
+        when(context.getPackageManager()).thenReturn(pm);
+        when(pm.getApplicationInfo(anyString(), anyInt())).thenReturn(ai);
+
+        connectionCaptor = ArgumentCaptor.forClass(ServiceConnection.class);
+        when(context.bindServiceAsUser(any(), connectionCaptor.capture(), any(), any())).thenReturn(
+                true);
+
+        // Call registerService 2x
+        service.registerService(cn, 0);
+        // 2nd call to registerService before 1st onServiceConnected
+        service.registerService(cn, 0);
+
+        for (ServiceConnection serviceConn : connectionCaptor.getAllValues()) {
+            serviceConn.onServiceConnected(cn, mock(IBinder.class), NULL_BINDER_SESSION);
+        }
+
+        assertEquals(1, service.mServices.size());
+
+        // Check that a single binding is active for the service
+        servicesList = service.getServices();
+        assertThat(servicesList.size()).isEqualTo(1);
+        for (ManagedServiceInfo info : servicesList) {
+            assertThat(info.component).isEqualTo(cn);
+            assertThat(info.userid).isEqualTo(0);
+        }
+        assertTrue(service.isBound(cn, 0));
+    }
+
 
     private void mockServiceInfoWithMetaData(List<ComponentName> componentNames,
             ManagedServices service, ArrayMap<ComponentName, Bundle> metaDatas)
