@@ -112,6 +112,28 @@ class DreamSetupViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun onEvent_notNow_incrementsFailureCount_andDismissesAfterMaxAttempts() =
+        kosmos.runTest {
+            val state by collectLastValue(repository.setupState(flowId))
+            assertThat(state).isEqualTo(SetupState.NotStarted)
+
+            underTest.onEvent(DreamSetupEvent.NotNow)
+            advanceUntilIdle()
+            assertThat(state).isInstanceOf(SetupState.Snoozed::class.java)
+            assertThat(fakeUiEventLogger.eventId(0))
+                .isEqualTo(DreamSetupUiEvent.DREAM_SETUP_SNOOZED.id)
+
+            // 2nd NotNow - should trigger permanent dismissal (max count is 2)
+            underTest.onEvent(DreamSetupEvent.NotNow)
+            advanceUntilIdle()
+            assertThat(state).isEqualTo(SetupState.Dismissed)
+            assertThat(fakeUiEventLogger.eventId(1))
+                .isEqualTo(DreamSetupUiEvent.DREAM_SETUP_DISMISSED.id)
+
+            verify(starter, never()).postStartActivityDismissingKeyguard(any(), any(), any())
+        }
+
+    @Test
     fun onEvent_notNow_snoozesForTwoWeeks() =
         kosmos.runTest {
             val now = System.currentTimeMillis()
