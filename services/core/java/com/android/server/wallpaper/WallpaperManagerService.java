@@ -145,7 +145,6 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1254,16 +1253,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                     t.traceEnd();
                     mReply = null;
                 }
-            }
-        }
-
-        @Override
-        public ParcelFileDescriptor setWallpaper(String name) {
-            synchronized (mLock) {
-                if (mWallpaper.connection == this) {
-                    return updateWallpaperBitmapLocked(name, mWallpaper, null);
-                }
-                return null;
             }
         }
     }
