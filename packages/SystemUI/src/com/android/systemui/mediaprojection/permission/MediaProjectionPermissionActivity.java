@@ -457,6 +457,7 @@ public class MediaProjectionPermissionActivity extends Activity {
         }
         intent.putExtra(ShareScreenActivity.EXTRA_HOST_APP_USER_HANDLE, getHostUserHandle());
         intent.putExtra(ShareScreenActivity.EXTRA_PACKAGE_NAME, mPackageName);
+        intent.putExtra(ShareScreenActivity.EXTRA_HOST_APP_TASK_ID, getTaskId());
         intent.putExtra(ShareScreenActivity.EXTRA_HOST_APP_UID, getLaunchedFromUid());
         intent.putExtra(EXTRA_USER_REVIEW_GRANTED_CONSENT, mReviewGrantedConsentRequired);
         intent.putExtra(MediaProjectionManager.EXTRA_MEDIA_PROJECTION_CONFIG, config);

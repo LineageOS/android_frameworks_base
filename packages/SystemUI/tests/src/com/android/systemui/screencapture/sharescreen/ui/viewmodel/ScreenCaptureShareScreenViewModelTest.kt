@@ -28,6 +28,7 @@ import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionConfig.PROJECTION_SOURCE_APP_CONTENT
 import android.media.projection.MediaProjectionConfig.PROJECTION_SOURCE_DISPLAY
 import android.media.projection.ReviewGrantedConsentResult
+import android.os.Bundle
 import android.os.UserHandle
 import android.view.Display
 import androidx.core.graphics.createBitmap
@@ -73,6 +74,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -128,21 +130,29 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         }
     }
 
-    private fun setupViewModel(config: MediaProjectionConfig? = null) {
-        val finalConfig =
-            config
-                ?: mock<MediaProjectionConfig> {
-                    on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                    on { isSourceEnabled(any()) } doReturn true
-                }
+    private fun createConfig(
+        initialSource: Int = PROJECTION_SOURCE_APP_CONTENT,
+        appEnabled: Boolean = true,
+        appContentEnabled: Boolean = true,
+        displayEnabled: Boolean = true,
+    ): MediaProjectionConfig =
+        mock<MediaProjectionConfig> {
+            on { initiallySelectedSource } doReturn initialSource
+            on { isSourceEnabled(PROJECTION_SOURCE_APP_CONTENT) } doReturn appContentEnabled
+            on { isSourceEnabled(MediaProjectionConfig.PROJECTION_SOURCE_APP) } doReturn appEnabled
+            on { isSourceEnabled(PROJECTION_SOURCE_DISPLAY) } doReturn displayEnabled
+        }
+
+    private fun setupViewModel(config: MediaProjectionConfig, hostTaskId: Int = -1) {
         kosmos.shareScreenUiInteractor.initialize(
             projection = null,
             reviewGrantedConsentRequired = true,
             hostUserHandle = UserHandle.CURRENT,
             uid = 100,
             packageName = context.packageName,
+            hostTaskId = hostTaskId,
             initialDisplayId = 0,
-            config = finalConfig,
+            config = config,
         )
         viewModel.activateIn(kosmos.testScope)
 
@@ -153,7 +163,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun initialState_initialSourceIsAppContent_showsAppContentsViewModel() =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig(initialSource = PROJECTION_SOURCE_APP_CONTENT))
 
             // Assert that the initial values are as expected upon creation and activation.
             assertThat(viewModel.currentTargetsModel).isInstanceOf(AppContentsViewModel::class.java)
@@ -165,13 +175,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     fun initialState_initialSourceIsEntireScreen_showsDisplaysViewModel() =
         kosmos.runTest {
             // Setup the interactor for this specific test case.
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_DISPLAY
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel(config = createConfig(initialSource = PROJECTION_SOURCE_DISPLAY))
 
             // Assert that the initial values are as expected upon creation and activation.
             assertThat(viewModel.currentTargetsModel).isInstanceOf(DisplaysViewModel::class.java)
@@ -182,15 +186,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     fun initialState_appContentSharingDisabled_showsAppSharing() =
         kosmos.runTest {
             // Setup the interactor for this specific test case.
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { isSourceEnabled(PROJECTION_SOURCE_APP_CONTENT) } doReturn false
-                        on { isSourceEnabled(MediaProjectionConfig.PROJECTION_SOURCE_APP) } doReturn
-                            true
-                        on { isSourceEnabled(PROJECTION_SOURCE_DISPLAY) } doReturn true
-                    }
-            )
+            setupViewModel(config = createConfig(appContentEnabled = false))
 
             assertThat(viewModel.isAppContentSharingEnabled).isFalse()
             assertThat(viewModel.currentTargetsModel).isInstanceOf(RecentTasksViewModel::class.java)
@@ -200,15 +196,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     fun initialState_appAndAppContentSharingDisabled_showsDisplaySharing() =
         kosmos.runTest {
             // Setup the interactor for this specific test case.
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { isSourceEnabled(PROJECTION_SOURCE_APP_CONTENT) } doReturn false
-                        on { isSourceEnabled(MediaProjectionConfig.PROJECTION_SOURCE_APP) } doReturn
-                            false
-                        on { isSourceEnabled(PROJECTION_SOURCE_DISPLAY) } doReturn true
-                    }
-            )
+            setupViewModel(config = createConfig(appEnabled = false, appContentEnabled = false))
 
             assertThat(viewModel.isAppContentSharingEnabled).isFalse()
             assertThat(viewModel.isAppSharingEnabled).isFalse()
@@ -218,7 +206,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onShareClicked_appTarget_sharingApproved() =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig())
             val isChipVisible by
                 collectLastValue(kosmos.shareScreenPrivacyIndicatorInteractor.isChipVisible)
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
@@ -275,23 +263,29 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     fun onShareClicked_foregroundHostAppTarget_sharingApprovedWithoutLaunch() =
         kosmos.runTest {
             val projection = mock<android.media.projection.IMediaProjection>()
-            setupViewModel()
+            val hostTaskId = 42
+            // Matching hostTaskId and taskId=42 ensures we skip launch.
+            setupViewModel(config = createConfig(), hostTaskId = hostTaskId)
+
+            // Re-initialize to provide the mock projection
             kosmos.shareScreenUiInteractor.initialize(
                 projection = projection,
                 reviewGrantedConsentRequired = true,
                 hostUserHandle = UserHandle.of(100),
                 uid = 100,
                 packageName = context.packageName,
+                hostTaskId = hostTaskId,
                 initialDisplayId = 0,
-                config = mock(),
+                config = createConfig(),
             )
-            val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
-            val target = ScreenCaptureTarget.App(displayId = 0, taskId = 42)
 
-            // Task matches host package and is foreground
+            val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
+            val target = ScreenCaptureTarget.App(displayId = 0, taskId = hostTaskId)
+
+            // Task matches host package, host ID, and is foreground
             val hostRecentTask =
                 RecentTask(
-                    taskId = 42,
+                    taskId = hostTaskId,
                     displayId = 0,
                     userId = 100,
                     topActivityComponent = ComponentName(context.packageName, "HostClass"),
@@ -320,7 +314,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
 
             // Verify setLaunchCookie and taskId were set on the projection binder
             org.mockito.kotlin.verify(projection).setLaunchCookie(any())
-            org.mockito.kotlin.verify(projection).setTaskId(42)
+            org.mockito.kotlin.verify(projection).setTaskId(hostTaskId)
 
             // Verify AsyncActivityLauncher was NEVER called
             org.mockito.kotlin
@@ -332,9 +326,67 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun onShareClicked_pwaHostAppTargetInForeground_sharingApprovedWithoutLaunch() =
+        kosmos.runTest {
+            val projection = mock<android.media.projection.IMediaProjection>()
+            val hostTaskId = 123
+            val pwaPackageName = "com.google.android.apps.tachyon"
+            val chromePackageName = "com.android.chrome"
+
+            // Initialize the interactor with Chrome as the host package,
+            // but Task 123 as the host task.
+            kosmos.shareScreenUiInteractor.initialize(
+                projection = projection,
+                reviewGrantedConsentRequired = true,
+                hostUserHandle = UserHandle.of(100),
+                uid = 100,
+                packageName = chromePackageName,
+                initialDisplayId = 0,
+                config = mock(),
+                hostTaskId = hostTaskId,
+            )
+            viewModel.activateIn(kosmos.testScope)
+
+            val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
+            val target = ScreenCaptureTarget.App(displayId = 0, taskId = hostTaskId)
+
+            // Mock the task: It has the PWA package name (tachyon),
+            // but the same Task ID (123) and is in the foreground.
+            val pwaTask =
+                RecentTask(
+                    taskId = hostTaskId,
+                    displayId = 0,
+                    userId = 100,
+                    topActivityComponent = ComponentName(pwaPackageName, "MeetingActivity"),
+                    baseIntentComponent = ComponentName(pwaPackageName, "MeetingActivity"),
+                    baseIntent = Intent(),
+                    colorBackground = 0,
+                    isForegroundTask = true,
+                    userType = UserType.MAIN,
+                    splitBounds = null,
+                )
+            val fakeRecentTaskViewModel =
+                kosmos.recentTaskViewModelFactory.create(ScreenCaptureRecentTask(pwaTask))
+            kosmos.fakeScreenCaptureRecentTaskRepository.setRecentTasks(pwaTask)
+
+            kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
+            viewModel.setTargetViewModel(target)
+            kosmos.fakeMediaProjectionServiceHelperWrapper
+
+            viewModel.onShareClicked()
+
+            assertThat(sharingState)
+                .isInstanceOf(ShareScreenUiInteractor.SharingState.Approved::class.java)
+            org.mockito.kotlin
+                .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.never())
+                .startActivityAsUser(any(), any(), any(), any())
+            org.mockito.kotlin.verify(projection).setTaskId(hostTaskId)
+        }
+
+    @Test
     fun onShareClicked_foregroundOtherAppTarget_sharingApprovedWithLaunch() =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig())
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
             val target = ScreenCaptureTarget.App(displayId = 0, taskId = 42)
 
@@ -386,16 +438,84 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun onShareClicked_samePackageDifferentTaskId_sharingApprovedWithLaunch() =
+        kosmos.runTest {
+            val hostTaskId = 1000
+            val targetTaskId = 2000
+            setupViewModel(config = createConfig(), hostTaskId = hostTaskId)
+
+            val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
+            val target = ScreenCaptureTarget.App(displayId = 0, taskId = targetTaskId)
+
+            // Same package as host, but DIFFERENT taskId.
+            val otherWindowTask =
+                RecentTask(
+                    taskId = targetTaskId,
+                    displayId = 0,
+                    userId = UserHandle.CURRENT.identifier,
+                    topActivityComponent = ComponentName(context.packageName, "OtherWindow"),
+                    baseIntentComponent = ComponentName(context.packageName, "OtherWindow"),
+                    baseIntent = Intent(),
+                    colorBackground = 0,
+                    isForegroundTask = true,
+                    userType = UserType.MAIN,
+                    splitBounds = null,
+                )
+            val fakeRecentTaskViewModel =
+                kosmos.recentTaskViewModelFactory.create(ScreenCaptureRecentTask(otherWindowTask))
+
+            kosmos.fakeScreenCaptureRecentTaskRepository.setRecentTasks(otherWindowTask)
+
+            val mockUserPackageManager = mock<PackageManager>()
+            whenever(mockUserPackageManager.getLaunchIntentForPackage(any<String>()))
+                .thenReturn(Intent())
+            val mockUserContext = mock<Context>()
+            whenever(mockUserContext.packageManager).thenReturn(mockUserPackageManager)
+            context.prepareCreateContextAsUser(UserHandle.CURRENT, mockUserContext)
+
+            val bundleCaptor = ArgumentCaptor.forClass(Bundle::class.java)
+            whenever(
+                    kosmos.mockAsyncActivityLauncher.startActivityAsUser(
+                        any(),
+                        any(),
+                        bundleCaptor.capture(),
+                        any(),
+                    )
+                )
+                .thenAnswer {
+                    it.getArgument<(WaitResult) -> Unit>(3).invoke(WaitResult())
+                    true
+                }
+            kosmos.fakeMediaProjectionServiceHelperWrapper
+
+            kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
+            viewModel.setTargetViewModel(target)
+
+            viewModel.onShareClicked()
+
+            // Verify launch WAS triggered.
+            org.mockito.kotlin
+                .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.atLeastOnce())
+                .startActivityAsUser(any(), any(), any(), any())
+
+            // Verify that the launch targeted the correct Task ID.
+            // "android.activity.launchTaskId" is the internal key used by ActivityOptions.
+            assertThat(bundleCaptor.value.getInt("android.activity.launchTaskId"))
+                .isEqualTo(targetTaskId)
+        }
+
+    @Test
     fun onShareClicked_nonForegroundHostAppTarget_sharingApprovedWithLaunch() =
         kosmos.runTest {
-            setupViewModel()
+            val hostTaskId = 42
+            setupViewModel(config = createConfig(), hostTaskId = hostTaskId)
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
-            val target = ScreenCaptureTarget.App(displayId = 0, taskId = 42)
+            val target = ScreenCaptureTarget.App(displayId = 0, taskId = hostTaskId)
 
-            // Task matches host package but is NOT foreground
+            // Task matches host ID, but is NOT foreground. Optimization should NOT trigger.
             val hostRecentTask =
                 RecentTask(
-                    taskId = 42,
+                    taskId = hostTaskId,
                     displayId = 0,
                     userId = UserHandle.CURRENT.identifier,
                     topActivityComponent = ComponentName(context.packageName, "HostClass"),
@@ -416,8 +536,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .thenReturn(Intent())
             val mockUserContext = mock<Context>()
             whenever(mockUserContext.packageManager).thenReturn(mockUserPackageManager)
-            val hostUserHandle = UserHandle.CURRENT
-            context.prepareCreateContextAsUser(hostUserHandle, mockUserContext)
+            context.prepareCreateContextAsUser(UserHandle.CURRENT, mockUserContext)
 
             whenever(
                     kosmos.mockAsyncActivityLauncher.startActivityAsUser(any(), any(), any(), any())
@@ -439,7 +558,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(sharingState)
                 .isInstanceOf(ShareScreenUiInteractor.SharingState.Approved::class.java)
 
-            // Verify AsyncActivityLauncher WAS called despite being host app package
+            // Verify AsyncActivityLauncher WAS called despite being matching IDs
             org.mockito.kotlin
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.atLeastOnce())
                 .startActivityAsUser(any(), any(), any(), any())
@@ -452,7 +571,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onShareClicked_displayTarget_sharingApproved() =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig())
             val target = ScreenCaptureTarget.Fullscreen(displayId = 42)
             val fakeAndroidDisplay =
                 mock<Display> {
@@ -492,7 +611,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onCloseClicked_sharingDenied() =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig())
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
             viewModel.onCloseClicked()
             assertThat(sharingState).isEqualTo(ShareScreenUiInteractor.SharingState.Denied)
@@ -517,7 +636,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun setTargetViewModel_appTarget_logsAppSelected() =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig())
             val target = ScreenCaptureTarget.App(displayId = 1, taskId = 42)
 
             viewModel.setTargetViewModel(target)
@@ -530,7 +649,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun setTargetViewModel_appContentTarget_logsAppContentSelected() =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig())
             val target = ScreenCaptureTarget.AppContent(contentId = 123)
 
             viewModel.setTargetViewModel(target)
@@ -543,7 +662,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun setTargetViewModel_displayTarget_logsDisplaySelected() =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig())
             val target = ScreenCaptureTarget.Fullscreen(displayId = 42)
 
             viewModel.setTargetViewModel(target)
@@ -558,7 +677,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         expectedEvent: ShareScreenEvent,
     ) =
         kosmos.runTest {
-            setupViewModel()
+            setupViewModel(config = createConfig())
             val isChipVisible by
                 collectLastValue(kosmos.shareScreenPrivacyIndicatorInteractor.isChipVisible)
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)

@@ -88,6 +88,7 @@ constructor(
 
         val uid = intent.getIntExtra(EXTRA_HOST_APP_UID, -1)
         val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME)
+        val hostTaskId = intent.getIntExtra(EXTRA_HOST_APP_TASK_ID, -1)
         val reviewGrantedConsentRequired =
             intent.getBooleanExtra(EXTRA_USER_REVIEW_GRANTED_CONSENT, false)
         val projectionBinder = intent.extras?.getBinder(EXTRA_MEDIA_PROJECTION)
@@ -133,6 +134,7 @@ constructor(
                                         hostUserHandle,
                                         uid,
                                         packageName,
+                                        hostTaskId,
                                         display!!.displayId,
                                         config,
                                     )
@@ -272,6 +274,7 @@ constructor(
     companion object {
         const val EXTRA_HOST_APP_UID = "launched_from_host_uid"
         const val EXTRA_PACKAGE_NAME = "package_name"
+        const val EXTRA_HOST_APP_TASK_ID = "launched_from_host_task_id"
         const val EXTRA_HOST_APP_USER_HANDLE = "launched_from_user_handle"
 
         private const val TAG = "ShareScreenActivity"
