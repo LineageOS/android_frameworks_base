@@ -66,9 +66,9 @@ class PipMode(
 
     private var activeContainer: Container? = null
 
-    override fun prepareForDisplay(updateContext: Mode.UpdateContext, display: Container) {
+    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
-        Log.d(TAG, "prepareForDisplay: $displayId")
+        Log.d(TAG, "onDisplayAdded: $displayId")
 
         // Create root task for PIP
         // TaskOrganizer.createTask throws IllegalArgumentException with PINNED and non-activity.

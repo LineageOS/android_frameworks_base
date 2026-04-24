@@ -89,9 +89,9 @@ class SplitMode(
 
     private var activeContainerCount = 0
 
-    /** @see Mode.prepareForDisplay */
-    override fun prepareForDisplay(updateContext: Mode.UpdateContext, display: Container) {
-        Log.d(TAG, "prepareForDisplay: $display")
+    /** @see Mode.onDisplayAdded */
+    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
+        Log.d(TAG, "onDisplayAdded: $display")
         val windowContext = display.displayProps().createWindowContext(appContext)
         val displayId = display.props<DisplayContainerProperties>().displayId
         // Create a top level root task
@@ -618,8 +618,8 @@ class SplitMode(
         }
     }
 
-    /** @see Mode.cleanupForDisplay */
-    override fun cleanupForDisplay(updateContext: Mode.UpdateContext, display: Container) {
+    /** @see Mode.onDisplayRemoved */
+    override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         val root = rootsPerDisplay.remove(displayId)
         hierarchy.update.removeTask(root!!)

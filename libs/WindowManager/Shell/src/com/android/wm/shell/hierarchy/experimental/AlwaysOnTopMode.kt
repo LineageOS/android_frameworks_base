@@ -49,12 +49,12 @@ class AlwaysOnTopMode(
     private val rootsPerDisplay = mutableMapOf<Int, Container>()
     private val overlays = mutableMapOf<WindowContainerToken, ViewOverlayContainer>()
 
-    /** @see Mode.prepareForDisplay */
-    override fun prepareForDisplay(updateContext: Mode.UpdateContext, display: Container) {
+    /** @see Mode.onDisplayAdded */
+    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
         // Create a new root task
         val displayId = display.props<DisplayContainerProperties>().displayId
         val params = TaskCreationParams.Builder()
-            .setName("AlwaysOnTopMode_${displayId}")
+            .setName("AlwaysOnTopMode_$displayId")
             .setDisplayId(displayId)
             .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
             .build()
@@ -85,8 +85,8 @@ class AlwaysOnTopMode(
         overlays[root.token] = overlay
     }
 
-    /** @see Mode.cleanupForDisplay */
-    override fun cleanupForDisplay(updateContext: Mode.UpdateContext, display: Container) {
+    /** @see Mode.onDisplayRemoved */
+    override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         val root = rootsPerDisplay.remove(displayId)
         hierarchy.update.removeTask(root!!)
