@@ -65,7 +65,6 @@ import com.android.systemui.common.ui.icons.MoreVert
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTopBarDefaults.editModeTopAppBarColors
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTopBarDefaults.menuItemColors
 import com.android.systemui.qs.panels.ui.viewmodel.EditTopBarActionViewModel
-import com.android.systemui.qs.ui.compose.roundBorderOnFocus
 import com.android.systemui.res.R
 
 /**
@@ -124,7 +123,7 @@ private fun NavigationArrow(
     containerColor: Color = Color.Transparent,
 ) {
     IconButton(
-        modifier = modifier.roundBorderOnFocus(),
+        modifier = modifier,
         onClick = onStopEditing,
         colors =
             IconButtonDefaults.iconButtonColors(
@@ -164,7 +163,7 @@ private fun SingleTopBarAction(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
-        modifier = modifier.roundBorderOnFocus(),
+        modifier = modifier,
     ) {
         Icon(
             editTopBarActionViewModel.icon,
@@ -182,7 +181,6 @@ private fun TopBarActionOverflow(
 
     Box(modifier = modifier) {
         IconButton(
-            modifier = Modifier.roundBorderOnFocus(),
             onClick = { showMenu = !showMenu },
             colors =
                 IconButtonDefaults.iconButtonColors(
