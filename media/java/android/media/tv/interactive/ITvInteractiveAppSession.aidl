@@ -93,6 +93,8 @@ oneway interface ITvInteractiveAppSession {
     void relayoutMediaView(in Rect frame);
     void removeMediaView();
 
+    void selectInteractiveAppStreamingTrack(int type, in String trackId);
+
     void requestWebServiceClients();
     void updateWebServiceClientState(int handle, int state);
     void removeWebServiceClient(int handle);

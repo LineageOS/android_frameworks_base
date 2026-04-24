@@ -3164,6 +3164,27 @@ public class TvInteractiveAppManagerService extends SystemService {
         }
 
         @Override
+        public void selectInteractiveAppStreamingTrack(
+                IBinder sessionToken, int type, String trackId, int userId) {
+            final int callingUid = Binder.getCallingUid();
+            final int resolvedUserId = resolveCallingUserId(Binder.getCallingPid(), callingUid,
+                    userId, "selectInteractiveAppStreamingTrack");
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    try {
+                        getSessionLocked(sessionToken, callingUid, resolvedUserId)
+                                .selectInteractiveAppStreamingTrack(type, trackId);
+                    } catch (RemoteException | SessionNotFoundException e) {
+                        Slog.e(TAG, "error in selectInteractiveAppStreamingTrack", e);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
         public void requestWebServiceClients(IBinder sessionToken, int userId) {
             final int callingUid = Binder.getCallingUid();
             final int resolvedUserId = resolveCallingUserId(Binder.getCallingPid(), callingUid,
@@ -4718,35 +4739,37 @@ public class TvInteractiveAppManagerService extends SystemService {
         }
 
         @Override
-        public void onStreamingTracksChanged(List<TvTrackInfo> tracks) {
+        public void onInteractiveAppStreamingTracksChanged(List<TvTrackInfo> tracks) {
             synchronized (mLock) {
                 if (DEBUG) {
-                    Slogf.d(TAG, "onStreamingTracksChanged");
+                    Slogf.d(TAG, "onInteractiveAppStreamingTracksChanged");
                 }
                 if (mSessionState.mSession == null || mSessionState.mClient == null) {
                     return;
                 }
                 try {
-                    mSessionState.mClient.onStreamingTracksChanged(tracks, mSessionState.mSeq);
+                    mSessionState.mClient.onInteractiveAppStreamingTracksChanged(
+                            tracks, mSessionState.mSeq);
                 } catch (RemoteException e) {
-                    Slogf.e(TAG, "error in onStreamingTracksChanged", e);
+                    Slogf.e(TAG, "error in onInteractiveAppStreamingTracksChanged", e);
                 }
             }
         }
 
         @Override
-        public void onStreamingTracksSelected(List<TvTrackInfo> tracks) {
+        public void onInteractiveAppStreamingTrackSelected(int type, String trackId) {
             synchronized (mLock) {
                 if (DEBUG) {
-                    Slogf.d(TAG, "onStreamingTracksSelected");
+                    Slogf.d(TAG, "onInteractiveAppStreamingTrackSelected");
                 }
                 if (mSessionState.mSession == null || mSessionState.mClient == null) {
                     return;
                 }
                 try {
-                    mSessionState.mClient.onStreamingTracksSelected(tracks, mSessionState.mSeq);
+                    mSessionState.mClient.onInteractiveAppStreamingTrackSelected(
+                            type, trackId, mSessionState.mSeq);
                 } catch (RemoteException e) {
-                    Slogf.e(TAG, "error in onStreamingTracksSelected", e);
+                    Slogf.e(TAG, "error in onInteractiveAppStreamingTrackSelected", e);
                 }
             }
         }

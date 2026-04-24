@@ -41,6 +41,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.RemoteException;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.Pools;
 import android.util.SparseArray;
@@ -50,6 +51,7 @@ import android.view.InputEventSender;
 import android.view.Surface;
 import android.view.View;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.Preconditions;
 
 import java.lang.annotation.Retention;
@@ -905,26 +907,31 @@ public final class TvInteractiveAppManager {
             }
 
             @Override
-            public void onStreamingTracksChanged(List<TvTrackInfo> tracks, int seq) {
+            public void onInteractiveAppStreamingTracksChanged(List<TvTrackInfo> tracks, int seq) {
                 synchronized (mSessionCallbackRecordMap) {
                     SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
                     if (record == null) {
                         Log.e(TAG, "Callback not found for seq " + seq);
                         return;
                     }
-                    record.postStreamingTracksChanged(tracks);
+                    if (record.mSession.updateInteractiveAppStreamingTracks(tracks)) {
+                        record.postInteractiveAppStreamingTracksChanged(tracks);
+                    }
                 }
             }
 
             @Override
-            public void onStreamingTracksSelected(List<TvTrackInfo> tracks, int seq) {
+            public void onInteractiveAppStreamingTrackSelected(int type, String trackId, int seq) {
                 synchronized (mSessionCallbackRecordMap) {
                     SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
                     if (record == null) {
                         Log.e(TAG, "Callback not found for seq " + seq);
                         return;
                     }
-                    record.postStreamingTracksSelected(tracks);
+                    if (record.mSession.updateInteractiveAppStreamingTrackSelection(
+                            type, trackId)) {
+                        record.postInteractiveAppStreamingTrackSelected(type, trackId);
+                    }
                 }
             }
 
@@ -1308,6 +1315,20 @@ public final class TvInteractiveAppManager {
         private TvInputEventSender mSender;
         private InputChannel mInputChannel;
 
+        private final Object mMetadataLock = new Object();
+        // @GuardedBy("mMetadataLock")
+        private final List<TvTrackInfo> mInteractiveAppStreamingAudioTracks = new ArrayList<>();
+        // @GuardedBy("mMetadataLock")
+        private final List<TvTrackInfo> mInteractiveAppStreamingVideoTracks = new ArrayList<>();
+        // @GuardedBy("mMetadataLock")
+        private final List<TvTrackInfo> mInteractiveAppStreamingSubtitleTracks = new ArrayList<>();
+        // @GuardedBy("mMetadataLock")
+        private String mSelectedInteractiveAppStreamingAudioTrackId = null;
+        // @GuardedBy("mMetadataLock")
+        private String mSelectedInteractiveAppStreamingVideoTrackId = null;
+        // @GuardedBy("mMetadataLock")
+        private String mSelectedInteractiveAppStreamingSubtitleTrackId = null;
+
         private Session(IBinder token, InputChannel channel, ITvInteractiveAppManager service,
                 int userId, int seq, SparseArray<SessionCallbackRecord> sessionCallbackRecordMap) {
             mToken = token;
@@ -1324,6 +1345,150 @@ public final class TvInteractiveAppManager {
 
         public void setInputSession(TvInputManager.Session inputSession) {
             mInputSession = inputSession;
+        }
+
+        /**
+         * Returns the list of interactive app streaming tracks for a given type. Returns
+         * {@code null} if the information is not available.
+         *
+         * @param type The type of the tracks. The type can be {@link TvTrackInfo#TYPE_AUDIO},
+         *            {@link TvTrackInfo#TYPE_VIDEO} or {@link TvTrackInfo#TYPE_SUBTITLE}.
+         * @return the list of tracks for the given type.
+         * @hide
+         */
+        @NonNull
+        public List<TvTrackInfo> getInteractiveAppStreamingTracks(int type) {
+            synchronized (mMetadataLock) {
+                if (type == TvTrackInfo.TYPE_AUDIO) {
+                    return new ArrayList<>(mInteractiveAppStreamingAudioTracks);
+                } else if (type == TvTrackInfo.TYPE_VIDEO) {
+                    return new ArrayList<>(mInteractiveAppStreamingVideoTracks);
+                } else if (type == TvTrackInfo.TYPE_SUBTITLE) {
+                    return new ArrayList<>(mInteractiveAppStreamingSubtitleTracks);
+                }
+            }
+            throw new IllegalArgumentException("invalid type: " + type);
+        }
+
+        /**
+         * Returns the selected interactive app streaming track for a given type. Returns
+         * {@code null} if the information is not available or any of the tracks for the given type
+         * is not selected.
+         *
+         * @return The ID of the selected track.
+         * @hide
+         */
+        @Nullable
+        public String getSelectedInteractiveAppStreamingTrack(int type) {
+            synchronized (mMetadataLock) {
+                if (type == TvTrackInfo.TYPE_AUDIO) {
+                    return mSelectedInteractiveAppStreamingAudioTrackId;
+                } else if (type == TvTrackInfo.TYPE_VIDEO) {
+                    return mSelectedInteractiveAppStreamingVideoTrackId;
+                } else if (type == TvTrackInfo.TYPE_SUBTITLE) {
+                    return mSelectedInteractiveAppStreamingSubtitleTrackId;
+                }
+            }
+            throw new IllegalArgumentException("invalid type: " + type);
+        }
+
+        /**
+         * Selects an interactive app streaming track.
+         *
+         * @param type The type of the track to select. The type can be
+         *            {@link TvTrackInfo#TYPE_AUDIO}, {@link TvTrackInfo#TYPE_VIDEO} or
+         *            {@link TvTrackInfo#TYPE_SUBTITLE}.
+         * @param trackId The ID of the track to select. {@code null} means to unselect the current
+         *                track for a given type.
+         * @see #getInteractiveAppStreamingTracks(int)
+         */
+        public void selectInteractiveAppStreamingTrack(int type, @Nullable String trackId) {
+            if (mToken == null) {
+                Log.w(TAG, "The session has been already released");
+                return;
+            }
+            synchronized (mMetadataLock) {
+                if (type == TvTrackInfo.TYPE_AUDIO) {
+                    if (trackId != null && !containsTrack(mInteractiveAppStreamingAudioTracks,
+                            trackId)) {
+                        Log.w(TAG, "Invalid audio trackId: " + trackId);
+                        return;
+                    }
+                } else if (type == TvTrackInfo.TYPE_VIDEO) {
+                    if (trackId != null && !containsTrack(mInteractiveAppStreamingVideoTracks,
+                            trackId)) {
+                        Log.w(TAG, "Invalid video trackId: " + trackId);
+                        return;
+                    }
+                } else if (type == TvTrackInfo.TYPE_SUBTITLE) {
+                    if (trackId != null && !containsTrack(mInteractiveAppStreamingSubtitleTracks,
+                            trackId)) {
+                        Log.w(TAG, "Invalid subtitle trackId: " + trackId);
+                        return;
+                    }
+                } else {
+                    throw new IllegalArgumentException("invalid type: " + type);
+                }
+            }
+            try {
+                mService.selectInteractiveAppStreamingTrack(mToken, type, trackId, mUserId);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+
+        /**
+         * Responds to onInteractiveAppStreamingTracksChanged() and updates the internal track
+         * information.
+         * @return true if the list of tracks after update is not empty.
+         */
+        boolean updateInteractiveAppStreamingTracks(List<TvTrackInfo> tracks) {
+            synchronized (mMetadataLock) {
+                mInteractiveAppStreamingAudioTracks.clear();
+                mInteractiveAppStreamingVideoTracks.clear();
+                mInteractiveAppStreamingSubtitleTracks.clear();
+                if (tracks != null) {
+                    for (TvTrackInfo track : tracks) {
+                        if (track.getType() == TvTrackInfo.TYPE_AUDIO) {
+                            mInteractiveAppStreamingAudioTracks.add(track);
+                        } else if (track.getType() == TvTrackInfo.TYPE_VIDEO) {
+                            mInteractiveAppStreamingVideoTracks.add(track);
+                        } else if (track.getType() == TvTrackInfo.TYPE_SUBTITLE) {
+                            mInteractiveAppStreamingSubtitleTracks.add(track);
+                        }
+                    }
+                }
+                return !mInteractiveAppStreamingAudioTracks.isEmpty()
+                        || !mInteractiveAppStreamingVideoTracks.isEmpty()
+                        || !mInteractiveAppStreamingSubtitleTracks.isEmpty();
+            }
+        }
+
+        /**
+         * Responds to onInteractiveAppStreamingTrackSelected() and updates the internal track
+         * selection information.
+         * @return true if there is an update.
+         */
+        boolean updateInteractiveAppStreamingTrackSelection(int type, String trackId) {
+            synchronized (mMetadataLock) {
+                if (type == TvTrackInfo.TYPE_AUDIO
+                        && !TextUtils.equals(trackId,
+                                mSelectedInteractiveAppStreamingAudioTrackId)) {
+                    mSelectedInteractiveAppStreamingAudioTrackId = trackId;
+                    return true;
+                } else if (type == TvTrackInfo.TYPE_VIDEO
+                        && !TextUtils.equals(trackId,
+                                mSelectedInteractiveAppStreamingVideoTrackId)) {
+                    mSelectedInteractiveAppStreamingVideoTrackId = trackId;
+                    return true;
+                } else if (type == TvTrackInfo.TYPE_SUBTITLE
+                        && !TextUtils.equals(trackId,
+                                mSelectedInteractiveAppStreamingSubtitleTrackId)) {
+                    mSelectedInteractiveAppStreamingSubtitleTrackId = trackId;
+                    return true;
+                }
+            }
+            return false;
         }
 
         void startInteractiveApp() {
@@ -1987,11 +2152,34 @@ public final class TvInteractiveAppManager {
                 Log.w(TAG, "The session has been already released");
                 return;
             }
+            synchronized (mMetadataLock) {
+                clearMetadataLocked();
+            }
             try {
                 mService.notifyTuned(mToken, channelUri, mUserId);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
+        }
+
+        @GuardedBy("mMetadataLock")
+        private void clearMetadataLocked() {
+            mInteractiveAppStreamingAudioTracks.clear();
+            mInteractiveAppStreamingVideoTracks.clear();
+            mInteractiveAppStreamingSubtitleTracks.clear();
+            mSelectedInteractiveAppStreamingAudioTrackId = null;
+            mSelectedInteractiveAppStreamingVideoTrackId = null;
+            mSelectedInteractiveAppStreamingSubtitleTrackId = null;
+        }
+
+        @GuardedBy("mMetadataLock")
+        private boolean containsTrack(List<TvTrackInfo> tracks, String trackId) {
+            for (TvTrackInfo track : tracks) {
+                if (track.getId().equals(trackId)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /**
@@ -2161,6 +2349,9 @@ public final class TvInteractiveAppManager {
 
         private void releaseInternal() {
             mToken = null;
+            synchronized (mMetadataLock) {
+                clearMetadataLocked();
+            }
             synchronized (mHandler) {
                 if (mInputChannel != null) {
                     if (mSender != null) {
@@ -2769,20 +2960,21 @@ public final class TvInteractiveAppManager {
             });
         }
 
-        void postStreamingTracksChanged(final List<TvTrackInfo> tracks) {
+        void postInteractiveAppStreamingTracksChanged(final List<TvTrackInfo> tracks) {
             mHandler.post(new Runnable() {
                 @Override
                 public void run() {
-                    mSessionCallback.onStreamingTracksChanged(mSession, tracks);
+                    mSessionCallback.onInteractiveAppStreamingTracksChanged(mSession, tracks);
                 }
             });
         }
 
-        void postStreamingTracksSelected(final List<TvTrackInfo> tracks) {
+        void postInteractiveAppStreamingTrackSelected(final int type, final String trackId) {
             mHandler.post(new Runnable() {
                 @Override
                 public void run() {
-                    mSessionCallback.onStreamingTracksSelected(mSession, tracks);
+                    mSessionCallback.onInteractiveAppStreamingTrackSelected(
+                            mSession, type, trackId);
                 }
             });
         }
@@ -3205,27 +3397,30 @@ public final class TvInteractiveAppManager {
         }
 
         /**
-         * This is called when {@link TvInteractiveAppService.Session#notifyStreamingTracksChanged}
+         * This is called when
+         * {@link TvInteractiveAppService.Session#notifyInteractiveAppStreamingTracksChanged}
          * is called.
          *
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
          * @param tracks the current streaming tracks.
          * @hide
          */
-        public void onStreamingTracksChanged(@NonNull Session session,
+        public void onInteractiveAppStreamingTracksChanged(@NonNull Session session,
                 @NonNull List<TvTrackInfo> tracks) {
         }
 
         /**
-         * This is called when {@link TvInteractiveAppService.Session#notifyStreamingTracksSelected}
+         * This is called when
+         * {@link TvInteractiveAppService.Session#notifyInteractiveAppStreamingTrackSelected}
          * is called.
          *
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
-         * @param tracks the current streaming tracks.
+         * @param type The type of the selected streaming track.
+         * @param trackId The ID of the selected streaming track.
          * @hide
          */
-        public void onStreamingTracksSelected(@NonNull Session session,
-                @NonNull List<TvTrackInfo> tracks) {
+        public void onInteractiveAppStreamingTrackSelected(@NonNull Session session, int type,
+                @Nullable String trackId) {
         }
 
         /**
