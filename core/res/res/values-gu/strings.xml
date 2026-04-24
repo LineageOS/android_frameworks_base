@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"કનેક્ટ કરેલ લાઇન ID"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"કનેક્ટ કરેલ લાઇન ID પ્રતિબંધ"</string>
     <string name="CfMmi" msgid="8390012691099787178">"કૉલ ફોર્વર્ડિંગ"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"કૉલ ફૉરવર્ડિંગ\nહંમેશાં ફૉરવર્ડ કરો"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"કૉલ ફૉરવર્ડિંગ\nજ્યારે વ્યસ્ત હોય"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"કૉલ ફૉરવર્ડિંગ\nજ્યારે જવાબ ન આપવામાં આવે"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"કૉલ ફૉરવર્ડિંગ\nજ્યારે પહોંચની બહાર હોય"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"કૉલ ફૉરવર્ડિંગ\nઅમુક સ્થિતિમાં કૉલ ફૉરવર્ડ કરો"</string>
     <string name="CwMmi" msgid="3164609577675404761">"કૉલ પ્રતીક્ષા"</string>
     <string name="BaMmi" msgid="7205614070543372167">"કૉલ અવરોધન"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"પાસવર્ડમાં બદલાવ"</string>
@@ -1504,7 +1499,7 @@
     <string name="no_permissions" msgid="5729199278862516390">"કોઈ પરવાનગીઓ જરૂરી નથી"</string>
     <string name="perm_costs_money" msgid="749054595022779685">"આનાથી તમારા પૈસા ખર્ચ થઈ શકે છે"</string>
     <string name="dlg_ok" msgid="5103447663504839312">"ઓકે"</string>
-    <string name="usb_charging_notification_title" msgid="1674124518282666955">"આ ડિવાઇસને USB મારફતે ચાર્જ કરી રહ્યાં છીએ."</string>
+    <string name="usb_charging_notification_title" msgid="1674124518282666955">"આ ડિવાઇસને USB મારફતે ચાર્જ કરી રહ્યાં છીએ"</string>
     <string name="usb_supplying_notification_title" msgid="5378546632408101811">"કનેક્ટેડ ઉપકરણને USB મારફતે ચાર્જ કરી રહ્યાં છીએ"</string>
     <string name="usb_mtp_notification_title" msgid="1065989144124499810">"USB ફાઇલ ટ્રાન્સફર ચાલુ છે"</string>
     <string name="usb_ptp_notification_title" msgid="5043437571863443281">"USB મારફતે PTP ચાલુ કર્યું"</string>

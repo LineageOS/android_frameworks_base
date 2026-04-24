@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"இணைக்கப்பட்ட லைன் ஐடி"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"இணைக்கப்பட்ட லைன் ஐடியை வரம்பிடல்"</string>
     <string name="CfMmi" msgid="8390012691099787178">"அழைப்பு திருப்பிவிடுதல்"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"அழைப்புப் பகிர்வு\nஎப்போதும் ஃபார்வர்டு செய்"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"அழைப்புப் பகிர்வு\nபிஸியாக இருக்கும்போது"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"அழைப்புப் பகிர்வு\nபதிலளிக்காதபோது"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"அழைப்புப் பகிர்வு\nதொடர்புகொள்ள முடியாதபோது"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"அழைப்புப் பகிர்வு\nநிபந்தனைக்குரிய அழைப்புப் பகிர்வு"</string>
     <string name="CwMmi" msgid="3164609577675404761">"அழைப்பு காத்திருப்பு"</string>
     <string name="BaMmi" msgid="7205614070543372167">"அழைப்புத் தவிர்ப்பு"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"கடவுச்சொல்லை மாற்று"</string>
