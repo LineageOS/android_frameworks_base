@@ -67,7 +67,13 @@ public record EncodedClipDataItem(
 
         @NonNull
         public Builder setUri(@Nullable Uri uri) {
-            mRawUri = uri.toString();
+            mRawUri = uri == null ? null : uri.toString();
+            return this;
+        }
+
+        @NonNull
+        public Builder setRawUri(@Nullable String rawUri) {
+            mRawUri = rawUri;
             return this;
         }
 
