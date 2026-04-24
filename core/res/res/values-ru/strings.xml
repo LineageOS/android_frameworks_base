@@ -59,16 +59,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"Идентификатор подключенной линии"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Ограничение идентификатора подключенной линии"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Переадресация вызовов"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Переадресация вызова\nВсегда"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Переадресация вызова\nЕсли абонент занят"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Переадресация вызова\nЕсли нет ответа"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Переадресация вызова\nЕсли абонент недоступен"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Переадресация вызова\nЕсли соблюдены условия"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Ожидание вызова"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Запрет вызовов"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Смена пароля"</string>
@@ -1519,7 +1514,7 @@
     <string name="usb_unsupported_audio_accessory_title" msgid="2335775548086533065">"Обнаружено аналоговое аудиоустройство"</string>
     <string name="usb_unsupported_audio_accessory_message" msgid="1300168007129796621">"Подсоединенное устройство несовместимо с этим телефоном. Нажмите, чтобы узнать подробности."</string>
     <string name="adb_active_notification_title" msgid="408390247354560331">"Отладка по USB активна"</string>
-    <string name="adb_active_notification_message" msgid="5617264033476778211">"Нажмите, чтобы отключить."</string>
+    <string name="adb_active_notification_message" msgid="5617264033476778211">"Нажмите, чтобы отключить"</string>
     <string name="adb_active_notification_message" product="tv" msgid="6624498401272780855">"Нажмите, чтобы запретить"</string>
     <string name="adbwifi_active_notification_title" msgid="6147343659168302473">"Отладка по Wi-Fi включена"</string>
     <string name="adbwifi_active_notification_message" msgid="930987922852867972">"Нажмите, чтобы отключить отладку по Wi-Fi."</string>

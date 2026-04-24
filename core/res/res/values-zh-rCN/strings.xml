@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"连接的线路ID"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"连接的线路ID限制"</string>
     <string name="CfMmi" msgid="8390012691099787178">"来电转接"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"来电转接\n始终转接"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"来电转接\n占线时"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"来电转接\n无人接听时"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"来电转接\n无法接通时"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"来电转接\n有条件来电转接"</string>
     <string name="CwMmi" msgid="3164609577675404761">"来电等待"</string>
     <string name="BaMmi" msgid="7205614070543372167">"通话限制"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"密码更改"</string>
@@ -1517,7 +1512,7 @@
     <string name="usb_unsupported_audio_accessory_title" msgid="2335775548086533065">"检测到模拟音频配件"</string>
     <string name="usb_unsupported_audio_accessory_message" msgid="1300168007129796621">"连接的设备与此手机不兼容。点按即可了解详情。"</string>
     <string name="adb_active_notification_title" msgid="408390247354560331">"已连接到 USB 调试工具"</string>
-    <string name="adb_active_notification_message" msgid="5617264033476778211">"点按即可关闭 USB 调试"</string>
+    <string name="adb_active_notification_message" msgid="5617264033476778211">"点按即可关闭 USB 调试工具"</string>
     <string name="adb_active_notification_message" product="tv" msgid="6624498401272780855">"选择即可停用 USB 调试功能。"</string>
     <string name="adbwifi_active_notification_title" msgid="6147343659168302473">"已连接到无线调试"</string>
     <string name="adbwifi_active_notification_message" msgid="930987922852867972">"点按即可关闭无线调试功能"</string>

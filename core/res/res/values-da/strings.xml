@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"Id for opkaldsmodtager"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Id for opkaldsmodtager er skjult"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Viderestilling af opkald"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Viderestilling af opkald\nViderestil altid"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Viderestilling af opkald\nVed optaget"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Viderestilling af opkald\nVed ubesvaret"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Viderestilling af opkald\nVed utilgængelig"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Viderestilling af opkald\nBetinget viderestilling af opkald"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Ventende opkald"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Opkaldsspærring"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Ændring af adgangskode"</string>
@@ -1654,10 +1649,10 @@
     <string name="vpn_title_long" msgid="6834144390504619998">"VPN aktiveres af <xliff:g id="APP">%s</xliff:g>"</string>
     <string name="vpn_text" msgid="2275388920267251078">"Tryk for at administrere netværket."</string>
     <string name="vpn_text_long" msgid="278540576806169831">"Forbundet til <xliff:g id="SESSION">%s</xliff:g>. Tryk for at administrere netværket."</string>
-    <string name="vpn_lockdown_connecting" msgid="6096725311950342607">"Opretter forbindelse til konstant VPN…"</string>
-    <string name="vpn_lockdown_connected" msgid="2853127976590658469">"Konstant VPN er forbundet"</string>
-    <string name="vpn_lockdown_disconnected" msgid="5573611651300764955">"Forbindelsen til konstant VPN blev afbrudt"</string>
-    <string name="vpn_lockdown_error" msgid="4453048646854247947">"Der kunne ikke oprettes forbindelse til konstant VPN"</string>
+    <string name="vpn_lockdown_connecting" msgid="6096725311950342607">"Altid aktiv VPN opretter forbindelse"</string>
+    <string name="vpn_lockdown_connected" msgid="2853127976590658469">"Altid aktiv VPN er forbundet"</string>
+    <string name="vpn_lockdown_disconnected" msgid="5573611651300764955">"Forbindelsen til altid aktiv VPN blev afbrudt"</string>
+    <string name="vpn_lockdown_error" msgid="4453048646854247947">"Der kunne ikke oprettes forbindelse til altid aktiv VPN"</string>
     <string name="vpn_lockdown_config" msgid="8331697329868252169">"Skift netværks- eller VPN-indstillinger"</string>
     <string name="upload_file" msgid="8651942222301634271">"Vælg fil"</string>
     <string name="no_file_chosen" msgid="4146295695162318057">"Ingen fil er valgt"</string>

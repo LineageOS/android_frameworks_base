@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"සම්බන්ධ කළ Line ID"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"සම්බන්ධ කළ Line ID සීමා කිරීම්"</string>
     <string name="CfMmi" msgid="8390012691099787178">"ඇමතුම ඉදිරියට යැවීම"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"ඇමතුම ඉදිරියට යැවීම\nසැම විට ම යොමු කරන්න"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"ඇමතුම ඉදිරියට යැවීම\nකාර්යබහුල විට"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"ඇමතුම ඉදිරියට යැවීම\nපිළිතුරු නොදෙන විට"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"ඇමතුම ඉදිරියට යැවීම\nළඟා විය නොහැකි විට"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"ඇමතුම ඉදිරියට යැවීම\nකොන්දේසි සහිත ඇමතුම් යොමු කිරීම"</string>
     <string name="CwMmi" msgid="3164609577675404761">"ඇමතුම් රැඳීම"</string>
     <string name="BaMmi" msgid="7205614070543372167">"ඇමතුම අවහිර කිරීම"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"මුරපදය වෙනස් කිරීම"</string>

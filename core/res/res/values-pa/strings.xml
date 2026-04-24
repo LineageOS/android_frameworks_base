@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"ਕਨੈਕਟ ਕੀਤੀ ਲਾਈਨ ਆਈ.ਡੀ."</string>
     <string name="ColrMmi" msgid="5889782479745764278">"ਕਨੈਕਟ ਕੀਤੀ ਲਾਈਨ ਆਈ.ਡੀ. ਪ੍ਰਤਿਬੰਧ"</string>
     <string name="CfMmi" msgid="8390012691099787178">"ਕਾਲ ਫਾਰਵਰਡਿੰਗ"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"ਕਾਲ ਫਾਰਵਰਡਿੰਗ\nਹਮੇਸ਼ਾਂ ਅੱਗੇ ਭੇਜੋ"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"ਕਾਲ ਫਾਰਵਰਡਿੰਗ\nਰੁੱਝੇ ਹੋਣ \'ਤੇ"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"ਕਾਲ ਫਾਰਵਰਡਿੰਗ\nਜਦੋਂ ਜਵਾਬ ਨਾ ਦਿੱਤਾ ਜਾਵੇ"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"ਕਾਲ ਫਾਰਵਰਡਿੰਗ\nਜਦੋਂ ਪਹੁੰਚ ਵਿੱਚ ਨਾ ਹੋਵੇ"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"ਕਾਲ ਫਾਰਵਰਡਿੰਗ\nਸ਼ਰਤੀਆ ਕਾਲ ਫਾਰਵਰਡਿੰਗ"</string>
     <string name="CwMmi" msgid="3164609577675404761">"ਕਾਲ ਦੀ ਉਡੀਕ"</string>
     <string name="BaMmi" msgid="7205614070543372167">"ਕਾਲ ਬੈਰਿੰਗ"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"ਪਾਸਵਰਡ ਬਦਲੋ"</string>

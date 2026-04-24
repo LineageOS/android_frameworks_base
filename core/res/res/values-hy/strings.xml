@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"Կապված տողի ID"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Կապված տողի ID-ի սահմանափակում"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Զանգի վերահասցեավորում"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Զանգի վերահասցեավորում\nՄիշտ վերահասցեավորել"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Զանգի վերահասցեավորում\nԵրբ գիծը զբաղված է"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Զանգի վերահասցեավորում\nԵրբ բաժանորդը չի պատասխանում"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Զանգի վերահասցեավորում\nԵրբ բաժանորդն անհասանելի է"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Զանգի վերահասցեավորում\nԶանգի պայմանական վերահասցեավորում"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Զանգի սպասում"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Զանգի արգելափակում"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Գաղտնաբառի փոփոխում"</string>

@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"Összekapcsolt sorazonosító"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Összekapcsolt sorazonosító korlátozása"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Hívásátirányítás"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Hívásátirányítás\nMindig legyen átirányítás"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Hívásátirányítás\nAmikor foglalt"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Hívásátirányítás\nAmikor nem veszi fel"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Hívásátirányítás\nAmikor ki van kapcsolva"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Hívásátirányítás\nFeltételes hívásátirányítás"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Hívásvárakoztatás"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Hívásletiltás"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Jelszómódosítás"</string>
