@@ -16,8 +16,17 @@
 
 package com.android.compose.gesture.effect
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter.Companion.DefaultMaxDistance
+import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter.Companion.DefaultTilt
 import kotlin.math.absoluteValue
+import kotlin.math.atanh
+import kotlin.math.nextDown
+import kotlin.math.nextUp
 import kotlin.math.sign
+import kotlin.math.tanh
 
 /**
  * Common contract for distance measurements within an overscroll effect.
@@ -96,4 +105,62 @@ interface OverscrollDistanceConverter {
      * @return The effective velocity as it applies to the [VisualDistance].
      */
     fun RawDistance.toVisualVelocity(rawVelocity: Float): Float
+}
+
+/**
+ * A [OverscrollDistanceConverter] that uses a tanh function to calculate the effective distance.
+ *
+ * @param maxVisualDistancePx The maximum visual distance (in pixels) that the overscroll effect can
+ *   reach.
+ * @param tilt Controls how quickly the effect approaches the [maxVisualDistancePx]. A higher tilt
+ *   means more resistance.
+ */
+class TanhOverscrollDistanceConverter(
+    private val maxVisualDistancePx: Float,
+    private val tilt: Float,
+) : OverscrollDistanceConverter {
+
+    init {
+        require(maxVisualDistancePx > 0)
+    }
+
+    override val RawDistance.toVisual: VisualDistance
+        get() {
+            return VisualDistance(maxVisualDistancePx * tanh(value / (tilt * maxVisualDistancePx)))
+        }
+
+    override val VisualDistance.toRaw: RawDistance
+        get() {
+            val normalizedDistance = (value / maxVisualDistancePx).coerceIn(NormalizedDistanceRange)
+            return RawDistance(tilt * maxVisualDistancePx * atanh(normalizedDistance))
+        }
+
+    override fun RawDistance.toVisualVelocity(rawVelocity: Float): Float {
+        val tanhX = tanh(value / (tilt * maxVisualDistancePx))
+        return rawVelocity * (1f / tilt) * (1 - tanhX * tanhX)
+    }
+
+    companion object {
+        val DefaultMaxDistance = 50.dp
+        val DefaultTilt = 3f
+
+        /**
+         * The valid range for the normalized distance passed to `atanh`. Strictly between -1 and 1
+         * to avoid Infinity and NaN.
+         */
+        private val NormalizedDistanceRange = (-1f).nextUp()..1f.nextDown()
+    }
+}
+
+/**
+ * Creates a [OverscrollDistanceConverter] that reaches at most [maxVisualDistance].
+ *
+ * @param maxVisualDistance The maximum visual distance that the overscroll effect can reach.
+ * @param tilt Controls how quickly the effect approaches the [maxVisualDistance].
+ */
+fun Density.TanhOverscrollDistanceConverter(
+    maxVisualDistance: Dp = DefaultMaxDistance,
+    tilt: Float = DefaultTilt,
+): OverscrollDistanceConverter {
+    return TanhOverscrollDistanceConverter(maxVisualDistance.toPx(), tilt)
 }
