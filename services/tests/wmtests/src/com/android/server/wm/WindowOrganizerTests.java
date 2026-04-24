@@ -229,6 +229,31 @@ public class WindowOrganizerTests extends WindowTestsBase {
     }
 
     @Test
+    public void testNoMigrationOnTaskRemoval() throws RemoteException {
+        final StubOrganizer organizer = new StubOrganizer();
+        mAtm.mTaskOrganizerController.registerTaskOrganizer(organizer);
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FREEFORM)
+                .build();
+        task.setHasBeenVisible(true);
+        task.setTaskOrganizer(organizer);
+        mWm.mAtmService.mTaskOrganizerController.dispatchPendingEvents();
+
+        assertTrue(task.isOrganized());
+        assertTrue(task.mTaskAppearedSent);
+
+        // Spy on the task to check if migrateToNewSurfaceControl is called
+        spyOn(task);
+
+        // Remove the task. This should trigger removeTask in TaskOrganizerController.
+        task.removeImmediately();
+
+        // Verify that migrateToNewSurfaceControl was NOT called because mRemoving was true.
+        // This prevents leaking old leashes when the removal transaction is lost.
+        verify(task, never()).migrateToNewSurfaceControl(any());
+    }
+
+    @Test
     public void testAppearWaitsForVisibility() throws RemoteException {
         final ITaskOrganizer organizer = registerMockOrganizer();
         final Task rootTask = createRootTask();
