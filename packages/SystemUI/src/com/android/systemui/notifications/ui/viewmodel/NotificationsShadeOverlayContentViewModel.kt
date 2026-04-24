@@ -189,10 +189,13 @@ constructor(
                     .distinctUntilChanged()
                     .collect {
                         withContext(mainDispatcher) {
-                            sceneInteractor.snapToScene(
-                                Scenes.Shade,
-                                loggingReason = "Fold or rotate while on notifications shade",
-                            )
+                            val currentOverlays = sceneInteractor.currentOverlaysAsState
+                            if (Overlays.NotificationsShade in currentOverlays) {
+                                sceneInteractor.snapToScene(
+                                    Scenes.Shade,
+                                    loggingReason = "Fold or rotate while on notifications shade",
+                                )
+                            }
                         }
                     }
             }
