@@ -30,6 +30,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
+import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.dateFormatUtil
 import com.android.systemui.util.time.fakeSystemClock
@@ -160,10 +161,7 @@ class ClockViewModelTest : SysuiTestCase() {
             assertThat(underTest.contentDescriptionText).isEqualTo("11:12\u202FPM")
 
             Locale.setDefault(Locale.TRADITIONAL_CHINESE)
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_LOCALE_CHANGED),
-            )
+            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
             assertThat(underTest.clockText).isEqualTo("11:12\u202F下午")
             assertThat(underTest.contentDescriptionText).isEqualTo("下午11:12")
@@ -179,10 +177,7 @@ class ClockViewModelTest : SysuiTestCase() {
             assertThat(underTest.contentDescriptionText).isEqualTo("11:12\u202FPM")
 
             Locale.setDefault(Locale.Builder().setLanguage("my").build())
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_LOCALE_CHANGED),
-            )
+            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
             assertThat(underTest.clockText).isEqualTo("၁၁:၁၂\u202Fညနေ")
             assertThat(underTest.contentDescriptionText).isEqualTo("ညနေ ၁၁:၁၂")
@@ -232,10 +227,7 @@ class ClockViewModelTest : SysuiTestCase() {
             assertThat(underTest.clockText).isEqualTo("11:12\u202FPM")
 
             whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_CONFIGURATION_CHANGED),
-            )
+            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
             assertThat(underTest.clockText).isEqualTo("23:12")
         }
