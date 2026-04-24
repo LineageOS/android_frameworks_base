@@ -105,7 +105,7 @@ class TuningManagerTest : ShellTestCase() {
 
         // Setup baseConfig mock to return defaults
         whenever(baseConfig.getInt(argThat { this == key1 }, any())) doReturn 10
-        whenever(baseConfig.getString(argThat { this == key2 }, any())) doReturn "default"
+        whenever(baseConfig.getString(argThat { this == key2 }, any(), any())) doReturn "default"
 
         // Reset
         tuningManager.onShellCommand(arrayOf("reset"), PrintWriter(out))
@@ -114,8 +114,49 @@ class TuningManagerTest : ShellTestCase() {
 
         // Check that values now come from baseConfig
         assertThat(tuningManager.getInt(key1) { 10 }).isEqualTo(10)
-        assertThat(tuningManager.getString(key2) { "default" }).isEqualTo("default")
+        assertThat(tuningManager.getString(key2, emptyList()) { "default" }).isEqualTo("default")
         verify(baseConfig, times(1)).getInt(argThat { this == key1 }, any())
-        verify(baseConfig, times(1)).getString(argThat { this == key2 }, any())
+        verify(baseConfig, times(1)).getString(argThat { this == key2 }, any(), any())
+    }
+
+    @Test
+    fun onShellCommand_options_noArgs_printsUsage() {
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("options"), pw)
+        assertThat(out.toString()).contains("Usage: options <key>")
+    }
+
+    @Test
+    fun onShellCommand_options_keyNotRegistered_printsNotFound() {
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("options", "unknownKey"), pw)
+        assertThat(out.toString()).contains("No options registered for key: unknownKey")
+    }
+
+    @Test
+    fun onShellCommand_options_keyRegisteredWithNoOptions_printsNotFound() {
+        val key = "keyWithOptions"
+        // Call getString to register the key but with no options
+        tuningManager.getString(key, emptyList()) { "default" }
+
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("options", key), pw)
+        assertThat(out.toString()).contains("No options registered for key: $key")
+    }
+
+    @Test
+    fun onShellCommand_options_keyRegisteredWithOptions_printsOptions() {
+        val key = "keyWithOptions"
+        val options = listOf("option1", "option2", "default")
+        // Call getString to register the key and options
+        tuningManager.getString(key, options) { "default" }
+
+        val out = StringWriter()
+        val pw = PrintWriter(out)
+        tuningManager.onShellCommand(arrayOf("options", key), pw)
+        assertThat(out.toString()).contains("Options for $key: $options")
     }
 }

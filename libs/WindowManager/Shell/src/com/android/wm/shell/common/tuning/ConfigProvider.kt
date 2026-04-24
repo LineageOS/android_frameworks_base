@@ -49,8 +49,13 @@ interface ConfigProvider {
      * Retrieves a string configuration value.
      *
      * @param key The key for the configuration value.
+     * @param options An optional list of allowed string values.
      * @param defaultValueProvider A lambda to provide the default value if not found.
      * @return The configuration value or the default.
      */
-    fun getString(key: String, defaultValueProvider: () -> String): String
+    fun getString(
+        key: String,
+        options: List<String> = emptyList(),
+        defaultValueProvider: () -> String,
+    ): String
 }
