@@ -144,6 +144,16 @@ flag {
 }
 
 flag {
+  name: "managed_services_discard_zombie_callbacks"
+  namespace: "notifications"
+  description: "Ignore onServiceConnected if we have supposedly already called unbindService()"
+  bug: "434679743"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "allow_freezing_idle_nls"
   namespace: "backstage_power"
   description: "Allows freezing idle notification listener services"

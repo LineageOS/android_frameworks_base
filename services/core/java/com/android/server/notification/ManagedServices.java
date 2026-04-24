@@ -161,12 +161,30 @@ abstract public class ManagedServices {
     @GuardedBy("mMutex")
     @VisibleForTesting
     final ArrayList<ManagedServiceInfo> mServices = new ArrayList<>();
+
+    // TODO: b/434679743 - Not used with DISCARD_ZOMBIE_CALLBACKS, delete when inlining.
     /**
      * The services that have been bound by us. If the service is also connected, it will also
      * be in {@link #mServices}.
      */
     @GuardedBy("mMutex")
     private final ArrayList<Pair<ComponentName, Integer>> mServicesBound = new ArrayList<>();
+
+    /**
+     * The services that have been bound by us, mapped to their connection "attempt". This mapping
+     * is used so that we can ignore a "zombie" connection callback to an already-unbound service,
+     * which could happen as the result of a rapid bind-unbind-bind sequence.
+     *
+     * <p>Note that the {@link ServiceConnection} will be {@code null} at first (to "reserve the
+     * slot" as early as possible) and then updated to the actual value once it's been created.
+     *
+     * <p>If the service is also connected, it will also be in {@link #mServices}.
+     */
+    @FlaggedApi(Flags.FLAG_MANAGED_SERVICES_DISCARD_ZOMBIE_CALLBACKS)
+    @GuardedBy("mMutex")
+    private final ArrayMap<Pair<ComponentName, Integer>, ServiceConnection>
+            mServicesBoundWithConnection = new ArrayMap<>();
+
     @GuardedBy("mMutex")
     private final ArraySet<Pair<ComponentName, Integer>> mServicesRebinding = new ArraySet<>();
     // we need these packages to be protected because classes that inherit from it need to see it
@@ -1890,19 +1908,28 @@ abstract public class ManagedServices {
             final boolean isSystem) {
         if (DEBUG) Slog.v(TAG, "registerService: " + name + " u=" + userid);
 
-        final Pair<ComponentName, Integer> servicesBindingTag = Pair.create(name, userid);
-        if (mServicesBound.contains(servicesBindingTag)) {
-            Slog.v(TAG, "Not registering " + name + " is already bound");
-            // stop registering this thing already! we're working on it
-            return;
+        if (!Flags.managedServicesDiscardZombieCallbacks()) {
+            if (isBound(name, userid)) {
+                Slog.v(TAG, "Not registering " + name + " is already bound");
+                // stop registering this thing already! we're working on it
+                return;
+            }
         }
-        mServicesBound.add(servicesBindingTag);
+
+        final Pair<ComponentName, Integer> servicesBindingTag = Pair.create(name, userid);
+        if (Flags.managedServicesDiscardZombieCallbacks()) {
+            // We can't add the ServiceConnection yet because it hasn't been created, but we need
+            // to reserve the slot to prevent re-entry. We will update the value with the actual
+            // connection object further down.
+            mServicesBoundWithConnection.put(servicesBindingTag, null);
+        } else {
+            mServicesBound.add(servicesBindingTag);
+        }
 
         final int N = mServices.size();
         for (int i = N - 1; i >= 0; i--) {
             final ManagedServiceInfo info = mServices.get(i);
-            if (name.equals(info.component)
-                && info.userid == userid) {
+            if (name.equals(info.component) && info.userid == userid) {
                 // cut old connections
                 Slog.v(TAG, "    disconnecting old " + getCaption() + ": " + info.service);
                 removeServiceLocked(i);
@@ -1949,16 +1976,47 @@ abstract public class ManagedServices {
                     ManagedServiceInfo info = null;
                     synchronized (mMutex) {
                         mServicesRebinding.remove(servicesBindingTag);
+
+                        // Check that this is still a "current" connection attempt, i.e. was not
+                        // cancelled by unregisterServiceLocked() or superseded by a newer call to
+                        // registerServiceLocked().
+                        if (Flags.managedServicesDiscardZombieCallbacks()) {
+                            ServiceConnection validConnection =
+                                    mServicesBoundWithConnection.get(servicesBindingTag);
+                            if (validConnection != this) {
+                                Slog.w(TAG, "Wrong onServiceConnected received for " + name
+                                        + " in user " + userid + "! Expected " + validConnection
+                                        + ". Ignoring zombie callback.");
+                                try {
+                                    mContext.unbindService(this);
+                                } catch (IllegalArgumentException e) {
+                                    Slog.wtf(TAG,
+                                            "After wrong onServiceConnected, failed to unbind!", e);
+                                }
+                                return;
+                            }
+                        }
+
                         try {
                             mService = asInterface(binder);
                             info = new ManagedServiceInfo(mService, name, userid, isSystem,
                                     this, targetSdkVersion, uid, binderSession);
                             ManagedServiceInfo previousBinding = getService(name, userid);
                             if (previousBinding != null) {
-                                Slog.wtfStack(TAG,
+                                Slog.w(TAG,
                                         "Duplicate binding! previous=" + previousBinding
                                                 + "; current=" + info);
-                                if (Flags.ignoreDuplicateBindings()) {
+                                if (Flags.managedServicesDiscardZombieCallbacks()) {
+                                    // unbind previous connection and keep the most recent one
+                                    mServices.remove(previousBinding);
+                                    try {
+                                        mContext.unbindService(previousBinding.connection);
+                                    } catch (IllegalArgumentException e) {
+                                        Slog.wtf(TAG,
+                                                "Duplicate onServiceConnected, failed to unbind!",
+                                                e);
+                                    }
+                                } else if (Flags.ignoreDuplicateBindings()) {
                                     Slog.w(TAG, "Ignoring callback for duplicate binding.");
                                     return;
                                 }
@@ -1994,8 +2052,8 @@ abstract public class ManagedServices {
                         unbindService(this, name, userid);
                         if (!mServicesRebinding.contains(servicesBindingTag)) {
                             mServicesRebinding.add(servicesBindingTag);
-                            mHandler.postDelayed(() ->
-                                    reregisterService(name, userid),
+                            mHandler.postDelayed(
+                                    () -> reregisterService(name, userid),
                                     ON_BINDING_DIED_REBIND_DELAY_MS);
                         } else {
                             Slog.v(TAG, getCaption() + " not rebinding in user " + userid
@@ -2011,6 +2069,11 @@ abstract public class ManagedServices {
                 }
             };
 
+            if (Flags.managedServicesDiscardZombieCallbacks()) {
+                // Update the slot we reserved earlier with the real connection object.
+                mServicesBoundWithConnection.put(servicesBindingTag, serviceConnection);
+            }
+
             if (!mContext.bindServiceAsUser(intent,
                     serviceConnection,
                     BindServiceFlags.of(getBindFlags()),
@@ -2022,7 +2085,11 @@ abstract public class ManagedServices {
                 unbindService(serviceConnection, name, userid);
             }
         } catch (SecurityException ex) {
-            mServicesBound.remove(servicesBindingTag);
+            if (Flags.managedServicesDiscardZombieCallbacks()) {
+                mServicesBoundWithConnection.remove(servicesBindingTag);
+            } else {
+                mServicesBound.remove(servicesBindingTag);
+            }
             Slog.e(TAG, "Unable to bind " + getCaption() + " service: " + intent, ex);
         }
     }
@@ -2031,7 +2098,11 @@ abstract public class ManagedServices {
     boolean isBound(ComponentName cn, int userId) {
         final Pair<ComponentName, Integer> servicesBindingTag = Pair.create(cn, userId);
         synchronized (mMutex) {
-            return mServicesBound.contains(servicesBindingTag);
+            if (Flags.managedServicesDiscardZombieCallbacks()) {
+                return mServicesBoundWithConnection.containsKey(servicesBindingTag);
+            } else {
+                return mServicesBound.contains(servicesBindingTag);
+            }
         }
     }
 
@@ -2052,6 +2123,7 @@ abstract public class ManagedServices {
 
     @GuardedBy("mMutex")
     private void unregisterServiceLocked(ComponentName name, int userid) {
+        ArrayList<ServiceConnection> unboundConnections = new ArrayList<>();
         final int N = mServices.size();
         for (int i = N - 1; i >= 0; i--) {
             final ManagedServiceInfo info = mServices.get(i);
@@ -2059,6 +2131,21 @@ abstract public class ManagedServices {
                 removeServiceLocked(i);
                 if (info.connection != null) {
                     unbindService(info.connection, info.component, info.userid);
+                    unboundConnections.add(info.connection);
+                }
+            }
+        }
+
+        if (Flags.managedServicesDiscardZombieCallbacks()) {
+            // Also cancel in-flight connection attempts that have not yet responded with
+            // onServiceConnected().
+            Pair<ComponentName, Integer> servicesBindingTag = Pair.create(name, userid);
+            if (mServicesBoundWithConnection.containsKey(servicesBindingTag)) {
+                ServiceConnection sc = mServicesBoundWithConnection.get(servicesBindingTag);
+                if (sc != null && !unboundConnections.contains(sc)) {
+                    unbindService(sc, name, userid);
+                } else {
+                    mServicesBoundWithConnection.remove(servicesBindingTag);
                 }
             }
         }
@@ -2139,7 +2226,11 @@ abstract public class ManagedServices {
             Slog.e(TAG, getCaption() + " " + component + " could not be unbound", e);
         }
         synchronized (mMutex) {
-            mServicesBound.remove(Pair.create(component, userId));
+            if (Flags.managedServicesDiscardZombieCallbacks()) {
+                mServicesBoundWithConnection.remove(Pair.create(component, userId));
+            } else {
+                mServicesBound.remove(Pair.create(component, userId));
+            }
         }
     }
 
