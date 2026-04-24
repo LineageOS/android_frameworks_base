@@ -2244,6 +2244,12 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             // Parent frame (e.g. layout gravity) remains unchanged.
             return;
         }
+        final AsyncRotationController asyncRotationController =
+                mDisplayContent.getAsyncRotationController();
+        if (asyncRotationController != null && asyncRotationController.isTargetToken(mToken)) {
+            // Handled by token level.
+            return;
+        }
 
         final WindowFrames wf = mWindowFrames;
         int oldLeft = wf.mLastFrame.left;
