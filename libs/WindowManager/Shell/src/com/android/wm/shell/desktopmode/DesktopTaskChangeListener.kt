@@ -394,6 +394,9 @@ class DesktopTaskChangeListener(
     ) {
         if (isClosingTask) {
             desktopRepository.removeClosingTask(taskId)
+            if (Flags.enableDisconnectResize()) {
+                desktopRepository.removeKnownBounds(taskId)
+            }
         } else {
             desktopRepository.removeTask(taskId)
 

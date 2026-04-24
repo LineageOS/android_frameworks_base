@@ -21,10 +21,8 @@ import android.graphics.RectF
 import android.graphics.Region
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.AndroidTestingRunner
 import android.util.ArrayMap
-import android.util.ArraySet
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
 import androidx.test.filters.SmallTest
@@ -72,8 +70,6 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4
-import platform.test.runner.parameterized.Parameters
 
 /**
  * Tests for [@link DesktopRepository].
@@ -1704,8 +1700,6 @@ class DesktopRepositoryTest : ShellTestCase() {
         assertThat(repo.getRememberedBoundsRatio(packageName)).isEqualTo(bounds)
     }
 
-
-
     @Test
     fun getDisplayForDesk_multipleDesks() {
         repo.addDesk(DEFAULT_DISPLAY, deskId = 6)
@@ -1718,9 +1712,7 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
     fun testRemoveDisplay_multiDesk_removesAllDesksOnDisplay() {
         val listener = TestDeskChangeListener()
         val executor = TestShellExecutor()
@@ -1742,9 +1734,7 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
     fun testOnDeskDisplayChanged_movesDeskToNewDisplay_invokesCallbacks() {
         val listener = TestDeskChangeListener()
         val executor = TestShellExecutor()
@@ -2003,6 +1993,23 @@ class DesktopRepositoryTest : ShellTestCase() {
         repo.removeTaskFromDesk(deskId = 6, taskId = 10)
 
         assertThat(repo.isVisibleTaskInDesk(taskId = 10, deskId = 6)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISCONNECT_RESIZE)
+    fun addTaskToDesk_updatesLastKnownBounds() {
+        repo.addDesk(DEFAULT_DISPLAY, deskId = 6)
+        repo.addTaskToDesk(
+            DEFAULT_DISPLAY,
+            deskId = 6,
+            taskId = 10,
+            isVisible = true,
+            taskBounds = TEST_TASK_BOUNDS,
+        )
+
+        assertThat(repo.lastKnownBoundsByTaskPerDisplay[10]).isNotNull()
+        assertThat(repo.lastKnownBoundsByTaskPerDisplay[10]?.get(DEFAULT_DISPLAY))
+            .isEqualTo(TEST_TASK_BOUNDS)
     }
 
     @Test

@@ -28,6 +28,7 @@ import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
+import com.android.window.flags.Flags.FLAG_ENABLE_DISCONNECT_RESIZE
 import com.android.window.flags.Flags.FLAG_ENABLE_SCRIM_UPDATE_ON_FULLSCREEN_TASK_LAUNCH
 import com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2
 import com.android.wm.shell.ShellTestCase
@@ -500,6 +501,18 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
         desktopTaskChangeListener.onTaskClosing(task)
 
         verify(desktopUserRepositories.current).removeTask(task.taskId)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DISCONNECT_RESIZE)
+    fun onTaskClosing_disconnectResizeEnabled_removedKnownBoundsFromRepo() {
+        val task = createFreeformTask().apply { isVisible = true }
+        whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
+        whenever(desktopUserRepositories.current.isClosingTask(task.taskId)).thenReturn(false)
+
+        desktopTaskChangeListener.onTaskClosing(task)
+
+        verify(desktopUserRepositories.current).removeKnownBounds(task.taskId)
     }
 
     @Test
