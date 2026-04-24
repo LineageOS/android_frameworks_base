@@ -53,6 +53,13 @@ class AppIdPermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
         testResetRuntimePermissions(oldFlags, expectedNewFlags, isAndroidPackageMissing = true)
     }
 
+    @Test
+    fun testResetRuntimePermissions_implicitGranted_getsImplicitRestored() {
+        val oldFlags = PermissionFlags.IMPLICIT_GRANTED
+        val expectedNewFlags = PermissionFlags.IMPLICIT_GRANTED or PermissionFlags.IMPLICIT
+        testResetRuntimePermissions(oldFlags, expectedNewFlags)
+    }
+
     private fun testResetRuntimePermissions(
         oldFlags: Int,
         expectedNewFlags: Int,

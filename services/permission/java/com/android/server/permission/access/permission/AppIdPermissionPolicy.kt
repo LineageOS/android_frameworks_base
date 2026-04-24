@@ -327,7 +327,11 @@ class AppIdPermissionPolicy : SchemePolicy() {
                             PermissionFlags.PREGRANT)
                 }
             newFlags = newFlags andInv USER_SETTABLE_MASK
-            if (newFlags.hasBits(PermissionFlags.LEGACY_GRANTED)) {
+            if (
+                newFlags.hasAnyBit(
+                    PermissionFlags.LEGACY_GRANTED or PermissionFlags.IMPLICIT_GRANTED
+                )
+            ) {
                 newFlags = newFlags or PermissionFlags.IMPLICIT
             }
             setPermissionFlags(appId, userId, permissionName, newFlags)
