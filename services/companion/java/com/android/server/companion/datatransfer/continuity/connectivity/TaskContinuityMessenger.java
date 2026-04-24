@@ -65,7 +65,10 @@ public class TaskContinuityMessenger {
     private BiConsumer<Integer, byte[]> mIncomingMessageConsumer;
 
     @GuardedBy("this")
-    private Consumer<List<AssociationInfo>> mAssociationInfoConsumer;
+    private Consumer<List<AssociationInfo>> mTransportsChangedListener;
+
+    @GuardedBy("this")
+    private CompanionDeviceManager.OnAssociationsChangedListener mAssociationsChangedListener;
 
     public interface Listener {
         void onAssociationConnected(@NonNull AssociationInfo associationInfo);
@@ -97,10 +100,16 @@ public class TaskContinuityMessenger {
                             mIncomingMessageConsumer);
                 }
 
-                if (mAssociationInfoConsumer == null) {
-                    mAssociationInfoConsumer = this::onTransportsChanged;
+                if (mTransportsChangedListener == null) {
+                    mTransportsChangedListener = (associationInfos) -> checkIfTransportsChanged();
                     companionDeviceManager.addOnTransportsChangedListener(
-                            mContext.getMainExecutor(), mAssociationInfoConsumer);
+                            mContext.getMainExecutor(), mTransportsChangedListener);
+                }
+
+                if (mAssociationsChangedListener == null) {
+                    mAssociationsChangedListener = (associations) -> checkIfTransportsChanged();
+                    companionDeviceManager.addOnAssociationsChangedListener(
+                            mContext.getMainExecutor(), mAssociationsChangedListener);
                 }
             }
         }
@@ -119,10 +128,16 @@ public class TaskContinuityMessenger {
                     mIncomingMessageConsumer = null;
                 }
 
-                if (mAssociationInfoConsumer != null) {
+                if (mTransportsChangedListener != null) {
                     companionDeviceManager.removeOnTransportsChangedListener(
-                            mAssociationInfoConsumer);
-                    mAssociationInfoConsumer = null;
+                            mTransportsChangedListener);
+                    mTransportsChangedListener = null;
+                }
+
+                if (mAssociationsChangedListener != null) {
+                    companionDeviceManager.removeOnAssociationsChangedListener(
+                            mAssociationsChangedListener);
+                    mAssociationsChangedListener = null;
                 }
             }
         }
@@ -224,9 +239,14 @@ public class TaskContinuityMessenger {
         return sendMessage(connectedAssociations, Objects.requireNonNull(message));
     }
 
-    @VisibleForTesting
-    void onTransportsChanged(List<AssociationInfo> associationInfos) {
+    private void checkIfTransportsChanged() {
         synchronized (this) {
+            CompanionDeviceManager companionDeviceManager =
+                    (CompanionDeviceManager)
+                            mContext.getSystemService(Context.COMPANION_DEVICE_SERVICE);
+            List<AssociationInfo> associationInfos =
+                    companionDeviceManager.getAllAssociationsWithTransports();
+
             ArraySet<Integer> oldAssociationIds = new ArraySet<>(mConnectedAssociations.keySet());
             for (AssociationInfo associationInfo : associationInfos) {
                 boolean isFeatureEnabled = (associationInfo.getSystemDataSyncFlags() & mFlags) != 0;
