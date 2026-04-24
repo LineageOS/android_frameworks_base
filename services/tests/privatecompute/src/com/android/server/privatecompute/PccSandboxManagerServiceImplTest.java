@@ -145,11 +145,17 @@ public class PccSandboxManagerServiceImplTest {
 
 
     @Test
-    public void testWhenUserUnlocked_folderIsDeleted() throws Exception {
+    public void testWhenUserUnlocked_logsAreDeleted() throws Exception {
         mAuditLogDirUser1.mkdirs();
         mAuditLogDirUser2.mkdirs();
+        File file1 = new File(mAuditLogDirUser1, "audit_log.0.bin");
+        File file2 = new File(mAuditLogDirUser2, "audit_log.0.bin");
+        file1.createNewFile();
+        file2.createNewFile();
         assertTrue(mAuditLogDirUser1.exists());
         assertTrue(mAuditLogDirUser2.exists());
+        assertTrue(file1.exists());
+        assertTrue(file2.exists());
         ArgumentCaptor<BroadcastReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
         verify(mContext).registerReceiverForAllUsers(
@@ -164,8 +170,11 @@ public class PccSandboxManagerServiceImplTest {
         assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
 
         verify(mInjector).deleteAuditLogFiles(10);
-        assertTrue(mAuditLogDirUser1.exists());  // User 0's folder is not deleted
-        assertFalse(mAuditLogDirUser2.exists()); // User 10's folder is deleted
+        // Folders are not deleted
+        assertTrue(mAuditLogDirUser1.exists());
+        assertTrue(mAuditLogDirUser2.exists());
+        assertTrue(file1.exists());  // User 0's file is not deleted
+        assertFalse(file2.exists()); // User 10's file is deleted
     }
 
     @Test

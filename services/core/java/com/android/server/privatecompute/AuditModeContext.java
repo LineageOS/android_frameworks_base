@@ -19,7 +19,6 @@ package com.android.server.privatecompute;
 import android.annotation.NonNull;
 import android.os.Binder;
 import android.os.Environment;
-import android.os.FileUtils;
 import android.os.PersistableBundle;
 import android.os.SystemClock;
 import android.os.UserHandle;
@@ -129,9 +128,7 @@ class AuditModeContext {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static void deleteAuditLogFiles(File dir) {
         if (dir.exists()) {
-            if (!FileUtils.deleteContentsAndDir(dir)) {
-                Log.w(TAG, "Failed to delete audit log directory: " + dir.getAbsolutePath());
-            }
+            AuditLogFileManager.deleteAuditLogFiles(dir);
         }
     }
 

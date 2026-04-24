@@ -68,13 +68,6 @@ class AuditLogFileWriter {
      *     to the file.
      */
     void writeEntries(List<byte[]> entries) throws IOException {
-        File parent = mFile.getParentFile();
-        if (parent != null && !parent.exists()) {
-            if (!parent.mkdirs()) {
-                throw new IOException("Unable to create directory for audit file: " + parent);
-            }
-        }
-
         try (DataOutputStream outputStream =
                 new DataOutputStream(
                         new BufferedOutputStream(

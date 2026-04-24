@@ -367,19 +367,29 @@ public class AuditModeContextTest {
     }
 
     @Test
-    public void testDeleteAuditLogFiles_deletesFolder() throws Exception {
+    public void testDeleteAuditLogFiles_deletesFilesNotFolder() throws Exception {
         File folder = mTemporaryFolder.newFolder();
-        new File(folder, "audit_log.0.bin").createNewFile();
-        new File(folder, "audit_log.1.bin").createNewFile();
+        File file1 = new File(folder, "audit_log.0.bin");
+        File file2 = new File(folder, "audit_log.1.bin");
+        file1.createNewFile();
+        file2.createNewFile();
         assertThat(folder.exists()).isTrue();
+        assertThat(file1.exists()).isTrue();
+        assertThat(file2.exists()).isTrue();
 
         AuditModeContext.deleteAuditLogFiles(folder);
 
-        assertThat(folder.exists()).isFalse();
+        // Folder creation is done by vold - only the contents should be cleared
+        assertThat(folder.exists()).isTrue();
+        assertThat(file1.exists()).isFalse();
+        assertThat(file2.exists()).isFalse();
+
     }
 
     @Test
     public void testDeleteAuditLogFiles_nonExistentFolder_doesNotThrow() {
+        // This test is kept out of abundance of caution. The folder creation is
+        // now done by vold. The folder always exists.
         File folder = new File(mTemporaryFolder.getRoot(), "non_existent");
         assertThat(folder.exists()).isFalse();
 
