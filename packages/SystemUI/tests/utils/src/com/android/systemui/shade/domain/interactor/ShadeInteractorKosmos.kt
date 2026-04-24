@@ -25,7 +25,6 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.ShadeModule
-import com.android.systemui.shade.data.repository.shadeConfigRepository
 import com.android.systemui.shade.data.repository.shadeRepository
 import com.android.systemui.statusbar.phone.dozeParameters
 import com.android.systemui.statusbar.policy.data.repository.userSetupRepository
@@ -54,8 +53,8 @@ val Kosmos.shadeInteractorLegacyImpl by
             scope = applicationCoroutineScope,
             keyguardRepository = keyguardRepository,
             keyguardTransitionInteractor = keyguardTransitionInteractor,
+            shadeModeInteractor = shadeModeInteractor,
             repository = shadeRepository,
-            shadeConfigRepository = shadeConfigRepository,
         )
     }
 var Kosmos.shadeInteractor: ShadeInteractor by Kosmos.Fixture { shadeInteractorImpl }
@@ -90,4 +89,3 @@ val Kosmos.shadeExpandedStateInteractor by
             qsElement,
         )
     }
-val Kosmos.fakeShadeExpandedStateInteractor by Kosmos.Fixture { FakeShadeExpandedStateInteractor() }

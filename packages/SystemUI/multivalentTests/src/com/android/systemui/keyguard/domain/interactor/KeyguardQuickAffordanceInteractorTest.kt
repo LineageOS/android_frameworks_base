@@ -66,6 +66,7 @@ import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.cameraLauncher
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
@@ -189,8 +190,8 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
 
         val withDeps =
             KeyguardInteractorFactory.create(
-                context = context,
                 featureFlags = featureFlags,
+                shadeModeInteractor = kosmos.shadeModeInteractor,
                 repository = repository,
             )
 

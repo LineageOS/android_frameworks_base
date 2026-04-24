@@ -353,8 +353,8 @@ public class NotificationPanelViewControllerBaseTest extends SysuiTestCase {
                         mTestScope.getBackgroundScope(),
                         mFakeKeyguardRepository,
                         mKosmos.getKeyguardTransitionInteractor(),
-                        mShadeRepository,
-                        mKosmos.getShadeConfigRepository()
+                        mKosmos.getShadeModeInteractor(),
+                        mShadeRepository
                 ),
                 mKosmos.getSceneInteractor(),
                 mKosmos.getShadeStatusBarComponentsInteractor());

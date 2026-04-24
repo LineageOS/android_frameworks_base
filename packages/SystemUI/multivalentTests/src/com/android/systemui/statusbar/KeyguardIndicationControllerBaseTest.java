@@ -286,32 +286,42 @@ public class KeyguardIndicationControllerBaseTest extends SysuiTestCase {
         }
 
         mFlags = new FakeFeatureFlags();
-        mController = new KeyguardIndicationController(
-                mContext,
-                mTestableLooper.getLooper(),
-                mWakeLockBuilder,
-                mKeyguardStateController, mStatusBarStateController, mKeyguardUpdateMonitor,
-                mDockManager, mBroadcastDispatcher, mDevicePolicyManager, mIBatteryStats,
-                mUserManager, mExecutor, mExecutor, mFalsingManager,
-                mAuthController, mLockPatternUtils, mScreenLifecycle,
-                mKeyguardBypassController, mAccessibilityManager,
-                mFaceHelpMessageDeferralFactory, mock(KeyguardLogger.class),
-                mAlternateBouncerInteractor,
-                mBouncerInteractor,
-                mAlarmManager,
-                mUserTracker,
-                mock(BouncerMessageInteractor.class),
-                mIndicationHelper,
-                mDeviceEntryBiometricSettingsInteractor,
-                KeyguardInteractorFactory
-                        .create(mKosmos.getTestDispatcher(), mContext, mFlags)
-                        .getKeyguardInteractor(),
-                mBiometricMessageInteractor,
-                mDeviceEntryFingerprintAuthInteractor,
-                mDeviceEntryFaceAuthInteractor,
-                mUserLogoutInteractor,
-                () -> mSecureLockDeviceInteractor
-        );
+        mController =
+                new KeyguardIndicationController(
+                        mContext,
+                        mTestableLooper.getLooper(),
+                        mWakeLockBuilder,
+                        mKeyguardStateController,
+                        mStatusBarStateController,
+                        mKeyguardUpdateMonitor,
+                        mDockManager,
+                        mBroadcastDispatcher,
+                        mDevicePolicyManager,
+                        mIBatteryStats,
+                        mUserManager,
+                        mExecutor,
+                        mExecutor,
+                        mFalsingManager,
+                        mAuthController,
+                        mLockPatternUtils,
+                        mScreenLifecycle,
+                        mKeyguardBypassController,
+                        mAccessibilityManager,
+                        mFaceHelpMessageDeferralFactory,
+                        mock(KeyguardLogger.class),
+                        mAlternateBouncerInteractor,
+                        mBouncerInteractor,
+                        mAlarmManager,
+                        mUserTracker,
+                        mock(BouncerMessageInteractor.class),
+                        mIndicationHelper,
+                        mDeviceEntryBiometricSettingsInteractor,
+                        KeyguardInteractorFactory.create(mFlags).getKeyguardInteractor(),
+                        mBiometricMessageInteractor,
+                        mDeviceEntryFingerprintAuthInteractor,
+                        mDeviceEntryFaceAuthInteractor,
+                        mUserLogoutInteractor,
+                        () -> mSecureLockDeviceInteractor);
         mController.init();
         mController.setIndicationArea(mIndicationArea);
         mController.mCoExAcquisitionMsgIdsToShowCallback.accept(emptySet());

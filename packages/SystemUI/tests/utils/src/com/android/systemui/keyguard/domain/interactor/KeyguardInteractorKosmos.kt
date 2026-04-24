@@ -23,8 +23,8 @@ import com.android.systemui.keyguard.data.repository.keyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.domain.interactor.sceneInteractor
-import com.android.systemui.shade.data.repository.shadeConfigRepository
 import com.android.systemui.shade.data.repository.shadeRepository
+import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.wallpapers.domain.interactor.wallpaperFocalAreaInteractor
 
 val Kosmos.keyguardInteractor: KeyguardInteractor by
@@ -33,8 +33,8 @@ val Kosmos.keyguardInteractor: KeyguardInteractor by
             repository = keyguardRepository,
             bouncerRepository = keyguardBouncerRepository,
             configurationInteractor = configurationInteractor,
+            shadeModeInteractor = shadeModeInteractor,
             shadeRepository = shadeRepository,
-            shadeConfigRepository = shadeConfigRepository,
             keyguardTransitionInteractor = keyguardTransitionInteractor,
             sceneInteractorProvider = { sceneInteractor },
             fromGoneTransitionInteractor = { fromGoneTransitionInteractor },
