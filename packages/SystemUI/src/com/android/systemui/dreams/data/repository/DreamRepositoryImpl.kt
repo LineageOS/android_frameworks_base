@@ -31,8 +31,10 @@ import com.android.app.tracing.coroutines.flow.stateInTraced
 import com.android.app.tracing.coroutines.withContextTraced
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.shared.model.DreamAppModel
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
+import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.log.dagger.CommunalTableLog
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
@@ -47,12 +49,13 @@ import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 @SysUISingleton
@@ -72,8 +75,8 @@ constructor(
 
     private val dreamManager: Flow<DreamManager> = userHandle.map(userScopedDreamManager::forUser)
 
-    private val _dreamSwitcherDialogShowing = MutableStateFlow(false)
-    override val dreamSwitcherDialogShowing = _dreamSwitcherDialogShowing.asStateFlow()
+    private val _occlusionReasons = MutableStateFlow<Set<OcclusionReason>>(emptySet())
+    override val occlusionReasons: StateFlow<Set<OcclusionReason>> = _occlusionReasons.asStateFlow()
 
     override val isDreamSwitcherEnabled: Boolean
         get() =
@@ -105,8 +108,28 @@ constructor(
             }
         }
 
-    override fun setSwitcherDialogShowing(showing: Boolean) {
-        _dreamSwitcherDialogShowing.update { showing }
+    override suspend fun setDreamOcclusionReasons(reasons: Set<OcclusionReason>) {
+        if (DreamOcclusionRefactor.isUnexpectedlyInLegacyMode()) {
+            return
+        }
+
+        val shouldObscure = reasons.isOccludedForDreamManager
+        val oldShouldObscure = _occlusionReasons.getAndUpdate { reasons }.isOccludedForDreamManager
+        val occlusionChanged = shouldObscure != oldShouldObscure
+
+        if (!occlusionChanged) {
+            return
+        }
+
+        // Notify DreamManager if the dream occlusion has changed, so that it can properly handle
+        // power button presses as a request to unocclude the dream.
+        withContextTraced("$TAG#setDreamOcclusionReasons", bgDispatcher) {
+            runCatchingRemote("Failed to set dream occluded", Unit) {
+                // Use the user from the system context here as dream occlusion state is a global
+                // state and is not per-user.
+                userScopedDreamManager.forUser(context.user).setDreamIsObscured(shouldObscure)
+            }
+        }
     }
 
     private fun listenForDreamChanges(manager: DreamManager): Flow<DreamPlaylistModel> =
@@ -180,6 +203,16 @@ constructor(
             }
         }
     }
+
+    /**
+     * Whether [DreamManager] should be notified that the dream is obscured given a set of
+     * [OcclusionReason]
+     *
+     * We do not consider [OcclusionReason.BIOMETRIC_PROMPT] as occluded from the [DreamManager]
+     * perspective to retain the power button behavior of turning off the screen in this case.
+     */
+    private val Set<OcclusionReason>.isOccludedForDreamManager
+        get() = any { it != OcclusionReason.BIOMETRIC_PROMPT }
 
     private companion object {
         const val TAG = "DreamRepository"

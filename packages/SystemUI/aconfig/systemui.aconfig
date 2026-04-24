@@ -315,6 +315,16 @@ flag {
 }
 
 flag {
+    name: "dream_occlusion_refactor"
+    namespace: "systemui"
+    description: "Guard for refactoring dream obscured logic and adding timeout when occluded."
+    bug: "495727796"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "dream_overlay_updated_ui"
     namespace: "systemui"
     description: "Flag to enable updated UI for dream overlay"

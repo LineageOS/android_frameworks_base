@@ -19,6 +19,7 @@ package com.android.systemui.dreams.data.repository
 import android.content.ComponentName
 import android.os.UserHandle
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
+import com.android.systemui.dreams.shared.model.OcclusionReason
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -29,11 +30,10 @@ interface DreamRepository {
      */
     val dreamState: Flow<DreamPlaylistModel>
 
-    /** Whether the dream switcher dialog is currently showing. */
-    val dreamSwitcherDialogShowing: StateFlow<Boolean>
-
     /** Whether the dream switcher feature is supported and enabled. */
     val isDreamSwitcherEnabled: Boolean
+
+    val occlusionReasons: StateFlow<Set<OcclusionReason>>
 
     /**
      * Sets the active dream to the component identified by [componentName].
@@ -48,6 +48,6 @@ interface DreamRepository {
      */
     suspend fun setActiveDream(componentName: ComponentName, user: UserHandle): Boolean
 
-    /** Updates whether the dream dialog is showing. */
-    fun setSwitcherDialogShowing(showing: Boolean)
+    /** Updates whether the dream is occluded by SystemUI elements. */
+    suspend fun setDreamOcclusionReasons(reasons: Set<OcclusionReason>)
 }

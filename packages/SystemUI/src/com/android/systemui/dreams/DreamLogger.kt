@@ -16,6 +16,8 @@
 
 package com.android.systemui.dreams
 
+import com.android.systemui.dreams.shared.model.OcclusionReason
+import com.android.systemui.dreams.shared.model.toLogString
 import com.android.systemui.log.core.Logger
 import com.android.systemui.log.core.MessageBuffer
 
@@ -64,4 +66,12 @@ class DreamLogger(buffer: MessageBuffer, tag: String) : Logger(buffer, tag) {
             bool1 = show
             str1 = type
         }
+
+    fun logOcclusionState(reasons: Set<OcclusionReason>) =
+        d({ "Dream occluded: $bool1, reasons: $str1" }) {
+            bool1 = reasons.isNotEmpty()
+            str1 = reasons.toLogString()
+        }
+
+    fun logUnocclude(reason: String) = d({ "Unoccluding dream due to: $str1" }) { str1 = reason }
 }

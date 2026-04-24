@@ -32,10 +32,12 @@ import android.service.dreams.DreamPlaylist
 import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_DREAM_OCCLUSION_REFACTOR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.dreams.shared.model.DreamAppModel
 import com.android.systemui.dreams.shared.model.DreamItemModel
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
+import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.collectLastValue
@@ -263,20 +265,36 @@ class DreamRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun dreamSwitcherDialogShowing_defaultsToFalse() =
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun setDreamIsObscured_callsDreamManager() =
         kosmos.runTest {
-            val showing by collectLastValue(underTest.dreamSwitcherDialogShowing)
-            assertThat(showing).isFalse()
+            underTest.setDreamOcclusionReasons(setOf(OcclusionReason.ALTERNATE_BOUNCER))
+            verify(dreamManager).setDreamIsObscured(true)
+
+            underTest.setDreamOcclusionReasons(emptySet())
+            verify(dreamManager).setDreamIsObscured(false)
         }
 
     @Test
-    fun setSwitcherDialogShowing_updatesDreamSwitcherDialogShowing() =
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun setDreamOcclusionReasons_onlyPrompt_doesNotObscure() =
         kosmos.runTest {
-            val showing by collectLastValue(underTest.dreamSwitcherDialogShowing)
-            underTest.setSwitcherDialogShowing(true)
-            assertThat(showing).isTrue()
-            underTest.setSwitcherDialogShowing(false)
-            assertThat(showing).isFalse()
+            underTest.setDreamOcclusionReasons(setOf(OcclusionReason.BIOMETRIC_PROMPT))
+            verify(dreamManager, never()).setDreamIsObscured(any())
+        }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun setDreamOcclusionReasons_promptAndBouncerThenOnlyPrompt_setsNotObscured() =
+        kosmos.runTest {
+            underTest.setDreamOcclusionReasons(
+                setOf(OcclusionReason.ALTERNATE_BOUNCER, OcclusionReason.BIOMETRIC_PROMPT)
+            )
+            verify(dreamManager).setDreamIsObscured(true)
+            clearInvocations(dreamManager)
+
+            underTest.setDreamOcclusionReasons(setOf(OcclusionReason.BIOMETRIC_PROMPT))
+            verify(dreamManager).setDreamIsObscured(false)
         }
 
     private fun createDreamPlaylist(vararg names: String, activeIndex: Int = 0): DreamPlaylist {
