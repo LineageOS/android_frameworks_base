@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
@@ -356,6 +357,27 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
             runCurrent()
 
             assertThat(underTest.backgroundColor.alpha).isLessThan(1.0f)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun addShadow_changesBasedOnOverlaysAndBlurSupport() =
+        kosmos.runTest {
+            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            kosmos.sceneInteractor.showOverlay(Overlays.NotificationsShade, "add overlay")
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+            runCurrent()
+            assertThat(underTest.addShadow).isTrue()
+
+            kosmos.sceneInteractor.hideOverlay(Overlays.NotificationsShade, "remove overlay")
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
         }
 
     @Test

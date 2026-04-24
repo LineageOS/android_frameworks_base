@@ -57,6 +57,7 @@ import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrim
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -73,6 +74,7 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
             usingMediaInComposeFragment = false // This is not for the compose fragment
         }
 
+    private val fakeUserRepository by lazy { kosmos.fakeUserRepository }
     private val Kosmos.underTest by
         Kosmos.Fixture { quickSettingsShadeOverlayContentViewModelFactory.create() }
 
@@ -252,6 +254,27 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
             fakeWindowRootViewBlurRepository.isBlurSupported.value = false
 
             assertThat(underTest.isTransparencyEnabled).isFalse()
+        }
+
+    @Test
+    fun addShadow_changesBasedonHsuAndBlur() =
+        kosmos.runTest {
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(true)
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+            runCurrent()
+            assertThat(underTest.addShadow).isTrue()
+
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
         }
 
     @Test

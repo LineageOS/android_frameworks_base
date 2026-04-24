@@ -147,6 +147,7 @@ constructor(
             alignmentOnWideScreens = viewModel.alignmentOnWideScreens,
             statusBarHeightPx = viewModel.statusBarHeightPx,
             enableTransparency = viewModel.isTransparencyEnabled,
+            addShadow = viewModel.addShadow,
             modifier = modifier.blur("shade-Overlay") { animatedBlurRadiusPx },
             onScrimClicked = viewModel::onScrimClicked,
             onBackgroundPlaced = { bounds, _, _ -> viewModel.onShadeOverlayBoundsChanged(bounds) },

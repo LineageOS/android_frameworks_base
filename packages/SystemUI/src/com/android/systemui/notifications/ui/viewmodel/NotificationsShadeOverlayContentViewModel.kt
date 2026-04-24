@@ -46,6 +46,7 @@ import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import dagger.assisted.AssistedFactory
@@ -53,6 +54,7 @@ import dagger.assisted.AssistedInject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
@@ -83,6 +85,7 @@ constructor(
     private val blurConfig: BlurConfig,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
+    private val selectedUserInteractor: SelectedUserInteractor,
 ) : HydratedActivatable() {
 
     /**
@@ -127,6 +130,20 @@ constructor(
                 initialValue =
                     windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
                         windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+            )
+
+    /** Whether to add a shadow to the notifications shade overlay. */
+    val addShadow by
+        combine(
+                selectedUserInteractor.isCurrentUserHeadlessSystemUser,
+                windowRootViewBlurInteractor.isBlurCurrentlySupported,
+            ) { isHsu, isBlurSupported ->
+                isHsu && !isBlurSupported
+            }
+            .hydratedStateOf(
+                initialValue =
+                    selectedUserInteractor.isCurrentUserHeadlessSystemUser.value &&
+                        !windowRootViewBlurInteractor.isBlurCurrentlySupported.value
             )
 
     /** @see ShadeModeInteractor.notificationStackHorizontalAlignment */

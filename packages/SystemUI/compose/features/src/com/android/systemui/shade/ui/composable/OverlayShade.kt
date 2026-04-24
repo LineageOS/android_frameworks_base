@@ -27,11 +27,13 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.approachLayout
@@ -67,6 +69,7 @@ fun ContentScope.OverlayShade(
     alignmentOnWideScreens: Alignment.Horizontal,
     statusBarHeightPx: Int,
     enableTransparency: Boolean,
+    addShadow: Boolean,
     onScrimClicked: () -> Unit,
     modifier: Modifier = Modifier,
     onBackgroundPlaced: (bounds: Rect, topCornerRadius: Float, bottomCornerRadius: Float) -> Unit =
@@ -88,6 +91,7 @@ fun ContentScope.OverlayShade(
     Box(modifier) {
         OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
 
+        val radius = OverlayShade.Dimensions.PanelCornerRadius
         Box(
             modifier =
                 Modifier.fillMaxSize()
@@ -100,6 +104,9 @@ fun ContentScope.OverlayShade(
                 modifier =
                     Modifier.overscroll(verticalOverscrollEffect)
                         .element(panelElement)
+                        .thenIf(addShadow) {
+                            Modifier.shadow(elevation = 6.dp, shape = RoundedCornerShape(radius))
+                        }
                         .thenIf(TileRevealFlag.isEnabled) {
                             Modifier.motionDriver(
                                 contentScope = this@OverlayShade,

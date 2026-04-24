@@ -224,6 +224,7 @@ constructor(
                     alignmentOnWideScreens = Alignment.End,
                     statusBarHeightPx = contentViewModel.statusBarHeightPx,
                     enableTransparency = contentViewModel.isTransparencyEnabled,
+                    addShadow = contentViewModel.addShadow,
                     onScrimClicked = contentViewModel::onScrimClicked,
                     onBackgroundPlaced = { bounds, topCornerRadius, bottomCornerRadius ->
                         contentViewModel.onShadeOverlayBoundsChanged(bounds)
