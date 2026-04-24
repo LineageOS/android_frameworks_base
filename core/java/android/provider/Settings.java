@@ -22004,14 +22004,14 @@ public final class Settings {
              *
              * @hide
              */
-            public static final int RAISE_TO_TALK_GESTURE_SENSITIVITY_LOW = 0;
+            public static final int RAISE_TO_TALK_GESTURE_SENSITIVITY_LOW = 1;
 
             /**
              * Indicates that the gesture sensitivity for Raise-to-Talk is set to medium.
              *
              * @hide
              */
-            public static final int RAISE_TO_TALK_GESTURE_SENSITIVITY_MEDIUM = 1;
+            public static final int RAISE_TO_TALK_GESTURE_SENSITIVITY_MEDIUM = 2;
 
             /**
              * Indicates that the gesture sensitivity for Raise-to-Talk is set to high.
@@ -22019,7 +22019,7 @@ public final class Settings {
              *
              * @hide
              */
-            public static final int RAISE_TO_TALK_GESTURE_SENSITIVITY_HIGH = 2;
+            public static final int RAISE_TO_TALK_GESTURE_SENSITIVITY_HIGH = 3;
 
 
             /**
@@ -22040,7 +22040,7 @@ public final class Settings {
              *
              * @hide
              */
-            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_VERY_LOW = 0;
+            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_VERY_LOW = 1;
 
             /**
              * Indicates that the voice sensitivity for Raise-to-Talk is set to low.
@@ -22048,14 +22048,14 @@ public final class Settings {
              *
              * @hide
              */
-            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_LOW = 1;
+            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_LOW = 2;
 
             /**
              * Indicates that the voice sensitivity for Raise-to-Talk is set to medium.
              *
              * @hide
              */
-            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_MEDIUM = 2;
+            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_MEDIUM = 3;
 
             /**
              * Indicates that the voice sensitivity for Raise-to-Talk is set to high.
@@ -22063,7 +22063,7 @@ public final class Settings {
              *
              * @hide
              */
-            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_HIGH = 3;
+            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_HIGH = 4;
 
             /**
              * Indicates that the voice sensitivity for Raise-to-Talk is set to very high.
@@ -22071,7 +22071,7 @@ public final class Settings {
              *
              * @hide
              */
-            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_VERY_HIGH = 4;
+            public static final int RAISE_TO_TALK_VOICE_SENSITIVITY_VERY_HIGH = 5;
 
             /**
              * Whether satellite mode is enabled on the watch.
