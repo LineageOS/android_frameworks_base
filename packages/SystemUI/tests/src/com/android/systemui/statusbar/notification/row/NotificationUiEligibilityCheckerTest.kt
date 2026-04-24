@@ -16,14 +16,16 @@
 
 package com.android.systemui.statusbar.notification.row
 
+import android.app.Flags
 import android.app.Notification
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.DisableFlags
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.google.common.truth.Truth.assertThat
-import java.util.Set as JavaSet
-import kotlin.collections.toHashSet
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
@@ -32,49 +34,37 @@ import org.mockito.kotlin.mock
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class NotificationUiEligibilityCheckerTest : SysuiTestCase() {
-    private val mockStatusBarNotification =
-        mock<StatusBarNotification> { on { notification } doReturn Notification() }
 
-    @Test
-    fun eligibleForAutomationUi_nullNotification_returnsFalse() {
-        val checker = NotificationUiEligibilityChecker {
-            emptySet<AutomationNotificationUiEligibilityChecker>().toJavaSet()
-        }
+    private lateinit var checker: NotificationUiEligibilityCheckerImpl
 
-        assertThat(checker.eligibleForAutomationUi(null as StatusBarNotification?)).isFalse()
+    @Before
+    fun setUp() {
+        checker = NotificationUiEligibilityCheckerImpl()
     }
 
     @Test
-    fun eligibleForAutomationUi_noCheckers_returnsTrue() {
-        val checker = NotificationUiEligibilityChecker {
-            emptySet<AutomationNotificationUiEligibilityChecker>().toJavaSet()
-        }
-
-        assertThat(checker.eligibleForAutomationUi(mockStatusBarNotification)).isTrue()
+    @DisableFlags(Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    fun eligibleForAutomationUi_flagDisabled_returnsFalse() {
+        val sbn = createSbn(Notification.FLAG_COMPUTER_CONTROL)
+        assertThat(checker.eligibleForAutomationUi(sbn)).isFalse()
     }
 
     @Test
-    fun eligibleForAutoobjectmationUi_allCheckersReturnTrue_returnsTrue() {
-        val checker1 = createAutomationChecker(eligible = true)
-        val checker2 = createAutomationChecker(eligible = true)
-        val checker = NotificationUiEligibilityChecker { setOf(checker1, checker2).toJavaSet() }
-
-        assertThat(checker.eligibleForAutomationUi(mockStatusBarNotification)).isTrue()
+    @EnableFlags(Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    fun eligibleForAutomationUi_missingComputerControlFlag_returnsFalse() {
+        val sbn = createSbn(0)
+        assertThat(checker.eligibleForAutomationUi(sbn)).isFalse()
     }
 
     @Test
-    fun eligibleForAutomationUi_oneCheckerReturnsFalse_returnsFalse() {
-        val checker1 = createAutomationChecker(eligible = true)
-        val checker2 = createAutomationChecker(eligible = false)
-        val checker = NotificationUiEligibilityChecker { setOf(checker1, checker2).toJavaSet() }
-
-        assertThat(checker.eligibleForAutomationUi(mockStatusBarNotification)).isFalse()
+    @EnableFlags(Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    fun eligibleForAutomationUi_hasComputerControlFlag_returnsTrue() {
+        val sbn = createSbn(Notification.FLAG_COMPUTER_CONTROL)
+        assertThat(checker.eligibleForAutomationUi(sbn)).isTrue()
     }
 
-    fun createAutomationChecker(eligible: Boolean) =
-        object : AutomationNotificationUiEligibilityChecker {
-            override fun isEligible(notification: Notification) = eligible
-        }
+    private fun createSbn(flags: Int): StatusBarNotification {
+        val notification = Notification().apply { this.flags = flags }
+        return mock<StatusBarNotification> { on { this.notification } doReturn notification }
+    }
 }
-
-fun <T> Set<T>.toJavaSet(): JavaSet<T> = this.toHashSet() as JavaSet<T>

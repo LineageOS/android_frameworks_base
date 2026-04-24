@@ -32,7 +32,6 @@ import dagger.Subcomponent;
 @Subcomponent(
         modules = {
             ActivatableNotificationViewModule.class,
-            EligibilityModule.class,
             ExpandableNotificationRowComponent.ExpandableNotificationRowModule.class,
             RemoteInputViewModule.class
         })
