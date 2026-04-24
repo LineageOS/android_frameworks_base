@@ -75,24 +75,13 @@ public final class MediaRoute2Info implements Parcelable {
     };
 
     /**
-     * The {@link #getOriginalId() original id} of the route that represents the built-in media
-     * route.
-     *
-     * <p>A route with this id will only be visible to apps with permission to do system routing,
-     * which means having {@link android.Manifest.permission#BLUETOOTH_CONNECT} and {@link
-     * android.Manifest.permission#BLUETOOTH_SCAN}, or {@link
-     * android.Manifest.permission#MODIFY_AUDIO_ROUTING}.
-     *
-     * @hide
-     */
-    public static final String ROUTE_ID_DEVICE = "DEVICE_ROUTE";
-
-    /**
      * The {@link #getOriginalId() original id} of the route that represents the default system
      * media route.
      *
-     * <p>A route with this id will be visible to apps with no permission over system routing. See
-     * {@link #ROUTE_ID_DEVICE} for details.
+     * <p>A route id assigned to the active system route for apps that don't have permission to
+     * see system routes. For example, if the two system routes are available (a Bluetooth speaker
+     * and the built-in speaker), apps with no permission to see system routes will see a single
+     * route with this id.
      *
      * @hide
      */
