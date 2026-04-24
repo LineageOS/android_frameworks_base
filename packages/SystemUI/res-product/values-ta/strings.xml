@@ -91,8 +91,8 @@
     <string name="find_hub_active" product="default" msgid="8884083861904230143">"இந்த மொபைல் பவர் ஆஃப் செய்யப்பட்டிருக்கும்போதும் Find Hub மூலம் இதன் இருப்பிடத்தைக் கண்டறியலாம்"</string>
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"இந்த டேப்லெட் பவர் ஆஃப் செய்யப்பட்டிருக்கும்போதும் Find Hub மூலம் இதன் இருப்பிடத்தைக் கண்டறியலாம்"</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"இந்தச் சாதனம் பவர் ஆஃப் செய்யப்பட்டிருக்கும்போதும் Find Hub மூலம் இதன் இருப்பிடத்தைக் கண்டறியலாம்"</string>
-    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"உங்கள் மொபைல் சார்ஜ் செய்யப்படும்போது கடிகாரம், படங்கள் அல்லது வானிலையைக் காட்டலாம்"</string>
-    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"உங்கள் டேப்லெட் சார்ஜ் செய்யப்படும்போது கடிகாரம், படங்கள் அல்லது வானிலையைக் காட்டலாம்"</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"உங்கள் மொபைல் சார்ஜ் ஆகும்போது கடிகாரம், படங்கள் அல்லது வானிலையைக் காட்டலாம்"</string>
+    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"உங்கள் டேப்லெட் சார்ஜ் ஆகும்போது கடிகாரம், படங்கள் அல்லது வானிலையைக் காட்டலாம்"</string>
     <string name="dream_setup_description" product="device" msgid="3098487756905462324">"உங்கள் சாதனம் சார்ஜ் செய்யப்படும்போது கடிகாரம், படங்கள் அல்லது வானிலையைக் காட்டலாம்"</string>
     <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"உங்கள் சாதனம் சார்ஜ் செய்யப்படும்போது கடிகாரம், படங்கள் அல்லது வானிலையைக் காட்டலாம்"</string>
     <string name="accessibility_retry_face_auth" product="default" msgid="92100916134164459">"முகம் காட்டித் திறத்தலை முயல்க"</string>

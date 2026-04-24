@@ -91,7 +91,7 @@
     <string name="find_hub_active" product="default" msgid="8884083861904230143">"حتی وقتی این تلفن خاموش است، می‌توانید با «کانون جست‌وجو» آن را مکان‌یابی کنید"</string>
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"حتی وقتی این رایانه لوحی خاموش است، می‌توانید با «کانون جست‌وجو» آن را مکان‌یابی کنید"</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"حتی وقتی این دستگاه خاموش است، می‌توانید با «کانون جست‌وجو» آن را مکان‌یابی کنید"</string>
-    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"وقتی تلفن شما درحال شارژ است، ساعت، عکس، یا وضعیت آب‌وهوا نمایش داده می‌شود"</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"وقتی که تلفن درحال شارژ است، ساعت، عکس، یا وضعیت آب‌وهوا نشان داده می‌شود"</string>
     <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"وقتی رایانه لوحی شما درحال شارژ است، ساعت، عکس، یا وضعیت آب‌وهوا نمایش داده می‌شود"</string>
     <string name="dream_setup_description" product="device" msgid="3098487756905462324">"وقتی دستگاه شما درحال شارژ است، ساعت، عکس، یا وضعیت آب‌وهوا نمایش داده می‌شود"</string>
     <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"وقتی دستگاه شما درحال شارژ است، ساعت، عکس، یا وضعیت آب‌وهوا نمایش داده می‌شود"</string>

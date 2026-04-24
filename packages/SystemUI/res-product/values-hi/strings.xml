@@ -91,8 +91,8 @@
     <string name="find_hub_active" product="default" msgid="8884083861904230143">"Find Hub की मदद से, फ़ोन के बंद होने पर भी उसकी जगह की जानकारी का पता लगाया जा सकता है"</string>
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"Find Hub की मदद से, टैबलेट के बंद होने पर भी उसकी जगह की जानकारी का पता लगाया जा सकता है"</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"Find Hub का इस्तेमाल करके, इस डिवाइस के बंद होने पर भी इसकी जगह की जानकारी का पता लगाया जा सकता है"</string>
-    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"फ़ोन चार्ज होते समय स्क्रीन पर घड़ी, फ़ोटो या मौसम की जानकारी दिखती है"</string>
-    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"टैबलेट चार्ज होते समय स्क्रीन पर घड़ी, फ़ोटो या मौसम की जानकारी दिखती है"</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"फ़ोन चार्ज होते समय स्क्रीन पर घड़ी, फ़ोटो या मौसम की जानकारी देखें"</string>
+    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"टैबलेट चार्ज होते समय स्क्रीन पर घड़ी, फ़ोटो या मौसम की जानकारी देखें"</string>
     <string name="dream_setup_description" product="device" msgid="3098487756905462324">"डिवाइस चार्ज होते समय स्क्रीन पर घड़ी, फ़ोटो या मौसम की जानकारी दिखती है"</string>
     <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"डिवाइस चार्ज होते समय स्क्रीन पर घड़ी, फ़ोटो या मौसम की जानकारी दिखती है"</string>
     <string name="accessibility_retry_face_auth" product="default" msgid="92100916134164459">"फ़ेस अनलॉक को फिर से आज़माएं"</string>
