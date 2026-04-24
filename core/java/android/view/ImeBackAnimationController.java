@@ -195,7 +195,14 @@ public class ImeBackAnimationController implements OnBackAnimationCallback {
                 BACK_GESTURE.getInterpolation(mLastProgress) * PEEK_FRACTION, targetProgress);
         Interpolator interpolator;
         long duration;
-        if (triggerBack && mViewRoot.mView.hasWindowInsetsAnimationCallback()
+        boolean isAdjustResize =
+                (mViewRoot.mWindowAttributes.softInputMode & SOFT_INPUT_MASK_ADJUST)
+                        == SOFT_INPUT_ADJUST_RESIZE;
+        final boolean isSyncedAnimation =
+                com.android.window.flags.Flags.predictiveBackSyncedImeAnimation()
+                        && mViewRoot.usesSyncedInsetsAnimationByDefault()
+                        && isAdjustResize;
+        if (triggerBack && (mViewRoot.mView.hasWindowInsetsAnimationCallback() || isSyncedAnimation)
                 && mWindowInsetsAnimationController.getShownStateInsets().bottom != 0) {
             interpolator = SYNC_IME_INTERPOLATOR;
             duration = ANIMATION_DURATION_SYNC_IME_MS;

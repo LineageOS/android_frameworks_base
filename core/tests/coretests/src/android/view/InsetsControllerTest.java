@@ -1300,6 +1300,54 @@ public class InsetsControllerTest {
                 any() /* statsToken */);
     }
 
+    @Test
+    public void testInternalAnimationControlListener_imeSyncedFlag() {
+        mSetFlagsRule.enableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION);
+
+        // Create reference listeners to get the expected interpolator and duration
+        InsetsController.InternalAnimationControlListener listenerSync =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */, true /* hasAnimationCallbacks */, ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
+                        0 /* floatingImeBottomInset */, null /* loggingListener */,
+                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+        InsetsController.InternalAnimationControlListener listenerUnsync =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */, false /* hasAnimationCallbacks */, ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
+                        0 /* floatingImeBottomInset */, null /* loggingListener */,
+                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+
+        // The listener under test (no app callbacks, but synced by default)
+        InsetsController.InternalAnimationControlListener listenerSyncedByDefault =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */, false /* hasAnimationCallbacks */, ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
+                        0 /* floatingImeBottomInset */, null /* loggingListener */,
+                        null /* jankContext */, true /* usesSyncedInsetsAnimationByDefault */);
+
+        // If synced by default (and flag is enabled), behavior should match listenerSync
+        assertEquals(listenerSync.getInsetsInterpolator(false /* hasZeroInsetsIme */),
+                listenerSyncedByDefault.getInsetsInterpolator(false /* hasZeroInsetsIme */));
+        assertEquals(listenerSync.getDurationMs(false /* hasZeroInsetsIme */),
+                listenerSyncedByDefault.getDurationMs(false /* hasZeroInsetsIme */));
+
+        // The listener under test (no app callbacks, NOT synced by default)
+        InsetsController.InternalAnimationControlListener listenerNotSyncedByDefault =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */, false /* hasAnimationCallbacks */, ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
+                        0 /* floatingImeBottomInset */, null /* loggingListener */,
+                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+
+        // If NOT synced by default (even with flag enabled), behavior should match listenerUnsync
+        assertEquals(listenerUnsync.getInsetsInterpolator(false /* hasZeroInsetsIme */),
+                listenerNotSyncedByDefault.getInsetsInterpolator(false /* hasZeroInsetsIme */));
+        assertEquals(listenerUnsync.getDurationMs(false /* hasZeroInsetsIme */),
+                listenerNotSyncedByDefault.getDurationMs(false /* hasZeroInsetsIme */));
+    }
+
+
     private void waitUntilNextFrame() throws Exception {
         final CountDownLatch latch = new CountDownLatch(1);
         Choreographer.getMainThreadInstance().postCallback(Choreographer.CALLBACK_COMMIT,

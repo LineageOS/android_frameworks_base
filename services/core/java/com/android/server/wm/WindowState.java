@@ -1170,6 +1170,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     }
 
     private boolean calculateUsesSyncedInsetsAnimation() {
+        if (!com.android.window.flags.Flags.syncedInsetsAnimation()) {
+            return false;
+        }
         if (mWmService.mDisableSynchronizedInsetsAnimation) {
             return false;
         }
