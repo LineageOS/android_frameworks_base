@@ -51,6 +51,7 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.collection.coordinator.HeadsUpCoordinator;
 import com.android.systemui.statusbar.notification.collection.provider.OnReorderingAllowedListener;
 import com.android.systemui.statusbar.notification.collection.provider.OnReorderingBannedListener;
+import com.android.systemui.statusbar.notification.collection.provider.ResetHeadsUpSuppressCommandProvider;
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
@@ -192,7 +193,8 @@ public class HeadsUpManagerImpl
             UiEventLogger uiEventLogger,
             JavaAdapter javaAdapter,
             ShadeInteractor shadeInteractor,
-            AvalancheController avalancheController) {
+            AvalancheController avalancheController,
+            ResetHeadsUpSuppressCommandProvider resetHeadsUpSuppressCommandProvider) {
         mLogger = logger;
         mExecutor = executor;
         mSystemClock = systemClock;
@@ -263,6 +265,13 @@ public class HeadsUpManagerImpl
             mVisualStabilityProvider.addPersistentReorderingAllowedListener(
                     mOnReorderingAllowedListener);
         }
+
+        resetHeadsUpSuppressCommandProvider.setListener(() -> {
+            mExecutor.execute(()-> {
+                debugLog("onResetHeadsUpSuppress() is called.");
+                mSnoozedPackages.clear();
+            });
+        });
     }
 
     /**
