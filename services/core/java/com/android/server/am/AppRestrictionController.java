@@ -2914,7 +2914,7 @@ public final class AppRestrictionController {
             return REASON_DISALLOW_APPS_CONTROL;
         }
         final ActivityManagerInternal am = mInjector.getActivityManagerInternal();
-        if (am.isDeviceOwner(uid)) {
+        if (am.isDeviceDpc(uid)) {
             return REASON_DEVICE_DPC;
         }
         if (am.isProfileOwner(uid)) {

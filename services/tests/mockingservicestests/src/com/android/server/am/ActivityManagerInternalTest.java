@@ -20,6 +20,7 @@ import static com.android.server.am.Flags.FLAG_GET_PACKAGE_NAMES_FOR_PID_API;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
@@ -27,6 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.app.ActivityManagerInternal;
+import android.os.Process;
 import android.os.SystemClock;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -145,6 +147,36 @@ public class ActivityManagerInternalTest {
 
         String[] resultFound = mAmi.getPackageNamesForPid(TEST_PID, 1234);
         assertEquals(0, resultFound.length);
+    }
+
+    @Test
+    public void testIsDeviceDpc_validUid() {
+        final int deviceOwnerUid = 10001;
+        final int otherUid = 10003;
+        mAmi.setDeviceDpcUid(deviceOwnerUid);
+
+        assertTrue("Device owner should be recognized as device DPC",
+                mAmi.isDeviceDpc(deviceOwnerUid));
+        assertFalse("Other UID should not be recognized as device DPC",
+                mAmi.isDeviceDpc(otherUid));
+    }
+
+    @Test
+    public void testIsDeviceDpc_invalidUid() {
+        mAmi.setDeviceDpcUid(Process.INVALID_UID);
+
+        assertFalse("INVALID_UID should not be recognized as device DPC",
+                mAmi.isDeviceDpc(Process.INVALID_UID));
+    }
+
+    @Test
+    public void testIsDeviceDpc_noUidSetReturnsFalse() {
+        final int otherUid = 10003;
+
+        assertFalse("INVALID_UID should not be recognized as device DPC",
+                mAmi.isDeviceDpc(Process.INVALID_UID));
+        assertFalse("Other UID should not be recognized as device DPC",
+                mAmi.isDeviceDpc(otherUid));
     }
 
     @Test

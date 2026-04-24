@@ -870,7 +870,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     TraceErrorLogger mTraceErrorLogger;
 
-    private volatile int mDeviceOwnerUid = INVALID_UID;
+    private volatile int mDeviceDpcUid = INVALID_UID;
 
     /**
      * Map userId to its companion app uids.
@@ -19001,13 +19001,13 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
-        public void setDeviceOwnerUid(int uid) {
-            mDeviceOwnerUid = uid;
+        public void setDeviceDpcUid(int deviceDpcUid) {
+            mDeviceDpcUid = deviceDpcUid;
         }
 
         @Override
-        public boolean isDeviceOwner(int uid) {
-            int cachedUid = mDeviceOwnerUid;
+        public boolean isDeviceDpc(int uid) {
+            int cachedUid = mDeviceDpcUid;
             return uid >= 0 && cachedUid == uid;
         }
 
