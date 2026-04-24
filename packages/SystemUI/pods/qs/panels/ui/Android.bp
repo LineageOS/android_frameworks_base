@@ -30,6 +30,7 @@ android_library {
         "SystemUI-res",
         "androidx.compose.ui_ui",
         "com.android.systemui.common.ui.icons_api",
+        "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.shared_api",
         // go/keep-sorted end
     ],

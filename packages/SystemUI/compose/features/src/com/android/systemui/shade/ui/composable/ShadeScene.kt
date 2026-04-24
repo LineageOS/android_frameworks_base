@@ -100,8 +100,12 @@ import com.android.systemui.notifications.ui.composable.NestedScrollingNotificat
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
+import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
+import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
@@ -313,6 +317,16 @@ private fun ContentScope.SingleShade(
             }
         }
     val mediaInRow = viewModel.showMediaInRow
+
+    // Create the QsShadeComponentsViewModel only if layout mode is enabled
+    val shadeComponentsViewModel: QsShadeComponentsViewModel? =
+        if (QsLayoutMode.isEnabled) {
+            rememberViewModel("SingleShade") {
+                viewModel.shadeComponentsViewModelFactory.create(isDualShade = false)
+            }
+        } else {
+            null
+        }
     val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings_single)
 
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
@@ -474,6 +488,7 @@ private fun ContentScope.SingleShade(
                             Box(modifier = Modifier)
                         }
                     },
+                    ordering = shadeComponentsViewModel?.qsShadeComponents,
                     mediaInRow = mediaInRow,
                 )
             },
@@ -524,6 +539,7 @@ private fun ContentScope.SingleShade(
 private fun MediaAndQqsLayout(
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
+    ordering: QsShadeComponentOrdering?,
     mediaInRow: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -545,8 +561,19 @@ private fun MediaAndQqsLayout(
         }
     } else {
         Column(modifier = modifierAnimated, verticalArrangement = spacedBy(16.dp)) {
-            tiles()
-            media()
+            // ordering is null if layout mode is off
+            if (ordering != null) {
+                ordering.elements.forEach {
+                    when (it) {
+                        QsShadeComponent.MEDIA -> media()
+                        QsShadeComponent.TILES_GRID -> tiles()
+                        else -> {} // No brightness displayed
+                    }
+                }
+            } else {
+                tiles()
+                media()
+            }
         }
     }
 }

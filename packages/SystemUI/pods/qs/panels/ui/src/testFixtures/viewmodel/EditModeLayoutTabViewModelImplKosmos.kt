@@ -19,6 +19,10 @@ package com.android.systemui.qs.panels.ui.viewmodel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 
-val Kosmos.editModeLayoutTabViewModelImpl: EditModeLayoutTabViewModelImpl by Fixture {
-    EditModeLayoutTabViewModelImpl()
+val Kosmos.editModeLayoutTabViewModelFactory: EditModeLayoutTabViewModelImpl.Factory by Fixture {
+    object : EditModeLayoutTabViewModelImpl.Factory {
+        override fun create(isDualShade: Boolean): EditModeLayoutTabViewModelImpl {
+            return EditModeLayoutTabViewModelImpl(qsShadeComponentsViewModelFactory, isDualShade)
+        }
+    }
 }

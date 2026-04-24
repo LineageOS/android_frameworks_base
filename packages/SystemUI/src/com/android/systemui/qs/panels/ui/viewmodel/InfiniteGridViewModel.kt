@@ -41,7 +41,7 @@ constructor(
     val snapshotViewModelFactory: InfiniteGridSnapshotViewModel.Factory,
     val resetDialogDelegateFactory: QSResetDialogDelegate.Factory,
     val editTopBarActionsViewModelFactory: EditTopBarActionsViewModel.Factory,
-    val editModeLayoutTabViewModel: EditModeLayoutTabViewModel,
+    val editModeLayoutTabViewModelFactory: EditModeLayoutTabViewModel.Factory,
     val editModeLayoutTabComposer: EditModeLayoutTab,
     val editModeTabsComposer: EditModeTabs,
 ) : ExclusiveActivatable(), PaginatableViewModel {

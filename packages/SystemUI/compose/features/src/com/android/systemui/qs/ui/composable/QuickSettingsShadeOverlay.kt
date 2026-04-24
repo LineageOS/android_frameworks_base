@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -45,6 +46,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -94,10 +96,14 @@ import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpNotificationPlaceholder
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.flags.QsDetailedView
+import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.TileDetails
 import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.panels.ui.compose.toolbar.Toolbar
+import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel
 import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
@@ -396,9 +402,20 @@ private fun ContentScope.QuickSettingsLayout(
 
         VerticalSeparator(QuickSettingsShade.Dimensions.ToolbarBottomPadding)
 
+        // Create the QsShadeComponentsViewModel only if layout mode is enabled
+        val shadeComponentsViewModel =
+            if (QsLayoutMode.isEnabled) {
+                rememberViewModel("QuickSettingsLayout") {
+                    qsContainerViewModel.shadeComponentsViewModelFactory.create(isDualShade = true)
+                }
+            } else {
+                null
+            }
+
         QuickSettingsLayoutContent(
             buildNumberViewModelFactory = buildNumberViewModelFactory,
             showMedia = qsContainerViewModel.showMedia,
+            shadeComponentsViewModel = shadeComponentsViewModel,
             media = {
                 Media(
                     viewModelFactory = qsContainerViewModel.mediaViewModelFactory,
@@ -510,6 +527,123 @@ private fun ContentScope.QuickSettingsLayout(
 private fun ContentScope.QuickSettingsLayoutContent(
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     showMedia: Boolean,
+    shadeComponentsViewModel: QsShadeComponentsViewModel?,
+    media: @Composable () -> Unit,
+    sliders: @Composable () -> Unit,
+    tiles: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val buildNumberViewModel =
+        rememberViewModel("QuickSettingsShadeOverlay.BuildNumber") {
+            buildNumberViewModelFactory.create()
+        }
+
+    if (shadeComponentsViewModel != null) {
+        OrderedQuickSettingsLayoutContent(
+            buildNumberViewModel = buildNumberViewModel,
+            ordering = shadeComponentsViewModel.qsShadeComponents,
+            showMedia = showMedia,
+            media = media,
+            sliders = sliders,
+            tiles = tiles,
+            modifier = modifier,
+        )
+    } else {
+        LegacyQuickSettingsLayoutContent(
+            buildNumberViewModel = buildNumberViewModel,
+            showMedia = showMedia,
+            media = media,
+            sliders = sliders,
+            tiles = tiles,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun ContentScope.OrderedQuickSettingsLayoutContent(
+    buildNumberViewModel: BuildNumberViewModel,
+    ordering: QsShadeComponentOrdering,
+    showMedia: Boolean,
+    media: @Composable () -> Unit,
+    sliders: @Composable () -> Unit,
+    tiles: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val elements = ordering.elements
+
+    // We limit the tiles grid height if it's not the last element to avoid pushing the following
+    // components out of view
+    val limitTilesGridHeight = elements.last() != QsShadeComponent.TILES_GRID
+
+    // Make the column scrollable if the tiles grid's height is unlimited
+    val scrollModifier =
+        if (limitTilesGridHeight) {
+            Modifier
+        } else {
+            Modifier.verticalScroll(rememberScrollState())
+        }
+    Column(modifier = modifier.fillMaxWidth().then(scrollModifier)) {
+        val lastVisibleIndex = elements.indexOfLast { it.isVisible(showMedia) }
+
+        elements.forEachIndexed { index, component ->
+            // Include padding under the component if it has any visible components following it
+            val includeBottomPadding = index < lastVisibleIndex
+            key(component) {
+                when (component) {
+                    QsShadeComponent.MEDIA -> {
+                        media()
+                    }
+                    QsShadeComponent.BRIGHTNESS -> {
+                        sliders()
+                    }
+                    QsShadeComponent.TILES_GRID -> {
+                        if (limitTilesGridHeight) {
+                            // Important: Only one vertical scroll should be applied at once.
+                            // We apply it to the grid when its height is limited, otherwise we
+                            // apply it to the quick settings container.
+                            Box(
+                                Modifier.weight(1f, fill = false)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                tiles()
+                            }
+                            HorizontalDivider(thickness = 1.dp)
+                        } else {
+                            tiles()
+                        }
+                    }
+                }
+
+                if (includeBottomPadding) {
+                    VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+                }
+            }
+        }
+
+        if (buildNumberViewModel.buildNumber != null) {
+            VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
+            BuildNumber(
+                viewModel = buildNumberViewModel,
+                modifier =
+                    Modifier.align(Alignment.Start)
+                        .padding(start = QuickSettingsShade.Dimensions.HorizontalPadding),
+            )
+        }
+
+        VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+    }
+}
+
+private fun QsShadeComponent.isVisible(showMedia: Boolean): Boolean {
+    // Components are always visible except Media
+    return this != QsShadeComponent.MEDIA || showMedia
+}
+
+@Composable
+private fun ContentScope.LegacyQuickSettingsLayoutContent(
+    buildNumberViewModel: BuildNumberViewModel,
+    showMedia: Boolean,
     media: @Composable () -> Unit,
     sliders: @Composable () -> Unit,
     tiles: @Composable () -> Unit,
@@ -527,11 +661,6 @@ private fun ContentScope.QuickSettingsLayoutContent(
         VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
 
         tiles()
-
-        val buildNumberViewModel =
-            rememberViewModel("QuickSettingsShadeOverlay.BuildNumber") {
-                buildNumberViewModelFactory.create()
-            }
 
         if (buildNumberViewModel.buildNumber != null) {
             VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)

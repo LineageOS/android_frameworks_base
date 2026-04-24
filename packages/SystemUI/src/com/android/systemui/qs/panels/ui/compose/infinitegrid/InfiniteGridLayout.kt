@@ -51,6 +51,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.toElementKey
 import com.android.systemui.res.R
+import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -64,6 +65,7 @@ constructor(
     override val viewModelFactory: InfiniteGridViewModel.Factory,
     private val textFeedbackContentViewModelFactory: TextFeedbackContentViewModel.Factory,
     private val tileHapticsViewModelFactory: TileHapticsViewModel.Factory,
+    private val shadeModeInteractor: ShadeModeInteractor,
 ) : PaginatableGridLayout {
 
     @Composable
@@ -150,6 +152,12 @@ constructor(
             rememberViewModel(traceName = "InfiniteGridLayout.EditTileGrid") {
                 viewModelFactory.create()
             }
+        val layoutTabViewModel =
+            rememberViewModel(traceName = "InfiniteGridLayout.EditTileGrid") {
+                viewModel.editModeLayoutTabViewModelFactory.create(
+                    isDualShade = shadeModeInteractor.isDualShade
+                )
+            }
         val columnsViewModel =
             rememberViewModel(traceName = "InfiniteGridLayout.EditTileGrid") {
                 viewModel.columnsWithMediaViewModelFactory.createWithoutMediaTracking()
@@ -207,7 +215,7 @@ constructor(
             snapshotViewModel = snapshotViewModel,
             onStopEditing = onStopEditing,
             topBarActions = actions,
-            layoutTabViewModel = viewModel.editModeLayoutTabViewModel,
+            layoutTabViewModel = layoutTabViewModel,
             layoutTabComposer = viewModel.editModeLayoutTabComposer,
             editModeTabsComposer = viewModel.editModeTabsComposer,
         ) { action ->

@@ -36,17 +36,22 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
+import com.android.systemui.qs.panels.domain.interactor.qsShadeComponentsInteractor
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent.BRIGHTNESS
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent.MEDIA
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.infiniteGridLayout
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.qsShadeComponentsToTestTag
 import com.android.systemui.qs.panels.ui.model.EditModeTab
-import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
+import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
@@ -61,7 +66,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
 
     @get:Rule val composeRule = createComposeRule()
 
-    private val kosmos = testKosmos()
+    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
     @Before
     fun setUp() {
@@ -95,40 +100,75 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     }
 
     // TODO(b/493588479): Implement and test double-tap to place
-    // TODO(b/495738750): Implement and test that ordering changes are saved
     @Test
-    fun draggedComponent_shouldMove() =
+    fun draggedComponent_singleShade_shouldMove() =
         kosmos.runTest {
-            composeRule.setLayoutTabContent()
-
-            // Assert components are displayed in default order
-            assertThat(editModeLayoutTabViewModelImpl.components)
-                .containsExactly(BRIGHTNESS, TILES_GRID, MEDIA)
-                .inOrder()
-
-            val longPressDurationMillis = ViewConfiguration.getLongPressTimeout()
-            val swipeDurationMillis = 500L
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performTouchInput {
-                val start = center
-                val end = center + Offset(0f, height.toFloat())
-                swipe(
-                    curve = {
-                        if (it <= longPressDurationMillis) {
-                            // Simulate long press
-                            start
-                        } else {
-                            // Drag down
-                            lerp(start, end, (it - longPressDurationMillis).toFloat())
-                        }
-                    },
-                    durationMillis = longPressDurationMillis + swipeDurationMillis,
-                    keyTimes = emptyList(),
-                )
-            }
-
-            // Assert components have moved
-            assertThat(editModeLayoutTabViewModelImpl.components)
-                .containsExactly(TILES_GRID, BRIGHTNESS, MEDIA)
-                .inOrder()
+            dragBrightnessOneBelowAndAssert(
+                isDualShade = false,
+                defaultOrdering = QsShadeComponentOrdering(BRIGHTNESS, TILES_GRID, MEDIA),
+                expectedOrdering = QsShadeComponentOrdering(TILES_GRID, BRIGHTNESS, MEDIA),
+            )
         }
+
+    @Test
+    fun draggedComponent_dualShade_shouldMove() =
+        kosmos.runTest {
+            dragBrightnessOneBelowAndAssert(
+                isDualShade = true,
+                defaultOrdering = QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID),
+                expectedOrdering = QsShadeComponentOrdering(MEDIA, TILES_GRID, BRIGHTNESS),
+            )
+        }
+
+    private fun Kosmos.dragBrightnessOneBelowAndAssert(
+        isDualShade: Boolean,
+        defaultOrdering: QsShadeComponentOrdering,
+        expectedOrdering: QsShadeComponentOrdering,
+    ) {
+        fakeShadeModeInteractor.shadeMode =
+            if (isDualShade) {
+                ShadeMode.Dual
+            } else {
+                ShadeMode.Single
+            }
+        composeRule.setLayoutTabContent()
+
+        // Assert components are displayed in default order
+        assertShadeComponents(isDualShade, defaultOrdering)
+
+        val longPressDurationMillis = ViewConfiguration.getLongPressTimeout()
+        val swipeDurationMillis = 500L
+        composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performTouchInput {
+            val start = center
+            val end = center + Offset(0f, height.toFloat())
+            swipe(
+                curve = {
+                    if (it <= longPressDurationMillis) {
+                        // Simulate long press
+                        start
+                    } else {
+                        // Drag down
+                        lerp(start, end, (it - longPressDurationMillis).toFloat())
+                    }
+                },
+                durationMillis = longPressDurationMillis + swipeDurationMillis,
+                keyTimes = emptyList(),
+            )
+        }
+
+        assertShadeComponents(isDualShade, expectedOrdering)
+    }
+
+    private fun Kosmos.assertShadeComponents(
+        isDualShade: Boolean,
+        expected: QsShadeComponentOrdering,
+    ) {
+        val actualComponents =
+            if (isDualShade) {
+                qsShadeComponentsInteractor.qsDualShadeComponents
+            } else {
+                qsShadeComponentsInteractor.qsSingleShadeComponents
+            }
+        assertThat(actualComponents.elements).containsExactlyElementsIn(expected.elements).inOrder()
+    }
 }

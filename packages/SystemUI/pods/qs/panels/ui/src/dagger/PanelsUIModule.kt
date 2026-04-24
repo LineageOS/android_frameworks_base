@@ -34,9 +34,9 @@ public interface PanelsUIModule {
     @Binds public fun bindEditLayoutTab(impl: EditModeLayoutTabImpl): EditModeLayoutTab
 
     @Binds
-    public fun bindEditModeLayoutTabViewModel(
-        impl: EditModeLayoutTabViewModelImpl
-    ): EditModeLayoutTabViewModel
+    public fun bindEditModeLayoutTabViewModelFactory(
+        impl: EditModeLayoutTabViewModelImpl.Factory
+    ): EditModeLayoutTabViewModel.Factory
 
     @Binds
     public fun bindQsShadeComponentsViewModelFactory(

@@ -50,7 +50,7 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeTabs
 import com.android.systemui.qs.panels.ui.model.GridCell
 import com.android.systemui.qs.panels.ui.model.TileGridCell
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
-import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelImpl
+import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridSnapshotViewModelFactory
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
@@ -85,6 +85,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         onResize: (EditAction.ResizeTile) -> Unit = {},
     ) {
         val largeTilesSpecs = remember { largeTiles.toMutableSet() }
+        val layoutTabViewModel = remember { kosmos.editModeLayoutTabViewModelFactory.create(false) }
         PlatformTheme {
             DefaultEditTileGrid(
                 listState = listState,
@@ -93,7 +94,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
                 snapshotViewModel = remember { snapshotViewModelFactory.create() },
                 topBarActions = remember { mutableStateListOf() },
                 onStopEditing = {},
-                layoutTabViewModel = kosmos.editModeLayoutTabViewModelImpl,
+                layoutTabViewModel = layoutTabViewModel,
                 layoutTabComposer = kosmos.editModeLayoutTab,
                 editModeTabsComposer = kosmos.editModeTabs,
             ) { action ->

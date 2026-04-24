@@ -16,13 +16,14 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
+import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 
 /**
  * Viewmodel for managing the components within the Quick Settings shade. Instances are created for
  * either the single or dual shade using the [Factory].
  */
-interface QsShadeComponentsViewModel {
+interface QsShadeComponentsViewModel : Activatable {
     /** The current ordering of components in the shade. */
     val qsShadeComponents: QsShadeComponentOrdering
 

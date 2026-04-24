@@ -64,6 +64,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.textFeedbackContentViewModelF
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.shade.domain.interactor.enableDualShade
+import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -102,6 +103,7 @@ class InfiniteGridLayoutEditTileGridTest(flags: FlagsParameterization) : SysuiTe
                     },
                 textFeedbackContentViewModelFactory,
                 tileHapticsViewModelFactory,
+                fakeShadeModeInteractor,
             )
         }
 

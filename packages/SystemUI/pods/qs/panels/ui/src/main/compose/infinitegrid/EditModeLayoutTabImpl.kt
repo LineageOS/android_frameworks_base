@@ -125,7 +125,7 @@ private fun EditLayoutTabImpl(
 
     DragEventListener(listState, viewmodel) { columnOffsetInRoot }
 
-    val components = viewmodel.components
+    val components = viewmodel.components.elements
     LazyColumn(
         state = listState,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -198,22 +198,22 @@ private fun DragShadowImpl(
     val animatedOffset by drag.componentVerticalOffset()
     var offsetInRoot by remember { mutableIntStateOf(0) }
 
-    (drag.currentState ?: drag.targetState)?.let { dragState ->
-        DraggableContainer(
-            showBorder = true,
-            showHandle = true,
-            backgroundAlpha = DraggedContainerBackgroundAlpha,
-            modifier =
-                modifier
-                    .onLayoutRectChanged { offsetInRoot = it.positionInRoot.y }
-                    .graphicsLayer {
+    // Always compose the Box to get the offset in root on the first frame that a shadow appears
+    Box(modifier = modifier.onLayoutRectChanged { offsetInRoot = it.positionInRoot.y }) {
+        (drag.currentState ?: drag.targetState)?.let { dragState ->
+            DraggableContainer(
+                showBorder = true,
+                showHandle = true,
+                backgroundAlpha = DraggedContainerBackgroundAlpha,
+                modifier =
+                    Modifier.graphicsLayer {
                         val relativeOffset = animatedOffset - offsetInRoot
-
                         translationY = relativeOffset.toFloat()
                         this.alpha = alpha
                     },
-        ) {
-            Component(dragState.component, brightness, tilesGrid, media)
+            ) {
+                Component(dragState.component, brightness, tilesGrid, media)
+            }
         }
     }
 }
