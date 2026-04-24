@@ -19,7 +19,9 @@ import android.app.ActivityManager
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableResources
@@ -28,6 +30,8 @@ import android.view.SurfaceControl
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import androidx.test.internal.runner.junit4.statement.UiThreadStatement.runOnUiThread
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
@@ -41,6 +45,7 @@ import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
@@ -67,7 +72,9 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
     private val mockTaskToken = mock<WindowContainerToken>()
     private val mockTransaction = mock<SurfaceControl.Transaction>()
     private val mockWindowDecoration = mock<WindowDecorationWrapper>()
+    private val mockInteractionJankMonitor = mock<InteractionJankMonitor>()
 
+    private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var dragSession: DragSession
     private lateinit var resources: TestableResources
     private lateinit var spyDisplayLayout0: DisplayLayout
@@ -101,6 +108,7 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
         dragSession =
             DragSession(
                 mockWindowDecoration,
+                startDisplayId = DISPLAY_0.id,
                 ctrlType = DragPositioningCallback.CTRL_TYPE_UNDEFINED,
                 taskBoundsAtDragStart = Rect(STARTING_BOUNDS),
                 repositionTaskBounds = Rect(STARTING_BOUNDS),
@@ -111,7 +119,13 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
                 transaction = mockTransaction,
             )
 
-        taskMover = MultiDisplayTaskMover(mockDisplayController, mockIndicatorController)
+        taskMover =
+            MultiDisplayTaskMover(
+                mockDisplayController,
+                mockIndicatorController,
+                mockInteractionJankMonitor,
+                mainHandler,
+            )
     }
 
     @Test
@@ -250,6 +264,32 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
             Assert.assertNull(taskMover.onMoveUpdate(dragSession, DISPLAY_0.id, 300f, 300f))
             Assert.assertEquals(expectedBounds, dragSession.repositionTaskBounds)
         }
+
+    @Test
+    fun testMoveCuj_beginsAndEnds() = runOnUiThread {
+        // First Move
+        taskMover.onMoveUpdate(dragSession, DISPLAY_0.id, 200f, 200f)
+        verify(mockInteractionJankMonitor, Mockito.times(2))
+            .begin(any<InteractionJankMonitor.Configuration.Builder>())
+
+        // End
+        taskMover.onMoveEnd(dragSession, DISPLAY_0.id, 50f, 50f)
+        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+    }
+
+    @Test
+    fun testMoveCuj_crossDisplay_beginsAndEnds() = runOnUiThread {
+        // First Move
+        taskMover.onMoveUpdate(dragSession, DISPLAY_0.id, 200f, 200f)
+        verify(mockInteractionJankMonitor, Mockito.times(2))
+            .begin(any<InteractionJankMonitor.Configuration.Builder>())
+
+        // End
+        taskMover.onMoveEnd(dragSession, DISPLAY_1.id, 50f, 50f)
+        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+    }
 
     companion object {
         private const val TASK_ID = 5

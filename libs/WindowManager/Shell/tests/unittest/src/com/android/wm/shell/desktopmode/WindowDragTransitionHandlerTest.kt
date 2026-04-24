@@ -124,10 +124,39 @@ class WindowDragTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun startAnimation_crossDisplay_endsJank() {
+        val mockTransition = mock<IBinder>()
+        val mockFinishCallback = mock<Transitions.TransitionFinishCallback>()
+        val mockTransitionInfo = mock<TransitionInfo>()
+
+        val leash = mock<SurfaceControl>()
+        val mockChange = mock<TransitionInfo.Change>()
+        whenever(mockChange.leash).doReturn(leash)
+        whenever(mockChange.endAbsBounds).doReturn(Rect(0, 0, 100, 100))
+        whenever(mockChange.endRelOffset).doReturn(Point(0, 0))
+        whenever(mockChange.isCrossDisplay).doReturn(true)
+
+        whenever(mockTransitionInfo.changes).doReturn(listOf(mockChange))
+
+        handler.startAnimation(
+            mockTransition,
+            mockTransitionInfo,
+            mockStartTransaction,
+            mockFinishTransaction,
+            mockFinishCallback,
+        )
+
+        verify(mockInteractionJankMonitor)
+            .end(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)
+    }
+
+    @Test
     fun onTransitionConsumed_disposesIndicators() {
         handler.onTransitionConsumed(mockTransition, false, mockFinishTransaction)
         verify(mockMultiDisplayDragMoveIndicatorController)
             .disposeAllIndicators(mockFinishTransaction)
         verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
+        verify(mockInteractionJankMonitor)
+            .cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)
     }
 }

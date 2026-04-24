@@ -19,6 +19,7 @@ package com.android.wm.shell.windowdecor.dragresize
 import android.graphics.PointF
 import android.graphics.Rect
 import android.os.IBinder
+import android.view.Display
 import android.view.Surface
 import android.view.SurfaceControl
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
@@ -33,6 +34,7 @@ import com.android.wm.shell.windowdecor.WindowDecorationWrapper
  * @param windowDecoration The [WindowDecorationWrapper] of the window being dragged.
  * @param ctrlType The control type that initiated the drag, indicating whether it's a move or which
  *   type of resize (e.g., [DragPositioningCallback.CTRL_TYPE_LEFT]).
+ * @param startDisplayId The display ID of the display where the drag operation began.
  * @param taskBoundsAtDragStart The bounds of the task when the drag operation began. This is used
  *   as a baseline for calculating new bounds.
  * @param repositionStartPoint The initial coordinates (x, y) of the pointer at the start of the
@@ -65,6 +67,7 @@ import com.android.wm.shell.windowdecor.WindowDecorationWrapper
 data class DragSession(
     val windowDecoration: WindowDecorationWrapper,
     @param:DragPositioningCallback.CtrlType val ctrlType: Int = 0,
+    val startDisplayId: Int = Display.DEFAULT_DISPLAY,
     val taskBoundsAtDragStart: Rect = Rect(),
     val repositionStartPoint: PointF = PointF(),
     val repositionTaskBounds: Rect = Rect(),

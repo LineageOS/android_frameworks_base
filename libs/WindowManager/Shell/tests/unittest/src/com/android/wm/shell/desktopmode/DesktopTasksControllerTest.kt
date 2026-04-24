@@ -4806,7 +4806,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val deskId = 0
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
         val fullscreenTask = createFullscreenTask()
-        doReturn(true).whenever(desktopModeCompatPolicy)
+        doReturn(true)
+            .whenever(desktopModeCompatPolicy)
             .isPackageLaunchInFullscreen(fullscreenTask.topActivityInfo)
 
         val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
@@ -7206,7 +7207,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 eq(mockSurface),
                 any(),
                 eq(mockHandler),
-                eq(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE),
+                eq(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE),
                 eq("drag_release"),
             )
         verify(desksOrganizer)

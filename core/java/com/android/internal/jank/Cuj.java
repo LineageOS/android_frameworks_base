@@ -667,15 +667,20 @@ public class Cuj {
     /** Track drag window release animation in desktop mode. */
     public static final int CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE = 171;
 
-
     /** Track tha jank in desk-to-fullscreen slide-in transitions. */
     public static final int CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE = 172;
 
     /** Tracks the Dream Switcher edge swipe animation. */
     public static final int CUJ_DREAM_SWITCHER_EDGE_SWIPE = 173;
 
+    /** Track cross-display window drag interaction in desktop mode. */
+    public static final int CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW = 174;
+
+    /** Track cross-display drag window release animation in desktop mode. */
+    public static final int CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE = 175;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
-    @VisibleForTesting static final int LAST_CUJ = CUJ_DREAM_SWITCHER_EDGE_SWIPE;
+    @VisibleForTesting static final int LAST_CUJ = CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE;
 
     /** @hide */
     @IntDef({
@@ -841,6 +846,8 @@ public class Cuj {
             CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE,
             CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE,
             CUJ_DREAM_SWITCHER_EDGE_SWIPE,
+            CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW,
+            CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1016,6 +1023,8 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_DRAG_WINDOW_RELEASE;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DREAM_SWITCHER_EDGE_SWIPE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DREAM_SWITCHER_EDGE_SWIPE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE;
     }
 
     private Cuj() {
@@ -1358,6 +1367,10 @@ public class Cuj {
                 return "DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE";
             case CUJ_DREAM_SWITCHER_EDGE_SWIPE:
                 return "DREAM_SWITCHER_EDGE_SWIPE";
+            case CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW:
+                return "DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW";
+            case CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE:
+                return "DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE";
         }
         return "UNKNOWN";
     }

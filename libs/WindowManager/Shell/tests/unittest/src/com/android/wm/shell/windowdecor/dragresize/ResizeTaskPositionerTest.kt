@@ -132,13 +132,11 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         verify(mockTaskResizer).onResizeStart(any())
 
         // First Move, simulate a bounds change in the mock.
-        doAnswer { invocation ->
-                val session = invocation.getArgument<DragSession>(0)
-                session.repositionTaskBounds.set(mock<Rect>())
-                false
-            }
-            .whenever(mockTaskResizer)
-            .onResizeUpdate(any(), any(), any())
+        whenever(mockTaskResizer.onResizeUpdate(any(), any(), any())).doAnswer { invocation ->
+            val session = invocation.getArgument<DragSession>(0)
+            session.repositionTaskBounds.set(mock<Rect>())
+            false
+        }
 
         taskPositioner.onDragPositioningMove(0, 200f, 200f)
         verify(mockTaskResizer).onResizeUpdate(any(), eq(200f), eq(200f))
@@ -240,29 +238,6 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         )
 
         verifyNoInteractions(mockTaskResizer)
-    }
-
-    @Test
-    fun testMoveCuj_beginsAndEnds() = runOnUiThread {
-        // Start
-        taskPositioner.onDragPositioningStart(
-            DragPositioningCallback.CTRL_TYPE_UNDEFINED,
-            0,
-            100f,
-            100f,
-            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
-        )
-
-        // First Move
-        taskPositioner.onDragPositioningMove(1, 200f, 200f)
-        verify(mockInteractionJankMonitor)
-            .begin(any<InteractionJankMonitor.Configuration.Builder>())
-
-        // End
-        taskPositioner.onDragPositioningEnd(2, 50f, 50f)
-        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
-
-        verify(mockInteractionJankMonitor, never()).end(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
     }
 
     @Test

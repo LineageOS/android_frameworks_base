@@ -122,6 +122,7 @@ class ResizeTaskPositioner(
         val newDragSession =
             DragSession(
                     windowDecoration,
+                    startDisplayId = displayId,
                     ctrlType = ctrlType,
                     taskBoundsAtDragStart = Rect(taskBounds),
                     repositionTaskBounds = Rect(taskBounds),
@@ -211,13 +212,6 @@ class ResizeTaskPositioner(
                     Rect(session.repositionTaskBounds),
                 )
             session.hasFirstMoveEventConsumed = true
-
-            if (!isResizing) {
-                // Begin window drag CUJ instrumentation only when drag position moves.
-                interactionJankMonitor.begin(
-                    createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
-                )
-            }
         }
 
         windowDecoration.commitTaskCornerRadius(
@@ -266,7 +260,6 @@ class ResizeTaskPositioner(
                 }
         } else {
             taskMover.onMoveEnd(session, displayId, x, y)
-            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
             dragSession = null
         }
 

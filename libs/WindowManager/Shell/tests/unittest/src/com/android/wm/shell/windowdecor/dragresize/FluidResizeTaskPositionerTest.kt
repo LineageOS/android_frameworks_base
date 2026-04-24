@@ -296,6 +296,28 @@ class FluidResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
+    fun testDragResize_move_crossDisplay_beginsAndEnds() {
+        taskPositioner.onDragPositioningStart(
+            CTRL_TYPE_UNDEFINED, // Move
+            DISPLAY_ID,
+            STARTING_BOUNDS.left.toFloat(),
+            STARTING_BOUNDS.top.toFloat(),
+            INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        // Move the task 10px to the right.
+        val newX = STARTING_BOUNDS.left.toFloat() + 10
+        val newY = STARTING_BOUNDS.top.toFloat()
+        taskPositioner.onDragPositioningMove(DISPLAY_ID, newX, newY)
+
+        val newDisplayId = DISPLAY_ID + 1
+        taskPositioner.onDragPositioningEnd(newDisplayId, newX, newY)
+
+        verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+    }
+
+    @Test
     fun testDragResize_move_skipsDragResizingFlag() {
         taskPositioner.onDragPositioningStart(
             CTRL_TYPE_UNDEFINED, // Move
@@ -313,6 +335,7 @@ class FluidResizeTaskPositionerTest : ShellTestCase() {
         taskPositioner.onDragPositioningEnd(DISPLAY_ID, newX, newY)
 
         verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
 
         verify(mockShellTaskOrganizer, never())
             .applyTransaction(

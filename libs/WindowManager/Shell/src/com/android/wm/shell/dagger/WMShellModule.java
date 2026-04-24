@@ -1481,8 +1481,11 @@ public abstract class WMShellModule {
     @Provides
     static MultiDisplayTaskMover provideMultiDisplayTaskMover(
             DisplayController displayController,
-            MultiDisplayDragMoveIndicatorController indicatorController) {
-        return new MultiDisplayTaskMover(displayController, indicatorController);
+            MultiDisplayDragMoveIndicatorController indicatorController,
+            InteractionJankMonitor interactionJankMonitor,
+            @ShellMainThread Handler mainHandler) {
+        return new MultiDisplayTaskMover(displayController, indicatorController,
+                interactionJankMonitor, mainHandler);
     }
 
     @WMSingleton

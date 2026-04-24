@@ -80,6 +80,7 @@ class VeiledTaskResizerTest : ShellTestCase() {
         dragSession =
             DragSession(
                 mockWindowDecoration,
+                startDisplayId = 0,
                 ctrlType =
                     DragPositioningCallback.CTRL_TYPE_LEFT or DragPositioningCallback.CTRL_TYPE_TOP,
                 taskBoundsAtDragStart = Rect(STARTING_BOUNDS),

@@ -18,13 +18,18 @@ package com.android.wm.shell.windowdecor.dragresize
 
 import android.graphics.Rect
 import android.hardware.display.DisplayTopology
+import android.os.Handler
 import android.view.Choreographer
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.MultiDisplayDragMoveBoundsCalculator
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
+import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.windowdecor.logD
+import java.util.concurrent.TimeUnit
 
 /**
  * Implementation of [TaskMover] for handling task drag-move operations, with support for
@@ -33,6 +38,8 @@ import com.android.wm.shell.windowdecor.logD
 class MultiDisplayTaskMover(
     private val displayController: DisplayController,
     private val indicatorController: MultiDisplayDragMoveIndicatorController,
+    private val interactionJankMonitor: InteractionJankMonitor,
+    @ShellMainThread private val mainHandler: Handler,
 ) : TaskMover, DisplayController.OnDisplaysChangedListener {
     private val displayIds = mutableSetOf<Int>()
 
@@ -53,6 +60,17 @@ class MultiDisplayTaskMover(
         x: Float,
         y: Float,
     ): WindowContainerTransaction? {
+        if (!session.hasFirstMoveEventConsumed) {
+            interactionJankMonitor.begin(
+                createLongTimeoutJankConfigBuilder(session, Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+            )
+            interactionJankMonitor.begin(
+                createLongTimeoutJankConfigBuilder(
+                    session,
+                    Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW,
+                )
+            )
+        }
         // A transition is in progress to restore the window to its pre-snapped or pre-maximized
         // bounds. Defer the move until the transition is complete to avoid visual glitches.
         if (
@@ -180,6 +198,13 @@ class MultiDisplayTaskMover(
             x,
             y,
         )
+        if (session.startDisplayId != displayId) {
+            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+            interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+        } else {
+            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+            interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+        }
         val startDisplayLayout =
             displayController.getDisplayLayout(session.windowDecoration.taskInfo.displayId)
         val currentDisplayLayout = displayController.getDisplayLayout(displayId)
@@ -256,7 +281,23 @@ class MultiDisplayTaskMover(
         )
     }
 
+    private fun createLongTimeoutJankConfigBuilder(
+        session: DragSession,
+        @Cuj.CujType cujType: Int,
+    ) =
+        InteractionJankMonitor.Configuration.Builder.withSurface(
+                cujType,
+                session.windowDecoration.decorWindowContext,
+                session.windowDecoration.taskSurface,
+                mainHandler,
+            )
+            .setTimeout(LONG_CUJ_TIMEOUT_MS)
+
     companion object {
         private const val TAG = "MultiDisplayTaskMover"
+
+        // Timeout used for drag CUJs, this is longer than the default timeout to avoid
+        // timing out in the middle of a drag action.
+        private val LONG_CUJ_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(/* duration= */ 10L)
     }
 }
