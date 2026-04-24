@@ -375,9 +375,12 @@ class ActivityStartInterceptor {
         }
         final UserInfo parent = mUserManager.getProfileParent(mUserId);
         if (android.app.admin.flags.Flags.policyTransparencyRefactorEnabled()) {
+            // TODO(b/506093980): Consider extracting this part into a utility as it's repeated in
+            //  other call sites of this intent.
             mIntent = new Intent(
                     Settings.ACTION_SHOW_SUSPENDED_PACKAGE_ADMIN_SUPPORT_DETAILS);
             mIntent.putExtra(EXTRA_USER_ID, mUserId);
+            mIntent.setFlags(FLAG_ACTIVITY_NEW_TASK);
         } else {
             mIntent = devicePolicyManager.createShowAdminSupportIntent(mUserId, true);
             mIntent.putExtra(EXTRA_RESTRICTION, POLICY_SUSPEND_PACKAGES);

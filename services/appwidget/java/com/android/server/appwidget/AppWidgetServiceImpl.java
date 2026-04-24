@@ -1065,9 +1065,12 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                 if (suspendingPackage != null
                         && PLATFORM_PACKAGE_NAME.equals(suspendingPackage.packageName)) {
                     if (android.app.admin.flags.Flags.policyTransparencyRefactorEnabled()) {
+                        // TODO(b/506093980): Consider extracting this part into a utility as
+                        //  it's repeated in other call sites of this intent.
                         onClickIntent = new Intent(
                                 Settings.ACTION_SHOW_SUSPENDED_PACKAGE_ADMIN_SUPPORT_DETAILS);
                         onClickIntent.putExtra(EXTRA_USER_ID, appUserId);
+                        onClickIntent.setFlags(FLAG_ACTIVITY_NEW_TASK);
                     } else {
                         onClickIntent = mDevicePolicyManagerInternal.createShowAdminSupportIntent(
                                 appUserId, true);
