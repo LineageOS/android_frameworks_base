@@ -47,6 +47,6 @@ android_robolectric_test {
     sdk_version: "test_current",
     test_suites: ["general-tests"],
     instrumentation_for: "PrintSpoolerRoboStub",
-    java_resource_dirs: ["tests/robolectric/config"],
+    java_resource_dirs: ["config"],
     strict_mode: true,
 }
