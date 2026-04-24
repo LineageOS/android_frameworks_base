@@ -7,6 +7,7 @@ import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentControl
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
@@ -497,5 +498,28 @@ public class InternetAdapterTest extends SysuiTestCase {
         mInternetAdapter.setShowAllWifi();
         mInternetAdapter.setWifiEntries(mWifiEntries, wifiEntryCount);
         assertThat(mInternetAdapter.getItemCount()).isEqualTo(wifiEntryCount);
+    }
+
+    @Test
+    public void onBindViewHolder_wifiConnectedAndCanSignIn_launchSignIn() {
+        when(mWifiEntry.getConnectedState()).thenReturn(WifiEntry.CONNECTED_STATE_CONNECTED);
+        when(mWifiEntry.canSignIn()).thenReturn(true);
+
+        mInternetAdapter.onBindViewHolder(mViewHolder, 0);
+        mViewHolder.mWifiListLayout.performClick();
+
+        verify(mInternetDetailsContentController).launchSignIn(mWifiEntry);
+    }
+
+    @Test
+    public void onBindViewHolder_wifiConnectedAndCannotSignIn_launchWifiDetailsSetting() {
+        when(mWifiEntry.getConnectedState()).thenReturn(WifiEntry.CONNECTED_STATE_CONNECTED);
+        when(mWifiEntry.canSignIn()).thenReturn(false);
+
+        mInternetAdapter.onBindViewHolder(mViewHolder, 0);
+        mViewHolder.mWifiListLayout.performClick();
+
+        verify(mInternetDetailsContentController).launchWifiDetailsSetting(eq(WIFI_KEY),
+                any());
     }
 }

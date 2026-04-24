@@ -121,7 +121,7 @@ constructor(
     @VisibleForTesting internal var lifecycleOwner: LifecycleOwner? = null
     @VisibleForTesting internal val internetContentData = MutableLiveData<InternetContent>()
     @VisibleForTesting internal var connectedWifiEntry: WifiEntry? = null
-    private var dialog: SystemUIDialog? = null
+    @VisibleForTesting internal var dialog: SystemUIDialog? = null
     @VisibleForTesting internal var isProgressBarAnimating = false
 
     // UI Components
@@ -666,10 +666,12 @@ constructor(
     }
 
     private fun onClickConnectedWifi(view: View?) {
-        if (connectedWifiEntry == null) {
-            return
+        val entry = connectedWifiEntry ?: return
+        if (entry.canSignIn()) {
+            internetDetailsContentController.launchSignIn(entry)
+        } else {
+            internetDetailsContentController.launchWifiDetailsSetting(entry.key, view)
         }
-        internetDetailsContentController.launchWifiDetailsSetting(connectedWifiEntry!!.key, view)
     }
 
     private fun onClickSeeMoreButton(view: View?) {
@@ -1334,6 +1336,7 @@ constructor(
                 if (DEBUG) {
                     Log.d(TAG, "dismissDialog")
                 }
+                dialog?.dismiss()
             }
 
             override fun onAccessPointsChanged(

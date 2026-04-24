@@ -1068,4 +1068,24 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
                     assertThat(mInternetDialogDelegateLegacy.mIsProgressBarVisible).isFalse();
                 });
     }
+
+    @Test
+    public void onClickConnectedWifi_canSignIn_launchSignIn() {
+        when(mInternetWifiEntry.canSignIn()).thenReturn(true);
+
+        mConnectedWifi.performClick();
+
+        verify(mInternetDetailsContentController).launchSignIn(mInternetWifiEntry);
+    }
+
+    @Test
+    public void onClickConnectedWifi_cannotSignIn_launchWifiDetailsSetting() {
+        when(mInternetWifiEntry.canSignIn()).thenReturn(false);
+        when(mInternetWifiEntry.getKey()).thenReturn("test_key");
+
+        mConnectedWifi.performClick();
+
+        verify(mInternetDetailsContentController)
+                .launchWifiDetailsSetting(eq("test_key"), any());
+    }
 }

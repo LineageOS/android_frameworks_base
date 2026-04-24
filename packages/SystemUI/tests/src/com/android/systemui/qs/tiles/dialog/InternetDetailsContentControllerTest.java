@@ -1412,6 +1412,15 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
         assertTrue(mInternetDetailsContentController.hasActiveSubIdOnDds());
     }
 
+    @Test
+    public void launchSignIn_executeRunnableAndDismissDialog() {
+        mInternetDetailsContentController.launchSignIn(mConnectedEntry);
+
+        verify(mInternetDialogCallback).dismissDialog();
+        verify(mActivityStarter).executeRunnableDismissingKeyguard(any(), any(), eq(true),
+                eq(false), eq(false));
+    }
+
     private String getResourcesString(String name) {
         return mContext.getResources().getString(getResourcesId(name));
     }
