@@ -576,14 +576,14 @@ public class AccessControllerTest {
     }
 
     @Test
-    public void testBypassAllowlistCheckForSystemUid() {
+    public void testBypassAllowlistCheckForSystemPackage() {
         final AccessController controller = new AccessControllerBuilder()
                 .build();
-        assertThat(controller.isAnyPackageForUidAllowed(12345,
+        assertThat(controller.isPackageAllowed("not.android",
                 AccessController.ACCESS_FILTER_INSIGHTS_ALLOWLIST)).isFalse();
-        assertThat(controller.isAnyPackageForUidAllowed(
-                    Process.SYSTEM_UID,
-                    AccessController.ACCESS_FILTER_INSIGHTS_ALLOWLIST)).isTrue();
+        assertThat(controller.isPackageAllowed(
+                "android",
+                AccessController.ACCESS_FILTER_INSIGHTS_ALLOWLIST)).isTrue();
     }
 
     @Test
