@@ -34,6 +34,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CALLS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CAMERA;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CAMERA_TOGGLE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
@@ -215,6 +216,10 @@ public class PermissionChecker implements IPermissionChecker {
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_TIME, MANAGE_DEVICE_POLICY_ACROSS_USERS);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER,
                 MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        if (Flags.policyStreamliningCellularDataUsage()) {
+            CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE,
+                    MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        }
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_WIFI, MANAGE_DEVICE_POLICY_ACROSS_USERS);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_WIPE_DATA,
                 MANAGE_DEVICE_POLICY_ACROSS_USERS);
@@ -288,7 +293,7 @@ public class PermissionChecker implements IPermissionChecker {
     }
 
     // Permissions of existing DPC types.
-    private static final List<String> DEVICE_OWNER_PERMISSIONS = List.of(
+    private static final List<String> DEVICE_OWNER_PERMISSIONS = new ArrayList<>(List.of(
             MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT, MANAGE_DEVICE_POLICY_ACROSS_USERS,
             MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL,
             MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL, MANAGE_DEVICE_POLICY_AIRPLANE_MODE,
@@ -320,7 +325,12 @@ public class PermissionChecker implements IPermissionChecker {
             MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER, MANAGE_DEVICE_POLICY_VPN,
             MANAGE_DEVICE_POLICY_WALLPAPER, MANAGE_DEVICE_POLICY_WIFI, MANAGE_DEVICE_POLICY_WINDOWS,
             MANAGE_DEVICE_POLICY_WIPE_DATA, SET_TIME, SET_TIME_ZONE,
-            MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES, MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE);
+            MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES, MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE));
+    static {
+        if (Flags.policyStreamliningCellularDataUsage()) {
+            DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE);
+        }
+    }
 
     private static final List<String> FINANCED_DEVICE_OWNER_PERMISSIONS = List.of(
             MANAGE_DEVICE_POLICY_ACROSS_USERS, MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL,
@@ -380,7 +390,8 @@ public class PermissionChecker implements IPermissionChecker {
      * All the additional permissions granted to an organisation owned profile owner.
      */
     private static final List<String>
-            ADDITIONAL_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS = List.of(
+            ADDITIONAL_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS =
+                    new ArrayList<>(List.of(
             MANAGE_DEVICE_POLICY_ACROSS_USERS, MANAGE_DEVICE_POLICY_AIRPLANE_MODE,
             MANAGE_DEVICE_POLICY_APPS_CONTROL, MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE,
             MANAGE_DEVICE_POLICY_DEFAULT_SMS, MANAGE_DEVICE_POLICY_LOCALE,
@@ -391,7 +402,13 @@ public class PermissionChecker implements IPermissionChecker {
             MANAGE_DEVICE_POLICY_SMS, MANAGE_DEVICE_POLICY_SYSTEM_UPDATES,
             MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING, MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER,
             MANAGE_DEVICE_POLICY_WIFI, SET_TIME, SET_TIME_ZONE,
-            MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE);
+            MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE));
+    static {
+        if (Flags.policyStreamliningCellularDataUsage()) {
+            ADDITIONAL_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.add(
+                    MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE);
+        }
+    }
 
     /**
      * All the additional permissions granted to a Profile Owner on user 0.
