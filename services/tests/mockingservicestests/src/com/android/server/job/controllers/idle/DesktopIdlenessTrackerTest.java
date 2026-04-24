@@ -17,6 +17,7 @@
 package com.android.server.job.controllers.idle;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.server.job.JobSchedulerService.sElapsedRealtimeClock;
@@ -29,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
@@ -39,12 +41,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Resources;
+import android.hardware.display.DisplayManager;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.provider.DeviceConfig;
+import android.view.Display;
 
 import androidx.test.runner.AndroidJUnit4;
 
@@ -66,10 +73,13 @@ import org.mockito.stubbing.Answer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 public class DesktopIdlenessTrackerTest {
     private static final long DEFAULT_INACTIVITY_THRESHOLD_60S = 60000L;
+    private static final long DEFAULT_WINDOW_SLOP_60S = 60000L;
     private static final int STABLE_CURRENT_5A = 5000000;
     private static final int STABLE_VOLTAGE_10V = 10000000;
     private static final int WEAK_CURRENT_1_5A = 1500000;
@@ -81,14 +91,18 @@ public class DesktopIdlenessTrackerTest {
     private static final int MIN_STABLE_VOLTAGE_15V = 15000000;
     private static final int EDGE_WEAK_CURRENT_2_99A = 2990000;
     private static final long MAX_THRESHOLD_4H = 14400000L;
-    private static final long BURST_THRESHOLD_2M = 120000L;
-    private static final long BURST_STABLE_POWER_THRESHOLD_3M = 180000L;
+    private static final long UPDATED_WEAK_POWER_THRESHOLD_2M = 120000L;
+    private static final long UPDATED_STABLE_POWER_THRESHOLD_3M = 180000L;
+    private static final long UPDATED_WINDOW_SLOP_3M = 180000L;
     private static final long SMALL_THRESHOLD_10S = 10000L;
     private static final long LARGE_THRESHOLD_5H = 18000000L;
+    private static final int EXTERNAL_DISPLAY_1 = 1;
     private static final long TEST_TIMEOUT_1S = 1000L;
 
     private DesktopIdlenessTracker mDesktopIdlenessTracker;
     private BroadcastReceiver mBroadcastReceiver;
+    private AudioManager.AudioPlaybackCallback mAudioCallback;
+    private DisplayManager.DisplayListener mDisplayListener;
 
     private MockitoSession mMockingSession;
     @Mock private Context mContext;
@@ -96,8 +110,12 @@ public class DesktopIdlenessTrackerTest {
     @Mock private PowerManager mPowerManager;
     @Mock private Resources mResources;
     @Mock private IdlenessListener mIdleListener;
+    @Mock private AudioManager mAudioManager;
+    @Mock private DisplayManager mDisplayManager;
     @Mock private AlarmManager mAlarmManager;
     @Mock private PendingIntent mMockPendingIntent;
+    @Mock private Display mMockDefaultDisplay;
+    @Mock private Display mMockExternalDisplay;
     @Mock private Handler mMockHandler;
 
     @Before
@@ -124,6 +142,10 @@ public class DesktopIdlenessTrackerTest {
 
         when(mContext.getSystemService(Context.ALARM_SERVICE)).thenReturn(mAlarmManager);
         when(mContext.getSystemService(eq(AlarmManager.class))).thenReturn(mAlarmManager);
+        when(mContext.getSystemService(Context.DISPLAY_SERVICE)).thenReturn(mDisplayManager);
+        when(mContext.getSystemService(eq(DisplayManager.class))).thenReturn(mDisplayManager);
+        when(mContext.getSystemService(Context.AUDIO_SERVICE)).thenReturn(mAudioManager);
+        when(mContext.getSystemService(eq(AudioManager.class))).thenReturn(mAudioManager);
         when(mContext.getSystemService(Context.POWER_SERVICE)).thenReturn(mPowerManager);
         when(mContext.getSystemService(eq(PowerManager.class))).thenReturn(mPowerManager);
         when(mContext.getResources()).thenReturn(mResources);
@@ -136,11 +158,27 @@ public class DesktopIdlenessTrackerTest {
         // Set threshold to 1 min so we can test alarm scheduling
         when(mResources.getInteger(
                         com.android.internal.R.integer.config_jobSchedulerInactivityIdleThreshold))
-                .thenReturn((int) DEFAULT_INACTIVITY_THRESHOLD_60S);
+                .thenReturn((int) WEAK_POWER_THRESHOLD_31M);
+        when(mResources.getInteger(
+                        com.android.internal.R.integer
+                                .config_jobSchedulerIdleWindowSlop))
+                .thenReturn((int) DEFAULT_WINDOW_SLOP_60S);
         when(mResources.getInteger(
                         com.android.internal.R.integer
                                 .config_jobSchedulerInactivityIdleThresholdOnStablePower))
-                .thenReturn((int) DEFAULT_INACTIVITY_THRESHOLD_60S);
+                .thenReturn((int) STABLE_POWER_THRESHOLD_21M);
+
+        when(mMockDefaultDisplay.getDisplayId()).thenReturn(Display.DEFAULT_DISPLAY);
+        when(mMockDefaultDisplay.getType()).thenReturn(Display.TYPE_INTERNAL);
+        when(mMockExternalDisplay.getDisplayId()).thenReturn(1);
+        when(mMockExternalDisplay.getType()).thenReturn(Display.TYPE_EXTERNAL);
+        when(mMockExternalDisplay.getState()).thenReturn(Display.STATE_ON);
+        when(mDisplayManager.getDisplays()).thenReturn(new Display[] {mMockDefaultDisplay});
+        when(mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY)).thenReturn(mMockDefaultDisplay);
+        when(mDisplayManager.getDisplay(EXTERNAL_DISPLAY_1)).thenReturn(mMockExternalDisplay);
+        // Default NOT in maintenance window
+        when(mPowerManager.isDeviceIdleMode()).thenReturn(false);
+        when(mPowerManager.isInteractive()).thenReturn(true);
 
         JobSchedulerService.sElapsedRealtimeClock =
                 getAdvancedClock(
@@ -160,6 +198,10 @@ public class DesktopIdlenessTrackerTest {
 
         ArgumentCaptor<BroadcastReceiver> broadcastReceiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
+        ArgumentCaptor<AudioManager.AudioPlaybackCallback> audioCallbackCaptor =
+                ArgumentCaptor.forClass(AudioManager.AudioPlaybackCallback.class);
+        ArgumentCaptor<DisplayManager.DisplayListener> displayListenerCaptor =
+                ArgumentCaptor.forClass(DisplayManager.DisplayListener.class);
 
         mDesktopIdlenessTracker.startTracking(mContext, mJobSchedulerService, mIdleListener);
 
@@ -167,6 +209,12 @@ public class DesktopIdlenessTrackerTest {
                 .registerReceiver(broadcastReceiverCaptor.capture(), any(), any(), any(), anyInt());
         // The first receiver registered is the main receiver for screen and dream events.
         mBroadcastReceiver = broadcastReceiverCaptor.getValue();
+
+        verify(mAudioManager).registerAudioPlaybackCallback(audioCallbackCaptor.capture(), any());
+        mAudioCallback = audioCallbackCaptor.getValue();
+
+        verify(mDisplayManager).registerDisplayListener(displayListenerCaptor.capture(), any());
+        mDisplayListener = displayListenerCaptor.getValue();
 
         // Initial state
         setScreenState(true);
@@ -193,10 +241,25 @@ public class DesktopIdlenessTrackerTest {
         mBroadcastReceiver.onReceive(mContext, intent);
     }
 
-    private void triggerAlarm() {
-        advanceElapsedClock(DEFAULT_INACTIVITY_THRESHOLD_60S + 1);
+    private void triggerAlarm(boolean isStablePower) {
+        long thresholdMs = isStablePower ? STABLE_POWER_THRESHOLD_21M : WEAK_POWER_THRESHOLD_31M;
+        advanceElapsedClock(thresholdMs + 1);
         Intent intent = new Intent("com.android.server.job.controllers.idle.ACTION_IDLE_WAKEUP");
         mBroadcastReceiver.onReceive(mContext, intent);
+    }
+
+    private void enterMaintenanceWindow() {
+        when(mPowerManager.isDeviceIdleMode()).thenReturn(false);
+        when(mPowerManager.isInteractive()).thenReturn(false);
+        Intent idleModeIntent = new Intent(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED);
+        mBroadcastReceiver.onReceive(mContext, idleModeIntent);
+    }
+
+    private void exitMaintenanceWindow() {
+        when(mPowerManager.isDeviceIdleMode()).thenReturn(true);
+        when(mPowerManager.isInteractive()).thenReturn(true);
+        Intent idleModeIntent = new Intent(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED);
+        mBroadcastReceiver.onReceive(mContext, idleModeIntent);
     }
 
     private void setBatteryState(
@@ -227,8 +290,8 @@ public class DesktopIdlenessTrackerTest {
                 .registerReceiver(
                         receiverCaptor.capture(), filterCaptor.capture(), any(), any(), anyInt());
 
-        java.util.List<BroadcastReceiver> receivers = receiverCaptor.getAllValues();
-        java.util.List<IntentFilter> filters = filterCaptor.getAllValues();
+        List<BroadcastReceiver> receivers = receiverCaptor.getAllValues();
+        List<IntentFilter> filters = filterCaptor.getAllValues();
 
         for (int i = 0; i < filters.size(); i++) {
             if (filters.get(i).hasAction(Intent.ACTION_BATTERY_CHANGED)) {
@@ -249,13 +312,13 @@ public class DesktopIdlenessTrackerTest {
         setScreenState(false);
         assertFalse(mDesktopIdlenessTracker.isIdle()); // Waits for alarm
 
-        triggerAlarm();
+        triggerAlarm(true);
         assertTrue(mDesktopIdlenessTracker.isIdle());
         verify(mIdleListener, atLeastOnce()).reportNewIdleState(true);
     }
 
     @Test
-    public void testDreamingState() {
+    public void testDreamingStateInteractive() {
         assertFalse(mDesktopIdlenessTracker.isIdle());
 
         // Screen is technically ON, but we are dreaming
@@ -267,61 +330,97 @@ public class DesktopIdlenessTrackerTest {
 
         assertFalse(mDesktopIdlenessTracker.isIdle()); // Waits for alarm
 
-        // We use ELAPSED_REALTIME (non-wakeup) for alarm when screen is ON
         verify(mAlarmManager)
-                .setWindow(eq(AlarmManager.ELAPSED_REALTIME), anyLong(), anyLong(), any());
+                .setWindow(
+                        eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                        eq(sElapsedRealtimeClock.millis() + STABLE_POWER_THRESHOLD_21M),
+                        eq(DEFAULT_WINDOW_SLOP_60S),
+                        eq("JS idleness"),
+                        any(),
+                        any(AlarmManager.OnAlarmListener.class));
 
-        triggerAlarm();
+        triggerAlarm(true);
         assertTrue(mDesktopIdlenessTracker.isIdle());
 
-        // Stop dreaming -> should exit idle
+        // Stop dreaming while interactive -> should exit idle
+        when(mPowerManager.isInteractive()).thenReturn(true);
         Intent stopDreamIntent = new Intent(Intent.ACTION_DREAMING_STOPPED);
         mBroadcastReceiver.onReceive(mContext, stopDreamIntent);
         assertFalse(mDesktopIdlenessTracker.isIdle());
     }
 
     @Test
-    public void testAlarmScheduledOnBattery() {
-        clearInvocations(mAlarmManager);
-        setScreenState(false);
-        setBatteryState(0, 0, false, false); // On battery
+    public void testDreamingStateNonInteractive() {
+        assertFalse(mDesktopIdlenessTracker.isIdle());
 
-        // Alarm should be scheduled even on battery
-        verify(mAlarmManager, atLeastOnce())
-                .setWindow(eq(AlarmManager.ELAPSED_REALTIME), anyLong(), anyLong(), any());
+        setScreenState(true);
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+
+        Intent dreamIntent = new Intent(Intent.ACTION_DREAMING_STARTED);
+        mBroadcastReceiver.onReceive(mContext, dreamIntent);
+
+        assertFalse(mDesktopIdlenessTracker.isIdle()); // Waits for alarm
+        triggerAlarm(true);
+        // Stop dreaming while non-interactive (e.g. device going to sleep).
+        // Should ignore the intent and stay idle to prevent exiting idle state
+        // when the device is trying to sleep.
+        when(mPowerManager.isInteractive()).thenReturn(false);
+        Intent stopDreamIntent = new Intent(Intent.ACTION_DREAMING_STOPPED);
+        mBroadcastReceiver.onReceive(mContext, stopDreamIntent);
+
+        // Should stay idle
+        assertTrue(mDesktopIdlenessTracker.isIdle());
     }
 
     @Test
-    public void testOpportunisticBatteryIdleness() {
-        setBatteryState(0, 0, false, false); // On battery, not low
-        when(mPowerManager.isDeviceIdleMode()).thenReturn(false); // Doze maintenance window
+    public void testScreenOnExitsIdleAndCancelsAlarm() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+        setScreenState(false);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
 
+        clearInvocations(mAlarmManager);
+
+        // Screen turns on -> should exit idle and cancel alarm
+        setScreenState(true);
+        verify(mAlarmManager).cancel(eq(mMockPendingIntent));
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+    }
+
+    @Test
+    public void testAlarmOnBatteryInMaintenanceWindow() {
+        exitMaintenanceWindow();
+        setBatteryState(0, 0, false, false); // On battery, not low
         setScreenState(false);
         assertFalse(mDesktopIdlenessTracker.isIdle());
 
-        // Simulate alarm passed or rather, simulate time passed.
-        // On battery there's a non-wakeup alarm scheduled.
-        // It triggers idle when the alarm fires or isDeviceIdleMode() changes!
-        // So let's change device idle mode to false and wait.
-        // Let's trigger device idle mode OFF while time has passed.
-        advanceElapsedClock(DEFAULT_INACTIVITY_THRESHOLD_60S + 1);
-        Intent idleModeIntent = new Intent(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED);
-        mBroadcastReceiver.onReceive(mContext, idleModeIntent);
-
-        // During maintenance window, idle mode is false -> opportunistic idle is TRUE
+        enterMaintenanceWindow();
+        // During maintenance window, opportunistic idle is TRUE
         assertTrue(mDesktopIdlenessTracker.isIdle());
         verify(mIdleListener).reportNewIdleState(true);
 
-        // If device idle mode turns ON, opportunistic idle turns FALSE
-        when(mPowerManager.isDeviceIdleMode()).thenReturn(true);
-        mBroadcastReceiver.onReceive(mContext, idleModeIntent);
+        // Verify no alarm was scheduled
+        verify(mAlarmManager, never()).setAndAllowWhileIdle(anyInt(), anyLong(), any());
 
+        exitMaintenanceWindow();
         assertFalse(mDesktopIdlenessTracker.isIdle());
         verify(mIdleListener).reportNewIdleState(false);
 
         // Screen on -> not idle
         setScreenState(true);
         assertFalse(mDesktopIdlenessTracker.isIdle());
+    }
+
+    @Test
+    public void testMaintenanceWindowWhileScreenOnDoesNotTriggerIdle() {
+        setBatteryState(0, 0, false, false); // On battery, not low
+        setScreenState(true);
+
+        enterMaintenanceWindow();
+
+        // Should NOT be idle because screen is ON
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener, never()).reportNewIdleState(true);
     }
 
     @Test
@@ -336,6 +435,212 @@ public class DesktopIdlenessTrackerTest {
         assertTrue(mDesktopIdlenessTracker.isIdle());
     }
 
+    @Test
+    public void testNoAlarmOnBatteryInNonMaintenanceMode() {
+        setBatteryState(0, 0, false, false); // On battery, not low
+        exitMaintenanceWindow();
+
+        setScreenState(false);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        // Should not schedule alarm
+        verify(mAlarmManager, never())
+                .setAndAllowWhileIdle(anyInt(), anyLong(), any());
+    }
+
+    // --- Display Tests ---
+
+    @Test
+    public void testDefaultDisplayEventDoesNotPreventIdle() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+        setScreenState(false);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        clearInvocations(mIdleListener);
+
+        // Default display "added" or "changed"
+        mDisplayListener.onDisplayAdded(Display.DEFAULT_DISPLAY);
+
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener, never()).reportNewIdleState(false);
+    }
+
+    @Test
+    public void testExternalDisplayEventsAffectIdleState() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+        setScreenState(false);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        clearInvocations(mAlarmManager);
+
+        // External display added
+        when(mDisplayManager.getDisplays())
+                .thenReturn(new Display[] {mMockDefaultDisplay, mMockExternalDisplay});
+        mDisplayListener.onDisplayAdded(EXTERNAL_DISPLAY_1);
+        verify(mAlarmManager).cancel(eq(mMockPendingIntent));
+
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener).reportNewIdleState(false);
+
+        // External display removed
+        when(mDisplayManager.getDisplays()).thenReturn(new Display[] {mMockDefaultDisplay});
+        mDisplayListener.onDisplayRemoved(EXTERNAL_DISPLAY_1);
+
+        triggerAlarm(true); // After removing external display, we wait for alarm again
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener, atLeastOnce()).reportNewIdleState(true);
+    }
+
+    @Test
+    public void testMultipleExternalDisplays() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+        setScreenState(false);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        Display mockExternalDisplay2 = mock(Display.class);
+        when(mockExternalDisplay2.getDisplayId()).thenReturn(2);
+        when(mockExternalDisplay2.getType()).thenReturn(Display.TYPE_EXTERNAL);
+        when(mockExternalDisplay2.getState()).thenReturn(Display.STATE_ON);
+        when(mDisplayManager.getDisplay(2)).thenReturn(mockExternalDisplay2);
+
+        // Add Display 1
+        when(mDisplayManager.getDisplays())
+                .thenReturn(new Display[] {mMockDefaultDisplay, mMockExternalDisplay});
+        mDisplayListener.onDisplayAdded(EXTERNAL_DISPLAY_1);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        // Add Display 2
+        when(mDisplayManager.getDisplays())
+                .thenReturn(new Display[] {
+                        mMockDefaultDisplay, mMockExternalDisplay, mockExternalDisplay2
+                });
+        mDisplayListener.onDisplayAdded(2);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        // Remove Display 1 -> Should still be active because Display 2 is still on
+        when(mDisplayManager.getDisplays())
+                .thenReturn(new Display[] {mMockDefaultDisplay, mockExternalDisplay2});
+        mDisplayListener.onDisplayRemoved(EXTERNAL_DISPLAY_1);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        // Remove Display 2 -> Should wait for alarm again
+        when(mDisplayManager.getDisplays()).thenReturn(new Display[] {mMockDefaultDisplay});
+        mDisplayListener.onDisplayRemoved(2);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+    }
+
+    @Test
+    public void testExternalDisplayOffDoesNotPreventIdle() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+        setScreenState(false);
+
+        // External display added but it is OFF
+        when(mDisplayManager.getDisplays())
+                .thenReturn(new Display[] {mMockDefaultDisplay, mMockExternalDisplay});
+        when(mMockExternalDisplay.getState()).thenReturn(Display.STATE_OFF);
+        mDisplayListener.onDisplayAdded(EXTERNAL_DISPLAY_1);
+
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+    }
+
+    // --- Audio Tests ---
+
+    @Test
+    public void testAudioPlaybackPreventsIdle() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+        setScreenState(false);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        clearInvocations(mAlarmManager);
+
+        // Audible audio starts
+        AudioPlaybackConfiguration mockConfig = mock(AudioPlaybackConfiguration.class);
+        AudioAttributes mockAttributes = mock(AudioAttributes.class);
+        when(mockConfig.isActive()).thenReturn(true);
+        when(mockConfig.isMuted()).thenReturn(false);
+        when(mockConfig.getAudioAttributes()).thenReturn(mockAttributes);
+        when(mockAttributes.getUsage()).thenReturn(AudioAttributes.USAGE_MEDIA);
+
+        List<AudioPlaybackConfiguration> configs = new ArrayList<>();
+        configs.add(mockConfig);
+
+        mAudioCallback.onPlaybackConfigChanged(configs);
+        verify(mAlarmManager).cancel(eq(mMockPendingIntent));
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener).reportNewIdleState(false);
+    }
+
+    @Test
+    public void testMutedAudioPlaybackDoesNotPreventIdle() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+        setScreenState(false);
+
+        // Muted audio starts
+        AudioPlaybackConfiguration mockConfig = mock(AudioPlaybackConfiguration.class);
+        AudioAttributes mockAttributes = mock(AudioAttributes.class);
+        when(mockConfig.isActive()).thenReturn(true);
+        when(mockConfig.isMuted()).thenReturn(true);
+        when(mockConfig.getAudioAttributes()).thenReturn(mockAttributes);
+        when(mockAttributes.getUsage()).thenReturn(AudioAttributes.USAGE_MEDIA);
+
+        List<AudioPlaybackConfiguration> configs = new ArrayList<>();
+        configs.add(mockConfig);
+
+        mAudioCallback.onPlaybackConfigChanged(configs);
+
+        // Should still wait for alarm
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        triggerAlarm(true);
+        // Should become idle because audio is muted
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener, atLeastOnce()).reportNewIdleState(true);
+    }
+
+    @Test
+    public void testAudioPlaybackTransitions() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+        setScreenState(false);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        // Start muted audio -> Verify not blocking idle
+        AudioPlaybackConfiguration mockConfig = mock(AudioPlaybackConfiguration.class);
+        AudioAttributes mockAttributes = mock(AudioAttributes.class);
+        when(mockConfig.isActive()).thenReturn(true);
+        when(mockConfig.isMuted()).thenReturn(true);
+        when(mockConfig.getAudioAttributes()).thenReturn(mockAttributes);
+        when(mockAttributes.getUsage()).thenReturn(AudioAttributes.USAGE_MEDIA);
+
+        List<AudioPlaybackConfiguration> configs = new ArrayList<>();
+        configs.add(mockConfig);
+
+        mAudioCallback.onPlaybackConfigChanged(configs);
+        assertTrue(mDesktopIdlenessTracker.isIdle()); // Still idle because muted
+
+        // Unmute audio -> Verify blocks idle immediately
+        when(mockConfig.isMuted()).thenReturn(false);
+        mAudioCallback.onPlaybackConfigChanged(configs);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener).reportNewIdleState(false);
+
+        // Stop audio -> Verify waiting for alarm again
+        when(mockConfig.isActive()).thenReturn(false);
+        mAudioCallback.onPlaybackConfigChanged(configs);
+
+        assertFalse(mDesktopIdlenessTracker.isIdle()); // Waits for alarm
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener, atLeastOnce()).reportNewIdleState(true);
+    }
+
     // --- Battery & Power Tests ---
 
     @Test
@@ -345,7 +650,7 @@ public class DesktopIdlenessTrackerTest {
 
         // Even if we trigger alarm, it should NOT be idle because low battery should count as
         // "active"
-        triggerAlarm();
+        triggerAlarm(true);
         assertFalse(mDesktopIdlenessTracker.isIdle());
     }
 
@@ -383,8 +688,9 @@ public class DesktopIdlenessTrackerTest {
         setScreenState(true);
         clearInvocations(mAlarmManager);
         setScreenState(false);
-        verify(mAlarmManager, timeout(TEST_TIMEOUT_1S)).setAndAllowWhileIdle(anyInt(),
-                eq(sElapsedRealtimeClock.millis() + WEAK_POWER_THRESHOLD_31M), any());
+        verify(mAlarmManager, timeout(TEST_TIMEOUT_1S))
+                .setAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                        eq(sElapsedRealtimeClock.millis() + WEAK_POWER_THRESHOLD_31M), any());
 
         // Verify Stable Power (45W):
         // - Set screen state to ON (to reset).
@@ -396,8 +702,9 @@ public class DesktopIdlenessTrackerTest {
         setBatteryState(MIN_STABLE_CURRENT_3A, MIN_STABLE_VOLTAGE_15V, true, false);
         clearInvocations(mAlarmManager);
         setScreenState(false);
-        verify(mAlarmManager, timeout(TEST_TIMEOUT_1S)).setAndAllowWhileIdle(anyInt(),
-                eq(sElapsedRealtimeClock.millis() + STABLE_POWER_THRESHOLD_21M), any());
+        verify(mAlarmManager, timeout(TEST_TIMEOUT_1S))
+                .setAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                        eq(sElapsedRealtimeClock.millis() + STABLE_POWER_THRESHOLD_21M), any());
 
         // Reset battery state to unplugged to clear the stable power latch
         setBatteryState(0, 0, false, false);
@@ -412,23 +719,31 @@ public class DesktopIdlenessTrackerTest {
         setBatteryState(EDGE_WEAK_CURRENT_2_99A, MIN_STABLE_VOLTAGE_15V, true, false);
         clearInvocations(mAlarmManager);
         setScreenState(false);
-        verify(mAlarmManager, timeout(TEST_TIMEOUT_1S)).setAndAllowWhileIdle(anyInt(),
-                eq(sElapsedRealtimeClock.millis() + WEAK_POWER_THRESHOLD_31M), any());
+        verify(mAlarmManager, timeout(TEST_TIMEOUT_1S))
+                .setAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                        eq(sElapsedRealtimeClock.millis() + WEAK_POWER_THRESHOLD_31M), any());
     }
 
     @Test
     public void testTransitionFromStablePowerToBattery() {
+        exitMaintenanceWindow();
         setScreenState(false);
         // First set to stable power
         setBatteryState(STABLE_CURRENT_5A, MIN_STABLE_VOLTAGE_15V, true, false); // 75W
-
-        // Then change to battery via onBatteryStateChanged
-        mDesktopIdlenessTracker.onBatteryStateChanged(false, true);
-
-        // Check if alarm is scheduled with the non-stable power threshold (mInactivityThresholdMs)
-        // mInactivityThresholdMs is DEFAULT_INACTIVITY_THRESHOLD_60S in setUp
         verify(mAlarmManager, timeout(TEST_TIMEOUT_1S).atLeastOnce())
-                .setWindow(anyInt(), anyLong(), eq(DEFAULT_INACTIVITY_THRESHOLD_60S), any());
+                .setAndAllowWhileIdle(
+                eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                eq(sElapsedRealtimeClock.millis() + STABLE_POWER_THRESHOLD_21M),
+                any());
+
+        clearInvocations(mAlarmManager);
+
+        setBatteryState(0, 0, false, false); // On battery, not low
+
+        // Should cancel alarm and not schedule new one
+        verify(mAlarmManager).cancel(any(PendingIntent.class));
+        verify(mAlarmManager, never())
+                .setAndAllowWhileIdle(anyInt(), anyLong(), any());
     }
 
     @Test
@@ -439,15 +754,38 @@ public class DesktopIdlenessTrackerTest {
 
         // It's weak power, so it should schedule an alarm!
         verify(mAlarmManager)
-                .setAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP), anyLong(), any());
+                .setAndAllowWhileIdle(
+                        eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                        eq(sElapsedRealtimeClock.millis() + WEAK_POWER_THRESHOLD_31M),
+                        any());
 
         // Should not be idle before alarm
         assertFalse(mDesktopIdlenessTracker.isIdle());
 
         // On weak power, immediately report idle when the alarm fires
-        triggerAlarm();
+        triggerAlarm(false);
         assertTrue(mDesktopIdlenessTracker.isIdle());
         verify(mIdleListener, atLeastOnce()).reportNewIdleState(true);
+    }
+
+    @Test
+    public void testThresholdSwitchOnPowerTransition() {
+        setBatteryState(WEAK_CURRENT_1_5A, WEAK_VOLTAGE_5V, true, false); // 7.5W
+        setScreenState(false);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        // Weak power threshold is 31 min. Advance clock by 25 minutes.
+        advanceElapsedClock(Duration.ofMinutes(25).toMillis());
+        // Trigger update to evaluate new time
+        setScreenState(false);
+        assertFalse(mDesktopIdlenessTracker.isIdle()); // Still not idle
+
+        // Switch to Stable Power (45W+). Threshold drops to 21 min.
+        // 25 minutes > 21 minutes, so it should become idle immediately.
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
+
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener).reportNewIdleState(true);
     }
 
     @Test
@@ -494,7 +832,7 @@ public class DesktopIdlenessTrackerTest {
         setScreenState(false);
         // Exactly 45W (3A * 15V = 45W)
         setBatteryState(MIN_STABLE_CURRENT_3A, MIN_STABLE_VOLTAGE_15V, true, false);
-        triggerAlarm();
+        triggerAlarm(true);
         assertTrue(mDesktopIdlenessTracker.isIdle());
         verify(mIdleListener, atLeastOnce()).reportNewIdleState(true);
     }
@@ -542,29 +880,54 @@ public class DesktopIdlenessTrackerTest {
     // --- Constants Tests ---
 
     @Test
-    public void testProcessConstant() {
+    public void testProcessConstantStablePower() {
         setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false); // 50W
         setScreenState(true); // Ensure not inactive
 
         // Update thresholds via processConstant
         DeviceConfig.Properties properties =
                 new DeviceConfig.Properties.Builder(DeviceConfig.NAMESPACE_JOB_SCHEDULER)
-                        .setLong("ic_dit_inactivity_idle_threshold_ms", BURST_THRESHOLD_2M)
                         .setLong("ic_dit_inactivity_idle_stable_power_threshold_ms",
-                                BURST_STABLE_POWER_THRESHOLD_3M)
+                                UPDATED_STABLE_POWER_THRESHOLD_3M)
                         .build();
-        mDesktopIdlenessTracker.processConstant(properties, "ic_dit_inactivity_idle_threshold_ms");
-        mDesktopIdlenessTracker.processConstant(
-                properties, "ic_dit_inactivity_idle_stable_power_threshold_ms");
+        mDesktopIdlenessTracker.processConstant(properties,
+                "ic_dit_inactivity_idle_stable_power_threshold_ms");
 
         // Verify thresholds are updated by checking alarm scheduling
-        // For stable power (current state), it should use BURST_STABLE_POWER_THRESHOLD_3M
+        // For stable power (current state), it should use UPDATED_STABLE_POWER_THRESHOLD_3M
         clearInvocations(mAlarmManager);
         setScreenState(false); // Should set mInactiveSince to now
         verify(mAlarmManager)
-                .setAndAllowWhileIdle(anyInt(),
-                        eq(sElapsedRealtimeClock.millis() + BURST_STABLE_POWER_THRESHOLD_3M),
+                .setAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                        eq(sElapsedRealtimeClock.millis() + UPDATED_STABLE_POWER_THRESHOLD_3M),
                         any());
+    }
+
+    @Test
+    public void testProcessConstantWeakPowerAndWindowSlop() {
+        setBatteryState(WEAK_CURRENT_1_5A, WEAK_VOLTAGE_5V, true, false); // 7.5W
+        setScreenState(true);
+
+        // Update thresholds via processConstant
+        DeviceConfig.Properties properties =
+                new DeviceConfig.Properties.Builder(DeviceConfig.NAMESPACE_JOB_SCHEDULER)
+                        .setLong("ic_dit_inactivity_idle_threshold_ms",
+                                UPDATED_WEAK_POWER_THRESHOLD_2M)
+                        .setLong("ic_dit_idle_window_slop_ms", UPDATED_WINDOW_SLOP_3M)
+                        .build();
+        mDesktopIdlenessTracker.processConstant(properties, "ic_dit_inactivity_idle_threshold_ms");
+        mDesktopIdlenessTracker.processConstant(properties, "ic_dit_idle_window_slop_ms");
+
+        clearInvocations(mAlarmManager);
+        Intent dreamIntent = new Intent(Intent.ACTION_DREAMING_STARTED);
+        mBroadcastReceiver.onReceive(mContext, dreamIntent);
+        verify(mAlarmManager).setWindow(
+                eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                eq(sElapsedRealtimeClock.millis() + UPDATED_WEAK_POWER_THRESHOLD_2M),
+                eq(UPDATED_WINDOW_SLOP_3M),
+                eq("JS idleness"),
+                any(),
+                any(AlarmManager.OnAlarmListener.class));
     }
 
     @Test
@@ -589,7 +952,7 @@ public class DesktopIdlenessTrackerTest {
         setScreenState(false);
         // Should be bounded to 60s
         verify(mAlarmManager)
-                .setAndAllowWhileIdle(anyInt(),
+                .setAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
                         eq(sElapsedRealtimeClock.millis() + DEFAULT_INACTIVITY_THRESHOLD_60S),
                         any());
 
@@ -611,7 +974,7 @@ public class DesktopIdlenessTrackerTest {
         setScreenState(false);
         // Should be bounded to MAX_THRESHOLD_4H
         verify(mAlarmManager)
-                .setAndAllowWhileIdle(anyInt(),
+                .setAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
                         eq(sElapsedRealtimeClock.millis() + MAX_THRESHOLD_4H), any());
     }
 }

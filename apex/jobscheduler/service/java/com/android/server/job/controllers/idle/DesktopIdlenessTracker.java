@@ -16,6 +16,7 @@
 
 package com.android.server.job.controllers.idle;
 
+import static android.media.AudioAttributes.USAGE_MEDIA;
 import static android.text.format.DateUtils.HOUR_IN_MILLIS;
 import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
@@ -28,18 +29,27 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.hardware.devicestate.DeviceState;
+import android.hardware.devicestate.DeviceStateManager;
+import android.hardware.display.DisplayManager;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.os.BatteryManager;
 import android.os.PowerManager;
 import android.provider.DeviceConfig;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
+import android.view.Display;
 
 import com.android.server.AppSchedulingModuleThread;
 import com.android.server.am.ActivityManagerService;
 import com.android.server.job.JobSchedulerService;
 
 import java.io.PrintWriter;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** DesktopIdlenessTracker implementation for Android Desktop devices. */
 public final class DesktopIdlenessTracker extends BroadcastReceiver implements IdlenessTracker {
@@ -50,23 +60,32 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
             "ic_dit_inactivity_idle_threshold_ms";
     private static final String KEY_INACTIVITY_IDLE_STABLE_POWER_THRESHOLD_MS =
             "ic_dit_inactivity_idle_stable_power_threshold_ms";
+    private static final String KEY_IDLE_WINDOW_SLOP_MS =
+            "ic_dit_idle_window_slop_ms";
 
     private volatile boolean mIdle;
     private boolean mScreenOn;
     private boolean mDreaming;
-    private boolean mDeviceIdleMode;
+    private boolean mInMaintenance;
     private boolean mIsCharging;
     private volatile boolean mIsStablePower;
+    private boolean mIsAudibleMediaPlaying;
+    private boolean mHasExternalDisplay;
     private boolean mBatteryNotLow;
+    private final Set<Integer> mActiveExternalDisplays = new HashSet<>();
 
     private Context mContext;
     private IdlenessListener mIdleListener;
     private AlarmManager mAlarmManager;
+    private DisplayManager mDisplayManager;
     private PowerManager mPowerManager;
+    private DeviceStateManager mDeviceStateManager;
     private PendingIntent mIdleAlarmIntent;
+    private boolean mLidClosed;
 
     private long mInactivityThresholdMs;
     private long mInactivityThresholdOnStablePowerMs;
+    private long mIdleWindowSlop;
     private long mInactiveSince;
 
     private static final long MIN_STABLE_WATTAGE_UW = 45_000_000;
@@ -74,6 +93,73 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
             "com.android.server.job.controllers.idle.ACTION_IDLE_WAKEUP";
     private static final IntentFilter BATTERY_CHANGED_FILTER =
             new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+
+    private final DeviceStateManager.DeviceStateCallback mDeviceStateCallback =
+            new DeviceStateManager.DeviceStateCallback() {
+                @Override
+                public void onDeviceStateChanged(@NonNull DeviceState state) {
+                    boolean lidClosed = state.hasProperty(
+                            DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_CLOSED);
+                    updateDeviceState(lidClosed);
+                }
+            };
+
+    private final AlarmManager.OnAlarmListener mIdleAlarmListener = () -> {
+        AppSchedulingModuleThread.getHandler().post(this::updateIdleState);
+    };
+
+
+    private final AudioManager.AudioPlaybackCallback mAudioPlaybackCallback =
+            new AudioManager.AudioPlaybackCallback() {
+                @Override
+                public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
+                    boolean isAudibleMediaPlaying = false;
+                    for (AudioPlaybackConfiguration config : configs) {
+                        if (config.isActive()
+                                && !config.isMuted()
+                                && config.getAudioAttributes().getUsage() == USAGE_MEDIA) {
+                            isAudibleMediaPlaying = true;
+                            break;
+                        }
+                    }
+                    if (mIsAudibleMediaPlaying != isAudibleMediaPlaying) {
+                        mIsAudibleMediaPlaying = isAudibleMediaPlaying;
+                        updateIdleState();
+                    }
+                }
+            };
+
+    private final DisplayManager.DisplayListener mDisplayListener =
+            new DisplayManager.DisplayListener() {
+                @Override
+                public void onDisplayAdded(int displayId) {
+                    Display display = mDisplayManager.getDisplay(displayId);
+                    if (display != null) {
+                        boolean isExternalOn = display.getType() != Display.TYPE_INTERNAL
+                                && display.getState() == Display.STATE_ON;
+                        updateExternalDisplayState(displayId, isExternalOn);
+                    } else {
+                        Slog.w(TAG, "onDisplayAdded: display is null for id " + displayId);
+                    }
+                }
+
+                @Override
+                public void onDisplayRemoved(int displayId) {
+                    updateExternalDisplayState(displayId, false);
+                }
+
+                @Override
+                public void onDisplayChanged(int displayId) {
+                    Display display = mDisplayManager.getDisplay(displayId);
+                    if (display != null) {
+                        boolean isExternalOn = display.getType() != Display.TYPE_INTERNAL
+                                && display.getState() == Display.STATE_ON;
+                        updateExternalDisplayState(displayId, isExternalOn);
+                    } else {
+                        Slog.w(TAG, "onDisplayChanged: display is null for id " + displayId);
+                    }
+                }
+            };
 
     private final BroadcastReceiver mBatteryReceiver = new BroadcastReceiver() {
         @Override
@@ -84,7 +170,28 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         }
     };
 
+    private void updateDeviceState(boolean lidClosed) {
+        if (mLidClosed != lidClosed) {
+            mLidClosed = lidClosed;
+            updateIdleState();
+        }
+    }
+
     private boolean mIsBatteryReceiverRegistered = false;
+
+    private void updateExternalDisplayState(int displayId, boolean isExternalOn) {
+        if (isExternalOn) {
+            mActiveExternalDisplays.add(displayId);
+        } else {
+            mActiveExternalDisplays.remove(displayId);
+        }
+
+        boolean hasExternalDisplay = !mActiveExternalDisplays.isEmpty();
+        if (mHasExternalDisplay != hasExternalDisplay) {
+            mHasExternalDisplay = hasExternalDisplay;
+            updateIdleState();
+        }
+    }
 
     public DesktopIdlenessTracker() {
         mIdle = false;
@@ -107,7 +214,14 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         mContext = context;
         mIdleListener = listener;
         mAlarmManager = context.getSystemService(AlarmManager.class);
+        mDisplayManager = context.getSystemService(DisplayManager.class);
         mPowerManager = context.getSystemService(PowerManager.class);
+        mDeviceStateManager = context.getSystemService(DeviceStateManager.class);
+
+        if (mDeviceStateManager != null) {
+            mDeviceStateManager.registerCallback(
+                    AppSchedulingModuleThread.getExecutor(), mDeviceStateCallback);
+        }
 
         mInactivityThresholdMs =
                 context.getResources()
@@ -120,6 +234,10 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
                                 com.android.internal.R.integer
                                         .config_jobSchedulerInactivityIdleThresholdOnStablePower);
 
+        mIdleWindowSlop =
+                context.getResources()
+                        .getInteger(
+                                com.android.internal.R.integer.config_jobSchedulerIdleWindowSlop);
         Intent alarmIntent = new Intent(ACTION_IDLE_WAKEUP).setPackage("android");
         mIdleAlarmIntent =
                 PendingIntent.getBroadcast(
@@ -136,13 +254,33 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         filter.addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED);
         filter.addAction(ActivityManagerService.ACTION_TRIGGER_IDLE);
         filter.addAction(ACTION_IDLE_WAKEUP);
-        Intent batteryIntent =
-                context.registerReceiver(
-                        this,
-                        filter,
-                        null,
-                        AppSchedulingModuleThread.getHandler(),
-                        Context.RECEIVER_NOT_EXPORTED);
+        context.registerReceiver(
+                this,
+                filter,
+                null,
+                AppSchedulingModuleThread.getHandler(),
+                Context.RECEIVER_NOT_EXPORTED);
+        Intent batteryIntent = context.registerReceiver(null, BATTERY_CHANGED_FILTER);
+
+        final AudioManager audioManager = context.getSystemService(AudioManager.class);
+        if (audioManager != null) {
+            audioManager.registerAudioPlaybackCallback(
+                    mAudioPlaybackCallback, AppSchedulingModuleThread.getHandler());
+        }
+
+        if (mDisplayManager != null) {
+            mDisplayManager.registerDisplayListener(
+                    mDisplayListener, AppSchedulingModuleThread.getHandler());
+
+            // Initialize external display state
+            for (Display display : mDisplayManager.getDisplays()) {
+                if (display.getType() != Display.TYPE_INTERNAL
+                        && display.getState() == Display.STATE_ON) {
+                    mActiveExternalDisplays.add(display.getDisplayId());
+                }
+            }
+            mHasExternalDisplay = !mActiveExternalDisplays.isEmpty();
+        }
 
         mBatteryNotLow = service.isBatteryNotLow();
         mIsCharging = service.isBatteryCharging();
@@ -152,9 +290,7 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
             mIsStablePower = mIsCharging && mBatteryNotLow;
         }
 
-        if (mPowerManager != null) {
-            mDeviceIdleMode = mPowerManager.isDeviceIdleMode();
-        }
+        mInMaintenance = isMaintenanceWindow();
 
         updateIdleState();
     }
@@ -182,6 +318,11 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
                                         properties.getLong(
                                                 key, mInactivityThresholdOnStablePowerMs)));
                 updateIdleState();
+                break;
+            case KEY_IDLE_WINDOW_SLOP_MS:
+                // Keep the slop in the range [1 minute, 15 minutes].
+                mIdleWindowSlop = Math.max(MINUTE_IN_MILLIS, Math.min(15 * MINUTE_IN_MILLIS,
+                        properties.getLong(key, mIdleWindowSlop)));
                 break;
         }
     }
@@ -236,10 +377,16 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
             mDreaming = true;
         } else if (Intent.ACTION_DREAMING_STOPPED.equals(action)) {
             mDreaming = false;
-        } else if (PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED.equals(action)) {
-            if (mPowerManager != null) {
-                mDeviceIdleMode = mPowerManager.isDeviceIdleMode();
+            // If the device is non-interactive (e.g., screen off), dreaming usually stops
+            // as part of the sleep transition. We ignore the event here to avoid redundant
+            // state updates, as ACTION_SCREEN_OFF or display listeners will handle the transition.
+            // This also ensures we don't accidentally exit idle if an external display is active
+            // but the main system is non-interactive.
+            if (mPowerManager != null && !mPowerManager.isInteractive()) {
+                return;
             }
+        } else if (PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED.equals(action)) {
+            mInMaintenance = isMaintenanceWindow();
         } else if (ActivityManagerService.ACTION_TRIGGER_IDLE.equals(action)) {
             mInactiveSince = sElapsedRealtimeClock.millis() - mInactivityThresholdMs;
         } else if (ACTION_IDLE_WAKEUP.equals(action)) {
@@ -286,15 +433,35 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         return wattageUw >= MIN_STABLE_WATTAGE_UW;
     }
 
+    private boolean isMaintenanceWindow() {
+        // In maintenance window when not in deep doze mode and not interactive.
+        return !mPowerManager.isDeviceIdleMode() && !mPowerManager.isInteractive();
+    }
+
     private void updateIdleState() {
+        // The device is considered active if:
+        // 1. The screen is on and not dreaming.
+        // 2. Audible media is playing (user is listening).
+        // 3. Any external display is connected and active (turned on), regardless of the laptop lid
+        //    state.
+        // 4. Battery is low (we block idleness to save power).
         boolean active =
                 (mScreenOn && !mDreaming)
+                        || mIsAudibleMediaPlaying
+                        || mHasExternalDisplay
                         || !mBatteryNotLow;
 
         if (active) {
             mInactiveSince = 0;
             mAlarmManager.cancel(mIdleAlarmIntent);
             setIdle(false);
+            return;
+        }
+
+        // Idleness piggybacks on maintenance window when on battery.
+        if (!mIsCharging && mInMaintenance) {
+            setIdle(true);
+            mAlarmManager.cancel(mIdleAlarmIntent);
             return;
         }
 
@@ -311,28 +478,29 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
             // Reached inactivity threshold
             boolean isIdle = true;
             if (!mIsCharging) {
-                // On battery, only report isIdle = true during Doze maintenance windows (when
-                // isDeviceIdleMode() is false)
-                isIdle = !mDeviceIdleMode;
+                // On battery, only report isIdle = true during maintenance window
+                isIdle = mInMaintenance;
             }
             setIdle(isIdle);
         } else {
             // Schedule an alarm
-            setIdle(false);
-            // If mScreenOn is true here, it implies we are dreaming (active is false but
-            // screen is on). No need to wake up the CPU since the device is already awake.
-            int alarmType =
-                    mScreenOn
-                            ? AlarmManager.ELAPSED_REALTIME
-                            : AlarmManager.ELAPSED_REALTIME_WAKEUP;
-            if (!mIsCharging) {
-                alarmType = AlarmManager.ELAPSED_REALTIME;
-            }
-            if (alarmType == AlarmManager.ELAPSED_REALTIME) {
-                long windowLength = mInactivityThresholdMs;
-                mAlarmManager.setWindow(alarmType, idleTime, windowLength, mIdleAlarmIntent);
+            if (mScreenOn || mDreaming) {
+                // When screen on or dreaming, cpu is awake, so we don't hold Wakelock for alarm.
+                mAlarmManager.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP, idleTime,
+                        mIdleWindowSlop, "JS idleness",
+                        AppSchedulingModuleThread.getExecutor(), mIdleAlarmListener);
             } else {
-                mAlarmManager.setAndAllowWhileIdle(alarmType, idleTime, mIdleAlarmIntent);
+                if (!mIsCharging && !mInMaintenance) {
+                    // Don't schedule alarm on battery and outside maintenance window.
+                    // We wait for the device to enter maintenance window to report idleness.
+                    setIdle(false);
+                    mAlarmManager.cancel(mIdleAlarmIntent);
+                    return;
+                }
+                // When screen off and no dreaming, cpu is in suspend, so we hold w/ WakeLock
+                // for alarm.
+                mAlarmManager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, idleTime,
+                        mIdleAlarmIntent);
             }
         }
     }
@@ -352,8 +520,12 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
                                 + mDreaming
                                 + " stablePower="
                                 + mIsStablePower
-                                + " deviceIdle="
-                                + mDeviceIdleMode
+                                + " inMaintenance="
+                                + mInMaintenance
+                                + " mediaPlaying="
+                                + mIsAudibleMediaPlaying
+                                + " externalDisplay="
+                                + mHasExternalDisplay
                                 + ")");
             }
             mIdle = isIdle;
@@ -372,10 +544,16 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         pw.println(mScreenOn);
         pw.print("    mDreaming: ");
         pw.println(mDreaming);
-        pw.print("    mDeviceIdleMode: ");
-        pw.println(mDeviceIdleMode);
+        pw.print("    mInMaintenance: ");
+        pw.println(mInMaintenance);
         pw.print("    mIsStablePower: ");
         pw.println(mIsStablePower);
+        pw.print("    mIsCharging: ");
+        pw.println(mIsCharging);
+        pw.print("    mIsAudibleMediaPlaying: ");
+        pw.println(mIsAudibleMediaPlaying);
+        pw.print("    mHasExternalDisplay: ");
+        pw.println(mHasExternalDisplay);
         pw.print("    mBatteryNotLow: ");
         pw.println(mBatteryNotLow);
     }
