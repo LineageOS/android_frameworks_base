@@ -1656,7 +1656,7 @@ class SupervisionServiceTest {
     }
 
     @Test
-    fun querySupervisionApprovalActivities_returnsSortedEnabledActivities() {
+    fun querySupervisionApprovalActivities_returnsEnabledActivities() {
         val supervisionPackage = "com.example.supervisionapp"
         setRoleHoldersAsUser(
             RoleManager.ROLE_SUPERVISION,
@@ -1674,10 +1674,7 @@ class SupervisionServiceTest {
 
         val result = service.querySupervisionApprovalActivities(USER_ID)
 
-        assertThat(result).hasSize(2)
-        assertThat(result.map { it.loadLabel(mockPackageManager).toString() })
-            .containsExactly("Use another supervision app", "Use supervision app")
-            .inOrder()
+        assertThat(result).containsExactly(resolveInfo1, resolveInfo2).inOrder()
     }
 
     private val systemSupervisionPackage: String

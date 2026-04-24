@@ -599,10 +599,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
             availableMethods.addAll(resolveInfo);
         }
 
-        // Sort alphabetically by label loaded using the user-specific package manager
-        availableMethods.sort(
-                Comparator.comparing(ri -> ri.loadLabel(packageManager), CharSequence::compare));
-
         return availableMethods;
     }
 
