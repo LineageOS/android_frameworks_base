@@ -34,7 +34,6 @@ java_test_host {
         "test/**/*.java",
         "test/**/*.kt",
     ],
-    java_resource_dirs: ["test/resources"],
 
     static_libs: [
         "compile-testing-prebuilt",
