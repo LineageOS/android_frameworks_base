@@ -135,6 +135,10 @@ fun DreamSelectionDialog(
     onSettingsClicked: () -> Unit,
     onUserInteraction: () -> Unit,
 ) {
+    if (dreamInfos.isEmpty()) {
+        return
+    }
+
     val paneTitleString = stringResource(R.string.dream_switcher_choose_screensaver)
     Column(
         modifier =
@@ -228,7 +232,8 @@ private fun DreamCarousel(
         val selectedIndex = dreamInfos.indexOfFirst { it.active }
         val lazyListState =
             rememberLazyListState(
-                initialFirstVisibleItemIndex = if (selectedIndex > 0) selectedIndex else 0
+                // Add -1 so the left scroll arrow doesn't render over the selected dream
+                initialFirstVisibleItemIndex = if (selectedIndex > 0) selectedIndex - 1 else 0
             )
 
         LaunchedEffect(lazyListState.isScrollInProgress) {
@@ -252,19 +257,6 @@ private fun DreamCarousel(
                 DreamCard(uiDreamInfo = dreamInfo, onClick = { onDreamSelected(dreamInfo) })
             }
             item(key = "open_settings") { OpenSettingsCard(onClick = onSettingsClicked) }
-        }
-
-        // Auto-scroll effect (only trigger on initial load with valid data)
-        LaunchedEffect(selectedIndex > 0) {
-            if (selectedIndex == -1) return@LaunchedEffect
-
-            val viewportWidth = lazyListState.layoutInfo.viewportSize.width
-            if (viewportWidth == 0) {
-                lazyListState.scrollToItem(selectedIndex)
-            } else {
-                val scrollOffset = (viewportWidth / 2 - cardWidthPx / 2).toInt()
-                lazyListState.scrollToItem(selectedIndex, scrollOffset = -scrollOffset)
-            }
         }
 
         // Scroll Arrows
