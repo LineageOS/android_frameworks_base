@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.shared
 
+import android.media.session.MediaController
 import com.android.settingslib.volume.shared.AudioLogger
 import com.android.settingslib.volume.shared.AudioSharingLogger
 import com.android.settingslib.volume.shared.model.AudioStream
@@ -24,14 +25,24 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.VolumeLog
+import com.android.systemui.volume.panel.component.mediaoutput.domain.model.PreloadedMediaController
 import javax.inject.Inject
 
 private const val TAG = "SysUI_Volume"
 
 /** Logs general System UI volume events. */
 @SysUISingleton
-class VolumeLogger @Inject constructor(@param:VolumeLog private val logBuffer: LogBuffer) :
-    AudioLogger, AudioSharingLogger {
+class VolumeLogger(
+    private val logBuffer: LogBuffer,
+    private val currentAudioDeviceLogger: CurrentAudioDeviceLogger,
+) : AudioLogger, AudioSharingLogger, CurrentAudioDeviceLogger by currentAudioDeviceLogger {
+    @Inject
+    constructor(
+        @VolumeLog logBuffer: LogBuffer
+    ) : this(
+        logBuffer = logBuffer,
+        currentAudioDeviceLogger = CurrentAudioDeviceLoggerImpl(logBuffer = logBuffer, tag = TAG),
+    )
 
     override fun onSetVolumeRequested(audioStream: AudioStream, volume: Int) {
         logBuffer.log(
@@ -97,6 +108,30 @@ class VolumeLogger @Inject constructor(@param:VolumeLog private val logBuffer: L
                 str1 = e
             },
             { "$str1, fail to check audio sharing availability: e=$str2" },
+        )
+    }
+
+    fun onMediaSessionsChanged(sessions: Iterable<PreloadedMediaController>) {
+        fun Boolean.toActiveString(): String = if (this) "active" else "inactive"
+        fun Int.toTypeString(): String =
+            when (this) {
+                MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE -> "remote"
+                MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL -> "local"
+                else -> "unknown:$this"
+            }
+
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                str1 =
+                    sessions.joinToString("\n") { session ->
+                        " * ${session.packageName}: " +
+                            "${session.playbackInfo.playbackType.toTypeString()} " +
+                            "${session.playbackState?.isActive?.toActiveString()} "
+                    }
+            },
+            { "Sessions:\n$str1" },
         )
     }
 }

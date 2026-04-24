@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
 interface ComponentsInteractor {
@@ -55,7 +54,7 @@ constructor(
         Map<
             VolumePanelComponentKey,
             @JvmSuppressWildcards
-            Provider<@JvmSuppressWildcards ComponentAvailabilityCriteria>
+            Provider<@JvmSuppressWildcards ComponentAvailabilityCriteria>,
         >,
 ) : ComponentsInteractor {
 
@@ -63,17 +62,13 @@ constructor(
         combine(
                 enabledComponents.map { componentKey ->
                     val componentCriteria = (criteriaByKey[componentKey] ?: defaultCriteria).get()
-                    componentCriteria
-                        .isAvailable()
-                        .distinctUntilChanged()
-                        .conflate()
-                        .onEach { logger.onComponentAvailabilityChanged(componentKey, it) }
-                        .map { isAvailable ->
-                            ComponentModel(componentKey, isAvailable = isAvailable)
-                        }
+                    componentCriteria.isAvailable().distinctUntilChanged().conflate().map {
+                        isAvailable ->
+                        ComponentModel(componentKey, isAvailable = isAvailable)
+                    }
                 }
-            ) {
-                it.asList()
+            ) { components ->
+                components.asList().also { logger.onComponentsChanged(it) }
             }
             .stateIn(coroutineScope, SharingStarted.Eagerly, null)
             .filterNotNull()

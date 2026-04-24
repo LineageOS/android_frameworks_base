@@ -25,7 +25,6 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.mediaOutputDialogManager
 import com.android.systemui.qs.panels.data.repository.qsPanelAppearanceRepository
 import com.android.systemui.settings.userTracker
-import com.android.systemui.util.concurrency.execution
 import com.android.systemui.util.mockito.any
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
@@ -37,6 +36,7 @@ import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaOutputActionsInteractor
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaOutputInteractor
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.mediaControllerInteractor
+import com.android.systemui.volume.shared.volumeLogger
 
 val Kosmos.localMediaRepository by Kosmos.Fixture { FakeLocalMediaRepository() }
 val Kosmos.localMediaRepositoryFactory by
@@ -68,7 +68,7 @@ val Kosmos.mediaOutputInteractor by
             testScope.testScheduler,
             mediaControllerRepository,
             mediaControllerInteractor,
-            execution,
+            volumeLogger,
         )
     }
 

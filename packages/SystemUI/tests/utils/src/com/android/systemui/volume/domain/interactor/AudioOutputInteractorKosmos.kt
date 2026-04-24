@@ -23,6 +23,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.volume.data.repository.audioRepository
 import com.android.systemui.volume.mediaOutputInteractor
+import com.android.systemui.volume.shared.volumeLogger
 
 val Kosmos.audioOutputInteractor by
     Kosmos.Fixture {
@@ -37,5 +38,6 @@ val Kosmos.audioOutputInteractor by
             deviceIconInteractor,
             mediaOutputInteractor,
             audioSharingInteractor,
+            volumeLogger,
         )
     }
