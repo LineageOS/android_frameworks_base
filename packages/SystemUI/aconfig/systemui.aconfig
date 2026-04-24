@@ -3,6 +3,16 @@ container: "system"
 
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
+    name: "alternate_bouncer_handler_thread"
+    namespace: "systemui"
+    description: "Moves the AlternateBouncer window to a separate thread. Previously, the AlternateBouncer window shared the main thread with the rest of System UI."
+    bug: "496179007"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "ambient_cue_plugin"
     namespace: "ailabs"
     description: "Enable plugin for ambient cue project"

@@ -58,18 +58,27 @@ import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerUdfpsIconViewM
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.log.TouchHandlingViewLogger
 import com.android.systemui.res.R
+import kotlin.coroutines.CoroutineContext
 
 @Composable
 fun AlternateBouncer(
     alternateBouncerDependencies: AlternateBouncerDependencies,
     onHideAnimationFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    coroutineContext: CoroutineContext,
 ) {
     val alternateBouncerViewModel =
-        rememberViewModel("AlternateBouncerViewModel") {
+        rememberViewModel(
+            traceName = "AlternateBouncerViewModel",
+            coroutineContext = coroutineContext,
+        ) {
             alternateBouncerDependencies.viewModelFactory.create()
         }
-    val isVisible by alternateBouncerViewModel.isVisible.collectAsStateWithLifecycle(true)
+    val isVisible by
+        alternateBouncerViewModel.isVisible.collectAsStateWithLifecycle(
+            initialValue = true,
+            context = coroutineContext,
+        )
     val visibleState = remember { MutableTransitionState(false) }
 
     // Feeds the isVisible value to the MutableTransitionState used by AnimatedVisibility below.
@@ -86,7 +95,8 @@ fun AlternateBouncer(
 
     val udfpsIconLocation by
         alternateBouncerDependencies.udfpsIconViewModel.iconLocation.collectAsStateWithLifecycle(
-            initialValue = null
+            initialValue = null,
+            context = coroutineContext,
         )
 
     AnimatedVisibility(
@@ -104,7 +114,10 @@ fun AlternateBouncer(
                     detectTapGestures(onTap = { alternateBouncerViewModel.onTapped() })
                 },
         ) {
-            StatusMessage(viewModel = alternateBouncerDependencies.messageAreaViewModel)
+            StatusMessage(
+                viewModel = alternateBouncerDependencies.messageAreaViewModel,
+                coroutineContext = coroutineContext,
+            )
         }
 
         udfpsIconLocation?.let { udfpsLocation ->
@@ -117,12 +130,14 @@ fun AlternateBouncer(
                             .height { udfpsLocation.height }
                             .fillMaxHeight()
                             .offset { IntOffset(x = udfpsLocation.left, y = udfpsLocation.top) },
+                    coroutineContext = coroutineContext,
                 )
             }
 
             UdfpsA11yOverlay(
                 viewModel = alternateBouncerDependencies.udfpsAccessibilityOverlayViewModel.get(),
                 modifier = Modifier.fillMaxHeight(),
+                coroutineContext = coroutineContext,
             )
         }
     }
@@ -132,9 +147,13 @@ fun AlternateBouncer(
 private fun StatusMessage(
     viewModel: AlternateBouncerMessageAreaViewModel,
     modifier: Modifier = Modifier,
+    coroutineContext: CoroutineContext,
 ) {
     val message: BiometricMessage? by
-        viewModel.message.collectAsStateWithLifecycle(initialValue = null)
+        viewModel.message.collectAsStateWithLifecycle(
+            initialValue = null,
+            context = coroutineContext,
+        )
 
     Crossfade(
         targetState = message,
@@ -161,6 +180,7 @@ private fun DeviceEntryIcon(
     viewModel: AlternateBouncerUdfpsIconViewModel,
     logger: TouchHandlingViewLogger,
     modifier: Modifier = Modifier,
+    coroutineContext: CoroutineContext,
 ) {
     AndroidView(
         modifier = modifier,
@@ -171,7 +191,11 @@ private fun DeviceEntryIcon(
                     contentDescription =
                         context.resources.getString(R.string.accessibility_fingerprint_label)
                 }
-            AlternateBouncerUdfpsViewBinder.bind(view, viewModel)
+            AlternateBouncerUdfpsViewBinder.bind(
+                view = view,
+                viewModel = viewModel,
+                coroutineContext = coroutineContext,
+            )
             view
         },
     )
@@ -182,6 +206,7 @@ private fun DeviceEntryIcon(
 private fun UdfpsA11yOverlay(
     viewModel: AlternateBouncerUdfpsAccessibilityOverlayViewModel,
     modifier: Modifier = Modifier,
+    coroutineContext: CoroutineContext,
 ) {
     AndroidView(
         factory = { context ->
@@ -189,7 +214,11 @@ private fun UdfpsA11yOverlay(
                 UdfpsAccessibilityOverlay(context).apply {
                     id = R.id.alternate_bouncer_udfps_accessibility_overlay
                 }
-            UdfpsAccessibilityOverlayBinder.bind(view, viewModel)
+            UdfpsAccessibilityOverlayBinder.bind(
+                view = view,
+                viewModel = viewModel,
+                coroutineContext = coroutineContext,
+            )
             view
         },
         modifier = modifier,

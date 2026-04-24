@@ -95,9 +95,17 @@ public fun View.repeatWhenAttached(
     val onAttachListener =
         object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                Assert.isMainThread()
+                if (assertOnMainThread) {
+                    Assert.isMainThread()
+                }
                 lifecycleOwner?.onDestroy()
-                lifecycleOwner = createLifecycleOwnerAndRun(view, lifecycleCoroutineContext, block)
+                lifecycleOwner =
+                    createLifecycleOwnerAndRun(
+                        view = view,
+                        coroutineContext = lifecycleCoroutineContext,
+                        block = block,
+                        useSeparateThreadUnsafe = !assertOnMainThread,
+                    )
             }
 
             override fun onViewDetachedFromWindow(v: View) {
@@ -108,11 +116,19 @@ public fun View.repeatWhenAttached(
 
     addOnAttachStateChangeListener(onAttachListener)
     if (view.isAttachedToWindow) {
-        lifecycleOwner = createLifecycleOwnerAndRun(view, lifecycleCoroutineContext, block)
+        lifecycleOwner =
+            createLifecycleOwnerAndRun(
+                view = view,
+                coroutineContext = lifecycleCoroutineContext,
+                block = block,
+                useSeparateThreadUnsafe = !assertOnMainThread,
+            )
     }
 
     return DisposableHandle {
-        Assert.isMainThread()
+        if (assertOnMainThread) {
+            Assert.isMainThread()
+        }
 
         lifecycleOwner?.onDestroy()
         lifecycleOwner = null
@@ -120,12 +136,23 @@ public fun View.repeatWhenAttached(
     }
 }
 
+/**
+ * Runs the given [block] of code in the context of a [ViewLifecycleOwner].
+ *
+ * @param coroutineContext the [CoroutineContext] used as the dispatcher [block] is invoked on
+ * @param block The block of code that should be run
+ * @param useSeparateThreadUnsafe In general, callers should always be on the main thread. However,
+ *   in some cases, views are inflated on a separate thread. In these rare cases,
+ *   useSeparateThreadUnsafe can be set to true to avoid main thread assertions within the
+ *   [LifecycleRegistry].
+ */
 private fun createLifecycleOwnerAndRun(
     view: View,
     coroutineContext: CoroutineContext,
     block: suspend LifecycleOwner.(View) -> Unit,
+    useSeparateThreadUnsafe: Boolean = false,
 ): ViewLifecycleOwner {
-    return ViewLifecycleOwner(view).apply {
+    return ViewLifecycleOwner(view, useSeparateThreadUnsafe).apply {
         onCreate()
         // TODO(b/370595466): Refactor to support installing CoroutineTracingContext on the
         //                    top-level CoroutineScope used as the lifecycleScope
@@ -228,7 +255,7 @@ public suspend fun View.repeatOnWindowLifecycle(
     block: suspend CoroutineScope.() -> Unit,
 ): Nothing {
     when (state) {
-        WindowLifecycleState.ATTACHED -> repeatWhenAttachedToWindow(block)
+        WindowLifecycleState.ATTACHED -> repeatWhenAttachedToWindow(block = block)
         WindowLifecycleState.VISIBLE -> repeatWhenWindowIsVisible(block)
         WindowLifecycleState.FOCUSED -> repeatWhenWindowHasFocus(block)
     }
@@ -239,15 +266,19 @@ public suspend fun View.repeatOnWindowLifecycle(
  * function, if the view was already attached), automatically canceling the work when the view
  * becomes detached.
  *
- * Only use from the main thread.
+ * Only use from the main thread. (Unless you are sure that the view was added to the window from a
+ * different thread, in which case you can pass `assertOnMainThread = false`.)
  *
  * [block] may be run multiple times, running once per every time the view is attached.
  */
 @MainThread
 public suspend fun View.repeatWhenAttachedToWindow(
-    block: suspend CoroutineScope.() -> Unit
+    assertOnMainThread: Boolean = true,
+    block: suspend CoroutineScope.() -> Unit,
 ): Nothing {
-    Assert.isMainThread()
+    if (assertOnMainThread) {
+        Assert.isMainThread()
+    }
     isAttached.collectLatest { if (it) coroutineScope { block() } }
     awaitCancellation() // satisfies return type of Nothing
 }
