@@ -64,7 +64,7 @@
     <shortcode country="be" premium="\\d{4}" free="8\\d{3}|116\\d{3}" />
 
     <!-- Burkina Faso: 1-4 digits (standard system default, not country specific) -->
-    <shortcode country="bf" pattern="\\d{1,4}" free="3558" />
+    <shortcode country="bf" pattern="\\d{1,4}" free="3558|3579" />
 
     <!-- Bulgaria: 4-6 digits, plus EU -->
     <shortcode country="bg" pattern="\\d{4,6}" premium="18(?:16|423)|19(?:1[56]|35)" free="116\\d{3}|1988|1490|162055|352947" />
@@ -152,7 +152,7 @@
     <shortcode country="es" premium="[23][57]\\d{3}|280\\d{2}|[79]9[57]\\d{3}" free="116\\d{3}|22791|222145|22189" />
 
     <!-- Ethiopia: 1-4 digits, known codes listed -->
-    <shortcode country="et" pattern="\\d{1,4}" free="8527" />
+    <shortcode country="et" pattern="\\d{1,4}" free="3000|8527" />
 
     <!-- Finland: 5-6 digits, premium 0600, 0700: http://en.wikipedia.org/wiki/Telephone_numbers_in_Finland -->
     <shortcode country="fi" pattern="\\d{5,6}" premium="0600.*|0700.*|171(?:59|63)" free="116\\d{3}|14789|17110" />
@@ -171,7 +171,7 @@
     <shortcode country="ge" pattern="\\d{1,5}" premium="801[234]|888[239]" free="95201|95202|95203" />
 
     <!-- Ghana: 4 digits, known premium codes listed -->
-    <shortcode country="gh" pattern="\\d{4}" free="2333|3777|3841|5041|6061" />
+    <shortcode country="gh" pattern="\\d{4}" free="2333|3065|3777|3841|5041|6061" />
 
     <!-- Greece: 5 digits (54xxx, 19yxx, x=0-9, y=0-5): http://www.cmtelecom.com/premium-sms/greece -->
     <shortcode country="gr" pattern="\\d{5}" premium="54\\d{3}|19[0-5]\\d{2}" free="116\\d{3}|12115" />
@@ -216,7 +216,7 @@
     <shortcode country="jp" pattern="\\d{1,5}" free="8083" standard="\\d{1,5}" />
 
     <!-- Kenya: 5 digits, known premium codes listed -->
-    <shortcode country="ke" pattern="\\d{5}" free="20118|21562|21725|23054|23342|24088|40023|40520" />
+    <shortcode country="ke" pattern="\\d{5}" free="20118|21562|21725|23054|23342|24006|24088|40023|40520" />
 
     <!-- Kyrgyzstan: 4 digits, known premium codes listed -->
     <shortcode country="kg" pattern="\\d{4}" premium="415[2367]|444[69]" />
@@ -231,7 +231,7 @@
     <shortcode country="kw" pattern="\\d{1,5}" free="1378|50420|94006|55991|50976|7112" />
 
     <!-- Sri Lanka: 1-5 digits (standard system default, not country specific) -->
-    <shortcode country="lk" pattern="\\d{1,5}" free="2245" />
+    <shortcode country="lk" pattern="\\d{1,5}" free="2245|2278" />
 
     <!-- Lesotho: 4-5 digits, known codes listed -->
     <shortcode country="ls" pattern="\\d{4,5}" free="32012" />
@@ -276,6 +276,9 @@
     <!-- Namibia: 1-5 digits (standard system default, not country specific) -->
     <shortcode country="na" pattern="\\d{1,5}" free="40005" />
 
+    <!-- Niger: 1-5 digits (standard system default, not country specific) -->
+    <shortcode country="ne" pattern="\\d{1,5}" free="6808" />
+
     <!-- Nicaragua -->
     <shortcode country="ni" pattern="\\d{4,6}" free="466453" />
 
@@ -283,7 +286,7 @@
     <shortcode country="nl" pattern="\\d{4}" premium="4466|5040" free="116\\d{3}|2223|6225|2223|1662" />
 
     <!-- Nigeria -->
-    <shortcode country="ng" pattern="\\d{1,5}" free="2441|7225|55020" />
+    <shortcode country="ng" pattern="\\d{1,5}" free="2441|7225|44524|55020" />
 
     <!-- Norway: 4-5 digits (not confirmed), known premium codes listed -->
     <shortcode country="no" pattern="\\d{4,5}" premium="2201|222[67]" free="2171" />
@@ -329,7 +332,7 @@
     <shortcode country="ru" pattern="\\d{4}" premium="1(?:1[56]1|899)|2(?:09[57]|322|47[46]|880|990)|3[589]33|4161|44(?:4[3-9]|81)|77(?:33|81)|8424" free="6954|8501" standard="2037|2044"/>
 
     <!-- Rwanda: 4 digits -->
-    <shortcode country="rw" pattern="\\d{4}" free="5060|5061|6056" />
+    <shortcode country="rw" pattern="\\d{4}" free="5060|5061|6009|6056" />
 
     <!-- Saudi Arabia -->
     <shortcode country="sa" pattern="\\d{1,5}" free="8145" />
@@ -348,7 +351,7 @@
     <shortcode country="sk" premium="\\d{4}" free="116\\d{3}|8000" />
 
     <!-- Senegal(SN): 1-5 digits (standard system default, not country specific) -->
-    <shortcode country="sn" pattern="\\d{1,5}" free="21215|21098|21217|21097" />
+    <shortcode country="sn" pattern="\\d{1,5}" free="21215|21098|21217|21097|21211" />
 
     <!-- El Salvador(SV): 1-5 digits (standard system default, not country specific) -->
     <shortcode country="sv" pattern="\\d{4,6}" free="466453" />
@@ -369,7 +372,7 @@
     <shortcode country="tl" pattern="\\d{1,5}" free="46645" />
 
     <!-- Tanzania: 1-5 digits (standard system default, not country specific) -->
-    <shortcode country="tz" pattern="\\d{1,5}" free="15046|15324|15610" />
+    <shortcode country="tz" pattern="\\d{1,5}" free="15046|15324|15610|15934" />
 
     <!-- Tunisia: 1-6 digits, known premium codes listed -->
     <shortcode country="tn" pattern="\\d{1,6}" free="85799|772024|85004" />
