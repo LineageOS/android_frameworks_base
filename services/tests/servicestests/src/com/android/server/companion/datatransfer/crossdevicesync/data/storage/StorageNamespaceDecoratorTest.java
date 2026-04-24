@@ -54,7 +54,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testPersistAndGetDocument() throws StorageException {
+    public void testPersistAndGetDocument() throws Exception {
         String id = "id";
         byte[] doc = new byte[] {1, 2, 3, 4};
         mStorage.persistDocument(id, doc);
@@ -63,7 +63,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testPersistAndGetDocument_multipleDecorators() throws StorageException {
+    public void testPersistAndGetDocument_multipleDecorators() throws Exception {
         String id = "id";
         byte[] doc1 = new byte[] {1, 2, 3, 4};
         byte[] doc2 = new byte[] {5, 6, 7, 8};
@@ -75,7 +75,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testPersistAndGetMetadata() throws StorageException {
+    public void testPersistAndGetMetadata() throws Exception {
         String id = "id";
         byte[] metadata = new byte[] {1, 2, 3, 4};
         mStorage.persistMetadata(id, metadata);
@@ -84,7 +84,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testPersistAndGetMetadata_multipleDecorators() throws StorageException {
+    public void testPersistAndGetMetadata_multipleDecorators() throws Exception {
         String id = "id";
         byte[] metadata1 = new byte[] {1, 2, 3, 4};
         byte[] metadata2 = new byte[] {5, 6, 7, 8};
@@ -96,7 +96,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testPersistAndGetDocumentSchema() throws StorageException {
+    public void testPersistAndGetDocumentSchema() throws Exception {
         String id = "id";
         byte[] schema = new byte[] {1, 2, 3, 4};
         mStorage.persistDocumentSchema(id, schema);
@@ -105,7 +105,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testPersistAndGetDocumentSchema_multipleDecorators() throws StorageException {
+    public void testPersistAndGetDocumentSchema_multipleDecorators() throws Exception {
         String id = "id";
         byte[] schema1 = new byte[] {1, 2, 3, 4};
         byte[] schema2 = new byte[] {5, 6, 7, 8};
@@ -117,7 +117,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testDeleteDocuments() throws StorageException {
+    public void testDeleteDocuments() throws Exception {
         mStorage.persistDocument("id1", new byte[0]);
         mStorage.persistDocumentSchema("id2", new byte[0]);
         mStorage.persistMetadata("id3", new byte[0]);
@@ -130,7 +130,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testDeleteDocuments_multipleDecorators() throws StorageException {
+    public void testDeleteDocuments_multipleDecorators() throws Exception {
         mStorage.persistDocument("id1", new byte[0]);
         mStorage.persistDocumentSchema("id2", new byte[0]);
         mStorage.persistMetadata("id3", new byte[0]);
@@ -149,7 +149,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testGetAllDocumentIds() throws StorageException {
+    public void testGetAllDocumentIds() throws Exception {
         mStorage.persistDocument("id1", new byte[0]);
         mStorage.persistDocumentSchema("id2", new byte[0]);
         mStorage.persistMetadata("id3", new byte[0]);
@@ -158,7 +158,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testGetAllDocumentIds_multipleDecorators() throws StorageException {
+    public void testGetAllDocumentIds_multipleDecorators() throws Exception {
         mStorage.persistDocument("id1", new byte[0]);
         mStorage.persistDocumentSchema("id2", new byte[0]);
         mStorage.persistMetadata("id3", new byte[0]);
@@ -169,7 +169,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testDeleteDatabase() throws StorageException {
+    public void testDeleteDatabase() throws Exception {
         mStorage.persistDocument("id1", new byte[0]);
         mStorage.persistDocumentSchema("id2", new byte[0]);
         mStorage.persistMetadata("id3", new byte[0]);
@@ -182,7 +182,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testDeleteDatabaseAfterClose() throws StorageException {
+    public void testDeleteDatabaseAfterClose() throws Exception {
         mStorage.persistDocument("id1", new byte[0]);
         mStorage.persistDocumentSchema("id2", new byte[0]);
         mStorage.persistMetadata("id3", new byte[0]);
@@ -197,7 +197,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testDeleteDatabase_multipleDecorators() throws StorageException {
+    public void testDeleteDatabase_multipleDecorators() throws Exception {
         mStorage.persistDocument("id1", new byte[0]);
         mStorage.persistDocumentSchema("id2", new byte[0]);
         mStorage.persistMetadata("id3", new byte[0]);
@@ -235,7 +235,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testOpenAfterClose() throws StorageException {
+    public void testOpenAfterClose() throws Exception {
         String id = "id";
         byte[] doc = new byte[] {1, 2, 3, 4};
         mStorage.persistDocument(id, doc);
@@ -247,7 +247,7 @@ public class StorageNamespaceDecoratorTest {
     }
 
     @Test
-    public void testOpenAfterClose_multipleDecorators() throws StorageException {
+    public void testOpenAfterClose_multipleDecorators() throws Exception {
         String id = "id";
         byte[] doc = new byte[] {1, 2, 3, 4};
         mStorage.persistDocument(id, doc);

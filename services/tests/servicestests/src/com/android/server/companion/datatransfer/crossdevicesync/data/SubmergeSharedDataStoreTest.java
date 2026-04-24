@@ -34,6 +34,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.util.FunctionalUtils.ThrowingConsumer;
+import com.android.internal.util.FunctionalUtils.ThrowingFunction;
 import com.android.server.companion.datatransfer.crossdevicesync.common.fake.FakeFrameworkStatsLogProxy;
 import com.android.server.companion.datatransfer.crossdevicesync.data.SharedDataStore.Document;
 import com.android.server.companion.datatransfer.crossdevicesync.data.SharedDataStore.MutableDocument;
@@ -559,6 +560,32 @@ public class SubmergeSharedDataStoreTest extends SharedDataStoreTestBase {
                     assertThat(r.get()).isEqualTo("abc");
                     assertThat(r.getMetadata().isLastModifiedByLocalDevice()).isFalse();
                 });
+    }
+
+    @Test
+    public void testNetworkUpdate_olderBaseNeeded() throws Exception {
+        transactDataStore(
+                doc -> {
+                    doc.putData("/root/register", "a");
+                });
+        transactDataStore(
+                doc -> {
+                    doc.putData("/root/register", "b");
+                });
+        transactDataStore(
+                mRemoteDevice1,
+                doc -> {
+                    doc.putData("/root/register", "c");
+                });
+
+        connectNetworks(this, mRemoteDevice1);
+        flushNetworks(this, mRemoteDevice1);
+
+        String val1 = transactDataStoreAndReturn(doc -> doc.getRecord("/root/register").get());
+        String val2 =
+                transactDataStoreAndReturn(
+                        mRemoteDevice1, doc -> doc.getRecord("/root/register").get());
+        assertThat(val1).isEqualTo(val2);
     }
 
     @Test
@@ -1323,25 +1350,52 @@ public class SubmergeSharedDataStoreTest extends SharedDataStoreTestBase {
     private void transactDataStore(
             SharedDataStoreTestBase testContext, ThrowingConsumer<MutableDocument<String>> consumer)
             throws Exception {
-        transactDataStore((SharedDataStore<String>) testContext.getSharedDataStore(), consumer);
+        transactDataStoreAndReturn(
+                testContext,
+                doc -> {
+                    consumer.acceptOrThrow(doc);
+                    return true;
+                });
+    }
+
+    private <R> R transactDataStoreAndReturn(
+            SharedDataStoreTestBase testContext,
+            ThrowingFunction<MutableDocument<String>, R> transaction)
+            throws Exception {
+        return transactDataStoreAndReturn(
+                (SharedDataStore<String>) testContext.getSharedDataStore(), transaction);
     }
 
     private void transactDataStore(
             SharedDataStore<String> dataStore, ThrowingConsumer<MutableDocument<String>> consumer)
             throws Exception {
-        dataStore
-                .transact(
-                        DOC_ID,
-                        doc -> {
-                            consumer.acceptOrThrow(doc);
-                            return true;
-                        })
-                .get();
+        transactDataStoreAndReturn(
+                dataStore,
+                doc -> {
+                    consumer.acceptOrThrow(doc);
+                    return true;
+                });
+    }
+
+    private <R> R transactDataStoreAndReturn(
+            SharedDataStore<String> dataStore,
+            ThrowingFunction<MutableDocument<String>, R> transaction)
+            throws Exception {
+        return dataStore.transact(DOC_ID, transaction::applyOrThrow).get();
     }
 
     private void transactDataStore(ThrowingConsumer<MutableDocument<String>> consumer)
             throws Exception {
-        transactDataStore(this, consumer);
+        transactDataStoreAndReturn(
+                doc -> {
+                    consumer.acceptOrThrow(doc);
+                    return true;
+                });
+    }
+
+    private <R> R transactDataStoreAndReturn(
+            ThrowingFunction<MutableDocument<String>, R> transaction) throws Exception {
+        return transactDataStoreAndReturn(this, transaction);
     }
 
     private class RemoteDeviceContext extends SharedDataStoreTestBase {

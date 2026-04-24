@@ -42,7 +42,7 @@ public interface IStorage {
     byte[] getDocument(String docId) throws StorageException;
 
     /** Save the serialized document into the persistent storage. */
-    void persistDocument(String docId, byte[] document) throws StorageException;
+    void persistDocument(String docId, byte[] document) throws Exception;
 
     /**
      * Get the serialized document schema. This is a submerge document that can be merged via
@@ -51,14 +51,14 @@ public interface IStorage {
     byte[] getDocumentSchema(String docId) throws StorageException;
 
     /** Save the serialized document schema into the persistent storage. */
-    void persistDocumentSchema(String docId, byte[] documentSchema) throws StorageException;
+    void persistDocumentSchema(String docId, byte[] documentSchema) throws Exception;
 
     /** Get the serialized metadata of a document. */
     @Nullable
     byte[] getMetadata(String docId) throws StorageException;
 
     /** Save the serialized document metadata into the persistent storage. */
-    void persistMetadata(String docId, byte[] metadata) throws StorageException;
+    void persistMetadata(String docId, byte[] metadata) throws Exception;
 
     /**
      * Open a database transaction and apply the given transaction applier within the transaction.
@@ -77,7 +77,7 @@ public interface IStorage {
     List<String> getAllDocumentIds() throws StorageException;
 
     /** Delete documents based on the given doc ids. */
-    void deleteDocuments(List<String> docIds) throws StorageException;
+    void deleteDocuments(List<String> docIds) throws Exception;
 
     /** Delete the database. */
     boolean deleteDatabase();

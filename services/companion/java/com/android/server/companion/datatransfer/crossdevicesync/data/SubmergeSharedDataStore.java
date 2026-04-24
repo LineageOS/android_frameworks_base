@@ -327,7 +327,16 @@ public class SubmergeSharedDataStore<T> implements SharedDataStore<T>, NetworkLi
                     @Override
                     public void onNewUpdate(String docId, byte[] serializedDoc)
                             throws StorageException {
-                        storage.persistDocument(docId, serializedDoc);
+                        try {
+                            storage.persistDocument(docId, serializedDoc);
+                        } catch (StorageException e) {
+                            throw e;
+                        } catch (Exception e) {
+                            Log.e(TAG, "Unable to persist document!", e);
+                            StorageException se = new StorageException();
+                            se.initCause(e);
+                            throw se;
+                        }
                     }
 
                     @Nullable
