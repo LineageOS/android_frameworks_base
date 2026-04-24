@@ -42,16 +42,6 @@ flag {
 
 
 flag {
-    name: "publish_preview_state_to_overlay"
-    namespace: "systemui"
-    description: "send preview information from dream to overlay"
-    bug: "333734282"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "dreams_v2"
     namespace: "systemui"
     description: "Enables various improvements to the dream experience "
