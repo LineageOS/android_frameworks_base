@@ -20,6 +20,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.app.admin.PolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
+import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.ListOfStringPolicyDefinition;
 import android.processor.devicepolicy.ListResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
@@ -44,7 +45,8 @@ public final class ListOfStringPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             emptyStringAllowed = true,
             resolutionMechanism = @ListResolutionMechanism(custom = true))
     public static final PolicyIdentifier<List<String>> SIMPLE_STRING_LIST_POLICY =
@@ -67,7 +69,8 @@ public final class ListOfStringPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             emptyStringAllowed = true,
             unprintableCharactersAllowed = true,
             resolutionMechanism = @ListResolutionMechanism(custom = true))
@@ -93,7 +96,8 @@ public final class ListOfStringPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             maxStringLength = 10,
             resolutionMechanism = @ListResolutionMechanism(union = true))
     public static final PolicyIdentifier<List<String>> STRING_LIST_POLICY_WITH_MAX_LENGTH =
@@ -116,7 +120,8 @@ public final class ListOfStringPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             emptyStringAllowed = true,
             pureWhitespaceAllowed = true,
             resolutionMechanism = @ListResolutionMechanism(custom = true))

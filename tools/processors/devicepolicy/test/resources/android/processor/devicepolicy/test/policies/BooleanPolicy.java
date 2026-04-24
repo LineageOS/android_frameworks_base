@@ -20,6 +20,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.app.admin.PolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
+import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.BooleanPolicyDefinition;
 import android.processor.devicepolicy.PolicyDefinition;
 
@@ -46,7 +47,8 @@ public final class BooleanPolicy {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)))
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)))
     public static final PolicyIdentifier<Boolean> SIMPLE_BOOLEAN_POLICY =
             new PolicyIdentifier<>("SIMPLE_BOOLEAN_POLICY");
 }

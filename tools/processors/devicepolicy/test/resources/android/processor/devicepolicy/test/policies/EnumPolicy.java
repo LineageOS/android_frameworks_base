@@ -21,6 +21,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 import android.annotation.IntDef;
 import android.app.admin.PolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
+import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
 import android.processor.devicepolicy.EnumResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
@@ -67,7 +68,8 @@ public final class EnumPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             defaultValue = ENUM_ENTRY_2,
             intDef = SimpleEnumPolicyEnum.class,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -92,7 +94,8 @@ public final class EnumPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             defaultValue = ENUM_ENTRY_2,
             intDef = SimpleEnumPolicyEnum.class,
             resolutionMechanism =
@@ -119,7 +122,8 @@ public final class EnumPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             defaultValue = ENUM_ENTRY_2,
             intDef = SimpleEnumPolicyEnum.class,
             resolutionMechanism = @EnumResolutionMechanism(notCoexistable = true))

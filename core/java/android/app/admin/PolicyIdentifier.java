@@ -58,7 +58,6 @@ import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
 import android.processor.devicepolicy.EnumResolutionMechanism;
 import android.processor.devicepolicy.ListOfPackagePolicyDefinition;
-import android.processor.devicepolicy.ListOfStringPolicyDefinition;
 import android.processor.devicepolicy.ListResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
 import android.processor.devicepolicy.StringPolicyDefinition;
@@ -181,7 +180,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
                                             fullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED)),
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = ScreenCaptureValue.class,
             defaultValue = SCREEN_CAPTURE_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -197,8 +197,8 @@ public final class PolicyIdentifier<T> {
      * The admin has disabled the time to be automatically obtained from the network. This is not
      * enforced and the user can still enable it.
      *
-     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the
-     * {@link #AUTO_TIME_DISABLED} instead.
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link
+     * #AUTO_TIME_DISABLED} instead.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
     public static final int AUTO_TIME_DISABLED_UNENFORCED = DevicePolicyManager.AUTO_TIME_DISABLED;
@@ -207,8 +207,8 @@ public final class PolicyIdentifier<T> {
      * The admin has enabled the time to be automatically obtained from the network. This is not
      * enforced and the user can still disable it.
      *
-     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the
-     * {@link #AUTO_TIME_ENABLED} instead.
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link
+     * #AUTO_TIME_ENABLED} instead.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
     public static final int AUTO_TIME_ENABLED_UNENFORCED = DevicePolicyManager.AUTO_TIME_ENABLED;
@@ -302,7 +302,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
                                             fullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED)),
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = ManagedEsimOutgoingTransferPolicy.class,
             defaultValue = MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED,
             resolutionMechanism =
@@ -373,7 +374,8 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             resolutionMechanism = @ListResolutionMechanism(union = true))
     public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_RESTRICTION_APPS =
             new PolicyIdentifier<>("CONTENT_RESTRICTION_APPS");
@@ -387,8 +389,8 @@ public final class PolicyIdentifier<T> {
      * The admin has disabled automatic time zone detection. This is not enforced and the user can
      * still enable it.
      *
-     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the
-     * {@link #AUTO_TIME_ZONE_DISABLED} instead.
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link
+     * #AUTO_TIME_ZONE_DISABLED} instead.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
     public static final int AUTO_TIME_ZONE_DISABLED_UNENFORCED =
@@ -398,8 +400,8 @@ public final class PolicyIdentifier<T> {
      * The admin has enabled the time zone to be automatically obtained from the network. This is
      * not enforced and the user can still disable it.
      *
-     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the
-     * {@link #AUTO_TIME_ZONE_ENABLED} instead.
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link
+     * #AUTO_TIME_ZONE_ENABLED} instead.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
     public static final int AUTO_TIME_ZONE_ENABLED_UNENFORCED =
@@ -502,7 +504,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
                                             fullUserProfileOwner = ALLOWED,
                                             financedDeviceOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED)),
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = AppInstallValue.class,
             defaultValue = APP_INSTALL_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -548,7 +551,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
                                             fullUserProfileOwner = ALLOWED,
                                             financedDeviceOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED)),
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = AppUninstallValue.class,
             defaultValue = APP_UNINSTALL_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -597,7 +601,8 @@ public final class PolicyIdentifier<T> {
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                                             profileOwnerOnUser0 = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = EasterEggsValue.class,
             defaultValue = EASTER_EGGS_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -646,7 +651,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             financedDeviceOwner = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = FactoryResetValue.class,
             defaultValue = FACTORY_RESET_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -691,7 +697,8 @@ public final class PolicyIdentifier<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
                                             fullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED)),
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = BluetoothSharingValue.class,
             defaultValue = BLUETOOTH_SHARING_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
@@ -743,7 +750,8 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = UniversalClipboardValue.class,
             defaultValue = UNIVERSAL_CLIPBOARD_ALLOWED,
             resolutionMechanism =
@@ -800,7 +808,8 @@ public final class PolicyIdentifier<T> {
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED)),
+                                            fullUserProfileOwner = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = AssistContentValue.class,
             defaultValue = ASSIST_CONTENT_ALLOWED,
             resolutionMechanism =

@@ -80,7 +80,7 @@ policy_metadata {
           package_name: "android.app.admin"
         }
         int_value: 1
-        documentation: "The admin has disabled the time to be automatically obtained from the network. This is not\nenforced and the user can still enable it."
+        documentation: "The admin has disabled the time to be automatically obtained from the network. This is not\nenforced and the user can still enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the\n{@link #AUTO_TIME_DISABLED} instead."
       }
       values {
         field_name {
@@ -89,7 +89,7 @@ policy_metadata {
           package_name: "android.app.admin"
         }
         int_value: 2
-        documentation: "The admin has enabled the time to be automatically obtained from the network. This is not\nenforced and the user can still disable it."
+        documentation: "The admin has enabled the time to be automatically obtained from the network. This is not\nenforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the\n{@link #AUTO_TIME_ENABLED} instead."
       }
       values {
         field_name {
@@ -207,7 +207,7 @@ policy_metadata {
           package_name: "android.app.admin"
         }
         int_value: 1
-        documentation: "The admin has disabled automatic time zone detection. This is not enforced and the user can\nstill enable it. Use {@link UserManager#DISALLOW_CONFIG_DATE_TIME} to enforce the policy."
+        documentation: "The admin has disabled automatic time zone detection. This is not enforced and the user can\nstill enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the\n{@link #AUTO_TIME_ZONE_DISABLED} instead."
       }
       values {
         field_name {
@@ -216,7 +216,7 @@ policy_metadata {
           package_name: "android.app.admin"
         }
         int_value: 2
-        documentation: "The admin has enabled the time zone to be automatically obtained from the network. This is\nnot enforced and the user can still disable it. Use {@link\nUserManager#DISALLOW_CONFIG_DATE_TIME} to enforce the policy."
+        documentation: "The admin has enabled the time zone to be automatically obtained from the network. This is\nnot enforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the\n{@link #AUTO_TIME_ZONE_ENABLED} instead."
       }
       values {
         field_name {
@@ -455,6 +455,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   flag: "android.app.admin.flags.policy_streamlining_disallow_factory_reset"
+  allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
   identifier {
@@ -507,6 +508,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
   flag: "android.app.admin.flags.policy_streamlining_bluetooth_sharing"
+  allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
   identifier {
@@ -572,7 +574,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether assist content is allowed or disallowed.\nDisallowing assist content prevents screenshots and information about an app\nfrom being sent to a privileged app such as the Assistant app."
+  documentation: "Policy that controls whether assist content is allowed or disallowed. Disallowing assist\ncontent prevents screenshots and information about an app from being sent to a privileged app\nsuch as the Assistant app.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_ASSIST_CONTENT}. Using both simultaneously will cause\nundefined behavior."
   type_specific_metadata {
     enum_metadata {
       default_value: 2
@@ -706,10 +708,10 @@ policy_metadata {
   documentation: "Policy that sets the list of packages as the holders of the {@link\nandroid.app.role.RoleManager#ROLE_CONTENT_RESTRICTION} role.\n\n<p>When a package is removed from this list, the role will be removed from the package as\nwell."
   type_specific_metadata {
     list_metadata {
-      package_metadata {
-      }
       resolution_mechanism {
         union: true
+      }
+      package_metadata {
       }
     }
   }

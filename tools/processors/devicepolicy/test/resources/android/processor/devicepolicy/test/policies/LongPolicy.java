@@ -20,6 +20,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.app.admin.PolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
+import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.LongPolicyDefinition;
 import android.processor.devicepolicy.LongResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
@@ -41,7 +42,8 @@ public final class LongPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             resolutionMechanism = @LongResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Long> SIMPLE_LONG_POLICY =
             new PolicyIdentifier<>("SIMPLE_LONG_POLICY");
@@ -62,7 +64,8 @@ public final class LongPolicy<T> {
                                             managedProfileOwnerOfOrganizationOwnedDevice =
                                                     DISALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED)),
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             minValue = 10,
             maxValue = 100,
             resolutionMechanism = @LongResolutionMechanism(custom = true))
