@@ -837,6 +837,15 @@ package android.app.contentrestriction {
 
 }
 
+package android.app.contentsafety {
+
+  @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public final class ContentSafetyManager {
+    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public void setShouldAllowBypassingContentSafetySandboxingForUser(int, boolean);
+    method @FlaggedApi("android.app.contentrestriction.flags.content_restriction_api") public boolean shouldAllowBypassingContentSafetySandboxingForUser(int);
+  }
+
+}
+
 package android.app.contentsuggestions {
 
   public final class ContentSuggestionsManager {

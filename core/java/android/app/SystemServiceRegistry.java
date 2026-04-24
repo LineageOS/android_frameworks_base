@@ -460,17 +460,30 @@ public final class SystemServiceRegistry {
             }});
 
         if (android.app.contentsafety.flags.Flags.enableContentsafety()) {
-            registerService(Context.CONTENT_SAFETY_SERVICE, ContentSafetyManager.class,
+            registerService(
+                    Context.CONTENT_SAFETY_SERVICE,
+                    ContentSafetyManager.class,
                     new CachedServiceFetcher<ContentSafetyManager>() {
                         @Override
                         public ContentSafetyManager createService(ContextImpl ctx)
                                 throws ServiceNotFoundException {
 
-                            IBinder b = ServiceManager.getServiceOrThrow(
-                                    Context.CONTENT_SAFETY_SERVICE);
-                            IContentSafetyManager service = IContentSafetyManager.Stub.asInterface(
-                                    b);
-                            return new ContentSafetyManager(ctx, service);
+                            IBinder b =
+                                    ServiceManager.getServiceOrThrow(
+                                            Context.CONTENT_SAFETY_SERVICE);
+                            IContentSafetyManager service =
+                                    IContentSafetyManager.Stub.asInterface(b);
+                            if (android.app.contentrestriction.flags.Flags
+                                    .contentRestrictionApi()) {
+                                IBinder b2 =
+                                        ServiceManager.getService(
+                                                Context.CONTENT_RESTRICTION_SERVICE);
+                                IContentRestrictionManager restrictionService =
+                                        IContentRestrictionManager.Stub.asInterface(b2);
+                                return new ContentSafetyManager(ctx, service, restrictionService);
+                            } else {
+                                return new ContentSafetyManager(ctx, service, null);
+                            }
                         }
                     });
         }

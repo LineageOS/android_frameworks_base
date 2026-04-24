@@ -16,6 +16,7 @@
 
 package android.app.contentsafety;
 
+import static android.app.contentrestriction.flags.Flags.FLAG_CONTENT_RESTRICTION_API;
 import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2;
 import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
 
@@ -26,9 +27,19 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SdkConstant;
+import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
+import android.annotation.TestApi;
+import android.annotation.UserHandleAware;
+import android.annotation.UserIdInt;
+import android.app.contentrestriction.ClassifiableContent;
+import android.app.contentrestriction.IContentRestrictionCallback;
+import android.app.contentrestriction.IContentRestrictionManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.LocusId;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -61,15 +72,13 @@ import java.util.function.Consumer;
  * <p>It allows granted apps to manage content safety service configured on the device. Typical
  * calling pattern will be to {@link #checkContentRequest} and {@link #isFeatureEnabledRequest}
  * checkFile against sensitive content warnings.
- *
- * @hide
  */
-@SystemApi
 @SystemService(Context.CONTENT_SAFETY_SERVICE)
-@FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
+@FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
 public final class ContentSafetyManager {
     private static final String TAG = "ContentSafety";
     private final IContentSafetyManager mService;
+    private final IContentRestrictionManager mRestrictionService;
     private final Context mContext;
 
     // IpcDataCache Configuration
@@ -94,10 +103,31 @@ public final class ContentSafetyManager {
                 }
             };
 
+    /**
+     * Activity Action: Launch an activity showing information about restricted content.
+     *
+     * <p>Apps holding the {@link android.app.role.RoleManager#ROLE_CONTENT_RESTRICTION} must
+     * declare an activity that handles this action to show specific content restriction details.
+     */
+    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_SHOW_RESTRICTED_CONTENT_DETAILS =
+            "android.app.contentsafety.action.SHOW_RESTRICTED_CONTENT_DETAILS";
+
+    /**
+     * Extra for {@link #ACTION_SHOW_RESTRICTED_CONTENT_DETAILS} containing the locus ID of the
+     * restricted content.
+     */
+    public static final String EXTRA_CONTENT_LOCUS_ID =
+            "android.app.contentsafety.extra.CONTENT_LOCUS_ID";
+
     /** @hide */
-    public ContentSafetyManager(Context context, IContentSafetyManager service) {
+    public ContentSafetyManager(
+            Context context,
+            IContentSafetyManager service,
+            IContentRestrictionManager restrictionService) {
         mContext = context;
         mService = service;
+        mRestrictionService = restrictionService;
         mMimeTypesCache = new IpcDataCache<>(
                 MAX_CACHE_SIZE,
                 IpcDataCache.MODULE_SYSTEM,
@@ -110,8 +140,12 @@ public final class ContentSafetyManager {
      * Get package name configured for providing the remote implementation for the content safety
      * service.
      * @return empty string if the remote service is not configured or the package name.
+     *
+     * @hide
      */
     @NonNull
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
     public String getRemoteServicePackageName() {
         String result;
@@ -127,8 +161,12 @@ public final class ContentSafetyManager {
      * Get package name configured for providing the remote implementation for the sandboxed
      * service.
      * @return empty string if the remote service is not configured or the package name.
+     *
+     * @hide
      */
     @NonNull
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
     public String getRemoteSandboxedServicePackageName() {
         String result;
@@ -143,8 +181,12 @@ public final class ContentSafetyManager {
     /**
      * Get package name configured for providing the remote implementation for the settings service.
      * @return empty string if the remote service is not configured or the package name.
+     *
+     * @hide
      */
     @NonNull
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
     public String getRemoteSettingsServicePackageName() {
         String result;
@@ -156,15 +198,20 @@ public final class ContentSafetyManager {
         return result;
     }
 
-
-    /** Sensitive Content Warnings for images.
+    /**
+     * Sensitive Content Warnings for images.
+     *
      * @hide
      */
     public static final int SENSITIVE_IMAGE = 0;
-    /** Sensitive Content Warnings for videos.
+
+    /**
+     * Sensitive Content Warnings for videos.
+     *
      * @hide
      */
     public static final int SENSITIVE_VIDEO = 1;
+
     /**
      * List of available Safety Features.
      *
@@ -174,69 +221,148 @@ public final class ContentSafetyManager {
     @IntDef(value = {SENSITIVE_IMAGE, SENSITIVE_VIDEO})
     public @interface FeatureType { }
 
+    /** @hide */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_UNKNOWN = 0;
+
     /**
      * Indicates that the content check was successful and no sensitive content was detected.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_SUCCESS_NONE = 1;
+
     /**
      * Indicates that the content check was successful and sensitive content was detected.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_SUCCESS_SENSITIVE = 2;
+
     /**
      * Indicates that SANDBOXED service failed due to unspecified internal error.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_SANDBOXED_SERVICE_ERROR_UNKNOWN = 3;
+
     /**
      * Indicates that sandboxed service is not available and fail to connect.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_SANDBOXED_SERVICE_ERROR_NOT_AVAILABLE = 4;
+
     /**
      * Indicates that getFeature remote call is returning failure error code due to internal error.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_GET_FEATURE_ERROR = 5;
+
     /**
      * Indicates that loadFeature remote call is returning failure error code due to internal error.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_LOAD_FEATURE_ERROR = 6;
+
     /**
      * Indicates that downloaded feature from remote service is not opened with read-only mode.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_FEATURE_NOT_READ_ONLY_ERROR = 7;
+
     /**
-     * Indicates that the input file descriptors provided by the client is not opened with
-     * read-only mode.
+     * Indicates that the input file descriptors provided by the client is not opened with read-only
+     * mode.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_PAYLOAD_NOT_READ_ONLY_ERROR = 8;
+
     /**
      * Indicates that the remote content safety service received a cancelled signal.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_CHECK_CONTENT_CANCELLED = 9;
+
     /**
-     * Indicates that checkContent remote call failed due to internal error and return
-     * an error code.
+     * Indicates that checkContent remote call failed due to internal error and return an error
+     * code.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_CHECK_CONTENT_ERROR = 10;
+
     /**
      * Indicates that trying to invoke the remote call checkContent failed.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_CHECK_CONTENT_INVOKE_ERROR = 11;
+
     /**
      * Indicates that trying to invoke the remote call getFeature failed.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_GET_FEATURE_INVOKE_ERROR = 12;
+
     /**
      * Indicates that to invoke the remote call loadFeature failed.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_LOAD_FEATURE_INVOKE_ERROR = 13;
+
     /**
      * Indicates that the remote call getFeature failed due to internal error.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_GET_FEATURE_INTERNAL_ERROR = 14;
+
     /**
      * Indicates that the remote call loadFeature failed due to internal error.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_LOAD_FEATURE_INTERNAL_ERROR = 15;
+
     /**
      * @hide
      */
@@ -263,7 +389,6 @@ public final class ContentSafetyManager {
             })
     public @interface CheckContentStatus{ }
 
-
     /**
      * Checks an input asynchronously based on the provided params, and populate a response in
      * a Map. Each featureType maps to a list of
@@ -286,7 +411,11 @@ public final class ContentSafetyManager {
      *                             The order should be maintained the same as it is received.
      * @throws IllegalArgumentException If the provided feature is invalid or failed to
      *     check content.
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
     public void requestCheckContent(
             @FeatureType int featureType,
@@ -376,7 +505,11 @@ public final class ContentSafetyManager {
      * @param callbackExecutor executor to run the callback on.
      * @param isFeatureEnabledOutcomeReceiver to populate either feature is enabled or failure
      *     status code .
+     *
+     * @hide
      */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
     public void requestIsFeatureEnabled(
             @FeatureType int featureType,
@@ -414,7 +547,10 @@ public final class ContentSafetyManager {
      * Returns a list of supported MIME types.
      *
      * @return the list of supported MIME types.
+     *
+     * @hide
      */
+    @SystemApi
     @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
     @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
     @NonNull
@@ -425,6 +561,7 @@ public final class ContentSafetyManager {
 
     /**
      * Clears the in-process cache for supported MIME types.
+     *
      * @hide
      */
     @VisibleForTesting
@@ -445,4 +582,142 @@ public final class ContentSafetyManager {
      */
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface CheckContentParams {}
+
+    /**
+     * Whether the content is allowed or should be blocked.
+     *
+     * <p>When content safety is enabled, this method determines if the specified content is
+     * appropriate based on the user's settings.
+     *
+     * <p>If the content is allowed or the content safety settings are disabled, the result provide
+     * to the callback will be {@code true}. If the content is blocked, the value will be {@code
+     * false}.
+     *
+     * @param content the content to be classified
+     * @param executor the executor on which to run the callback
+     * @param callback the callback for whether the content is allowed
+     */
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    public void requestClassification(
+            @NonNull ClassifiableContent content,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Boolean, Exception> callback) {
+
+        if (mRestrictionService == null) {
+            executor.execute(
+                    () ->
+                            callback.onError(
+                                    new IllegalStateException(
+                                            "ContentRestrictionService not available")));
+            return;
+        }
+
+        if (!isContentSafetyEnabled()) {
+            executor.execute(() -> callback.onResult(true));
+            return;
+        }
+
+        try {
+            mRestrictionService.requestClassification(
+                    mContext.getUserId(),
+                    content,
+                    new IContentRestrictionCallback.Stub() {
+                        @Override
+                        public void onResult(boolean isContentAllowed) {
+                            final long token = Binder.clearCallingIdentity();
+                            try {
+                                executor.execute(() -> callback.onResult(isContentAllowed));
+                            } finally {
+                                Binder.restoreCallingIdentity(token);
+                            }
+                        }
+
+                        @Override
+                        public void onError(int error, String message) {
+                            final long token = Binder.clearCallingIdentity();
+                            try {
+                                executor.execute(
+                                        () -> callback.onError(new IllegalStateException(message)));
+                            } finally {
+                                Binder.restoreCallingIdentity(token);
+                            }
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /** Returns whether content safety is currently enabled for the user. */
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    public boolean isContentSafetyEnabled() {
+        if (mRestrictionService != null) {
+            try {
+                return mRestrictionService.isContentRestrictionEnabledForUser(mContext.getUserId());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Creates an {@link Intent} that can be used with {@link Context#startActivity(Intent)} to
+     * display a dialog about the restricted content.
+     *
+     * @param locusId the {@link LocusId} of the content to be restricted
+     * @return the intent to display the restricted content dialog
+     */
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    @Nullable
+    public Intent createContentRestrictedIntent(@NonNull LocusId locusId) {
+        if (mRestrictionService != null) {
+            try {
+                return mRestrictionService.createContentRestrictedIntent(locusId);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns whether content safety sandbox bypassing is allowed.
+     *
+     * @hide
+     */
+    @TestApi
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    @UserHandleAware(requiresPermissionIfNotCaller = Manifest.permission.INTERACT_ACROSS_USERS)
+    public boolean shouldAllowBypassingContentSafetySandboxingForUser(@UserIdInt int userId) {
+        if (mRestrictionService != null) {
+            try {
+                return mRestrictionService.shouldAllowBypassingContentSafetySandboxingForUser(
+                        userId);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Sets whether content safety sandbox bypassing is allowed.
+     *
+     * @hide
+     */
+    @TestApi
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    @UserHandleAware(requiresPermissionIfNotCaller = Manifest.permission.INTERACT_ACROSS_USERS)
+    public void setShouldAllowBypassingContentSafetySandboxingForUser(
+            @UserIdInt int userId, boolean enabled) {
+        if (mRestrictionService != null) {
+            try {
+                mRestrictionService.setShouldAllowBypassingContentSafetySandboxingForUser(
+                        userId, enabled);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
 }
