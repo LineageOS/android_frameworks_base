@@ -55,6 +55,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.android.server.wm.flicker.helpers.MotionEventHelper.InputMethod.TOUCH
 import com.android.window.flags.Flags
+import com.google.common.truth.Truth.assertThat
 import java.time.Duration
 import kotlin.math.abs
 
@@ -530,9 +531,8 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
      * Simulates dragging the top-left corner of the current window to the center of the device
      * screen.
      *
-     * This function calculates a starting point slightly offset from the actual top-left corner (60
-     * pixels down and right to prevent app resizing) and drags it to the center of the default
-     * display.
+     * This function calculates a starting point slightly offset from the actual top-left corner and
+     * drags it to the center of the display.
      *
      * @param device The UiDevice instance used to perform the drag interaction on the device.
      * @param wmHelper A helper class instance used to retrieve window and display dimension
@@ -550,9 +550,12 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val windowBounds = wmHelper.getWindowRegion(this).bounds
         val displayBounds = getDisplayRect(wmHelper)
-        // We take start dragging point with some offset to use app moving instead of resizing.
+        // The start-drag point is just to the right of the open-menu button, to make sure we start
+        // the drag from the app header.
+        val openMenuButtonBounds = getDesktopAppViewByRes(OPEN_MENU_BUTTON).getVisibleBounds()
+        assertThat(windowBounds.contains(openMenuButtonBounds)).isTrue()
         val startDraggingPoint =
-            Point(/* x= */ windowBounds.left + 60, /* y= */ windowBounds.top + 60)
+            Point(/* x= */ openMenuButtonBounds.right + 10, /* y= */ openMenuButtonBounds.centerY())
         val endDraggingPoint =
             when (direction) {
                 WindowDraggingDirection.CENTER ->
@@ -571,6 +574,21 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
             .StateSyncBuilder()
             .withAppTransitionIdle(displayId)
             .waitForAndVerify()
+        val expectedBounds = Rect(windowBounds)
+        expectedBounds.offset(endDraggingPoint.x - startDraggingPoint.x, endDraggingPoint.y - startDraggingPoint.y)
+        assertBounds(wmHelper, expectedBounds)
+    }
+
+    private fun assertBounds(
+        wmHelper: WindowManagerStateHelper,
+        expectedBounds: Rect,
+        positionTolerance: Int = DRAG_POSITION_TOLERANCE,
+    ) {
+        val actualBounds = wmHelper.getWindowRegion(this).bounds
+        assertThat(actualBounds.width()).isEqualTo(expectedBounds.width())
+        assertThat(actualBounds.height()).isEqualTo(expectedBounds.height())
+        assertThat(actualBounds.left).isWithin(positionTolerance).of(expectedBounds.left)
+        assertThat(actualBounds.top).isWithin(positionTolerance).of(expectedBounds.top)
     }
 
     /** Drag a window to a snap resize region, found at the left and right edges of the screen. */
@@ -1097,5 +1115,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         // acceptable approach is to ensure snapped window still fills > 95% of either side of the
         // screen.
         const val SNAP_WINDOW_MAX_THRESHOLD_DIFF = 0.05
+
+        const val DRAG_POSITION_TOLERANCE: Int = 10
     }
 }
