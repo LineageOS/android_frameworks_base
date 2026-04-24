@@ -13938,6 +13938,15 @@ public final class Settings {
                 "contextual_cursor_mouse_entrypoint";
 
         /**
+         * The speed of the contextual cursor.
+         *
+         * @hide
+         */
+        @Readable
+        public static final String CONTEXTUAL_CURSOR_SPEED =
+                "contextual_cursor_speed";
+
+        /**
          * Whether the user can enable the contextual cursor.
          *
          * @hide
