@@ -554,7 +554,6 @@ private class AODPromotedNotificationViewUpdater(root: View) {
                     metricView.chronometer?.isUseAdaptiveFormat = metric.useAdaptiveFormat
                     metricView.chronometer?.format = null
                     val isPaused = metric is Metric.TimeDifference.Paused
-                    metricView.chronometer?.setStarted(!isPaused)
                     metricView.chronometer?.setLowFrequency(!isPaused && useLowFrequencyMode)
                     when (metric) {
                         is Metric.TimeDifference.ElapsedRealtime ->
@@ -566,6 +565,7 @@ private class AODPromotedNotificationViewUpdater(root: View) {
                         is Metric.TimeDifference.Paused ->
                             metricView.chronometer?.setPausedDuration(metric.pausedDuration)
                     }
+                    metricView.chronometer?.setStarted(!isPaused)
                 }
 
                 is Metric.Text -> {
@@ -839,9 +839,9 @@ private class AODPromotedNotificationViewUpdater(root: View) {
                 inflateChronometer()
                 chronometer?.base = contentTime.elapsedRealtimeMillis
                 chronometer?.isCountDown = contentTime.isCountDown
-                chronometer?.setStarted(true)
                 chronometer?.setLowFrequency(true)
                 chronometer?.isVisible = true
+                chronometer?.setStarted(true)
                 setTextViewColor(chronometer, SecondaryText)
             }
         }

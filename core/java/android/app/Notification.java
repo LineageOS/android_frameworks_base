@@ -7155,9 +7155,9 @@ public class Notification implements Parcelable
                 contentView.setViewVisibility(R.id.chronometer, View.VISIBLE);
                 contentView.setLong(R.id.chronometer, "setBase", mN.getWhen()
                         + (SystemClock.elapsedRealtime() - System.currentTimeMillis()));
-                contentView.setBoolean(R.id.chronometer, "setStarted", true);
                 boolean countsDown = mN.extras.getBoolean(EXTRA_CHRONOMETER_COUNT_DOWN);
                 contentView.setChronometerCountDown(R.id.chronometer, countsDown);
+                contentView.setBoolean(R.id.chronometer, "setStarted", true);
                 setTextColor(contentView, R.id.chronometer, p);
             } else if (showsTime) {
                 contentView.setViewVisibility(R.id.time, View.VISIBLE);
