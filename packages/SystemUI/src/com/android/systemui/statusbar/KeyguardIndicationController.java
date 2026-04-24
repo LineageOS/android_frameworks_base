@@ -198,10 +198,10 @@ public class KeyguardIndicationController {
     public KeyguardIndicationRotateTextViewController mRotateTextViewController;
     private BroadcastReceiver mBroadcastReceiver;
     private StatusBarKeyguardViewManager mStatusBarKeyguardViewManager;
-    private KeyguardInteractor mKeyguardInteractor;
+    private final KeyguardInteractor mKeyguardInteractor;
     private final BiometricMessageInteractor mBiometricMessageInteractor;
-    private DeviceEntryFingerprintAuthInteractor mDeviceEntryFingerprintAuthInteractor;
-    private DeviceEntryFaceAuthInteractor mDeviceEntryFaceAuthInteractor;
+    private final DeviceEntryFingerprintAuthInteractor mDeviceEntryFingerprintAuthInteractor;
+    private final DeviceEntryFaceAuthInteractor mDeviceEntryFaceAuthInteractor;
     private final UserLogoutInteractor mUserLogoutInteractor;
     private String mPersistentUnlockMessage;
     private String mAlignmentIndication;
@@ -562,9 +562,9 @@ public class KeyguardIndicationController {
         if (secureLockDevice()) {
             updateLockScreenSecureLockDeviceMsg();
         }
-        updateClickToUnlockMsg();
         updatePressEnterToUnlockMsg();
         updatePressKeyToUnlockMsg();
+        updateClickToUnlockMsg();
     }
 
     private void updateOrganizedOwnedDevice() {
@@ -986,13 +986,13 @@ public class KeyguardIndicationController {
         mIndicationArea.setVisibility(visible ? VISIBLE : GONE);
         if (visible) {
             // If this is called after an error message was already shown, we should not clear it.
-            // Otherwise the error message won't be shown
+            // Otherwise, the error message won't be shown.
             if (!mHideTransientMessageHandler.isScheduled()) {
                 hideTransientIndication();
             }
             updateDeviceEntryIndication(false);
         } else {
-            // If we unlock and return to keyguard quickly, previous error should not be shown
+            // If we unlock and return to keyguard quickly, previous error should not be shown.
             hideTransientIndication();
         }
     }
@@ -1015,7 +1015,7 @@ public class KeyguardIndicationController {
     }
 
     /**
-     * Sets if the device is plugged in
+     * Sets if the device is plugged in.
      */
     @VisibleForTesting
     void setPowerPluggedIn(boolean plugged) {
