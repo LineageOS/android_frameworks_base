@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.settings;
+package com.android.server.companion.datatransfer.continuity.handoff.settings;
 
 import android.annotation.NonNull;
 import android.companion.datatransfer.continuity.IHandoffFeatureStateListener;
