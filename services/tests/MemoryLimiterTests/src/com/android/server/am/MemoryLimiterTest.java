@@ -21,9 +21,14 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
+import android.app.ActivityManagerInternal;
+import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -31,6 +36,8 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.util.ArrayMap;
@@ -78,6 +85,9 @@ import java.util.regex.Pattern;
 public class MemoryLimiterTest {
 
     private static final String TAG = "MemoryLimiterTest";
+
+    @Rule public final CheckFlagsRule mCheckFlagsRule =
+            DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Rule
     public final SetFlagsRule mFlagRule = new SetFlagsRule();
@@ -1331,6 +1341,26 @@ public class MemoryLimiterTest {
         } catch (NullPointerException e) {
             // Expected result
         }
+    }
+
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_MEMORY_LIMITER_APP_EXITINFO)
+    @Test
+    public void testKillProcess_withReason() throws Exception {
+        final ActivityManagerInternal mockAmi = mock(ActivityManagerInternal.class);
+        TestInjector injector = new TestInjector() {
+            @Override
+            ActivityManagerInternal getAmi() {
+                return mockAmi;
+            }
+        };
+
+        // We test the Injector's killProcess method directly to avoid the delay in Controller.
+        injector.killProcess(1234, 10001, "MemoryLimiter:AnonSwap");
+
+        verify(mockAmi).killProcess(eq(1234),
+                eq(ApplicationExitInfo.REASON_MEMORY_LIMITER),
+                eq(ApplicationExitInfo.SUBREASON_KILL_PID),
+                eq("MemoryLimiter:AnonSwap"));
     }
 
     static {

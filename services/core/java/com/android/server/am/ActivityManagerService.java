@@ -18336,6 +18336,19 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
+        public void killProcess(int pid, int reason, int subReason, @NonNull String reasonStr) {
+            ProcessRecord proc;
+            synchronized (mPidsSelfLocked) {
+                proc = mPidsSelfLocked.get(pid);
+            }
+            if (proc != null) {
+                synchronized (mGlobalLock) {
+                    proc.killLocked(reasonStr, "kill", reason, subReason, null, true, false);
+                }
+            }
+        }
+
+        @Override
         public boolean hasRunningActivity(int uid, @Nullable String packageName) {
             if (packageName == null) return false;
 

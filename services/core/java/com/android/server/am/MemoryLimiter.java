@@ -29,7 +29,7 @@ import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal;
-import android.app.IActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.Handler;
@@ -452,27 +452,28 @@ class MemoryLimiter implements AutoCloseable {
         // in the constructor because that may be too early in system startup.
         private final AtomicReference<ActivityManagerInternal> mAm = new AtomicReference<>();
 
+        ActivityManagerInternal getAmi() {
+            return mAm.updateAndGet(ami -> ami != null ? ami :
+                    LocalServices.getService(ActivityManagerInternal.class));
+        }
+
+
         // Fetch the package name for a PID.  The default behavior queries ActivityManager.
         @Nullable
         String getPackageNameForPid(int pid) {
-            // This logic is safe because the local service is a singleton.
-            if (mAm.get() == null) {
-                mAm.set(LocalServices.getService(ActivityManagerInternal.class));
-            }
-            return mAm.get().getPackageNameByPid(pid);
+            ActivityManagerInternal ami = getAmi();
+            return ami != null ? ami.getPackageNameByPid(pid) : null;
         }
 
         // Kill the process, but only if the runtime disable flag is false.
         void killProcess(int pid, int uid, String reason) {
-            IActivityManager am = ActivityManager.getService();
+            int exitReason = android.app.Flags.memoryLimiterAppExitinfo()
+                              ? ApplicationExitInfo.REASON_MEMORY_LIMITER
+                              : ApplicationExitInfo.REASON_OTHER;
 
-            if (am != null) {
-                try {
-                    int[] target = { pid };
-                    am.killPids(target, reason, true);
-                } catch (android.os.RemoteException e) {
-                    Slog.e(TAG, "failed to kill " + pid, e);
-                }
+            ActivityManagerInternal ami = getAmi();
+            if (ami != null) {
+                ami.killProcess(pid, exitReason, ApplicationExitInfo.SUBREASON_KILL_PID, reason);
             }
         }
     }

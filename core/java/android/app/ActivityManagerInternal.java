@@ -379,6 +379,9 @@ public abstract class ActivityManagerInternal {
     /** Kill the process immediately. */
     public abstract void killProcess(String processName, int uid, String reason);
 
+    /** Kill the process immediately, by pid, with the specified exit reasons. */
+    public abstract void killProcess(int pid, int reason, int subReason, @NonNull String reasonStr);
+
     /**
      * Returns {@code true} if {@code uid} is running an activity from {@code packageName}.
      */
