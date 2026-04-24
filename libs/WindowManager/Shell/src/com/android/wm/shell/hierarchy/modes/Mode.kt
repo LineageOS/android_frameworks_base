@@ -43,16 +43,16 @@ interface Mode {
      *
      * FUTURE: This would be a good place to hook into to save/restore per-display & mode state
      */
-    fun prepareForDisplay(updateContext: UpdateContext, display: Container) {}
+    fun onDisplayAdded(updateContext: UpdateContext, display: Container) {}
 
     /**
      * A hook into displays being removed, to clean up any static containers previously added in
-     * `prepareForDisplay()`.
+     * `onDisplayAdded()`.
      *
      * This is always called for all modes AFTER modes are notified that containers on this display
      * are leaving the mode.
      */
-    fun cleanupForDisplay(updateContext: UpdateContext, display: Container) {}
+    fun onDisplayRemoved(updateContext: UpdateContext, display: Container) {}
 
     /**
      * A hook into new containers entering this mode, existing containers changing, or a global
@@ -208,8 +208,8 @@ interface Mode {
      * Additional context for updates, including specific transition information that isn't
      * persisted in the updated hierarchy.
      *
-     * @see prepareForDisplay
-     * @see cleanupForDisplay
+     * @see onDisplayAdded
+     * @see onDisplayRemoved
      * @see containersChanged
      * @see containersRemoved
      */

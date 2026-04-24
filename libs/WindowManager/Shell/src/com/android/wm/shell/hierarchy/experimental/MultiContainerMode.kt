@@ -55,12 +55,12 @@ class MultiContainerMode(
     private val rootChildren = mutableMapOf<Container, MutableList<Container>>()
     private val overlays = mutableMapOf<WindowContainerToken, ViewOverlayContainer>()
 
-    /** @see Mode.prepareForDisplay */
-    override fun prepareForDisplay(updateContext: Mode.UpdateContext, display: Container) {
+    /** @see Mode.onDisplayAdded */
+    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         // Create a root task
         val params = TaskCreationParams.Builder()
-            .setName("MultiContainerMode_${displayId}")
+            .setName("MultiContainerMode_$displayId")
             .setDisplayId(displayId)
             .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FULLSCREEN)
             .build()
@@ -117,7 +117,7 @@ class MultiContainerMode(
 
         // Create a child root task
         val params = TaskCreationParams.Builder()
-            .setName("MultiContainerMode_Child_${displayId}")
+            .setName("MultiContainerMode_Child_$displayId")
             .setDisplayId(displayId)
             .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
             .build()
@@ -147,8 +147,8 @@ class MultiContainerMode(
         childRoots: List<Container>,
         wct: WindowContainerTransaction
     ) {
-        println("${childRoots} ${childRoots.size}")
-        println("${rootBounds}")
+        println("$childRoots ${childRoots.size}")
+        println("$rootBounds")
         // Layout all the children
         val childBounds = Array(childRoots.size) {
             Rect()
@@ -182,8 +182,8 @@ class MultiContainerMode(
         hierarchy.update.wm("remove child container", TRANSIT_CHANGE, wct)
     }
 
-    /** @see Mode.cleanupForDisplay */
-    override fun cleanupForDisplay(updateContext: Mode.UpdateContext, display: Container) {
+    /** @see Mode.onDisplayRemoved */
+    override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         val root = rootsPerDisplay.remove(displayId)
         hierarchy.update.removeTask(root!!)

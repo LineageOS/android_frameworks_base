@@ -204,7 +204,7 @@ class HierarchyUpdater(
                 display.displayProps().displayId
             )
             for (mode in modes) {
-                mode.cleanupForDisplay(updateContext, display)
+                mode.onDisplayRemoved(updateContext, display)
             }
         }
 
@@ -216,7 +216,7 @@ class HierarchyUpdater(
                 display.displayProps().displayId
             )
             for (mode in modes) {
-                mode.prepareForDisplay(updateContext, display)
+                mode.onDisplayAdded(updateContext, display)
             }
         }
 
