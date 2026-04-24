@@ -188,8 +188,6 @@ flag {
     is_exported: true
 }
 
-
-
 flag {
      name: "profiles_for_all"
      namespace: "multiuser"
@@ -202,6 +200,13 @@ flag {
      namespace: "multiuser"
      description: "Allows any regular user to have a private profile"
      bug: "488421414"
+}
+
+flag {
+     name: "restricted_profiles_for_admins"
+     namespace: "multiuser"
+     description: "Allows any admin user to have a restricted profile"
+     bug: "506211774"
 }
 
 flag {

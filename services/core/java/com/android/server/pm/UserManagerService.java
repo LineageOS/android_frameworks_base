@@ -3688,8 +3688,11 @@ public class UserManagerService extends IUserManager.Stub {
             if (userInfo == null || !userInfo.canHaveProfile(USER_TYPE_FULL_RESTRICTED)) {
                 return false;
             }
-            if (!userInfo.isAdmin()) {
-                return false;
+            if (!Flags.restrictedProfilesForAdmins()) {
+                // When flag is enabled, UserInfo.canHaveProfile() already checks for admin
+                if (!userInfo.isAdmin()) {
+                    return false;
+                }
             }
         }
         var dpmi = getDevicePolicyManagerInternal();

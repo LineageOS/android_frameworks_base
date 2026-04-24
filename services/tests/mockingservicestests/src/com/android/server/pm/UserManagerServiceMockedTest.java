@@ -25,8 +25,10 @@ import static android.content.pm.PackageManager.FEATURE_LEANBACK;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.UserInfo.FLAG_ADMIN;
 import static android.content.pm.UserInfo.FLAG_FULL;
+import static android.content.pm.UserInfo.FLAG_MAIN;
 import static android.multiuser.Flags.FLAG_BLOCK_PRIVATE_SPACE_CREATION;
 import static android.multiuser.Flags.FLAG_HSU_NOT_ADMIN;
+import static android.multiuser.Flags.FLAG_RESTRICTED_PROFILES_FOR_ADMINS;
 import static android.multiuser.Flags.FLAG_USER_FILTER_REFACTORING;
 import static android.os.UserHandle.USER_NULL;
 import static android.os.UserHandle.USER_SYSTEM;
@@ -2392,6 +2394,40 @@ public final class UserManagerServiceMockedTest {
         assertThrows(NullPointerException.class, () -> mUms.getUsers((UserFilter) null));
         assertThrows(NullPointerException.class,
                 () -> mUms.getUsers(UserFilter.builder().build(), null));
+    }
+
+    @Test
+    @EnableFlags(FLAG_RESTRICTED_PROFILES_FOR_ADMINS)
+    public void testCanHaveRestrictedProfile() {
+        var regularUser = addUser(new UserInfo(/* id= */ 4, /* name= */ null, FLAG_FULL));
+        var mainUser = addUser(
+                new UserInfo(/* id= */ 8, /* name= */ null, FLAG_FULL | FLAG_MAIN | FLAG_ADMIN));
+        var adminUser = addUser(
+                new UserInfo(/* id= */ 15, /* name= */ null, FLAG_FULL | FLAG_ADMIN));
+
+        expect.withMessage("canHaveRestrictedProfile(regularUser=%s)", regularUser)
+                .that(mUms.canHaveRestrictedProfile(regularUser.id)).isFalse();
+        expect.withMessage("canHaveRestrictedProfile(mainUser=%s)", mainUser)
+                .that(mUms.canHaveRestrictedProfile(mainUser.id)).isTrue();
+        expect.withMessage("canHaveRestrictedProfile(adminUSer=%s)", adminUser)
+                .that(mUms.canHaveRestrictedProfile(adminUser.id)).isTrue();
+    }
+
+    @Test
+    @DisableFlags(FLAG_RESTRICTED_PROFILES_FOR_ADMINS)
+    public void testCanHaveRestrictedProfile_flagDisabled() {
+        var regularUser = addUser(new UserInfo(/* id= */ 4, /* name= */ null, FLAG_FULL));
+        var mainUser = addUser(
+                new UserInfo(/* id= */ 8, /* name= */ null, FLAG_FULL | FLAG_MAIN | FLAG_ADMIN));
+        var adminUser = addUser(
+                new UserInfo(/* id= */ 15, /* name= */ null, FLAG_FULL | FLAG_ADMIN));
+
+        expect.withMessage("canHaveRestrictedProfile(regularUser=%s)", regularUser)
+                .that(mUms.canHaveRestrictedProfile(regularUser.id)).isFalse();
+        expect.withMessage("canHaveRestrictedProfile(mainUser=%s)", mainUser)
+                .that(mUms.canHaveRestrictedProfile(mainUser.id)).isTrue();
+        expect.withMessage("canHaveRestrictedProfile(adminUSer=%s)", adminUser)
+                .that(mUms.canHaveRestrictedProfile(adminUser.id)).isFalse();
     }
 
     /**
