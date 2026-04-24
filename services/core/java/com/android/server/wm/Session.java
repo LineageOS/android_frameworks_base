@@ -197,8 +197,7 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
         if (mCanCreateSystemApplicationOverlay) {
             return true;
         }
-        if (com.android.window.flags.Flags.virtualDisplayCanCreateSystemApplicationOverlay()
-                && windowState.isOnVirtualDisplay()) {
+        if (windowState.isOnVirtualDisplay()) {
             return windowState.getDisplayContent().getDisplayInfo().ownerUid == mUid;
         }
         return false;

@@ -2245,7 +2245,6 @@ public class WindowStateTests extends WindowTestsBase {
 
 
     @Test
-    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAY_CAN_CREATE_SYSTEM_APPLICATION_OVERLAY)
     public void testIsWindowTrustedOverlay_privateFlagSystemApplicationOverlay_virtualDisplay_sameUid() {
         final DisplayContent virtualDisplay = createNewDisplay();
         Display display = virtualDisplay.getDisplay();
@@ -2261,7 +2260,6 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAY_CAN_CREATE_SYSTEM_APPLICATION_OVERLAY)
     public void testIsWindowTrustedOverlay_privateFlagSystemApplicationOverlay_virtualDisplay_differentUid() {
         final DisplayContent virtualDisplay = createNewDisplay();
         Display display = virtualDisplay.getDisplay();
@@ -2300,7 +2298,6 @@ public class WindowStateTests extends WindowTestsBase {
 
 
     @Test
-    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAY_CAN_CREATE_SYSTEM_APPLICATION_OVERLAY)
     public void testSessionCanCreateSystemApplicationOverlay_virtualDisplay_sameUid() {
         final DisplayContent virtualDisplay = createNewDisplay();
         Display display = virtualDisplay.getDisplay();
@@ -2315,7 +2312,6 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAY_CAN_CREATE_SYSTEM_APPLICATION_OVERLAY)
     public void testSessionCanCreateSystemApplicationOverlay_virtualDisplay_differentUid() {
         final DisplayContent virtualDisplay = createNewDisplay();
         Display display = virtualDisplay.getDisplay();

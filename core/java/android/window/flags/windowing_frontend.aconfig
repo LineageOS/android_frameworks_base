@@ -366,16 +366,6 @@ flag {
 }
 
 flag {
-    name: "virtual_display_can_create_system_application_overlay"
-    namespace: "windowing_frontend"
-    description: "Virtual display owners can create system application overlays"
-    bug: "432521645"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "improve_fluid_resizing_performance"
     namespace: "windowing_frontend"
     description: "Improve the performance during fluid resizing."
