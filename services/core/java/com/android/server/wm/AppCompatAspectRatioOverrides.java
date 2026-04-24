@@ -102,7 +102,7 @@ class AppCompatAspectRatioOverrides {
         mAppCompatReachabilityOverrides = appCompatReachabilityOverrides;
         mAllowMinAspectRatioOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE,
-                this::isMinAspectRatioOnlyForScreenSizeEnabled);
+                this::isMinAspectRatioOverrideEnabled);
         mAllowUserAspectRatioOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE,
                 mAppCompatConfiguration::isUserAppAspectRatioSettingsEnabled);
@@ -111,6 +111,11 @@ class AppCompatAspectRatioOverrides {
                 mAppCompatConfiguration::isUserAppAspectRatioFullscreenEnabled);
         mAllowOrientationOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE);
+    }
+
+    private boolean isMinAspectRatioOverrideEnabled() {
+        return isMinAspectRatioOnlyForScreenSizeEnabled()
+                && isMinAspectRatioOnlyForOrientationMismatchEnabled();
     }
 
     private boolean isMinAspectRatioOnlyForScreenSizeEnabled() {
@@ -146,6 +151,29 @@ class AppCompatAspectRatioOverrides {
         }
 
         return true;
+    }
+
+    private boolean isMinAspectRatioOnlyForOrientationMismatchEnabled() {
+        if (!isChangeEnabled(mActivityRecord,
+                ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH)) {
+            return true;
+        }
+
+        final Task task = mActivityRecord.getTask();
+        if (task == null) {
+            return true;
+        }
+
+        final int activityOrientation = mActivityRecord.getRequestedConfigurationOrientation(
+                true /* forDisplay */);
+        final int parentOrientation = task.getConfiguration().orientation;
+
+        // If the activity doesn't request a specific orientation, it's not a mismatch.
+        if (activityOrientation == Configuration.ORIENTATION_UNDEFINED) {
+            return false;
+        }
+
+        return activityOrientation != parentOrientation;
     }
 
     /**

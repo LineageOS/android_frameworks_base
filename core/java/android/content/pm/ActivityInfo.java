@@ -1419,6 +1419,19 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * This change id restricts treatments that force a given min aspect ratio to activities
+     * whose requested orientation is mismatched with the display orientation.
+     *
+     * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
+     * @hide
+     */
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH = 499150578L;
+            // buganizer id
+
+    /**
+     * This change id restricts treatments that force a given min aspect ratio to activities
      * whose task has a smallest screen width dp < 600.
      *
      * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
