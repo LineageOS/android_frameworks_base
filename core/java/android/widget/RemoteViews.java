@@ -170,7 +170,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -248,7 +247,7 @@ public class RemoteViews implements Parcelable, Filter {
     private static final int VIEW_GROUP_ACTION_REMOVE_TAG = 7;
     private static final int SET_PENDING_INTENT_TEMPLATE_TAG = 8;
     private static final int TEXT_VIEW_DRAWABLE_ACTION_TAG = 11;
-    private static final int BITMAP_REFLECTION_ACTION_TAG = 12;
+    private static final int IMAGE_REFLECTION_ACTION_TAG = 12;
     private static final int TEXT_VIEW_SIZE_ACTION_TAG = 13;
     private static final int VIEW_PADDING_ACTION_TAG = 14;
     private static final int SET_REMOTE_INPUTS_ACTION_TAG = 18;
@@ -385,10 +384,10 @@ public class RemoteViews implements Parcelable, Filter {
     private ArrayList<Action> mActions;
 
     /**
-     * Maps bitmaps to unique indicies to avoid Bitmap duplication.
+     * Maps images to unique indices to avoid image duplication. Supports Icons
+     * and Bitmaps.
      */
-    @UnsupportedAppUsage
-    private BitmapCache mBitmapCache = new BitmapCache();
+    private ImageCache mImageCache = new ImageCache();
 
     /**
      * Maps Intent ID to RemoteCollectionItems to avoid duplicate items
@@ -532,11 +531,10 @@ public class RemoteViews implements Parcelable, Filter {
      * @hide
      */
     public void reduceImageSizes(int maxWidth, int maxHeight) {
-        ArrayList<Bitmap> cache = mBitmapCache.mBitmaps;
-        for (int i = 0; i < cache.size(); i++) {
-            Bitmap bitmap = cache.get(i);
-            cache.set(i, Icon.scaleDownIfNecessary(bitmap, maxWidth, maxHeight));
+        for (LocalImage image : mImageCache.mEntries) {
+            image.getIcon().scaleDownIfNecessary(maxWidth, maxHeight);
         }
+        mImageCache.rebuildHashes();
     }
 
     /**
@@ -1568,7 +1566,7 @@ public class RemoteViews implements Parcelable, Filter {
 
         RemoteCollectionCache(Parcel in) {
             int cacheSize = in.readInt();
-            HierarchyRootData currentRootData = new HierarchyRootData(mBitmapCache,
+            HierarchyRootData currentRootData = new HierarchyRootData(mImageCache,
                     this,
                     mApplicationInfoCache,
                     mClassCookies);
@@ -2098,8 +2096,6 @@ public class RemoteViews implements Parcelable, Filter {
                 return CharSequence.class;
             case BaseReflectionAction.URI:
                 return Uri.class;
-            case BaseReflectionAction.BITMAP:
-                return Bitmap.class;
             case BaseReflectionAction.BUNDLE:
                 return Bundle.class;
             case BaseReflectionAction.INTENT:
@@ -2496,141 +2492,325 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * @hide
      */
-    @NonNull BitmapCache getBitmapCache() {
-        return mBitmapCache;
+    @NonNull ImageCache getImageCache() {
+        return mImageCache;
     }
 
-    static class BitmapCache {
-        @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-        ArrayList<Bitmap> mBitmaps;
-        SparseIntArray mBitmapHashes;
-        long mBitmapMemory = -1;
+    static class ImageCache {
+        private final ArrayList<LocalImage> mEntries = new ArrayList<>();
+        private final HashMap<LocalImage, Integer> mLocalImageToId = new HashMap<>();
+        private long mBitmapMemory = -1;
 
-        public BitmapCache() {
-            mBitmaps = new ArrayList<>();
-            mBitmapHashes = new SparseIntArray();
-        }
+        ImageCache() {}
 
-        public BitmapCache(Parcel source) {
-            mBitmaps = source.createTypedArrayList(Bitmap.CREATOR);
-            mBitmapHashes = new SparseIntArray();
-            for (int i = 0; i < mBitmaps.size(); i++) {
-                Bitmap b = mBitmaps.get(i);
-                if (b != null) {
-                    mBitmapHashes.put(b.hashCode(), i);
-                }
+        ImageCache(Parcel source) {
+            int count = source.readInt();
+            for (int i = 0; i < count; i++) {
+                LocalImage image = new LocalImage(source);
+                mEntries.add(image);
+                mLocalImageToId.put(image, i);
             }
         }
 
-        BitmapCache(BitmapCache other) {
-            mBitmaps = new ArrayList<>(other.mBitmaps);
-            mBitmapHashes = other.mBitmapHashes.clone();
+        ImageCache(ImageCache other) {
+            mEntries.addAll(other.mEntries);
+            mLocalImageToId.putAll(other.mLocalImageToId);
         }
 
-        public int getBitmapId(Bitmap b) {
-            if (b == null) {
-                return -1;
-            } else {
-                int hash = b.hashCode();
-                int hashId = mBitmapHashes.get(hash, -1);
-                if (hashId != -1) {
-                    return hashId;
-                } else {
-                    if (b.isMutable()) {
-                        b = b.asShared();
-                    }
-                    mBitmaps.add(b);
-                    mBitmapHashes.put(hash, mBitmaps.size() - 1);
-                    mBitmapMemory = -1;
-                    return (mBitmaps.size() - 1);
-                }
+        public int getImageId(Icon icon) {
+            return getImageId(new LocalImage(icon, false));
+        }
+
+        public int getImageId(Bitmap bitmap) {
+            return getImageId(new LocalImage(bitmap));
+        }
+
+        public int getImageId(LocalImage image) {
+            if (image == null) return -1;
+            Integer id = mLocalImageToId.get(image);
+            if (id != null) {
+                return id;
+            }
+
+            mEntries.add(image);
+            int newId = mEntries.size() - 1;
+            mLocalImageToId.put(image, newId);
+            mBitmapMemory = -1;
+            return newId;
+        }
+
+        public void markImageConvertedFromBitmap(int imageId) {
+            if (imageId != -1 && imageId < mEntries.size()) {
+                mEntries.get(imageId).setConvertedFromBitmap(true);
+                mBitmapMemory = -1;
             }
         }
 
         @Nullable
+        public Icon getIconForId(int id) {
+            return (id == -1 || id >= mEntries.size()) ? null : mEntries.get(id).getIcon();
+        }
+
+        @Nullable
         public Bitmap getBitmapForId(int id) {
-            if (id == -1 || id >= mBitmaps.size()) {
-                return null;
-            }
-            return mBitmaps.get(id);
+            LocalImage image = getLocalImage(id);
+            return image != null ? image.getBitmap() : null;
         }
 
-        public void writeBitmapsToParcel(Parcel dest, int flags) {
-            dest.writeTypedList(mBitmaps, flags);
+        public void writeImagesToParcel(Parcel dest, int flags) {
+            dest.writeInt(mEntries.size());
+            for (LocalImage image : mEntries) {
+                image.writeToParcel(dest, flags);
+            }
         }
 
-        public void writeBitmapsToProto(ProtoOutputStream out) {
-            for (int i = 0; i < mBitmaps.size(); i++) {
-                final Bitmap bitmap = mBitmaps.get(i);
-                final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, bytes);
-                out.write(RemoteViewsProto.BITMAP_CACHE, bytes.toByteArray());
+        public void writeImagesToProto(ProtoOutputStream out, Context context) {
+            final long token = out.start(RemoteViewsProto.IMAGE_CACHE);
+            for (int i = 0; i < mEntries.size(); i++) {
+                final LocalImage image = mEntries.get(i);
+                final long iconToken = out.start(RemoteViewsProto.ImageCache.ICON_CACHE);
+                RemoteViewsSerializers.writeIconToProto(out, context.getResources(),
+                        image.getIcon());
+                out.end(iconToken);
+                if (image.isConvertedFromBitmap()) {
+                    out.write(RemoteViewsProto.ImageCache.CONVERTED_FROM_BITMAP_IDS, i);
+                }
             }
+            out.end(token);
         }
 
         public long getBitmapMemory() {
-            if (mBitmapMemory < 0) {
-                mBitmapMemory = 0;
-                int count = mBitmaps.size();
-                for (int i = 0; i < count; i++) {
-                    mBitmapMemory += mBitmaps.get(i).getAllocationByteCount();
-                }
+            if (mBitmapMemory >= 0) return mBitmapMemory;
+            long total = 0;
+            for (LocalImage image : mEntries) {
+                total += image.getBitmapMemory();
             }
-            return mBitmapMemory;
+            mBitmapMemory = total;
+            return total;
         }
 
-        public void mergeWithCache(BitmapCache other) {
-            for (int i = 0; i < other.mBitmaps.size(); i++) {
-                getBitmapId(other.mBitmaps.get(i));
+        public long getConvertedFromBitmapMemory() {
+            long total = 0;
+            for (LocalImage image : mEntries) {
+                if (image.isConvertedFromBitmap()) {
+                    total += image.getBitmapMemory();
+                }
             }
+            return total;
+        }
+
+        public long getIconBitmapMemory() {
+            long total = 0;
+            for (LocalImage image : mEntries) {
+                if (!image.isConvertedFromBitmap()) {
+                    total += image.getBitmapMemory();
+                }
+            }
+            return total;
+        }
+
+        public LocalImage getLocalImage(int id) {
+            return (id == -1 || id >= mEntries.size()) ? null : mEntries.get(id);
+        }
+
+        public void mergeWithCache(ImageCache other) {
+            if (other == null) return;
+            mBitmapMemory = -1;
+            for (LocalImage image : other.mEntries) {
+                getImageId(image);
+            }
+        }
+
+        public void rebuildHashes() {
+            mLocalImageToId.clear();
+            for (int i = 0; i < mEntries.size(); i++) {
+                mLocalImageToId.put(mEntries.get(i), i);
+            }
+            mBitmapMemory = -1;
         }
     }
 
-    private class BitmapReflectionAction extends Action {
-        int mBitmapId;
-        @UnsupportedAppUsage
-        Bitmap mBitmap;
-        @UnsupportedAppUsage
-        String mMethodName;
+    /**
+     * Internal representation of an image (Icon or Bitmap) for caching and memory estimation.
+     * @hide
+     */
+    static final class LocalImage {
+        @Nullable private Icon mIcon;
+        // We keep the original Bitmap reference for efficient identity-based deduplication
+        // in-process. This avoids redundant pixel copies of mutable bitmaps.
+        // This field is transient and not serialized.
+        @Nullable private Bitmap mBitmap;
+        // This field is serialized and ensures memory estimation consistency across IPC
+        // boundaries, where the original Bitmap reference is lost.
+        private boolean mIsConvertedFromBitmap;
 
-        BitmapReflectionAction(@IdRes int viewId, String methodName, Bitmap bitmap) {
-            this.mBitmap = bitmap;
-            this.mViewId = viewId;
-            this.mMethodName = methodName;
-            mBitmapId = mBitmapCache.getBitmapId(bitmap);
+        LocalImage(@NonNull Bitmap bitmap) {
+            mBitmap = bitmap;
+            mIsConvertedFromBitmap = true;
         }
 
-        BitmapReflectionAction(Parcel in) {
+        LocalImage(@NonNull Icon icon, boolean isConvertedFromBitmap) {
+            mIcon = icon;
+            mIsConvertedFromBitmap = isConvertedFromBitmap;
+        }
+
+        LocalImage(Parcel source) {
+            mIcon = source.readTypedObject(Icon.CREATOR);
+            mIsConvertedFromBitmap = source.readBoolean();
+        }
+
+        void writeToParcel(Parcel dest, int flags) {
+            dest.writeTypedObject(getIcon(), flags);
+            dest.writeBoolean(mIsConvertedFromBitmap);
+        }
+
+        @Nullable Icon getIcon() {
+            if (mIcon == null && mBitmap != null) {
+                Bitmap bitmap = mBitmap.isMutable() ? mBitmap.asShared() : mBitmap;
+                mIcon = Icon.createWithBitmap(bitmap);
+            }
+            return mIcon;
+        }
+
+        @Nullable Bitmap getBitmap() {
+            if (mBitmap != null) return mBitmap;
+            Icon icon = getIcon();
+            if (icon != null && (icon.getType() == Icon.TYPE_BITMAP
+                    || icon.getType() == Icon.TYPE_ADAPTIVE_BITMAP)) {
+                return icon.getBitmap();
+            }
+            return null;
+        }
+
+        boolean isConvertedFromBitmap() {
+            return mIsConvertedFromBitmap;
+        }
+
+        void setConvertedFromBitmap(boolean value) {
+            mIsConvertedFromBitmap = value;
+        }
+
+        long getBitmapMemory() {
+            Bitmap b = getBitmap();
+            return b != null ? b.getAllocationByteCount() : 0;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof LocalImage)) return false;
+
+            LocalImage other = (LocalImage) o;
+
+            if (mBitmap != null && other.mBitmap != null) {
+                return mBitmap == other.mBitmap;
+            }
+
+            Icon icon = getIcon();
+            Icon otherIcon = other.getIcon();
+            if (icon == null || otherIcon == null) {
+                return icon == otherIcon;
+            }
+
+            return icon.sameAs(otherIcon);
+        }
+
+        @Override
+        public int hashCode() {
+            Bitmap b = getBitmap();
+            if (b != null) {
+                return System.identityHashCode(b);
+            }
+            Icon icon = getIcon();
+            if (icon == null) return 0;
+            int result = icon.getType();
+            if (icon.getType() == Icon.TYPE_RESOURCE) {
+                result = 31 * result + Objects.hash(icon.getResPackage(), icon.getResId());
+            } else if (icon.getType() == Icon.TYPE_URI
+                    || icon.getType() == Icon.TYPE_URI_ADAPTIVE_BITMAP) {
+                result = 31 * result + Objects.hashCode(icon.getUriString());
+            }
+            return result;
+        }
+    }
+
+    class ImageReflectionAction extends Action {
+        int mImageId;
+        String mMethodName;
+        LocalImage mLocalImage;
+
+        ImageReflectionAction(@IdRes int viewId, String methodName, int imageId) {
+            this.mImageId = imageId;
+            this.mMethodName = methodName;
+            this.mViewId = viewId;
+            this.mLocalImage = mImageCache.getLocalImage(this.mImageId);
+        }
+
+        ImageReflectionAction(@IdRes int viewId, String methodName, Icon icon) {
+            this(viewId, methodName, mImageCache.getImageId(icon));
+        }
+
+        ImageReflectionAction(Parcel in) {
             mViewId = in.readInt();
             mMethodName = in.readString8();
-            mBitmapId = in.readInt();
-            mBitmap = mBitmapCache.getBitmapForId(mBitmapId);
+            mImageId = in.readInt();
+            mLocalImage = mImageCache.getLocalImage(mImageId);
         }
 
         @Override
         public void writeToParcel(Parcel dest, int flags) {
             dest.writeInt(mViewId);
             dest.writeString8(mMethodName);
-            dest.writeInt(mBitmapId);
+            dest.writeInt(mImageId);
         }
 
         @Override
         public void apply(View root, ViewGroup rootParent, ActionApplyParams params)
                 throws ActionException {
-            ReflectionAction ra = new ReflectionAction(mViewId, mMethodName,
-                    BaseReflectionAction.BITMAP,
-                    mBitmap);
+            LocalImage image = mImageCache.getLocalImage(mImageId);
+            if (image == null) return;
+
+            String methodName = "setImageBitmap".equals(mMethodName) ? "setImageIcon" : mMethodName;
+            ReflectionAction ra = new ReflectionAction(mViewId, methodName,
+                    BaseReflectionAction.ICON, image.getIcon());
             ra.apply(root, rootParent, params);
         }
 
         @Override
         public void setHierarchyRootData(HierarchyRootData rootData) {
-            mBitmapId = rootData.mBitmapCache.getBitmapId(mBitmap);
+            if (mLocalImage == null) {
+                return;
+            }
+            mImageId = rootData.mImageCache.getImageId(mLocalImage);
+            mLocalImage = rootData.mImageCache.getLocalImage(mImageId);
+        }
+
+        @Override
+        public void visitIcons(@NonNull Consumer<Icon> visitor) {
+            if (mLocalImage != null) {
+                visitor.accept(mLocalImage.getIcon());
+            }
+        }
+
+        @Override
+        public void visitUris(@NonNull Consumer<Uri> visitor) {
+            if (mLocalImage != null) {
+                Icon icon = mLocalImage.getIcon();
+                if (icon.getType() == Icon.TYPE_URI
+                        || icon.getType() == Icon.TYPE_URI_ADAPTIVE_BITMAP) {
+                    visitor.accept(icon.getUri());
+                }
+            }
         }
 
         @Override
         public int getActionTag() {
-            return BITMAP_REFLECTION_ACTION_TAG;
+            return IMAGE_REFLECTION_ACTION_TAG;
+        }
+
+        @Override
+        public String getUniqueKey() {
+            return super.getUniqueKey() + this.mMethodName + BaseReflectionAction.ICON;
         }
 
         @Override
@@ -2640,14 +2820,54 @@ public class RemoteViews implements Parcelable, Filter {
 
         @Override
         public void writeToProto(ProtoOutputStream out, Context context, Resources appResources) {
-            final long token = out.start(RemoteViewsProto.Action.BITMAP_REFLECTION_ACTION);
-            out.write(RemoteViewsProto.BitmapReflectionAction.VIEW_ID,
+            final long token = out.start(RemoteViewsProto.Action.IMAGE_REFLECTION_ACTION);
+            out.write(RemoteViewsProto.ImageReflectionAction.VIEW_ID,
                     appResources.getResourceName(mViewId));
-            out.write(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME, mMethodName);
-            out.write(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID, mBitmapId);
+            out.write(RemoteViewsProto.ImageReflectionAction.METHOD_NAME, mMethodName);
+            out.write(RemoteViewsProto.ImageReflectionAction.IMAGE_ID, mImageId);
             out.end(token);
         }
     }
+
+    private PendingResources<Action> createFromImageReflectionActionFromProto(ProtoInputStream in)
+            throws Exception {
+        final LongSparseArray<Object> values = new LongSparseArray<>();
+
+        final long token = in.start(RemoteViewsProto.Action.IMAGE_REFLECTION_ACTION);
+        while (in.nextField() != NO_MORE_FIELDS) {
+            switch (in.getFieldNumber()) {
+                case (int) RemoteViewsProto.ImageReflectionAction.VIEW_ID ->
+                    values.put(RemoteViewsProto.ImageReflectionAction.VIEW_ID,
+                            in.readString(RemoteViewsProto.ImageReflectionAction.VIEW_ID));
+                case (int) RemoteViewsProto.ImageReflectionAction.METHOD_NAME ->
+                    values.put(RemoteViewsProto.ImageReflectionAction.METHOD_NAME,
+                            in.readString(RemoteViewsProto.ImageReflectionAction.METHOD_NAME));
+                case (int) RemoteViewsProto.ImageReflectionAction.IMAGE_ID ->
+                    values.put(RemoteViewsProto.ImageReflectionAction.IMAGE_ID,
+                            in.readInt(RemoteViewsProto.ImageReflectionAction.IMAGE_ID));
+                default ->
+                    Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
+                            + ProtoUtils.currentFieldToString(in));
+            }
+        }
+        in.end(token);
+
+        checkContainsKeys(values, new long[]{RemoteViewsProto.ImageReflectionAction.VIEW_ID,
+                RemoteViewsProto.ImageReflectionAction.METHOD_NAME});
+
+        return (context, resources, rootData, depth) -> {
+            int viewId = getAsIdentifier(resources, values,
+                    RemoteViewsProto.ImageReflectionAction.VIEW_ID);
+            String methodName = (String) values.get(
+                    RemoteViewsProto.ImageReflectionAction.METHOD_NAME);
+            int imageId = (int) values.get(
+                    RemoteViewsProto.ImageReflectionAction.IMAGE_ID, 0);
+
+            return new ImageReflectionAction(viewId, methodName,
+                    rootData.mImageCache.getIconForId(imageId));
+        };
+    }
+
 
     private PendingResources<Action> createFromBitmapReflectionActionFromProto(ProtoInputStream in)
             throws Exception {
@@ -2656,19 +2876,16 @@ public class RemoteViews implements Parcelable, Filter {
         final long token = in.start(RemoteViewsProto.Action.BITMAP_REFLECTION_ACTION);
         while (in.nextField() != NO_MORE_FIELDS) {
             switch (in.getFieldNumber()) {
-                case (int) RemoteViewsProto.BitmapReflectionAction.VIEW_ID:
+                case (int) RemoteViewsProto.BitmapReflectionAction.VIEW_ID ->
                     values.put(RemoteViewsProto.BitmapReflectionAction.VIEW_ID,
                             in.readString(RemoteViewsProto.BitmapReflectionAction.VIEW_ID));
-                    break;
-                case (int) RemoteViewsProto.BitmapReflectionAction.METHOD_NAME:
+                case (int) RemoteViewsProto.BitmapReflectionAction.METHOD_NAME ->
                     values.put(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME,
                             in.readString(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME));
-                    break;
-                case (int) RemoteViewsProto.BitmapReflectionAction.BITMAP_ID:
+                case (int) RemoteViewsProto.BitmapReflectionAction.BITMAP_ID ->
                     values.put(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID,
                             in.readInt(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID));
-                    break;
-                default:
+                default ->
                     Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
                             + ProtoUtils.currentFieldToString(in));
             }
@@ -2681,11 +2898,22 @@ public class RemoteViews implements Parcelable, Filter {
         return (context, resources, rootData, depth) -> {
             int viewId = getAsIdentifier(resources, values,
                     RemoteViewsProto.BitmapReflectionAction.VIEW_ID);
-            return new BitmapReflectionAction(viewId,
-                    (String) values.get(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME),
-                    rootData.mBitmapCache.getBitmapForId(
-                            (int) values.get(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID,
-                                    0)));
+            String methodName = (String) values.get(
+                    RemoteViewsProto.BitmapReflectionAction.METHOD_NAME);
+            // Note that the current implementation no longer supports BitmapReflectionAction, as
+            // it has been replaced by ImageReflectionAction. That means we must translate these
+            // BitmapReflectionActions into corresponding ImageReflectionActions.
+            // The serialized BITMAP_ID can actually be interpreted as the image
+            // ID, because the associated Bitmaps have already been read at
+            // this point and converted into icons in the ImageCache - see
+            // RemoteViewsProto.BITMAP_CACHE handling
+            int imageId = (int) values.get(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID, 0);
+            rootData.mImageCache.markImageConvertedFromBitmap(imageId);
+            Icon icon = rootData.mImageCache.getIconForId(imageId);
+            if (icon == null) {
+                Log.w(LOG_TAG, "Can't resolve bitmap for imageId " + imageId);
+            }
+            return new ImageReflectionAction(viewId, methodName, icon);
         };
 
     }
@@ -2705,9 +2933,9 @@ public class RemoteViews implements Parcelable, Filter {
         static final int STRING = 9;
         static final int CHAR_SEQUENCE = 10;
         static final int URI = 11;
-        // BITMAP actions are never stored in the list of actions. They are only used locally
-        // to implement BitmapReflectionAction, which eliminates duplicates using BitmapCache.
-        static final int BITMAP = 12;
+        // ICON actions are never stored in the list of actions.
+        // They are only used locally to implement ImageReflectionAction, which
+        // eliminates duplicates using ImageCache.
         static final int BUNDLE = 13;
         static final int INTENT = 14;
         static final int COLOR_STATE_LIST = 15;
@@ -2918,9 +3146,6 @@ public class RemoteViews implements Parcelable, Filter {
                 case URI:
                     this.mValue = in.readTypedObject(Uri.CREATOR);
                     break;
-                case BITMAP:
-                    this.mValue = in.readTypedObject(Bitmap.CREATOR);
-                    break;
                 case BUNDLE:
                     // Because we use Parcel.allowSquashing() when writing, and that affects
                     //  how the contents of Bundles are written, we need to ensure the bundle is
@@ -3015,7 +3240,6 @@ public class RemoteViews implements Parcelable, Filter {
                     out.writeInt(BlendMode.toValue((BlendMode) this.mValue));
                     break;
                 case URI:
-                case BITMAP:
                 case INTENT:
                 case COLOR_STATE_LIST:
                 case ICON:
@@ -3125,13 +3349,6 @@ public class RemoteViews implements Parcelable, Filter {
                         out.write(RemoteViewsProto.ReflectionAction.URI_VALUE,
                                 ((Uri) this.mValue).toString());
                         break;
-                    case BITMAP:
-                        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                        ((Bitmap) this.mValue).compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100,
-                                bytes);
-                        out.write(RemoteViewsProto.ReflectionAction.BITMAP_VALUE,
-                                bytes.toByteArray());
-                        break;
                     case BLEND_MODE:
                         out.write(RemoteViewsProto.ReflectionAction.BLEND_MODE_VALUE,
                                 BlendMode.toValue((BlendMode) this.mValue));
@@ -3230,12 +3447,6 @@ public class RemoteViews implements Parcelable, Filter {
                         values.put(RemoteViewsProto.ReflectionAction.URI_VALUE,
                                 in.readString(RemoteViewsProto.ReflectionAction.URI_VALUE));
                         break;
-                    case (int) RemoteViewsProto.ReflectionAction.BITMAP_VALUE:
-                        byte[] bitmapData = in.readBytes(
-                                RemoteViewsProto.ReflectionAction.BITMAP_VALUE);
-                        values.put(RemoteViewsProto.ReflectionAction.BITMAP_VALUE,
-                                BitmapFactory.decodeByteArray(bitmapData, 0, bitmapData.length));
-                        break;
                     case (int) RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE:
                         values.put(RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE,
                                 createColorStateListFromProto(in,
@@ -3328,9 +3539,6 @@ public class RemoteViews implements Parcelable, Filter {
                     case URI:
                         value = Uri.parse(
                                 (String) values.get(RemoteViewsProto.ReflectionAction.URI_VALUE));
-                        break;
-                    case BITMAP:
-                        value = (Bitmap) values.get(RemoteViewsProto.ReflectionAction.BITMAP_VALUE);
                         break;
                     case BLEND_MODE:
                         value = (BlendMode) values.get(
@@ -6399,12 +6607,12 @@ public class RemoteViews implements Parcelable, Filter {
 
     private void initializeFrom(@NonNull RemoteViews src, @Nullable RemoteViews hierarchyRoot) {
         if (hierarchyRoot == null) {
-            mBitmapCache = src.mBitmapCache;
+            mImageCache = src.mImageCache;
             // We need to create a new instance because we don't reconstruct collection cache
             mCollectionCache = new RemoteCollectionCache(src.mCollectionCache);
             mApplicationInfoCache = src.mApplicationInfoCache;
         } else {
-            mBitmapCache = hierarchyRoot.mBitmapCache;
+            mImageCache = hierarchyRoot.mImageCache;
             mCollectionCache = hierarchyRoot.mCollectionCache;
             mApplicationInfoCache = hierarchyRoot.mApplicationInfoCache;
         }
@@ -6492,7 +6700,7 @@ public class RemoteViews implements Parcelable, Filter {
 
         if (rootData == null) {
             // We only store a bitmap cache in the root of the RemoteViews.
-            mBitmapCache = new BitmapCache(parcel);
+            mImageCache = new ImageCache(parcel);
             // Store the class cookies such that they are available when we clone this RemoteView.
             mClassCookies = parcel.copyClassCookies();
             mCollectionCache = new RemoteCollectionCache(parcel);
@@ -6582,8 +6790,8 @@ public class RemoteViews implements Parcelable, Filter {
                 return new TextViewSizeAction(parcel);
             case VIEW_PADDING_ACTION_TAG:
                 return new ViewPaddingAction(parcel);
-            case BITMAP_REFLECTION_ACTION_TAG:
-                return new BitmapReflectionAction(parcel);
+            case IMAGE_REFLECTION_ACTION_TAG:
+                return new ImageReflectionAction(parcel);
             case SET_REMOTE_INPUTS_ACTION_TAG:
                 return new SetRemoteInputsAction(parcel);
             case LAYOUT_PARAM_ACTION_TAG:
@@ -6663,7 +6871,7 @@ public class RemoteViews implements Parcelable, Filter {
      */
     private void configureAsChild(@NonNull HierarchyRootData rootData) {
         mIsRoot = false;
-        mBitmapCache = rootData.mBitmapCache;
+        mImageCache = rootData.mImageCache;
         mCollectionCache = rootData.mRemoteCollectionCache;
         mApplicationInfoCache = rootData.mApplicationInfoCache;
         mClassCookies = rootData.mClassCookies;
@@ -6702,7 +6910,7 @@ public class RemoteViews implements Parcelable, Filter {
      */
     private void reconstructCaches() {
         if (!mIsRoot) return;
-        mBitmapCache = new BitmapCache();
+        mImageCache = new ImageCache();
         mApplicationInfoCache = new ApplicationInfoCache();
         mApplication = mApplicationInfoCache.getOrPut(mApplication);
         configureDescendantsAsChildren();
@@ -6716,23 +6924,17 @@ public class RemoteViews implements Parcelable, Filter {
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public long estimateMemoryUsage() {
-        return mBitmapCache.getBitmapMemory();
+        return mImageCache.getConvertedFromBitmapMemory();
     }
 
     /**
      * Returns an estimate of bitmap heap memory usage by setIcon and setImageViewIcon in this
-     * RemoteViews. Note that this function will count duplicate Icons in its estimate.
+     * RemoteViews.
      *
      * @hide
      */
     public long estimateIconMemoryUsage() {
-        AtomicLong total = new AtomicLong(0);
-        visitIcons(icon -> {
-            if (icon.getType() == Icon.TYPE_BITMAP || icon.getType() == Icon.TYPE_ADAPTIVE_BITMAP) {
-                total.addAndGet(icon.getBitmap().getAllocationByteCount());
-            }
-        });
-        return total.get();
+        return mImageCache.getIconBitmapMemory();
     }
 
     /**
@@ -6742,7 +6944,7 @@ public class RemoteViews implements Parcelable, Filter {
      * @hide
      */
     public long estimateTotalBitmapMemoryUsage() {
-        return estimateMemoryUsage() + estimateIconMemoryUsage();
+        return mImageCache.getBitmapMemory();
     }
 
     /**
@@ -8101,7 +8303,12 @@ public class RemoteViews implements Parcelable, Filter {
      * @param value The value to pass to the method.
      */
     public void setBitmap(@IdRes int viewId, String methodName, Bitmap value) {
-        addAction(new BitmapReflectionAction(viewId, methodName, value));
+        if (!"setImageBitmap".equals(methodName)) {
+            Log.w(LOG_TAG, "setBitmap: methodName must be setImageBitmap, not " + methodName);
+            return;
+        }
+        int imageId = mImageCache.getImageId(value);
+        addAction(new ImageReflectionAction(viewId, "setImageIcon", imageId));
     }
 
     /**
@@ -8188,7 +8395,7 @@ public class RemoteViews implements Parcelable, Filter {
      * @param value The {@link android.graphics.drawable.Icon} to pass the method.
      */
     public void setIcon(@IdRes int viewId, String methodName, Icon value) {
-        addAction(new ReflectionAction(viewId, methodName, BaseReflectionAction.ICON, value));
+        addAction(new ImageReflectionAction(viewId, methodName, value));
     }
 
     /**
@@ -9328,7 +9535,7 @@ public class RemoteViews implements Parcelable, Filter {
             // We only write the bitmap cache if we are the root RemoteViews, as this cache
             // is shared by all children.
             if (mIsRoot) {
-                mBitmapCache.writeBitmapsToParcel(dest, flags);
+                mImageCache.writeImagesToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
             dest.writeTypedObject(mApplication, flags);
@@ -9345,7 +9552,7 @@ public class RemoteViews implements Parcelable, Filter {
         } else if (hasSizedRemoteViews()) {
             dest.writeInt(MODE_HAS_SIZED_REMOTEVIEWS);
             if (mIsRoot) {
-                mBitmapCache.writeBitmapsToParcel(dest, flags);
+                mImageCache.writeImagesToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
             dest.writeInt(mSizedRemoteViews.size());
@@ -9357,7 +9564,7 @@ public class RemoteViews implements Parcelable, Filter {
             // We only write the bitmap cache if we are the root RemoteViews, as this cache
             // is shared by all children.
             if (mIsRoot) {
-                mBitmapCache.writeBitmapsToParcel(dest, flags);
+                mImageCache.writeImagesToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
             mLandscape.writeToParcel(dest, flags);
@@ -9884,34 +10091,39 @@ public class RemoteViews implements Parcelable, Filter {
     }
 
     private int getBitmapMemoryUsedByActions() {
-        Set<Integer> bitmapIdSet = getBitmapIdsUsedByActions(new HashSet<>());
+        Set<Integer> iconIdSet = getImageIdsUsedByActions(new HashSet<>());
         int result = 0;
-        for (int bitmapId: bitmapIdSet) {
-            Bitmap currentBitmap = mBitmapCache.getBitmapForId(bitmapId);
-            if (currentBitmap == null) {
-                continue;
+        for (int iconId: iconIdSet) {
+            Icon currentIcon = mImageCache.getIconForId(iconId);
+            if (currentIcon != null && currentIcon.getBitmap() != null) {
+                result += currentIcon.getBitmap().getAllocationByteCount();
             }
-            result += currentBitmap.getAllocationByteCount();
         }
 
         return result;
     }
 
-    private Set<Integer> getBitmapIdsUsedByActions(@NonNull Set<Integer> intSet) {
+    private Set<Integer> getImageIdsUsedByActions(@NonNull Set<Integer> intSet) {
         if (hasSizedRemoteViews()) {
             for (RemoteViews views: mSizedRemoteViews) {
-                views.getBitmapIdsUsedByActions(intSet);
+                views.getImageIdsUsedByActions(intSet);
             }
         } else if (hasLandscapeAndPortraitLayouts()) {
-            mLandscape.getBitmapIdsUsedByActions(intSet);
-            mPortrait.getBitmapIdsUsedByActions(intSet);
+            mLandscape.getImageIdsUsedByActions(intSet);
+            mPortrait.getImageIdsUsedByActions(intSet);
         } else if (mActions != null) {
             for (Action action: mActions) {
                 if (action instanceof ViewGroupActionAdd vgaa
                         && vgaa.mNestedViews != null) {
-                    vgaa.mNestedViews.getBitmapIdsUsedByActions(intSet);
-                } else if (action instanceof BitmapReflectionAction bitmapAction) {
-                    intSet.add(bitmapAction.mBitmapId);
+                    vgaa.mNestedViews.getImageIdsUsedByActions(intSet);
+                } else if (action instanceof ImageReflectionAction iconAction) {
+                    LocalImage image = iconAction.mLocalImage;
+                    if (image != null) {
+                        Bitmap bitmap = image.getBitmap();
+                        if (bitmap != null) {
+                            intSet.add(iconAction.mImageId);
+                        }
+                    }
                 }
             }
         }
@@ -10543,22 +10755,22 @@ public class RemoteViews implements Parcelable, Filter {
     }
 
     private HierarchyRootData getHierarchyRootData() {
-        return new HierarchyRootData(mBitmapCache, mCollectionCache,
+        return new HierarchyRootData(mImageCache, mCollectionCache,
                 mApplicationInfoCache, mClassCookies);
     }
 
     private static final class HierarchyRootData {
-        final BitmapCache mBitmapCache;
+        final ImageCache mImageCache;
         final RemoteCollectionCache mRemoteCollectionCache;
         final ApplicationInfoCache mApplicationInfoCache;
         final Map<Class, Object> mClassCookies;
 
         HierarchyRootData(
-                BitmapCache bitmapCache,
+                ImageCache iconCache,
                 RemoteCollectionCache remoteCollectionCache,
                 ApplicationInfoCache applicationInfoCache,
                 Map<Class, Object> classCookies) {
-            mBitmapCache = bitmapCache;
+            mImageCache = iconCache;
             mRemoteCollectionCache = remoteCollectionCache;
             mApplicationInfoCache = applicationInfoCache;
             mClassCookies = classCookies;
@@ -10589,9 +10801,10 @@ public class RemoteViews implements Parcelable, Filter {
             out.write(RemoteViewsProto.VIEW_ID, appResources.getResourceName(mViewId));
         }
         if (mIsRoot) {
-            mBitmapCache.writeBitmapsToProto(out);
+            mImageCache.writeImagesToProto(out, context);
             mCollectionCache.writeToProto(context, out);
         }
+
         out.write(RemoteViewsProto.IS_ROOT, mIsRoot);
         out.write(RemoteViewsProto.APPLY_FLAGS, mApplyFlags);
         out.write(RemoteViewsProto.HAS_DRAW_INSTRUCTIONS, mHasDrawInstructions);
@@ -10670,6 +10883,8 @@ public class RemoteViews implements Parcelable, Filter {
             boolean mIsRoot = false;
             boolean mHasDrawInstructions = false;
             float mOriginalDensity = 0F;
+            final List<PendingResources<Icon>> mImageCache = new ArrayList<>();
+            final List<Integer> mConvertedFromBitmapIds = new ArrayList<>();
         };
 
         try {
@@ -10730,9 +10945,31 @@ public class RemoteViews implements Parcelable, Filter {
                         in.end(portraitToken);
                         break;
                     case (int) RemoteViewsProto.BITMAP_CACHE:
+                        // We used to have a BitmapCache instead of an
+                        // ImageCache; support older persisted protos by reading
+                        // the Bitmaps into the ImageCache instead.
                         byte[] src = in.readBytes(RemoteViewsProto.BITMAP_CACHE);
                         Bitmap bitmap = BitmapFactory.decodeByteArray(src, 0, src.length);
-                        ref.mRv.mBitmapCache.getBitmapId(bitmap);
+                        ref.mRv.mImageCache.getImageId(bitmap);
+                        break;
+                    case (int) RemoteViewsProto.IMAGE_CACHE:
+                        final long imageCacheToken = in.start(RemoteViewsProto.IMAGE_CACHE);
+                        while (in.nextField() != NO_MORE_FIELDS) {
+                            switch (in.getFieldNumber()) {
+                                case (int) RemoteViewsProto.ImageCache.ICON_CACHE:
+                                    ref.mImageCache.add(createIconFromProto(in,
+                                            RemoteViewsProto.ImageCache.ICON_CACHE));
+                                    break;
+                                case (int) RemoteViewsProto.ImageCache.CONVERTED_FROM_BITMAP_IDS:
+                                    ref.mConvertedFromBitmapIds.add(in.readInt(
+                                            RemoteViewsProto.ImageCache.CONVERTED_FROM_BITMAP_IDS));
+                                    break;
+                                default:
+                                    Log.w(LOG_TAG, "Unhandled field in ImageCache proto!\n"
+                                            + ProtoUtils.currentFieldToString(in));
+                            }
+                        }
+                        in.end(imageCacheToken);
                         break;
                     case (int) RemoteViewsProto.REMOTE_COLLECTION_CACHE:
                         final long collectionToken = in.start(
@@ -10795,6 +11032,14 @@ public class RemoteViews implements Parcelable, Filter {
                 appContext = rv.getContextForResourcesEnsuringCorrectCachedApkPaths(context);
                 appResources = appContext.getResources();
 
+                for (PendingResources<Icon> pendingIcon : ref.mImageCache) {
+                    Icon icon = pendingIcon.create(appContext, appResources, rootData, depth);
+                    rv.mImageCache.getImageId(icon);
+                }
+
+                for (int id : ref.mConvertedFromBitmapIds) {
+                    rv.mImageCache.markImageConvertedFromBitmap(id);
+                }
                 checkProtoResultNotNull(ref.mLayoutResName, "No layout id");
                 rv.mLayoutId = appResources.getIdentifier(ref.mLayoutResName, /* defType= */ null,
                         /* defPackage= */ null);
@@ -10930,6 +11175,8 @@ public class RemoteViews implements Parcelable, Filter {
                     return null;
                 }
                 return rv.createSetDrawInstructionActionFromProto(in);
+            case (int) RemoteViewsProto.Action.IMAGE_REFLECTION_ACTION:
+                return rv.createFromImageReflectionActionFromProto(in);
             default:
                 throw new RuntimeException("Unhandled field while reading Action proto!\n"
                         + ProtoUtils.currentFieldToString(in));

@@ -10324,8 +10324,8 @@ android.widget.RemoteViews$ApplicationInfoCache
 android.widget.RemoteViews$AsyncApplyTask
 android.widget.RemoteViews$AttributeReflectionAction
 android.widget.RemoteViews$BaseReflectionAction
-android.widget.RemoteViews$BitmapCache
-android.widget.RemoteViews$BitmapReflectionAction
+android.widget.RemoteViews$ImageCache
+android.widget.RemoteViews$ImageReflectionAction
 android.widget.RemoteViews$ComplexUnitDimensionReflectionAction
 android.widget.RemoteViews$DrawInstructions
 android.widget.RemoteViews$HierarchyRootData
