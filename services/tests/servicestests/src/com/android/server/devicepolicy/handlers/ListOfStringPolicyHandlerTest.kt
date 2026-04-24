@@ -147,4 +147,54 @@ class ListOfStringPolicyHandlerTest {
                 "is longer than the maximum length 10 for policy ${ListOfStringPolicy.name}#elements"
             )
     }
+
+    @Test
+    fun setPolicyUnchecked_pureWhitespaceAllowed_shouldAllowPureWhitespace() {
+        val metadataAllowingPureWhitespace =
+            ListOfStringPolicy.metadata.copy(
+                pureWhitespaceAllowed = true,
+                unprintableCharactersAllowed = true,
+            )
+        val handler = createHandler(metadata = metadataAllowingPureWhitespace)
+
+        val whitespaces = listOf(" ", "\t", "\r", "\n")
+        handler.setPolicyUnchecked(
+            anyCaller,
+            anyScope,
+            PolicyValueTransport.listOfStringField(whitespaces),
+        )
+
+        verify(mockDelegate)
+            .storePolicy(
+                anyCaller,
+                ListOfStringPolicy.definition,
+                anyScope,
+                ListOfStringPolicyValue(whitespaces),
+            )
+    }
+
+    @Test
+    fun setPolicyUnchecked_pureWhitespaceDisallowed_shouldRejectPureWhitespace() {
+        val metadataBlockingPureWhitespace =
+            ListOfStringPolicy.metadata.copy(
+                pureWhitespaceAllowed = false,
+                unprintableCharactersAllowed = true,
+            )
+        val handler = createHandler(metadata = metadataBlockingPureWhitespace)
+
+        for (whitespace in listOf(" ", "\t", "\r", "\n")) {
+            val exception =
+                assertFailsWith<IllegalArgumentException> {
+                    handler.setPolicyUnchecked(
+                        anyCaller,
+                        anyScope,
+                        PolicyValueTransport.listOfStringField(listOf(whitespace)),
+                    )
+                }
+            assertThat(exception.message)
+                .contains(
+                    "Pure whitespace is not allowed for policy ${ListOfStringPolicy.name}#elements"
+                )
+        }
+    }
 }

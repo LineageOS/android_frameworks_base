@@ -162,6 +162,48 @@ class StringPolicyHandlerTest {
     }
 
     @Test
+    fun setPolicyUnchecked_pureWhitespaceAllowed_shouldAllowPureWhitespace() {
+        val metadataAllowingPureWhitespace =
+            StringPolicy.metadata.copy(pureWhitespaceAllowed = true)
+        val handler = createHandler(metadata = metadataAllowingPureWhitespace)
+
+        handler.setPolicyUnchecked(anyCaller, anyScope, PolicyValueTransport.stringField("   "))
+
+        verify(mockDelegate)
+            .storePolicy(anyCaller, StringPolicy.definition, anyScope, StringPolicyValue("   "))
+    }
+
+    @Test
+    fun setPolicyUnchecked_pureWhitespaceDisallowed_emptyStringAllowed_shouldAcceptEmptyString() {
+        val metadata =
+            StringPolicy.metadata.copy(pureWhitespaceAllowed = false, emptyStringAllowed = true)
+        val handler = createHandler(metadata = metadata)
+
+        handler.setPolicyUnchecked(anyCaller, anyScope, PolicyValueTransport.stringField(""))
+
+        verify(mockDelegate)
+            .storePolicy(anyCaller, StringPolicy.definition, anyScope, StringPolicyValue(""))
+    }
+
+    @Test
+    fun setPolicyUnchecked_pureWhitespaceDisallowed_shouldRejectPureWhitespace() {
+        val metadataBlockingPureWhitespace =
+            StringPolicy.metadata.copy(pureWhitespaceAllowed = false)
+        val handler = createHandler(metadata = metadataBlockingPureWhitespace)
+
+        val exception =
+            assertFailsWith<IllegalArgumentException> {
+                handler.setPolicyUnchecked(
+                    anyCaller,
+                    anyScope,
+                    PolicyValueTransport.stringField("   "),
+                )
+            }
+        assertThat(exception.message)
+            .contains("Pure whitespace is not allowed for policy ${StringPolicy.key}")
+    }
+
+    @Test
     fun setPolicyUnchecked_maxLength_shouldRejectLongerStrings() {
         val metadataWithMaxLength = StringPolicy.metadata.copy(maxLength = 10)
         val handler = createHandler(metadata = metadataWithMaxLength)

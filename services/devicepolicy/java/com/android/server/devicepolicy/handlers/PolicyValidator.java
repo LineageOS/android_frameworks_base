@@ -116,6 +116,13 @@ public abstract class PolicyValidator<T> {
                                                 .findFirst());
                     }
 
+                    if (!stringPolicy.isPureWhitespaceAllowed()
+                            && value.isBlank()
+                            && !value.isEmpty()) {
+                        throw new IllegalArgumentException(
+                                "Pure whitespace is not allowed for policy " + policy.getId());
+                    }
+
                     if (value.length() > stringPolicy.getMaxLength()) {
                         throw new IllegalArgumentException(
                                 "The length of string is"

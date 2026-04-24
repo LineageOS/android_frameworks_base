@@ -135,6 +135,38 @@ class StringProcessorTest {
         assertThat(generatedResolutionMechanism).isEqualTo(expectedResolutionMechanism)
     }
 
+    @Test
+    fun test_pureWhitespaceAllowed_addedToTextProto() {
+        val generatedStringMetadata =
+            compiler
+                .compileExpectSuccess(
+                    """
+                        /**
+                        * Pure whitespace allowed.
+                        */
+                        @StringPolicyDefinition(
+                                base = @PolicyDefinition(
+                                        allowedScopes = { POLICY_SCOPE_USER },
+                                        affectedResource = RESOURCE_DEVICE_WIDE,
+                                        $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                                ),
+                                resolutionMechanism = @StringResolutionMechanism(
+                                    custom = true
+                                ),
+                                pureWhitespaceAllowed = true
+                        )
+                        public static final PolicyIdentifier<String> POLICY_KEY =
+                            new PolicyIdentifier<>("POLICY_KEY");
+                    """
+                )
+                .getStringMetadata()
+
+        assertThat(generatedStringMetadata?.pureWhitespaceAllowed).isTrue()
+    }
+
+    private fun PolicyMetadataList.getStringMetadata(): StringPolicyMetadata? =
+        this.getPolicyMetadataList()?.getOrNull(0)?.getTypeSpecificMetadata()?.getStringMetadata()
+
     private fun PolicyMetadataList.getResolutionMechanism():
         StringPolicyMetadata.ResolutionMechanism? =
         this.getPolicyMetadataList()
