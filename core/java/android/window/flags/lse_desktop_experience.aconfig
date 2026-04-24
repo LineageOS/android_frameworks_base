@@ -968,6 +968,16 @@ flag {
 }
 
 flag {
+    name: "enable_taskbar_desk_to_fullscreen_switch"
+    namespace: "lse_desktop_experience"
+    description: "Enable a new animation for desk to fullscreen switch with taskbar icon clicks."
+    bug: "482298538"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_taskbar_overflow"
     namespace: "lse_desktop_experience"
     description: "Show recent apps in the taskbar overflow."
