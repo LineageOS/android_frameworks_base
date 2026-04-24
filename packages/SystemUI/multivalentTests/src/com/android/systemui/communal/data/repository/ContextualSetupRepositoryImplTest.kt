@@ -133,15 +133,19 @@ class ContextualSetupRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
-    fun reset_persistsAndEmitsNotStartedState() =
+    fun reset_persistsAndEmitsNotStartedState_andResetsFailureCount() =
         testScope.runTest {
             val setupState by collectLastValue(underTest.setupState("id"))
 
+            underTest.incrementFailureCount("id")
             underTest.dismiss("id")
             assertThat(setupState).isEqualTo(SetupState.Dismissed)
 
             underTest.reset("id")
             assertThat(setupState).isEqualTo(SetupState.NotStarted)
+
+            val newCount = underTest.incrementFailureCount("id")
+            assertThat(newCount).isEqualTo(1)
         }
 
     @Test

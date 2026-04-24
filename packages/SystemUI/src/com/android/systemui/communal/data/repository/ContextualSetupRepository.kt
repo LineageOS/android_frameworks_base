@@ -136,6 +136,9 @@ constructor(
 
     override suspend fun reset(id: String) {
         updateState(id, SetupState.NotStarted)
+        withContext(backgroundDispatcher) {
+            failureCountMutex.withLock { getPrefs().edit { remove(failureCountKey(id)) } }
+        }
     }
 
     override suspend fun incrementFailureCount(id: String): Int {
