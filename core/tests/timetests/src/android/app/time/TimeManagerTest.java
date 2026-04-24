@@ -25,7 +25,12 @@ import static android.app.time.cts.shell.DeviceConfigShellHelper.SYNC_DISABLED_M
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assume.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doNothing;
 
 import android.app.Instrumentation;
 import android.app.time.cts.shell.DeviceConfigShellHelper;
@@ -33,7 +38,13 @@ import android.app.time.cts.shell.DeviceShellCommandExecutor;
 import android.app.time.cts.shell.TimeZoneDetectorShellHelper;
 import android.app.time.cts.shell.device.InstrumentationShellCommandExecutor;
 import android.content.Context;
+import android.app.UiAutomation;
 import android.platform.test.annotations.Presubmit;
+import android.provider.Settings;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.timezone.flags.Flags;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -41,11 +52,14 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.compatibility.common.util.AdoptShellPermissionsRule;
 
+import com.android.compatibility.common.util.SystemUtil;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.util.TimeZone;
 
 /**
  * Tests for non-SDK methods / internal behavior related to {@link TimeManager}. Also see {@link
@@ -62,12 +76,16 @@ public class TimeManagerTest {
      */
     @Rule public final AdoptShellPermissionsRule shellPermRule = new AdoptShellPermissionsRule();
 
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     private TimeZoneDetectorShellHelper mTimeZoneDetectorShellHelper;
     private DeviceConfigShellHelper mDeviceConfigShellHelper;
     private DeviceConfigShellHelper.PreTestState mDeviceConfigPreTestState;
 
     private Context mContext;
     private TimeManager mTimeManager;
+    private UiAutomation mUiAutomation;
 
     @Before
     public void before() throws Exception {
@@ -85,6 +103,7 @@ public class TimeManagerTest {
                         SYNC_DISABLED_MODE_UNTIL_REBOOT, NAMESPACE_SYSTEM_TIME);
 
         mContext = InstrumentationRegistry.getInstrumentation().getContext();
+        mUiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
         mTimeManager = mContext.getSystemService(TimeManager.class);
         assertNotNull(mTimeManager);
 
@@ -204,6 +223,55 @@ public class TimeManagerTest {
                         initialTimeZoneState.getUserShouldConfirmId());
             }
             sleepForAsyncOperation();
+        }
+    }
+
+    /** Tests that {@link TimeManager#getHomeTimeZone()} returns expected value when set. */
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_HOME_TIME_ZONE_API)
+    public void testGetHomeTimeZone_withPermission() {
+        // The @Rule has already adopted the Shell identity, which now includes BOTH
+        // READ_HOME_TIME_ZONE and WRITE_SECURE_SETTINGS. We can just write the test normally!
+
+        String initialValue =
+                Settings.Global.getString(
+                        mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID);
+        try {
+            // Test valid time zone
+            Settings.Global.putString(
+                    mContext.getContentResolver(),
+                    Settings.Global.HOME_TIME_ZONE_ID,
+                    "Europe/London");
+            assertEquals(TimeZone.getTimeZone("Europe/London"), mTimeManager.getHomeTimeZone());
+
+            // Test empty time zone
+            Settings.Global.putString(
+                    mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, "");
+            assertNull(mTimeManager.getHomeTimeZone());
+
+            // Test invalid time zone
+            Settings.Global.putString(
+                    mContext.getContentResolver(),
+                    Settings.Global.HOME_TIME_ZONE_ID,
+                    "Invalid/TimeZone");
+            assertNull(mTimeManager.getHomeTimeZone());
+        } finally {
+            // Restore setting
+            Settings.Global.putString(
+                    mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, initialValue);
+        }
+    }
+
+    /** Tests that {@link TimeManager#getHomeTimeZone()} can be called without crashing. */
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_HOME_TIME_ZONE_API)
+    public void testGetHomeTimeZone_withoutPermission() {
+        mUiAutomation.dropShellPermissionIdentity();
+
+        try {
+            assertThrows(SecurityException.class, mTimeManager::getHomeTimeZone);
+        } finally {
+            mUiAutomation.adoptShellPermissionIdentity();
         }
     }
 

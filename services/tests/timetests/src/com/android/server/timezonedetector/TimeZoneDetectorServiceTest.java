@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -47,17 +48,31 @@ import android.app.time.TimeZoneDetectorStatus;
 import android.app.time.TimeZoneState;
 import android.app.timezonedetector.ManualTimeZoneSuggestion;
 import android.app.timezonedetector.TelephonyTimeZoneSuggestion;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Build.VERSION_CODES;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.provider.Settings;
+import android.test.mock.MockContentResolver;
 
+import androidx.test.filters.SdkSuppress;
 import androidx.test.runner.AndroidJUnit4;
+
+import com.android.internal.util.test.FakeSettingsProvider;
+import com.android.internal.util.test.FakeSettingsProviderRule;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -66,6 +81,8 @@ import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 public class TimeZoneDetectorServiceTest {
+
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     private static final LocationTimeZoneAlgorithmStatus ARBITRARY_LOCATION_CERTAIN_STATUS =
             new LocationTimeZoneAlgorithmStatus(
@@ -83,7 +100,11 @@ public class TimeZoneDetectorServiceTest {
     private static final List<String> ARBITRARY_TIME_ZONE_IDS = Arrays.asList("TestZoneId");
     private static final long ARBITRARY_ELAPSED_REALTIME_MILLIS = 1234L;
 
-    private Context mMockContext;
+    @Rule public final FakeSettingsProviderRule mSettingsRule = FakeSettingsProvider.rule();
+
+    private ContentResolver mMockContentResolver;
+
+    @Mock private Context mMockContext;
 
     private TimeZoneDetectorService mTimeZoneDetectorService;
     private HandlerThread mHandlerThread;
@@ -93,7 +114,12 @@ public class TimeZoneDetectorServiceTest {
 
     @Before
     public void setUp() {
-        mMockContext = mock(Context.class);
+        ApplicationInfo applicationInfo = new ApplicationInfo();
+        applicationInfo.targetSdkVersion = Build.VERSION_CODES.CUR_DEVELOPMENT;
+        when(mMockContext.getApplicationInfo()).thenReturn(applicationInfo);
+
+        mMockContentResolver = mSettingsRule.mockContentResolver(mMockContext);
+        when(mMockContext.getContentResolver()).thenReturn(mMockContentResolver);
 
         // Create a thread + handler for processing the work that the service posts.
         mHandlerThread = new HandlerThread("TimeZoneDetectorServiceTest");
@@ -111,12 +137,16 @@ public class TimeZoneDetectorServiceTest {
                         mTestHandler,
                         mTestCallerIdentityInjector,
                         mFakeTimeZoneDetectorStrategySpy);
+
+        clearInvocations(mMockContext);
     }
 
     @After
     public void tearDown() throws Exception {
-        mHandlerThread.quit();
-        mHandlerThread.join();
+        if (mHandlerThread != null) {
+            mHandlerThread.quit();
+            mHandlerThread.join();
+        }
     }
 
     @Test
@@ -217,7 +247,7 @@ public class TimeZoneDetectorServiceTest {
             verify(mockListener).asBinder();
             verify(mockListenerBinder).linkToDeath(any(), anyInt());
             verifyNoMoreInteractions(mockListenerBinder, mockListener, mMockContext);
-            reset(mockListenerBinder, mockListener, mMockContext);
+            clearInvocations(mockListenerBinder, mockListener, mMockContext);
         }
 
         {
@@ -237,7 +267,7 @@ public class TimeZoneDetectorServiceTest {
                             anyString());
             verify(mockListener).onChange();
             verifyNoMoreInteractions(mockListenerBinder, mockListener, mMockContext);
-            reset(mockListenerBinder, mockListener, mMockContext);
+            clearInvocations(mockListenerBinder, mockListener, mMockContext);
         }
 
         {
@@ -256,7 +286,7 @@ public class TimeZoneDetectorServiceTest {
             verify(mockListener).asBinder();
             verify(mockListenerBinder).unlinkToDeath(any(), eq(0));
             verifyNoMoreInteractions(mockListenerBinder, mockListener, mMockContext);
-            reset(mockListenerBinder, mockListener, mMockContext);
+            clearInvocations(mockListenerBinder, mockListener, mMockContext);
         }
 
         {
@@ -272,7 +302,7 @@ public class TimeZoneDetectorServiceTest {
                             anyString());
             verify(mockListener, never()).onChange();
             verifyNoMoreInteractions(mockListenerBinder, mockListener, mMockContext);
-            reset(mockListenerBinder, mockListener, mMockContext);
+            clearInvocations(mockListenerBinder, mockListener, mMockContext);
         }
     }
 
@@ -395,6 +425,69 @@ public class TimeZoneDetectorServiceTest {
 
         mTestHandler.waitForMessagesToBeProcessed();
         verify(mFakeTimeZoneDetectorStrategySpy).suggestTelephonyTimeZone(timeZoneSuggestion);
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = VERSION_CODES.CINNAMON_BUN)
+    public void testGetHomeTimeZone_withoutPermission() {
+        doThrow(new SecurityException("Mock"))
+                .when(mMockContext)
+                .enforceCallingPermission(anyString(), any());
+
+        assertThrows(SecurityException.class, mTimeZoneDetectorService::getHomeTimeZone);
+        verify(mMockContext)
+                .enforceCallingPermission(
+                        eq(android.Manifest.permission.READ_HOME_TIME_ZONE), anyString());
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = VERSION_CODES.CINNAMON_BUN)
+    public void testGetHomeTimeZone() {
+        doNothing().when(mMockContext).enforceCallingPermission(anyString(), any());
+
+        Settings.Global.putString(
+                mMockContext.getContentResolver(),
+                Settings.Global.HOME_TIME_ZONE_ID,
+                "Europe/London");
+
+        String result = mTimeZoneDetectorService.getHomeTimeZone();
+
+        verify(mMockContext)
+                .enforceCallingPermission(
+                        eq(android.Manifest.permission.READ_HOME_TIME_ZONE), anyString());
+        assertEquals("Europe/London", result);
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = VERSION_CODES.CINNAMON_BUN)
+    public void testGetHomeTimeZone_notSet() {
+        doNothing().when(mMockContext).enforceCallingPermission(anyString(), any());
+
+        Settings.Global.putString(
+                mMockContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, null);
+
+        String result = mTimeZoneDetectorService.getHomeTimeZone();
+
+        verify(mMockContext)
+                .enforceCallingPermission(
+                        eq(android.Manifest.permission.READ_HOME_TIME_ZONE), anyString());
+        assertEquals(null, result);
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = VERSION_CODES.CINNAMON_BUN)
+    public void testGetHomeTimeZone_emptyString() {
+        doNothing().when(mMockContext).enforceCallingPermission(anyString(), any());
+
+        Settings.Global.putString(
+                mMockContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, "");
+
+        String result = mTimeZoneDetectorService.getHomeTimeZone();
+
+        verify(mMockContext)
+                .enforceCallingPermission(
+                        eq(android.Manifest.permission.READ_HOME_TIME_ZONE), anyString());
+        assertEquals(null, result);
     }
 
     @Test

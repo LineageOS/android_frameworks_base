@@ -3542,7 +3542,7 @@ package android.app.time {
     method @NonNull public android.app.time.TimeConfiguration.Builder setAutoDetectionEnabled(boolean);
   }
 
-  public final class TimeManager {
+  @FlaggedApi("android.timezone.flags.enable_home_time_zone_api") public final class TimeManager {
     method @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION) public void addTimeZoneDetectorListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.time.TimeManager.TimeZoneDetectorListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION) public boolean confirmTime(@NonNull android.app.time.UnixEpochTime);
     method @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION) public boolean confirmTimeZone(@NonNull String);
@@ -3558,7 +3558,7 @@ package android.app.time {
     method @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION) public boolean updateTimeZoneConfiguration(@NonNull android.app.time.TimeZoneConfiguration);
   }
 
-  @java.lang.FunctionalInterface public static interface TimeManager.TimeZoneDetectorListener {
+  @FlaggedApi("android.timezone.flags.enable_home_time_zone_api") @java.lang.FunctionalInterface public static interface TimeManager.TimeZoneDetectorListener {
     method public void onChange();
   }
 
@@ -4560,7 +4560,6 @@ package android.content {
     field public static final String SYSTEM_CONFIG_SERVICE = "system_config";
     field public static final String SYSTEM_UPDATE_SERVICE = "system_update";
     field @FlaggedApi("com.android.net.thread.platform.flags.thread_enabled_platform") public static final String THREAD_NETWORK_SERVICE = "thread_network";
-    field public static final String TIME_MANAGER_SERVICE = "time_manager";
     field public static final String TRANSLATION_MANAGER_SERVICE = "translation";
     field public static final String UI_TRANSLATION_SERVICE = "ui_translation";
     field public static final String UWB_SERVICE = "uwb";

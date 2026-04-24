@@ -50,4 +50,6 @@ interface ITimeZoneDetectorService {
 
   boolean suggestManualTimeZone(in ManualTimeZoneSuggestion timeZoneSuggestion);
   void suggestTelephonyTimeZone(in TelephonyTimeZoneSuggestion timeZoneSuggestion);
+
+  String getHomeTimeZone();
 }

@@ -33,10 +33,13 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
+import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
+import com.android.i18n.timezone.ZoneInfoDb;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.DumpUtils;
@@ -404,6 +407,27 @@ public final class TimeZoneDetectorService extends ITimeZoneDetectorService.Stub
         mHandler.post(() -> mTimeZoneDetectorStrategy.suggestTelephonyTimeZone(suggestion));
     }
 
+    @Override
+    @Nullable
+    public String getHomeTimeZone() {
+        enforceReadHomeTimeZonePermission();
+
+        String homeTimeZoneId =
+                Settings.Global.getString(
+                        mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID);
+
+        if (TextUtils.isEmpty(homeTimeZoneId)) {
+            return null;
+        }
+
+        if (!ZoneInfoDb.getInstance().hasTimeZone(homeTimeZoneId)) {
+            Slog.w(TAG, "Invalid home time zone: " + homeTimeZoneId);
+            return null;
+        }
+
+        return homeTimeZoneId;
+    }
+
     boolean isTelephonyTimeZoneDetectionSupported() {
         enforceManageTimeZoneDetectorPermission();
 
@@ -475,6 +499,11 @@ public final class TimeZoneDetectorService extends ITimeZoneDetectorService.Stub
         mContext.enforceCallingPermission(
                 android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION,
                 "manage time and time zone detection");
+    }
+
+    private void enforceReadHomeTimeZonePermission() {
+        mContext.enforceCallingPermission(
+                android.Manifest.permission.READ_HOME_TIME_ZONE, "read home time zone");
     }
 
     private void enforceSuggestGeolocationTimeZonePermission() {
