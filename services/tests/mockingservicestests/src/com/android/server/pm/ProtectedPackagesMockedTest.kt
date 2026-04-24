@@ -18,6 +18,9 @@ package com.android.server.pm
 
 import android.app.role.RoleManager
 import android.app.supervision.SupervisionManager
+import android.content.pm.Flags
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import com.android.server.testutils.any
 import com.android.server.testutils.eq
@@ -59,6 +62,8 @@ open class ProtectedPackagesMockedTest {
             .thenReturn(listOf(SYSTEM_SUPERVISION_PKG))
         whenever(roleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
             .thenReturn(listOf(SUPERVISION_PKG))
+        whenever(roleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_EMERGENCY), any()))
+            .thenReturn(listOf(EMERGENCY_PKG))
         whenever(rule.mocks().context.getSystemService(RoleManager::class.java))
             .thenReturn(roleManager)
         whenever(supervisionManager.isSupervisionEnabledForUser(any())).thenReturn(true)
@@ -142,9 +147,32 @@ open class ProtectedPackagesMockedTest {
         assertThat(dataProtected).isFalse()
     }
 
+    @Test
+    @Throws(Exception::class)
+    @EnableFlags(Flags.FLAG_PROTECT_EMERGENCY_PACKAGES)
+    fun testIsPackageProtected_emergencyPackage_flagEnabled_returnsTrue() {
+        val stateProtected =
+            protectedPackages.isPackageStateProtected(TEST_USER_ID, EMERGENCY_PKG)
+        val dataProtected = protectedPackages.isPackageDataProtected(TEST_USER_ID, EMERGENCY_PKG)
+        assertThat(stateProtected).isTrue()
+        assertThat(dataProtected).isTrue()
+    }
+
+    @Test
+    @Throws(Exception::class)
+    @DisableFlags(Flags.FLAG_PROTECT_EMERGENCY_PACKAGES)
+    fun testIsPackageProtected_emergencyPackage_flagDisabled_returnsFalse() {
+        val stateProtected =
+            protectedPackages.isPackageStateProtected(TEST_USER_ID, EMERGENCY_PKG)
+        val dataProtected = protectedPackages.isPackageDataProtected(TEST_USER_ID, EMERGENCY_PKG)
+        assertThat(stateProtected).isFalse()
+        assertThat(dataProtected).isFalse()
+    }
+
     private companion object {
         const val SYSTEM_SUPERVISION_PKG = "com.android.system.supervision"
         const val SUPERVISION_PKG = "com.android.supervision"
+        const val EMERGENCY_PKG = "com.android.emergency"
         const val TEST_PKG = "com.android.stub"
         const val TEST_USER_ID = 0
     }

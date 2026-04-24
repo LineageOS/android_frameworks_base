@@ -21,6 +21,7 @@ import android.annotation.UserIdInt;
 import android.app.role.RoleManager;
 import android.app.supervision.SupervisionManager;
 import android.content.Context;
+import android.content.pm.Flags;
 import android.os.Binder;
 import android.os.UserHandle;
 import android.text.TextUtils;
@@ -142,6 +143,9 @@ public class ProtectedPackages {
         if (isSupervisionPackage(userId, packageName)) {
             return true;
         }
+        if (Flags.protectEmergencyPackages() && isEmergencyPackage(userId, packageName)) {
+            return true;
+        }
         return false;
     }
 
@@ -220,6 +224,21 @@ public class ProtectedPackages {
                                     RoleManager.ROLE_SUPERVISION, UserHandle.of(userId));
                     return systemSupervisionHolders.contains(packageName)
                             || supervisionHolders.contains(packageName);
+                });
+    }
+
+    private boolean isEmergencyPackage(@UserIdInt int userId, String packageName) {
+        final RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+        if (roleManager == null) {
+            Slog.w(TAG, "Failed to get RoleManager. Assuming package isn't role holder.");
+            return false;
+        }
+        return Binder.withCleanCallingIdentity(
+                () -> {
+                    List<String> roleHolders =
+                            roleManager.getRoleHoldersAsUser(
+                                    RoleManager.ROLE_EMERGENCY, UserHandle.of(userId));
+                    return roleHolders != null && roleHolders.contains(packageName);
                 });
     }
 }
