@@ -72,7 +72,7 @@ import com.android.systemui.statusbar.StatusBarState.SHADE_LOCKED
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
-import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProviderImpl.MAX_HUN_WHEN_AGE_MS
+import com.android.systemui.statusbar.notification.interruption.PeekOldWhenSuppressor.Companion.MAX_HUN_WHEN_AGE_MS
 import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProviderImpl.NotificationInterruptEvent.FSI_SUPPRESSED_NO_HUN_OR_KEYGUARD
 import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProviderImpl.NotificationInterruptEvent.FSI_SUPPRESSED_SUPPRESSIVE_BUBBLE_METADATA
 import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProviderImpl.NotificationInterruptEvent.FSI_SUPPRESSED_SUPPRESSIVE_GROUP_ALERT_BEHAVIOR
@@ -143,22 +143,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
     protected val deviceProvisioningRepository = kosmos.fakeDeviceProvisioningRepository
     protected abstract val provider: VisualInterruptionDecisionProvider
 
-    private val neverSuppresses = object : NotificationInterruptSuppressor {}
-
-    private val alwaysSuppressesInterruptions =
-        object : NotificationInterruptSuppressor {
-            override fun suppressInterruptions(entry: NotificationEntry?) = true
-        }
-
-    private val alwaysSuppressesAwakeInterruptions =
-        object : NotificationInterruptSuppressor {
-            override fun suppressAwakeInterruptions(entry: NotificationEntry?) = true
-        }
-
-    private val alwaysSuppressesAwakeHeadsUp =
-        object : NotificationInterruptSuppressor {
-            override fun suppressAwakeHeadsUp(entry: NotificationEntry?) = true
-        }
 
     @Before
     fun setUp() {
@@ -358,39 +342,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         assertNoEventsLogged()
     }
 
-    @Test
-    fun testShouldPeek_defaultLegacySuppressor() {
-        ensurePeekState()
-        withLegacySuppressor(neverSuppresses) { assertShouldHeadsUp(buildPeekEntry()) }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldNotPeek_legacySuppressInterruptions() {
-        ensurePeekState()
-        withLegacySuppressor(alwaysSuppressesInterruptions) {
-            assertShouldNotHeadsUp(buildPeekEntry())
-        }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldNotPeek_legacySuppressAwakeInterruptions() {
-        ensurePeekState()
-        withLegacySuppressor(alwaysSuppressesAwakeInterruptions) {
-            assertShouldNotHeadsUp(buildPeekEntry())
-        }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldNotPeek_legacySuppressAwakeHeadsUp() {
-        ensurePeekState()
-        withLegacySuppressor(alwaysSuppressesAwakeHeadsUp) {
-            assertShouldNotHeadsUp(buildPeekEntry())
-        }
-        assertNoEventsLogged()
-    }
 
     @Test
     fun testShouldPulse() {
@@ -450,39 +401,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         assertNoEventsLogged()
     }
 
-    @Test
-    fun testShouldPulse_defaultLegacySuppressor() {
-        ensurePulseState()
-        withLegacySuppressor(neverSuppresses) { assertShouldHeadsUp(buildPulseEntry()) }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldNotPulse_legacySuppressInterruptions() {
-        ensurePulseState()
-        withLegacySuppressor(alwaysSuppressesInterruptions) {
-            assertShouldNotHeadsUp(buildPulseEntry())
-        }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldPulse_legacySuppressAwakeInterruptions() {
-        ensurePulseState()
-        withLegacySuppressor(alwaysSuppressesAwakeInterruptions) {
-            assertShouldHeadsUp(buildPulseEntry())
-        }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldPulse_legacySuppressAwakeHeadsUp() {
-        ensurePulseState()
-        withLegacySuppressor(alwaysSuppressesAwakeHeadsUp) {
-            assertShouldHeadsUp(buildPulseEntry())
-        }
-        assertNoEventsLogged()
-    }
 
     private fun withPeekAndPulseEntry(
         extendEntry: EntryBuilder.() -> Unit,
@@ -618,39 +536,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         assertNoEventsLogged()
     }
 
-    @Test
-    fun testShouldBubble_defaultLegacySuppressor() {
-        ensureBubbleState()
-        withLegacySuppressor(neverSuppresses) { assertShouldBubble(buildBubbleEntry()) }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldNotBubble_legacySuppressInterruptions() {
-        ensureBubbleState()
-        withLegacySuppressor(alwaysSuppressesInterruptions) {
-            assertShouldNotBubble(buildBubbleEntry())
-        }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldNotBubble_legacySuppressAwakeInterruptions() {
-        ensureBubbleState()
-        withLegacySuppressor(alwaysSuppressesAwakeInterruptions) {
-            assertShouldNotBubble(buildBubbleEntry())
-        }
-        assertNoEventsLogged()
-    }
-
-    @Test
-    fun testShouldBubble_legacySuppressAwakeHeadsUp() {
-        ensureBubbleState()
-        withLegacySuppressor(alwaysSuppressesAwakeHeadsUp) {
-            assertShouldBubble(buildBubbleEntry())
-        }
-        assertNoEventsLogged()
-    }
 
     @Test
     fun testShouldNotBubble_appSuspended() {
@@ -907,40 +792,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         assertSystemEventLogged("231322873", entry.sbn.uid, "no hun or keyguard")
     }
 
-    @Test
-    fun testShouldFsi_defaultLegacySuppressor() {
-        forEachFsiState {
-            withLegacySuppressor(neverSuppresses) { assertShouldFsi(buildFsiEntry()) }
-            assertNoEventsLogged()
-        }
-    }
-
-    @Test
-    fun testShouldFsi_suppressInterruptions() {
-        forEachFsiState {
-            withLegacySuppressor(alwaysSuppressesInterruptions) { assertShouldFsi(buildFsiEntry()) }
-            assertNoEventsLogged()
-        }
-    }
-
-    @Test
-    fun testShouldFsi_suppressAwakeInterruptions() {
-        forEachFsiState {
-            withLegacySuppressor(alwaysSuppressesAwakeInterruptions) {
-                assertShouldFsi(buildFsiEntry())
-            }
-            assertNoEventsLogged()
-        }
-    }
-
-    @Test
-    fun testShouldFsi_suppressAwakeHeadsUp() {
-        forEachFsiState {
-            withLegacySuppressor(alwaysSuppressesAwakeHeadsUp) { assertShouldFsi(buildFsiEntry()) }
-            assertNoEventsLogged()
-        }
-    }
-
     protected data class State(
         var hunSettingEnabled: Boolean? = null,
         var hunSnoozed: Boolean? = null,
@@ -1124,14 +975,7 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         block()
     }
 
-    protected fun withLegacySuppressor(
-        suppressor: NotificationInterruptSuppressor,
-        block: () -> Unit,
-    ) {
-        provider.addLegacySuppressor(suppressor)
-        block()
-        provider.removeLegacySuppressor(suppressor)
-    }
+
 
     protected fun assertShouldHeadsUp(entry: NotificationEntry) =
         provider.makeAndLogHeadsUpDecision(entry).let {

@@ -53,7 +53,6 @@ import com.android.systemui.shared.notifications.domain.interactor.NotificationS
 import com.android.systemui.statusbar.StatusBarState.SHADE
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
-import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProviderImpl.MAX_HUN_WHEN_AGE_MS
 import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProviderImpl.NotificationInterruptEvent.HUN_SUPPRESSED_OLD_WHEN
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.BUBBLE
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.PEEK
@@ -199,6 +198,10 @@ class PeekOldWhenSuppressor(private val systemClock: SystemClock) :
             // Otherwise, check if the HUN's "when" is too old.
             else -> whenAge(entry) >= MAX_HUN_WHEN_AGE_MS
         }
+
+    companion object {
+        const val MAX_HUN_WHEN_AGE_MS: Long = 24 * 60 * 60 * 1000
+    }
 }
 
 class PulseEffectSuppressor :

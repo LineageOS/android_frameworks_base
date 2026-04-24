@@ -51,5 +51,4 @@ public abstract class NotificationInterruptStateProviderImpl {
             return mId;
         }
     }
-    public static final long MAX_HUN_WHEN_AGE_MS = 24 * 60 * 60 * 1000;
 }
