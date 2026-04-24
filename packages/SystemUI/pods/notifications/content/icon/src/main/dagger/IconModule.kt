@@ -25,4 +25,10 @@ interface IconModule {
     @Binds @SysUISingleton fun bindAppIconHelper(impl: AppIconHelperImpl): AppIconHelper
 
     @Binds @SysUISingleton fun bindAppIconProvider(impl: AppIconProviderImpl): AppIconProvider
+
+    @Binds
+    @SysUISingleton
+    fun bindNotificationIconStyleProvider(
+        impl: NotificationIconStyleProviderImpl
+    ): NotificationIconStyleProvider
 }
