@@ -26,6 +26,7 @@ import static com.android.internal.accessibility.AccessibilityShortcutController
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MOUSE_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.STICKY_KEYS_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.SLOW_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType.INVISIBLE_TOGGLE;
 import static com.android.internal.accessibility.common.ShortcutConstants.SERVICES_SEPARATOR;
 import static com.android.internal.accessibility.common.ShortcutConstants.USER_SHORTCUT_TYPES;
@@ -444,6 +445,8 @@ public final class ShortcutUtils {
                 return "4";
             } else if (keyCode == KeyEvent.KEYCODE_5) {
                 return "5";
+            } else if (keyCode == KeyEvent.KEYCODE_6) {
+                return "6";
             }
         }
         return switch (keyCode) {
@@ -499,6 +502,8 @@ public final class ShortcutUtils {
                 return KeyEvent.KEYCODE_4;
             } else if (targetName.equals(STICKY_KEYS_COMPONENT_NAME.flattenToString())) {
                 return KeyEvent.KEYCODE_5;
+            } else if (targetName.equals(SLOW_KEYS_COMPONENT_NAME.flattenToString())) {
+                return KeyEvent.KEYCODE_6;
             }
         }
 
@@ -544,6 +549,8 @@ public final class ShortcutUtils {
                 return MOUSE_KEYS_COMPONENT_NAME.flattenToString();
             } else if (keyCode == KeyEvent.KEYCODE_5) {
                 return STICKY_KEYS_COMPONENT_NAME.flattenToString();
+            } else if (keyCode == KeyEvent.KEYCODE_6) {
+                return SLOW_KEYS_COMPONENT_NAME.flattenToString();
             }
         }
 

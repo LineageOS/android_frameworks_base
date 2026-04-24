@@ -2988,13 +2988,13 @@ public class InputManagerService extends IInputManager.Stub
                 KeyGestureEvent.KEY_GESTURE_TYPE_KEYBOARD_BACKLIGHT_UP,
                 KeyGestureEvent.KEY_GESTURE_TYPE_KEYBOARD_BACKLIGHT_DOWN,
                 KeyGestureEvent.KEY_GESTURE_TYPE_KEYBOARD_BACKLIGHT_TOGGLE,
-                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_CAPS_LOCK,
-                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SLOW_KEYS
+                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_CAPS_LOCK
         ));
         if (!enableKeyboardA11yConfirmationDialogs()) {
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS);
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS);
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_STICKY_KEYS);
+            supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SLOW_KEYS);
         }
         im.registerKeyGestureEventHandler(supportedGestures,
                 (event, focusedToken) -> InputManagerService.this.handleKeyGestureEvent(event));
@@ -3058,11 +3058,16 @@ public class InputManagerService extends IInputManager.Stub
                 }
                 break;
             case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SLOW_KEYS:
-                if (complete) {
-                    final boolean slowKeysEnabled =
-                            InputSettings.isAccessibilitySlowKeysEnabled(mContext);
-                    InputSettings.setAccessibilitySlowKeysThreshold(mContext,
-                            slowKeysEnabled ? 0 : InputSettings.DEFAULT_SLOW_KEYS_THRESHOLD_MILLIS);
+                if (!enableKeyboardA11yConfirmationDialogs()) {
+                    if (complete) {
+                        final boolean slowKeysEnabled =
+                                InputSettings.isAccessibilitySlowKeysEnabled(mContext);
+                        InputSettings.setAccessibilitySlowKeysThreshold(
+                                mContext,
+                                slowKeysEnabled
+                                        ? 0
+                                        : InputSettings.DEFAULT_SLOW_KEYS_THRESHOLD_MILLIS);
+                    }
                 }
                 break;
             default:

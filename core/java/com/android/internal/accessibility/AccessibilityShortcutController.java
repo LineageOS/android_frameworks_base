@@ -104,6 +104,8 @@ public class AccessibilityShortcutController {
             new ComponentName("com.android.server.accessibility", "MouseKeys");
     public static final ComponentName STICKY_KEYS_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "StickyKeys");
+    public static final ComponentName SLOW_KEYS_COMPONENT_NAME =
+            new ComponentName("com.android.server.accessibility", "SlowKeys");
 
     // The component name for the sub setting of Accessibility button in Accessibility settings
     public static final ComponentName ACCESSIBILITY_BUTTON_COMPONENT_NAME =
@@ -224,6 +226,15 @@ public class AccessibilityShortcutController {
                                 Settings.Secure.ACCESSIBILITY_STICKY_KEYS,
                                  "1" /* Value to enable */, "0" /* Value to disable */,
                                 R.string.sticky_keys_feature_name));
+                final String slowKeysThresholdMillis =
+                        String.valueOf(InputSettings.DEFAULT_SLOW_KEYS_THRESHOLD_MILLIS);
+                featuresMap.put(
+                        SLOW_KEYS_COMPONENT_NAME,
+                        new ToggleableFrameworkFeatureInfo(
+                                Settings.Secure.ACCESSIBILITY_SLOW_KEYS,
+                                slowKeysThresholdMillis /* Value to enable */,
+                                "0" /* Value to disable */,
+                                R.string.slow_keys_feature_name));
             }
             featuresMap.put(MOUSE_KEYS_COMPONENT_NAME,
                     new ToggleableFrameworkFeatureInfo(
