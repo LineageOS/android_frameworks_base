@@ -18,6 +18,8 @@ package com.android.server.wm;
 
 import static android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 import static android.content.pm.PackageManager.USER_MIN_ASPECT_RATIO_3_2;
 import static android.content.pm.PackageManager.USER_MIN_ASPECT_RATIO_FULLSCREEN;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -248,6 +250,21 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
 
     @Test
     @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH})
+    public void testShouldOverrideMinAspectRatio_orientationMismatch_returnsTrue() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.applyOnActivity((a) -> {
+                a.configureUnresizableTopActivity(SCREEN_ORIENTATION_PORTRAIT);
+                a.rotateDisplayForTopActivity(ROTATION_90);
+            });
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ true);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
             android.content.pm.ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN})
     public void testShouldOverrideMinAspectRatio_onlyForSmallScreen_smallScreen_returnsTrue() {
         runTestScenario((robot)-> {
@@ -259,11 +276,39 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
 
     @Test
     @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH})
+    public void testShouldOverrideMinAspectRatio_noOrientationMismatch_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.applyOnActivity((a) -> {
+                a.configureUnresizableTopActivity(SCREEN_ORIENTATION_PORTRAIT);
+            });
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ false);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
             android.content.pm.ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN})
     public void testShouldOverrideMinAspectRatio_onlyForSmallScreen_largeScreen_returnsFalse() {
         runTestScenario((robot)-> {
             robot.activity().createActivityWithComponentInNewTaskAndDisplay();
             robot.activity().makeDisplayLargeScreen();
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ false);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH})
+    public void testShouldOverrideMinAspectRatio_noOrientationSpecified_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.applyOnActivity((a) -> {
+                a.configureUnresizableTopActivity(SCREEN_ORIENTATION_UNSPECIFIED);
+            });
 
             robot.checkShouldOverrideMinAspectRatio(/* expected */ false);
         });
