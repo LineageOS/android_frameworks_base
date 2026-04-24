@@ -6885,10 +6885,12 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         public int startActivityAsUser(IApplicationThread caller, String callerPackage,
                 @Nullable String callerFeatureId, Intent intent, @Nullable IBinder resultTo,
                 int startFlags, Bundle options, @CannotBeSpecialUser @UserIdInt int userId) {
+            final int requestCode =
+                    com.android.window.flags.Flags.activityStartInterceptorSpeedbumps() ? -1 : 0;
             return ActivityTaskManagerService.this.startActivityAsUser(
                     caller, callerPackage, callerFeatureId, intent,
                     intent.resolveTypeIfNeeded(mContext.getContentResolver()),
-                    resultTo, null, 0, startFlags, null, options, userId,
+                    resultTo, null, requestCode, startFlags, null, options, userId,
                     false /*validateIncomingUser*/);
         }
 
