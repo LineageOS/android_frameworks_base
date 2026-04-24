@@ -15,6 +15,9 @@
  */
 package com.android.mediaroutertest;
 
+import static android.media.MediaRoute2Info.ROUTING_TYPE_OTHER;
+import static android.media.MediaRoute2Info.ROUTING_TYPE_REMOTE;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import android.media.MediaRoute2Info;
@@ -26,6 +29,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.lang.reflect.Field;
+import java.util.Set;
 
 /** Unit tests for {@link MediaRoute2Info}. */
 @RunWith(AndroidJUnit4.class)
@@ -41,6 +45,20 @@ public class MediaRoute2InfoTest {
                 int constantValue = field.getInt(/* obj= */ null);
                 String routingTypeString = MediaRoute2Info.getRoutingTypeString(constantValue);
                 assertThat(routingTypeString.startsWith(UNKNOWN_TYPE_STRING)).isFalse();
+            }
+        }
+    }
+
+    @Test
+    public void isPrivilegedRoutingType_coversAllConstants() throws Exception {
+        for (Field field : MediaRoute2Info.class.getDeclaredFields()) {
+            if (field.getName().startsWith("ROUTING_TYPE_")) {
+                assertThat(field.getType()).isSameInstanceAs(int.class);
+                int constantValue = field.getInt(/* obj= */ null);
+                boolean isPrivileged = MediaRoute2Info.isPrivilegedRoutingType(constantValue);
+                boolean expectedIsPrivileged =
+                        !Set.of(ROUTING_TYPE_REMOTE, ROUTING_TYPE_OTHER).contains(constantValue);
+                assertThat(isPrivileged).isEqualTo(expectedIsPrivileged);
             }
         }
     }
