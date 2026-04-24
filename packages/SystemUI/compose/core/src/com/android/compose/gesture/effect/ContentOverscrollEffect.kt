@@ -78,43 +78,24 @@ open class BaseContentOverscrollEffect(
     private val animationSpec: AnimationSpec<Float>,
 ) : ContentOverscrollEffect {
 
-    /**
-     * The [Animatable] that holds the current overscroll value.
-     *
-     * NOTE: This is replaced by animationState with `stlFlingAnimationConsumeOvershoot`.
-     */
-    private val animatable = Animatable(initialValue = 0f)
-
-    /**
-     * The [AnimationState] that holds the current overscroll value.
-     *
-     * Using an [AnimationState] (instead of an [Animatable]) to support `sequentialAnimation` when
-     * continuing the animation after performFling.
-     *
-     * Unlike the [Animatable], [AnimationState] does not ensures mutual exclusiveness on its
-     * animations. Hence [AnimationState] has no `snapTo`, which is worked around by keeping the
-     * animationState in a MutableState, and can thus be copied on each new animation start.
-     */
-    private val resumableAnimation: OverscrollAnimation = InstantResumableAnimation()
+    private val overscrollAnimation =
+        when {
+            stlFlingAnimationConsumeOvershoot() -> InstantResumableAnimation()
+            else -> LegacyOverscrollAnimation(animationScope)
+        }
     private var lastConverter: SpaceVectorConverter? = null
 
     override val rawDistance: RawDistance
-        get() =
-            if (stlFlingAnimationConsumeOvershoot()) resumableAnimation.rawDistance
-            else RawDistance(animatable.value)
+        get() = overscrollAnimation.rawDistance
 
     override val visualDistance: VisualDistance
-        get() =
-            if (stlFlingAnimationConsumeOvershoot()) resumableAnimation.visualDistance
-            else error("visualDistance must not be called while any of $FLAG_NAMES are disabled.")
+        get() = overscrollAnimation.visualDistance
 
     override val isInProgress: Boolean by derivedStateOf {
         // We need both checks, because [overscrollDistance] can be
         // - zero while it is already being animated, if the animation starts from 0
         // - greater than zero without an animation, if the content is still being dragged
-        rawDistance.isNonZero ||
-            if (stlFlingAnimationConsumeOvershoot()) resumableAnimation.isRunning
-            else animatable.isRunning
+        rawDistance.isNonZero || overscrollAnimation.isRunning
     }
 
     override fun applyToScroll(
@@ -146,20 +127,12 @@ open class BaseContentOverscrollEffect(
                     if (prevRawDistance.sign != newRawDistance.sign) {
                         // Enough to completely cancel the overscroll. We snap the overscroll value
                         // back to zero and consume the corresponding amount of the scroll delta.
-                        if (stlFlingAnimationConsumeOvershoot()) {
-                            resumableAnimation.snapToRawDistance(RawDistance(0f))
-                        } else {
-                            animationScope.launch { animatable.snapTo(0f) }
-                        }
+                        overscrollAnimation.snapToRawDistance(RawDistance(0f))
                         -prevRawDistance.value
                     } else {
                         // Not enough to cancel the overscroll. We update the overscroll value
                         // accordingly and consume the entire scroll delta.
-                        if (stlFlingAnimationConsumeOvershoot()) {
-                            resumableAnimation.snapToRawDistance(newRawDistance)
-                        } else {
-                            animationScope.launch { animatable.snapTo(newRawDistance.value) }
-                        }
+                        overscrollAnimation.snapToRawDistance(newRawDistance)
                         deltaForAxis
                     }
                 } else {
@@ -182,13 +155,7 @@ open class BaseContentOverscrollEffect(
         // running animation, or be considered user-driven overscroll in the [applyToFling].
         val consumedByPostScroll =
             if (overscroll.isNonZero && source == NestedScrollSource.UserInput) {
-                if (stlFlingAnimationConsumeOvershoot()) {
-                    resumableAnimation.snapToRawDistance(currentRawDistance + overscroll)
-                } else {
-                    animationScope.launch {
-                        animatable.snapTo((currentRawDistance + overscroll).value)
-                    }
-                }
+                overscrollAnimation.snapToRawDistance(currentRawDistance + overscroll)
                 overscroll.toOffset()
             } else {
                 Offset.Zero
@@ -234,7 +201,7 @@ open class BaseContentOverscrollEffect(
                 // before calling [performFling].
                 val animateOverscrollDistanceToZero =
                     stlFlingDelegateUseTargetContent() &&
-                        with(resumableAnimation) { !isRunning && rawDistance.isNonZero }
+                        with(overscrollAnimation) { !isRunning && rawDistance.isNonZero }
 
                 // There is a catch: This effect is commonly used together with STL, and STL expects
                 // to be called from inside [performFling], as soons as the gesture ends. To not
@@ -244,7 +211,7 @@ open class BaseContentOverscrollEffect(
                         // ... animates the overscroll distance concurrently to invoking
                         // [performFling]...
                         launch {
-                            resumableAnimation.animateDistanceToZero(
+                            overscrollAnimation.animateDistanceToZero(
                                 animationSpec.withVisibilityThreshold(1f),
                                 rawVelocity = velocity.toFloat(),
                             )
@@ -268,7 +235,7 @@ open class BaseContentOverscrollEffect(
                     }
 
                 val remaining = performFlingVelocity - consumed
-                resumableAnimation.animateDistanceToZero(
+                overscrollAnimation.animateDistanceToZero(
                     animationSpec.withVisibilityThreshold(1f),
                     // pass the remaining velocity from performFling, *plus* any leftover velocity
                     // from an already running animation (for example the spawned animation above)
@@ -284,8 +251,7 @@ open class BaseContentOverscrollEffect(
                 launch {
                     val consumed = performFling(velocity)
                     val remaining = velocity - consumed
-                    animatable.animateTo(
-                        0f,
+                    overscrollAnimation.animateDistanceToZero(
                         animationSpec.withVisibilityThreshold(1f),
                         remaining.toFloat(),
                     )
@@ -363,6 +329,37 @@ private sealed interface OverscrollAnimation {
         rawVelocity: Float,
         lastFrameTimeNanos: Long = AnimationConstants.UnspecifiedTime,
     )
+}
+
+/** Legacy implementation before stlFlingAnimationConsumeOvershoot */
+private class LegacyOverscrollAnimation(private val animationScope: CoroutineScope) :
+    OverscrollAnimation {
+    /** The [Animatable] that holds the current overscroll value. */
+    private val animatable = Animatable(initialValue = 0f)
+    override val rawDistance: RawDistance
+        get() = RawDistance(animatable.value)
+
+    override val visualDistance: VisualDistance
+        get() {
+            error("visualDistance must not be called while any of $FLAG_NAMES are disabled.")
+        }
+
+    override val isRunning: Boolean
+        get() = animatable.isRunning
+
+    override fun snapToRawDistance(distance: RawDistance) {
+        animationScope.launch { animatable.snapTo(distance.value) }
+    }
+
+    override suspend fun animateDistanceToZero(
+        animationSpec: AnimationSpec<Float>,
+        rawVelocity: Float,
+        lastFrameTimeNanos: Long,
+    ) {
+        // NOTE: this implements the legacy behavior where the `rawVelocity` parameter is used as
+        // the initialVelocity, not an additional velocity.
+        animatable.animateTo(0f, animationSpec, initialVelocity = rawVelocity)
+    }
 }
 
 /**
