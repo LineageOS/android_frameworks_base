@@ -639,6 +639,15 @@ public final class ComputerControlAllowlistController implements
     }
 
     /**
+     * Returns whether the given {@code packageName} is a "super agent".
+     */
+    public boolean isSuperAgent(@NonNull String packageName,
+            @NonNull PackageManager packageManager) {
+        final SigningDetails signingDetails = getSigningDetails(packageName, packageManager);
+        return isSuperAgent(packageName, signingDetails);
+    }
+
+    /**
      * Returns whether the given {@code packageName} is a "super agent". In debuggable builds, we
      * can have a list of "super agents" (defined by a config resource) which are allowed to
      * automate any app.

@@ -1017,6 +1017,27 @@ public class ComputerControlSessionProcessorTest {
         assertSame(factoryResult, result);
     }
 
+    @Test
+    public void maximumNumberOfSessions_isBypassedForSuperAgent() throws Exception {
+        try {
+            when(mAllowlistController.isSuperAgent(anyString(), any())).thenReturn(true);
+
+            for (int i = 0; i < MAXIMUM_CONCURRENT_SESSIONS + 1; ++i) {
+                mProcessor.processNewSessionRequest(
+                        mAppThread, ATTRIBUTION_SOURCE, generateUniqueParams(i),
+                        mComputerControlSessionCallback);
+            }
+
+            verify(mComputerControlSessionCallback,
+                    timeout(CALLBACK_TIMEOUT_MS).times(MAXIMUM_CONCURRENT_SESSIONS + 1))
+                    .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+        } finally {
+            for (IComputerControlSession session : mSessionArgumentCaptor.getAllValues()) {
+                session.close();
+            }
+        }
+    }
+
     private ComputerControlSessionParams generateUniqueParams(int index) {
         return new ComputerControlSessionParams.Builder()
                 .setName(PARAMS.getName() + index)
