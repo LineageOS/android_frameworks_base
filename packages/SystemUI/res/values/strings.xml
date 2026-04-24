@@ -1729,6 +1729,8 @@
     <string name="glanceable_hub_to_dream_button_tooltip">Show your favorite screensavers while charging</string>
 
     <!-- Dream Switcher Dialog -->
+    <!-- Title shown when the dream list is empty [CHAR LIMIT=30] -->
+    <string name="dream_switcher_select_dream_title">Select Dream</string>
     <!-- Instructional text to choose a screensaver [CHAR LIMIT=30] -->
     <string name="dream_switcher_choose_screensaver">Choose a screen saver</string>
     <!-- Button text to edit the settings for a specific screensaver. [CHAR LIMIT=30] -->

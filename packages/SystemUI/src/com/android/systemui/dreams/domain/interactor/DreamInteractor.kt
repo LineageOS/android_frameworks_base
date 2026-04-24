@@ -17,58 +17,21 @@
 package com.android.systemui.dreams.domain.interactor
 
 import android.content.ComponentName
-import android.content.Context
 import android.os.UserHandle
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dreams.data.repository.DreamRepository
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
-import com.android.systemui.dreams.shared.model.toUiState
-import com.android.systemui.dreams.ui.model.DreamItemUiModel
-import com.android.systemui.settings.UserTracker
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.withContext
 
 /**
  * The DreamInteractor provides a layer of business logic over the dream repository and is used to
  * interact with the current dream state.
  */
 @SysUISingleton
-class DreamInteractor
-@Inject
-constructor(
-    private val repository: DreamRepository,
-    @Application private val context: Context,
-    private val userTracker: UserTracker,
-    @Background private val bgDispatcher: CoroutineDispatcher,
-    @Application private val applicationScope: CoroutineScope,
-) {
+class DreamInteractor @Inject constructor(private val repository: DreamRepository) {
     /** The current dream playlist. */
     val dreamState: Flow<DreamPlaylistModel> = repository.dreamState
-
-    /** The list of dream items with loaded drawables. */
-    val dreamUiItems: StateFlow<List<DreamItemUiModel>> =
-        repository.dreamState
-            .mapLatest { playlist ->
-                withContext(bgDispatcher) {
-                    playlist.toUiState { icon ->
-                        icon.loadDrawableAsUser(context, userTracker.userId)
-                    }
-                }
-            }
-            .stateIn(
-                scope = applicationScope,
-                started = SharingStarted.Eagerly,
-                initialValue = emptyList(),
-            )
 
     /** Whether the dream switcher feature is supported and enabled. */
     val isDreamSwitcherEnabled: Boolean = repository.isDreamSwitcherEnabled

@@ -69,7 +69,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
-import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.ui.model.DreamItemUiModel
 import com.android.systemui.dreams.ui.viewmodel.DreamDialogController
 import com.android.systemui.dreams.ui.viewmodel.DreamSwitcherDialogViewModel
@@ -108,11 +107,10 @@ private object Dimensions {
 fun DreamSwitcherDialog(
     viewModelFactory: DreamSwitcherDialogViewModel.Factory,
     dialogController: DreamDialogController,
-    initialPlaylist: DreamPlaylistModel,
 ) {
     val viewModel =
         rememberViewModel(traceName = "DreamSwitcherDialog") {
-            viewModelFactory.create(dialogController, initialPlaylist)
+            viewModelFactory.create(dialogController)
         }
 
     DreamSelectionDialog(
@@ -135,10 +133,6 @@ fun DreamSelectionDialog(
     onSettingsClicked: () -> Unit,
     onUserInteraction: () -> Unit,
 ) {
-    if (dreamInfos.isEmpty()) {
-        return
-    }
-
     val paneTitleString = stringResource(R.string.dream_switcher_choose_screensaver)
     Column(
         modifier =
@@ -156,6 +150,14 @@ fun DreamSelectionDialog(
                 },
         verticalArrangement = Arrangement.spacedBy(Dimensions.DialogSpacing),
     ) {
+        if (dreamInfos.isEmpty()) {
+            Text(
+                stringResource(R.string.dream_switcher_select_dream_title),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            return@Column
+        }
+
         val selectedUiDreamInfo = dreamInfos.firstOrNull { it.active }
 
         Box(
@@ -232,8 +234,7 @@ private fun DreamCarousel(
         val selectedIndex = dreamInfos.indexOfFirst { it.active }
         val lazyListState =
             rememberLazyListState(
-                // Add -1 so the left scroll arrow doesn't render over the selected dream
-                initialFirstVisibleItemIndex = if (selectedIndex > 0) selectedIndex - 1 else 0
+                initialFirstVisibleItemIndex = if (selectedIndex > 0) selectedIndex else 0
             )
 
         LaunchedEffect(lazyListState.isScrollInProgress) {
@@ -257,6 +258,19 @@ private fun DreamCarousel(
                 DreamCard(uiDreamInfo = dreamInfo, onClick = { onDreamSelected(dreamInfo) })
             }
             item(key = "open_settings") { OpenSettingsCard(onClick = onSettingsClicked) }
+        }
+
+        // Auto-scroll effect (only trigger on initial load with valid data)
+        LaunchedEffect(selectedIndex > 0) {
+            if (selectedIndex == -1) return@LaunchedEffect
+
+            val viewportWidth = lazyListState.layoutInfo.viewportSize.width
+            if (viewportWidth == 0) {
+                lazyListState.scrollToItem(selectedIndex)
+            } else {
+                val scrollOffset = (viewportWidth / 2 - cardWidthPx / 2).toInt()
+                lazyListState.scrollToItem(selectedIndex, scrollOffset = -scrollOffset)
+            }
         }
 
         // Scroll Arrows

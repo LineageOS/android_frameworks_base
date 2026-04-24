@@ -133,22 +133,6 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun onSwipeAnimationFinished_noTargetDream_doesNothing() =
-        kosmos.runTest {
-            setDreamPlaylist(ACTIVE_DREAM, activeIndex = 0)
-
-            // Verify the initial state has no target dream
-            assertThat(underTest.uiState.targetDream).isNull()
-
-            // Call onSwipeAnimationFinished directly when targetDream is null
-            underTest.onSwipeAnimationFinished()
-
-            // Verify Active Dream NOT Switched
-            val dreamState by collectLastValue(dreamRepository.dreamState)
-            assertThat(dreamState?.activeDream?.componentName).isEqualTo(ACTIVE_DREAM.componentName)
-        }
-
-    @Test
     fun onSwipeStarted_savesStartY() =
         kosmos.runTest {
             setLayoutDirection(isLeftToRight = true)
@@ -180,19 +164,21 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             underTest.onSwipeStarted(isFromLeft = true, startY = 100f) // Target: PREVIOUS_DREAM
 
             underTest.onSwipeEnded(committed = true, velocityX = 0f)
-            underTest.onSwipeAnimationFinished()
 
             // Verify Active Dream Switched
             val dreamState by collectLastValue(dreamRepository.dreamState)
             assertThat(dreamState?.activeDream?.componentName)
                 .isEqualTo(PREVIOUS_DREAM.componentName)
 
+            // Wait for switch to be observed and UI reset
+            // Since fake repository updates immediately, waitForDreamSwitch should complete.
+
             assertThat(underTest.uiState.isVisible).isFalse()
             assertThat(underTest.swipeProgress).isEqualTo(0f)
         }
 
     @Test
-    fun onSwipeEnded_cancelled_resetsUi() =
+    fun onSwipeEnded_cancelled_resetsUiAfterDelay() =
         kosmos.runTest {
             setDreamPlaylist(PREVIOUS_DREAM, ACTIVE_DREAM, NEXT_DREAM, activeIndex = 1)
             underTest.onSwipeStarted(isFromLeft = true, startY = 100f)
@@ -202,11 +188,12 @@ class DreamEdgeSwipeViewModelTest : SysuiTestCase() {
             assertThat(underTest.uiState.isReleasing).isTrue()
             assertThat(underTest.uiState.isCommitted).isFalse()
 
-            underTest.onSwipeAnimationFinished()
-
             // Verify Active Dream NOT Switched
             val dreamState by collectLastValue(dreamRepository.dreamState)
             assertThat(dreamState?.activeDream?.componentName).isEqualTo(ACTIVE_DREAM.componentName)
+
+            // Advance time to pass cancellation delay (250ms)
+            advanceTimeBy(300.milliseconds)
 
             assertThat(underTest.uiState.isVisible).isFalse()
             assertThat(underTest.swipeProgress).isEqualTo(0f)
