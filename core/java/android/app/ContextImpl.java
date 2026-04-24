@@ -1022,7 +1022,7 @@ class ContextImpl extends Context {
     public File getCacheDir() {
         synchronized (mCacheDirLock) {
             if (mCacheDir == null) {
-                mCacheDir = new File(getDataDir(), "cache");
+                mCacheDir = new File(getDataDir(), CACHE_DIR);
             }
             return ensurePrivateCacheDirExists(mCacheDir, XATTR_INODE_CACHE);
         }
