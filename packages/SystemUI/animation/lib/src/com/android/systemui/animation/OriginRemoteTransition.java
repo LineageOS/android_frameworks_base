@@ -19,6 +19,7 @@ package com.android.systemui.animation;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.window.TransitionInfo.FLAG_BACK_GESTURE_ANIMATED;
 import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
+import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import android.annotation.Nullable;
 import android.content.Context;
@@ -272,12 +273,17 @@ public class OriginRemoteTransition extends IRemoteTransition.Stub implements
         // Process surfaces
         List<SurfaceControl> openingSurfaces = new ArrayList<>();
         List<SurfaceControl> closingSurfaces = new ArrayList<>();
+        List<SurfaceControl> changingSurfaces = new ArrayList<>();
+        boolean openingWithTransparency = false;
         for (Change change : info.getChanges()) {
             SurfaceControl leash = change.getLeash();
             // Reparent leash to the transition root.
             tmpTransaction.reparent(leash, rootLeash);
             if (shouldParticipateOpen(change)) {
-                openingSurfaces.add(change.getLeash());
+                if (change.hasFlags(FLAG_TRANSLUCENT)) {
+                    openingWithTransparency = true;
+                }
+                openingSurfaces.add(leash);
                 // For opening surfaces, ending bounds are base bound. Apply corner radius if
                 // it's full screen.
                 Rect bounds = change.getEndAbsBounds();
@@ -287,7 +293,7 @@ public class OriginRemoteTransition extends IRemoteTransition.Stub implements
                             .setWindowCrop(leash, bounds.width(), bounds.height());
                 }
             } else if (shouldParticipateClose(change)) {
-                closingSurfaces.add(change.getLeash());
+                closingSurfaces.add(leash);
                 // For closing surfaces, starting bounds are base bounds. Apply corner radius if
                 // it's full screen.
                 Rect bounds = change.getStartAbsBounds();
@@ -296,6 +302,10 @@ public class OriginRemoteTransition extends IRemoteTransition.Stub implements
                             .setCornerRadius(leash, windowRadius)
                             .setWindowCrop(leash, bounds.width(), bounds.height());
                 }
+            } else if (change.getMode() == TRANSIT_CHANGE) {
+                // with translucency, apps can be neither opening nor closing but simply 'changed'
+                // based on what's happening on top of them while they remain visible.
+                changingSurfaces.add(leash);
             }
         }
 
@@ -313,7 +323,12 @@ public class OriginRemoteTransition extends IRemoteTransition.Stub implements
             if (!closingSurfaces.isEmpty()) {
                 tmpTransaction.setRelativeLayer(mOriginLeash, closingSurfaces.get(0), 1);
             } else {
-                logW("Missing closing surface is entry transition");
+                if (!changingSurfaces.isEmpty() && openingWithTransparency) {
+                    // for change-only surfaces we need to ensure that the origin UI sits in front.
+                    tmpTransaction.setRelativeLayer(mOriginLeash, changingSurfaces.get(0), 1);
+                } else {
+                    logW("Missing closing/changing surface is entry transition");
+                }
             }
             if (!openingSurfaces.isEmpty()) {
                 tmpTransaction.setRelativeLayer(
