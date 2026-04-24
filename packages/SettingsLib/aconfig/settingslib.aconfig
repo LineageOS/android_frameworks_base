@@ -268,3 +268,11 @@ flag {
     description: "Enables showing focus rings around UI elements in Settings"
     bug: "501483881"
 }
+
+flag {
+    name: "enable_focus_rings_read_only"
+    namespace: "android_settings"
+    description: "Enables showing focus rings around UI elements in Settings. This flag is read only and should only be used for resource XML changes."
+    bug: "501483881"
+    is_fixed_read_only: true
+}

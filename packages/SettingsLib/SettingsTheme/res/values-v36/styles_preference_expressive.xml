@@ -14,7 +14,7 @@
     See the License for the specific language governing permissions and
     limitations under the License.
   -->
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
     <style name="SettingsLibPreference" parent="SettingsPreference.SettingsLib"/>
 
     <style name="SettingsLibPreference.Category" parent="SettingsCategoryPreference.SettingsLib"/>
@@ -87,6 +87,7 @@
         <item name="android:background">@drawable/settingslib_round_background_stateful</item>
         <item name="android:clipToPadding">false</item>
         <item name="android:baselineAligned">false</item>
+        <item name="android:defaultFocusHighlightEnabled" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">false</item>
     </style>
 
     <style name="ExpressivePreferenceWidgetFrameStyle">
