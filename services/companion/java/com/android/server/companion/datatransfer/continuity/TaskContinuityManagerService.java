@@ -32,6 +32,7 @@ import android.companion.datatransfer.continuity.ITaskContinuityManager;
 import android.content.ClipData;
 import android.content.Context;
 import android.os.Binder;
+import android.os.ParcelFileDescriptor;
 
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -42,6 +43,8 @@ import com.android.server.companion.datatransfer.continuity.internal.TaskContinu
 import com.android.server.companion.datatransfer.continuity.internal.TaskContinuityManagerServiceInternalImpl;
 import com.android.server.companion.datatransfer.continuity.settings.HandoffPreferenceStore;
 import com.android.server.companion.datatransfer.continuity.settings.HandoffSettingsManager;
+import com.android.server.companion.datatransfer.continuity.shell.HandoffShellCommand;
+import com.android.server.companion.datatransfer.continuity.shell.TaskContinuityShellCommand;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardController;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardControllerCache;
 
@@ -121,6 +124,21 @@ public final class TaskContinuityManagerService extends SystemService {
     }
 
     private final class TaskContinuityManagerServiceImpl extends ITaskContinuityManager.Stub {
+        @Override
+        public int handleShellCommand(
+                @NonNull ParcelFileDescriptor in,
+                @NonNull ParcelFileDescriptor out,
+                @NonNull ParcelFileDescriptor err,
+                @NonNull String[] args) {
+            return new TaskContinuityShellCommand(new HandoffShellCommand())
+                    .exec(
+                            this,
+                            Objects.requireNonNull(in).getFileDescriptor(),
+                            Objects.requireNonNull(out).getFileDescriptor(),
+                            Objects.requireNonNull(err).getFileDescriptor(),
+                            Objects.requireNonNull(args));
+        }
+
         @Override
         @EnforcePermission(READ_REMOTE_TASKS)
         public void registerRemoteTaskListener(int userId, @NonNull IRemoteTaskListener listener) {
