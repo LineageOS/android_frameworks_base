@@ -45,10 +45,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.android.systemui.dreams.ui.viewmodel.DreamEdgeSwipeViewModel
 import com.android.systemui.res.R
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 private object EdgeSwipeDimensions {
     val MaxTranslationX = 20.dp
@@ -62,18 +60,6 @@ private object EdgeSwipeDimensions {
 
 private val ReleaseAlphaSpec = tween<Float>(durationMillis = 250)
 private val ReleaseTransformSpec = spring<Float>(stiffness = Spring.StiffnessMediumLow)
-
-/**
- * Hacky safety valve timeout (b/488402604). When the window is occluded by the Home Controls dream,
- * the frame clock is paused, causing the animation to suspend indefinitely.
- *
- * We add a 50ms buffer on top of the [ReleaseAlphaSpec] duration. Once the alpha animation
- * finishes, the indicator is completely invisible, so we don't need to wait for the spring
- * animations to fully settle.
- *
- * TODO(b/488402604): Remove this once the z-ordering windowing bug is fixed.
- */
-private val OccludedWindowTimeout = (ReleaseAlphaSpec.durationMillis + 50).milliseconds
 
 @Composable
 fun EdgeSwipeIndicator(viewModel: DreamEdgeSwipeViewModel, modifier: Modifier = Modifier) {
@@ -111,19 +97,16 @@ fun EdgeSwipeIndicator(viewModel: DreamEdgeSwipeViewModel, modifier: Modifier = 
                 scale = scale,
             )
         } else {
-            withTimeoutOrNull(OccludedWindowTimeout) {
-                animateToRestingPosition(
-                    isFromLeft = isFromLeft,
-                    isCommitted = isCommitted,
-                    maxTransPx = maxTransPx,
-                    releaseTransPx = releaseTransPx,
-                    velocityX = uiState.releaseVelocityX,
-                    translationX = translationX,
-                    alpha = alpha,
-                    scale = scale,
-                )
-            }
-            viewModel.onSwipeAnimationFinished()
+            animateToRestingPosition(
+                isFromLeft = isFromLeft,
+                isCommitted = isCommitted,
+                maxTransPx = maxTransPx,
+                releaseTransPx = releaseTransPx,
+                velocityX = uiState.releaseVelocityX,
+                translationX = translationX,
+                alpha = alpha,
+                scale = scale,
+            )
         }
     }
 
