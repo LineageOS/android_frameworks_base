@@ -27,6 +27,7 @@
         android:layout_height="@dimen/settingslib_expressive_space_medium4"
         android:clipChildren="false"
         android:focusable="true"
+        android:defaultFocusHighlightEnabled="false"
         android:visibility="gone">
 
         <ImageView
@@ -35,6 +36,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:duplicateParentState="true"
             android:adjustViewBounds="true"
             android:focusable="false"
             android:tint="?android:attr/colorControlNormal"
@@ -55,6 +57,7 @@
         android:layout_height="@dimen/settingslib_expressive_space_medium4"
         android:clipChildren="false"
         android:focusable="true"
+        android:defaultFocusHighlightEnabled="false"
         android:visibility="gone">
 
         <ImageView
@@ -63,6 +66,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:duplicateParentState="true"
             android:adjustViewBounds="true"
             android:focusable="false"
             android:tint="?android:attr/colorControlNormal"
