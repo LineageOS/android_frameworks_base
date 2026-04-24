@@ -26,7 +26,6 @@ import android.graphics.Insets
 import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.Region
-import android.os.SystemClock
 import android.platform.uiautomatorhelpers.DeviceHelpers
 import android.tools.PlatformConsts
 import android.tools.device.apphelpers.IStandardAppHelper
@@ -91,7 +90,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
     fun enterDesktopMode(
         wmHelper: WindowManagerStateHelper,
         device: UiDevice,
-        motionEventHelper: MotionEventHelper = MotionEventHelper(getInstrumentation(), TOUCH),
+        inputMethod: MotionEventHelper.InputMethod = TOUCH,
         shouldUseDragToDesktop: Boolean = false,
         isImmersiveApp: Boolean = false,
     ) {
@@ -102,7 +101,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
             enterDesktopModeWithDrag(
                 wmHelper = wmHelper,
                 device = device,
-                motionEventHelper = motionEventHelper
+                inputMethod = inputMethod,
             )
         } else {
             enterDesktopModeFromAppHandleMenu(wmHelper, device, isImmersiveApp = isImmersiveApp)
@@ -113,35 +112,33 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
     private fun enterDesktopModeWithDrag(
         wmHelper: WindowManagerStateHelper,
         device: UiDevice,
-        motionEventHelper: MotionEventHelper = MotionEventHelper(getInstrumentation(), TOUCH)
+        inputMethod: MotionEventHelper.InputMethod = TOUCH,
     ) {
         if (isAnyDesktopWindowVisible(wmHelper)) error("Already in Desktop Mode")
 
-        dragToDesktop(
-            wmHelper = wmHelper,
-            device = device,
-            motionEventHelper = motionEventHelper
-        )
+        dragToDesktop(wmHelper = wmHelper, device = device, inputMethod = inputMethod)
         waitForTransitionToFreeform(wmHelper)
     }
 
     private fun dragToDesktop(
         wmHelper: WindowManagerStateHelper,
         device: UiDevice,
-        motionEventHelper: MotionEventHelper
+        inputMethod: MotionEventHelper.InputMethod,
     ) {
         val (startX, startY) = getAppHandleDragPosition(wmHelper)
         val displayRect = getDisplayRect(wmHelper)
 
         // The position we want to drag to
         val endY = displayRect.centerY() / 2
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
 
         // drag the window to move to desktop
-        if (motionEventHelper.inputMethod == TOUCH) {
+        if (inputMethod == TOUCH) {
             // Touch requires hold-to-drag.
             motionEventHelper.holdToDrag(startX, startY, startX, endY, steps = 100)
         } else {
-            device.drag(startX, startY, startX, endY, 100)
+            motionEventHelper.drag(startX, startY, startX, endY, steps = 100)
         }
     }
 
@@ -164,7 +161,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         wmHelper: WindowManagerStateHelper,
         device: UiDevice,
         direction: SplitDirection,
-        motionEventHelper: MotionEventHelper = MotionEventHelper(getInstrumentation(), TOUCH),
+        inputMethod: MotionEventHelper.InputMethod = TOUCH,
     ) {
         if (!isInFullscreenMode(wmHelper)) {
             error("Should be in Fullscreen mode")
@@ -181,14 +178,22 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         }
 
         val steps = 100 // Number of move steps in the drag gesture.
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
 
         // Perform the drag action.
-        if (motionEventHelper.inputMethod == TOUCH) {
+        if (inputMethod == TOUCH) {
             // We need more sleep because we are waiting for the split screen indicator.
-            motionEventHelper.holdToDrag(startX, startY, endX, endY, steps, sleepTimeBeforeDrop = 1000)
+            motionEventHelper.holdToDrag(
+                startX,
+                startY,
+                endX,
+                endY,
+                steps,
+                sleepTimeBeforeDrop = 1000,
+            )
         } else {
-            // Use standard UiDevice.drag for other input methods (e.g., mouse).
-            device.drag(startX, startY, endX, endY, steps)
+            motionEventHelper.drag(startX, startY, endX, endY, steps = steps)
         }
     }
 
@@ -240,7 +245,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
                 maximizeButton.longClick()
                 wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
                 val buttonResId = MAXIMIZE_BUTTON_IN_MENU
-                val layoutMenu = getDesktopAppViewByRes(LAYOUT_MENU)
+                val layoutMenu = getDesktopAppViewByRes(LAYOUT_MENU, displayId)
                 val maximizeButtonInMenu =
                     layoutMenu
                         .wait(
@@ -336,7 +341,8 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         openMaximizeMenu(wmHelper, device)
 
         val buttonResId = if (toLeft) SNAP_LEFT_BUTTON else SNAP_RIGHT_BUTTON
-        val layoutMenu = getDesktopAppViewByRes(LAYOUT_MENU)
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
+        val layoutMenu = getDesktopAppViewByRes(LAYOUT_MENU, displayId)
 
         val snapResizeButton =
             layoutMenu
@@ -455,7 +461,8 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         device: UiDevice,
         corner: Corners,
         horizontalChange: Int,
-        verticalChange: Int
+        verticalChange: Int,
+        inputMethod: MotionEventHelper.InputMethod = TOUCH
     ) {
         val windowRect = wmHelper.getWindowRegion(innerHelper).bounds
         val (startX, startY) = getStartCoordinatesForCornerResize(windowRect, corner)
@@ -465,7 +472,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val endX = startX + horizontalChange
 
         // drag the specified corner of the window to the end coordinate.
-        dragWindow(startX, startY, endX, endY, wmHelper, device)
+        dragWindow(startX, startY, endX, endY, wmHelper, device, inputMethod)
     }
 
     /** Resize a desktop app from its edges. */
@@ -475,7 +482,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         edge: Edges
     ) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
-        val motionEvent = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
         val windowRect = wmHelper.getWindowRegion(innerHelper).bounds
         val (startX, startY) = getStartCoordinatesForEdgeResize(windowRect, edge)
         val verticalChange = when (edge) {
@@ -495,10 +502,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val endY = startY + verticalChange
         val endX = startX + horizontalChange
 
-        val downTime = SystemClock.uptimeMillis()
-        motionEvent.actionDown(startX, startY, time = downTime)
-        motionEvent.actionMove(startX, startY, endX, endY, /* steps= */100, downTime = downTime)
-        motionEvent.actionUp(endX, endY, downTime = downTime)
+        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle(displayId)
@@ -510,10 +514,12 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         startX: Int, startY: Int,
         endX: Int, endY: Int,
         wmHelper: WindowManagerStateHelper,
-        device: UiDevice
+        device: UiDevice,
+        inputMethod: MotionEventHelper.InputMethod = MotionEventHelper.InputMethod.TOUCH,
     ) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
-        device.drag(startX, startY, endX, endY, /* steps= */ 100)
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), TOUCH, displayId)
+        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle(displayId)
@@ -539,6 +545,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         device: UiDevice,
         wmHelper: WindowManagerStateHelper,
         direction: WindowDraggingDirection = WindowDraggingDirection.CENTER,
+        inputMethod: MotionEventHelper.InputMethod = TOUCH
     ) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val windowBounds = wmHelper.getWindowRegion(this).bounds
@@ -552,12 +559,13 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
                     Point(/* x= */ displayBounds.centerX(), /* y= */ displayBounds.centerY())
             }
 
-        device.drag(
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
+        motionEventHelper.drag(
             startDraggingPoint.x,
             startDraggingPoint.y,
             endDraggingPoint.x,
             endDraggingPoint.y,
-            /* steps= */ 100,
+            /* steps= */ 100
         )
         wmHelper
             .StateSyncBuilder()
@@ -572,6 +580,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         context: Context,
         isLeft: Boolean,
         isResizable: Boolean = true,
+        inputMethod: MotionEventHelper.InputMethod = TOUCH
     ) {
         val windowRegion = wmHelper.getWindowRegion(innerHelper)
         val windowRect = windowRegion.bounds
@@ -589,7 +598,9 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val endY = displayRect.centerY() / 2
 
         // drag the window to snap resize
-        device.drag(startX, startY, endX, endY, /* steps= */ 100)
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
+        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
         if (isResizable) {
             waitAndVerifySnapResize(wmHelper, context, isLeft)
         } else {
@@ -597,7 +608,12 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         }
     }
 
-    fun dragRight(wmHelper: WindowManagerStateHelper, device: UiDevice, distance: Int) {
+    fun dragRight(
+        wmHelper: WindowManagerStateHelper,
+        device: UiDevice,
+        distance: Int,
+        inputMethod: MotionEventHelper.InputMethod = TOUCH
+    ) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val windowRect = wmHelper.getWindowRegion(innerHelper).bounds
         // Set start x-coordinate as center of app header.
@@ -608,7 +624,8 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val endY = startY + distance
 
         // drag the window to to the right by [distance].
-        device.drag(startX, startY, endX, endY, /* steps= */ 100)
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
+        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle(displayId)
@@ -656,7 +673,11 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         dragAppWindowToTopDragZone(wmHelper, device)
     }
 
-    private fun dragAppWindowToTopDragZone(wmHelper: WindowManagerStateHelper, device: UiDevice) {
+    private fun dragAppWindowToTopDragZone(
+        wmHelper: WindowManagerStateHelper,
+        device: UiDevice,
+        inputMethod: MotionEventHelper.InputMethod = TOUCH
+    ) {
         val windowRect = wmHelper.getWindowRegion(innerHelper).bounds
         val task = wmHelper.currentState.wmState.getTaskForActivity(innerHelper)
             ?: error("Unable to find task for $innerHelper")
@@ -670,7 +691,9 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val endY = 0 // top of the screen
 
         // drag the app window to top drag zone
-        device.drag(startX, startY, endX, endY, 100)
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
+        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
     }
 
     fun enterDesktopModeViaKeyboard(
@@ -711,6 +734,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         isImmersiveApp: Boolean = false,
     ) {
         if (isAnyDesktopWindowVisible(wmHelper)) error("Already in Desktop Mode")
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         if (isImmersiveApp) {
             val windowRect = wmHelper.getWindowRegion(innerHelper).bounds
             val startX = windowRect.centerX()
@@ -721,7 +745,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         }
         clickAppHandle(wmHelper, device)
 
-        val pill = getDesktopAppViewByRes(PILL_CONTAINER)
+        val pill = getDesktopAppViewByRes(PILL_CONTAINER, displayId)
         val desktopModeButton =
             pill.children?.find { it.resourceName.endsWith(DESKTOP_MODE_BUTTON) }
                 ?: error("Unable to find Desktop Mode button")
@@ -738,7 +762,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
 
         val buttonResId = IMMERSIVE_BUTTON_IN_MENU
-        val layoutMenu = getDesktopAppViewByRes(LAYOUT_MENU)
+        val layoutMenu = getDesktopAppViewByRes(LAYOUT_MENU, displayId)
 
         val immersiveButton =
             layoutMenu
@@ -771,7 +795,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         clickAppHandle(wmHelper, device)
 
-        val pill = getDesktopAppViewByRes(PILL_CONTAINER)
+        val pill = getDesktopAppViewByRes(PILL_CONTAINER, displayId)
         val splitScreenButton =
             pill.children?.find { it.resourceName.endsWith(SPLIT_SCREEN_BUTTON) }
                 ?: error("Unable to find Split Screen button")
@@ -782,8 +806,8 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
 
     fun clickOpenMenuButton(wmHelper: WindowManagerStateHelper) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
-        val openMenuButton = getDesktopAppViewByRes(OPEN_MENU_BUTTON)
-        openMenuButton?.click()
+        val openMenuButton = getDesktopAppViewByRes(OPEN_MENU_BUTTON, displayId)
+        openMenuButton.click()
         wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
     }
 
@@ -800,20 +824,21 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         wmHelper: WindowManagerStateHelper,
         device: UiDevice,
     ) {
+        val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         if (Flags.enableConsolidatedWindowOptions()) {
             openMaximizeMenu(wmHelper, device)
         } else {
             clickOpenMenuButton(wmHelper)
         }
 
-        val pill = getDesktopAppViewByRes(PILL_CONTAINER)
+        val pill = getDesktopAppViewByRes(PILL_CONTAINER, displayId)
         val fullScreenModeButton =
             pill
-                ?.children
+                .children
                 ?.find { it.resourceName.endsWith(FULL_SCREEN_BUTTON) }
 
         fullScreenModeButton?.click()
-        waitForTransitionToFullscreen(wmHelper)
+        waitForTransitionToFullscreen(wmHelper, displayId)
     }
 
     fun exitDesktopModeToSplitScreenWithDesktopLayoutMenu(
@@ -827,10 +852,10 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
             clickOpenMenuButton(wmHelper)
         }
 
-        val pill = getDesktopAppViewByRes(PILL_CONTAINER)
+        val pill = getDesktopAppViewByRes(PILL_CONTAINER, displayId)
         val splitScreenModeButton =
             pill
-                ?.children
+                .children
                 ?.find { it.resourceName.endsWith(SPLIT_SCREEN_BUTTON) }
 
         splitScreenModeButton?.click()
@@ -841,13 +866,13 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         clickOpenMenuButton(wmHelper)
 
-        val restartHandleMenu = getDesktopAppViewByRes(RESTART_BUTTON)
-        restartHandleMenu?.click()
+        val restartHandleMenu = getDesktopAppViewByRes(RESTART_BUTTON, displayId)
+        restartHandleMenu.click()
         wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
 
         val restartDialogConfirmButton =
-            getDesktopAppViewByRes(RESTART_DIALOG_RESTART_BUTTON)
-        restartDialogConfirmButton?.click()
+            getDesktopAppViewByRes(RESTART_DIALOG_RESTART_BUTTON, displayId)
+        restartDialogConfirmButton.click()
         wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
     }
 
@@ -894,7 +919,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         } else {
             clickAppHandle(wmHelper, device)
         }
-        val openInBrowserButton = getDesktopAppViewByRes(OPEN_IN_APP_OR_BROWSER_BUTTON)
+        val openInBrowserButton = getDesktopAppViewByRes(OPEN_IN_APP_OR_BROWSER_BUTTON, displayId)
         openInBrowserButton.click()
         wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
     }
@@ -935,8 +960,11 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
             .waitForAndVerify()
     }
 
-    private fun getDesktopAppViewByRes(viewResId: String): UiObject2 =
-        DeviceHelpers.waitForObj(By.res(SYSTEMUI_PACKAGE, viewResId), TIMEOUT)
+    private fun getDesktopAppViewByRes(
+        viewResId: String,
+        displayId: Int = android.view.Display.DEFAULT_DISPLAY
+    ): UiObject2 =
+        DeviceHelpers.waitForObj(By.res(SYSTEMUI_PACKAGE, viewResId).displayId(displayId), TIMEOUT)
 
     private fun getDisplayRect(wmHelper: WindowManagerStateHelper): Rect {
         val window = wmHelper.getWindow(innerHelper)
