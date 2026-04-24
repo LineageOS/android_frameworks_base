@@ -46,19 +46,4 @@ public @interface AllowedDpcTypes {
     public int financedDeviceOwner() default DISALLOWED;
 
     public int profileOwnerOnUser0() default DISALLOWED;
-
-    // Dead code, only here while the metalava code is transitioned to `fullUserProfileOwner`.
-    // Do not use!
-    // TODO 502181313: remove
-    public static final int SAME_AS_UNAFFILIATED = 3;
-
-    // Dead code, only here while the metalava code is transitioned to `fullUserProfileOwner`.
-    // Do not use!
-    // TODO 502181313: remove
-    public int unaffiliatedFullUserProfileOwner() default DISALLOWED;
-
-    // Dead code, only here while the metalava code is transitioned to `fullUserProfileOwner`.
-    // Do not use!
-    // TODO 502181313: remove
-    public int affiliatedFullUserProfileOwner() default SAME_AS_UNAFFILIATED;
 }
