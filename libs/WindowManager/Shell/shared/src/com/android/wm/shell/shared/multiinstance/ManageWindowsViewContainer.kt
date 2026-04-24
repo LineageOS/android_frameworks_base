@@ -26,12 +26,12 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Outline
 import android.graphics.PorterDuff
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RoundRectShape
 import android.util.TypedValue
-import android.view.MotionEvent.ACTION_OUTSIDE
-import android.view.MotionEvent.ACTION_HOVER_ENTER
-import android.view.MotionEvent.ACTION_HOVER_EXIT
+import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.View.ALPHA
 import android.view.View.SCALE_X
@@ -64,6 +64,7 @@ abstract class ManageWindowsViewContainer(
         snapshotList: List<Pair<Int, TaskSnapshot?>>,
         onIconClickListener: ((Int) -> Unit),
         onOutsideClickListener: (() -> Unit),
+        onCloseClickListener: ((Int) -> Unit)? = null,
     ): ManageWindowsView {
         val bitmapList =
             snapshotList
@@ -75,7 +76,12 @@ abstract class ManageWindowsViewContainer(
                         index to b
                     }
                 }
-        return createAndShowMenuView(bitmapList, onIconClickListener, onOutsideClickListener)
+        return createAndShowMenuView(
+            bitmapList,
+            onIconClickListener,
+            onOutsideClickListener,
+            onCloseClickListener
+        )
     }
 
     /** Creates the menu view with the given bitmaps, and displays it. */
@@ -83,11 +89,13 @@ abstract class ManageWindowsViewContainer(
         snapshotList: List<Pair<Int, Bitmap?>>,
         onIconClickListener: ((Int) -> Unit),
         onOutsideClickListener: (() -> Unit),
+        onCloseClickListener: ((Int) -> Unit)? = null,
     ): ManageWindowsView {
         menuView =
             ManageWindowsView(context, menuBackgroundColor).apply {
                 this.onOutsideClickListener = onOutsideClickListener
                 this.onIconClickListener = onIconClickListener
+                this.onCloseClickListener = onCloseClickListener
                 this.generateIconViews(snapshotList)
             }
         addToContainer(menuView)
@@ -129,12 +137,13 @@ abstract class ManageWindowsViewContainer(
         var menuWidth = 0
         var onIconClickListener: ((Int) -> Unit)? = null
         var onOutsideClickListener: (() -> Unit)? = null
+        var onCloseClickListener: ((Int) -> Unit)? = null
 
         init {
             val menuLayoutParams = WindowManager.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
             menuLayoutParams.flags =
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             scrollableMenuView.addView(menuBaseView, menuLayoutParams)
             menuBaseView.orientation = LinearLayout.VERTICAL
             val menuBackground = ShapeDrawable()
@@ -152,7 +161,7 @@ abstract class ManageWindowsViewContainer(
             scrollableMenuView.clipToOutline = true
             scrollableMenuView.elevation = getDimensionPixelSize(MENU_ELEVATION_DP)
             scrollableMenuView.setOnTouchListener { _, event ->
-                if (event.actionMasked == ACTION_OUTSIDE) {
+                if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
                     onOutsideClickListener?.invoke()
                 }
                 // Do not consume a touch event that may be used for menu scrolling.
@@ -169,11 +178,11 @@ abstract class ManageWindowsViewContainer(
         }
 
         fun generateIconViews(snapshotList: List<Pair<Int, Bitmap?>>) {
-           if (Flags.enableMultiInstancePickerRefresh()) {
+            if (Flags.enableMultiInstancePickerRefresh()) {
                 generateIconViewsRefresh(snapshotList)
-           } else {
-               generateIconViewsOriginal(snapshotList)
-           }
+            } else {
+                generateIconViewsOriginal(snapshotList)
+            }
         }
 
         private fun generateIconViewsOriginal(snapshotList: List<Pair<Int, Bitmap?>>) {
@@ -220,14 +229,25 @@ abstract class ManageWindowsViewContainer(
         private fun generateIconViewsRefresh(snapshotList: List<Pair<Int, Bitmap?>>) {
             menuBaseView.removeAllViews()
 
+            // Icon properties
             val instanceIconHeight = getDimensionPixelSize(ICON_HEIGHT_DP)
             val instanceIconWidth = getDimensionPixelSize(ICON_WIDTH_DP)
             val iconRadius = getDimensionPixelSize(ICON_RADIUS_DP)
             val iconMargin = getDimensionPixelSize(ICON_MARGIN_DP)
+            // Focus border properties
             val primaryColor = context.getColor(com.android.internal.R.color.materialColorPrimary)
             val hoverBorderWidth = getDimensionPixelSize(ICON_HOVER_BORDER_WIDTH_DP).toInt()
             val hoverBorderRadius = getDimensionPixelSize(ICON_RADIUS_DP + ICON_HOVER_BORDER_GAP_DP)
             val hoverBorderGap = getDimensionPixelSize(ICON_HOVER_BORDER_GAP_DP).toInt()
+            // Close button properties
+            val closeIconSize = getDimensionPixelSize(CLOSE_ICON_SIZE_DP).toInt()
+            val closeIconPadding = getDimensionPixelSize(CLOSE_ICON_PADDING_DP).toInt()
+            val closeIconMargin =
+                getDimensionPixelSize(CLOSE_ICON_MARGIN_DP +
+                    ICON_HOVER_BORDER_GAP_DP + ICON_HOVER_BORDER_WIDTH_DP).toInt()
+            val closeIconBackgroundColor =
+                context.getColor(com.android.internal.R.color.system_primary_light)
+            val iconColor = context.getColor(com.android.internal.R.color.system_on_primary_light)
             var rowLayout: LinearLayout? = null
 
             scrollableMenuHeight =
@@ -249,24 +269,62 @@ abstract class ManageWindowsViewContainer(
                 val appSnapshotButton = createAppSnapshotButton(
                     iconIndex, iconRadius, instanceIconWidth, instanceIconHeight, snapshotBitmap
                 )
-
+                val closeButton = createCloseButton(
+                    taskId, closeIconSize, closeIconPadding,
+                    closeIconMargin, closeIconBackgroundColor, iconColor
+                )
                 val container = createItemViewContainer(
                     taskId,
                     iconIndex,
                     instanceIconWidth,
                     instanceIconHeight,
                     iconMargin,
-                    appSnapshotButton,
                     primaryColor,
                     hoverBorderWidth,
                     hoverBorderRadius,
-                    hoverBorderGap
+                    hoverBorderGap,
+                    appSnapshotButton,
+                    closeButton
                 )
 
                 rowLayout?.addView(container)
                 container.alpha = 0f
                 iconViews += container
             }
+        }
+
+        private fun createCloseButton(
+            taskId: Int,
+            closeIconBackgroundSize: Int,
+            closeIconPadding: Int,
+            closeIconMargin: Int,
+            iconBackgroundColor: Int,
+            iconColor: Int,
+        ): ImageView? {
+            if (onCloseClickListener == null) {
+                return null
+            }
+            val closeButton = ImageView(context)
+            closeButton.setImageResource(com.android.internal.R.drawable.ic_close)
+            closeButton.imageTintList = ColorStateList.valueOf(iconColor)
+
+            val background = GradientDrawable()
+            background.shape = GradientDrawable.OVAL
+            background.setColor(iconBackgroundColor)
+            closeButton.background = background
+            closeButton.setPadding(
+                closeIconPadding,
+                closeIconPadding,
+                closeIconPadding,
+                closeIconPadding
+            )
+
+            val lp = FrameLayout.LayoutParams(closeIconBackgroundSize, closeIconBackgroundSize)
+            lp.gravity = Gravity.TOP or Gravity.END
+            lp.setMargins(closeIconMargin, closeIconMargin, closeIconMargin, closeIconMargin)
+            closeButton.layoutParams = lp
+            closeButton.setOnClickListener { onCloseClickListener?.invoke(taskId) }
+            return closeButton
         }
 
         private fun createAppSnapshotButton(
@@ -310,11 +368,12 @@ abstract class ManageWindowsViewContainer(
             instanceIconWidth: Float,
             instanceIconHeight: Float,
             iconMargin: Float,
-            appSnapshotButton: ImageView,
             primaryColor: Int,
             hoverBorderWidth: Int,
             hoverBorderRadius: Float,
-            hoverBorderGap: Int
+            hoverBorderGap: Int,
+            appSnapshotButton: ImageView,
+            closeButton: ImageView? = null
         ): FrameLayout {
             val borderPadding = hoverBorderGap + hoverBorderWidth
             val container = FrameLayout(context)
@@ -339,13 +398,15 @@ abstract class ManageWindowsViewContainer(
             }
             container.layoutParams = containerLayout
 
-            val imageLp = android.widget.FrameLayout.LayoutParams(
+            val imageLp = FrameLayout.LayoutParams(
                 instanceIconWidth.toInt(),
                 instanceIconHeight.toInt()
             )
-            imageLp.gravity = android.view.Gravity.CENTER
+            imageLp.gravity = Gravity.CENTER
             container.addView(appSnapshotButton, imageLp)
-
+            if (closeButton != null) {
+                container.addView(closeButton)
+            }
             container.setOnClickListener { onIconClickListener?.invoke(taskId) }
             container.setOnHoverListener { v, event ->
                 onIconHover(v, event, hoverBorderWidth, hoverBorderRadius, primaryColor)
@@ -407,20 +468,20 @@ abstract class ManageWindowsViewContainer(
          */
         private fun onIconHover(
             v: View,
-            event: android.view.MotionEvent,
+            event: MotionEvent,
             hoverBorderWidth: Int,
             hoverBorderRadius: Float,
             primaryColor: Int
         ): Boolean {
             when (event.actionMasked) {
-                ACTION_HOVER_ENTER -> {
-                    val border = android.graphics.drawable.GradientDrawable().apply {
+                MotionEvent.ACTION_HOVER_ENTER -> {
+                    val border = GradientDrawable().apply {
                         setStroke(hoverBorderWidth, primaryColor)
                         cornerRadius = hoverBorderRadius
                     }
                     v.foreground = border
                 }
-                ACTION_HOVER_EXIT -> {
+                MotionEvent.ACTION_HOVER_EXIT -> {
                     v.foreground = null
                 }
             }
@@ -528,6 +589,9 @@ abstract class ManageWindowsViewContainer(
             private const val ICON_MARGIN_DP = 16f
             private const val ICON_HOVER_BORDER_WIDTH_DP = 3f
             private const val ICON_HOVER_BORDER_GAP_DP = 3f
+            private const val CLOSE_ICON_SIZE_DP = 20f
+            private const val CLOSE_ICON_PADDING_DP = 2f
+            private const val CLOSE_ICON_MARGIN_DP = 8f
             private const val MENU_ELEVATION_DP = 1f
             // LINT.IfChange(MENU_MAX_ICONS_PER_ROW)
             private const val MENU_MAX_ICONS_PER_ROW = 3
