@@ -18,80 +18,90 @@ package com.android.systemui.statusbar.policy
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.content.pm.ServiceInfo
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.provider.Settings
-
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-
-import com.android.systemui.res.R
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.controls.ControlsServiceInfo
-import com.android.systemui.controls.dagger.ControlsComponent
 import com.android.systemui.controls.controller.ControlsController
 import com.android.systemui.controls.controller.SeedResponse
 import com.android.systemui.controls.controller.StructureInfo
+import com.android.systemui.controls.dagger.ControlsComponent
 import com.android.systemui.controls.management.ControlsListingController
 import com.android.systemui.controls.management.ControlsListingController.ControlsListingCallback
+import com.android.systemui.controls.shared.fake
+import com.android.systemui.controls.shared.packageSignatureChecker
+import com.android.systemui.res.R
 import com.android.systemui.settings.UserContextProvider
 import com.android.systemui.statusbar.policy.DeviceControlsControllerImpl.Companion.PREFS_CONTROLS_FILE
 import com.android.systemui.statusbar.policy.DeviceControlsControllerImpl.Companion.PREFS_CONTROLS_SEEDING_COMPLETED
 import com.android.systemui.statusbar.policy.DeviceControlsControllerImpl.Companion.QS_DEFAULT_POSITION
 import com.android.systemui.statusbar.policy.DeviceControlsControllerImpl.Companion.QS_PRIORITY_POSITION
+import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.settings.SecureSettings
-
 import java.util.Optional
 import java.util.function.Consumer
-
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-
 import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito
-import org.mockito.MockitoAnnotations
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
-import org.mockito.ArgumentMatchers.anyInt
-import org.mockito.ArgumentMatchers.any
+import org.mockito.MockitoAnnotations
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class DeviceControlsControllerImplTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class DeviceControlsControllerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
-    @Mock
-    private lateinit var controlsComponent: ControlsComponent
-    @Mock
-    private lateinit var controlsController: ControlsController
-    @Mock
-    private lateinit var controlsListingController: ControlsListingController
-    @Mock
-    private lateinit var callback: DeviceControlsController.Callback
-    @Captor
-    private lateinit var listingCallbackCaptor: ArgumentCaptor<ControlsListingCallback>
-    @Mock
-    private lateinit var structureInfo: StructureInfo
-    @Mock
-    private lateinit var serviceInfo: ServiceInfo
-    @Mock
-    private lateinit var userContextProvider: UserContextProvider
-    @Mock
-    private lateinit var secureSettings: SecureSettings
-    @Captor
-    private lateinit var seedCallback: ArgumentCaptor<Consumer<SeedResponse>>
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
+    private val kosmos = testKosmos()
+
+    @Mock private lateinit var controlsComponent: ControlsComponent
+    @Mock private lateinit var controlsController: ControlsController
+    @Mock private lateinit var controlsListingController: ControlsListingController
+    @Mock private lateinit var callback: DeviceControlsController.Callback
+    @Captor private lateinit var listingCallbackCaptor: ArgumentCaptor<ControlsListingCallback>
+    @Mock private lateinit var structureInfo: StructureInfo
+    @Mock private lateinit var serviceInfo: ServiceInfo
+    @Mock private lateinit var userContextProvider: UserContextProvider
+    @Mock private lateinit var secureSettings: SecureSettings
+    @Captor private lateinit var seedCallback: ArgumentCaptor<Consumer<SeedResponse>>
 
     private lateinit var controlsServiceInfo: ControlsServiceInfo
     private lateinit var controller: DeviceControlsControllerImpl
 
     companion object {
         fun <T> capture(argumentCaptor: ArgumentCaptor<T>): T = argumentCaptor.capture()
+
         fun <T> eq(value: T): T = Mockito.eq(value) ?: value
+
         private val TEST_PKG = "test.pkg"
         private val TEST_COMPONENT = ComponentName(TEST_PKG, "test.class")
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES
+            )
+        }
     }
 
     @Before
@@ -99,26 +109,31 @@ class DeviceControlsControllerImplTest : SysuiTestCase() {
         MockitoAnnotations.initMocks(this)
 
         `when`(controlsComponent.getControlsController())
-                .thenReturn(Optional.of(controlsController))
+            .thenReturn(Optional.of(controlsController))
         `when`(controlsComponent.getControlsListingController())
-                .thenReturn(Optional.of(controlsListingController))
+            .thenReturn(Optional.of(controlsListingController))
 
         `when`(controlsComponent.isEnabled()).thenReturn(true)
 
-        controller = DeviceControlsControllerImpl(
-            mContext,
-            controlsComponent,
-            userContextProvider,
-            secureSettings
-        )
+        controller =
+            DeviceControlsControllerImpl(
+                mContext,
+                controlsComponent,
+                userContextProvider,
+                secureSettings,
+                kosmos.packageSignatureChecker,
+            )
 
         `when`(secureSettings.getInt(Settings.Secure.CONTROLS_ENABLED, 1)).thenReturn(1)
 
         `when`(serviceInfo.componentName).thenReturn(TEST_COMPONENT)
-        controlsServiceInfo = ControlsServiceInfo(mContext, serviceInfo)
+        val packageInfo = PackageInfo().apply { packageName = TEST_PKG }
+        controlsServiceInfo = ControlsServiceInfo(mContext, serviceInfo, packageInfo)
 
         `when`(userContextProvider.userContext).thenReturn(mContext)
-        mContext.getSharedPreferences(PREFS_CONTROLS_FILE, Context.MODE_PRIVATE).edit()
+        mContext
+            .getSharedPreferences(PREFS_CONTROLS_FILE, Context.MODE_PRIVATE)
+            .edit()
             .putStringSet(PREFS_CONTROLS_SEEDING_COMPLETED, emptySet())
             .apply()
     }
@@ -157,19 +172,53 @@ class DeviceControlsControllerImplTest : SysuiTestCase() {
         `when`(controlsController.getFavorites()).thenReturn(emptyList())
         controller.setCallback(callback)
 
-        mContext.getOrCreateTestableResources().addOverride(
-                R.array.config_controlsPreferredPackages,
-                arrayOf(TEST_PKG))
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(R.array.config_controlsPreferredPackages, arrayOf(TEST_PKG))
 
         verify(controlsListingController).addCallback(capture(listingCallbackCaptor))
         listingCallbackCaptor.value.onServicesUpdated(listOf(controlsServiceInfo))
 
-        verify(controlsController).seedFavoritesForComponents(
-            eq(listOf(TEST_COMPONENT)),
-            capture(seedCallback)
-        )
+        verify(controlsController)
+            .seedFavoritesForComponents(eq(listOf(TEST_COMPONENT)), capture(seedCallback))
         seedCallback.value.accept(SeedResponse(TEST_PKG, true))
         verify(callback).onControlsUpdate(QS_DEFAULT_POSITION)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testSeedingEvenWithRejectedPackage_validationFlagDisabled() {
+        `when`(controlsController.getFavorites()).thenReturn(emptyList())
+        kosmos.packageSignatureChecker.fake.rejectedPackages = setOf(TEST_PKG)
+        controller.setCallback(callback)
+
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(R.array.config_controlsPreferredPackages, arrayOf(TEST_PKG))
+
+        verify(controlsListingController).addCallback(capture(listingCallbackCaptor))
+        listingCallbackCaptor.value.onServicesUpdated(listOf(controlsServiceInfo))
+
+        verify(controlsController)
+            .seedFavoritesForComponents(eq(listOf(TEST_COMPONENT)), capture(seedCallback))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testSeedingWithRejectedPackage_notSeeded_validationFlagEnabled() {
+        `when`(controlsController.getFavorites()).thenReturn(emptyList())
+        kosmos.packageSignatureChecker.fake.rejectedPackages = setOf(TEST_PKG)
+        controller.setCallback(callback)
+
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(R.array.config_controlsPreferredPackages, arrayOf(TEST_PKG))
+
+        verify(controlsListingController).addCallback(capture(listingCallbackCaptor))
+        listingCallbackCaptor.value.onServicesUpdated(listOf(controlsServiceInfo))
+
+        verify(controlsController, never())
+            .seedFavoritesForComponents(eq(listOf(TEST_COMPONENT)), capture(seedCallback))
     }
 
     @Test
