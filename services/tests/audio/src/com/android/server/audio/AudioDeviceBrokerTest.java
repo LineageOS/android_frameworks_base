@@ -47,8 +47,8 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.AudioSystem;
 import android.media.BluetoothProfileConnectionInfo;
-import android.platform.test.annotations.Presubmit;
 import android.os.PowerManager;
+import android.platform.test.annotations.Presubmit;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -86,7 +86,13 @@ public class AudioDeviceBrokerTest {
 
     @Before
     public void setUp() throws Exception {
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Context context = new android.content.ContextWrapper(
+                InstrumentationRegistry.getInstrumentation().getTargetContext()) {
+            @Override
+            public void sendStickyBroadcastAsUser(Intent intent, android.os.UserHandle user) {
+                Log.i(TAG, "Suppressing sendStickyBroadcastAsUser for " + intent.getAction());
+            }
+        };
 
         mMockAudioService = mock(AudioService.class);
         SettingsAdapter mockAdapter = mock(SettingsAdapter.class);

@@ -5873,7 +5873,8 @@ public class AudioService extends IAudioService.Stub
     // actual stream activity to take async playback stop into account
     private static final int UPDATE_CONTEXTUAL_VOLUME_DELAY_MS = 500;
 
-    /*package*/ void postUpdateContextualVolumes() {
+    @VisibleForTesting
+    protected void postUpdateContextualVolumes() {
         sendMsg(mAudioHandler, MSG_UPDATE_CONTEXTUAL_VOLUMES, SENDMSG_REPLACE,
                 /*arg1*/ 0, /*arg2*/ 0, TAG, UPDATE_CONTEXTUAL_VOLUME_DELAY_MS);
     }
@@ -7158,7 +7159,8 @@ public class AudioService extends IAudioService.Stub
         broadcastRingerMode(AudioManager.RINGER_MODE_CHANGED_ACTION, ringerMode);
     }
 
-    /* package */ void updateRingerModeMutedStreams() {
+    @VisibleForTesting
+    protected void updateRingerModeMutedStreams() {
         synchronized (mSettingsLock) {
             updateStreamMuteFromRingerMode();
         }
