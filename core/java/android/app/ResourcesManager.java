@@ -39,6 +39,7 @@ import android.hardware.display.DisplayManagerGlobal;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.Trace;
+import android.ravenwood.annotation.RavenwoodIgnore;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.ravenwood.annotation.RavenwoodReplace;
 import android.ravenwood.annotation.RavenwoodThrow;
@@ -469,12 +470,17 @@ public class ResourcesManager {
         return getDisplayMetrics(mResDisplayId, DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
     }
 
+    @RavenwoodIgnore(reason = "Make ResourcesManager independent from DisplayManagerGlobal")
+    private static DisplayManagerGlobal getDisplayManager() {
+        return DisplayManagerGlobal.getInstance();
+    }
+
     /**
      * public so that tests can access and override
      */
     @VisibleForTesting
     public @NonNull DisplayMetrics getDisplayMetrics(int displayId, DisplayAdjustments da) {
-        final DisplayManagerGlobal displayManagerGlobal = DisplayManagerGlobal.getInstance();
+        final DisplayManagerGlobal displayManagerGlobal = getDisplayManager();
         final DisplayMetrics dm = new DisplayMetrics();
         final DisplayInfo displayInfo = displayManagerGlobal != null
                 ? displayManagerGlobal.getDisplayInfo(displayId) : null;
@@ -495,7 +501,7 @@ public class ResourcesManager {
      * apparent display.
      */
     private DisplayMetrics getDisplayMetrics(Configuration config) {
-        final DisplayManagerGlobal displayManagerGlobal = DisplayManagerGlobal.getInstance();
+        final DisplayManagerGlobal displayManagerGlobal = getDisplayManager();
         final DisplayMetrics dm = new DisplayMetrics();
         final DisplayInfo displayInfo = displayManagerGlobal != null
                 ? displayManagerGlobal.getDisplayInfo(mResDisplayId) : null;
@@ -548,6 +554,7 @@ public class ResourcesManager {
      * @param displayId display Id.
      * @param resources The {@link Resources} backing the display adjustments.
      */
+    @RavenwoodThrow(blockedBy = DisplayManagerGlobal.class)
     public Display getAdjustedDisplay(final int displayId, Resources resources) {
         final DisplayManagerGlobal dm = DisplayManagerGlobal.getInstance();
         if (dm == null) {

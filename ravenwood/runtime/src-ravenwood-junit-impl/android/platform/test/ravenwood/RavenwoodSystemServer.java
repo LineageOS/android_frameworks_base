@@ -33,6 +33,7 @@ import android.content.IIntentSender;
 import android.hardware.display.IDisplayManager;
 import android.hardware.input.IInputManager;
 import android.hardware.input.IInputManager_ravenwood;
+import android.os.IInterface;
 import android.os.IUserManager;
 import android.os.ServiceManager;
 import android.os.SystemClock;
@@ -52,6 +53,7 @@ import android.view.WindowManagerGlobal;
 import android.view.autofill.IAutoFillManager;
 
 import com.android.internal.view.IInputMethodManager;
+import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.server.FakeClipboardService;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -62,6 +64,9 @@ import com.android.server.example.BlueManagerService;
 import com.android.server.example.RedManagerService;
 import com.android.server.utils.TimingsTraceAndSlog;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Set;
@@ -87,6 +92,13 @@ public class RavenwoodSystemServer {
     private static final ArrayMap<Class<?>, Class<? extends SystemService>> sKnownServices =
             new ArrayMap<>();
 
+    /**
+     * This list was dumped from a real device.
+     */
+    private static final Path RAVENWOOD_BINDER_SERVICES =
+            Path.of(RavenwoodInternalUtils.getRavenwoodRuntimePath(),
+                    "/ravenwood-data/ravenwood-binder-services.txt");
+
     static {
         // Services provided by a typical shipping device
         sKnownServices.put(ClipboardManager.class, FakeClipboardService.Lifecycle.class);
@@ -101,6 +113,10 @@ public class RavenwoodSystemServer {
     private static SystemServiceManager sServiceManager;
 
     public static void init(Context systemServerContext) {
+        if (RavenwoodEnvironment.getInstance().shouldRegisterAllBinderServices()) {
+            initStubServices();
+        }
+
         // Always start PlatformCompat, regardless of the requested services.
         // PlatformCompat is not really a SystemService, so it won't receive boot phases / etc.
         // This initialization code is copied from SystemServer.java.
@@ -128,6 +144,34 @@ public class RavenwoodSystemServer {
         // TODO: expand to include additional boot phases when relevant
         sServiceManager.startBootPhase(sTimings, SystemService.PHASE_SYSTEM_SERVICES_READY);
         sServiceManager.startBootPhase(sTimings, SystemService.PHASE_BOOT_COMPLETED);
+    }
+
+    private static void initStubServices() {
+        try (var lines = Files.lines(RAVENWOOD_BINDER_SERVICES)) {
+            lines
+                    .filter(line -> !line.startsWith("#"))
+                    .map(line -> line.trim().split(","))
+                    .filter(s -> s.length >= 2)
+                    .forEach(s -> registerStubBinderService(s[0], s[1]));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void registerStubBinderService(String name, String descriptor) {
+        try {
+            var clz = Class.forName(descriptor);
+            if (IInterface.class.isAssignableFrom(clz)) {
+                // Double check that the class implements IInterface
+                var proxy = newProxy((Class<? extends IInterface>) clz, descriptor,
+                        sNotImplementedHandler);
+                ServiceManager.addService(name, proxy.asBinder());
+            }
+        } catch (ClassNotFoundException e) {
+            // Ignore if we cannot find the class using the descriptor, meaning either
+            // the service is not a standard AIDL generated interface, or it was removed.
+        }
     }
 
     private static void maybeRegisterExperimentalServices() {

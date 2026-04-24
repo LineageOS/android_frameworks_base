@@ -2907,7 +2907,7 @@ public final class SystemServiceRegistry {
     }
 
     /** @hide */
-    @RavenwoodKeepWholeClass
+    @RavenwoodKeep
     public static void onServiceNotFound(ServiceNotFoundException e) {
         // We're mostly interested in tracking down long-lived core system
         // components that might stumble if they obtain bad references; just
