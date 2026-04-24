@@ -51,8 +51,10 @@ import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod;
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
+import com.android.wm.shell.windowdecor.WdLog;
 import com.android.wm.shell.windowdecor.WindowDecoration;
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper;
+
 
 /**
  * Utility class that contains logic common to classes implementing {@link DragPositioningCallback}
@@ -60,6 +62,7 @@ import com.android.wm.shell.windowdecor.WindowDecorationWrapper;
  * and applying that change to the task bounds when applicable.
  */
 public class DragPositioningCallbackUtility {
+    private static final String TAG = "DragPositioningCallbackUtility";
     /**
      * Determine the delta between input's current point and the input start point.
      *
@@ -242,6 +245,7 @@ public class DragPositioningCallbackUtility {
         // Otherwise, we restrict deltas to keep task position inside the Rect.
         if (validDragArea.width() == 0) return false;
         boolean result = false;
+        final Rect originalBounds = new Rect(repositionTaskBounds);
         if (repositionTaskBounds.left < validDragArea.left) {
             repositionTaskBounds.offset(validDragArea.left - repositionTaskBounds.left, 0);
             result = true;
@@ -255,6 +259,11 @@ public class DragPositioningCallbackUtility {
         } else if (repositionTaskBounds.top > validDragArea.bottom) {
             repositionTaskBounds.offset(0, validDragArea.bottom - repositionTaskBounds.top);
             result = true;
+        }
+        if (result) {
+            WdLog.logD(TAG, "snapTaskBoundsIfNecessary: snapping bounds from %s to %s "
+                    + "inside validDragArea %s", originalBounds, repositionTaskBounds,
+                    validDragArea);
         }
         return result;
     }

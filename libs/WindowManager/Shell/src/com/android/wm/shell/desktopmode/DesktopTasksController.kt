@@ -6710,10 +6710,22 @@ class DesktopTasksController(
         motionEvent: MotionEvent,
     ): Boolean {
         if (taskInfo.configuration.windowConfiguration.windowingMode != WINDOWING_MODE_FREEFORM) {
+            logD(
+                "onDragPositioningEnd: taskId=%d not in freeform mode, returning early",
+                taskInfo.taskId,
+            )
             return true
         }
 
-        val indicator = getVisualIndicator() ?: return true
+        val indicator =
+            getVisualIndicator()
+                ?: run {
+                    logD(
+                        "onDragPositioningEnd: taskId=%d indicator is null, returning early",
+                        taskInfo.taskId,
+                    )
+                    return true
+                }
         val indicatorType =
             indicator.updateIndicatorType(
                 PointF(inputCoordinate.x, currentDragBounds.top.toFloat())
@@ -6778,6 +6790,13 @@ class DesktopTasksController(
                 if (
                     !desktopState.isEligibleWindowDropTarget(motionEvent.displayId, taskInfo.taskId)
                 ) {
+                    logD(
+                        "onDragPositioningEnd: taskId=%d ineligible drop target displayId=%d, " +
+                            "resetting surface to %s",
+                        taskInfo.taskId,
+                        motionEvent.displayId,
+                        dragStartBounds,
+                    )
                     // The task surface was moved off-screen during the drag operation.
                     // If the window is dropped on an ineligible display, this resets
                     // the surface to its original position.
@@ -6807,6 +6826,12 @@ class DesktopTasksController(
                     newDisplayId != taskInfo.getDisplayId() && displayAreaInfo != null
 
                 if (!isCrossDisplayDrag && destinationBounds == dragStartBounds) {
+                    logD(
+                        "onDragPositioningEnd: taskId=%d no change in bounds and same display, " +
+                            "resetting to original location %s",
+                        taskInfo.taskId,
+                        dragStartBounds,
+                    )
                     // There's no actual difference between the start and end bounds, so while a
                     // WCT change isn't needed, the dragged surface still needs to be snapped back
                     // to its original location.
