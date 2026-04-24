@@ -28,6 +28,7 @@ import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 import static com.android.wm.shell.transition.Transitions.TransitionObserver;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -40,6 +41,7 @@ import android.window.TransitionInfo;
 
 import com.android.internal.protolog.ProtoLog;
 import com.android.window.flags.Flags;
+import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.FocusTransitionListener;
 import com.android.wm.shell.shared.IFocusTransitionListener;
@@ -74,17 +76,22 @@ public class FocusTransitionObserver {
 
     private final ArraySet<RunningTaskInfo> mTmpTasksToBeNotified = new ArraySet<>();
 
+    @Nullable private final DisplayController mDisplayController;
+
     /**
      * Constructor for when this class is only used to track state.
      */
     public FocusTransitionObserver() {
         mShellCommandHandler = null;
+        mDisplayController = null;
     }
 
     public FocusTransitionObserver(
             @NonNull ShellInit shellInit,
-            @NonNull ShellCommandHandler shellCommandHandler) {
+            @NonNull ShellCommandHandler shellCommandHandler,
+            @NonNull DisplayController displayController) {
         mShellCommandHandler = shellCommandHandler;
+        mDisplayController = displayController;
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -153,7 +160,19 @@ public class FocusTransitionObserver {
 
             if (change.hasFlags(FLAG_IS_DISPLAY) && change.hasFlags(FLAG_MOVED_TO_TOP)) {
                 if (mFocusedDisplayId != change.getEndDisplayId()) {
-                    updateFocusedDisplay(change.getEndDisplayId());
+                    // TODO(b/514358772): Investigate why close lid moves the display to the
+                    //  front rather than just changing the physical device used.
+                    if (mDisplayController != null &&
+                        mDisplayController.getDisplay(mFocusedDisplayId) == null) {
+                            ProtoLog.d(
+                                ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                                "%s: mFocusedDisplayId=%d is disconnected; wait until "
+                                        + "after disconnect transition to update focus state.",
+                                TAG,
+                                mFocusedDisplayId);
+                    } else {
+                        updateFocusedDisplay(change.getEndDisplayId());
+                    }
                 }
             }
         }
