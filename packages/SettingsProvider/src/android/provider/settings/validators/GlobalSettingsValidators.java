@@ -506,6 +506,12 @@ public class GlobalSettingsValidators {
                 new InclusiveIntegerRangeValidator(
                         Global.Wearable.GESTURE_CUSTOMIZE_ALARM_PRIMARY_ACTION_SNOOZE,
                         Global.Wearable.GESTURE_CUSTOMIZE_ALARM_PRIMARY_ACTION_DISMISS));
+        VALIDATORS.put(
+                Global.Wearable.GESTURE_CUSTOMIZE_WATCHFACE_PRIMARY_ACTION,
+                new InclusiveIntegerRangeValidator(
+                        Global.Wearable.GESTURE_CUSTOMIZE_WATCHFACE_PRIMARY_ACTION_OPEN_ONGOING,
+                        Global.Wearable.GESTURE_CUSTOMIZE_WATCHFACE_PRIMARY_ACTION_EXTERNAL_DEVICE
+                ));
         VALIDATORS.put(Global.Wearable.REMOTE_GESTURES_ENABLED, BOOLEAN_VALIDATOR);
         VALIDATORS.put(Global.Wearable.WEAR_BUG_REPORT_WARNING_VISIBILITY_STATE, BOOLEAN_VALIDATOR);
         VALIDATORS.put(Global.Wearable.ALWAYS_ROUTE_GESTURES_TO_REMOTE_CLIENTS, BOOLEAN_VALIDATOR);
