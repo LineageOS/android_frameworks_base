@@ -1078,9 +1078,18 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             mFlags |= WindowManager.TRANSIT_FLAG_INVISIBLE;
             return;
         }
-        // Activity doesn't need to capture snapshot if the starting window has associated to task.
         if (wc.asActivityRecord() != null) {
             final ActivityRecord activityRecord = wc.asActivityRecord();
+            if (com.android.window.flags.Flags.skipScreenshotIfNoWindowDrawn()) {
+                final WindowState mainWin = activityRecord
+                        .findMainWindow(true /* includeStartingApp */);
+                if (mainWin == null || !mainWin.isDrawn()) {
+                    // Surface has no valid content, skip capture to avoid black snapshot
+                    return;
+                }
+            }
+            // Activity doesn't need to capture snapshot if the starting window has associated to
+            // task.
             if (activityRecord.mStartingData != null
                     && activityRecord.mStartingData.mAssociatedTask != null) {
                 return;

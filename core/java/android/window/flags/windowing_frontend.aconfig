@@ -539,6 +539,16 @@ flag {
 }
 
 flag {
+    name: "skip_screenshot_if_no_window_drawn"
+    namespace: "windowing_frontend"
+    description: "Skip capture screenshot for an activity if no main window is drawn."
+    bug: "505919756"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "affect_system_bar_during_transition"
     namespace: "windowing_frontend"
     description: "Use visibleRequest to determine whether an activity will affect SystemUI properties."
