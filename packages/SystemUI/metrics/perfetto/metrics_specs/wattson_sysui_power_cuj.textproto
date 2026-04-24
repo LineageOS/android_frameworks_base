@@ -5,18 +5,19 @@ metric_template_spec {
   # Dimensions
   # ==========================================================
 
-  dimensions: "period_id"
   dimensions: "period_name"
+  dimensions: "period_id"
+
 
   # ==========================================================
   # Values
   # ==========================================================
 
   value_columns: "period_dur"
-  value_columns: "total_sysui_estimated_mws"
-  value_columns: "total_sysui_estimated_mw"
-  value_columns: "total_estimated_mws"
-  value_columns: "total_estimated_mw"
+  value_columns: "total_sysui_cpu_estimated_mws"
+  value_columns: "total_sysui_cpu_estimated_mw"
+  value_columns: "total_cpu_estimated_mws"
+  value_columns: "total_cpu_estimated_mw"
 
   # ==========================================================
   # Query (Data Source)
@@ -47,29 +48,40 @@ metric_template_spec {
                   ) AS is_special_sysui_process
               FROM wattson_threads_aggregation!(wattson_window_atrace_apps) AS metrics
               JOIN android_jank_cuj AS cuj ON cuj.cuj_id = metrics.period_id
+            ),
+            aggregated_metrics AS (
+              SELECT
+                  period_id,
+                  period_name,
+                  period_dur,
+                  SUM(COALESCE(estimated_mws, 0)) as total_cpu_estimated_mws,
+                  SUM(COALESCE(estimated_mw, 0)) as total_cpu_estimated_mw,
+                  SUM(CASE
+                    -- 1. Match specific SystemUI processes
+                    WHEN is_special_sysui_process THEN COALESCE(estimated_mws, 0)
+                    -- 2. Match RenderThreads if we don't hit the above is_special_sysui_process case
+                    WHEN thread_name = 'RenderThread' THEN COALESCE(estimated_mws, 0)
+                    ELSE 0
+                  END) AS total_sysui_cpu_estimated_mws,
+                  SUM(CASE
+                    -- 1. Match specific SystemUI processes
+                    WHEN is_special_sysui_process THEN COALESCE(estimated_mw, 0)
+                    -- 2. Match RenderThreads if we don't hit the above is_special_sysui_process case
+                    WHEN thread_name = 'RenderThread' THEN COALESCE(estimated_mw, 0)
+                    ELSE 0
+                  END) AS total_sysui_cpu_estimated_mw
+              FROM thread_metrics
+              GROUP BY period_id, period_name, period_dur
             )
             SELECT
-                period_id,
+                ROW_NUMBER() OVER (PARTITION BY period_name ORDER BY period_id) AS period_id,
                 period_name,
                 period_dur,
-                SUM(COALESCE(estimated_mws, 0)) as total_estimated_mws,
-                SUM(COALESCE(estimated_mw, 0)) as total_estimated_mw,
-                SUM(CASE
-                  -- 1. Match specific SystemUI processes
-                  WHEN is_special_sysui_process THEN COALESCE(estimated_mws, 0)
-                  -- 2. Match RenderThreads if we don't hit the above is_special_sysui_process case
-                  WHEN thread_name = 'RenderThread' THEN COALESCE(estimated_mws, 0)
-                  ELSE 0
-                END) AS total_sysui_estimated_mws
-                SUM(CASE
-                  -- 1. Match specific SystemUI processes
-                  WHEN is_special_sysui_process THEN COALESCE(estimated_mw, 0)
-                  -- 2. Match RenderThreads if we don't hit the above is_special_sysui_process case
-                  WHEN thread_name = 'RenderThread' THEN COALESCE(estimated_mw, 0)
-                  ELSE 0
-                END) AS total_sysui_estimated_mw
-            FROM thread_metrics
-            GROUP BY period_id, period_name"
+                total_cpu_estimated_mws,
+                total_cpu_estimated_mw,
+                total_sysui_cpu_estimated_mws,
+                total_sysui_cpu_estimated_mw
+            FROM aggregated_metrics"
 
     }
     referenced_modules: "wattson.aggregation"
