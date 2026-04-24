@@ -89,3 +89,10 @@ message EncodedClipDataItem {
   string html_text = 2;
   string raw_uri = 3;
 }
+
+message EncodedClipData {
+  string label = 1;
+  bool is_sensitive = 2;
+  int64 timestamp_ms = 3;
+  repeated EncodedClipDataItem items = 4;
+}
