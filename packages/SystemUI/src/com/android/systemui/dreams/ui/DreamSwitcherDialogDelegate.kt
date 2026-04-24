@@ -20,6 +20,7 @@ import android.content.Context
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dream.ui.composable.DreamSwitcherDialog
+import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.ui.viewmodel.DreamDialogController
 import com.android.systemui.dreams.ui.viewmodel.DreamSwitcherDialogViewModel
 import com.android.systemui.res.R
@@ -37,15 +38,17 @@ constructor(
     private val viewModelFactory: DreamSwitcherDialogViewModel.Factory,
     @param:Application private val context: Context,
     @Assisted private val dialogController: DreamDialogController,
-) : SystemUIDialog.Delegate {
-    override fun createDialog(): SystemUIDialog {
+) {
+    fun createDialog(initialPlaylist: DreamPlaylistModel): SystemUIDialog {
         return dialogFactory
             .create(
                 context,
                 theme = R.style.Theme_SystemUI_Dialog_SelectDream,
                 dismissOnDeviceLock = false,
             ) {
-                PlatformTheme { DreamSwitcherDialog(viewModelFactory, dialogController) }
+                PlatformTheme {
+                    DreamSwitcherDialog(viewModelFactory, dialogController, initialPlaylist)
+                }
             }
             .also { dialog ->
                 val title = context.getString(R.string.dream_switcher_choose_screensaver)

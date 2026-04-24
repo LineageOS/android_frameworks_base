@@ -34,7 +34,6 @@ import com.android.systemui.settings.UserTracker
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -51,7 +50,6 @@ constructor(
     private companion object {
         const val TAG = "DreamEdgeSwipeViewModel"
         val SWITCH_TIMEOUT = 500.milliseconds
-        val CANCEL_ANIMATION_DELAY = 250.milliseconds
     }
 
     private val _uiState = MutableStateFlow(EdgeSwipeUiModel())
@@ -128,23 +126,21 @@ constructor(
                 isCommitted = committed,
                 releaseVelocityX = clampedVelocity,
             )
+    }
 
+    fun onSwipeAnimationFinished() {
         val targetDream = _uiState.value.targetDream
         if (targetDream == null) {
-            Log.w(TAG, "No target dream on swipe end")
+            Log.w(TAG, "No target dream on animation finished")
             return
         }
 
         val currentGeneration = swipeGeneration
 
         enqueueOnActivatedScope {
-            if (committed) {
+            if (_uiState.value.isCommitted) {
                 interactor.setActiveDream(targetDream.componentName, userTracker.userHandle)
                 waitForDreamSwitch(targetDream.componentName)
-            } else {
-                // If cancelled, wait just long enough for the snap-back animation
-                // to finish before hiding the UI.
-                delay(CANCEL_ANIMATION_DELAY)
             }
 
             // Only clear state if a new swipe hasn't already started

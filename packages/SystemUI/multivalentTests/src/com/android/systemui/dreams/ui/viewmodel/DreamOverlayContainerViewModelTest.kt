@@ -38,6 +38,7 @@ import com.android.systemui.settings.userTracker
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import org.junit.Before
 import org.junit.Test
@@ -47,6 +48,7 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class DreamOverlayContainerViewModelTest : SysuiTestCase() {
@@ -55,53 +57,50 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
 
     private lateinit var activatableJob: Job
 
-    private val Kosmos.dialog: SystemUIDialog by
-        Kosmos.Fixture {
-            var dismissListener: DialogInterface.OnDismissListener? = null
-            var showListener: DialogInterface.OnShowListener? = null
+    private val Kosmos.dialog: SystemUIDialog by Kosmos.Fixture {
+        var dismissListener: DialogInterface.OnDismissListener? = null
+        var showListener: DialogInterface.OnShowListener? = null
 
-            mock {
-                on { setOnDismissListener(any()) } doAnswer
-                    { invocation ->
-                        dismissListener = invocation.getArgument(0)
-                    }
+        mock {
+            on { setOnDismissListener(any()) } doAnswer
+                { invocation ->
+                    dismissListener = invocation.getArgument(0)
+                }
 
-                on { dismiss() } doAnswer
-                    { invocation ->
-                        dismissListener?.onDismiss(invocation.mock as DialogInterface)
-                        Unit
-                    }
+            on { dismiss() } doAnswer
+                { invocation ->
+                    dismissListener?.onDismiss(invocation.mock as DialogInterface)
+                    Unit
+                }
 
-                on { setOnShowListener(any()) } doAnswer
-                    { invocation ->
-                        showListener = invocation.getArgument(0)
-                    }
+            on { setOnShowListener(any()) } doAnswer
+                { invocation ->
+                    showListener = invocation.getArgument(0)
+                }
 
-                on { show() } doAnswer
-                    { invocation ->
-                        showListener?.onShow(invocation.mock as DialogInterface)
-                        Unit
-                    }
-            }
+            on { show() } doAnswer
+                { invocation ->
+                    showListener?.onShow(invocation.mock as DialogInterface)
+                    Unit
+                }
         }
+    }
 
-    private val Kosmos.dialogDelegate: DreamSwitcherDialogDelegate by
-        Kosmos.Fixture {
-            val d = dialog
-            mock { on { createDialog() } doReturn d }
-        }
+    private val Kosmos.dialogDelegate: DreamSwitcherDialogDelegate by Kosmos.Fixture {
+        val d = dialog
+        mock { on { createDialog(any()) } doReturn d }
+    }
 
-    private val Kosmos.dialogDelegateFactory: DreamSwitcherDialogDelegate.Factory by
-        Kosmos.Fixture { DreamSwitcherDialogDelegate.Factory { dialogDelegate } }
+    private val Kosmos.dialogDelegateFactory: DreamSwitcherDialogDelegate.Factory by Kosmos
+        .Fixture { DreamSwitcherDialogDelegate.Factory { dialogDelegate } }
 
-    private val Kosmos.underTest: DreamOverlayContainerViewModel by
-        Kosmos.Fixture {
-            DreamOverlayContainerViewModel(
-                dreamInteractor,
-                dialogDelegateFactory,
-                dreamEdgeSwipeViewModelFactory,
-            )
-        }
+    private val Kosmos.underTest: DreamOverlayContainerViewModel by Kosmos.Fixture {
+        DreamOverlayContainerViewModel(
+            dreamInteractor,
+            dialogDelegateFactory,
+            dreamEdgeSwipeViewModelFactory,
+        )
+    }
 
     @Before
     fun setUp() {
@@ -110,59 +109,62 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun showDialog_succeedsIfSingleDream() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
-
-            assertThat(underTest.showDialog()).isTrue()
-            assertThat(underTest.dialogShowing).isTrue()
-        }
-
-    @Test
-    fun showDialog_succeedsIfMultipleDreams() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
-
-            assertThat(underTest.showDialog()).isTrue()
-            assertThat(underTest.dialogShowing).isTrue()
-        }
+    fun showDialog_showsWhenPlaylistEmpty() = kosmos.runTest {
+        // We removed the `isEmpty()` guard, so the dialog should successfully show
+        // even in the <1% scenario where the dreams haven't loaded yet.
+        assertThat(underTest.showDialog()).isTrue()
+        assertThat(underTest.dialogShowing).isTrue()
+    }
 
     @Test
-    fun dismissDialog_resetsState() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
+    fun showDialog_succeedsIfSingleDream() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
 
-            assertThat(underTest.showDialog()).isTrue()
-            assertThat(underTest.dialogShowing).isTrue()
-
-            underTest.dismissDialog()
-
-            assertThat(underTest.dialogShowing).isFalse()
-        }
+        assertThat(underTest.showDialog()).isTrue()
+        assertThat(underTest.dialogShowing).isTrue()
+    }
 
     @Test
-    fun accessibilityAction_nonNullIfSingleDream() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
+    fun showDialog_succeedsIfMultipleDreams() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
 
-            assertThat(underTest.dreamSwitcherAction).isNotNull()
-            assertThat(underTest.dialogShowing).isFalse()
-
-            underTest.dreamSwitcherAction?.action?.invoke()
-            assertThat(underTest.dialogShowing).isTrue()
-        }
+        assertThat(underTest.showDialog()).isTrue()
+        assertThat(underTest.dialogShowing).isTrue()
+    }
 
     @Test
-    fun accessibilityAction_nonNullIfMultipleDreams() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
+    fun dismissDialog_resetsState() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
 
-            assertThat(underTest.dreamSwitcherAction).isNotNull()
-            assertThat(underTest.dialogShowing).isFalse()
+        assertThat(underTest.showDialog()).isTrue()
+        assertThat(underTest.dialogShowing).isTrue()
 
-            underTest.dreamSwitcherAction?.action?.invoke()
-            assertThat(underTest.dialogShowing).isTrue()
-        }
+        underTest.dismissDialog()
+
+        assertThat(underTest.dialogShowing).isFalse()
+    }
+
+    @Test
+    fun accessibilityAction_nonNullIfSingleDream() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
+
+        assertThat(underTest.dreamSwitcherAction).isNotNull()
+        assertThat(underTest.dialogShowing).isFalse()
+
+        underTest.dreamSwitcherAction?.action?.invoke()
+        assertThat(underTest.dialogShowing).isTrue()
+    }
+
+    @Test
+    fun accessibilityAction_nonNullIfMultipleDreams() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
+
+        assertThat(underTest.dreamSwitcherAction).isNotNull()
+        assertThat(underTest.dialogShowing).isFalse()
+
+        underTest.dreamSwitcherAction?.action?.invoke()
+        assertThat(underTest.dialogShowing).isTrue()
+    }
 
     private fun Kosmos.setDreamPlaylist(
         vararg dreams: DreamItemModel,
@@ -170,6 +172,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     ): DreamPlaylistModel {
         val playlist = DreamPlaylistModel(dreams.toList(), activeIndex)
         dreamRepository.fake.setDreamState(userTracker.userHandle, playlist)
+
         return playlist
     }
 

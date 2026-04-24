@@ -63,6 +63,23 @@ class DreamInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun testDreamUiItemsIsExposed() =
+        kosmos.runTest {
+            val component = ComponentName("test", "pkg")
+            val dreamPlaylist =
+                DreamPlaylistModel(dreams = listOf(DreamItemModel(component)), activeIndex = 0)
+
+            fakeUserRepository.setSelectedUserInfo(USER_1)
+            dreamRepository.fake.setDreamState(USER_1.userHandle, dreamPlaylist)
+
+            val dreamUiItems by collectLastValue(underTest.dreamUiItems)
+
+            assertThat(dreamUiItems).isNotNull()
+            assertThat(dreamUiItems).hasSize(1)
+            assertThat(dreamUiItems?.first()?.componentName).isEqualTo(component)
+        }
+
+    @Test
     fun testDreamPlaylistIsExposed() =
         kosmos.runTest {
             val dreamPlaylist =
