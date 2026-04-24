@@ -933,6 +933,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         /* trueValue= */ PolicyIdentifier.BLUETOOTH_SHARING_DISALLOWED,
                         /* falseValue= */ PolicyIdentifier.BLUETOOTH_SHARING_ALLOWED));
 
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.SAFE_BOOT,
+                        dpms.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_SAFE_BOOT),
+                        /* trueValue= */ PolicyIdentifier.SAFE_BOOT_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.SAFE_BOOT_ALLOWED));
+
         // NEW HANDLERS SHOULD GO IN {@link PolicyHandlerFactory}, NOT HERE!
         //
         // Handlers should only be added here if you are migrating a pre-existing policy and your

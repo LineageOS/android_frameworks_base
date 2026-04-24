@@ -26,6 +26,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD;
 import static android.Manifest.permission.SET_TIME;
@@ -43,6 +44,7 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_AUTO_TIME_Z
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
@@ -806,6 +808,58 @@ public final class PolicyIdentifier<T> {
                             mostRestrictive = {ASSIST_CONTENT_DISALLOWED, ASSIST_CONTENT_ALLOWED}))
     public static final PolicyIdentifier<Integer> ASSIST_CONTENT =
             new PolicyIdentifier<>("ASSIST_CONTENT");
+
+    /** Safe boot is disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    public static final int SAFE_BOOT_DISALLOWED = 1;
+
+    /** Safe boot is allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    public static final int SAFE_BOOT_ALLOWED = 2;
+
+    /**
+     * Possible values {@link SAFE_BOOT}
+     *
+     * @hide
+     */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"SAFE_BOOT_"},
+            value = {
+                SAFE_BOOT_DISALLOWED,
+                SAFE_BOOT_ALLOWED,
+            })
+    public @interface SafeBootValue {}
+
+    /**
+     * Policy that controls whether the user is allowed to reboot the device into safe boot mode.
+     *
+     * <p>Note: This policy shares internal state with {@link
+     * android.os.UserManager#DISALLOW_SAFE_BOOT}. Using both simultaneously will cause undefined
+     * behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_SAFE_BOOT,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED,
+                                            financedDeviceOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = SafeBootValue.class,
+            defaultValue = SAFE_BOOT_ALLOWED,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> SAFE_BOOT = new PolicyIdentifier<>("SAFE_BOOT");
 
     // Make sure to update the policy metadata file when updating the definitions above by running
     // the following commands:

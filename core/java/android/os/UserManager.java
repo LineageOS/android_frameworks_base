@@ -1540,6 +1540,11 @@ public class UserManager {
      * <p>Holders of the permission
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_SAFE_BOOT}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.PolicyIdentifier#SAFE_BOOT}. Using both simultaneously will
+     * cause undefined behavior.
+     * }}
      *
      * <p>The default value is <code>false</code>.
      *
