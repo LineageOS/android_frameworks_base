@@ -16,7 +16,6 @@
 
 package com.android.internal.policy;
 
-import static android.provider.Settings.Global.DEVELOPMENT_FORCE_RESIZABLE_ACTIVITIES;
 import static android.view.View.SYSTEM_UI_LAYOUT_FLAGS;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -431,11 +430,7 @@ public class PhoneWindow extends Window implements MenuBuilder.Callback {
                 onViewRootImplSet(viewRoot);
             }
         }
-        // Even though the device doesn't support picture-in-picture mode,
-        // an user can force using it through developer options.
-        boolean forceResizable = Settings.Global.getInt(context.getContentResolver(),
-                DEVELOPMENT_FORCE_RESIZABLE_ACTIVITIES, 0) != 0;
-        mSupportsPictureInPicture = forceResizable || context.getPackageManager().hasSystemFeature(
+        mSupportsPictureInPicture = context.getPackageManager().hasSystemFeature(
                 PackageManager.FEATURE_PICTURE_IN_PICTURE);
         mActivityConfigCallback = activityConfigCallback;
     }
