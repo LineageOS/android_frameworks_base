@@ -17,13 +17,6 @@ flag {
 }
 
 flag {
-    name: "enable_report_usb_data_compliance_warning"
-    namespace: "system_sw_usb"
-    description: "Enable reporting USB data compliance warnings from HAL when set"
-    bug: "296119135"
-}
-
-flag {
     name: "enable_udc_sysfs_usb_state_update"
     namespace: "system_sw_usb"
     description: "Enable usb state update based on udc sysfs"
