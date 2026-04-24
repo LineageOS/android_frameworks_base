@@ -16,7 +16,20 @@
 
 package com.android.systemui.dreams.domain.interactor
 
+import android.content.applicationContext
 import com.android.systemui.dreams.data.repository.dreamRepository
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.settings.userTracker
 
-val Kosmos.dreamInteractor: DreamInteractor by Kosmos.Fixture { DreamInteractor(dreamRepository) }
+val Kosmos.dreamInteractor: DreamInteractor by
+    Kosmos.Fixture {
+        DreamInteractor(
+            repository = dreamRepository,
+            context = applicationContext,
+            userTracker = userTracker,
+            bgDispatcher = testDispatcher,
+            applicationScope = applicationCoroutineScope,
+        )
+    }

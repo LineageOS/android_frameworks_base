@@ -30,7 +30,6 @@ import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.ui.model.DreamItemUiModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
@@ -61,9 +60,9 @@ class DreamSwitcherDialogViewModelTest : SysuiTestCase() {
             context,
             dreamInteractor,
             userTracker,
-            testDispatcher,
             activityStarter,
             dreamDialogController,
+            DreamPlaylistModel.EMPTY,
         )
     }
 

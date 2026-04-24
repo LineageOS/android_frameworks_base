@@ -69,6 +69,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.ui.model.DreamItemUiModel
 import com.android.systemui.dreams.ui.viewmodel.DreamDialogController
 import com.android.systemui.dreams.ui.viewmodel.DreamSwitcherDialogViewModel
@@ -107,10 +108,11 @@ private object Dimensions {
 fun DreamSwitcherDialog(
     viewModelFactory: DreamSwitcherDialogViewModel.Factory,
     dialogController: DreamDialogController,
+    initialPlaylist: DreamPlaylistModel,
 ) {
     val viewModel =
         rememberViewModel(traceName = "DreamSwitcherDialog") {
-            viewModelFactory.create(dialogController)
+            viewModelFactory.create(dialogController, initialPlaylist)
         }
 
     DreamSelectionDialog(
@@ -150,14 +152,6 @@ fun DreamSelectionDialog(
                 },
         verticalArrangement = Arrangement.spacedBy(Dimensions.DialogSpacing),
     ) {
-        if (dreamInfos.isEmpty()) {
-            Text(
-                stringResource(R.string.dream_switcher_select_dream_title),
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-            return@Column
-        }
-
         val selectedUiDreamInfo = dreamInfos.firstOrNull { it.active }
 
         Box(

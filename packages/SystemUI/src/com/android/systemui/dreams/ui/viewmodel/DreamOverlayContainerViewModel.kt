@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import com.android.app.tracing.coroutines.coroutineScopeTraced
 import com.android.systemui.dreams.domain.interactor.DreamInteractor
 import com.android.systemui.dreams.shared.model.AccessibilityActionModel
+import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.touch.DreamSwipeDelegate
 import com.android.systemui.dreams.ui.DreamSwitcherDialogDelegate
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -34,7 +35,7 @@ import dagger.assisted.AssistedInject
 class DreamOverlayContainerViewModel
 @AssistedInject
 constructor(
-    dreamInteractor: DreamInteractor,
+    private val dreamInteractor: DreamInteractor,
     private val dialogDelegateFactory: DreamSwitcherDialogDelegate.Factory,
     edgeSwipeViewModelFactory: DreamEdgeSwipeViewModel.Factory,
 ) : HydratedActivatable(enableEnqueuedActivations = true), DreamDialogController {
@@ -69,10 +70,12 @@ constructor(
     val swipeDelegate: DreamSwipeDelegate
         get() = edgeSwipeViewModel
 
+    private val dreamState by dreamInteractor.dreamState.hydratedStateOf(DreamPlaylistModel.EMPTY)
+
     override fun showDialog(): Boolean {
         if (currentDialog == null) {
             currentDialog =
-                dialogDelegate.createDialog().apply {
+                dialogDelegate.createDialog(dreamState).apply {
                     setOnShowListener { dialogShowing = true }
                     setOnDismissListener {
                         dialogShowing = false
