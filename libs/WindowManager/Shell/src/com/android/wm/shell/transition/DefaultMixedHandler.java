@@ -546,7 +546,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
                 mPinnedLayerHandler.augmentRequestDismissPinnedTask(transition, request, out);
             }
             if (PipFlags.isPip2ExperimentEnabled() && mSplitHandler.isSplitScreenVisible()) {
-                mSplitHandler.removePipFromSplitIfNeeded(request, out);
+                mSplitHandler.removePipFromSplitIfNeeded(request, out, false);
             }
             mSplitHandler.addEnterOrExitForPipIfNeeded(request, out);
             if (TransitionUtil.isOpeningType(request.getType())

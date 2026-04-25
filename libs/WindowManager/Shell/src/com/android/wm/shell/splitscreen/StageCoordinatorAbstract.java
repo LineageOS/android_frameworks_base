@@ -311,9 +311,11 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
      * and this method is provided to explicitly prepare an exit in that case.
      *
      * This is only called if request Split to PiP returns `true`.
+     *
+     * @param splitToTop Whether the remaining split task should remain on top or go to the bottom.
      */
     public abstract void removePipFromSplitIfNeeded(@NonNull TransitionRequestInfo request,
-            @NonNull WindowContainerTransaction outWCT);
+            @NonNull WindowContainerTransaction outWCT, boolean splitToTop);
 
     /**
      * This is used for mixed-transition scenarios (specifically when transitioning one split task

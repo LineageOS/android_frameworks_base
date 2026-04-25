@@ -35,6 +35,7 @@ import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSIT
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_MAIN;
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_SIDE;
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_UNDEFINED;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_CHILD_TASK_ENTER_PIP;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_DESKTOP_MODE;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_DRAG_DIVIDER;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_UNKNOWN;
@@ -81,6 +82,7 @@ import android.view.SurfaceControl;
 import android.window.DisplayAreaInfo;
 import android.window.RemoteTransition;
 import android.window.TransitionInfo;
+import android.window.TransitionRequestInfo;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 import android.window.WindowContainerTransaction.HierarchyOp;
@@ -1482,5 +1484,73 @@ public class StageCoordinatorTests extends ShellTestCase {
                 .isEqualTo(mStageCoordinator.getSideStagePosition());
         assertThat(mStageCoordinator.getSplitPositionIgnoreVisible(unknownTaskId))
                 .isEqualTo(SPLIT_POSITION_UNDEFINED);
+    }
+
+    @Test
+    public void testPrepareExitSplitScreen_ChildTaskEnterPip_MainStageToTop() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_MAIN, mWct,
+                EXIT_REASON_CHILD_TASK_ENTER_PIP);
+
+        verify(mSideStage).removeAllTasks(eq(mWct), eq(false), any());
+        verify(mMainStage).deactivate(eq(mWct), eq(true), any());
+    }
+
+    @Test
+    public void testPrepareExitSplitScreen_ChildTaskEnterPip_SideStageToTop() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_SIDE, mWct,
+                EXIT_REASON_CHILD_TASK_ENTER_PIP);
+
+        verify(mSideStage).removeAllTasks(eq(mWct), eq(true), any());
+        verify(mMainStage).deactivate(eq(mWct), eq(false), any());
+    }
+
+    @Test
+    public void testPrepareExitSplitScreen_ChildTaskEnterPip_UnkonwnStageToTop() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_UNDEFINED, mWct,
+                EXIT_REASON_CHILD_TASK_ENTER_PIP);
+
+        verify(mSideStage).removeAllTasks(eq(mWct), eq(false), any());
+        verify(mMainStage).deactivate(eq(mWct), eq(false), any());
+    }
+
+    @Test
+    public void testRemovePipFromSplitIfNeeded_SplitToTopTrue() {
+        final int taskId = 1;
+        when(mMainStage.containsTask(taskId)).thenReturn(true);
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+
+        TransitionRequestInfo.PipChange pipChange = mock(TransitionRequestInfo.PipChange.class);
+        ActivityManager.RunningTaskInfo taskInfo =
+                new TestRunningTaskInfoBuilder().setTaskId(taskId).build();
+        when(pipChange.getTaskInfo()).thenReturn(taskInfo);
+        TransitionRequestInfo request = mock(TransitionRequestInfo.class);
+        when(request.getPipChange()).thenReturn(pipChange);
+
+        mStageCoordinator.removePipFromSplitIfNeeded(request, mWct, true /* splitToTop */);
+
+        verify(mStageCoordinator).prepareExitSplitScreen(eq(STAGE_TYPE_SIDE), eq(mWct),
+                eq(EXIT_REASON_CHILD_TASK_ENTER_PIP));
+    }
+
+    @Test
+    public void testRemovePipFromSplitIfNeeded_SplitToTopFalse() {
+        final int taskId = 1;
+        when(mMainStage.containsTask(taskId)).thenReturn(true);
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+
+        TransitionRequestInfo.PipChange pipChange = mock(TransitionRequestInfo.PipChange.class);
+        ActivityManager.RunningTaskInfo taskInfo =
+                new TestRunningTaskInfoBuilder().setTaskId(taskId).build();
+        when(pipChange.getTaskInfo()).thenReturn(taskInfo);
+        TransitionRequestInfo request = mock(TransitionRequestInfo.class);
+        when(request.getPipChange()).thenReturn(pipChange);
+
+        mStageCoordinator.removePipFromSplitIfNeeded(request, mWct, false /* splitToTop */);
+
+        verify(mStageCoordinator).prepareExitSplitScreen(eq(STAGE_TYPE_UNDEFINED), eq(mWct),
+                eq(EXIT_REASON_CHILD_TASK_ENTER_PIP));
     }
 }
