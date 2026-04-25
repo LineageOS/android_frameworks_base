@@ -464,7 +464,7 @@ public final class SqliteStorageTest {
                                             mSqliteStorage.persistMetadata(id, metadata);
                                             throw new RuntimeException();
                                         });
-                            } catch (StorageException e) {
+                            } catch (Exception e) {
                                 // Do nothing.
                             }
 
@@ -487,7 +487,7 @@ public final class SqliteStorageTest {
                                             mSqliteStorage.persistDocument(id, content);
                                             throw new RuntimeException();
                                         });
-                            } catch (StorageException e) {
+                            } catch (Exception e) {
                                 // Do nothing.
                             }
 
@@ -510,7 +510,7 @@ public final class SqliteStorageTest {
                                             mSqliteStorage.persistDocumentSchema(id, schema);
                                             throw new RuntimeException();
                                         });
-                            } catch (StorageException e) {
+                            } catch (Exception e) {
                                 // Do nothing.
                             }
 
@@ -523,6 +523,19 @@ public final class SqliteStorageTest {
     public void transact_throwFromWrongThread() {
         assertThrows(
                 IllegalThreadStateException.class, () -> mSqliteStorage.transact(unused -> {}));
+    }
+
+    @Test
+    public void transact_exceptionTypePreserved() {
+        mSqliteStorage.runInIoThread(
+                () ->
+                        assertThrows(
+                                NullPointerException.class,
+                                () ->
+                                        mSqliteStorage.transact(
+                                                unused -> {
+                                                    throw new NullPointerException();
+                                                })));
     }
 
     @Test

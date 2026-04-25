@@ -95,7 +95,7 @@ public class SqliteStorage implements IStorage {
     }
 
     @Override
-    public void persistDocument(String docId, byte[] document) throws StorageException {
+    public void persistDocument(String docId, byte[] document) throws Exception {
         persistBlob(docId, COLUMN_CONTENT, document);
     }
 
@@ -106,7 +106,7 @@ public class SqliteStorage implements IStorage {
     }
 
     @Override
-    public void persistDocumentSchema(String docId, byte[] documentSchema) throws StorageException {
+    public void persistDocumentSchema(String docId, byte[] documentSchema) throws Exception {
         persistBlob(docId, COLUMN_SCHEMA, documentSchema);
     }
 
@@ -117,7 +117,7 @@ public class SqliteStorage implements IStorage {
     }
 
     @Override
-    public void persistMetadata(String docId, byte[] metadata) throws StorageException {
+    public void persistMetadata(String docId, byte[] metadata) throws Exception {
         persistBlob(docId, COLUMN_METADATA, metadata);
     }
 
@@ -143,7 +143,7 @@ public class SqliteStorage implements IStorage {
         return null;
     }
 
-    private void persistBlob(String docId, String columnName, byte[] blob) throws StorageException {
+    private void persistBlob(String docId, String columnName, byte[] blob) throws Exception {
         transact(
                 storage -> {
                     ContentValues values = new ContentValues();
@@ -160,7 +160,7 @@ public class SqliteStorage implements IStorage {
 
     @Override
     public <T> T transactAndReturn(ThrowingFunction<IStorage, T> transactionApplier)
-            throws StorageException {
+            throws Exception {
         requireIoThread();
         if (mDatabase == null) {
             throw new StorageException();
@@ -170,16 +170,13 @@ public class SqliteStorage implements IStorage {
             T res = transactionApplier.applyOrThrow(this);
             mDatabase.setTransactionSuccessful();
             return res;
-        } catch (Exception e) {
-            Log.e(TAG, "Failed database transaction!", e);
-            throw new StorageException();
         } finally {
             mDatabase.endTransaction();
         }
     }
 
     @Override
-    public void transact(ThrowingConsumer<IStorage> transactionApplier) throws StorageException {
+    public void transact(ThrowingConsumer<IStorage> transactionApplier) throws Exception {
         transactAndReturn(
                 storage -> {
                     transactionApplier.acceptOrThrow(storage);
@@ -205,7 +202,7 @@ public class SqliteStorage implements IStorage {
     }
 
     @Override
-    public void deleteDocuments(List<String> docIds) throws StorageException {
+    public void deleteDocuments(List<String> docIds) throws Exception {
         requireIoThread();
         if (docIds.isEmpty()) {
             return;

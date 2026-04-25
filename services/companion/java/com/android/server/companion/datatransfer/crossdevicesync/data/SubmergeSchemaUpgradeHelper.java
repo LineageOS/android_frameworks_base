@@ -16,6 +16,7 @@
 package com.android.server.companion.datatransfer.crossdevicesync.data;
 
 import android.annotation.Nullable;
+import android.util.Log;
 
 import com.android.server.companion.datatransfer.crossdevicesync.data.model.DocumentMetadata;
 import com.android.server.companion.datatransfer.crossdevicesync.data.storage.IStorage;
@@ -48,6 +49,8 @@ import java.util.TreeMap;
  * @param <T> the type of the document.
  */
 public class SubmergeSchemaUpgradeHelper<T> {
+    private static final String TAG = "SubmergeSchema";
+
     /**
      * Prefix for a virtual node ID used for schema changes.
      *
@@ -74,7 +77,16 @@ public class SubmergeSchemaUpgradeHelper<T> {
                 @Override
                 public void onNewUpdate(String docId, byte[] serializedSchema)
                         throws StorageException {
-                    mStorage.persistDocumentSchema(docId, serializedSchema);
+                    try {
+                        mStorage.persistDocumentSchema(docId, serializedSchema);
+                    } catch (StorageException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        Log.e(TAG, "Failed to persist document schema!", e);
+                        StorageException se = new StorageException();
+                        se.initCause(e);
+                        throw se;
+                    }
                 }
 
                 @Nullable

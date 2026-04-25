@@ -68,7 +68,7 @@ public class StorageNamespaceDecorator implements IStorage {
     }
 
     @Override
-    public void persistDocument(String docId, byte[] document) throws StorageException {
+    public void persistDocument(String docId, byte[] document) throws Exception {
         requireOpen();
         mDelegate.persistDocument(decoratedDocId(docId), document);
     }
@@ -80,7 +80,7 @@ public class StorageNamespaceDecorator implements IStorage {
     }
 
     @Override
-    public void persistDocumentSchema(String docId, byte[] documentSchema) throws StorageException {
+    public void persistDocumentSchema(String docId, byte[] documentSchema) throws Exception {
         requireOpen();
         mDelegate.persistDocumentSchema(decoratedDocId(docId), documentSchema);
     }
@@ -93,7 +93,7 @@ public class StorageNamespaceDecorator implements IStorage {
     }
 
     @Override
-    public void persistMetadata(String docId, byte[] metadata) throws StorageException {
+    public void persistMetadata(String docId, byte[] metadata) throws Exception {
         requireOpen();
         mDelegate.persistMetadata(decoratedDocId(docId), metadata);
     }
@@ -113,7 +113,7 @@ public class StorageNamespaceDecorator implements IStorage {
     }
 
     @Override
-    public void deleteDocuments(List<String> docIds) throws StorageException {
+    public void deleteDocuments(List<String> docIds) throws Exception {
         requireOpen();
         mDelegate.deleteDocuments(decorateDocIds(docIds));
     }
