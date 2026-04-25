@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.app.tracing.coroutines.launchTraced
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
 import com.android.systemui.res.R
@@ -40,6 +41,7 @@ import com.android.systemui.screencapture.common.ui.viewmodel.DisplaysViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.RecentTasksViewModel
 import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenUiInteractor
+import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import com.android.systemui.statusbar.quickactions.sharescreen.domain.interactor.ShareScreenPrivacyIndicatorInteractor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -62,6 +64,7 @@ constructor(
     private val accessibilityManager: AccessibilityManager,
     private val context: Context,
     private val shareScreenPrivacyIndicatorInteractor: ShareScreenPrivacyIndicatorInteractor,
+    private val uiEventLogger: UiEventLogger,
 ) :
     HydratedActivatable(enableEnqueuedActivations = true),
     DrawableLoaderViewModel by drawableLoaderViewModel {
@@ -137,13 +140,18 @@ constructor(
         currentTargetsModel =
             when (type) {
                 is ScreenCaptureTarget.App -> {
+                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SELECTED)
                     mediaProjectionMetricsLogger.notifyAppSelectorDisplayed(
                         shareScreenUiInteractor.uid
                     )
                     recentTasksViewModel
                 }
-                is ScreenCaptureTarget.AppContent -> appContentsViewModel
+                is ScreenCaptureTarget.AppContent -> {
+                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_CONTENT_SELECTED)
+                    appContentsViewModel
+                }
                 is ScreenCaptureTarget.Fullscreen -> {
+                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SELECTED)
                     mediaProjectionMetricsLogger.notifyShareScreenDisplaySelected(
                         shareScreenUiInteractor.uid
                     )

@@ -33,6 +33,7 @@ import android.view.Display
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.Kosmos
@@ -60,6 +61,7 @@ import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScr
 import com.android.systemui.screencapture.sharescreen.domain.interactor.fakeMediaProjectionServiceHelperWrapper
 import com.android.systemui.screencapture.sharescreen.domain.interactor.mockAsyncActivityLauncher
 import com.android.systemui.screencapture.sharescreen.domain.interactor.shareScreenUiInteractor
+import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import com.android.systemui.statusbar.quickactions.sharescreen.domain.interactor.shareScreenPrivacyIndicatorInteractor
 import com.android.systemui.testKosmosNew
 import com.android.systemui.util.mockito.whenever
@@ -112,6 +114,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         whenever(kosmos.packageManager.checkPermission(any<String>(), any<String>()))
             .thenReturn(PackageManager.PERMISSION_DENIED)
 
+        kosmos.uiEventLoggerFake.logs.clear()
+
         runBlocking {
             kosmos.displayRepository.emit(
                 setOf(
@@ -124,7 +128,13 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         }
     }
 
-    private fun setupViewModel(config: MediaProjectionConfig) {
+    private fun setupViewModel(config: MediaProjectionConfig? = null) {
+        val finalConfig =
+            config
+                ?: mock<MediaProjectionConfig> {
+                    on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
+                    on { isSourceEnabled(any()) } doReturn true
+                }
         kosmos.shareScreenUiInteractor.initialize(
             projection = null,
             reviewGrantedConsentRequired = true,
@@ -132,7 +142,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             uid = 100,
             packageName = context.packageName,
             initialDisplayId = 0,
-            config = config,
+            config = finalConfig,
         )
         viewModel.activateIn(kosmos.testScope)
 
@@ -143,13 +153,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun initialState_initialSourceIsAppContent_showsAppContentsViewModel() =
         kosmos.runTest {
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel()
 
             // Assert that the initial values are as expected upon creation and activation.
             assertThat(viewModel.currentTargetsModel).isInstanceOf(AppContentsViewModel::class.java)
@@ -214,13 +218,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onShareClicked_appTarget_sharingApproved() =
         kosmos.runTest {
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel()
             val isChipVisible by
                 collectLastValue(kosmos.shareScreenPrivacyIndicatorInteractor.isChipVisible)
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
@@ -274,13 +272,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     fun onShareClicked_foregroundHostAppTarget_sharingApprovedWithoutLaunch() =
         kosmos.runTest {
             val projection = mock<android.media.projection.IMediaProjection>()
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel()
             kosmos.shareScreenUiInteractor.initialize(
                 projection = projection,
                 reviewGrantedConsentRequired = true,
@@ -335,13 +327,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onShareClicked_foregroundOtherAppTarget_sharingApprovedWithLaunch() =
         kosmos.runTest {
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel()
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
             val target = ScreenCaptureTarget.App(displayId = 0, taskId = 42)
 
@@ -391,13 +377,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onShareClicked_nonForegroundHostAppTarget_sharingApprovedWithLaunch() =
         kosmos.runTest {
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel()
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
             val target = ScreenCaptureTarget.App(displayId = 0, taskId = 42)
 
@@ -457,13 +437,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onShareClicked_displayTarget_sharingApproved() =
         kosmos.runTest {
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel()
             val target = ScreenCaptureTarget.Fullscreen(displayId = 42)
             val fakeAndroidDisplay =
                 mock<Display> {
@@ -500,13 +474,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onCloseClicked_sharingDenied() =
         kosmos.runTest {
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel()
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
             viewModel.onCloseClicked()
             assertThat(sharingState).isEqualTo(ShareScreenUiInteractor.SharingState.Denied)
@@ -515,13 +483,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     @Test
     fun onShareClicked_appContentTarget_sharingApproved() =
         kosmos.runTest {
-            setupViewModel(
-                config =
-                    mock<MediaProjectionConfig> {
-                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
-                        on { isSourceEnabled(any()) } doReturn true
-                    }
-            )
+            setupViewModel()
             val isChipVisible by
                 collectLastValue(kosmos.shareScreenPrivacyIndicatorInteractor.isChipVisible)
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
@@ -578,5 +540,44 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 assertThat(lastSetReviewedConsentResult)
                     .isEqualTo(ReviewGrantedConsentResult.RECORD_CONTENT_TASK)
             }
+        }
+
+    @Test
+    fun setTargetViewModel_appTarget_logsAppSelected() =
+        kosmos.runTest {
+            setupViewModel()
+            val target = ScreenCaptureTarget.App(displayId = 1, taskId = 42)
+
+            viewModel.setTargetViewModel(target)
+
+            assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+                .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SELECTED.id)
+        }
+
+    @Test
+    fun setTargetViewModel_appContentTarget_logsAppContentSelected() =
+        kosmos.runTest {
+            setupViewModel()
+            val target = ScreenCaptureTarget.AppContent(contentId = 123)
+
+            viewModel.setTargetViewModel(target)
+
+            assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+                .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_CONTENT_SELECTED.id)
+        }
+
+    @Test
+    fun setTargetViewModel_displayTarget_logsDisplaySelected() =
+        kosmos.runTest {
+            setupViewModel()
+            val target = ScreenCaptureTarget.Fullscreen(displayId = 42)
+
+            viewModel.setTargetViewModel(target)
+
+            assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+                .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SELECTED.id)
         }
 }
