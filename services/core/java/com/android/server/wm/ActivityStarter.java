@@ -162,6 +162,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.Objects;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -2921,9 +2922,9 @@ class ActivityStarter {
             mLaunchFlags |= FLAG_ACTIVITY_NEW_TASK;
         }
 
-        if (r.info.requiredDisplayCategory != null && mSourceRecord != null
-                && !r.info.requiredDisplayCategory.equals(
-                        mSourceRecord.info.requiredDisplayCategory)) {
+        if (mSourceRecord != null
+                && !Objects.equals(r.info.requiredDisplayCategory,
+                mSourceRecord.info.requiredDisplayCategory)) {
             // Adding NEW_TASK flag for activity with display category attribute if the display
             // category of the source record is different, so that the activity won't be launched
             // in source record's task.
