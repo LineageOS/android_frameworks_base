@@ -1395,10 +1395,14 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         top.getRootTask().reparent(splitOrg.mPrimary, POSITION_BOTTOM);
         top.getRootTask().moveToFront("testTargetTaskInSplitScreen");
 
-        // Activity must land on split-screen-secondary when launch adjacent.
+        // Activity must land on split-screen-secondary when launch adjacent. Add the flag to the
+        // intent to make sure the activity is launched with the launch adjacent flag, as it may
+        // be removed during the initial launch above.
+        outActivity[0].intent.addFlags(FLAG_ACTIVITY_LAUNCH_ADJACENT);
         startActivityInner(starter, outActivity[0], top, options, null /* inTask */,
                 null /* taskFragment*/);
         assertThat(outActivity[0].inMultiWindowMode()).isTrue();
+        assertThat(outActivity[0].isDescendantOf(splitOrg.mSecondary)).isTrue();
     }
 
     @Test
