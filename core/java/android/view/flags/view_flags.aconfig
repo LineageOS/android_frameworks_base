@@ -243,3 +243,11 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "physical_scrolling"
+  namespace: "systemui"
+  description: "Enables physical scrolling via a kinematic simulation system"
+  is_exported: true
+  bug: "493889048"
+}
