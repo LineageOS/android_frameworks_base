@@ -1956,10 +1956,13 @@ public class OomAdjusterImpl extends OomAdjuster {
         capability |= getCpuCapability(app, procState, foregroundActivities);
         capability |= getImplicitCpuCapability(app, adj);
 
+        // LINT.IfChange(computeOomAdjLSP_revokeBfslAndAudio)
         // Procstates below BFGS should never have this capability.
         if (procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
             capability &= ~PROCESS_CAPABILITY_BFSL;
+            // TODO: b/503129374 - Audio capability should also be revoked here.
         }
+        // LINT.ThenChange(CapabilityController.java:getForegroundServiceCapability)
 
         if (app.isPendingFinishAttach()) {
             // If the app is still starting up. We reset the computations to the
@@ -2336,11 +2339,13 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         capability |= getDefaultCapability(app, procState);
 
+        // LINT.IfChange(computeServiceHostOomAdjLSP_revokeBfslAndAudio)
         // Procstates below BFGS should never have these capabilities
         if (procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
             capability &= ~PROCESS_CAPABILITY_BFSL;
             capability &= ~PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
         }
+        // LINT.ThenChange(CapabilityController.java:evaluateAudioPolicy)
         if (!updated) {
             if (adj < prevRawAdj || procState < prevProcState || schedGroup > prevSchedGroup) {
                 updated = true;

@@ -190,11 +190,27 @@ public class CapabilityControllerTest {
         final TestServiceRecord service = new TestServiceRecord.Builder().build();
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasForegroundServices(true)
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
                 .addService(service)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
         FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+                PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.media.audio.Flags.FLAG_RO_FOREGROUND_AUDIO_CONTROL)
+    public void testEvaluateForegroundServicePolicy_ProcStateNotFgs_NoAudioControl() {
+        final TestServiceRecord service = new TestServiceRecord.Builder().build();
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasForegroundServices(true)
+                .withCurProcState(PROCESS_STATE_SERVICE)
+                .addService(service)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
                 PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL);
     }
 
@@ -552,15 +568,14 @@ public class CapabilityControllerTest {
     }
 
     @Test
-    public void testDefaultServiceBindingEdge_ImpfTarget_GrantsOnlyAudioControl() {
+    public void testDefaultServiceBindingEdge_ImpfTarget_GrantsNoCapabilities() {
         final TestProcessNode target = new TestProcessNode.Builder()
                 .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
                 .build();
         final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
                 .withTarget(target)
                 .build();
-        assertEquals(PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL,
-                edge.evaluateCapabilityFilter());
+        assertEquals(PROCESS_CAPABILITY_NONE, edge.evaluateCapabilityFilter());
     }
 
     @Test
