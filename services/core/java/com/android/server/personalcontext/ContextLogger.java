@@ -19,7 +19,9 @@ package com.android.server.personalcontext;
 import android.os.UserHandle;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
+import android.text.TextUtils;
 
 import com.android.server.personalcontext.component.Component;
 import com.android.server.personalcontext.component.Refiner;
@@ -234,7 +236,7 @@ public class ContextLogger implements
         private final List<String> mDetails = new ArrayList<>();
 
         public void addStringDetail(String pattern, Object... args) {
-            mDetails.add(String.format(pattern, args));
+            mDetails.add(TextUtils.formatSimple(pattern, args));
         }
 
         public void addRenderTokenListDetail(Collection<PublishedContextHint> hints) {
@@ -269,15 +271,14 @@ public class ContextLogger implements
             addStringDetail("  Exception: %s", t.getMessage());
         }
 
-        public void addInsightDetail(PublishedContextInsight insight) {
+        public void addInsightDetail(PublishedContextInsight publishedInsight) {
+            ContextInsight insight = publishedInsight.getInsight();
             addStringDetail(
-                    "  Insight: %s - %s (from %s)",
-                    insight.getClass().getSimpleName(),
-                    insight.getInsight().getInsightId(),
-                    insight.getPublisherComponentId());
+                    "  Insight: %s (from %s)",
+                    insight, publishedInsight.getPublisherComponentId());
 
-            addHintListDetail(insight.getInsight().getOriginHints());
-            addRenderTokenListDetail(insight.getInsight().getOriginHints());
+            addHintListDetail(insight.getOriginHints());
+            addRenderTokenListDetail(insight.getOriginHints());
         }
 
         public void dump(PrintWriter fout) {
