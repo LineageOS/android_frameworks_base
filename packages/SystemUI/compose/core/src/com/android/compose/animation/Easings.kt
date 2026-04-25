@@ -71,6 +71,16 @@ object Easings {
      */
     val PredictiveBack = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 
+    /**
+     * Freezes the transition at the starting point and does not animate any UI elements for the
+     * duration of the transition.
+     *
+     * Useful when we don't want an instant scene transition (since things like the lockscreen
+     * RemoteAnimations may be relying on the scene transition frames) but don't want any STL magic
+     * moving around UI elements.
+     */
+    val NoAnimation = Easing { 0f }
+
     /** The default legacy interpolator as defined in Material 1. Also known as FAST_OUT_SLOW_IN. */
     val Legacy = fromInterpolator(InterpolatorsAndroidX.LEGACY)
 
