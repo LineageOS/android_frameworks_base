@@ -39,7 +39,7 @@ final class BeatingToBasicPwleSegmentAdapter implements VibrationSegmentsAdapter
 
     @Override
     public int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments,
-            int repeatIndex) {
+            int repeatIndex, long repeatingDurationMillis) {
         if (!android.os.vibrator.Flags.beatingEffectApi() ||
             !android.os.vibrator.Flags.compositionApi()) {
             return repeatIndex;
