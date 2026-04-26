@@ -725,6 +725,16 @@ java_library {
 }
 
 java_library {
+    name: "android_stubs_current.from-source",
+    static_libs: [
+        "all-modules-public-stubs.from-source",
+        "android-non-updatable.stubs.from-source",
+        "private-stub-annotations-jar",
+    ],
+    defaults: ["android.jar_defaults"],
+}
+
+java_library {
     name: "android_stubs_current_exportable",
     static_libs: [
         "all-modules-public-stubs-exportable",
@@ -739,6 +749,19 @@ java_library {
     static_libs: [
         "all-modules-system-stubs",
         "android-non-updatable.stubs.system",
+        "private-stub-annotations-jar",
+    ],
+    defaults: [
+        "android.jar_defaults",
+    ],
+    visibility: ["//frameworks/base/services"],
+}
+
+java_library {
+    name: "android_system_stubs_current.from-source",
+    static_libs: [
+        "all-modules-system-stubs.from-source",
+        "android-non-updatable.stubs.system.from-source",
         "private-stub-annotations-jar",
     ],
     defaults: [
@@ -789,6 +812,23 @@ java_library {
 }
 
 java_library {
+    name: "android_test_stubs_current.from-source",
+    static_libs: [
+        // Updatable modules do not have test APIs, but we want to include their SystemApis, like we
+        // include the SystemApi of framework-non-updatable-sources.
+        "all-updatable-modules-system-stubs.from-source",
+        // Non-updatable modules on the other hand can have test APIs, so include their test-stubs.
+        "all-non-updatable-modules-test-stubs.from-source",
+        "android-non-updatable.stubs.test.from-source",
+        "private-stub-annotations-jar",
+    ],
+    defaults: [
+        "android.jar_defaults",
+    ],
+    visibility: ["//frameworks/base/services"],
+}
+
+java_library {
     name: "android_test_stubs_current_exportable",
     static_libs: [
         // Updatable modules do not have test APIs, but we want to include their SystemApis, like we
@@ -822,6 +862,18 @@ java_library {
 }
 
 java_library {
+    name: "android_test_frameworks_core_stubs_current.from-source",
+    static_libs: [
+        "all-updatable-modules-system-stubs.from-source",
+        "android-non-updatable.stubs.test.from-source",
+    ],
+    defaults: [
+        "android.jar_defaults",
+    ],
+    visibility: ["//frameworks/base/services"],
+}
+
+java_library {
     name: "android_module_lib_stubs_current",
     defaults: [
         "android.jar_defaults",
@@ -830,6 +882,19 @@ java_library {
         "android-non-updatable.stubs.module_lib",
         "art.module.public.api.stubs.module_lib",
         "i18n.module.public.api.stubs",
+    ],
+    visibility: ["//frameworks/base/services"],
+}
+
+java_library {
+    name: "android_module_lib_stubs_current.from-source",
+    defaults: [
+        "android.jar_defaults",
+    ],
+    static_libs: [
+        "android-non-updatable.stubs.module_lib.from-source",
+        "art.module.public.api.stubs.module_lib.from-source",
+        "i18n.module.public.api.stubs.from-source",
     ],
     visibility: ["//frameworks/base/services"],
 }
@@ -859,6 +924,19 @@ java_library {
     static_libs: [
         "android-non-updatable.stubs.system_server",
         "android_module_lib_stubs_current",
+    ],
+    visibility: ["//frameworks/base/services"],
+}
+
+java_library {
+    name: "android_system_server_stubs_current.from-source",
+    defaults: [
+        "android.jar_defaults",
+    ],
+    installable: false,
+    static_libs: [
+        "android-non-updatable.stubs.system_server.from-source",
+        "android_module_lib_stubs_current.from-source",
     ],
     visibility: ["//frameworks/base/services"],
 }
