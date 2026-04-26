@@ -86,6 +86,8 @@ public class Element {
     protected static final String TAG_PROTECTED_BROADCAST = "protected-broadcast";
     protected static final String TAG_PROPERTY = "property";
     protected static final String TAG_PROVIDER = "provider";
+    protected static final String TAG_PROCESS = "process";
+    protected static final String TAG_PROCESSES = "processes";
     protected static final String TAG_QUERIES = "queries";
     protected static final String TAG_RECEIVER = "receiver";
     protected static final String TAG_RESTRICT_UPDATE = "restrict-update";
@@ -158,7 +160,7 @@ public class Element {
 
     // The length of mTagCounters corresponds to the number of tags defined in getCounterIdx. If new
     // tags are added then the size here should be increased to match.
-    private final TagCounter[] mTagCounters = new TagCounter[35];
+    private final TagCounter[] mTagCounters = new TagCounter[37];
 
     String mTag;
 
@@ -255,9 +257,13 @@ public class Element {
                 return 32;
             case TAG_URI_RELATIVE_FILTER_GROUP:
                 return 33;
+            case TAG_PROCESSES:
+                return 34;
+            case TAG_PROCESS:
+                return 35;
             default:
                 // The size of the mTagCounters array should be equal to this value+1
-                return 34;
+                return 36;
         }
     }
 
@@ -284,6 +290,8 @@ public class Element {
             case TAG_PERMISSION:
             case TAG_PERMISSION_GROUP:
             case TAG_PERMISSION_TREE:
+            case TAG_PROCESS:
+            case TAG_PROCESSES:
             case TAG_PROFILEABLE:
             case TAG_PROPERTY:
             case TAG_PROVIDER:
@@ -334,6 +342,10 @@ public class Element {
                 initializeCounter(TAG_ACTIVITY_ALIAS, 4000);
                 initializeCounter(TAG_PROVIDER, 8000);
                 initializeCounter(TAG_ACTIVITY, 30000);
+                initializeCounter(TAG_PROCESSES, 1);
+                break;
+            case TAG_PROCESSES:
+                initializeCounter(TAG_PROCESS, 20);
                 break;
             case TAG_COMPATIBLE_SCREENS:
                 initializeCounter(TAG_SCREEN, 4000);
@@ -472,6 +484,8 @@ public class Element {
                 return getPermissionGroupResStrMaxLen(index);
             case TAG_PERMISSION_TREE:
                 return getPermissionTreeResStrMaxLen(index);
+            case TAG_PROCESS:
+                return getProcessResStrMaxLen(index);
             case TAG_PROPERTY:
                 return getPropertyResStrMaxLen(index);
             case TAG_PROVIDER:
@@ -490,6 +504,16 @@ public class Element {
             case TAG_USES_PERMISSION_SDK_23:
             case TAG_USES_PERMISSION_SDK_M:
                 return getUsesPermissionResStrMaxLen(index);
+            default:
+                return DEFAULT_MAX_STRING_ATTR_LENGTH;
+        }
+    }
+
+    private static int getProcessResStrMaxLen(@StyleableRes int index) {
+        switch (index) {
+            case R.styleable.AndroidManifestProcess_process:
+            case R.styleable.AndroidManifestProcess_name:
+                return MAX_ATTR_LEN_NAME;
             default:
                 return DEFAULT_MAX_STRING_ATTR_LENGTH;
         }
@@ -814,6 +838,7 @@ public class Element {
             case TAG_PROVIDER:
             case TAG_RECEIVER:
             case TAG_SERVICE:
+            case TAG_PROCESS:
                 switch (name) {
                     case TAG_ATTR_NAME:
                         return true;
@@ -846,6 +871,8 @@ public class Element {
                 return index ==  R.styleable.AndroidManifestReceiver_name;
             case TAG_SERVICE:
                 return index ==  R.styleable.AndroidManifestService_name;
+            case TAG_PROCESS:
+                return index == R.styleable.AndroidManifestProcess_name;
             default:
                 return false;
         }
