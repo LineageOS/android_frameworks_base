@@ -19,16 +19,24 @@ package com.android.systemui.statusbar.quickactions.av.domain.interactor
 import android.Manifest
 import android.app.AppOpsManager
 import android.app.IActivityManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.hardware.SensorPrivacyManager
 import android.os.UserHandle
 import android.permission.PermissionManager
+import com.android.systemui.Flags
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.mediaprojection.MediaProjectionUtils
+import com.android.systemui.mediaprojection.data.model.MediaProjectionState
+import com.android.systemui.mediaprojection.data.repository.MediaProjectionRepository
 import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.privacy.PrivacyType
+import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
+import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
 import com.android.systemui.shade.data.repository.PrivacyChipRepository
 import com.android.systemui.statusbar.data.repository.StatusBarModePerDisplayRepository
 import com.android.systemui.statusbar.policy.IndividualSensorPrivacyController
@@ -130,6 +138,9 @@ constructor(
     private val activityManager: IActivityManager,
     private val activityStarter: ActivityStarter,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
+    private val mediaProjectionRepository: MediaProjectionRepository,
+    private val screenRecordRepository: ScreenRecordingServiceRepository,
+    @param:Application private val context: Context,
 ) : AvControlsChipInteractor {
 
     @AssistedFactory
@@ -294,13 +305,48 @@ constructor(
         }
     }
 
+    private val isScreenSharing: StateFlow<Boolean> =
+        if (Flags.shareScreenPrivacyIndicator()) {
+            combine(
+                    mediaProjectionRepository.mediaProjectionState,
+                    screenRecordRepository.status,
+                ) { projectionState, recordStatus ->
+                    if (projectionState !is MediaProjectionState.Projecting) {
+                        return@combine false
+                    }
+
+                    val isRecording = recordStatus is ScreenRecordingStatus.Started
+
+                    // TODO(b/493642399): Remove hostPackage check once race condition is resolved
+                    // in ScreenRecordingService. SystemUI manages its own recording UX.
+                    val hostPackage = projectionState.hostPackage
+                    val isSystemUIProjection = hostPackage == context.packageName
+
+                    // Identify "sharing" by excluding recording, casting, and SystemUI projections.
+                    !isRecording &&
+                        !isSystemUIProjection &&
+                        !MediaProjectionUtils.packageHasCastingCapabilities(
+                            packageManager,
+                            hostPackage,
+                        )
+                }
+                .stateIn(
+                    scope = backgroundScope,
+                    started = SharingStarted.WhileSubscribed(),
+                    initialValue = false,
+                )
+        } else {
+            MutableStateFlow(false)
+        }
+
     override val model: StateFlow<AvControlsChipModel> =
         combine(
                 _sensorAccessList,
                 privacyChipRepository.privacyItems,
                 deviceProvisioningInteractor.isDeviceProvisioned,
-            ) { sensorAccessList, privacyItems, isDeviceProvisioned ->
-                if (com.android.systemui.Flags.privacyIndicatorOobeHide() && !isDeviceProvisioned) {
+                isScreenSharing,
+            ) { sensorAccessList, privacyItems, isDeviceProvisioned, isSharing ->
+                if (Flags.privacyIndicatorOobeHide() && !isDeviceProvisioned) {
                     AvControlsChipModel(sensorActivityModel = SensorActivityModel.Inactive)
                 } else {
                     AvControlsChipModel(
@@ -314,6 +360,7 @@ constructor(
                                     },
                             ),
                         sensorAccessList = sensorAccessList,
+                        isScreenSharing = isSharing,
                     )
                 }
             }
@@ -331,10 +378,8 @@ constructor(
         combine(model, isStatusBarModeFullScreen) {
                 chipModel: AvControlsChipModel,
                 isInFullscreenMode: Boolean ->
-                when (chipModel.sensorActivityModel) {
-                    is SensorActivityModel.Inactive -> false
-                    is SensorActivityModel.Active -> !isInFullscreenMode
-                }
+                val hasActiveSensors = chipModel.sensorActivityModel is SensorActivityModel.Active
+                if (hasActiveSensors || chipModel.isScreenSharing) !isInFullscreenMode else false
             }
             .stateIn(
                 scope = backgroundScope,

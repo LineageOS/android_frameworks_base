@@ -22,6 +22,7 @@ import android.graphics.drawable.Drawable
 data class AvControlsChipModel(
     val sensorActivityModel: SensorActivityModel = SensorActivityModel.Inactive,
     val sensorAccessList: List<SensorAccess> = emptyList(),
+    val isScreenSharing: Boolean = false,
 )
 
 enum class Sensor {

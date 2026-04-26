@@ -16,17 +16,22 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import android.content.packageManager
+import android.content.pm.PackageManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN
+import com.android.systemui.Flags.FLAG_SHARE_SCREEN_PRIVACY_INDICATOR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.mediaprojection.data.model.MediaProjectionState
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.privacy.PrivacyApplication
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.privacy.PrivacyType
@@ -37,7 +42,10 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipM
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -102,6 +110,37 @@ class AvControlsChipViewModelTest() : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(
+        FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN,
+        FLAG_SHARE_SCREEN_PRIVACY_INDICATOR,
+    )
+    fun avControlsChip_showingScreenSharing_chipVisible() =
+        kosmos.runTest {
+            whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED)
+            fakeMediaProjectionRepository.mediaProjectionState.value =
+                MediaProjectionState.Projecting.EntireScreen("some.package")
+            testScope.advanceUntilIdle()
+            underTest.chip.verifyShown().verifyIsScreenSharingOnlyChip()
+        }
+
+    @Test
+    @EnableFlags(
+        FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN,
+        FLAG_SHARE_SCREEN_PRIVACY_INDICATOR,
+    )
+    fun avControlsChip_showingCameraAndScreenSharing_chipVisible() =
+        kosmos.runTest {
+            whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED)
+            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+            fakeMediaProjectionRepository.mediaProjectionState.value =
+                MediaProjectionState.Projecting.EntireScreen("some.package")
+            testScope.advanceUntilIdle()
+            underTest.chip.verifyShown().verifyIsCameraAndScreenSharingChip()
+        }
+
+    @Test
     @DisableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
     fun avControlsChip_flagNotEnabled_isHidden() =
         kosmos.runTest {
@@ -161,5 +200,18 @@ private fun QuickActionChipModel.PopupChip.verifyIsCameraAndMicrophoneChip() {
     verifyNumberOfIcons(2)
     verifyHasIcon(AvControlsChipViewModel.CAMERA_DRAWABLE)
     verifyHasIcon(AvControlsChipViewModel.MICROPHONE_DRAWABLE)
+    verifyHasNoContent()
+}
+
+private fun QuickActionChipModel.PopupChip.verifyIsScreenSharingOnlyChip() {
+    verifyNumberOfIcons(1)
+    verifyHasIcon(com.android.systemui.res.R.drawable.ic_share_screen)
+    verifyHasNoContent()
+}
+
+private fun QuickActionChipModel.PopupChip.verifyIsCameraAndScreenSharingChip() {
+    verifyNumberOfIcons(2)
+    verifyHasIcon(AvControlsChipViewModel.CAMERA_DRAWABLE)
+    verifyHasIcon(com.android.systemui.res.R.drawable.ic_share_screen)
     verifyHasNoContent()
 }

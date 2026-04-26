@@ -942,6 +942,12 @@
     <string name="accessibility_microphone_in_use">Microphone in use</string>
     <!-- Content description for AV chip when microphone is in use.-->
     <string name="accessibility_camera_and_microphone_in_use">Camera and microphone in use</string>
+    <!-- Accessibility label for privacy indicator when camera and screen sharing are active [CHAR LIMIT=NONE] -->
+    <string name="accessibility_camera_and_screen_sharing_in_use">Camera in use. Screen sharing is on.</string>
+    <!-- Accessibility label for privacy indicator when microphone and screen sharing are active [CHAR LIMIT=NONE] -->
+    <string name="accessibility_microphone_and_screen_sharing_in_use">Microphone in use. Screen sharing is on.</string>
+    <!-- Accessibility label for privacy indicator when camera, microphone, and screen sharing are active [CHAR LIMIT=NONE] -->
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use">Camera and microphone in use. Screen sharing is on.</string>
 
     <!-- Content description of the charging indicator on Ambient Display (lower-power version of the lock screen). [CHAR LIMIT=NONE] -->
 

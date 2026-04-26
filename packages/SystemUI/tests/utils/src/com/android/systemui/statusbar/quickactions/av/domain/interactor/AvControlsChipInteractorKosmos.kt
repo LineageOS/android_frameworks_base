@@ -24,8 +24,10 @@ import android.permission.PermissionManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.notifications.content.icon.appIconProvider
 import com.android.systemui.plugins.activityStarter
+import com.android.systemui.screenrecord.data.repository.screenRecordingServiceRepository
 import com.android.systemui.shade.data.repository.privacyChipRepository
 import com.android.systemui.statusbar.dagger.PerDisplayStatusBarModule
 import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
@@ -70,6 +72,9 @@ fun Kosmos.createAvControlsChipInteractorImpl(): AvControlsChipInteractorImpl =
         activityManager = activityManagerInterface,
         activityStarter = activityStarter,
         deviceProvisioningInteractor = deviceProvisioningInteractor,
+        mediaProjectionRepository = fakeMediaProjectionRepository,
+        screenRecordRepository = screenRecordingServiceRepository,
+        context = testableContext,
     )
 
 val Kosmos.noOpAvControlsChipInteractor: NoOpAvControlsChipInteractor by
