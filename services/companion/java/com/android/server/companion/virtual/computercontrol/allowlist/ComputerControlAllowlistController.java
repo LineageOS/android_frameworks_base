@@ -166,8 +166,7 @@ public final class ComputerControlAllowlistController implements
 
     public boolean isPackageAllowedToCreateSession(@Nullable String packageName,
             @NonNull PackageManager packageManager,
-            @NonNull UserHandle ownerUser,
-            int targetComputerControlVersion) {
+            @NonNull UserHandle ownerUser) {
         if (packageName == null) {
             return false;
         }

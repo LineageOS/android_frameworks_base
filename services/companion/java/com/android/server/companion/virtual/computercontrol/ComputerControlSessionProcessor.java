@@ -308,7 +308,7 @@ public final class ComputerControlSessionProcessor {
 
         if (!mAllowlistController.isPackageAllowedToCreateSession(
                 request.ownerPackageName(), request.ownerPackageManager(),
-                request.ownerUser(), request.params().getTargetComputerControlVersion())) {
+                request.ownerUser())) {
             ComputerControlStatsController.writeFailedSessionWithStatsReason(
                     mPackageManager, request.attributionSource(), request.params(),
                     COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__CALLER_NOT_ALLOWED);
@@ -347,8 +347,7 @@ public final class ComputerControlSessionProcessor {
     /**
      * Returns whether the computer control functionality is available for the caller.
      */
-    public boolean isComputerControlAvailable(@NonNull AttributionSource attributionSource,
-            int targetComputerControlVersion) {
+    public boolean isComputerControlAvailable(@NonNull AttributionSource attributionSource) {
         final UserHandle ownerUser = UserHandle.getUserHandleForUid(attributionSource.getUid());
         final Context ownerContext;
         final long token = Binder.clearCallingIdentity();
@@ -364,7 +363,7 @@ public final class ComputerControlSessionProcessor {
         final String ownerPackageName = attributionSource.getPackageName();
         try {
             return mAllowlistController.isPackageAllowedToCreateSession(ownerPackageName,
-                    ownerPackageManager, ownerUser, targetComputerControlVersion);
+                    ownerPackageManager, ownerUser);
         } catch (SecurityException e) {
             return false;
         }

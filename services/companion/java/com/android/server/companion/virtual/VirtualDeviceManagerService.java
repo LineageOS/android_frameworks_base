@@ -754,10 +754,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override // Binder call
-        public boolean isComputerControlAvailable(@NonNull AttributionSource attributionSource,
-                int targetComputerControlVersion) {
-            return mComputerControlSessionProcessor.isComputerControlAvailable(attributionSource,
-                    targetComputerControlVersion);
+        public boolean isComputerControlAvailable(@NonNull AttributionSource attributionSource) {
+            return mComputerControlSessionProcessor.isComputerControlAvailable(attributionSource);
         }
 
         @Override // Binder call
