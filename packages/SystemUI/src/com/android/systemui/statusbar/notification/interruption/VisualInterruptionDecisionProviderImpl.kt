@@ -108,9 +108,11 @@ constructor(
         }
     }
 
-    private class FullScreenIntentDecisionImpl(
+    @VisibleForTesting
+    class FullScreenIntentDecisionImpl(
         val entry: NotificationEntry,
-        private val fsiDecision: FullScreenIntentDecisionProvider.Decision,
+        @VisibleForTesting
+        val fsiDecision: FullScreenIntentDecisionProvider.Decision,
     ) : FullScreenIntentDecision, Loggable {
         var hasBeenLogged = false
 
