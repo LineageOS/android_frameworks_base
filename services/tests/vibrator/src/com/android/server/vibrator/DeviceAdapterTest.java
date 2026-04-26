@@ -409,7 +409,7 @@ public class DeviceAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
     public void testAdaptToVibrator_propagatesStartTimeThroughMultipleAdapters() {
         // Config to enable RampDownAdapter
         Context context = ApplicationProvider.getApplicationContext();
@@ -427,7 +427,7 @@ public class DeviceAdapterTest {
         // 2. RampDownAdapter: StepSegment (amplitude 0) -> Ramp down Steps
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
                 new long[] { 10 }, -1));
-        long startTime = 1234L;
+        long startTime = 10L;
         VibrationEffect effect = new VibrationEffect.Composed(Arrays.asList(
                 new StepSegment(1f, 10),
                 new PrebakedSegment(EFFECT_THUD, true, VibrationEffect.EFFECT_STRENGTH_MEDIUM,
@@ -442,11 +442,56 @@ public class DeviceAdapterTest {
         // 1f/10ms step -> ramp down steps (1 step of 0.5f/5ms + 1 step of 0f/5ms)
         // The replaced THUD (Step(0f, 10ms)) is consumed by the ramp down.
         // So we have:
-        // [0] Step(1f, 10ms), start -1
+        // [0] Step(1f, 10ms), start 0
         // [1] Step(0.5f, 5ms), start startTime (propagated)
         // [2] Step(0f, 5ms), start -1
         assertThat(segments.size()).isEqualTo(3);
         assertThat(segments.get(1).getStartTimeMillis()).isEqualTo(startTime);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testAdaptToVibrator_rampsDownIntoGapBetweenSegments() {
+        // Use default adapter from setUp, it has rampDownDurationMs(20) indirectly via
+        // VibrationConfig but let's make sure it's set.
+        Context context = ApplicationProvider.getApplicationContext();
+        // Since we can't easily change the duration in VibrationConfig as it's from resources
+        // and doesn't have a public setter for everything, but it HAS a Builder.
+        VibrationConfig.Builder configBuilder = new VibrationConfig.Builder(context.getResources());
+        configBuilder.setRampDownDurationMs(20);
+        VibrationSettings settings =
+                new VibrationSettings(
+                        context,
+                        new Handler(mTestLooper.getLooper()),
+                        configBuilder.build(),
+                        mFallbackEffects);
+        DeviceAdapter adapter = new DeviceAdapter(settings, mAdapter.getAvailableVibrators());
+
+        // Gap between Step(1f, 10ms) at t=0 and the OFF segment (fallback for THUD) at t=1234ms.
+        mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
+                new long[] { 10 }, -1));
+        long startTime = 1234L;
+        VibrationEffect effect = new VibrationEffect.Composed(Arrays.asList(
+                new StepSegment(1f, 10, 0),
+                new PrebakedSegment(EFFECT_THUD, true, VibrationEffect.EFFECT_STRENGTH_MEDIUM,
+                        startTime)),
+                -1);
+
+        VibrationEffect adapted = adapter.adaptToVibrator(BASIC_VIBRATOR_ID, effect);
+
+        assertThat(adapted).isInstanceOf(VibrationEffect.Composed.class);
+        List<VibrationEffectSegment> segments = ((VibrationEffect.Composed) adapted).getSegments();
+
+        // If ramp down duration is > 0, we should see more than 2 segments.
+        // The first is the original Step(1f, 10, 0).
+        // Then the gap starts at 10ms.
+        assertThat(segments.size()).isGreaterThan(2);
+        assertThat(segments.get(0)).isInstanceOf(StepSegment.class);
+        assertThat(((StepSegment) segments.get(0)).getAmplitude()).isEqualTo(1f);
+        // The first segment of the ramp down (or the gap) should start at 10ms.
+        assertThat(segments.get(1).getStartTimeMillis()).isEqualTo(10);
+        // The original anchored segment should still be there at the end.
+        assertThat(segments.get(segments.size() - 1).getStartTimeMillis()).isEqualTo(startTime);
     }
 
     private HalVibrator createEmptyVibrator(int vibratorId) {

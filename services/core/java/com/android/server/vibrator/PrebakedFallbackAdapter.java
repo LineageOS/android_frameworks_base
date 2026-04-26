@@ -41,7 +41,7 @@ final class PrebakedFallbackAdapter implements VibrationSegmentsAdapter {
 
     @Override
     public int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments,
-            int repeatIndex) {
+            int repeatIndex, long repeatingDurationMillis) {
         for (int i = 0; i < segments.size(); i++) {
             if (!(segments.get(i) instanceof PrebakedSegment prebaked)) {
                 continue;

@@ -27,7 +27,7 @@ final class ZeroDurationSegmentsAdapter implements VibrationSegmentsAdapter {
 
     @Override
     public int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments,
-            int repeatIndex) {
+            int repeatIndex, long repeatingDurationMillis) {
         for (int i = 0; i < segments.size(); i++) {
             if (segments.get(i) instanceof StepSegment step && step.getDuration() == 0) {
                 segments.remove(i);

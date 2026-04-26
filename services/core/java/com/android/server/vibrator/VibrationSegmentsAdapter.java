@@ -35,7 +35,17 @@ interface VibrationSegmentsAdapter {
      * @param info        The vibrator info to be applied to the sequence of segments.
      * @param segments    List of {@link VibrationEffectSegment} to be modified.
      * @param repeatIndex Repeat index on the current segment list.
+     * @param repeatingDurationMillis Duration of the repeating part of the effect.
      * @return The new repeat index on the modifies list.
      */
-    int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments, int repeatIndex);
+    int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments, int repeatIndex,
+            long repeatingDurationMillis);
+
+    /**
+     * @see #adaptToVibrator(VibratorInfo, List, int, long)
+     */
+    default int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments,
+            int repeatIndex) {
+        return adaptToVibrator(info, segments, repeatIndex, 0);
+    }
 }

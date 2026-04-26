@@ -93,7 +93,7 @@ final class BasicToPwleSegmentAdapter implements VibrationSegmentsAdapter {
 
     @Override
     public int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments,
-            int repeatIndex) {
+            int repeatIndex, long repeatingDurationMillis) {
         if (!Flags.normalizedPwleEffects()
                 || !info.hasCapability(IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2)) {
             // The vibrator does not have PWLE v2 capability, so keep the segments unchanged.

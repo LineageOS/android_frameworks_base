@@ -112,11 +112,12 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
         VibratorInfo info = vibrator.getInfo();
         List<VibrationEffectSegment> newSegments = new ArrayList<>(composed.getSegments());
         int newRepeatIndex = composed.getRepeatIndex();
+        long repeatingDuration = composed.getRepeatingDurationMillis();
 
         int adapterCount = mSegmentAdapters.size();
         for (int i = 0; i < adapterCount; i++) {
-            newRepeatIndex =
-                    mSegmentAdapters.get(i).adaptToVibrator(info, newSegments, newRepeatIndex);
+            newRepeatIndex = mSegmentAdapters.get(i).adaptToVibrator(info, newSegments,
+                    newRepeatIndex, repeatingDuration);
         }
 
         // Validate the vibration segments. If a segment is not supported, ignore the entire
@@ -127,6 +128,6 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
             }
         }
 
-        return new VibrationEffect.Composed(newSegments, newRepeatIndex);
+        return new VibrationEffect.Composed(newSegments, newRepeatIndex, repeatingDuration);
     }
 }
