@@ -210,4 +210,114 @@ public class WiredAccessoryManagerUnitTest {
                 WiredAccessoryManager.calculateHeadsetState(mHeadsetState, switchValue, switchMask);
         assertEquals("Expect LINEOUT unplugged", BIT_HDMI_AUDIO, mHeadsetState);
     }
+
+    @Test
+    public void updateBit_hdmi0_dp0_resultsInState0() {
+        int[] maskAndState = {0, BIT_HDMI_AUDIO}; // Change state BIT_HDMI_AUDIO to 0
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HDMI_AUDIO, "HDMI=0,DP=0",
+                new String[] {"HDMI", "DP"}
+        );
+        assertEquals("Expect mask BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[0]);
+        assertEquals("Expect state 0", 0, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_hdmi1_dp0_resultsInStateHdmi() {
+        int[] maskAndState = {0, 0};
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HDMI_AUDIO, "HDMI=1,DP=0",
+                new String[] {"HDMI", "DP"}
+        );
+        assertEquals("Expect mask BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[0]);
+        assertEquals("Expect state BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_hdmi0_dp1_resultsInStateHdmi() {
+        int[] maskAndState = {0, 0};
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HDMI_AUDIO, "HDMI=0,DP=1",
+                new String[] {"HDMI", "DP"}
+        );
+        assertEquals("Expect mask BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[0]);
+        assertEquals("Expect state BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_hdmi1_dp1_resultsInStateHdmi() {
+        int[] maskAndState = {0, 0};
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HDMI_AUDIO, "HDMI=1,DP=1",
+                new String[] {"HDMI", "DP"}
+        );
+        assertEquals("Expect mask BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[0]);
+        assertEquals("Expect state BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_hdmi0_resultsInState0() {
+        int[] maskAndState = {0, BIT_HDMI_AUDIO}; // Change state BIT_HDMI_AUDIO to 0
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HDMI_AUDIO, "HDMI=0",
+                new String[] {"HDMI", "DP"}
+        );
+        assertEquals("Expect mask BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[0]);
+        assertEquals("Expect state 0", 0, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_hdmi1_resultsInStateHdmi() {
+        int[] maskAndState = {0, 0};
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HDMI_AUDIO, "HDMI=1",
+                new String[] {"HDMI", "DP"}
+        );
+        assertEquals("Expect mask BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[0]);
+        assertEquals("Expect state BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_hdmiNotExist_state0_resultsInNoStateChange() {
+        int[] maskAndState = {0, 0};
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HDMI_AUDIO, "HEADPHONE=1",
+                new String[] {"HDMI", "DP"}
+        );
+        assertEquals("Expect mask BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[0]);
+        assertEquals("Expect state 0", 0, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_hdmiNotExist_stateHdmi_resultsInNoStateChange() {
+        int[] maskAndState = {0, BIT_HDMI_AUDIO};
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HDMI_AUDIO, "HEADPHONE=1",
+                new String[] {"HDMI", "DP"}
+        );
+        assertEquals("Expect mask BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[0]);
+        assertEquals("Expect state BIT_HDMI_AUDIO", BIT_HDMI_AUDIO, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_headphone0_resultsInState0() {
+        int[] maskAndState = {0, BIT_HEADSET_NO_MIC}; // Change state BIT_HEADSET_NO_MIC to 0
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HEADSET_NO_MIC, "HEADPHONE=0",
+                new String[] {"HEADPHONE"}
+        );
+        assertEquals("Expect mask BIT_HEADSET_NO_MIC", BIT_HEADSET_NO_MIC, maskAndState[0]);
+        assertEquals("Expect state 0", 0, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_headphone1_resultsInStateHeadphone() {
+        int[] maskAndState = {0, 0};
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HEADSET_NO_MIC, "HEADPHONE=1",
+                new String[] {"HEADPHONE"}
+        );
+        assertEquals("Expect mask BIT_HEADSET_NO_MIC", BIT_HEADSET_NO_MIC, maskAndState[0]);
+        assertEquals("Expect state BIT_HEADSET_NO_MIC", BIT_HEADSET_NO_MIC, maskAndState[1]);
+    }
+
+    @Test
+    public void updateBit_namesEmpty_resultsInNoMaskAndStateChange() {
+        int[] maskAndState = {0, 0};
+        WiredAccessoryManager.updateBit(maskAndState, BIT_HEADSET_NO_MIC, "HEADPHONE=1",
+                new String[] {}
+        );
+        assertEquals("Expect mask 0", 0, maskAndState[0]);
+        assertEquals("Expect state 0", 0, maskAndState[1]);
+    }
 }
