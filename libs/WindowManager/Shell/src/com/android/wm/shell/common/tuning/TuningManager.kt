@@ -36,6 +36,7 @@ import javax.inject.Inject
  * adb shell wm shell tuning list
  * adb shell wm shell tuning keys
  * adb shell wm shell tuning reset
+ * adb shell wm shell tuning dump
  * ```
  */
 @WMSingleton
@@ -169,10 +170,32 @@ constructor(
                 }
                 true
             }
+            "dump" -> {
+                if (mRegisteredKeys.isEmpty()) {
+                    pw.println("No keys registered yet. (Use the feature first!)")
+                } else {
+                    pw.println("Current effective tuning values:")
+                    for ((key, type) in mRegisteredKeys.toSortedMap()) {
+                        val value = getCurrentValue(key, type)
+                        pw.println("  $key = $value ($type)")
+                    }
+                }
+                true
+            }
             else -> {
                 pw.println("Invalid command: $action")
                 false
             }
+        }
+    }
+
+    private fun getCurrentValue(key: String, type: String): Any {
+        return when (type) {
+            "Int" -> getInt(key) { 0 }
+            "Float" -> getFloat(key) { 0f }
+            "Boolean" -> getBoolean(key) { false }
+            "String" -> getString(key, mRegisteredOptions[key] ?: emptyList()) { "" }
+            else -> "Unknown Type"
         }
     }
 
@@ -207,6 +230,8 @@ constructor(
         pw.println(prefix + "    Lists the valid string options for a specific tuning key.")
         pw.println(prefix + "tuning reset")
         pw.println(prefix + "    Resets all ADB overrides.")
+        pw.println(prefix + "tuning dump")
+        pw.println(prefix + "    Dumps the current effective values of all registered keys.")
     }
 
     companion object {
