@@ -39,6 +39,7 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
@@ -46,6 +47,7 @@ import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.addInsetsSource
+import com.android.wm.shell.windowdecor.caption.CaptionController
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
 import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionTracker
 import kotlinx.coroutines.cancel
@@ -311,6 +313,26 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val relayoutParams = decoration.getRelayoutParams(task)
 
         assertFalse(relayoutParams.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun getRelayoutParams_splitScreen_returnsFullscreenHeader_onDesktopFirstDisplay() {
+        val task = createSplitScreenTask()
+        whenever(mockSplitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.captionType == CaptionController.CaptionType.FULLSCREEN_HEADER)
     }
 
     private fun setUpWindowDecoration(
