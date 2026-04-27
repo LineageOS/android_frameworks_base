@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
 import com.android.systemui.lifecycle.rememberActivated
 import com.android.systemui.res.R
+import com.android.systemui.shade.ui.ShadeColors
 
 /**
  * The large-screen UI for the content of the IME Switcher Menu Dialog.
@@ -72,7 +74,15 @@ fun LargeScreenImeSwitcherMenuContent(
     Column(
         modifier =
             Modifier.fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(
+                    Color(
+                        ShadeColors.shadePanel(
+                            context = context,
+                            blurSupported = false,
+                            withScrim = false,
+                        )
+                    )
+                )
                 .padding(MenuDimensions.InternalPadding)
                 .semantics {
                     paneTitle = paneTitleDescription
