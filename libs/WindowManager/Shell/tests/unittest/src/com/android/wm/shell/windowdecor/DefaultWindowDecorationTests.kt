@@ -359,7 +359,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         inSyncWithTransition: Boolean = false,
     ): WindowDecoration2.RelayoutParams =
         getRelayoutParams(
-            taskInfo = taskInfo,
+            targetTaskInfo = taskInfo,
             splitScreenController = mockSplitScreenController,
             applyStartTransactionOnDraw = applyStartTransactionOnDraw,
             shouldSetTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop,
