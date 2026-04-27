@@ -90,7 +90,6 @@ fun LargeScreenImeSwitcherMenuContent(
                     }
                 }
         )
-        Spacer(modifier = Modifier.size(MenuDimensions.AfterHeaderSpace))
         Column(
             modifier =
                 Modifier.weight(weight = 1f, fill = false).testTag("large_screen_ime_switcher_menu")
@@ -151,5 +150,4 @@ private object MenuDimensions {
     val InternalPadding = PaddingValues(vertical = 14.dp)
     val HeaderInternalPadding = PaddingValues(horizontal = 14.dp)
     val HeaderButtonSize = 36.dp
-    val AfterHeaderSpace = 8.dp
 }
