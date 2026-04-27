@@ -16,12 +16,20 @@
 
 package com.android.compose.animation.scene.debug
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.android.compose.animation.scene.debug.StlDebugConfig.DEBUG_STL
 
-internal fun generateDefaultStlDebugName(): String {
+@Composable
+internal fun rememberDefaultStlDebugName(): String {
     if (!DEBUG_STL) {
         return "STL"
     }
+
+    return remember { generateDefaultStlDebugName() }
+}
+
+private fun generateDefaultStlDebugName(): String {
     val stackTrace = Thread.currentThread().stackTrace
 
     val caller =
