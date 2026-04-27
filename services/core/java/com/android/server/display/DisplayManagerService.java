@@ -68,6 +68,21 @@ import static android.provider.Settings.Secure.RESOLUTION_MODE_UNKNOWN;
 import static android.text.TextUtils.formatSimple;
 import static android.view.Display.HdrCapabilities.HDR_TYPE_INVALID;
 
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_ADDED;
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_CHANGED;
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_REMOVED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_ADDED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_CONNECTED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DISCONNECTED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REMOVED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_SWAPPED;
 import static com.android.server.display.brightness.BrightnessUtils.isValidBrightnessValue;
 import static com.android.server.display.layout.Layout.Display.POSITION_REAR;
 
@@ -4085,19 +4100,19 @@ public final class DisplayManagerService extends SystemService {
         }
 
         switch (event) {
-            case LogicalDisplayMapper.DISPLAY_GROUP_EVENT_ADDED:
+            case DISPLAY_GROUP_EVENT_ADDED:
                 for (DisplayGroupListener listener : mDisplayGroupListeners) {
                     listener.onDisplayGroupAdded(groupId);
                 }
                 break;
 
-            case LogicalDisplayMapper.DISPLAY_GROUP_EVENT_CHANGED:
+            case DISPLAY_GROUP_EVENT_CHANGED:
                 for (DisplayGroupListener listener : mDisplayGroupListeners) {
                     listener.onDisplayGroupChanged(groupId);
                 }
                 break;
 
-            case LogicalDisplayMapper.DISPLAY_GROUP_EVENT_REMOVED:
+            case DISPLAY_GROUP_EVENT_REMOVED:
                 for (DisplayGroupListener listener : mDisplayGroupListeners) {
                     listener.onDisplayGroupRemoved(groupId);
                 }
@@ -4754,18 +4769,15 @@ public final class DisplayManagerService extends SystemService {
         @Override
         public void onLogicalDisplayEventLocked(LogicalDisplay display, int eventMask) {
             // Does not send message of type MSG_DELIVER_DISPLAY_EVENT
-            if ((eventMask
-                    & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION) != 0) {
                 handleLogicalDisplayDeviceStateTransitionLocked(display);
             }
             // Sends message of type MSG_DELIVER_DISPLAY_EVENT_FRAME_RATE_OVERRIDE
-            if ((eventMask
-                    & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED)
-                    != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED) != 0) {
                 handleLogicalDisplayFrameRateOverridesChangedLocked(display);
             }
             // Sends MSG_DELIVER_DISPLAY_EVENT message but uses traces
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_SWAPPED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_SWAPPED) != 0) {
                 handleLogicalDisplaySwappedLocked(display);
             }
 
@@ -4796,38 +4808,38 @@ public final class DisplayManagerService extends SystemService {
 
         /** Handles all preliminary logic before display events are sent. */
         private void handleBeforeLogicalDisplayEventsLocked(LogicalDisplay display, int eventMask) {
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_REMOVED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_REMOVED) != 0) {
                 handleLogicalDisplayRemovedPreProcessLocked(display);
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
                 handleLogicalDisplayDisconnectedPreProcessLocked(display);
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_CONNECTED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_CONNECTED) != 0) {
                 handleLogicalDisplayConnectedPreProcessLocked(display);
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_BASIC_CHANGED) != 0) {
                 handleLogicalDisplayChangedPreProcessLocked(display);
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_ADDED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_ADDED) != 0) {
                 handleLogicalDisplayAddedPreProcessLocked(display);
             }
         }
 
         /** Handles all follow-up logic after display events have been sent. */
         private void handleAfterLogicalDisplayEventsLocked(LogicalDisplay display, int eventMask) {
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_REMOVED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_REMOVED) != 0) {
                 handleLogicalDisplayRemovedPostProcessLocked(display);
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
                 handleLogicalDisplayDisconnectedPostProcessLocked(display);
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_CONNECTED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_CONNECTED) != 0) {
                 handleLogicalDisplayConnectedPostProcessLocked(display);
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_BASIC_CHANGED) != 0) {
                 handleLogicalDisplayChangedPostProcessLocked(display);
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_ADDED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_ADDED) != 0) {
                 handleLogicalDisplayAddedPostProcessLocked(display);
             }
         }
@@ -4835,38 +4847,34 @@ public final class DisplayManagerService extends SystemService {
         /** Calculates the eventMask mask for events that should be sent. */
         private int getSendDisplayEventMaskLocked(LogicalDisplay display, int eventMask) {
             int mask = 0;
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_REMOVED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_REMOVED) != 0) {
                 mask |= DisplayManagerGlobal.EVENT_DISPLAY_REMOVED;
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
                 mask |= DisplayManagerGlobal.EVENT_DISPLAY_DISCONNECTED;
             }
-            if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_CONNECTED) != 0) {
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_CONNECTED) != 0) {
                 if (!ExternalDisplayPolicy.isExternalDisplayLocked(display)) {
                     mask |= DisplayManagerGlobal.EVENT_DISPLAY_CONNECTED;
                 }
             }
             if (shouldSendDisplayEventsIfEnabledLocked(display, eventMask)) {
-                if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED) != 0) {
+                if ((eventMask & LOGICAL_DISPLAY_EVENT_BASIC_CHANGED) != 0) {
                     mask |= DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED;
                 }
-                if ((eventMask
-                        & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED) != 0) {
+                if ((eventMask & LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED) != 0) {
                     mask |= DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED;
                 }
-                if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_STATE_CHANGED) != 0) {
+                if ((eventMask & LOGICAL_DISPLAY_EVENT_STATE_CHANGED) != 0) {
                     mask |= DisplayManagerGlobal.EVENT_DISPLAY_STATE_CHANGED;
                 }
-                if ((eventMask
-                        & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED)
-                        != 0) {
+                if ((eventMask & LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED) != 0) {
                     mask |= DisplayManagerGlobal.EVENT_DISPLAY_COMMITTED_STATE_CHANGED;
                 }
-                if ((eventMask & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_ADDED) != 0) {
+                if ((eventMask & LOGICAL_DISPLAY_EVENT_ADDED) != 0) {
                     mask |= DisplayManagerGlobal.EVENT_DISPLAY_ADDED;
                 }
-                if ((eventMask
-                        & LogicalDisplayMapper.LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED) != 0) {
+                if ((eventMask & LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED) != 0) {
                     mask |= DisplayManagerGlobal.EVENT_DISPLAY_HDR_SDR_RATIO_CHANGED;
                 }
             }
