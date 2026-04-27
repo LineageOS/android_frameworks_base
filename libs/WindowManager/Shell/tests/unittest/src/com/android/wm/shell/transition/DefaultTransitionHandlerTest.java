@@ -537,6 +537,11 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         final SurfaceControl.Transaction startT = MockTransactionPool.create();
         final SurfaceControl.Transaction finishT = MockTransactionPool.create();
 
+        when(mDisplayController.getRelativeTranslationDp(anyInt(), anyInt(), any(), any(),
+                anyFloat())).thenReturn(new PointF(1, 0));
+        when(mDisplayController.convertDpVectorToPxVector(anyInt(), any()))
+                .thenReturn(new PointF(1, 0));
+
         mTransitionHandler.startAnimation(token, info, startT, finishT,
                 mock(Transitions.TransitionFinishCallback.class));
         flushHandlers();
