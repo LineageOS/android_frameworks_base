@@ -109,7 +109,7 @@ public class AutomaticBrightnessControllerTest {
     @Mock HysteresisLevels mAmbientBrightnessThresholdsIdle;
     @Mock HysteresisLevels mScreenBrightnessThresholdsIdle;
     @Mock Handler mNoOpHandler;
-    @Mock BrightnessRangeController mBrightnessRangeController;
+    @Mock HighBrightnessModeController mHbmController;
     @Mock
     DisplayManagerFlags mDisplayManagerFlags;
     @Mock
@@ -185,15 +185,15 @@ public class AutomaticBrightnessControllerTest {
                 RESET_AMBIENT_LUX_AFTER_WARMUP_CONFIG,
                 mAmbientBrightnessThresholds, mScreenBrightnessThresholds,
                 mAmbientBrightnessThresholdsIdle, mScreenBrightnessThresholdsIdle,
-                mContext, mBrightnessRangeController, mBrightnessClamperController,
+                mContext, mHbmController, mBrightnessClamperController,
                 useHorizon ? AMBIENT_LIGHT_HORIZON_SHORT : 1,
                 useHorizon ? AMBIENT_LIGHT_HORIZON_LONG : 10000, userLux, userNits,
                 mDisplayManagerFlags
         );
 
-        when(mBrightnessRangeController.getCurrentBrightnessMax()).thenReturn(
+        when(mHbmController.getCurrentBrightnessMax()).thenReturn(
                 BRIGHTNESS_MAX_FLOAT);
-        when(mBrightnessRangeController.getCurrentBrightnessMin()).thenReturn(
+        when(mHbmController.getCurrentBrightnessMin()).thenReturn(
                 BRIGHTNESS_MIN_FLOAT);
         // Disable brightness throttling by default. Individual tests can enable it as needed.
         when(mBrightnessClamperController.getMaxBrightness()).thenReturn(BRIGHTNESS_MAX_FLOAT);
@@ -822,8 +822,8 @@ public class AutomaticBrightnessControllerTest {
         // can also affect the floating-point comparison resolution.
         float minBrightness = 0.01f;
         float maxBrightness = 0.25f;
-        when(mBrightnessRangeController.getCurrentBrightnessMax()).thenReturn(maxBrightness);
-        when(mBrightnessRangeController.getCurrentBrightnessMin()).thenReturn(minBrightness);
+        when(mHbmController.getCurrentBrightnessMax()).thenReturn(maxBrightness);
+        when(mHbmController.getCurrentBrightnessMin()).thenReturn(minBrightness);
 
         float twoPercentLux = 40;
         float twoPercent = 0.02f;

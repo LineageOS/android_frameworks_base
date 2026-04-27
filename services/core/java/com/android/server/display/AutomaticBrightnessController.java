@@ -264,8 +264,8 @@ public class AutomaticBrightnessController {
     private final ShortTermModel mShortTermModel;
     private final ShortTermModel mPausedShortTermModel;
 
-    // Controls Brightness range (including High Brightness Mode).
-    private final BrightnessRangeController mBrightnessRangeController;
+    // Controls Brightness range.
+    private final HighBrightnessModeController mHbmController;
 
     // Throttles (caps) maximum allowed brightness
     private final BrightnessClamperController mBrightnessClamperController;
@@ -301,7 +301,7 @@ public class AutomaticBrightnessController {
             HysteresisLevels screenBrightnessThresholds,
             HysteresisLevels ambientBrightnessThresholdsIdle,
             HysteresisLevels screenBrightnessThresholdsIdle, Context context,
-            BrightnessRangeController brightnessModeController,
+            HighBrightnessModeController hbmController,
             BrightnessClamperController clamperController, int ambientLightHorizonShort,
             int ambientLightHorizonLong, float userLux, float userNits,
             DisplayManagerFlags displayManagerFlags) {
@@ -312,9 +312,9 @@ public class AutomaticBrightnessController {
                 brighteningLightDebounceConfigIdle, darkeningLightDebounceConfigIdle,
                 resetAmbientLuxAfterWarmUpConfig, ambientBrightnessThresholds,
                 screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
-                screenBrightnessThresholdsIdle, context, brightnessModeController,
-                clamperController, ambientLightHorizonShort, ambientLightHorizonLong, userLux,
-                userNits, displayManagerFlags
+                screenBrightnessThresholdsIdle, context, hbmController, clamperController,
+                ambientLightHorizonShort, ambientLightHorizonLong, userLux, userNits,
+                displayManagerFlags
         );
     }
 
@@ -330,7 +330,7 @@ public class AutomaticBrightnessController {
             HysteresisLevels screenBrightnessThresholds,
             HysteresisLevels ambientBrightnessThresholdsIdle,
             HysteresisLevels screenBrightnessThresholdsIdle, Context context,
-            BrightnessRangeController brightnessRangeController,
+            HighBrightnessModeController hbmController,
             BrightnessClamperController clamperController, int ambientLightHorizonShort,
             int ambientLightHorizonLong, float userLux, float userNits,
             DisplayManagerFlags displayManagerFlags) {
@@ -376,7 +376,7 @@ public class AutomaticBrightnessController {
         mPendingForegroundAppPackageName = null;
         mForegroundAppCategory = ApplicationInfo.CATEGORY_UNDEFINED;
         mPendingForegroundAppCategory = ApplicationInfo.CATEGORY_UNDEFINED;
-        mBrightnessRangeController = brightnessRangeController;
+        mHbmController = hbmController;
         mBrightnessClamperController = clamperController;
         mBrightnessMappingStrategyMap = brightnessMappingStrategyMap;
         mDisplayManagerFlags = displayManagerFlags;
@@ -691,7 +691,7 @@ public class AutomaticBrightnessController {
             ipw.println("Mapper for mode "
                     + autoBrightnessModeToString(mBrightnessMappingStrategyMap.keyAt(i)) + ":");
             mBrightnessMappingStrategyMap.valueAt(i).dump(ipw,
-                    mBrightnessRangeController.getNormalBrightnessMax());
+                    mHbmController.getNormalBrightnessMax());
         }
 
         ipw.println();
@@ -812,7 +812,7 @@ public class AutomaticBrightnessController {
             mAmbientDarkeningThreshold =
                     mAmbientBrightnessThresholds.getDarkeningThreshold(lux);
         }
-        mBrightnessRangeController.onAmbientLuxChange(mAmbientLux);
+        mHbmController.onAmbientLuxChange(mAmbientLux);
 
         // If the short term model was invalidated and the change is drastic enough, reset it.
         mShortTermModel.maybeReset(mAmbientLux);
@@ -1065,12 +1065,12 @@ public class AutomaticBrightnessController {
     }
 
     private float getMinBrightness() {
-        return Math.max(mBrightnessRangeController.getCurrentBrightnessMin(),
+        return Math.max(mHbmController.getCurrentBrightnessMin(),
                 mBrightnessClamperController.getMinBrightness());
     }
 
     private float getMaxBrightness() {
-        return Math.min(mBrightnessRangeController.getCurrentBrightnessMax(),
+        return Math.min(mHbmController.getCurrentBrightnessMax(),
                 mBrightnessClamperController.getMaxBrightness());
     }
 

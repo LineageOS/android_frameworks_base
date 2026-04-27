@@ -48,13 +48,6 @@ public class DeviceConfigParameterProvider {
                 DisplayManager.HDR_OUTPUT_CONTROL_FLAG, true);
     }
 
-    // feature: flexible_brightness_range_feature
-    // parameter: normal_brightness_mode_controller_enabled
-    public boolean isNormalBrightnessControllerFeatureEnabled() {
-        return DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_DISPLAY_MANAGER,
-                DisplayManager.DeviceConfig.KEY_USE_NORMAL_BRIGHTNESS_MODE_CONTROLLER, false);
-    }
-
     public boolean isDisableScreenWakeLocksWhileCachedFeatureEnabled() {
         return mDeviceConfig.getBoolean(DeviceConfig.NAMESPACE_DISPLAY_MANAGER,
                 DisplayManager.DeviceConfig.KEY_DISABLE_SCREEN_WAKE_LOCKS_WHILE_CACHED, true);
