@@ -28,16 +28,6 @@ flag {
 }
 
 flag {
-  name: "postpone_wallpaper_change_notification_on_unlock_user"
-  namespace: "systemui"
-  description: "Wait until wallpaper is successfully bound before notifying wallpaper change on unlock user"
-  bug: "466054968"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "fix_large_screen_wallpaper_crops_on_restore"
   namespace: "systemui"
   description: "Properly adjust the wallpapers crops on restore for large screens. Also improves logic for legacy backups."

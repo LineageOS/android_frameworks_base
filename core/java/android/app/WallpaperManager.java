@@ -19,7 +19,6 @@ package android.app;
 import static android.Manifest.permission.MANAGE_EXTERNAL_STORAGE;
 import static android.Manifest.permission.READ_WALLPAPER_INTERNAL;
 import static android.Manifest.permission.SET_WALLPAPER_DIM_AMOUNT;
-import static android.app.Flags.FLAG_POSTPONE_WALLPAPER_CHANGE_NOTIFICATION_ON_UNLOCK_USER;
 import static android.app.Flags.optimizeDefaultWallpaper;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.ParcelFileDescriptor.MODE_READ_ONLY;
@@ -2805,7 +2804,6 @@ public class WallpaperManager {
      *
      * @hide
      */
-    @FlaggedApi(FLAG_POSTPONE_WALLPAPER_CHANGE_NOTIFICATION_ON_UNLOCK_USER)
     public boolean hasSetWallpaper() {
         if (sGlobals.mService == null) {
             Log.w(TAG, "WallpaperManagerService not running");
