@@ -315,10 +315,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING,
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun peek_wallpaperActivityEnabled_hidesWallpaperActivity() {
         val initialBounds = Rect(100, 100, 600, 600)
         val desktopTask = createTask(initialBounds)
@@ -334,10 +331,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING,
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun unpeek_wallpaperActivityEnabled_restoresWallpaperActivity() {
         val originalBounds = Rect(10, 10, 200, 200)
         val desktopTask = createTask(originalBounds)

@@ -2688,7 +2688,6 @@ public final class WindowContainerTransaction implements Parcelable {
 
         /** Create a hierarchy op for setting a task non-trimmable by recents. */
         @NonNull
-        @FlaggedApi(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY)
         public static HierarchyOp createForSetTaskTrimmableFromRecents(@NonNull IBinder container,
                 boolean isTrimmableFromRecents) {
             return new HierarchyOp.Builder(HIERARCHY_OP_TYPE_SET_IS_TRIMMABLE)
