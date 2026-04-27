@@ -69,16 +69,6 @@ flag {
 }
 
 flag {
-   name: "desktop_homescreen_icons_applaunch_transitions"
-    namespace: "lse_desktop_experience"
-    description: "Use Desktop applaunch transitions for desktop homescreen icons."
-    bug: "466370523"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "desktop_minimize_last_task_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fixes a bug where minimizing the last task on a desk is not animated."
