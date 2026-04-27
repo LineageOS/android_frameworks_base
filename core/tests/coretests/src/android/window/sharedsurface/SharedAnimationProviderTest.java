@@ -17,8 +17,10 @@
 package android.window.sharedsurface;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,6 +40,7 @@ import android.os.Parcel;
 import android.os.RemoteException;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.util.SparseArray;
 import android.view.SurfaceControl;
 
 import org.junit.Test;
@@ -153,6 +156,107 @@ public class SharedAnimationProviderTest {
         parcel.recycle();
     }
 
+    @Test
+    public void testSharedAnimationParamsMixedParceling() {
+        final SharedAnimationParams params = new SharedAnimationParams();
+        params.addAnimationSpring(SharedAnimationParams.ANIMATION_SCALE, 300f, 0.8f);
+        params.addAnimationInterpolated(SharedAnimationParams.ANIMATION_X_TRANSLATION, 400,
+                SharedAnimationParams.INTERPOLATOR_ACCELERATE);
+        params.addAnimationPath(SharedAnimationParams.ANIMATION_Y_TRANSLATION, 500,
+                "M 0,0 L 1,1");
+
+        final Parcel parcel = Parcel.obtain();
+        params.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final SharedAnimationParams fromParcel = SharedAnimationParams.CREATOR
+                .createFromParcel(parcel);
+        assertEquals(params, fromParcel);
+        assertEquals(params.hashCode(), fromParcel.hashCode());
+        parcel.recycle();
+    }
+
+    @Test
+    public void testSharedAnimationParamsSpringEquality() {
+        final SharedAnimationParams params1 = new SharedAnimationParams();
+        params1.addAnimationSpring(SharedAnimationParams.ANIMATION_SCALE, 300f, 0.8f);
+
+        final SharedAnimationParams params2 = new SharedAnimationParams();
+        params2.addAnimationSpring(SharedAnimationParams.ANIMATION_SCALE, 300f, 0.8f);
+
+        final SharedAnimationParams params3 = new SharedAnimationParams();
+        params3.addAnimationSpring(SharedAnimationParams.ANIMATION_SCALE, 500f, 0.8f);
+
+        assertEquals(params1, params2);
+        assertEquals("Params with same values should be equal", params1, params2);
+        assertNotEquals("Params with different spring values should not be equal", params1,
+                params3);
+        assertEquals(params1.hashCode(), params2.hashCode());
+    }
+
+    @Test
+    public void testSharedAnimationParamsInterpolatorEquality() {
+        final SharedAnimationParams params1 = new SharedAnimationParams();
+        params1.addAnimationInterpolated(SharedAnimationParams.ANIMATION_X_TRANSLATION, 400,
+                SharedAnimationParams.INTERPOLATOR_ACCELERATE);
+
+        final SharedAnimationParams params2 = new SharedAnimationParams();
+        params2.addAnimationInterpolated(SharedAnimationParams.ANIMATION_X_TRANSLATION, 400,
+                SharedAnimationParams.INTERPOLATOR_ACCELERATE);
+
+        final SharedAnimationParams params3 = new SharedAnimationParams();
+        params3.addAnimationPath(SharedAnimationParams.ANIMATION_X_TRANSLATION, 400, "M 0,0 L 1,1");
+
+        assertEquals(params1, params2);
+        assertNotEquals("Params with different interpolator types should not be equal", params1,
+                params3);
+        assertEquals(params1.hashCode(), params2.hashCode());
+    }
+
+    @Test
+    public void testSharedAnimationParamsValuePreservedAfterParceling() {
+        final SharedAnimationParams params = new SharedAnimationParams();
+        params.addAnimationSpring(SharedAnimationParams.ANIMATION_X_TRANSLATION, 300f, 0.8f);
+        params.addAnimationSpring(SharedAnimationParams.ANIMATION_Y_TRANSLATION, 300f, 0.8f);
+
+        final Parcel parcel = Parcel.obtain();
+        params.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final SharedAnimationParams fromParcel = SharedAnimationParams.CREATOR
+                .createFromParcel(parcel);
+
+        final SparseArray<CommonAnimator> animators = fromParcel.createAnimators();
+        final CommonAnimator xAnimator =
+                animators.get(SharedAnimationParams.ANIMATION_X_TRANSLATION);
+        final CommonAnimator yAnimator =
+                animators.get(SharedAnimationParams.ANIMATION_Y_TRANSLATION);
+
+        assertNotNull(xAnimator);
+        assertSame("Descriptions must result in the same animator instance",
+                xAnimator, yAnimator);
+        parcel.recycle();
+    }
+
+    @Test
+    public void testCreateAnimatorsSharesInstances() {
+        final SharedAnimationParams params = new SharedAnimationParams();
+        params.addAnimationInterpolated(SharedAnimationParams.ANIMATION_SCALE
+                        | SharedAnimationParams.ANIMATION_CROSS_FADE,
+                400, SharedAnimationParams.INTERPOLATOR_ACCELERATE);
+
+        final SparseArray<CommonAnimator> animators = params.createAnimators();
+
+        final CommonAnimator scaleAnimator =
+                animators.get(SharedAnimationParams.ANIMATION_SCALE);
+        final CommonAnimator fadeAnimator =
+                animators.get(SharedAnimationParams.ANIMATION_CROSS_FADE);
+
+        assertNotNull(scaleAnimator);
+        assertSame("Animators must be shared for shared descriptions",
+                scaleAnimator, fadeAnimator);
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void testSharedSurfaceHandlerInfoThrowsOnEmptyBounds() {
         Rect emptyRect = new Rect(); // 0,0,0,0 is invalid/empty
@@ -167,6 +271,20 @@ public class SharedAnimationProviderTest {
     @Test(expected = NullPointerException.class)
     public void testSharedSurfaceHandlerInfoNoExecutor() {
         new SharedSurfaceHandlerInfo(new Rect(0, 0, 10, 10), () -> {}, null);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testAddAnimationExcessiveDuration() {
+        SharedAnimationParams params = new SharedAnimationParams();
+        params.addAnimationInterpolated(SharedAnimationParams.ANIMATION_SCALE, 10000,
+                SharedAnimationParams.INTERPOLATOR_LINEAR);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testValidatePath() {
+        final String badPath = "M 0,0 0.5 L 0.1,0.6 L 1,1";
+        final SharedAnimationParams params = new SharedAnimationParams();
+        params.addAnimationPath(SharedAnimationParams.ANIMATION_SCALE, 300, badPath);
     }
 
     @Test
@@ -304,6 +422,39 @@ public class SharedAnimationProviderTest {
         SharedSurfaceHandlerInfo info = new SharedSurfaceHandlerInfo(bounds, () -> {},
                 mMainExecutor);
         assertEquals(bounds, info.getSharedSurfaceBounds());
+    }
+
+    @Test
+    public void testInterpolatorVelocityLinearIsConstant() throws InterruptedException {
+        final long duration = 500;
+        // Expected velocity = 1.0 / 0.5 = 2.0 units/sec, means it can complete twice a second.
+        final float expectedVelocity = 2.0f;
+
+        final SharedAnimationParams params = new SharedAnimationParams();
+        params.addAnimationInterpolated(SharedAnimationParams.ANIMATION_SCALE,
+                duration, SharedAnimationParams.INTERPOLATOR_LINEAR);
+
+        final CommonAnimator animator =
+                params.createAnimators().get(SharedAnimationParams.ANIMATION_SCALE);
+
+        final CountDownLatch latch = new CountDownLatch(1);
+        final float[] capturedVelocity = new float[] {-1f};
+
+        animator.addUpdateListener((value, velocity) -> {
+            capturedVelocity[0] = velocity;
+            latch.countDown();
+        });
+
+        // ValueAnimator must be started on a thread with a Looper (Main Thread)
+        mMainHandler.post(animator::start);
+
+        try {
+            assertTrue("Animation update timed out", latch.await(1, TimeUnit.SECONDS));
+            // Allow a small epsilon for float precision
+            assertEquals(expectedVelocity, capturedVelocity[0], 0.01f);
+        } finally {
+            mMainHandler.post(animator::cancel);
+        }
     }
 
     private void waitHandlerIdle(Handler handler) {

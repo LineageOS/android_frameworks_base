@@ -54,6 +54,16 @@ public abstract class SharedAnimationProvider {
         mExecutor = executor;
     }
     /**
+     * Constructor for the caller to set default {@link SharedAnimationParams}.
+     * @param defaultParams The default parameters to be added.
+     */
+    public SharedAnimationProvider(@NonNull Executor executor,
+            @NonNull SharedAnimationParams defaultParams) {
+        this(executor);
+        mSharedAnimationParams = defaultParams;
+    }
+
+    /**
      * Returns the set of animation patterns this provider can handle.
      */
     @VisibleForTesting
