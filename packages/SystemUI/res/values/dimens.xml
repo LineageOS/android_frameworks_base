@@ -1291,7 +1291,7 @@
     <dimen name="max_shade_window_blur_radius">34dp</dimen>
 
     <!-- Blur radius for bottomsheet dialogs !-->
-    <dimen name="bottomsheet_blur_radius">30dp</dimen>
+    <dimen name="bottomsheet_blur_radius">34dp</dimen>
 
     <!-- How much into a DisplayCutout's bounds we can go, on each side -->
     <dimen name="display_cutout_margin_consumption">0px</dimen>
@@ -2183,7 +2183,7 @@
     <dimen name="volume_dialog_background_top_margin">-28dp</dimen>
     <dimen name="volume_dialog_background_margin">6dp</dimen>
     <dimen name="volume_dialog_background_margin_negative">-6dp</dimen>
-    <dimen name="volume_dialog_background_surface_blur_radius">23dp</dimen>
+    <dimen name="volume_dialog_background_surface_blur_radius">34dp</dimen>
 
     <dimen name="volume_dialog_window_margin">12dp</dimen>
     <dimen name="volume_dialog_horizontal_window_margin">52dp</dimen>
