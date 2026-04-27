@@ -35,6 +35,7 @@ import com.android.systemui.statusbar.notification.collection.makeEntryOfPeopleT
 import com.android.systemui.statusbar.notification.collection.mockNotifPipeline
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
 import com.android.systemui.statusbar.notification.data.repository.summarizationAnimationRepository
+import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.withArgCaptor
 import com.google.common.truth.Truth.assertThat
@@ -265,5 +266,82 @@ class SummarizationCoordinatorTest : SysuiTestCase() {
             assertNotNull(summarizationAnimationRepository.drawables[entry.key])
             notifCollectionListener.onEntryCleanUp(entry)
             assertNull(summarizationAnimationRepository.drawables[entry.key])
+        }
+
+    @Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    fun onUiModeChanged_regeneratesDrawable() =
+        kosmos.runTest {
+            val summarization = "hello"
+            val entry = kosmos.makeEntryOfPeopleType()
+            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+            notifCollectionListener.onEntryAdded(entry)
+            val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
+            assertNotNull(originalDrawable)
+            whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
+            (kosmos.underTest as ConfigurationController.ConfigurationListener).onUiModeChanged()
+            val newDrawable = summarizationAnimationRepository.drawables[entry.key]
+            assertNotNull(newDrawable)
+            assertThat(newDrawable).isNotEqualTo(originalDrawable)
+        }
+
+    @Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    fun onThemeChanged_regeneratesDrawable() =
+        kosmos.runTest {
+            val summarization = "hello"
+            val entry = kosmos.makeEntryOfPeopleType()
+            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+            notifCollectionListener.onEntryAdded(entry)
+            val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
+            assertNotNull(originalDrawable)
+            whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
+            (kosmos.underTest as ConfigurationController.ConfigurationListener).onThemeChanged()
+            val newDrawable = summarizationAnimationRepository.drawables[entry.key]
+            assertNotNull(newDrawable)
+            assertThat(newDrawable).isNotEqualTo(originalDrawable)
+        }
+
+    @Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    fun onDensityOrFontScaleChanged_regeneratesDrawable() =
+        kosmos.runTest {
+            val summarization = "hello"
+            val entry = kosmos.makeEntryOfPeopleType()
+            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+            notifCollectionListener.onEntryAdded(entry)
+            val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
+            assertNotNull(originalDrawable)
+            whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
+            (kosmos.underTest as ConfigurationController.ConfigurationListener)
+                .onDensityOrFontScaleChanged()
+            val newDrawable = summarizationAnimationRepository.drawables[entry.key]
+            assertNotNull(newDrawable)
+            assertThat(newDrawable).isNotEqualTo(originalDrawable)
+        }
+
+    @Test
+    @EnableFlags(NotificationSummarizationAllowAnimation.FLAG_NAME)
+    fun onUiModeChanged_alreadyPlayed_preservesState() =
+        kosmos.runTest {
+            val summarization = "hello"
+            val entry = kosmos.makeEntryOfPeopleType()
+            entry.setRanking(RankingBuilder(entry.ranking).setSummarization(summarization).build())
+            notifCollectionListener.onEntryAdded(entry)
+            summarizationAnimationRepository.animationHistory[entry.key] =
+                com.android.systemui.statusbar.notification.data.repository.AnimationState
+                    .HAS_ANIMATED
+            val originalDrawable = summarizationAnimationRepository.drawables[entry.key]
+            assertNotNull(originalDrawable)
+            whenever(kosmos.mockNotifPipeline.allNotifs).thenReturn(listOf(entry))
+            (kosmos.underTest as ConfigurationController.ConfigurationListener).onUiModeChanged()
+            val newDrawable = summarizationAnimationRepository.drawables[entry.key]
+            assertNotNull(newDrawable)
+            assertThat(newDrawable).isNotEqualTo(originalDrawable)
+            assertEquals(
+                com.android.systemui.statusbar.notification.data.repository.AnimationState
+                    .HAS_ANIMATED,
+                summarizationAnimationRepository.animationHistory[entry.key],
+            )
         }
 }

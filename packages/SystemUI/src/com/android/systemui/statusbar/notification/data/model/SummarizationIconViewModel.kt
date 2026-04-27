@@ -66,10 +66,13 @@ constructor(
                 }
             } else {
                 interactor.onSkipped(entryKey)
+                if (DEBUG) {Log.d(TAG, "Drawable missing or not Animatable for $entryKey")}
+                interactor.onSkipped(entryKey)
                 if (DEBUG) {
                     Log.d(TAG, "Drawable missing or not Animatable for $entryKey")
                 }
             }
+
         }
     }
 

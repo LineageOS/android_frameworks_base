@@ -76,6 +76,11 @@ constructor(
         repository.animationHistory[entryKey] = AnimationState.HAS_ANIMATED
     }
 
+    fun onSkipped(entryKey: String) {
+        if (NotificationSummarizationAllowAnimation.isUnexpectedlyInLegacyMode()) return
+        repository.animationHistory[entryKey] = AnimationState.HAS_ANIMATED
+    }
+
     private val isIdleOnValidScreen: Flow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
                 sceneInteractor.transitionStateFlow.map { state: ObservableTransitionState ->

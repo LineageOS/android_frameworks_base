@@ -22,6 +22,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.statusbar.notification.data.model.summarizationIconViewModel
 import com.android.systemui.statusbar.notification.domain.interactor.summarizationInteractor
 import com.android.systemui.statusbar.notification.summarizationOnboardingAffordanceManager
+import com.android.systemui.statusbar.policy.configurationController
 
 val Kosmos.summarizationCoordinator by
     Kosmos.Fixture {
@@ -32,5 +33,6 @@ val Kosmos.summarizationCoordinator by
             summarizationDecorator,
             summarizationInteractor,
             summarizationIconViewModel,
+            configurationController,
         )
     }
