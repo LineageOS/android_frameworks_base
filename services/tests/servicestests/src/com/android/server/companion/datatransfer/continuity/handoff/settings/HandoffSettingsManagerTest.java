@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.companion.datatransfer.continuity.settings;
+package com.android.server.companion.datatransfer.continuity.handoff.settings;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.verify;
