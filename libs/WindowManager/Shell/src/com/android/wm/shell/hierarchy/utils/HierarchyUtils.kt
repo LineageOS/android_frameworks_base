@@ -19,6 +19,7 @@ import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.window.WindowContainerToken
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
@@ -203,12 +204,11 @@ class HierarchyUtils {
          * The provided consumer must NOT manipulate the hierarchy, otherwise it can lead to a
          * concurrent modification exception since we are actively iterating the hierarchy as well.
          */
-        @Suppress("UNCHECKED_CAST")
-        private fun <T : Container> forEachContainer(
+        private fun forEachContainer(
             root: Container,
             consumer: (Container) -> Unit,
             test: ((Container) -> Boolean)? = null,
-            collector: MutableList<T>? = null
+            collector: MutableCollection<Container>? = null
         ) {
             var index = 0
             val containers = mutableListOf(root)
@@ -216,7 +216,7 @@ class HierarchyUtils {
                 val candidate = containers[index]
                 if (test == null || test(candidate)) {
                     consumer(candidate)
-                    collector?.add(candidate as T)
+                    collector?.add(candidate)
                 }
                 containers.addAll(candidate.children)
                 index++

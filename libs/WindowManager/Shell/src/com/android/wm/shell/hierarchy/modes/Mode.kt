@@ -23,6 +23,11 @@ import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
 import java.io.PrintWriter
 
 val NULL_SURFACE_TRANSACTION = SurfaceControl.Transaction()
+val NO_OP_PRESENTATION_STATE = object : PresentationState {
+    override fun getId(): String {
+        return "NoOpState"
+    }
+}
 
 /**
  * Encapsulates logic for a part of the container hierarchy. Modes are responsible for defining the
@@ -160,6 +165,18 @@ interface Mode {
         newDisplayProps: DisplayContainerProperties,
         wct: WindowContainerTransaction
     ) {}
+
+    //
+    // State
+    //
+
+    /**
+     * The default presentation state for this mode. This default state manages the presentation of
+     * containers in this mode.
+     */
+    fun getDefaultState(): PresentationState {
+        return NO_OP_PRESENTATION_STATE
+    }
 
     //
     // Misc

@@ -32,7 +32,7 @@ import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.ContainerHierarchyCommandHandler
 import com.android.wm.shell.hierarchy.ContainerHierarchyController
-import com.android.wm.shell.hierarchy.modes.FormFactorModes
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequesterImpl
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdater
@@ -51,8 +51,8 @@ import java.util.Optional
  * Provides basic dependencies from {@link com.android.wm.shell.hierarchy}, these dependencies are
  * only accessible from components within the WM subcomponent.
  *
- * This module requires certain form-factor dependencies to be declared (ie. FormFactorModes) in
- * their form-factor specific modules.
+ * This module requires certain form-factor dependencies to be declared (ie. FormFactorCapabilities)
+ * in their form-factor specific modules.
  */
 @Module(
     includes = [
@@ -64,7 +64,7 @@ abstract class ContainerHierarchyModule {
 
     @BindsOptionalOf
     @DynamicOverride
-    abstract fun optionalFormFactorModes() : FormFactorModes
+    abstract fun optionalFormFactorCapabilities() : FormFactorCapabilities
 
     companion object {
         @WMSingleton
@@ -77,13 +77,13 @@ abstract class ContainerHierarchyModule {
         @Provides
         fun provideContainerHierarchyCommandHandler(
             hierarchy: ContainerHierarchy,
-            formFactorModes: FormFactorModes,
+            formFactorCapabilities: FormFactorCapabilities,
             shellInit: ShellInit,
             shellCommandHandler: ShellCommandHandler,
         ): ContainerHierarchyCommandHandler {
             return ContainerHierarchyCommandHandler(
                 hierarchy,
-                formFactorModes,
+                formFactorCapabilities,
                 shellInit,
                 shellCommandHandler
             )
@@ -117,9 +117,9 @@ abstract class ContainerHierarchyModule {
             displayInsetsController: DisplayInsetsController,
             deviceStateManager: DeviceStateManager,
             hierarchy: ContainerHierarchy,
-            formFactorModes: FormFactorModes,
+            formFactorCapabilities: FormFactorCapabilities,
             shellInit: ShellInit,
-            @ShellMainThread mainExector: ShellExecutor,
+            @ShellMainThread mainExecutor: ShellExecutor,
             @ShellMainThread mainHandler: Handler,
         ): HierarchyUpdater {
             return HierarchyUpdater(
@@ -130,9 +130,9 @@ abstract class ContainerHierarchyModule {
                 displayInsetsController,
                 deviceStateManager,
                 hierarchy,
-                formFactorModes,
+                formFactorCapabilities,
                 shellInit,
-                mainExector,
+                mainExecutor,
                 mainHandler,
             )
         }
@@ -193,12 +193,12 @@ abstract class ContainerHierarchyModule {
         @WMSingleton
         @Provides
         fun provideFormFactorModes(
-            @DynamicOverride formFactorModes: Optional<FormFactorModes>,
-        ): FormFactorModes {
-            if (formFactorModes.isPresent) {
-                return formFactorModes.get()
-            }
-            return object : FormFactorModes {}
+            @DynamicOverride formFactorCapabilities: Optional<FormFactorCapabilities>,
+        ): FormFactorCapabilities {
+                if (formFactorCapabilities.isPresent) {
+                    return formFactorCapabilities.get()
+                }
+            return object : FormFactorCapabilities {}
         }
 
         //

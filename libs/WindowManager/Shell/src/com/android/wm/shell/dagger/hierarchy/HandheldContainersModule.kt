@@ -26,9 +26,9 @@ import com.android.wm.shell.hierarchy.experimental.HandheldRootMode
 import com.android.wm.shell.hierarchy.experimental.MultiContainerMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.PipMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.SplitMode
-import com.android.wm.shell.hierarchy.modes.FormFactorModes
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
-import com.android.wm.shell.hierarchy.modes.handheld.HandheldModes
+import com.android.wm.shell.hierarchy.modes.handheld.HandheldCapabilities
 import com.android.wm.shell.sysui.ShellInit
 import dagger.Lazy
 import dagger.Module
@@ -107,11 +107,11 @@ class HandheldContainersModule {
         )
     }
 
-    // This provides the override FormFactorModes in ContainerHierarchyModule
+    // This provides the override FormFactorCapabilities in ContainerHierarchyModule
     @WMSingleton
     @Provides
     @DynamicOverride
-    fun provideOverrideFormFactorModes(
+    fun provideOverrideFormFactorCapabilities(
         hierarchy: ContainerHierarchy,
         rootMode: HandheldRootMode,
         alwaysOnTopMode: AlwaysOnTopMode,
@@ -119,8 +119,8 @@ class HandheldContainersModule {
         splitMode: SplitMode,
         pipMode: PipMode,
         shellInit: ShellInit,
-    ): FormFactorModes {
-        return HandheldModes(
+    ): FormFactorCapabilities {
+        return HandheldCapabilities(
             hierarchy,
             rootMode,
             alwaysOnTopMode,

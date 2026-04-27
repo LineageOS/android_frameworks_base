@@ -109,6 +109,7 @@ class HierarchySnapshotTest : ShellTestCase() {
         val expectedChanges = HierarchyChangeFlags(
             HierarchySnapshot.CHANGED_PARENT,
             HierarchySnapshot.CHANGED_MODE,
+            HierarchySnapshot.CHANGED_STATE,
             HierarchySnapshot.CHANGED_VISIBILITY,
             HierarchySnapshot.CHANGED_CHILDREN,
             HierarchySnapshot.CHANGED_BOUNDS,

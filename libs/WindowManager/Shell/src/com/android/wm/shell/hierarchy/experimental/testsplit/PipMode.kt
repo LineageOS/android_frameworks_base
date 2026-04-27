@@ -40,6 +40,7 @@ import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.ViewOverlayContainer
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
@@ -63,6 +64,7 @@ class PipMode(
 
     private val rootsPerDisplay = mutableMapOf<Int, Container>()
     private val overlays = mutableMapOf<WindowContainerToken, ViewOverlayContainer>()
+    private val modeState = DefaultState()
 
     private var activeContainer: Container? = null
 
@@ -287,8 +289,7 @@ class PipMode(
 
     override fun onShellCommand(displayId: Int, args: MutableList<String>, pw: PrintWriter) {}
 
-    private inner class PipEnterAnimation(val subject: Container, val snapshot: HierarchySnapshot) :
-        ITransitionAnimation {
+    private inner class PipEnterAnimation(val subject: Container) : ITransitionAnimation {
         override fun getDebugName() = "PipEnterAnimation"
 
         override fun detach(
@@ -303,11 +304,23 @@ class PipMode(
             from: List<WindowAnimationState>,
             cb: ITransitionAnimation.IFinishedCallback,
         ) {
+            var animState: WindowAnimationState? = null
+            // TODO: Move logic into helper util
+            for ((i, change) in info.changes.withIndex()) {
+                val token = change.container
+                if (token == null || subject.token != token) {
+                    continue
+                }
+                animState = from[i]
+            }
+            if (animState == null) {
+                throw IllegalStateException("Animation state not found for $subject")
+            }
+
             // TODO: Use the `from` WindowAnimationState to seamlessly continue mid-animation
             //  transitions.
             // start bounds from snapshot
-            val startState = snapshot.snapshots[subject]
-            val startBounds = startState?.props?.bounds
+            val startBounds = animState.bounds
             val endBounds = subject.props.bounds
 
             Log.d(TAG, "Anim Start: subject=$subject startBounds=$startBounds endBounds=$endBounds")
@@ -364,6 +377,31 @@ class PipMode(
                 }
             )
             anim.start()
+        }
+    }
+
+    override fun getDefaultState(): PresentationState {
+        return modeState
+    }
+
+    inner class DefaultState : PresentationState {
+
+        override fun detachForTransition(container: Container): WindowAnimationState {
+            return WindowAnimationState().apply {
+                // TODO: Fill this properly
+                bounds = RectF(container.props.bounds)
+                scale = 1f
+                timestamp = System.currentTimeMillis()
+            }
+        }
+
+        override fun planTransition(
+            enteringContainers: List<Container>,
+            changedContainers: List<Container>,
+            animationPlan: AnimationPlan
+        ) {
+            val subject = (enteringContainers + changedContainers).firstOrNull() ?: return
+            animationPlan.setAnimation(subject.token, PipEnterAnimation(subject))
         }
     }
 }

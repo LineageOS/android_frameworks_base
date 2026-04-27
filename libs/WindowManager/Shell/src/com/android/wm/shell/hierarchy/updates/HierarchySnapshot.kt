@@ -143,11 +143,12 @@ class HierarchySnapshot {
         // Changes to the below should also be reflected in `HierarchyDebugUtils.flagsToStr()`.
         const val CHANGED_PARENT = 1
         const val CHANGED_MODE = 2
-        const val CHANGED_CHILDREN = 3
-        const val CHANGED_BOUNDS = 4
-        const val CHANGED_ROTATION = 5
-        const val CHANGED_WINDOWING_MODE = 6
-        const val CHANGED_VISIBILITY = 7
+        const val CHANGED_STATE = 3
+        const val CHANGED_CHILDREN = 4
+        const val CHANGED_BOUNDS = 5
+        const val CHANGED_ROTATION = 6
+        const val CHANGED_WINDOWING_MODE = 7
+        const val CHANGED_VISIBILITY = 8
 
         // Changes to a root container
         const val ROOT_CONTAINER_OFFSET = 200

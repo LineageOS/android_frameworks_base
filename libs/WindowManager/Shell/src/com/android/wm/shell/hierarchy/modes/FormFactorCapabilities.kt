@@ -16,17 +16,26 @@
 package com.android.wm.shell.hierarchy.modes
 
 /**
- * Manages the mapping of modes to containers. To be implemented by each form factor.
+ * Interface to the available capabilities on each display on this form factor.
  */
-interface FormFactorModes {
+interface FormFactorCapabilities {
     /**
      * Returns the list of available modes for a display. This list is used to notify modes when
      * displays are added/removed to allow them to prepopulate the hierarchy with necessary
      * containers for that display.
-     *
-     * This is intended to be overridden by subclasses.
      */
-    open fun getAvailableModesForDisplay(displayId: Int): List<Mode> {
+    fun getAvailableModesForDisplay(displayId: Int): List<Mode> {
+        return mutableListOf()
+    }
+
+    /**
+     * Returns the list of available states for a display. This list is used to notify states when
+     * displays are added/removed to allow them to prepopulate the hierarchy with necessary
+     * surfaces for that display.
+     *
+     * NOTE: This does not include the Mode's default presentation states.
+     */
+    fun getAvailableStatesForDisplay(displayId: Int): List<PresentationState> {
         return mutableListOf()
     }
 }

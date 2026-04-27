@@ -32,19 +32,20 @@ open class StubMode(
     val changedContainers = mutableListOf<Container>()
     val requestedDisplayChanges = mutableListOf<DisplayContainerProperties>()
     var globalStateSnapshot: HierarchySnapshot? = null
-    val preparedDisplays = mutableListOf<Container>()
-    val cleanedUpDisplays = mutableListOf<Container>()
+    val displaysAdded = mutableListOf<Container>()
+    val displaysRemoved = mutableListOf<Container>()
+    val defaultPresentationState = StubPresentationState(name)
 
     override fun getId(): String {
         return "TestMode_$name"
     }
 
     override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
-        preparedDisplays.add(display)
+        displaysAdded.add(display)
     }
 
     override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
-        cleanedUpDisplays.add(display)
+        displaysRemoved.add(display)
     }
 
     override fun containersChanged(
@@ -78,5 +79,9 @@ open class StubMode(
         wct: WindowContainerTransaction
     ) {
         requestedDisplayChanges.add(newProps)
+    }
+
+    override fun getDefaultState(): PresentationState {
+        return defaultPresentationState
     }
 }

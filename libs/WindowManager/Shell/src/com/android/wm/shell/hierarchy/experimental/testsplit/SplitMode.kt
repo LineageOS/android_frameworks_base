@@ -50,6 +50,7 @@ import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.ViewOverlayContainer
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
@@ -69,6 +70,7 @@ class SplitMode(
 ) : Mode {
     // Flag for enabling/disabling transitions.
     private val mUseTransitions = true
+    private val modeState = DefaultState()
     private val rootsPerDisplay = mutableMapOf<Int, Container>()
     private lateinit var splitRoot: Container
     private val nodeRoots = mutableMapOf<Container, MutableList<Container>>()
@@ -572,7 +574,6 @@ class SplitMode(
 
     private fun applySplitAnimation(
         containers: List<Container>,
-        snapshot: HierarchySnapshot,
         animationPlan: AnimationPlan,
     ) {
         val splitContainers =
@@ -584,7 +585,7 @@ class SplitMode(
                 isSplitMode && isLeaf && isNotOverlay && isNotNodeRoot
             }
         if (splitContainers.isNotEmpty()) {
-            val animation = SplitAnimation(splitContainers, snapshot)
+            val animation = SplitAnimation(splitContainers)
             for (container in splitContainers) {
                 animationPlan.setAnimation(container.token, animation)
             }
@@ -812,7 +813,6 @@ class SplitMode(
 
     private inner class SplitAnimation(
         val splitContainers: List<Container>,
-        val snapshot: HierarchySnapshot,
     ) : ITransitionAnimation {
         override fun getDebugName() = "SplitAnimation"
 
@@ -840,17 +840,17 @@ class SplitMode(
             // TODO: Use the `from` WindowAnimationState to seamlessly continue mid-animation
             //  transitions.
             Log.d(TAG, "SplitAnimation: starting animation")
-            val targets =
-                splitContainers.map { container ->
-                    val startState = snapshot.snapshots[container]
-                    val startBounds = startState?.props?.bounds
-                    val endBounds = container.props.bounds
-                    AnimTarget(
-                        surf = container.leash,
-                        startBounds = startBounds,
-                        endBounds = endBounds,
-                    )
-                }
+            val targets = mutableListOf<AnimTarget>()
+            // TODO: Move logic into helper util
+            for ((i, change) in info.changes.withIndex()) {
+                val token = change.container ?: continue
+                val container = splitContainers.find { c -> c.token == token } ?: continue
+                AnimTarget(
+                    surf = container.leash,
+                    startBounds = from[i].bounds,
+                    endBounds = container.props.bounds,
+                )
+            }
 
             val anim = ValueAnimator.ofFloat(0f, 1f)
             anim.duration = 700
@@ -913,9 +913,38 @@ class SplitMode(
         tx.close()
     }
 
+    override fun getDefaultState(): PresentationState {
+        return modeState
+    }
+
     private data class AnimTarget(
         val surf: SurfaceControl,
         val startBounds: RectF?,
         val endBounds: RectF,
     )
+
+    inner class DefaultState : PresentationState {
+
+        override fun detachForTransition(container: Container): WindowAnimationState {
+            return WindowAnimationState().apply {
+                // TODO: Fill this properly
+                bounds = RectF(container.props.bounds)
+                scale = 1f
+                timestamp = System.currentTimeMillis()
+            }
+        }
+
+        override fun planTransition(
+            enteringContainers: List<Container>,
+            changedContainers: List<Container>,
+            animationPlan: AnimationPlan
+        ) {
+            if (mUseTransitions) {
+                applySplitAnimation(
+                    enteringContainers + changedContainers,
+                    animationPlan
+                )
+            }
+        }
+    }
 }
