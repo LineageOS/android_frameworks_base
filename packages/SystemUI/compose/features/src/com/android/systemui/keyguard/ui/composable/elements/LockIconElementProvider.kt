@@ -72,6 +72,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 
 @SysUISingleton
@@ -112,8 +113,17 @@ constructor(
         val (disposable, setDisposable) = remember { mutableStateOf<DisposableHandle?>(null) }
 
         LaunchedEffect(Unit) {
-            snapshotFlow { LockscreenElementKeys.LockIcon.currentAlpha() }
-                .filterNotNull()
+            val lockIconFlow =
+                snapshotFlow { LockscreenElementKeys.LockIcon.currentAlpha() }.filterNotNull()
+            val rootFlow =
+                snapshotFlow { LockscreenElementKeys.Root.currentAlpha() }.filterNotNull()
+            combine(
+                    lockIconFlow,
+                    rootFlow,
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported,
+                ) { lockIconAlpha, rootAlpha, isBlurSupported ->
+                    if (!isBlurSupported) 0f else lockIconAlpha * rootAlpha
+                }
                 .collect { alpha -> deviceEntryIconViewModel.get().currentAlpha.value = alpha }
         }
 
