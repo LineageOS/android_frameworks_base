@@ -22,10 +22,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -159,7 +161,10 @@ fun <T> SelectedItems(
     itemTitle: (T) -> String,
     itemSubtitle: (@Composable (T) -> String)?,
 ) {
-    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = EditScreen.Dimensions.FloatingButtonClearance),
+    ) {
         item(key = "Selected header") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -216,7 +221,7 @@ fun <T> Item(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        icon?.let { Box(Modifier.size(EditScreenDimens.iconSize)) { icon(model) } }
+        icon?.let { Box(Modifier.size(EditScreen.Dimensions.IconSize)) { icon(model) } }
 
         Column(
             verticalArrangement = Arrangement.Center,
@@ -294,6 +299,7 @@ fun <T> BoxScope.FloatingSaveButton(
         modifier =
             modifier
                 .fillMaxWidth()
+                .height(EditScreen.Dimensions.FloatingButtonHeight)
                 .align(Alignment.BottomCenter)
                 .offset(y = -ScreenOffset)
                 // Use zIndex to ensure it's on top of other content.
@@ -311,6 +317,11 @@ fun <T> BoxScope.FloatingSaveButton(
 }
 
 /** Common dimensions used by the edit screen. */
-object EditScreenDimens {
-    val iconSize = 40.dp
+object EditScreen {
+    object Dimensions {
+        val IconSize = 40.dp
+        val FloatingButtonHeight = 56.dp
+        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+        val FloatingButtonClearance = FloatingButtonHeight + ScreenOffset + 16.dp
+    }
 }

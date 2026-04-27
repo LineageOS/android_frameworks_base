@@ -76,7 +76,7 @@ fun PeopleChoiceScreen(
         icon = {
             PersonIcon(
                 it,
-                EditScreenDimens.iconSize,
+                EditScreen.Dimensions.IconSize,
                 viewModel::loadContactBitmapFromUri,
                 viewModel::loadAppIcon,
             )
