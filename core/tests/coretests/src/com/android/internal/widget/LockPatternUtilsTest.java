@@ -127,7 +127,8 @@ public class LockPatternUtilsTest {
                 DEMO_USER_ID)).thenReturn((long) PASSWORD_QUALITY_MANAGED);
         when(mLockSettings.getLockoutEndTime(USER_ID)).thenReturn(asParcel(LOCKOUT_END_TIME));
         when(mLockSettings.hasSecureLockScreen()).thenReturn(true);
-        mLockPatternUtils = new LockPatternUtils(context, mLockSettings, mTimeSinceBootSupplier);
+        mLockPatternUtils = new LockPatternUtils(context, mLockSettings, mTimeSinceBootSupplier,
+                /* looper= */ null);
 
         final UserInfo userInfo = mock(UserInfo.class);
         when(userInfo.isDemo()).thenReturn(isDemoUser);
@@ -502,7 +503,8 @@ public class LockPatternUtilsTest {
         when(context.getSystemService(Context.TRUST_SERVICE)).thenReturn(trustManager);
 
         final ILockSettings ils = mock(ILockSettings.class);
-        mLockPatternUtils = new LockPatternUtils(context, ils, mTimeSinceBootSupplier);
+        mLockPatternUtils = new LockPatternUtils(context, ils, mTimeSinceBootSupplier,
+                /* looper= */ null);
         return ils;
     }
 
@@ -528,7 +530,8 @@ public class LockPatternUtilsTest {
         final Context context = spy(new ContextWrapper(InstrumentationRegistry.getTargetContext()));
         final ILockSettings ils = mock(ILockSettings.class);
         when(ils.getBoolean(anyString(), anyBoolean(), anyInt())).thenThrow(RemoteException.class);
-        mLockPatternUtils = new LockPatternUtils(context, ils, mTimeSinceBootSupplier);
+        mLockPatternUtils = new LockPatternUtils(context, ils, mTimeSinceBootSupplier,
+                /* looper= */ null);
 
         mResources = spy(context.getResources());
         when(context.getResources()).thenReturn(mResources);

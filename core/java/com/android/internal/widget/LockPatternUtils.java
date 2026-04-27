@@ -296,21 +296,30 @@ public class LockPatternUtils {
 
     @UnsupportedAppUsage
     public LockPatternUtils(Context context) {
-        this(context, null, LockPatternUtils::systemTimeSinceBoot);
+        this(context, /* looper= */ null);
+    }
+
+    public LockPatternUtils(Context context, @Nullable Looper looper) {
+        this(context, /* lockSettings= */ null, LockPatternUtils::systemTimeSinceBoot, looper);
     }
 
     private static Duration systemTimeSinceBoot() {
         return Duration.ofMillis(SystemClock.elapsedRealtime());
     }
 
+    /**
+     * Primary constructor for internal and test usage.
+     */
     @VisibleForTesting
     public LockPatternUtils(
-            Context context, ILockSettings lockSettings, Supplier<Duration> timeSinceBootSupplier) {
+            Context context,
+            ILockSettings lockSettings,
+            Supplier<Duration> timeSinceBootSupplier,
+            @Nullable Looper looper) {
         mContext = context;
         mContentResolver = context.getContentResolver();
-
-        Looper looper = Looper.myLooper();
-        mHandler = looper != null ? new Handler(looper) : null;
+        final Looper resolvedLooper = (looper != null) ? looper : Looper.myLooper();
+        mHandler = (resolvedLooper != null) ? new Handler(resolvedLooper) : null;
         mLockSettingsService = lockSettings;
         mTimeSinceBootSupplier = timeSinceBootSupplier;
     }
