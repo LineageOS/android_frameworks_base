@@ -1985,10 +1985,6 @@ class Task extends TaskFragment {
                 lockTaskAuthToString());
     }
 
-    boolean supportsFreeform() {
-        return supportsFreeformInDisplayArea(getDisplayArea());
-    }
-
     /**
      * @return whether this task supports freeform multi-window if it is in the given
      *         {@link TaskDisplayArea}.
@@ -3106,28 +3102,14 @@ class Task extends TaskFragment {
     }
 
     boolean isResizeable() {
-        return isResizeable(/* checkPictureInPictureSupport */ true);
-    }
-
-    boolean isResizeable(boolean checkPictureInPictureSupport) {
         final boolean forceResizable = mAtmService.mForceResizableActivities
                 && getActivityType() == ACTIVITY_TYPE_STANDARD;
         if (forceResizable) return true;
         if (mForceNonResizeOverride) return false;
         return mForceResizeOverride || ActivityInfo.isResizeableMode(mResizeMode)
-                || (mSupportsPictureInPicture && checkPictureInPictureSupport);
+                || mSupportsPictureInPicture;
     }
 
-    /**
-     * Tests if the orientation should be preserved upon user interactive resizig operations.
-
-     * @return true if orientation should not get changed upon resizing operation.
-     */
-    boolean preserveOrientationOnResize() {
-        return mResizeMode == RESIZE_MODE_FORCE_RESIZABLE_PORTRAIT_ONLY
-                || mResizeMode == RESIZE_MODE_FORCE_RESIZABLE_LANDSCAPE_ONLY
-                || mResizeMode == RESIZE_MODE_FORCE_RESIZABLE_PRESERVE_ORIENTATION;
-    }
 
     /**
      * @return true if the activity that started this task has caption insets excluded from its
