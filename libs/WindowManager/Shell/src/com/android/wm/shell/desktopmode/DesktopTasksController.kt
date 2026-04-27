@@ -695,8 +695,8 @@ class DesktopTasksController(
         transition: IBinder,
         finishWct: WindowContainerTransaction,
         returnToApp: Boolean,
-        userId: Int = shellController.currentUserId,
         activeDeskIdOnRecentsStart: Int?,
+        userId: Int = shellController.currentUserId,
     ) {
         logV(
             "onRecentsInDesktopAnimationFinishing returnToApp=%b activeDeskIdOnRecentsStart=%d",
