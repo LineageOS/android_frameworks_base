@@ -383,32 +383,30 @@ private fun ImeSwitcherMenuListItemNew(
 }
 
 private data class LayoutSpecs(
-    val titleColor: Color = Color.Unspecified,
-    val titleRowHeight: Dp = 48.dp,
-    val titleRowPadding: PaddingValues =
-        PaddingValues(top = 20.dp, start = 24.dp, bottom = 8.dp, end = 24.dp),
-    val itemRowHeight: Dp = 56.dp,
-    val itemRowSelectedHeight: Dp = 64.dp,
-    val itemRowPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
-    val itemPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-    val itemTitleStyle: TextStyle = TextStyle.Default,
-    val itemSubtitleStyle: TextStyle = TextStyle.Default,
-    val betweenItemSpacerSize: Dp = 2.dp,
-    val itemBorderRadiusLarge: Dp = 20.dp,
-    val itemBorderRadiusSmall: Dp = 4.dp,
-    val showSubtypeIconOrShortLabel: Boolean = false,
-    val iconOrShortLabelSize: Dp = 24.dp,
-    val iconOrShortLabelPadding: PaddingValues =
-        PaddingValues(start = 8.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
-    val itemDividerSize: Dp = 16.dp,
-    val showSelectedIcon: Boolean = true,
-    val itemBackgroundColor: Color = Color.Unspecified,
-    val itemSelectedBackgroundColor: Color = Color.Unspecified,
-    val itemTitleColor: Color = Color.Unspecified,
-    val itemSelectedTitleColor: Color = Color.Unspecified,
-    val itemSubtitleColor: Color = Color.Unspecified,
-    val itemSelectedSubtitleColor: Color = Color.Unspecified,
-    val hasConnectedButtonsStyle: Boolean = false,
+    val titleColor: Color,
+    val titleRowHeight: Dp,
+    val titleRowPadding: PaddingValues,
+    val itemRowHeight: Dp,
+    val itemRowSelectedHeight: Dp,
+    val itemRowPadding: PaddingValues,
+    val itemPadding: PaddingValues,
+    val itemTitleStyle: TextStyle,
+    val itemSubtitleStyle: TextStyle,
+    val betweenItemSpacerSize: Dp,
+    val itemBorderRadiusLarge: Dp,
+    val itemBorderRadiusSmall: Dp,
+    val showSubtypeIconOrShortLabel: Boolean,
+    val iconOrShortLabelSize: Dp,
+    val iconOrShortLabelPadding: PaddingValues,
+    val itemDividerSize: Dp,
+    val showSelectedIcon: Boolean,
+    val itemBackgroundColor: Color,
+    val itemSelectedBackgroundColor: Color,
+    val itemTitleColor: Color,
+    val itemSelectedTitleColor: Color,
+    val itemSubtitleColor: Color,
+    val itemSelectedSubtitleColor: Color,
+    val hasConnectedButtonsStyle: Boolean,
 ) {
 
     fun itemRowHeight(isSelected: Boolean): Dp =
@@ -452,8 +450,23 @@ private object LayoutSpecsDefaults {
     fun base() =
         LayoutSpecs(
             titleColor = MaterialTheme.colorScheme.secondary,
+            titleRowHeight = 48.dp,
+            titleRowPadding = PaddingValues(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 8.dp),
+            itemRowHeight = 56.dp,
+            itemRowSelectedHeight = 64.dp,
+            itemRowPadding = PaddingValues(horizontal = 16.dp),
+            itemPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             itemTitleStyle = MaterialTheme.typography.titleMedium,
             itemSubtitleStyle = MaterialTheme.typography.titleSmall,
+            betweenItemSpacerSize = 2.dp,
+            itemBorderRadiusLarge = 20.dp,
+            itemBorderRadiusSmall = 4.dp,
+            showSubtypeIconOrShortLabel = false,
+            iconOrShortLabelSize = 24.dp,
+            iconOrShortLabelPadding =
+                PaddingValues(start = 8.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+            itemDividerSize = 16.dp,
+            showSelectedIcon = true,
             itemBackgroundColor = MaterialTheme.colorScheme.surface,
             itemSelectedBackgroundColor = MaterialTheme.colorScheme.secondaryContainer,
             itemTitleColor = MaterialTheme.colorScheme.onSurface,
@@ -465,9 +478,12 @@ private object LayoutSpecsDefaults {
 
     @Composable
     fun largeScreen() =
-        LayoutSpecs(
+        base()
+            .copy(
             titleColor = MaterialTheme.colorScheme.onSurface,
-            titleRowPadding = PaddingValues(horizontal = 30.dp),
+            titleRowHeight = 50.dp,
+            titleRowPadding =
+                PaddingValues(start = 30.dp, top = 0.dp, end = 30.dp, bottom = 2.dp),
             itemRowHeight = 52.dp,
             itemRowSelectedHeight = 52.dp,
             itemRowPadding = PaddingValues(horizontal = 14.dp),
@@ -475,13 +491,10 @@ private object LayoutSpecsDefaults {
             itemTitleStyle = MaterialTheme.typography.titleSmallEmphasized,
             itemSubtitleStyle = MaterialTheme.typography.labelMedium,
             showSubtypeIconOrShortLabel = true,
-            itemDividerSize = 16.dp,
             showSelectedIcon = false,
             itemBackgroundColor = AndroidColorScheme(LocalContext.current).surfaceEffect1,
             itemSelectedBackgroundColor = MaterialTheme.colorScheme.primary,
-            itemTitleColor = MaterialTheme.colorScheme.onSurface,
             itemSelectedTitleColor = MaterialTheme.colorScheme.onPrimary,
-            itemSubtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
             itemSelectedSubtitleColor = MaterialTheme.colorScheme.onPrimary,
             hasConnectedButtonsStyle = false,
         )
