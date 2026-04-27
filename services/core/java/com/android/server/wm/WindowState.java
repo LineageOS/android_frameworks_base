@@ -3317,8 +3317,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         if (!android.security.Flags.appLockCore()) {
             return;
         }
+        final int baseType = getBaseType();
         if (mOwnerCanAddInternalSystemWindow
-                || (!isSystemAlertWindowType(mAttrs.type) && mAttrs.type != TYPE_TOAST)) {
+                || (!isSystemAlertWindowType(baseType) && baseType != TYPE_TOAST)) {
             return;
         }
         if (mHiddenWhileLockedByAppLock == hide) {
