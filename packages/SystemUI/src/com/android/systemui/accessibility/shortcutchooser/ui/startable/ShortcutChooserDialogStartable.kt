@@ -154,7 +154,9 @@ constructor(
                                         shortcutType,
                                         target.targetName,
                                     )
-                                    dismissDialog()
+                                    if (!target.isToggleable) {
+                                        dismissDialog()
+                                    }
                                 },
                             )
                         }
@@ -173,7 +175,9 @@ constructor(
                                             shortcutType,
                                             target.targetName,
                                         )
-                                        dismissDialog()
+                                        if (!target.isToggleable) {
+                                            dismissDialog()
+                                        }
                                     }
                                 },
                                 targets = allTargets,
