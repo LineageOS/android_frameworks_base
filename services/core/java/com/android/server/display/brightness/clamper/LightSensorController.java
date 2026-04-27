@@ -69,8 +69,8 @@ public class LightSensorController {
             }
 
             float luxValue = event.values[0];
-            if (Float.isNaN(luxValue)) {
-                Slog.e(TAG, "Light sensor reported NaN lux value, ignoring.");
+            if (Float.isNaN(luxValue) || luxValue < 0) {
+                Slog.e(TAG, "Light sensor reported invalid lux value: " + luxValue + ". Ignoring.");
                 return;
             }
 
