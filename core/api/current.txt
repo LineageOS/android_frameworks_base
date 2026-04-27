@@ -31655,6 +31655,7 @@ package android.net.http {
     method public java.util.List<java.security.cert.X509Certificate> checkServerTrusted(java.security.cert.X509Certificate[], String, String) throws java.security.cert.CertificateException;
     method public boolean isSameTrustConfiguration(String, String);
     method public boolean isUserAddedCertificate(java.security.cert.X509Certificate);
+    method @FlaggedApi("android.security.dynamic_network_security_policy") public void setNetworkSecurityPolicy(@NonNull android.security.NetworkSecurityPolicy);
   }
 
 }
