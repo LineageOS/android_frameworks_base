@@ -849,6 +849,38 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
             assertThat(lockoutMessage?.secondaryText.isNullOrBlank()).isTrue()
         }
 
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    @Test
+    fun defaultMessage_doesNotChange_whenSuppressBouncerMessageUpdatesIsTrue() =
+        testScope.runTest {
+            val message by collectLastValue(underTest.message)
+
+            setupSecureLockDeviceState(
+                faceAuthCurrentlyAllowed = true,
+                faceAuthEnrolledAndEnabled = true,
+                fingerprintAuthCurrentlyAllowed = true,
+                fingerprintAuthEnrolledAndEnabled = true,
+                secureLockDeviceEnabled = true,
+                secureLockDeviceBiometricAuthActive = true,
+            )
+            runCurrent()
+
+            val initialMessage = message?.text
+            val initialSecondaryMessage = message?.secondaryText
+
+            kosmos.fakeSecureLockDeviceRepository.suppressBouncerMessageUpdates.value = true
+            runCurrent()
+
+            setupSecureLockDeviceState(
+                secureLockDeviceEnabled = false,
+                secureLockDeviceBiometricAuthActive = false,
+            )
+            runCurrent()
+
+            assertThat(message?.text).isEqualTo(initialMessage)
+            assertThat(message?.secondaryText).isEqualTo(initialSecondaryMessage)
+        }
+
     @Test
     fun setFingerprintMessage_propagateValue() =
         testScope.runTest {
