@@ -360,6 +360,7 @@ private fun QuickSettingsChip(
                 else -> chipHighlightModel.hoverBackgroundColor to chipHighlightModel.rippleColor
             }
 
+        val contentDescription = stringResource(R.string.accessibility_desc_quick_settings)
         ShadeHighlightChip(
             modifier = modifier.height(DesktopStatusBar.Dimensions.chipHeight()),
             onClick = viewModel::onQuickSettingsChipClicked,
@@ -372,7 +373,10 @@ private fun QuickSettingsChip(
                         end = DesktopStatusBar.Dimensions.PaddingHorizontal,
                     )
                     .sysUiResTagContainer()
-                    .sysuiResTag("system_icons"),
+                    .sysuiResTag("system_icons")
+                    .semantics(mergeDescendants = true) {
+                        this.contentDescription = contentDescription
+                    },
             backgroundColor = chipHighlightModel.backgroundColor,
             hoverBackgroundColor = hoverColor,
             rippleColor = rippleColor,
