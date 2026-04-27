@@ -129,7 +129,7 @@ public class TaskSnapshotWindow {
             final int res = session.addToDisplay(window, layoutParams, View.GONE, displayId,
                     info.requestedVisibleTypes, tmpInputChannel, addRes);
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-            if (res < 0) {
+            if (res < WindowManagerGlobal.ADD_OKAY) {
                 Slog.w(TAG, "Failed to add snapshot starting window res=" + res);
                 return null;
             }
