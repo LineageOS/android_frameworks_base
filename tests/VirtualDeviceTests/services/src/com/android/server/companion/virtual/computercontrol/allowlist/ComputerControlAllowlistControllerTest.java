@@ -40,7 +40,6 @@ import static org.mockito.Mockito.when;
 import android.annotation.NonNull;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
-import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtualdevice.flags.Flags;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -171,8 +170,7 @@ public class ComputerControlAllowlistControllerTest {
     @Test
     public void isPackageAllowedToCreateSession_nullPackageName_returnsFalse() {
         assertFalse(mAllowlistController
-                .isPackageAllowedToCreateSession(null, mPackageManager,
-                        USER_HANDLE, VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                .isPackageAllowedToCreateSession(null, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -195,8 +193,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -220,11 +217,9 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                packageName2, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                packageName2, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -240,8 +235,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -254,8 +248,7 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(Process.myUid());
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -274,8 +267,7 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(List.of("com.another.app"));
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -293,8 +285,7 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(List.of("com.another.app"));
 
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -308,8 +299,7 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(Process.myUid());
 
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                SUPER_AGENT_PACKAGE, mPackageManager,
-                USER_HANDLE, VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                SUPER_AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -325,8 +315,7 @@ public class ComputerControlAllowlistControllerTest {
 
         assertThrows(SecurityException.class, () ->
                 mAllowlistController.isPackageAllowedToCreateSession(
-                        SUPER_AGENT_PACKAGE, mPackageManager,
-                        USER_HANDLE, VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                        SUPER_AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -343,7 +332,7 @@ public class ComputerControlAllowlistControllerTest {
 
         assertTrue(
                 mAllowlistController.isPackageAllowedToCreateSession(AGENT_PACKAGE, mPackageManager,
-                        USER_HANDLE, VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                        USER_HANDLE));
     }
 
     @Test
@@ -359,8 +348,7 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(PackageManager.PERMISSION_DENIED);
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -646,8 +634,7 @@ public class ComputerControlAllowlistControllerTest {
         final String expectedFileContent = AGENT_PACKAGE + ":" + certificateDigest;
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
 
         // Write malformed value via DeviceConfig.
         mDeviceConfigWriter.writeValue(COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY,
@@ -657,8 +644,7 @@ public class ComputerControlAllowlistControllerTest {
         // Verify that the package is still allowlisted, based on the last persisted allowlist.
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Test
@@ -679,7 +665,7 @@ public class ComputerControlAllowlistControllerTest {
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertTrue(
                 mAllowlistController.isPackageAllowedToCreateSession(AGENT_PACKAGE, mPackageManager,
-                        USER_HANDLE, VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                        USER_HANDLE));
 
         // Write empty value via DeviceConfig.
         mDeviceConfigWriter.writeValue(COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY, "");
@@ -688,8 +674,7 @@ public class ComputerControlAllowlistControllerTest {
         // Verify that the allowlist is cleared.
         assertEquals("", Files.readString(filePath));
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE,
-                VirtualDeviceManager.COMPUTER_CONTROL_VERSION));
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     @Parameters(method = "getMalformedValues")

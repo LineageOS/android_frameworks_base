@@ -7,8 +7,7 @@ package com.android.extensions.computercontrol {
     method @Nullable public static com.android.extensions.computercontrol.ComputerControlExtensions getInstance(@NonNull android.content.Context, int);
     method public int getMaxTargetPackages();
     method public static int getVersion();
-    method @Deprecated public static boolean isSessionCreationAvailable(@NonNull android.content.Context);
-    method public static boolean isSessionCreationAvailable(@NonNull android.content.Context, int);
+    method public static boolean isSessionCreationAvailable(@NonNull android.content.Context);
     method @RequiresPermission(allOf={android.Manifest.permission.ACCESS_COMPUTER_CONTROL, android.Manifest.permission.POST_NOTIFICATIONS}) public void requestSession(@NonNull com.android.extensions.computercontrol.ComputerControlSession.Params, @NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.Callback);
   }
 

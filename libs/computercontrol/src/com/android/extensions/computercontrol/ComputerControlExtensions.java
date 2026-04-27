@@ -270,31 +270,12 @@ public class ComputerControlExtensions {
     /**
      * @return {@code true} if computer control functionality is available on the device and the
      * caller is allowed to access session creation functionality with the given {@link Context}.
-     *
-     * @deprecated with ComputerControl v5. Use {@link #isSessionCreationAvailable(Context, int)}
-     * instead.
      */
-    // TODO(b/489808412) remove this method to getVersion() when finalizing v5
-    // This method was only added in v5 technically, but used in Trunkfood hence keeping it
-    // to allow for migration.
-    @Deprecated
     public static boolean isSessionCreationAvailable(@NonNull Context context) {
-        // Hardcoded to 4 to ensure existing callers remain compatible
-        return isSessionCreationAvailable(context, 4);
-    }
-
-    /**
-     * @return {@code true} if computer control functionality is available on the device and the
-     * caller is allowed to access session creation functionality with the given {@link Context}
-     * and the given {@code targetComputerControlVersion}.
-     */
-    public static boolean isSessionCreationAvailable(@NonNull Context context,
-            int targetComputerControlVersion) {
         if (!isAvailable(context)) {
             return false;
         }
-        return context.getSystemService(VirtualDeviceManager.class).isComputerControlAvailable(
-                targetComputerControlVersion);
+        return context.getSystemService(VirtualDeviceManager.class).isComputerControlAvailable();
     }
 
     /**

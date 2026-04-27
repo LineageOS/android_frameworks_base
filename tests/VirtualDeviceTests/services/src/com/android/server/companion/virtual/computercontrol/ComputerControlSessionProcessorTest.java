@@ -315,8 +315,8 @@ public class ComputerControlSessionProcessorTest {
 
         when(mComputerControlSessionCallback.asBinder()).thenReturn(new Binder());
 
-        when(mAllowlistController.isPackageAllowedToCreateSession(anyString(), any(), any(),
-                anyInt())).thenReturn(true);
+        when(mAllowlistController.isPackageAllowedToCreateSession(anyString(), any(), any()))
+                .thenReturn(true);
         when(mAllowlistController.isPackageAutomatable(
                 eq(TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), any())).thenReturn(true);
         when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
@@ -579,8 +579,8 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     public void callerNotAllowListed_throwsException() {
-        when(mAllowlistController.isPackageAllowedToCreateSession(anyString(), any(), any(),
-                anyInt())).thenReturn(false);
+        when(mAllowlistController.isPackageAllowedToCreateSession(anyString(), any(), any()))
+                .thenReturn(false);
 
         assertThrows(SecurityException.class,
                 () -> mProcessor.processNewSessionRequest(

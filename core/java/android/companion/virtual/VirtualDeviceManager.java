@@ -504,7 +504,7 @@ public final class VirtualDeviceManager {
      *
      * @hide
      */
-    public boolean isComputerControlAvailable(int targetComputerControlVersion) {
+    public boolean isComputerControlAvailable() {
         if (mService == null) {
             return false;
         }
@@ -512,8 +512,7 @@ public final class VirtualDeviceManager {
             return false;
         }
         try {
-            return mService.isComputerControlAvailable(mContext.getAttributionSource(),
-                    targetComputerControlVersion);
+            return mService.isComputerControlAvailable(mContext.getAttributionSource());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

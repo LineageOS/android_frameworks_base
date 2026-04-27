@@ -107,8 +107,7 @@ interface IVirtualDeviceManager {
     /**
      * Returns whether the computer control functionality is available for the caller.
      */
-    boolean isComputerControlAvailable(in AttributionSource attributionSource,
-            int targetComputerControlVersion);
+    boolean isComputerControlAvailable(in AttributionSource attributionSource);
 
     /**
      * Returns the ID of the device which owns the display with the given ID.
