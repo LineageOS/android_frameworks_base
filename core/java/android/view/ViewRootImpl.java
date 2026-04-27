@@ -3871,6 +3871,7 @@ public final class ViewRootImpl implements ViewParent,
         if (isSyncedAnimation) {
             mSyncedWindowInsetsAnimationCount--;
             if (mSyncedWindowInsetsAnimationCount == 0) {
+                mLastInsetsDuringAnimationProgress = null;
                 final JankTracker jankTracker = mView.getJankTracker();
                 if (jankTracker != null) {
                     jankTracker.updateUiState(AppJankStats.WIDGET_CATEGORY_KEYBOARD, mTag,

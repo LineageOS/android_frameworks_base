@@ -2060,6 +2060,70 @@ public class ViewRootImplTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testSyncedAnimation_clearsCachedInsetsOnEnd() {
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
+
+        WindowInsetsAnimation anim = new WindowInsetsAnimation(Type.ime(), null, 0);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.getInsetsController().onFrameChanged(new Rect(0, 0, 1000, 2000));
+            mViewRootImpl.dispatchWindowInsetsAnimationPrepare(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+
+            WindowInsetsAnimation.Bounds bounds = new WindowInsetsAnimation.Bounds(
+                    Insets.NONE, Insets.of(0, 0, 0, 800));
+            mViewRootImpl.dispatchWindowInsetsAnimationStart(anim,
+                    bounds,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+
+            // 1. Dispatch progress with a stale intermediate value of 800
+            WindowInsets mockProgressInsets = new WindowInsets.Builder()
+                    .setInsets(Type.ime(), Insets.of(0, 0, 0, 800))
+                    .build();
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    mockProgressInsets,
+                    new InsetsState(),
+                    List.of(anim),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+
+            // 2. Simulate the server updating the true InsetsState to 1000 during the animation
+            InsetsState state = new InsetsState();
+            state.getOrCreateSource(InsetsSource.ID_IME, Type.ime())
+                    .setVisible(true)
+                    .setFrame(0, 1000, 1000, 2000); // 1000 pixels tall at the bottom
+            mViewRootImpl.getInsetsController().onStateChanged(state);
+
+            // 3. End the animation in the same block so no traversal happens yet
+            mViewRootImpl.dispatchWindowInsetsAnimationEnd(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+        });
+
+        // 4. Wait for the traversal
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            WindowInsets insets = mView.getRootWindowInsets();
+            assertNotNull(insets);
+
+            // 5. If the cache was cleared, we should get the true state (1000).
+            // If the bug is present, we will get the stale progress state (800).
+            assertEquals("View should receive the true insets state after animation ends",
+                    Insets.of(0, 0, 0, 1000), insets.getInsets(Type.ime()));
+        });
+    }
+    @Test
     @EnableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
     @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
     public void testDispatchesApplyInsetsDuringAnimationProgress_conditions() {
