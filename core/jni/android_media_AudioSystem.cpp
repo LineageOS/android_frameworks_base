@@ -2760,7 +2760,15 @@ static jint android_media_AudioSystem_setSupportedSystemUsages(JNIEnv *env, jobj
 
 static jint
 android_media_AudioSystem_setAllowedCapturePolicy(JNIEnv *env, jobject thiz, jint uid, jint flags) {
-    return AudioSystem::setAllowedCapturePolicy(uid, static_cast<audio_flags_mask_t>(flags));
+    status_t status =
+            AudioSystem::setAllowedCapturePolicy(uid, static_cast<audio_flags_mask_t>(flags));
+    if (status == NO_ERROR) {
+        return kAudioStatusOk;
+    } else if (status == NO_INIT) {
+        return kAudioStatusMediaServerDied;
+    } else {
+        return kAudioStatusError;
+    }
 }
 
 static jint

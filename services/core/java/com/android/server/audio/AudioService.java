@@ -16229,7 +16229,10 @@ public class AudioService extends IAudioService.Stub
         try {
             synchronized (mPlaybackMonitor) {
                 int result = mAudioSystem.setAllowedCapturePolicy(callingUid, flags);
-                if (result == AudioSystem.AUDIO_STATUS_OK) {
+                if (result == AudioSystem.AUDIO_STATUS_OK
+                        || result == AudioSystem.AUDIO_STATUS_SERVER_DIED) {
+                    // We update the cache in both cases. If SERVER_DIED, onAudioServerDied()
+                    // should re-push this cached value once the server is back.
                     mPlaybackMonitor.setAllowedCapturePolicy(callingUid, capturePolicy);
                 }
                 return result;
