@@ -810,7 +810,8 @@ public class ApplicationsState {
     }
 
     private int getFlagsForApplicationInfo(int userId) {
-        if (android.multiuser.Flags.dontShowOtherUsersAppsToAdmin()) {
+        if (android.multiuser.Flags.dontShowOtherUsersAppsToAdmin()
+                && UserManager.isMultipleAdminEnabled()) {
             return mRetrieveFlags;
         } else {
             return mUm.isUserAdmin(userId) ? mAdminRetrieveFlags : mRetrieveFlags;
