@@ -147,3 +147,10 @@ flag {
     description: "Enables showing pointer during app window recording and sharing"
     bug: "485915879"
 }
+
+flag {
+    name: "verified_transparent_region_for_tpl"
+    namespace: "window_surface"
+    description: "Allows embedded windows to receive trusted presentation callbacks for both Z-above and Z-below rendering modes."
+    bug: "443209946"
+}
