@@ -71,9 +71,7 @@ public class PlannerAnimationHelper {
 
         final TransitionInfo.Root animRoot = plannableInfo.getRoot(
                 TransitionUtil.rootIndexFor(change, plannableInfo));
-        final Rect boundsForOffset =
-                com.android.window.flags.Flags.refineAncestorSearchAndBounds()
-                        && isClosingType
+        final Rect boundsForOffset = isClosingType
                         ? change.getStartAbsBounds() : change.getEndAbsBounds();
 
         final Point animRelOffset = new Point(
