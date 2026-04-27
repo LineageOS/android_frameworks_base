@@ -23764,10 +23764,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         if (!TextUtils.isEmpty(subscriptionOwner)) {
             return true;
         }
-        if (Flags.enterpriseEsimUsingCarrierPrivileges()) {
-            return enterpriseMarkerExistsInAccessRules(subInfo);
-        }
-        return false;
+        return enterpriseMarkerExistsInAccessRules(subInfo);
     }
 
     private boolean resolveOutgoingTransferPolicyForUnknownSubscriptionOwner() {
@@ -23845,11 +23842,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public boolean isSubscriptionEnterpriseManaged(
             @NonNull SubscriptionInfo info, @NonNull String packageName) {
-        boolean result = info.getGroupOwner().equals(packageName);
-        if (Flags.enterpriseEsimUsingCarrierPrivileges()) {
-            result |= enterpriseMarkerExistsInAccessRules(info);
-        }
-        return result;
+        return info.getGroupOwner().equals(packageName)
+                || enterpriseMarkerExistsInAccessRules(info);
     }
 
     private static boolean enterpriseMarkerExistsInAccessRules(@NonNull SubscriptionInfo info) {

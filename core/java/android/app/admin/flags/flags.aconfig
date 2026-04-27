@@ -406,13 +406,6 @@ flag {
 }
 
 flag {
-  name: "enterprise_esim_using_carrier_privileges"
-  namespace: "enterprise"
-  description: "Check for enterprise management indicator in carrier privileges of an eSIM profile"
-  bug: "373466339"
-}
-
-flag {
   name: "policy_transparency_refactor_enabled"
   namespace: "enterprise"
   description: "Refactor policy transparency to use new generic policy transparency API."

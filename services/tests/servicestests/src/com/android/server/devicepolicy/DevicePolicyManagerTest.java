@@ -9109,7 +9109,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         assertFalse(dpm.isSubscriptionEnterpriseManaged(subscription, "package-name"));
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_ENTERPRISE_ESIM_USING_CARRIER_PRIVILEGES)
     @Test
     public void isSubscriptionEnterpriseManaged_hasEnterpriseMarkerInAccessRules_returnsTrue() {
         String enterpriseCarrierConfig =
@@ -9123,22 +9122,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                 42).build();
 
         assertTrue(dpm.isSubscriptionEnterpriseManaged(subscription, "does-not-matter"));
-    }
-
-    @RequiresFlagsDisabled(Flags.FLAG_ENTERPRISE_ESIM_USING_CARRIER_PRIVILEGES)
-    @Test
-    public void isSubscriptionEnterpriseManaged_hasEnterpriseMarkerInAccessRules_returnsFalse() {
-        String enterpriseCarrierConfig =
-                "5715E84E9FEFDD8CEB019F3CE2DC5B73A24D155363D3731D40CA1852F41A5059:com.android"
-                        + ".notanapp.enterprise_sim";
-
-        SubscriptionInfo subscription = new SubscriptionInfo.Builder().setCardId(
-                1).setCarrierConfigAccessRules(
-                UiccAccessRule.decodeRulesFromCarrierConfig(
-                        new String[]{enterpriseCarrierConfig})).setId(
-                42).build();
-
-        assertFalse(dpm.isSubscriptionEnterpriseManaged(subscription, "does-not-matter"));
     }
 
     @Test
