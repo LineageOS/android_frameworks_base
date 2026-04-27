@@ -551,7 +551,7 @@ class HierarchyUpdater(
             if (changed.isNotEmpty()) {
                 ProtoLog.v(WM_SHELL_MODES, "\t\tChanged: %s", changed)
             }
-            state.planTransition(entering, changed, animationPlan)
+            state!!.planTransition(entering, changed, animationPlan)
         }
 
         // After we've observed and planned the transition, we can discard preUpdateSnapshot

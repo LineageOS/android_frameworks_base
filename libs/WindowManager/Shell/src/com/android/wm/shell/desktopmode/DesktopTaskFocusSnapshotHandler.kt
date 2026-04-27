@@ -55,6 +55,7 @@ class DesktopTaskFocusSnapshotHandler(
             val repository = userRepositories.getProfile(taskInfo.userId)
             if (repository.isActiveTask(taskInfo.taskId)) {
                 try {
+                    // protolog:skip-transform
                     ProtoLog.d(
                         WM_SHELL_DESKTOP_MODE,
                         "$TAG: onFocusedTaskChanged: taking snapshot for taskId=%d (lost focus)",
@@ -62,6 +63,7 @@ class DesktopTaskFocusSnapshotHandler(
                     )
                     taskSnapshotManager.takeTaskSnapshot(taskInfo.taskId, true)
                 } catch (e: RemoteException) {
+                    // protolog:skip-transform
                     ProtoLog.e(
                         WM_SHELL_DESKTOP_MODE,
                         "$TAG: onFocusedTaskChanged: failed to take task snapshot: %s",
