@@ -421,6 +421,7 @@ public class CastTileTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
     public void testExpandView_wifiNotConnected() {
         createAndStartTile();
         mCastTile.refreshState();
@@ -428,6 +429,17 @@ public class CastTileTest extends SysuiTestCase {
 
         assertFalse(mCastTile.getState().forceExpandIcon);
     }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
+    public void testExpandView_wifiNotConnected_skipWifiCheckEnabled() {
+        createAndStartTile();
+        mCastTile.refreshState();
+        mTestableLooper.processAllMessages();
+
+        assertTrue(mCastTile.getState().forceExpandIcon);
+    }
+
 
     @Test
     public void testExpandView_wifiEnabledNotCasting() {
