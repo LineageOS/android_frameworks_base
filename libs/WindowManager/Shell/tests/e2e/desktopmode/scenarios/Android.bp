@@ -155,6 +155,7 @@ test_module_config {
         "com.android.wm.shell.functional.minimize.UnminimizeAppFromAllAppsTest",
         "com.android.wm.shell.functional.minimize.UnminimizeAppFromTaskbarTest",
         "com.android.wm.shell.functional.multidesks.CreateDesksUntilLimitTest",
+        "com.android.wm.shell.functional.multidesks.SwitchDeskViaKeyboardShortcutTest",
         "com.android.wm.shell.functional.multiinstance.LaunchNewInstanceFromAppWindowMenuTest",
         "com.android.wm.shell.functional.multiinstance.ManageOpenInstancesTest",
         "com.android.wm.shell.functional.overview.ClearOpenAppsFromOverviewTest",
@@ -732,6 +733,13 @@ test_module_config {
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.multidesks.CreateDesksUntilLimitTest"],
+}
+
+test_module_config {
+    name: "FunctionalTestsDesktopMode-multidesks-SwitchDeskViaKeyboardShortcutTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.multidesks.SwitchDeskViaKeyboardShortcutTest"],
 }
 
 test_module_config {

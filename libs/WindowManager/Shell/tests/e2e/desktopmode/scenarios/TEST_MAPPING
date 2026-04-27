@@ -509,6 +509,12 @@
       ]
     },
     {
+      "name": "FunctionalTestsDesktopMode-multidesks-SwitchDeskViaKeyboardShortcutTest",
+      "keywords": [
+        "desktop"
+      ]
+    },
+    {
       "name": "FunctionalTestsDesktopMode-multiinstance-LaunchNewInstanceFromAppWindowMenuTest",
       "keywords": [
         "desktop"
