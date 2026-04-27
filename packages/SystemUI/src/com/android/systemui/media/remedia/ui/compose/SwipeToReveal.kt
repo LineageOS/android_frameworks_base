@@ -42,6 +42,7 @@ import com.android.compose.gesture.NestedDraggable
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.gesture.nestedDraggable
+import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -87,38 +88,32 @@ fun SwipeToReveal(
 
     Box(
         modifier =
-            modifier
-                .nestedDraggable(
-                    enabled = isSwipingEnabled,
-                    draggable =
-                        remember {
-                            object : NestedDraggable {
-                                override fun onDragStarted(
-                                    position: Offset,
-                                    sign: Float,
-                                    pointersDown: Int,
-                                    pointerType: PointerType?,
-                                ): NestedDraggable.Controller {
-                                    return revealedContentDragController
-                                }
-
-                                override fun shouldConsumeNestedPostScroll(sign: Float): Boolean {
-                                    return revealedContentDragController.shouldConsumePostScrolls(
-                                        sign
-                                    )
-                                }
-
-                                override fun shouldConsumeNestedPreScroll(sign: Float): Boolean {
-                                    return revealedContentDragController.shouldConsumePreScrolls(
-                                        sign
-                                    )
-                                }
+            modifier.nestedDraggable(
+                enabled = isSwipingEnabled,
+                draggable =
+                    remember {
+                        object : NestedDraggable {
+                            override fun onDragStarted(
+                                position: Offset,
+                                sign: Float,
+                                pointersDown: Int,
+                                pointerType: PointerType?,
+                            ): NestedDraggable.Controller {
+                                return revealedContentDragController
                             }
-                        },
-                    orientation = Orientation.Horizontal,
-                    overscrollEffect = revealedContentEffect.withoutVisualEffect(),
-                )
-                .overscroll(revealedContentEffect)
+
+                            override fun shouldConsumeNestedPostScroll(sign: Float): Boolean {
+                                return revealedContentDragController.shouldConsumePostScrolls(sign)
+                            }
+
+                            override fun shouldConsumeNestedPreScroll(sign: Float): Boolean {
+                                return revealedContentDragController.shouldConsumePreScrolls(sign)
+                            }
+                        }
+                    },
+                orientation = Orientation.Horizontal,
+                overscrollEffect = revealedContentEffect.withoutVisualEffect(),
+            )
     ) {
         val density = LocalDensity.current
 
@@ -176,8 +171,9 @@ fun SwipeToReveal(
         Box(
             modifier =
                 Modifier.absoluteOffset {
-                    IntOffset(revealedContentDragController.offset.fastRoundToInt(), y = 0)
-                }
+                        IntOffset(revealedContentDragController.offset.fastRoundToInt(), y = 0)
+                    }
+                    .overscroll(revealedContentEffect)
         ) {
             foregroundContent(foregroundContentEffect)
         }
@@ -201,8 +197,7 @@ private class RevealedContentDragController(
     private var range = 0f..1f
     private var shouldConsumePreScrolls by mutableStateOf(false)
 
-    override val autoStopNestedDrags: Boolean
-        get() = true
+    override var autoStopNestedDrags = false
 
     val offset: Float
         get() = offsetAnimatable.value
@@ -224,13 +219,12 @@ private class RevealedContentDragController(
     }
 
     fun shouldConsumePostScrolls(sign: Float): Boolean {
-        val max = maxBound()
-        if (sign > 0f && lastTarget < max) {
+        if (sign > 0f) {
             range = 0f..maxBound()
             return true
         }
 
-        if (sign < 0f && lastTarget > -max) {
+        if (sign < 0f) {
             range = -maxBound()..0f
             return true
         }
@@ -239,6 +233,8 @@ private class RevealedContentDragController(
     }
 
     override fun onDrag(delta: Float): Float {
+        autoStopNestedDrags =
+            lastTarget >= 0f && delta.sign < 0f || lastTarget <= 0f && delta.sign > 0f
         val previousTarget = lastTarget
         lastTarget = (lastTarget + delta).fastCoerceIn(range.start, range.endInclusive)
         val newTarget = lastTarget
