@@ -341,6 +341,8 @@ private fun InternalSceneContainer(
             offsetOverscrollEffectFactory
         }
 
+    SceneFrameworkTracing.Trace(state)
+
     Box(
         modifier =
             modifier.fillMaxSize().pointerInput(Unit) {
