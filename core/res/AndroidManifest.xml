@@ -3832,6 +3832,14 @@
         android:protectionLevel="signature|installer|module|role" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
+    <!-- @SystemApi @hide Similar to {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}
+         but restricted to singleUser processes which contain only singleUser or systemUserOnly
+         components.
+         <p>Protection level: signature or privileged
+         @FlaggedApi(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE) -->
+    <permission android:name="android.permission.INTERACT_ACROSS_USERS_SINGLETON"
+        android:protectionLevel="signature|privileged"/>
+
     <!-- Allows interaction across profiles in the same profile group. -->
     <permission android:name="android.permission.INTERACT_ACROSS_PROFILES"
         android:protectionLevel="signature|appop"
