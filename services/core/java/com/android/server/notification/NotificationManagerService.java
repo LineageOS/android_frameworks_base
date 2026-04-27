@@ -5529,6 +5529,24 @@ public class NotificationManagerService extends SystemService {
             }
         }
 
+        // Throws a security exception if the given channel has a notification associated
+        // with an active computer control session.
+        private void enforceDeletingChannelHasNoComputerControl(String pkg, int userId,
+                String channelId) {
+            if (!android.companion.virtualdevice.flags.Flags.computerControlAccess()) {
+                return;
+            }
+            if (mComputerControlHelper != null
+                    && mComputerControlHelper.isNotificationChannelAssociatedWithAnyComputerControlSession(
+                            pkg, userId, channelId)) {
+                Slog.w(TAG, "Package u" + userId + "/" + pkg
+                        + " may not delete notification channel '"
+                        + channelId + "' with computer control");
+                throw new SecurityException("Not allowed to delete channel " + channelId
+                        + " with a computer control notification");
+            }
+        }
+
         @Override
         public void deleteNotificationChannel(String pkg, String channelId) {
             checkCallerIsSystemOrSameApp(pkg);
@@ -5550,6 +5568,7 @@ public class NotificationManagerService extends SystemService {
 
             enforceDeletingChannelHasNoFgService(pkg, callingUser, channelId);
             enforceDeletingChannelHasNoUserInitiatedJob(pkg, callingUser, channelId);
+            enforceDeletingChannelHasNoComputerControl(pkg, callingUser, channelId);
             cancelAllNotificationsInt(MY_UID, MY_PID, pkg, channelId, 0, 0,
                     callingUser, REASON_CHANNEL_REMOVED);
 
@@ -5587,7 +5606,6 @@ public class NotificationManagerService extends SystemService {
             checkCallerIsSystemOrSameApp(pkg);
 
             final int callingUid = Binder.getCallingUid();
-            final boolean isSystemOrSystemUi = isCallerSystemOrSystemUi();
             NotificationChannelGroup groupToDelete =
                     mPreferencesHelper.getNotificationChannelGroupWithChannels(
                             pkg, callingUid, groupId, false);
@@ -5599,6 +5617,7 @@ public class NotificationManagerService extends SystemService {
                     final String channelId = groupChannels.get(i).getId();
                     enforceDeletingChannelHasNoFgService(pkg, userId, channelId);
                     enforceDeletingChannelHasNoUserInitiatedJob(pkg, userId, channelId);
+                    enforceDeletingChannelHasNoComputerControl(pkg, userId, channelId);
                 }
                 List<NotificationChannel> deletedChannels =
                         mPreferencesHelper.deleteNotificationChannelGroup(pkg, callingUid, groupId);

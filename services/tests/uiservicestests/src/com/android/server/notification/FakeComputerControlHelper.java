@@ -16,18 +16,32 @@
 
 package com.android.server.notification;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+
 class FakeComputerControlHelper implements ComputerControlHelper {
     private boolean mDefaultResponse = false;
+    private boolean mIsNotificationChannelAssociated = false;
 
     // this simple fake is sufficient for our current testing.
     void setDefaultResponse(boolean defaultResponse) {
         mDefaultResponse = defaultResponse;
     }
 
+    void setNotificationChannelAssociatedWithAnyComputerControlSession(boolean associated) {
+        mIsNotificationChannelAssociated = associated;
+    }
+
     @Override
     public boolean isComputerControlNotification(
-            int notificationId, String notificationTag, String packageName) {
+            int notificationId, @Nullable String notificationTag, @NonNull String packageName) {
         return mDefaultResponse;
+    }
+
+    @Override
+    public boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
+            @NonNull String packageName, int userId, @NonNull String channelId) {
+        return mIsNotificationChannelAssociated;
     }
 
     @Override

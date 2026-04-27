@@ -19,7 +19,6 @@ package com.android.server.notification;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Process;
-import android.util.Log;
 
 import com.android.server.LocalServices;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
@@ -30,7 +29,14 @@ import java.util.Objects;
 public interface ComputerControlHelper {
     /** Returns true if the notification is associated with a ComputerControlSession. */
     boolean isComputerControlNotification(
-            int notificationId, String notificationTag, String packageName);
+            int notificationId, @Nullable String notificationTag, @NonNull String packageName);
+
+    /**
+     * Returns whether the given notification channel is associated with any active computer
+     * control session.
+     */
+    boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
+            @NonNull String packageName, int userId, @NonNull String channelId);
 
     /**
      * Returns true if the given uid is eligible to apply FLAG_COMPUTER_CONTROL on a
@@ -49,8 +55,6 @@ public interface ComputerControlHelper {
     }
 
     class Impl implements ComputerControlHelper {
-        private static final String TAG = "ComputerControlHelper";
-        static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
         @NonNull
         private final VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
@@ -61,9 +65,17 @@ public interface ComputerControlHelper {
 
         @Override
         public boolean isComputerControlNotification(
-                int notificationId, String notificationTag, String packageName) {
+                int notificationId, @Nullable String notificationTag, @NonNull String packageName) {
             return mVirtualDeviceManagerInternal.isComputerControlNotification(
                     notificationId, notificationTag, packageName);
+        }
+
+        @Override
+        public boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
+                @NonNull String packageName, int userId, @NonNull String channelId) {
+            return mVirtualDeviceManagerInternal
+                    .isNotificationChannelAssociatedWithAnyComputerControlSession(
+                            packageName, userId, channelId);
         }
 
         @Override

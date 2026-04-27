@@ -1235,6 +1235,14 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override
+        public boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
+                @NonNull String packageName, @UserIdInt int userId, @NonNull String channelId) {
+            return mComputerControlSessionProcessor
+                    .isNotificationChannelAssociatedWithAnyComputerControlSession(
+                            packageName, userId, channelId);
+        }
+
+        @Override
         public long getDimDurationMillisForDeviceId(int deviceId) {
             VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
             return virtualDevice == null ? -1 : virtualDevice.getDimDurationMillis();
