@@ -22010,7 +22010,7 @@ package android.hardware.input {
     method @Nullable public android.hardware.input.HostUsiVersion getHostUsiVersion(@NonNull android.view.Display);
     method @Nullable public android.view.InputDevice getInputDevice(int);
     method public int[] getInputDeviceIds();
-    method @FlaggedApi("com.android.input.flags.input_device_view_behavior_api") @Nullable public android.view.InputDevice.ViewBehavior getInputDeviceViewBehavior(int);
+    method @Nullable public android.view.InputDevice.ViewBehavior getInputDeviceViewBehavior(int);
     method @FloatRange(from=0, to=1) public float getMaximumObscuringOpacityForTouch();
     method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public boolean isKeyAllowedForCustomization(int, int, int);
     method public boolean isStylusPointerIconEnabled();
@@ -53315,10 +53315,10 @@ package android.view {
     method public boolean isFromSource(int);
   }
 
-  @FlaggedApi("com.android.input.flags.input_device_view_behavior_api") public static final class InputDevice.ViewBehavior {
+  public static final class InputDevice.ViewBehavior {
     method @FlaggedApi("com.android.input.flags.input_device_primary_directional_motion_axis_api") public int getPrimaryDirectionalMotionAxis();
     method @FlaggedApi("com.android.input.flags.input_device_primary_directional_motion_axis_api") public boolean hasPrimaryDirectionalMotionAxis();
-    method @FlaggedApi("com.android.input.flags.input_device_view_behavior_api") public boolean shouldSmoothScroll(int, int);
+    method public boolean shouldSmoothScroll(int, int);
   }
 
   public abstract class InputEvent implements android.os.Parcelable {
