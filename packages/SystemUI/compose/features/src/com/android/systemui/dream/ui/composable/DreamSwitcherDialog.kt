@@ -150,14 +150,6 @@ fun DreamSelectionDialog(
                 },
         verticalArrangement = Arrangement.spacedBy(Dimensions.DialogSpacing),
     ) {
-        if (dreamInfos.isEmpty()) {
-            Text(
-                stringResource(R.string.dream_switcher_select_dream_title),
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-            return@Column
-        }
-
         val selectedUiDreamInfo = dreamInfos.firstOrNull { it.active }
 
         Box(
