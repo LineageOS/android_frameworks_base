@@ -55,7 +55,7 @@ interface SecondarySplitEnterTestCases : BubbleFlickerSubjects {
         layersTraceSubject
             .splitAppLayerBoundsSnapToDivider(
                 component,
-                landscapePosLeft = !tapl.isLargeScreen,
+                landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
                 portraitPosTop = true,
                 rotation = Rotation.ROTATION_0,
             )
@@ -76,7 +76,7 @@ interface SecondarySplitEnterTestCases : BubbleFlickerSubjects {
     fun secondaryAppBoundsIsVisibleAtEnd() {
         layerTraceEntrySubjectAtEnd.splitAppLayerBoundsSnapToDivider(
             component = testApp,
-            landscapePosLeft = !tapl.isLargeScreen,
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = true,
             rotation = Rotation.ROTATION_0,
         )

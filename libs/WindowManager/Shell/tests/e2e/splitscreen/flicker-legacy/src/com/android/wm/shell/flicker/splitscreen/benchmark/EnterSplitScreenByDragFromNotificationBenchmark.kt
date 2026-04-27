@@ -55,7 +55,7 @@ abstract class EnterSplitScreenByDragFromNotificationBenchmark(override val flic
 
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isLargeScreen)
+        Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
     }
 
     companion object {

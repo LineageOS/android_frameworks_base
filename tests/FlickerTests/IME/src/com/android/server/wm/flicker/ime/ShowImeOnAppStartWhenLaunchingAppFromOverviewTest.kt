@@ -52,7 +52,7 @@ class ShowImeOnAppStartWhenLaunchingAppFromOverviewTest(flicker: FlickerTest) :
             testApp.launchViaIntent(wmHelper)
             testApp.openIME(wmHelper)
             this.setRotation(flicker.scenario.startRotation)
-            if (flicker.scenario.isTablet && tapl.isTransientTaskbar()) {
+            if (flicker.scenario.isTablet && tapl.launcherProcessInfo.isTransientTaskbar()) {
                 tapl.launchedAppState.swipeUpToUnstashTaskbar()
             }
             tapl.launchedAppState.switchToOverview()

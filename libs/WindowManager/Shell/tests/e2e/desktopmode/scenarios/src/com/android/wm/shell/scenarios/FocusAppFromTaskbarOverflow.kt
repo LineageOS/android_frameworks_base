@@ -57,14 +57,14 @@ abstract class FocusAppFromTaskbarOverflow(val rotation: Rotation = Rotation.ROT
         browserAppHelper.launchViaIntent(wmHelper)
         browserAppHelper.closePopupsIfNeeded(device)
         browserApp.enterDesktopMode(wmHelper, device)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
 
         // Sets limit to exactly the number of default pinned app icons + 3.
         // 3 refers to: All-apps icon + divider + icon to show overflow tasks.
         // This ensures existing pinned apps are kept and all apps launched will be grouped inside
         // taskbar_overflow_view.
         val currentCount = tapl.launchedAppState.taskbar.iconNames.size
-        tapl.limitMaxNumberOfTaskbarIcons(currentCount + 3)
+        tapl.launcherProcessInfo.limitMaxNumberOfTaskbarIcons(currentCount + 3)
 
         firstApp.launchViaIntent(wmHelper)
         secondApp.launchViaIntent(wmHelper)
@@ -86,6 +86,6 @@ abstract class FocusAppFromTaskbarOverflow(val rotation: Rotation = Rotation.ROT
         thirdApp.exit(wmHelper)
         fourthApp.exit(wmHelper)
 
-        tapl.limitMaxNumberOfTaskbarIcons(-1)
+        tapl.launcherProcessInfo.limitMaxNumberOfTaskbarIcons(-1)
     }
 }

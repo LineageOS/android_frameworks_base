@@ -47,7 +47,7 @@ abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation
     @Before
     fun setup() {
         testApp.enterDesktopMode(wmHelper, device)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
     }
 
     @Test

@@ -86,7 +86,7 @@ class EnterBubbleViaOverflowMenuTest(navBar: NavBar) :
                 setUpBeforeTransition = {
                     // Launch and dismiss a bubble app to make it show in overflow.
                     launchBubbleViaBubbleMenu(testApp, tapl, wmHelper)
-                    if (tapl.isLargeScreen) {
+                    if (tapl.launcherProcessInfo.isLargeScreen) {
                         dismissBubbleAppViaBubbleBarItem(testApp, wmHelper)
                     } else {
                         dismissBubbleAppViaFloatingBubbleView(testApp, wmHelper)

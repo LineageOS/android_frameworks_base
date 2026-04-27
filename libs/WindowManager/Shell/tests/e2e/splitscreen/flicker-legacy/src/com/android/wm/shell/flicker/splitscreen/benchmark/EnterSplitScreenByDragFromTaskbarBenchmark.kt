@@ -45,7 +45,7 @@ abstract class EnterSplitScreenByDragFromTaskbarBenchmark(override val flicker: 
                 primaryApp.launchViaIntent(wmHelper)
             }
             transitions {
-                tapl.showTaskbarIfHidden()
+                tapl.launcherProcessInfo.showTaskbarIfHidden()
                 tapl.launchedAppState.taskbar
                     .getAppIcon(secondaryApp.appName)
                     .dragToSplitscreen(secondaryApp.packageName, primaryApp.packageName)
@@ -55,13 +55,13 @@ abstract class EnterSplitScreenByDragFromTaskbarBenchmark(override val flicker: 
 
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isLargeScreen)
-        tapl.enableBlockTimeout(true)
+        Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
+        tapl.launcherProcessInfo.enableBlockTimeout(true)
     }
 
     @After
     fun after() {
-        tapl.enableBlockTimeout(false)
+        tapl.launcherProcessInfo.enableBlockTimeout(false)
     }
 
     companion object {

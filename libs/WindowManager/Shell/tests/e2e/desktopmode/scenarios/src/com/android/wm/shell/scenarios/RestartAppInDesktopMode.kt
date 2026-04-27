@@ -38,7 +38,7 @@ abstract class RestartAppInDesktopMode(
 
     @Before
     fun setup() {
-        assumeTrue("isLargeScreen", tapl.isLargeScreen)
+        assumeTrue("isLargeScreen", tapl.launcherProcessInfo.isLargeScreen)
     }
 
     @Test

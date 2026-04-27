@@ -45,7 +45,7 @@ abstract class ToggleFullscreenViaFullscreenKey : TestScenarioBase() {
         immersiveApp.enterDesktopMode(wmHelper, device, isImmersiveApp = true)
         simpleApp.enterDesktopMode(wmHelper, device, isImmersiveApp = false)
 
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
     }
 
     @Test

@@ -82,7 +82,7 @@ class DismissSplitScreenByGoHomeTest(override val flicker: FlickerTest) :
     fun primaryAppBoundsBecomesInvisible() =
         flicker.splitAppLayerBoundsBecomesInvisible(
             primaryApp,
-            landscapePosLeft = tapl.isLargeScreen,
+            landscapePosLeft = tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = false,
         )
 
@@ -91,7 +91,7 @@ class DismissSplitScreenByGoHomeTest(override val flicker: FlickerTest) :
     fun secondaryAppBoundsBecomesInvisible() =
         flicker.splitAppLayerBoundsBecomesInvisible(
             secondaryApp,
-            landscapePosLeft = !tapl.isLargeScreen,
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = true,
         )
 

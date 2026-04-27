@@ -65,7 +65,7 @@ open class StartAppMediaProjectionFromSplitScreen {
         RemoveAllTasksButHomeRule.removeAllTasksButHome()
 
         tapl.expectedRotationCheckEnabled = false
-        tapl.setEnableRotation(true)
+        tapl.launcherProcessInfo.setEnableRotation(true)
         tapl.setExpectedRotation(initialRotation.value)
         SplitScreenUtils.enterSplit(wmHelper, tapl, device, simpleApp, testApp, initialRotation)
         SplitScreenUtils.waitForSplitComplete(wmHelper, simpleApp, testApp)

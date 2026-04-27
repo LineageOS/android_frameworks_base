@@ -129,7 +129,7 @@ class ConnectedDisplayCujSmokeTests {
         browserApp.clearStorage()
 
         // Ensure rotation in launcher.
-        tapl.setEnableRotation(true)
+        tapl.launcherProcessInfo.setEnableRotation(true)
         tapl.setExpectedRotation(Rotation.ROTATION_0.value)
 
         // Ensure launcher is visible.
@@ -138,7 +138,7 @@ class ConnectedDisplayCujSmokeTests {
         By.pkg(device.launcherPackageName).depth(0).assertVisible()
 
         // Ensure the transient taskbar is disabled.
-        tapl.enableTransientTaskbar(false)
+        tapl.launcherProcessInfo.enableTransientTaskbar(false)
 
         // Ensure all transitions are completed before running a test.
         wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()

@@ -71,7 +71,7 @@ class SwitchAppByDoubleTapDividerTest(override val flicker: FlickerTest) :
     fun primaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             primaryApp,
-            landscapePosLeft = !tapl.isLargeScreen,
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = true,
         )
 
@@ -80,7 +80,7 @@ class SwitchAppByDoubleTapDividerTest(override val flicker: FlickerTest) :
     fun secondaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             secondaryApp,
-            landscapePosLeft = tapl.isLargeScreen,
+            landscapePosLeft = tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = false,
         )
 

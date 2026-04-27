@@ -49,7 +49,7 @@ abstract class LaunchNewInstanceFromTaskbarMenu(val rotation: Rotation = Rotatio
     @Before
     fun setup() {
         testApp.enterDesktopMode(wmHelper, device)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         // Clear browser storage to avoid different taskbar menu UI.
         browserApp.clearStorage()
     }

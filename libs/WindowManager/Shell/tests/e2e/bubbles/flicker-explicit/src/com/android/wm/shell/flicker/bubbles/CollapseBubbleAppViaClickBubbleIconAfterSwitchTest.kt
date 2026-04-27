@@ -97,7 +97,7 @@ class CollapseBubbleAppViaClickBubbleIconAfterSwitchTest(navBar: NavBar) :
                     launchBubbleViaBubbleMenu(testApp, tapl, wmHelper)
                 },
                 transition = {
-                    if (tapl.isLargeScreen) {
+                    if (tapl.launcherProcessInfo.isLargeScreen) {
                         // Simulate a very fast double click to verify the transition interruption.
                         val motionEventHelper =
                             MotionEventHelper(

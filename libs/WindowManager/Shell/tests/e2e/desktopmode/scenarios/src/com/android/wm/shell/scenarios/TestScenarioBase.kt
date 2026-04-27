@@ -69,9 +69,9 @@ abstract class TestScenarioBase(
                 .isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)
         )
         Utils.clearAllRememberedDesktopBounds()
-        tapl.setEnableRotation(true)
+        tapl.launcherProcessInfo.setEnableRotation(true)
         tapl.setExpectedRotation(rotation.value)
         ChangeDisplayOrientationRule.setRotation(rotation)
-        tapl.enableTransientTaskbar(false)
+        tapl.launcherProcessInfo.enableTransientTaskbar(false)
     }
 }

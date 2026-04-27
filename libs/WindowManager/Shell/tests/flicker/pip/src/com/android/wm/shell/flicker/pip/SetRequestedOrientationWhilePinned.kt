@@ -115,7 +115,7 @@ open class SetRequestedOrientationWhilePinned(flicker: FlickerTest) : PipTransit
      */
     @Before
     fun setup() {
-        Assume.assumeFalse(tapl.isLargeScreen)
+        Assume.assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
     }
 
     @Presubmit

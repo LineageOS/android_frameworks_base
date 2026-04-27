@@ -94,7 +94,7 @@ class EnterSystemSplitTest(flicker: FlickerTest) : ActivityEmbeddingTestBase(fli
     fun activityEmbeddingSplitLayerBecomesVisible() {
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             testApp,
-            landscapePosLeft = tapl.isLargeScreen,
+            landscapePosLeft = tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = false
         )
     }
@@ -108,7 +108,7 @@ class EnterSystemSplitTest(flicker: FlickerTest) : ActivityEmbeddingTestBase(fli
     fun secondaryLayerBecomesVisible() {
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             secondaryApp,
-            landscapePosLeft = !tapl.isLargeScreen,
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = true
         )
     }

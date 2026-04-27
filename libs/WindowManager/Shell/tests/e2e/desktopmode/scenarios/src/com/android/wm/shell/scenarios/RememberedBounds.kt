@@ -132,7 +132,7 @@ abstract class RememberedBounds(val rotation: Rotation = Rotation.ROTATION_0) :
     }
 
     private fun launchAppViaTaskbar() {
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         tapl.launchedAppState.taskbar.getAppIcon(targetApp.appName).launch(targetApp.packageName)
     }
 

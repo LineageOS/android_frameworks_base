@@ -98,7 +98,7 @@ class CollapseBubbleAppFromOverviewTest(navBar: NavBar) :
     @get:Rule(order = 1)
     val assumptionRule =
         AssumptionRule(
-            condition = { tapl.isLargeScreen },
+            condition = { tapl.launcherProcessInfo.isLargeScreen },
             message = "Bubble bar is enabled on large screen devices",
         )
 

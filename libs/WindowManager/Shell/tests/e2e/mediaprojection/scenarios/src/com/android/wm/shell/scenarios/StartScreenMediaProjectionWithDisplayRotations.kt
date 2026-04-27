@@ -51,7 +51,7 @@ open class StartScreenMediaProjectionWithDisplayRotations {
     @Before
     fun setup() {
         tapl.expectedRotationCheckEnabled = false
-        tapl.setEnableRotation(true)
+        tapl.launcherProcessInfo.setEnableRotation(true)
         testApp.launchViaIntent(wmHelper)
     }
 

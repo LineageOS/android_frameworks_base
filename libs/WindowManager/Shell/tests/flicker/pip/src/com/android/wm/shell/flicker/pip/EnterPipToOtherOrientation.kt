@@ -127,7 +127,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun entireScreenCoveredAtStartAndEnd() {
-        assumeFalse(tapl.isLargeScreen)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.entireScreenCovered()
     }
 
@@ -135,7 +135,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun pipAppWindowIsAlwaysOnTop() {
-        assumeFalse(tapl.isLargeScreen)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertWm { isAppWindowOnTop(pipApp) }
     }
 
@@ -150,7 +150,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun testAppWindowVisibleOnEnd() {
-        assumeFalse(tapl.isLargeScreen)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertWmEnd { isAppWindowVisible(testApp) }
     }
 
@@ -158,7 +158,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     open fun testAppLayerInvisibleOnStart() {
-        assumeFalse(tapl.isLargeScreen)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertLayersStart { isInvisible(testApp) }
     }
 
@@ -166,7 +166,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun testAppLayerVisibleOnEnd() {
-        assumeFalse(tapl.isLargeScreen)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertLayersEnd { isVisible(testApp) }
     }
 
@@ -196,7 +196,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun testAppPlusPipLayerCoversFullScreenOnEnd() {
-        assumeFalse(tapl.isLargeScreen)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertLayersEnd {
             val pipRegion = visibleRegion(pipApp).region
             visibleRegion(testApp).plus(pipRegion).coversExactly(endingBounds)
@@ -206,7 +206,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Postsubmit
     @Test
     fun menuOverlayMatchesTaskSurface() {
-        assumeFalse(tapl.isLargeScreen)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertLayersEnd {
             val pipAppRegion = visibleRegion(pipApp)
             val pipMenuRegion = visibleRegion(ComponentNameMatcher.PIP_MENU_OVERLAY)
@@ -217,7 +217,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun pipLayerRemainInsideVisibleBounds() {
-        assumeFalse(tapl.isLargeScreen)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         // during the transition we assert the center point is within the display bounds, since it
         // might go outside of bounds as we resize from landscape fullscreen to destination bounds,
         // and once the animation is over we assert that it's fully within the display bounds, at

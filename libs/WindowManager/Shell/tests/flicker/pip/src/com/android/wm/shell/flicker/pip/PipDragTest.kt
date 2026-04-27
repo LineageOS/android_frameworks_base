@@ -48,7 +48,7 @@ class PipDragTest(flicker: FlickerTest) : PipTransition(flicker) {
     override val defaultEnterPip: FlickerBuilder.() -> Unit = {
         val stringExtras = mapOf(ActivityOptions.Pip.EXTRA_ENTER_PIP to "true")
         setup {
-            tapl.setEnableRotation(true)
+            tapl.launcherProcessInfo.setEnableRotation(true)
             pipApp.launchViaIntent(wmHelper, stringExtras = stringExtras)
             pipApp.waitForPip(wmHelper)
 
@@ -63,7 +63,7 @@ class PipDragTest(flicker: FlickerTest) : PipTransition(flicker) {
             pipApp.releasePipAfterDragging()
 
             pipApp.exit(wmHelper)
-            tapl.setEnableRotation(false)
+            tapl.launcherProcessInfo.setEnableRotation(false)
         }
     }
 
