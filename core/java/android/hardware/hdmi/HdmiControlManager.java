@@ -654,6 +654,43 @@ public final class HdmiControlManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface TvSendStandbyOnSleep {}
 
+    // --- Setting to control a one-time wakeup skip for playback devices when becoming active
+    // source. ---
+    /**
+     * Skips the fully wakeup a single time when becoming the active source.
+     *
+     * When ENABLED, the device will NOT be forced to fully wake up the *next time*
+     * {@link HdmiCecLocalDevicePlayback#setAndBroadcastActiveSourceFromOneDeviceType} or
+     * {@link HdmiCecLocalDevicePlayback#setAndBroadcastActiveSource} is called.
+     * This setting is automatically reset to DISABLED after being used once.
+     *
+     * This is intended for scenarios where the device was just woken up by another
+     * service and should not be immediately forced into a different power state by HDMI CEC's
+     * active source selection.
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE
+     * @hide
+     */
+    public static final int PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_ENABLED = 1;
+    /**
+     * Standard behavior: the device will wake up when becoming the active source.
+     * (Default)
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE
+     * @hide
+     */
+    public static final int PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED = 0;
+    /**
+     * @see HdmiControlManager#CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE
+     * @hide
+     */
+    @IntDef(prefix = { "PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_" }, value = {
+            PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_ENABLED,
+            PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface PlaybackAvoidWakeupInSetActiveSourceOnce {}
+
     // -- Whether a playback device should act on an incoming {@code <Set Menu Language>} message.
     /**
      * Confirmation dialog should be shown upon receiving the CEC message.
@@ -975,6 +1012,16 @@ public final class HdmiControlManager {
     public static final String CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP =
             "tv_send_standby_on_sleep";
     /**
+     * Name of a setting deciding whether a playback device should skip wakeup once when being set
+     * as Active Source.
+     *
+     * @see HdmiControlManager#PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_ENABLED
+     * @see HdmiControlManager#PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED
+     * @hide
+     */
+    public static final String CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE =
+            "playback_avoid_wakeup_in_set_active_source_once";
+    /**
      * Name of a setting deciding whether {@code <Set Menu Language>} message should be
      * handled by the framework or ignored.
      *
@@ -1157,6 +1204,7 @@ public final class HdmiControlManager {
         CEC_SETTING_NAME_VOLUME_CONTROL_MODE,
         CEC_SETTING_NAME_TV_WAKE_ON_ONE_TOUCH_PLAY,
         CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP,
+        CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE,
         CEC_SETTING_NAME_SET_MENU_LANGUAGE,
         CEC_SETTING_NAME_RC_PROFILE_TV,
         CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_ROOT_MENU,
@@ -2466,6 +2514,47 @@ public final class HdmiControlManager {
           return mService.getCecSettingIntValue(CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE);
         } catch (RemoteException e) {
           throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets the status of one-shot wakeup avoidance on playback active source setting.
+     *
+     * @hide
+     */
+    @PlaybackAvoidWakeupInSetActiveSourceOnce
+    public int getPlaybackAvoidWakeupInSetActiveSourceOnce() {
+        if (mService == null) {
+            Log.e(TAG, "getPlaybackAvoidWakeupInSetActiveSourceOnce: "
+                    + "HdmiControlService is not available");
+            throw new RuntimeException("HdmiControlService is not available");
+        }
+        try {
+            return mService.getCecSettingIntValue(
+                    CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets the status of one-shot wakeup avoidance on playback active source setting.
+     *
+     * @hide
+     */
+    @RequiresPermission(android.Manifest.permission.HDMI_CEC)
+    public void setPlaybackAvoidWakeupInSetActiveSourceOnce(
+            @PlaybackAvoidWakeupInSetActiveSourceOnce int value) {
+        if (mService == null) {
+            Log.e(TAG, "setPlaybackAvoidWakeupInSetActiveSourceOnce: "
+                    + "HdmiControlService is not available");
+            throw new RuntimeException("HdmiControlService is not available");
+        }
+        try {
+            mService.setCecSettingIntValue(
+                    CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE, value);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
         }
     }
 

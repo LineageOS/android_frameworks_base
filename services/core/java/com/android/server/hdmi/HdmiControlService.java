@@ -4428,7 +4428,7 @@ public class HdmiControlService extends SystemService {
             playback.removeAction(RequestActiveSourceAction.class);
             playback.setActiveSource(playback.getDeviceInfo().getLogicalAddress(), physicalAddress,
                     caller);
-            playback.wakeUpIfActiveSource();
+            wakeUpPlaybackIfActiveSource(playback);
             playback.maySendActiveSource(source);
             playback.mDelayedStandbyOnActiveSourceLostHandler.removeCallbacksAndMessages(null);
         }
@@ -4459,7 +4459,7 @@ public class HdmiControlService extends SystemService {
             playback.dismissUiOnActiveSourceStatusRecovered();
             playback.setActiveSource(playback.getDeviceInfo().getLogicalAddress(), physicalAddress,
                     caller);
-            playback.wakeUpIfActiveSource();
+            wakeUpPlaybackIfActiveSource(playback);
             playback.maySendActiveSource(sourceAddress);
         } else if (audioSystem != null) {
             audioSystem.setActiveSource(audioSystem.getDeviceInfo().getLogicalAddress(),
@@ -5389,5 +5389,23 @@ public class HdmiControlService extends SystemService {
     protected boolean userEnabledCecInOfflineMode() {
         return SystemProperties.getBoolean(
                 Constants.PROPERTY_USER_ACTION_KEEP_CEC_ENABLED_IN_OFFLINE_MODE, false);
+    }
+
+    private void wakeUpPlaybackIfActiveSource(@NonNull HdmiCecLocalDevicePlayback playback) {
+        boolean avoidWakeupOnce = getHdmiCecConfig().getIntValue(
+                HdmiControlManager
+                .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE)
+                == HdmiControlManager
+                .PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_ENABLED;
+        if (avoidWakeupOnce) {
+            Slog.i(TAG, "Skipping wakeup once on active source enablement.");
+            mHdmiCecConfig.setIntValue(
+                    HdmiControlManager
+                    .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE,
+                    HdmiControlManager
+                    .PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED);
+        } else {
+            playback.wakeUpIfActiveSource();
+        }
     }
 }

@@ -22,6 +22,7 @@ import static com.android.server.hdmi.Constants.ABORT_UNRECOGNIZED_OPCODE;
 import static com.android.server.hdmi.Constants.ADDR_AUDIO_SYSTEM;
 import static com.android.server.hdmi.Constants.ADDR_BROADCAST;
 import static com.android.server.hdmi.Constants.ADDR_INVALID;
+import static com.android.server.hdmi.Constants.ADDR_PLAYBACK_1;
 import static com.android.server.hdmi.Constants.ADDR_TV;
 import static com.android.server.hdmi.HdmiCecLocalDevicePlayback.POPUP_AFTER_ACTIVE_SOURCE_LOST_DELAY_MS;
 import static com.android.server.hdmi.HdmiCecLocalDevicePlayback.STANDBY_AFTER_ACTIVE_SOURCE_LOST_DELAY_MS;
@@ -3154,5 +3155,81 @@ public class HdmiCecLocalDevicePlaybackTest {
         mPowerManagerInternal.setIdleDuration(idleDuration);
         mTestLooper.moveTimeForward(STANDBY_AFTER_ACTIVE_SOURCE_LOST_DELAY_MS);
         mTestLooper.dispatchAll();
+    }
+
+    @Test
+    public void testSetAndBroadcastActiveSourceFromOneDeviceType_AvoidWakeupOnce() {
+        mHdmiControlService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager
+                .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE,
+                HdmiControlManager
+                .PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_ENABLED);
+
+        mWokenUp = false;
+        mHdmiControlService.setAndBroadcastActiveSourceFromOneDeviceType(
+                ADDR_PLAYBACK_1, 0x2000, "HdmiCecLocalDevicePlaybackTest");
+        mTestLooper.dispatchAll();
+
+        assertThat(mWokenUp).isFalse();
+        assertThat(mHdmiControlService.getHdmiCecConfig().getIntValue(
+                HdmiControlManager
+                .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE))
+                .isEqualTo(HdmiControlManager
+                .PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED);
+    }
+
+    @Test
+    public void testSetAndBroadcastActiveSourceFromOneDeviceType_NormalWakeup() {
+        mHdmiControlService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager
+                .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE,
+                HdmiControlManager
+                .PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED);
+
+        mWokenUp = false;
+        mHdmiControlService.setAndBroadcastActiveSourceFromOneDeviceType(
+                ADDR_PLAYBACK_1, 0x2000, "HdmiCecLocalDevicePlaybackTest");
+        mTestLooper.dispatchAll();
+
+        assertThat(mWokenUp).isTrue();
+    }
+
+    @Test
+    public void testSetAndBroadcastActiveSource_AvoidWakeupOnce() {
+        mHdmiControlService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager
+                .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE,
+                HdmiControlManager
+                .PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_ENABLED);
+
+        mWokenUp = false;
+        mHdmiControlService.setAndBroadcastActiveSource(
+                0x2000, HdmiDeviceInfo.DEVICE_PLAYBACK, ADDR_PLAYBACK_1,
+                "HdmiCecLocalDevicePlaybackTest");
+        mTestLooper.dispatchAll();
+
+        assertThat(mWokenUp).isFalse();
+        assertThat(mHdmiControlService.getHdmiCecConfig().getIntValue(
+                HdmiControlManager
+                .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE))
+                .isEqualTo(HdmiControlManager
+                .PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED);
+    }
+
+    @Test
+    public void testSetAndBroadcastActiveSource_NormalWakeup() {
+        mHdmiControlService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager
+                .CEC_SETTING_NAME_PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE,
+                HdmiControlManager
+                .PLAYBACK_AVOID_WAKEUP_IN_SET_ACTIVE_SOURCE_ONCE_DISABLED);
+
+        mWokenUp = false;
+        mHdmiControlService.setAndBroadcastActiveSource(
+                0x2000, HdmiDeviceInfo.DEVICE_PLAYBACK, ADDR_PLAYBACK_1,
+                "HdmiCecLocalDevicePlaybackTest");
+        mTestLooper.dispatchAll();
+
+        assertThat(mWokenUp).isTrue();
     }
 }
