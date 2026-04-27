@@ -129,9 +129,12 @@ final class ActivityCallerState {
         }
         if (!Objects.equals(passedCallerInfo.mPackageName, callerPackageName)
                 || passedCallerInfo.mUid != callerUid) {
-            Slog.e(TAG, "CallerInfo[uid=" + passedCallerInfo.mUid + ", packageName="
-                    + passedCallerInfo.mPackageName + "] doesn't match with the caller[uid="
-                    + callerUid + ", packageName=" + callerPackageName + "]");
+            Slog.wtf(TAG, "Caller mismatch detected! Precomputed CallerInfo[uid="
+                    + passedCallerInfo.mUid + ", packageName=" + passedCallerInfo.mPackageName
+                    + "] doesn't match with the caller[uid=" + callerUid + ", packageName="
+                    + callerPackageName + "]. Intent[action=" + (intent != null ? intent.getAction()
+                    : "null") + ", component=" + (intent != null ? intent.getComponent() : "null")
+                    + ", flags=" + (intent != null ? intent.getFlags() : 0) + "]");
             return;
         }
 
@@ -179,6 +182,12 @@ final class ActivityCallerState {
     @NotGuardedBy("mAtmService.mGlobalLock")
     static CallerInfo computeCallerInfo(ActivityTaskManagerService atmService, Intent intent,
             int callerUid, String callerPackageName, boolean isCallerShareIdentityEnabled) {
+        if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()
+                && Thread.holdsLock(atmService.mGlobalLock)) {
+            Slog.wtfStack(TAG, "computeCallerInfo: Caller info is being computed synchronously"
+                    + " while holding the global lock, returning null");
+            return null;
+        }
         final CallerInfo callerInfo = new CallerInfo(callerUid, callerPackageName,
                 isCallerShareIdentityEnabled);
 
