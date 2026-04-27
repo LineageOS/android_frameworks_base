@@ -28,6 +28,7 @@ import static com.android.settingslib.drawer.EntriesProvider.METHOD_GET_PROVIDER
 import static com.android.settingslib.drawer.EntriesProvider.METHOD_GET_SWITCH_DATA;
 import static com.android.settingslib.drawer.EntriesProvider.METHOD_IS_CHECKED;
 import static com.android.settingslib.drawer.EntriesProvider.METHOD_ON_CHECKED_CHANGED;
+import static com.android.settingslib.drawer.TileUtils.META_DATA_PREFERENCE_GROUP_KEY;
 import static com.android.settingslib.drawer.TileUtils.META_DATA_PREFERENCE_KEYHINT;
 import static com.android.settingslib.drawer.TileUtils.META_DATA_PREFERENCE_PENDING_INTENT;
 import static com.android.settingslib.drawer.TileUtils.META_DATA_PREFERENCE_SUMMARY;
@@ -160,6 +161,30 @@ public class EntriesProviderTest {
         assertThat(dataList.get(0).getParcelable(META_DATA_PREFERENCE_PENDING_INTENT,
                 PendingIntent.class))
                 .isEqualTo(pendingIntent);
+    }
+
+    @Test
+    public void getEntryData_setGroupKey_shouldReturnDataListWithGroupKey() {
+        final TestEntryController controller1 = new TestEntryController();
+        controller1.setKey("123");
+        controller1.setMetaData(new MetaData("category").setGroupKey("group_key"));
+        final TestEntryController controller2 = new TestEntryController();
+        controller2.setKey("456");
+        controller2.setMetaData(new MetaData("category"));
+        mEntriesProvider.addController(controller1);
+        mEntriesProvider.addController(controller2);
+        mEntriesProvider.attachInfo(mContext, mProviderInfo);
+
+        final Bundle entryData = mEntriesProvider.call(METHOD_GET_ENTRY_DATA, "uri", null);
+        assertThat(entryData).isNotNull();
+
+        final ArrayList<Bundle> dataList = entryData.getParcelableArrayList(EXTRA_ENTRY_DATA);
+        assertThat(dataList).hasSize(2);
+        assertThat(dataList.get(0).getString(META_DATA_PREFERENCE_KEYHINT)).isEqualTo("123");
+        assertThat(dataList.get(0).getString(META_DATA_PREFERENCE_GROUP_KEY))
+                .isEqualTo("group_key");
+        assertThat(dataList.get(1).getString(META_DATA_PREFERENCE_KEYHINT)).isEqualTo("456");
+        assertThat(dataList.get(1).getString(META_DATA_PREFERENCE_GROUP_KEY)).isNull();
     }
 
     @Test
