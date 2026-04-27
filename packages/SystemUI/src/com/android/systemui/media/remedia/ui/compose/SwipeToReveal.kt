@@ -131,11 +131,11 @@ fun SwipeToReveal(
             return revealedContentDragController.offset +
                 OffsetOverscrollEffect.computeOffset(
                     density,
-                    foregroundContentEffect.overscrollDistance,
+                    foregroundContentEffect.rawDistance.value,
                 ) +
                 OffsetOverscrollEffect.computeOffset(
                     density,
-                    revealedContentEffect.overscrollDistance,
+                    revealedContentEffect.rawDistance.value,
                 )
         }
 

@@ -1779,6 +1779,17 @@ flag {
 }
 
 flag {
+    name: "stl_fling_dynamic_spring"
+    namespace: "systemui"
+    description: "When flinging to the end of a scene, use dynamically computed spring parameters "
+        "in lieu of the binary switch between decay animation and predefined spring parameters."
+    bug: "501331185"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "stl_no_transition_read_during_element_composition"
     namespace: "systemui"
     description: "Make STL elements *not* read the current transition during composition"

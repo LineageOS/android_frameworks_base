@@ -339,7 +339,7 @@
       ]
     },
     {
-      "name": "overscrollDistance",
+      "name": "rawOverscrollDistance",
       "type": "float",
       "data_points": [
         0,

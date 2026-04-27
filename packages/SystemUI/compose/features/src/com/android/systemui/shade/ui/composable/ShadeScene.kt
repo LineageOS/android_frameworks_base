@@ -343,9 +343,9 @@ private fun ContentScope.SingleShade(
         // unnecessary recompositions while still reacting to overscroll changes.
         val visualOffsetProvider: Density.() -> Int = {
             val totalOverscroll =
-                scrollingContentOverscrollEffect.overscrollDistance +
-                    shortContentOverscrollEffect.overscrollDistance +
-                    (((verticalOverscrollEffect as? OffsetOverscrollEffect)?.overscrollDistance)
+                scrollingContentOverscrollEffect.rawDistance.value +
+                    shortContentOverscrollEffect.rawDistance.value +
+                    (((verticalOverscrollEffect as? OffsetOverscrollEffect)?.rawDistance?.value)
                         ?: 0f)
 
             OffsetOverscrollEffect.computeOffset(density = this, totalOverscroll)
