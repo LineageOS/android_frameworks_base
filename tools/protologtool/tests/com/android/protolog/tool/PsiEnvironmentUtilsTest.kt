@@ -20,18 +20,18 @@ import com.google.common.truth.Truth
 import java.nio.file.Files
 import org.junit.Test
 
-class UastEnvironmentUtilsTest {
+class PsiEnvironmentUtilsTest {
 
     @Test
     fun validateLanguageIds() {
         val tempFile = Files.createTempFile("Test", ".kt").toFile()
         try {
-            val uastEnv = UastEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
+            val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
 
             val kotlinLang =
-                com.intellij.lang.Language.findLanguageByID(UastEnvironmentUtils.KOTLIN_LANGUAGE_ID)
+                com.intellij.lang.Language.findLanguageByID(PsiEnvironmentUtils.KOTLIN_LANGUAGE_ID)
             val javaLang =
-                com.intellij.lang.Language.findLanguageByID(UastEnvironmentUtils.JAVA_LANGUAGE_ID)
+                com.intellij.lang.Language.findLanguageByID(PsiEnvironmentUtils.JAVA_LANGUAGE_ID)
 
             Truth.assertThat(kotlinLang).isNotNull()
             Truth.assertThat(javaLang).isNotNull()
@@ -41,9 +41,9 @@ class UastEnvironmentUtilsTest {
     }
 
     @Test
-    fun getUFile_virtualKotlinFile() {
+    fun getPsiFile_virtualKotlinFile() {
         val tempFile = Files.createTempFile("Test", ".kt").toFile()
-        val uastEnv = UastEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
+        val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
         tempFile.delete() // Ensure file does not exist on disk
 
         val text = """
@@ -51,16 +51,17 @@ class UastEnvironmentUtilsTest {
             class Test
         """.trimIndent()
 
-        val uFile = UastEnvironmentUtils.getUFile(uastEnv, tempFile, text)
+        val psiFile = PsiEnvironmentUtils.getPsiFile(uastEnv, tempFile, text)
 
-        Truth.assertThat(uFile).isNotNull()
-        Truth.assertThat(uFile?.packageName).isEqualTo("android.test")
+        Truth.assertThat(psiFile).isNotNull()
+        Truth.assertThat((psiFile as org.jetbrains.kotlin.psi.KtFile).packageFqName.asString())
+            .isEqualTo("android.test")
     }
 
     @Test
-    fun getUFile_virtualJavaFile() {
+    fun getPsiFile_virtualJavaFile() {
         val tempFile = Files.createTempFile("Test", ".java").toFile()
-        val uastEnv = UastEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
+        val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
         tempFile.delete() // Ensure file does not exist on disk
 
         val text = """
@@ -68,14 +69,15 @@ class UastEnvironmentUtilsTest {
             class Test {}
         """.trimIndent()
 
-        val uFile = UastEnvironmentUtils.getUFile(uastEnv, tempFile, text)
+        val psiFile = PsiEnvironmentUtils.getPsiFile(uastEnv, tempFile, text)
 
-        Truth.assertThat(uFile).isNotNull()
-        Truth.assertThat(uFile?.packageName).isEqualTo("android.test")
+        Truth.assertThat(psiFile).isNotNull()
+        Truth.assertThat((psiFile as com.intellij.psi.PsiJavaFile).packageName)
+            .isEqualTo("android.test")
     }
 
     @Test
-    fun getUFile_existingKotlinFile() {
+    fun getPsiFile_existingKotlinFile() {
         val tempFile = Files.createTempFile("Test", ".kt").toFile()
         try {
             val text = """
@@ -84,19 +86,20 @@ class UastEnvironmentUtilsTest {
             """.trimIndent()
             tempFile.writeText(text)
 
-            val uastEnv = UastEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
+            val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
 
-            val uFile = UastEnvironmentUtils.getUFile(uastEnv, tempFile, text)
+            val psiFile = PsiEnvironmentUtils.getPsiFile(uastEnv, tempFile, text)
 
-            Truth.assertThat(uFile).isNotNull()
-            Truth.assertThat(uFile?.packageName).isEqualTo("android.test")
+            Truth.assertThat(psiFile).isNotNull()
+            Truth.assertThat((psiFile as org.jetbrains.kotlin.psi.KtFile).packageFqName.asString())
+                .isEqualTo("android.test")
         } finally {
             tempFile.delete()
         }
     }
 
     @Test
-    fun getUFile_existingJavaFile() {
+    fun getPsiFile_existingJavaFile() {
         val tempFile = Files.createTempFile("Test", ".java").toFile()
         try {
             val text = """
@@ -105,12 +108,13 @@ class UastEnvironmentUtilsTest {
             """.trimIndent()
             tempFile.writeText(text)
 
-            val uastEnv = UastEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
+            val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
 
-            val uFile = UastEnvironmentUtils.getUFile(uastEnv, tempFile, text)
+            val psiFile = PsiEnvironmentUtils.getPsiFile(uastEnv, tempFile, text)
 
-            Truth.assertThat(uFile).isNotNull()
-            Truth.assertThat(uFile?.packageName).isEqualTo("android.test")
+            Truth.assertThat(psiFile).isNotNull()
+            Truth.assertThat((psiFile as com.intellij.psi.PsiJavaFile).packageName)
+                .isEqualTo("android.test")
         } finally {
             tempFile.delete()
         }
