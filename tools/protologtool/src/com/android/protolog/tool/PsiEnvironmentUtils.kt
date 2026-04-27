@@ -29,7 +29,7 @@ import org.jetbrains.kotlin.config.LanguageVersionSettingsImpl
 import org.jetbrains.uast.UFile
 import org.jetbrains.uast.UastFacade
 
-object UastEnvironmentUtils {
+object PsiEnvironmentUtils {
     const val KOTLIN_LANGUAGE_ID = "kotlin"
     const val JAVA_LANGUAGE_ID = "JAVA"
 
@@ -85,7 +85,7 @@ object UastEnvironmentUtils {
         return env
     }
 
-    fun getUFile(env: UastEnvironment, file: File, text: String): UFile? {
+    fun getPsiFile(env: UastEnvironment, file: File, text: String): com.intellij.psi.PsiFile? {
         val virtualFile = StandardFileSystems.local().findFileByPath(file.absolutePath)
         val psiManager = PsiManager.getInstance(env.ideaProject)
         val psiFile = if (virtualFile != null) {
@@ -99,6 +99,6 @@ object UastEnvironmentUtils {
             com.intellij.psi.PsiFileFactory.getInstance(env.ideaProject)
                 .createFileFromText(file.name, language, text) ?: return null
         }
-        return UastFacade.convertElementWithParent(psiFile, null) as? UFile
+        return psiFile
     }
 }
