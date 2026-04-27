@@ -887,7 +887,6 @@ public class NetworkManagerImpl implements NetworkManager {
     /** A class representing a group of devices. */
     @SuppressWarnings("EffectivelyPrivate")
     private class NetworkImpl implements Network {
-        private final Object mLock = NetworkManagerImpl.this.mLock;
         private final int mUserId;
         private final String mId;
         private final int mFeature;

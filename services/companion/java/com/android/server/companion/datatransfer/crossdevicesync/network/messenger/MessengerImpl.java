@@ -350,8 +350,6 @@ public class MessengerImpl implements Messenger {
         /** Message is being sent. */
         private static final int STATE_SENDING = 4;
 
-        private final Object mLock = MessengerImpl.this.mLock;
-
         public final int associationId;
 
         @GuardedBy("mLock")
