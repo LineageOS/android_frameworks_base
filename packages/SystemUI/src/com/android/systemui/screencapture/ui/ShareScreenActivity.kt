@@ -117,7 +117,7 @@ constructor(
                 val scope = rememberCoroutineScope()
                 val transition = rememberTransition(visibleState, label = "ShareScreenActivity")
                 val uiComponent: ScreenCaptureShareScreenUiComponent =
-                    remember(scope, parameters, transition) {
+                    remember(scope, parameters) {
                         val ui =
                             (component
                                     .uiComponentBuilders()[ScreenCaptureType.SHARE_SCREEN]
