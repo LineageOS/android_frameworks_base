@@ -18,7 +18,6 @@ package android.content.theming;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
-import android.annotation.Size;
 import android.graphics.Color;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -41,24 +40,22 @@ public final class ThemeSettings implements Parcelable {
     private final Instant mAppliedTimestamp;
     @ThemeStyle.Type
     private final int mThemeStyle;
-    @FieldColorSource.Type
-    private final String mColorSource;
+    private final boolean mIsWallpaperSeed;
     @NonNull
-    @Size(min = 1)
     private final List<Color> mSeedColors;
 
-    private ThemeSettings(Instant appliedTimestamp, @ThemeStyle.Type int themeStyle,
-            @FieldColorSource.Type String colorSource, @NonNull List<Color> seedColors) {
+    ThemeSettings(Instant appliedTimestamp, @ThemeStyle.Type int themeStyle,
+            boolean isWallpaperSeed, @NonNull List<Color> seedColors) {
         this.mAppliedTimestamp = appliedTimestamp;
         this.mThemeStyle = themeStyle;
-        this.mColorSource = colorSource;
+        this.mIsWallpaperSeed = isWallpaperSeed;
         this.mSeedColors = Collections.unmodifiableList(new ArrayList<>(seedColors));
     }
 
     private ThemeSettings(Parcel in) {
         mAppliedTimestamp = Instant.ofEpochMilli(in.readLong());
         mThemeStyle = in.readInt();
-        mColorSource = in.readString8();
+        mIsWallpaperSeed = in.readBoolean();
         int size = in.readInt();
         List<Color> colors = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
@@ -75,12 +72,16 @@ public final class ThemeSettings implements Parcelable {
     }
 
     /**
-     * Returns the source of the theme's color (e.g., "preset" or "home_wallpaper").
+     * Returns whether the theme is sourced from the wallpaper.
+     *
+     * <p>When {@code true}, the theme is dynamically updated by the system whenever the
+     * home wallpaper colors change.
+     *
+     * @return {@code true} if the theme follows the home wallpaper, {@code false} if it uses
+     *         fixed preset colors.
      */
-    @NonNull
-    @FieldColorSource.Type
-    public String colorSource() {
-        return mColorSource;
+    public boolean isWallpaperSeed() {
+        return mIsWallpaperSeed;
     }
 
     /**
@@ -97,7 +98,6 @@ public final class ThemeSettings implements Parcelable {
      * Alias for {@link #seedColors()}.
      */
     @NonNull
-    @Size(min = 1)
     public List<Color> seedColors() {
         return mSeedColors;
     }
@@ -107,14 +107,13 @@ public final class ThemeSettings implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         ThemeSettings that = (ThemeSettings) o;
-        return mThemeStyle == that.mThemeStyle
-                && Objects.equals(mColorSource, that.mColorSource)
+        return mThemeStyle == that.mThemeStyle && mIsWallpaperSeed == that.mIsWallpaperSeed
                 && mSeedColors.equals(that.mSeedColors);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mThemeStyle, mColorSource, mSeedColors);
+        return Objects.hash(mThemeStyle, mIsWallpaperSeed, mSeedColors);
     }
 
     @Override
@@ -126,7 +125,7 @@ public final class ThemeSettings implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeLong(mAppliedTimestamp.toEpochMilli());
         dest.writeInt(mThemeStyle);
-        dest.writeString8(mColorSource);
+        dest.writeBoolean(mIsWallpaperSeed);
         dest.writeInt(mSeedColors.size());
         for (Color color : mSeedColors) {
             dest.writeInt(color.toArgb());
@@ -148,112 +147,31 @@ public final class ThemeSettings implements Parcelable {
     @NonNull
     @Override
     public String toString() {
-        return "ThemeSettings{"
-                + "mAppliedTimestamp=" + mAppliedTimestamp
-                + ", mThemeStyle=" + mThemeStyle
-                + ", mColorSource='" + mColorSource + "'"
-                + ", mSeedColors=" + mSeedColors
-                + '}';
+        return "ThemeSettings{" + "mAppliedTimestamp=" + mAppliedTimestamp + ", mThemeStyle="
+                + mThemeStyle + ", mIsWallpaperSeed=" + mIsWallpaperSeed + ", mSeedColors="
+                + mSeedColors + '}';
     }
 
     /**
-     * Builder for creating {@link ThemeSettings} instances.
+     * Entry point for the {@link ThemeSettings} step-builder.
+     *
+     * @return the first step in the builder chain.
      */
-    public static final class Builder {
-        private Instant mAppliedTimestamp;
-        private Integer mThemeStyle;
-        private String mColorSource;
-        private List<Color> mSeedColors;
+    public static ThemeSettingsBuilder.StyleSelector builder() {
+        return new ThemeSettingsBuilder.BuilderImpl();
+    }
 
-        public Builder() {
-        }
-
-        /**
-         * Sets the timestamp indicating when these theme settings were applied or generated.
-         * If not set, {@link Instant#now()} will be used when building.
-         *
-         * @param appliedTimestamp The timestamp.
-         * @return This Builder object to allow for chaining of calls.
-         */
-        public Builder setAppliedTimestamp(@NonNull Instant appliedTimestamp) {
-            mAppliedTimestamp = appliedTimestamp;
-            return this;
-        }
-
-        /**
-         * Sets the style of the theme (e.g., TONAL_SPOT, VIBRANT).
-         *
-         * @param themeStyle The theme style.
-         * @return This Builder object to allow for chaining of calls.
-         */
-        public Builder setThemeStyle(@ThemeStyle.Type int themeStyle) {
-            mThemeStyle = themeStyle;
-            return this;
-        }
-
-        /**
-         * Sets the source of the theme's color (e.g., "preset" or "home_wallpaper").
-         *
-         * @param colorSource The color source.
-         * @return This Builder object to allow for chaining of calls.
-         */
-        public Builder setColorSource(@FieldColorSource.Type String colorSource) {
-            mColorSource = colorSource;
-            return this;
-        }
-
-
-        /**
-         * Sets the seed colors used for Color Palette calculation.
-         *
-         * @param seedColors The system seed colors in priority order.
-         * @return This Builder object to allow for chaining of calls.
-         */
-        public Builder setSeedColors(@NonNull List<Color> seedColors) {
-            mSeedColors = new ArrayList<>(seedColors);
-            return this;
-        }
-
-        /**
-         * Sets the seed colors used for Color Palette calculation.
-         *
-         * @param seedColors The system seed colors in priority order.
-         * @return This Builder object to allow for chaining of calls.
-         */
-        public Builder setSeedColors(@NonNull Color... seedColors) {
-            mSeedColors = List.of(seedColors);
-            return  this;
-        }
-
-        @NonNull
-        public ThemeSettings build() {
-            if (mThemeStyle == null) {
-                throw new IllegalStateException("ThemeStyle must be set.");
-            }
-            if (mColorSource == null) {
-                throw new IllegalStateException("ColorSource must be set.");
-            }
-            if (mSeedColors == null || mSeedColors.isEmpty()) {
-                throw new IllegalStateException("At least one seed color must be set.");
-            }
-
-            if (!new FieldThemeStyle().validate(mThemeStyle)) {
-                throw new IllegalArgumentException("Invalid themeStyle: " + mThemeStyle);
-            }
-
-            FieldColor colorHandler = new FieldColor();
-            for (Color color : mSeedColors) {
-                if (!colorHandler.validate(color)) {
-                    throw new IllegalArgumentException("Invalid seed color: " + color);
-                }
-            }
-
-            if (!new FieldColorSource().validate(mColorSource)) {
-                throw new IllegalArgumentException("Invalid colorSource: " + mColorSource);
-            }
-
-            Instant timestamp = (mAppliedTimestamp != null) ? mAppliedTimestamp : Instant.now();
-            return new ThemeSettings(timestamp, mThemeStyle, mColorSource, mSeedColors);
-        }
+    /**
+     * Internal factory for reconstructing ThemeSettings from storage or when caching
+     * derived colors.
+     *
+     * @hide
+     */
+    @NonNull
+    public static ThemeSettings createSettingsForService(@NonNull Instant timestamp,
+            @ThemeStyle.Type int themeStyle, boolean isWallpaperSeed,
+            @NonNull List<Color> seedColors) {
+        return ThemeSettingsBuilder.createSettingsForService(timestamp, themeStyle, isWallpaperSeed,
+                seedColors);
     }
 }

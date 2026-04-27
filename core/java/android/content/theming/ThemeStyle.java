@@ -116,7 +116,7 @@ public final class ThemeStyle {
      * @param style The style value.
      * @return The string representation of the style.
      * @throws IllegalArgumentException if the style value is invalid.
-     * @throws NullPointerException if the style value is null.
+     * @throws NullPointerException     if the style value is null.
      */
     @NonNull
     public static String toString(@Type int style) {
@@ -142,10 +142,10 @@ public final class ThemeStyle {
      * @param styleName The name of the style.
      * @return The style value.
      * @throws IllegalArgumentException if the style name is invalid.
-     * @throws NullPointerException if the style name is null.
+     * @throws NullPointerException     if the style name is null.
      */
     @Type
-    public static  int valueOf(@NonNull String styleName) {
+    public static int valueOf(@NonNull String styleName) {
         return switch (styleName) {
             case "SPRITZ" -> SPRITZ;
             case "TONAL_SPOT" -> TONAL_SPOT;
@@ -163,7 +163,7 @@ public final class ThemeStyle {
     }
 
     /**
-     * Returns the name of the given style. This method is equivalent to {@link #toString(Integer)}.
+     * Returns the name of the given style. This method is equivalent to `toString(Integer)`.
      *
      * @param style The style value.
      * @return The name of the style.
@@ -190,7 +190,19 @@ public final class ThemeStyle {
                 CONTENT,
                 MONOCHROMATIC,
                 CLOCK,
-                CLOCK_VIBRANT
+                CLOCK_VIBRANT,
+                CMF
         };
+    }
+
+    /**
+     * Returns the number of seed colors required for the given theme style.
+     *
+     * @param style The theme style.
+     * @return The number of seeds required (e.g., 2 for CMF, 1 for others).
+     * @hide
+     */
+    public static int getRequiredSeedCount(@Type int style) {
+        return style == CMF ? 2 : 1;
     }
 }

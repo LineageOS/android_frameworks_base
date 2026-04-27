@@ -124,7 +124,7 @@ public class ThemeSettingsManagerTests {
         ThemeSettings settings = mManager.getSettings(mUserId, mContentResolver);
 
         assertThat(settings).isNotNull();
-        assertThat(settings.colorSource()).isEqualTo(FieldColorSource.VALUE_HOME_WALLPAPER);
+        assertThat(settings.isWallpaperSeed()).isTrue();
         assertThat(settings.themeStyle()).isEqualTo(ThemeStyle.TONAL_SPOT);
     }
 
@@ -139,11 +139,9 @@ public class ThemeSettingsManagerTests {
     @Test
     public void setSettings_writesPresetToProvider() throws Exception {
         long currentTime = System.currentTimeMillis();
-        ThemeSettings presetSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.MONOCHROMATIC)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(0xFF112233))
-                .build();
+        ThemeSettings presetSettings = ThemeSettings.builder()
+                .monochromatic()
+                .buildPreset(Color.valueOf(0xFF112233));
 
         boolean success = mManager.setSettings(mUserId, mContentResolver, presetSettings);
         assertThat(success).isTrue();
@@ -172,11 +170,9 @@ public class ThemeSettingsManagerTests {
 
     @Test
     public void setSettings_writesMultiSeedToProvider() throws Exception {
-        ThemeSettings multiSeedSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings multiSeedSettings = ThemeSettings.builder()
+                .cmf()
+                .buildPreset(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE));
 
         boolean success = mManager.setSettings(mUserId, mContentResolver, multiSeedSettings);
         assertThat(success).isTrue();
@@ -198,11 +194,9 @@ public class ThemeSettingsManagerTests {
 
     @Test
     public void setSettings_writesWallpaperToProvider() throws Exception {
-        ThemeSettings wallpaperSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(FieldColorSource.VALUE_HOME_WALLPAPER)
-                .setSeedColors(Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings wallpaperSettings = ThemeSettings.builder()
+                .vibrant()
+                .buildFromWallpaper();
 
         boolean success = mManager.setSettings(mUserId, mContentResolver, wallpaperSettings);
         assertThat(success).isTrue();
@@ -220,20 +214,19 @@ public class ThemeSettingsManagerTests {
                 ThemeSettingsManager.OVERLAY_CATEGORY_THEME_STYLE)).isEqualTo(
                 ThemeStyle.toString(ThemeStyle.VIBRANT));
 
-        assertThat(settingsJson.has(ThemeSettingsManager.OVERLAY_CATEGORY_SYSTEM_PALETTE)).isTrue();
+        assertThat(
+                settingsJson.has(ThemeSettingsManager.OVERLAY_CATEGORY_SYSTEM_PALETTE)).isFalse();
         assertThat(settingsJson.has(ThemeSettingsManager.OVERLAY_CATEGORY_ACCENT_COLOR)).isFalse();
-        assertThat(settingsJson.length()).isEqualTo(5);
+        assertThat(settingsJson.length()).isEqualTo(3);
     }
 
     @Test
     public void setSettings_clearsLegacyAccentColorWhenSwitchingFromPresetToWallpaper()
             throws Exception {
         // 1. Initial state: PRESET with 2 colors (generates legacy accent_color)
-        ThemeSettings preset = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings preset = ThemeSettings.builder()
+                .cmf()
+                .buildPreset(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE));
         mManager.setSettings(mUserId, mContentResolver, preset);
 
         String jsonWithLegacy = Settings.Secure.getStringForUser(mContentResolver,
@@ -242,11 +235,9 @@ public class ThemeSettingsManagerTests {
                 ThemeSettingsManager.OVERLAY_CATEGORY_ACCENT_COLOR)).isTrue();
 
         // 2. Update to HOME_WALLPAPER
-        ThemeSettings wallpaper = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(FieldColorSource.VALUE_HOME_WALLPAPER)
-                .setSeedColors(Color.valueOf(Color.RED))
-                .build();
+        ThemeSettings wallpaper = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper();
         mManager.setSettings(mUserId, mContentResolver, wallpaper);
 
         // 3. Verify legacy key is gone
@@ -259,11 +250,9 @@ public class ThemeSettingsManagerTests {
     @Test
     public void setAndGetSettings_persistsAndReadsCorrectly() {
         // Test Wallpaper case
-        ThemeSettings originalWallpaper = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.EXPRESSIVE)
-                .setColorSource(FieldColorSource.VALUE_HOME_WALLPAPER)
-                .setSeedColors(Color.valueOf(Color.RED))
-                .build();
+        ThemeSettings originalWallpaper = ThemeSettings.builder()
+                .expressive()
+                .buildFromWallpaper();
 
         mManager.setSettings(mUserId, mContentResolver, originalWallpaper);
         ThemeSettings loadedWallpaper = mManager.getSettings(mUserId, mContentResolver);
@@ -272,25 +261,22 @@ public class ThemeSettingsManagerTests {
         assertThat(loadedWallpaper.timeStamp().toEpochMilli()).isEqualTo(
                 originalWallpaper.timeStamp().toEpochMilli());
         assertThat(loadedWallpaper.themeStyle()).isEqualTo(originalWallpaper.themeStyle());
-        assertThat(loadedWallpaper.colorSource()).isEqualTo(originalWallpaper.colorSource());
+        assertThat(loadedWallpaper.isWallpaperSeed()).isEqualTo(
+                originalWallpaper.isWallpaperSeed());
         assertThat(loadedWallpaper.seedColors()).isEqualTo(originalWallpaper.seedColors());
 
         // Test Multi-Seed case
-        ThemeSettings originalMulti = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.SPRITZ)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.GREEN), Color.valueOf(Color.BLUE),
-                        Color.valueOf(Color.RED))
-                .build();
+        ThemeSettings originalMulti = ThemeSettings.builder()
+                .cmf()
+                .buildPreset(Color.valueOf(Color.GREEN), Color.valueOf(Color.BLUE));
 
         mManager.setSettings(mUserId, mContentResolver, originalMulti);
         ThemeSettings loadedMulti = mManager.getSettings(mUserId, mContentResolver);
 
         assertThat(loadedMulti).isNotNull();
-        assertThat(loadedMulti.seedColors()).hasSize(3);
+        assertThat(loadedMulti.seedColors()).hasSize(2);
         assertThat(loadedMulti.seedColors().get(0)).isEqualTo(Color.valueOf(Color.GREEN));
         assertThat(loadedMulti.seedColors().get(1)).isEqualTo(Color.valueOf(Color.BLUE));
-        assertThat(loadedMulti.seedColors().get(2)).isEqualTo(Color.valueOf(Color.RED));
     }
 
     @Test
@@ -324,7 +310,7 @@ public class ThemeSettingsManagerTests {
     public void createDefaultThemeSettings_matchesHardwareColor() {
         ThemeSettings defaultSettings = mManager.createDefaultThemeSettings(mUserId);
 
-        assertThat(defaultSettings.colorSource()).isEqualTo(FieldColorSource.VALUE_PRESET);
+        assertThat(defaultSettings.isWallpaperSeed()).isFalse();
         assertThat(defaultSettings.themeStyle()).isEqualTo(ThemeStyle.VIBRANT);
         assertThat(defaultSettings.seedColors().getFirst().toArgb()).isEqualTo(
                 Color.parseColor("#FFFF0000"));
@@ -332,14 +318,14 @@ public class ThemeSettingsManagerTests {
 
     @Test
     @HardwareColors(color = "MULTI_DEV", options = {
-            "MULTI_DEV|EXPRESSIVE|#FF0000,#0000FF",
+            "MULTI_DEV|CMF|#FF0000,#0000FF",
             "*|TONAL_SPOT|#00FF00"
     })
     public void createDefaultThemeSettings_multiSeedPreset() {
         ThemeSettings defaultSettings = mManager.createDefaultThemeSettings(mUserId);
 
-        assertThat(defaultSettings.colorSource()).isEqualTo(FieldColorSource.VALUE_PRESET);
-        assertThat(defaultSettings.themeStyle()).isEqualTo(ThemeStyle.EXPRESSIVE);
+        assertThat(defaultSettings.isWallpaperSeed()).isFalse();
+        assertThat(defaultSettings.themeStyle()).isEqualTo(ThemeStyle.CMF);
         assertThat(defaultSettings.seedColors()).hasSize(2);
         assertThat(defaultSettings.seedColors().get(0)).isEqualTo(Color.valueOf(Color.RED));
         assertThat(defaultSettings.seedColors().get(1)).isEqualTo(Color.valueOf(Color.BLUE));
@@ -353,7 +339,7 @@ public class ThemeSettingsManagerTests {
     public void createDefaultThemeSettings_usesWildcardFallback_preset() {
         ThemeSettings defaultSettings = mManager.createDefaultThemeSettings(mUserId);
 
-        assertThat(defaultSettings.colorSource()).isEqualTo(FieldColorSource.VALUE_PRESET);
+        assertThat(defaultSettings.isWallpaperSeed()).isFalse();
         assertThat(defaultSettings.themeStyle()).isEqualTo(ThemeStyle.TONAL_SPOT);
         assertThat(defaultSettings.seedColors().getFirst().toArgb()).isEqualTo(
                 Color.parseColor("#FF00FF00"));
@@ -372,7 +358,7 @@ public class ThemeSettingsManagerTests {
 
         ThemeSettings defaultSettings = mManager.createDefaultThemeSettings(mUserId);
 
-        assertThat(defaultSettings.colorSource()).isEqualTo(FieldColorSource.VALUE_HOME_WALLPAPER);
+        assertThat(defaultSettings.isWallpaperSeed()).isTrue();
         assertThat(defaultSettings.themeStyle()).isEqualTo(ThemeStyle.EXPRESSIVE);
         assertThat(defaultSettings.seedColors().getFirst()).isEqualTo(
                 Color.valueOf(ColorScheme.getSeedColor(wallpaperColors)));
@@ -391,7 +377,7 @@ public class ThemeSettingsManagerTests {
         // Since the primary source (wallpaper) failed, it should fall back to the wildcard,
         // which is also wallpaper. Since that will also fail, it uses the hardcoded fallback
         // palette but keeps the source as HOME_WALLPAPER.
-        assertThat(defaultSettings.colorSource()).isEqualTo(FieldColorSource.VALUE_HOME_WALLPAPER);
+        assertThat(defaultSettings.isWallpaperSeed()).isTrue();
         assertThat(defaultSettings.themeStyle()).isEqualTo(ThemeStyle.EXPRESSIVE);
         assertThat(defaultSettings.seedColors().getFirst()).isEqualTo(Color.valueOf(0xFF1b6ef3));
     }
@@ -417,7 +403,7 @@ public class ThemeSettingsManagerTests {
     })
     public void createDefaultThemeSettings_malformedColor_fallsBackToHardcoded() {
         ThemeSettings defaultSettings = mManager.createDefaultThemeSettings(mUserId);
-        assertThat(defaultSettings.colorSource()).isEqualTo(FieldColorSource.VALUE_PRESET);
+        assertThat(defaultSettings.isWallpaperSeed()).isFalse();
         assertThat(defaultSettings.themeStyle()).isEqualTo(ThemeStyle.TONAL_SPOT);
         assertThat(defaultSettings.seedColors().getFirst()).isEqualTo(
                 mEnvironment.getConfig().hardcodedFallback().seedColors().getFirst());
@@ -438,18 +424,16 @@ public class ThemeSettingsManagerTests {
 
         assertThat(settings).isNotNull();
         assertThat(settings.timeStamp().toEpochMilli()).isAtLeast(Instant.EPOCH.toEpochMilli());
-        assertThat(settings.colorSource()).isEqualTo(FieldColorSource.VALUE_PRESET);
+        assertThat(settings.isWallpaperSeed()).isFalse();
         assertThat(settings.themeStyle()).isEqualTo(ThemeStyle.TONAL_SPOT);
     }
 
     @Test
     public void getSettings_cachesValue() {
         // 1. Write initial value to disk
-        ThemeSettings initialSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.RED))
-                .build();
+        ThemeSettings initialSettings = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(Color.valueOf(Color.RED));
         mManager.setSettings(mUserId, mContentResolver, initialSettings);
 
         // 2. First read should hit disk and populate cache
@@ -468,11 +452,9 @@ public class ThemeSettingsManagerTests {
 
     @Test
     public void onUserStopped_invalidatesCache() {
-        ThemeSettings initialSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.VIBRANT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.RED))
-                .build();
+        ThemeSettings initialSettings = ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(Color.valueOf(Color.RED));
         mManager.setSettings(mUserId, mContentResolver, initialSettings);
 
         // Cache it
@@ -494,11 +476,9 @@ public class ThemeSettingsManagerTests {
     @Test
     public void setSettings_updatesCache() {
         // 1. Set initial settings via manager
-        ThemeSettings initialSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings initialSettings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(Color.valueOf(Color.BLUE));
         mManager.setSettings(mUserId, mContentResolver, initialSettings);
 
         // 2. Verify it's in cache by corrupting disk and reading back
@@ -508,11 +488,9 @@ public class ThemeSettingsManagerTests {
         assertThat(cachedSettings).isEqualTo(initialSettings);
 
         // 3. Update settings via manager
-        ThemeSettings newSettings = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.EXPRESSIVE)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.GREEN))
-                .build();
+        ThemeSettings newSettings = ThemeSettings.builder()
+                .expressive()
+                .buildPreset(Color.valueOf(Color.GREEN));
         mManager.setSettings(mUserId, mContentResolver, newSettings);
 
         // 4. Verify cache is updated
@@ -540,7 +518,7 @@ public class ThemeSettingsManagerTests {
 
         assertThat(settings).isNotNull();
         assertThat(settings.themeStyle()).isEqualTo(ThemeStyle.EXPRESSIVE);
-        assertThat(settings.colorSource()).isEqualTo(FieldColorSource.VALUE_HOME_WALLPAPER);
+        assertThat(settings.isWallpaperSeed()).isTrue();
         // Should have picked up MAGENTA from wallpaper
         assertThat(settings.seedColors().getFirst()).isEqualTo(wallpaperColor);
     }
@@ -568,6 +546,7 @@ public class ThemeSettingsManagerTests {
         String updatedJson = """
                 {
                   "android.theme.customization.color_source": "preset",
+                  "android.theme.customization.theme_style": "CMF",
                   "android.theme.customization.system_palette": "FF00FF00",
                   "android.theme.customization.accent_color": "FFFF0000"
                 }
@@ -584,11 +563,9 @@ public class ThemeSettingsManagerTests {
     @Test
     public void getSettings_repairsLegacyUpdate_systemPaletteChanged() throws Exception {
         // Initial state: list of 2 colors
-        ThemeSettings initial = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings initial = ThemeSettings.builder()
+                .cmf()
+                .buildPreset(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE));
         mManager.setSettings(mUserId, mContentResolver, initial);
         mManager.invalidateCache(mUserId);
 
@@ -609,11 +586,9 @@ public class ThemeSettingsManagerTests {
     @Test
     public void getSettings_repairsLegacyUpdate_accentColorChanged() throws Exception {
         // Initial state: list of 2 colors
-        ThemeSettings initial = new ThemeSettings.Builder()
-                .setThemeStyle(ThemeStyle.TONAL_SPOT)
-                .setColorSource(FieldColorSource.VALUE_PRESET)
-                .setSeedColors(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE))
-                .build();
+        ThemeSettings initial = ThemeSettings.builder()
+                .cmf()
+                .buildPreset(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE));
         mManager.setSettings(mUserId, mContentResolver, initial);
         mManager.invalidateCache(mUserId);
 

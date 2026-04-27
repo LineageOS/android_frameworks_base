@@ -27,7 +27,7 @@ import org.junit.runners.model.Statement;
 
 public class HardwareColorRule implements TestRule {
     public String color = "";
-    public String[] options = {};
+    public String[] options = {"*|TONAL_SPOT|#00FF00"};
     public boolean isTesting = false;
     public final SystemPropertiesReader sysPropReader;
 
