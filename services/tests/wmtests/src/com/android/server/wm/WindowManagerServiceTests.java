@@ -22,6 +22,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.permission.flags.Flags.FLAG_SENSITIVE_CONTENT_IMPROVEMENTS;
 import static android.permission.flags.Flags.FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -1452,7 +1453,8 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    public void restoreDisplayWindowSettings_fileNotFound_doesNotRestore()
+    @DisableFlags(Flags.FLAG_MERGE_DISPLAY_WINDOW_SETTINGS_ON_RESTORE)
+    public void restoreDisplayWindowSettings_writesPayloadAndReloadsSettings()
             throws Exception {
         MockitoSession mockitoSession = mockitoSession()
                 .mockStatic(DisplayWindowSettingsProvider.class)
@@ -1480,7 +1482,8 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    public void restoreDisplayWindowSettings_writesPayloadAndReloadsSettings()
+    @EnableFlags(Flags.FLAG_MERGE_DISPLAY_WINDOW_SETTINGS_ON_RESTORE)
+    public void restoreDisplayWindowSettings_flagEnabled_shouldRestoreNonExistingSettingsOnly()
             throws Exception {
         MockitoSession mockitoSession = mockitoSession()
                 .mockStatic(DisplayWindowSettingsProvider.class)
@@ -1488,20 +1491,60 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                 .startMocking();
         try {
             final int userId = UserHandle.USER_SYSTEM;
-            final byte[] payload = "test_payload".getBytes(StandardCharsets.UTF_8);
+            final String displayIdentifier1 = "test_display_1";
+            final String displayIdentifier2 = "test_display_2";
+
+            String existingContents = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
+                    + "<display-settings>\n"
+                    + "  <display name=\"" + displayIdentifier1 + "\" windowingMode=\""
+                    + WINDOWING_MODE_PINNED
+                    + "\" shouldShowSystemDecors=\"true\"/>\n"
+                    + "</display-settings>\n";
+
             File settingsFile = new File(mTemporaryFolder.getRoot(), "display_settings.xml");
             AtomicFile atomicFile = new AtomicFile(settingsFile);
+            try (var fos = atomicFile.startWrite()) {
+                fos.write(existingContents.getBytes(StandardCharsets.UTF_8));
+                atomicFile.finishWrite(fos);
+            }
+
+            String payloadContents = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
+                    + "<display-settings>\n"
+                    + "  <display name=\"" + displayIdentifier1 + "\" windowingMode=\""
+                    + WINDOWING_MODE_FULLSCREEN
+                    + "\" forcedDensity=\"180\"/>\n"
+                    + "  <display name=\"" + displayIdentifier2 + "\" windowingMode=\""
+                    + WINDOWING_MODE_FREEFORM
+                    + "\" forcedDensity=\"256\"/>\n"
+                    + "</display-settings>\n";
+            final byte[] payload = payloadContents.getBytes(StandardCharsets.UTF_8);
 
             doReturn(atomicFile).when(
                     () -> DisplayWindowSettingsProvider.getOverrideSettingsFileForUser(userId));
             spyOn(mWm.mDisplayWindowSettingsProvider);
+
             WindowManagerInternal wmInternal =
                     LocalServices.getService(WindowManagerInternal.class);
             wmInternal.restoreDisplayWindowSettings(userId, payload);
 
-            byte[] writtenContent = Files.readAllBytes(settingsFile.toPath());
-            assertThat(writtenContent).isEqualTo(payload);
-            verify(mWm.mDisplayWindowSettingsProvider).setOverrideSettingsForUser(userId);
+            try (InputStream is = atomicFile.openRead()) {
+                DisplayWindowSettingsXmlHelper.FileData data =
+                        DisplayWindowSettingsXmlHelper.FileData.readSettings(is);
+                DisplayWindowSettings.SettingsProvider.SettingsEntry settings1 =
+                        data.mSettings.get(displayIdentifier1);
+                assertNotNull(settings1);
+                assertThat(settings1.mWindowingMode).isEqualTo(WINDOWING_MODE_PINNED);
+                assertThat(settings1.mShouldShowSystemDecors).isTrue();
+                assertThat(settings1.mForcedDensity).isEqualTo(0);
+                DisplayWindowSettings.SettingsProvider.SettingsEntry settings2 =
+                        data.mSettings.get(displayIdentifier2);
+                assertNotNull(settings2);
+                assertThat(settings2.mWindowingMode).isEqualTo(WINDOWING_MODE_FREEFORM);
+                assertThat(settings2.mShouldShowSystemDecors).isNull();
+                assertThat(settings2.mForcedDensity).isEqualTo(256);
+            }
+
+            verify(mWm.mDisplayWindowSettingsProvider).mergeOverrideSettings(eq(userId), any());
         } finally {
             mockitoSession.finishMocking();
         }
