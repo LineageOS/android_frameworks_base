@@ -787,8 +787,9 @@ public class SystemConfig {
                 Environment.getOemDirectory(), "etc", "permissions"), oemPermissionFlag);
 
         // Allow Product to customize these configs
-        // TODO(b/157203468): ALLOW_HIDDENAPI_WHITELISTING must be removed because we prohibited
-        // the use of hidden APIs from the product partition.
+        // Hidden API whitelisting is allowed for the product partition for partner compatibility,
+        // despite the general prohibition of hidden APIs in that partition.
+        // See b/157203468 for context.
         int productPermissionFlag = ALLOW_FEATURES | ALLOW_LIBS | ALLOW_PERMISSIONS
                 | ALLOW_APP_CONFIGS | ALLOW_PRIVAPP_PERMISSIONS | ALLOW_SIGNATURE_PERMISSIONS
                 | ALLOW_HIDDENAPI_WHITELISTING | ALLOW_ASSOCIATIONS
