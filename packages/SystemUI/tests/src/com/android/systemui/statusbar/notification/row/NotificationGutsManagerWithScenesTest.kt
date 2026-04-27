@@ -51,6 +51,7 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.notifications.content.icon.appIconProvider
+import com.android.systemui.notifications.content.icon.bridgedIconProvider
 import com.android.systemui.notifications.content.icon.notificationIconStyleProvider
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.people.widget.PeopleSpaceWidgetManager
@@ -141,6 +142,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
     private val headsUpManager = kosmos.mockHeadsUpManager
     private val activityStarter = kosmos.activityStarter
     private val appIconProvider = kosmos.appIconProvider
+    private val bridgedIconProvider = kosmos.bridgedIconProvider
     private val iconStyleProvider = kosmos.notificationIconStyleProvider
     private val userManager = kosmos.userManager
     private val activeNotificationsInteractor = kosmos.activeNotificationsInteractor
@@ -188,6 +190,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
                 highPriorityProvider,
                 notificationManager,
                 appIconProvider,
+                bridgedIconProvider,
                 iconStyleProvider,
                 userManager,
                 peopleSpaceWidgetManager,
@@ -407,6 +410,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
                 any<PackageManager>(),
                 any<INotificationManager>(),
                 eq(appIconProvider),
+                eq(bridgedIconProvider),
                 eq(iconStyleProvider),
                 eq(onUserInteractionCallback),
                 eq(channelEditorDialogController),
@@ -443,6 +447,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
                 any<PackageManager>(),
                 any<INotificationManager>(),
                 eq(appIconProvider),
+                eq(bridgedIconProvider),
                 eq(iconStyleProvider),
                 eq(onUserInteractionCallback),
                 eq(channelEditorDialogController),
@@ -478,6 +483,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
                 any<PackageManager>(),
                 any<INotificationManager>(),
                 eq(appIconProvider),
+                eq(bridgedIconProvider),
                 eq(iconStyleProvider),
                 eq(onUserInteractionCallback),
                 eq(channelEditorDialogController),
@@ -540,6 +546,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
                 any<PackageManager>(),
                 any<INotificationManager>(),
                 eq(appIconProvider),
+                eq(bridgedIconProvider),
                 eq(iconStyleProvider),
                 eq(onUserInteractionCallback),
                 eq(channelEditorDialogController),

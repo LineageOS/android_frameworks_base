@@ -53,8 +53,10 @@ import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.notifications.content.icon.AppIconProvider
+import com.android.systemui.notifications.content.icon.BridgedIconProvider
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.notifications.content.icon.appIconProvider
+import com.android.systemui.notifications.content.icon.bridgedIconProvider
 import com.android.systemui.notifications.content.icon.notificationIconStyleProvider
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.people.widget.PeopleSpaceWidgetManager
@@ -217,6 +219,7 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
                 highPriorityProvider,
                 iNotificationManager,
                 kosmos.appIconProvider,
+                kosmos.bridgedIconProvider,
                 kosmos.notificationIconStyleProvider,
                 userManager,
                 peopleSpaceWidgetManager,
@@ -551,6 +554,7 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
                 any<PackageManager>(),
                 any<INotificationManager>(),
                 any<AppIconProvider>(),
+                any<BridgedIconProvider>(),
                 any<NotificationIconStyleProvider>(),
                 eq(onUserInteractionCallback),
                 eq(channelEditorDialogController),
@@ -590,6 +594,7 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
                 any<PackageManager>(),
                 any<INotificationManager>(),
                 any<AppIconProvider>(),
+                any<BridgedIconProvider>(),
                 any<NotificationIconStyleProvider>(),
                 eq(onUserInteractionCallback),
                 eq(channelEditorDialogController),
@@ -627,6 +632,7 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
                 any<PackageManager>(),
                 any<INotificationManager>(),
                 any<AppIconProvider>(),
+                any<BridgedIconProvider>(),
                 any<NotificationIconStyleProvider>(),
                 eq(onUserInteractionCallback),
                 eq(channelEditorDialogController),
@@ -689,6 +695,7 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
                 any<PackageManager>(),
                 any<INotificationManager>(),
                 any<AppIconProvider>(),
+                any<BridgedIconProvider>(),
                 any<NotificationIconStyleProvider>(),
                 eq(onUserInteractionCallback),
                 eq(channelEditorDialogController),

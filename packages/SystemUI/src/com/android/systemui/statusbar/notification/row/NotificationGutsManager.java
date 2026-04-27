@@ -58,6 +58,7 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.BridgedIconProvider;
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.people.widget.PeopleSpaceWidgetManager;
 import com.android.systemui.plugins.ActivityStarter;
@@ -126,6 +127,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     private Runnable mOpenRunnable;
     private final INotificationManager mNotificationManager;
     private final AppIconProvider mAppIconProvider;
+    private final BridgedIconProvider mBridgedIconProvider;
     private final NotificationIconStyleProvider mIconStyleProvider;
     private final PeopleSpaceWidgetManager mPeopleSpaceWidgetManager;
 
@@ -153,6 +155,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             HighPriorityProvider highPriorityProvider,
             INotificationManager notificationManager,
             AppIconProvider appIconProvider,
+            BridgedIconProvider bridgedIconProvider,
             NotificationIconStyleProvider iconStyleProvider,
             UserManager userManager,
             PeopleSpaceWidgetManager peopleSpaceWidgetManager,
@@ -182,6 +185,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         mHighPriorityProvider = highPriorityProvider;
         mNotificationManager = notificationManager;
         mAppIconProvider = appIconProvider;
+        mBridgedIconProvider = bridgedIconProvider;
         mIconStyleProvider = iconStyleProvider;
         mUserManager = userManager;
         mPeopleSpaceWidgetManager = peopleSpaceWidgetManager;
@@ -427,6 +431,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 pmUser,
                 mNotificationManager,
                 mAppIconProvider,
+                mBridgedIconProvider,
                 mIconStyleProvider,
                 mOnUserInteractionCallback,
                 mChannelEditorDialogController,
@@ -502,6 +507,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 pmUser,
                 mNotificationManager,
                 mAppIconProvider,
+                mBridgedIconProvider,
                 mIconStyleProvider,
                 mOnUserInteractionCallback,
                 mChannelEditorDialogController,
@@ -573,6 +579,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 pmUser,
                 mNotificationManager,
                 mAppIconProvider,
+                mBridgedIconProvider,
                 mIconStyleProvider,
                 mOnUserInteractionCallback,
                 mChannelEditorDialogController,

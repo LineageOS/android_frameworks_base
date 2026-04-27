@@ -47,6 +47,7 @@ import com.android.internal.logging.testing.UiEventLoggerFake;
 import com.android.systemui.Dependency;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.BridgedIconProvider;
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.NotificationActivityStarter;
@@ -94,6 +95,8 @@ public class PromotedNotificationInfoTest extends SysuiTestCase {
     private INotificationManager mMockINotificationManager;
     @Mock
     private AppIconProvider mMockAppIconProvider;
+    @Mock
+    private BridgedIconProvider mMockBridgedIconProvider;
     @Mock
     private NotificationIconStyleProvider mMockIconStyleProvider;
     @Mock
@@ -156,6 +159,7 @@ public class PromotedNotificationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mMockINotificationManager,
                 mMockAppIconProvider,
+                mMockBridgedIconProvider,
                 mMockIconStyleProvider,
                 mOnUserInteractionCallback,
                 mChannelEditorDialogController,
@@ -194,6 +198,7 @@ public class PromotedNotificationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mMockINotificationManager,
                 mMockAppIconProvider,
+                mMockBridgedIconProvider,
                 mMockIconStyleProvider,
                 mOnUserInteractionCallback,
                 mChannelEditorDialogController,
