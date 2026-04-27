@@ -527,10 +527,6 @@
     <string name="screen_share_a11y_stopped_sharing_tab">Stopped sharing tab: <xliff:g id="tab_title">%1$s</xliff:g>. Screen not shared with anyone.</string>
     <!-- Accessibility announcement when stopping sharing a display [CHAR LIMIT=NONE] -->
     <string name="screen_share_a11y_stopped_sharing_display">Stopped sharing display: <xliff:g id="display_name">%1$s</xliff:g>. Screen not shared with anyone.</string>
-    <!-- Accessibility string for the share button when disabled [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_share_button_off">Share button. Off. Select app, tab, or display to share.</string>
-    <!-- Accessibility string for the share button when enabled [CHAR LIMIT=NONE] -->
-    <string name="screen_share_a11y_share_button_on">Sharing on. <xliff:g id="item">%1$s</xliff:g> selected. Press enter to start sharing.</string>
     <!-- Accessibility string for an item in the sharing list when unselected [CHAR LIMIT=NONE] -->
     <string name="screen_share_a11y_item_unselected"><xliff:g id="item_name">%1$s</xliff:g>. Not selected. Press enter to select.</string>
     <!-- Accessibility string for an item in the sharing list when selected [CHAR LIMIT=NONE] -->
