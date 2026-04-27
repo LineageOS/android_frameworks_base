@@ -17,6 +17,7 @@
 package com.android.wm.shell.desktopmode.homescreenpeeking
 
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags.enableHomeScreenPeeking
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
@@ -40,13 +41,13 @@ class DesktopHomeScreenPeekTouchMonitorManager(
     private val touchMonitorFactory: DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory,
     private val desktopUserRepositories: DesktopUserRepositories,
     private val mainExecutor: Executor,
-    desktopState: ShellDesktopState,
+    private val desktopState: ShellDesktopState,
     shellInit: ShellInit,
 ) : DesktopRepository.DeskChangeListener, DisplayController.OnDisplaysChangedListener {
     private val mMonitorsByDisplay = mutableMapOf<Int, DesktopHomeScreenPeekTouchMonitor>()
 
     init {
-        if (desktopState.canEnterDesktopMode) {
+        if (enableHomeScreenPeeking() && desktopState.canEnterDesktopMode) {
             shellInit.addInitCallback(
                 {
                     displayController.addDisplayWindowListener(this)
@@ -60,6 +61,7 @@ class DesktopHomeScreenPeekTouchMonitorManager(
     }
 
     override fun onDisplayAdded(displayId: Int) {
+        if (!desktopState.isDesktopModeSupportedOnDisplay(displayId)) return
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: onDisplayAdded for display ID: %d", TAG, displayId)
         if (mMonitorsByDisplay.containsKey(displayId)) return
         val parentLeash = rootTaskDisplayAreaOrganizer.getDisplayAreaLeash(displayId)
@@ -83,6 +85,7 @@ class DesktopHomeScreenPeekTouchMonitorManager(
     }
 
     override fun onActiveDeskChanged(displayId: Int, newActiveDeskId: Int, oldActiveDeskId: Int) {
+        if (!desktopState.isDesktopModeSupportedOnDisplay(displayId)) return
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "%s: onActiveDeskChanged displayId=%d newDeskId=%d",

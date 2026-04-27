@@ -16,10 +16,13 @@
 
 package com.android.wm.shell.desktopmode.homescreenpeeking
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
@@ -31,12 +34,14 @@ import com.android.wm.shell.sysui.ShellInit
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -59,6 +64,7 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
     @Before
     fun setUp() {
         whenever(desktopState.canEnterDesktopMode).thenReturn(true)
+        whenever(desktopState.isDesktopModeSupportedOnDisplay(anyInt())).thenReturn(true)
         whenever(touchMonitorFactory.create(any())).thenReturn(monitor)
 
         // Setup desktopUserRepositories to execute callback for our mock desktopRepository
@@ -83,6 +89,7 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun onInit_registersListeners() {
         val initCaptor = argumentCaptor<Runnable>()
         verify(shellInit).addInitCallback(initCaptor.capture(), eq(manager))
@@ -93,6 +100,13 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onInit_flagDisabled_doesNotRegisterListeners() {
+        verify(shellInit, never()).addInitCallback(any(), eq(manager))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun onDisplayAdded_createsAndInitializesMonitor() {
         val displayId = 1
         val rootLeash = mock<SurfaceControl>()
@@ -105,6 +119,21 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onDisplayAdded_desktopNotSupportedOnDisplay_doesNothing() {
+        whenever(desktopState.isDesktopModeSupportedOnDisplay(anyInt())).thenReturn(false)
+        val displayId = 1
+        val rootLeash = mock<SurfaceControl>()
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaLeash(displayId)).thenReturn(rootLeash)
+
+        manager.onDisplayAdded(displayId)
+
+        verify(touchMonitorFactory, never()).create(displayId)
+        verify(monitor, never()).onInitialized(rootLeash)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun onActiveDeskChanged_reparentsMonitor() {
         val deskId = 1
         val rootLeash = mock<SurfaceControl>()
@@ -118,6 +147,7 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun onDisplayRemoved_releasesMonitor() {
         val rootLeash = mock<SurfaceControl>()
         whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaLeash(DEFAULT_DISPLAY))
