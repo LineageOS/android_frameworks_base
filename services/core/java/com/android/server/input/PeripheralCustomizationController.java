@@ -53,11 +53,57 @@ final class PeripheralCustomizationController {
             KeyEvent.KEYCODE_F1,
             KeyEvent.KEYCODE_F2,
             KeyEvent.KEYCODE_F3,
+            KeyEvent.KEYCODE_F4,
+            KeyEvent.KEYCODE_F5,
+            KeyEvent.KEYCODE_F6,
+            KeyEvent.KEYCODE_F7,
+            KeyEvent.KEYCODE_F8,
+            KeyEvent.KEYCODE_F9,
+            KeyEvent.KEYCODE_F10,
+            KeyEvent.KEYCODE_F11,
+            KeyEvent.KEYCODE_F12,
+            KeyEvent.KEYCODE_F13,
+            KeyEvent.KEYCODE_F14,
+            KeyEvent.KEYCODE_F15,
+            KeyEvent.KEYCODE_F16,
+            KeyEvent.KEYCODE_F17,
+            KeyEvent.KEYCODE_F18,
+            KeyEvent.KEYCODE_F19,
+            KeyEvent.KEYCODE_F20,
+            KeyEvent.KEYCODE_F21,
+            KeyEvent.KEYCODE_F22,
+            KeyEvent.KEYCODE_F23,
+            KeyEvent.KEYCODE_F24,
+            KeyEvent.KEYCODE_ASSIST,
+            KeyEvent.KEYCODE_BACK,
+            KeyEvent.KEYCODE_BOOKMARK,
+            KeyEvent.KEYCODE_BRIGHTNESS_DOWN,
+            KeyEvent.KEYCODE_BRIGHTNESS_UP,
+            KeyEvent.KEYCODE_CALCULATOR,
+            KeyEvent.KEYCODE_CALENDAR,
+            KeyEvent.KEYCODE_CAMERA,
+            KeyEvent.KEYCODE_CONTACTS,
+            KeyEvent.KEYCODE_DICTATE,
+            KeyEvent.KEYCODE_ENVELOPE,
+            KeyEvent.KEYCODE_EXPLORER,
+            KeyEvent.KEYCODE_FORWARD,
+            KeyEvent.KEYCODE_FULLSCREEN,
+            KeyEvent.KEYCODE_MEDIA_EJECT,
+            KeyEvent.KEYCODE_MEDIA_NEXT,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            KeyEvent.KEYCODE_MEDIA_STOP,
+            KeyEvent.KEYCODE_MENU,
+            KeyEvent.KEYCODE_MOVE_HOME,
+            KeyEvent.KEYCODE_MUSIC,
+            KeyEvent.KEYCODE_NEW,
+            KeyEvent.KEYCODE_SCREENSHOT,
+            KeyEvent.KEYCODE_SEARCH,
+            KeyEvent.KEYCODE_SYSRQ,
+            KeyEvent.KEYCODE_VOLUME_DOWN,
             KeyEvent.KEYCODE_VOLUME_MUTE,
-            KeyEvent.KEYCODE_VOLUME_UP,
-            KeyEvent.KEYCODE_VOLUME_DOWN
-            // TODO(b/494437593): Need to add remaining customizable keycodes
-    );
+            KeyEvent.KEYCODE_VOLUME_UP
+            );
 
     private final Object mUserLock = new Object();
     private final @NonNull Context mContext;
@@ -79,18 +125,28 @@ final class PeripheralCustomizationController {
         mInputManager = Objects.requireNonNull(mContext.getSystemService(InputManager.class));
     }
 
-    @CustomizationTrigger.CustomizableKeyCode
     private static int getKeyCodeForActionType(@SystemAction.SystemActionType int action) {
         return switch (action) {
-            // TODO(b/494437593): Need to add remaining actions
-            case SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_DOWN ->
-                    KeyEvent.KEYCODE_VOLUME_DOWN;
-            case SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_UP ->
-                    KeyEvent.KEYCODE_VOLUME_UP;
-            case SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE ->
-                    KeyEvent.KEYCODE_VOLUME_MUTE;
-            default ->
-                    KeyEvent.KEYCODE_UNKNOWN;
+            case SystemAction.SYSTEM_ACTION_TYPE_BACK -> KeyEvent.KEYCODE_BACK;
+            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN ->
+                    KeyEvent.KEYCODE_BRIGHTNESS_DOWN;
+            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_UP -> KeyEvent.KEYCODE_BRIGHTNESS_UP;
+            case SystemAction.SYSTEM_ACTION_TYPE_CALCULATOR -> KeyEvent.KEYCODE_CALCULATOR;
+            case SystemAction.SYSTEM_ACTION_TYPE_DICTATION -> KeyEvent.KEYCODE_DICTATE;
+            case SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU -> KeyEvent.KEYCODE_EMOJI_PICKER;
+            case SystemAction.SYSTEM_ACTION_TYPE_FORWARD -> KeyEvent.KEYCODE_FORWARD;
+            case SystemAction.SYSTEM_ACTION_TYPE_LOCK -> KeyEvent.KEYCODE_LOCK;
+            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT;
+            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE ->
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+            case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN -> KeyEvent.KEYCODE_SYSRQ;
+            case SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE -> KeyEvent.KEYCODE_SCREENSHOT;
+            case SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP -> KeyEvent.KEYCODE_HOME;
+            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN -> KeyEvent.KEYCODE_VOLUME_DOWN;
+            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE -> KeyEvent.KEYCODE_VOLUME_MUTE;
+            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP -> KeyEvent.KEYCODE_VOLUME_UP;
+            default -> KeyEvent.KEYCODE_UNKNOWN;
         };
     }
 

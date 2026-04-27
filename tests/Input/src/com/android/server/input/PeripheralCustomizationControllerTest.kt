@@ -101,9 +101,9 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger =
             CustomizationTrigger.createTriggerForKey(
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1
             )
-        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
@@ -137,9 +137,9 @@ class PeripheralCustomizationControllerTest {
 
         val trigger =
             CustomizationTrigger.createTriggerForKey(
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F2
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F2
             )
-        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_UP)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
@@ -167,9 +167,9 @@ class PeripheralCustomizationControllerTest {
     fun testAddPeripheralCustomization_deviceNotConnected_throwsException() {
         val trigger =
             CustomizationTrigger.createTriggerForKey(
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1
             )
-        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         assertThrows(IllegalArgumentException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
@@ -182,7 +182,7 @@ class PeripheralCustomizationControllerTest {
     fun testAddPeripheralCustomization_unsupportedKeyTrigger_throwsException() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_A))).thenReturn(booleanArrayOf(true))
         val trigger = CustomizationTrigger.createTriggerForKey(KeyEvent.KEYCODE_A)
-        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         assertThrows(IllegalArgumentException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
@@ -196,9 +196,9 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(false))
         val trigger =
             CustomizationTrigger.createTriggerForKey(
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1
             )
-        val action = SystemAction(SystemAction.PERIPHERAL_CUSTOMIZATION_ACTION_TYPE_VOLUME_MUTE)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         assertThrows(IllegalArgumentException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
@@ -214,7 +214,7 @@ class PeripheralCustomizationControllerTest {
             mPeripheralCustomizationController.isKeyAllowedForCustomization(
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1,
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1,
             )
         assertTrue(isAllowed)
     }
@@ -238,7 +238,7 @@ class PeripheralCustomizationControllerTest {
             mPeripheralCustomizationController.isKeyAllowedForCustomization(
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEY_CODE_F1,
+                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1,
             )
         assertFalse(isAllowed)
     }
