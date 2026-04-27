@@ -33,10 +33,15 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.IWindowManager
 import android.view.InputDevice
 import android.view.WindowManager.TRANSIT_CHANGE
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+import android.view.accessibility.AccessibilityManager
+import android.widget.Toast
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
@@ -61,6 +66,7 @@ class DesktopDisplayModeController(
     private val transitions: Transitions,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val windowManager: IWindowManager,
+    private val accessibilityManager: AccessibilityManager,
     private val shellTaskOrganizer: ShellTaskOrganizer,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val inputManager: InputManager,
@@ -96,6 +102,25 @@ class DesktopDisplayModeController(
             }
         }
 
+    private val tabletModeChangeListener =
+        InputManager.OnTabletModeChangedListener { _, inTabletMode ->
+            if (!accessibilityManager.isEnabled) return@OnTabletModeChangedListener
+            val eventTextId =
+                if (inTabletMode) {
+                    R.string.enter_tablet_mode_text
+                } else {
+                    R.string.exit_tablet_mode_text
+                }
+
+            val event =
+                AccessibilityEvent(TYPE_NOTIFICATION_STATE_CHANGED).apply {
+                    className = Toast::class.java.name
+                    packageName = context.opPackageName
+                    text.add(context.getString(eventTextId))
+                }
+            accessibilityManager.sendAccessibilityEvent(event)
+        }
+
     // True if the last notified device state is eligible for desktop-first.
     private var isDesktopFirstDeviceState = false
 
@@ -129,6 +154,7 @@ class DesktopDisplayModeController(
     init {
         shellInit.addInitCallback({ onInit() }, this)
         inputManager.registerInputDeviceListener(inputDeviceListener, mainHandler)
+        inputManager.registerOnTabletModeChangedListener(tabletModeChangeListener, mainHandler)
         deviceStateManager.registerCallback(mainExecutor, deviceStateCallback)
     }
 
