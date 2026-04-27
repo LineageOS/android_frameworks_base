@@ -130,6 +130,7 @@ public class GlobalSettings {
         Settings.Global.Wearable.GESTURE_CUSTOMIZE_MEDIA_CONTROLS_PRIMARY_ACTION,
         Settings.Global.Wearable.GESTURE_CUSTOMIZE_WORKOUT_CONTROLS_PRIMARY_ACTION,
         Settings.Global.Wearable.GESTURE_CUSTOMIZE_ALARM_PRIMARY_ACTION,
+        Settings.Global.Wearable.GESTURE_CUSTOMIZE_WATCHFACE_PRIMARY_ACTION,
         Settings.Global.Wearable.RAISE_TO_TALK_ENABLED,
         Settings.Global.Wearable.RAISE_TO_TALK_VISUAL_INDICATOR_ENABLED,
         Settings.Global.Wearable.RAISE_TO_TALK_GESTURE_SENSITIVITY,

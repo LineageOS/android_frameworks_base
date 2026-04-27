@@ -21860,6 +21860,38 @@ public final class Settings {
             public static final int GESTURE_CUSTOMIZE_ALARM_PRIMARY_ACTION_DISMISS = 1;
 
             /**
+             * Gesture primary action customization for watchface.
+             *
+             * @hide
+             */
+            public static final String GESTURE_CUSTOMIZE_WATCHFACE_PRIMARY_ACTION =
+                    "gesture_customize_watchface_primary_action";
+
+            /**
+             * Indicates that the primary gesture for watchface should open the ongoing
+             * notification.
+             *
+             * @hide
+             */
+            public static final int GESTURE_CUSTOMIZE_WATCHFACE_PRIMARY_ACTION_OPEN_ONGOING = 0;
+
+            /**
+             * Indicates that the primary gesture for watchface should always scroll the
+             * notification tray.
+             *
+             * @hide
+             */
+            public static final int GESTURE_CUSTOMIZE_WATCHFACE_PRIMARY_ACTION_ALWAYS_SCROLL = 1;
+
+            /**
+             * Indicates that the primary gesture for watchface should send the gesture to the
+             * external device.
+             *
+             * @hide
+             */
+            public static final int GESTURE_CUSTOMIZE_WATCHFACE_PRIMARY_ACTION_EXTERNAL_DEVICE = 2;
+
+            /**
              * A boolean that tracks whether remote gestures are enabled.
              *
              * @hide
