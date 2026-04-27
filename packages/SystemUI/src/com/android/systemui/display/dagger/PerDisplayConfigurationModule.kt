@@ -36,6 +36,7 @@ import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.IntoSet
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Additional module to provide a [ConfigurationController] related to a specific display.
@@ -144,11 +145,16 @@ class PerDisplayConfigurationModule {
         configurationRepositoryFactory: ConfigurationRepositoryImpl.Factory,
         @DisplayAware displayId: Int,
         globalConfigurationRepository: ConfigurationRepository,
+        @DisplayAware displayCoroutineScope: CoroutineScope,
     ): ConfigurationRepository =
         if (displayId == Display.DEFAULT_DISPLAY) {
             globalConfigurationRepository
         } else {
-            configurationRepositoryFactory.create(context.get(), configurationController.get())
+            configurationRepositoryFactory.create(
+                context.get(),
+                configurationController.get(),
+                displayCoroutineScope,
+            )
         }
 
     @Provides
