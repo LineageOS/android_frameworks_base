@@ -24,6 +24,8 @@ import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 
 import static com.android.internal.policy.DesktopModeCompatUtils.shouldExcludeCaptionFromAppBounds;
+import static com.android.internal.policy.DesktopModeLaunchBoundsUtils.DESKTOP_MODE_INITIAL_BOUNDS_SCALE;
+import static com.android.internal.policy.DesktopModeLaunchBoundsUtils.DESKTOP_MODE_LANDSCAPE_APP_PADDING;
 import static com.android.internal.policy.DesktopModeLaunchBoundsUtils.centerInScreen;
 import static com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightPx;
 import static com.android.server.wm.LaunchParamsUtil.applyLayoutGravity;
@@ -37,7 +39,6 @@ import android.content.Context;
 import android.content.pm.ActivityInfo.WindowLayout;
 import android.content.res.Configuration;
 import android.graphics.Rect;
-import android.os.SystemProperties;
 import android.util.Size;
 import android.view.Gravity;
 
@@ -54,11 +55,6 @@ import java.util.function.Consumer;
  * {@link DesktopModeLaunchParamsModifier}.
  */
 public final class DesktopModeBoundsCalculator {
-
-    public static final float DESKTOP_MODE_INITIAL_BOUNDS_SCALE = SystemProperties
-            .getInt("persist.wm.debug.desktop_mode_initial_bounds_scale", 72) / 100f;
-    public static final int DESKTOP_MODE_LANDSCAPE_APP_PADDING = SystemProperties
-            .getInt("persist.wm.debug.desktop_mode_landscape_app_padding", 25);
 
     /**
      * Updates launch bounds for an activity with respect to its activity options, window layout,
