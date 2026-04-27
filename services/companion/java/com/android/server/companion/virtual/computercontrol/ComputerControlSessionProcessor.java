@@ -114,10 +114,10 @@ public final class ComputerControlSessionProcessor {
     private AuthenticationPolicyManager mAuthenticationPolicyManager;
 
     /** The binders of all currently active sessions. */
-    @GuardedBy("mSessions")
+    @GuardedBy("itself")
     private final ArraySet<ComputerControlSessionImpl> mSessions = new ArraySet<>();
 
-    @GuardedBy("mSessionStateListeners")
+    @GuardedBy("itself")
     private final List<SessionLifecycleListener> mSessionLifecycleListeners = new ArrayList<>();
 
     private final Object mHandlerThreadLock = new Object();
