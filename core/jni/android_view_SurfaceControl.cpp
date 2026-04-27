@@ -1505,6 +1505,17 @@ static void nativeSetDisplayFlags(JNIEnv* env, jclass clazz, jlong transactionOb
     }
 }
 
+static void nativeSetDisplayExclusionMask(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                          jobject tokenObj, jint mask) {
+    sp<IBinder> token(ibinderForJavaObject(env, tokenObj));
+    if (token == NULL) return;
+
+    {
+        auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+        transaction->setDisplayExclusionMask(token, static_cast<uint32_t>(mask));
+    }
+}
+
 static void nativeSetDisplayProjection(JNIEnv* env, jclass clazz,
         jlong transactionObj,
         jobject tokenObj, jint orientation,
@@ -2915,6 +2926,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeSetDisplayLayerStack },
     {"nativeSetDisplayFlags", "(JLandroid/os/IBinder;I)V",
             (void*)nativeSetDisplayFlags },
+    {"nativeSetDisplayExclusionMask", "(JLandroid/os/IBinder;I)V",
+            (void*)nativeSetDisplayExclusionMask },
     {"nativeSetDisplayProjection", "(JLandroid/os/IBinder;IIIIIIIII)V",
             (void*)nativeSetDisplayProjection },
     {"nativeSetDisplaySize", "(JLandroid/os/IBinder;II)V",
