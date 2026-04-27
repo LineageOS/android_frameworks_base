@@ -479,8 +479,18 @@ public class GraphicsEnvironment {
         }
 
         // Check the per-device allowlist shipped in the platform
+        Resources contextResource = context.getResources();
+        if (contextResource == null) {
+            Log.e(
+                    TAG,
+                    "Failed to get resources from application context, config_angleAllowList,"
+                        + " config_angleDenyList, config_angleGlobalDenyList,"
+                        + " config_angleForGamesEnabled will be ignored, returning DEFAULT driver"
+                        + " choice as a fallback");
+            return ANGLE_GL_DRIVER_CHOICE_DEFAULT;
+        }
         final String[] angleAllowListPackages =
-                context.getResources().getStringArray(R.array.config_angleAllowList);
+                contextResource.getStringArray(R.array.config_angleAllowList);
         final String allowListPackageList = String.join(" ", angleAllowListPackages);
         if (DEBUG) {
             Log.v(TAG, "ANGLE allowlist from config: " + allowListPackageList);
@@ -499,7 +509,7 @@ public class GraphicsEnvironment {
         if (android.os.Flags.enableAngleDenyList()) {
             // check the per-device denylist
             final String[] deviceDenylist =
-                    context.getResources().getStringArray(R.array.config_angleDenyList);
+                    contextResource.getStringArray(R.array.config_angleDenyList);
             if (DEBUG) {
                 Log.v(TAG, "ANGLE device denylist: " + Arrays.toString(deviceDenylist));
             }
@@ -512,7 +522,7 @@ public class GraphicsEnvironment {
             }
 
             final String[] globalDenylist =
-                    context.getResources().getStringArray(R.array.config_angleGlobalDenyList);
+                    contextResource.getStringArray(R.array.config_angleGlobalDenyList);
             if (DEBUG) {
                 Log.v(TAG, "ANGLE global denylist: " + Arrays.toString(globalDenylist));
             }
@@ -548,7 +558,7 @@ public class GraphicsEnvironment {
                     return ANGLE_GL_DRIVER_CHOICE_ANGLE;
                 }
                 try {
-                    if (context.getResources().getBoolean(R.bool.config_angleForGamesEnabled)) {
+                    if (contextResource.getBoolean(R.bool.config_angleForGamesEnabled)) {
                         if (DEBUG) {
                             Log.v(TAG, "Enable ANGLE for game on config_angleForGamesEnabled=true");
                         }
