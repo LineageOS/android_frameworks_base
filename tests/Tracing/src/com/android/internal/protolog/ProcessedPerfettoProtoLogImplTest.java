@@ -22,7 +22,6 @@ import static android.tools.traces.Utils.busyWaitTracingSessionExists;
 import static android.tracing.perfetto.TestUtils.createTempWriter;
 
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
@@ -445,16 +444,16 @@ public class ProcessedPerfettoProtoLogImplTest {
     }
 
     @Test
-    public void log_logcatEnabledNoMessageThrows() {
+    public void log_logcatEnabledNoMessageFallsBack() {
         when(sReader.getViewerString(anyLong())).thenReturn(null);
         PerfettoProtoLogImpl implSpy = Mockito.spy(sProtoLog);
         TestProtoLogGroup.TEST_GROUP.setLogToLogcat(true);
 
-        var assertion = assertThrows(RuntimeException.class, () ->
-                implSpy.log(LogLevel.INFO, TestProtoLogGroup.TEST_GROUP, 1234, 4321,
-                        new Object[]{5}));
-        Truth.assertThat(assertion).hasMessageThat()
-                .contains("Failed to decode message for logcat");
+        implSpy.log(LogLevel.INFO, TestProtoLogGroup.TEST_GROUP, 1234, 4321,
+                new Object[]{5});
+
+        verify(implSpy).passToLogcat(eq(TestProtoLogGroup.TEST_GROUP.getTag()), eq(LogLevel.INFO),
+                org.mockito.ArgumentMatchers.contains("UNKNOWN PROTOLOG MESSAGE (hash: 1234)"));
     }
 
     @Test
