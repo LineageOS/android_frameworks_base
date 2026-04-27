@@ -104,7 +104,9 @@ final class SessionLifecycle {
 
     /** Adds a consumer that should be notified for state changes. */
     void addStateConsumer(@NonNull Consumer<LifecycleState> stateConsumer) {
-        mLifecycle.addStateConsumer(mCallbackExecutor, stateConsumer);
+        synchronized (mLifecycle) {
+            mLifecycle.addStateConsumer(mCallbackExecutor, stateConsumer);
+        }
     }
 
     /**
