@@ -2900,9 +2900,9 @@
     <!-- On the unlock password screen, shown when the user enters the wrong lock password and must try again. -->
     <string name="lockscreen_password_wrong">Try again</string>
 
-    <!-- On the keyguard screen, this string explains that the user can click anywhere to go to the
-         bouncer and, ultimately, unlock the device. [CHAR LIMIT=48] -->
-    <string name="lockscreen_click_to_unlock_hint">Click to unlock</string>
+    <!-- On the keyguard screen, this string explains that the user can click anywhere or swipe to
+         go to the bouncer and, ultimately, unlock the device. [CHAR LIMIT=48] -->
+    <string name="lockscreen_click_to_unlock_hint">Click or swipe to unlock</string>
     <!-- On the keyguard screen, this string explains that the user can press the ENTER key to go to the
          bouncer and, ultimately, unlock the device. [CHAR LIMIT=48] -->
     <string name="lockscreen_enter_to_unlock_hint">Press Enter to unlock</string>
