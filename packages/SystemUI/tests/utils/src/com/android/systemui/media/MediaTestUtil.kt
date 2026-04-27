@@ -16,19 +16,53 @@
 
 package com.android.systemui.media
 
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 
-/** Swipes down from the top of the screen. */
+/** Swipes down from the top of the largest root. */
 fun ComposeTestRule.swipeDownFromTopCenter() {
-    onRoot().performTouchInput { swipe(start = topCenter, end = center, durationMillis = 200) }
+    this.onLargestRoot().performTouchInput {
+        swipe(start = topCenter, end = center, durationMillis = 200)
+    }
     waitForIdle()
 }
 
-/** Swipes up from the center of the screen. */
+/** Swipes up from the center of the largest root. */
 fun ComposeTestRule.swipeUpFromCenter() {
-    onRoot().performTouchInput { swipe(start = center, end = topCenter, durationMillis = 200) }
+    this.onLargestRoot().performTouchInput {
+        swipe(start = center, end = topCenter, durationMillis = 200)
+    }
     waitForIdle()
+}
+
+/**
+ * Finds the root node with the largest screen area. This is useful when multiple nodes match
+ * `isRoot()`, for example, there is a second root for status bar icon. See b/504008076.
+ */
+fun ComposeTestRule.onLargestRoot(): SemanticsNodeInteraction {
+    val rootNodes = this.onAllNodes(isRoot(), useUnmergedTree = false).fetchSemanticsNodes()
+
+    if (rootNodes.isEmpty()) {
+        throw AssertionError("No root nodes found.")
+    }
+
+    if (rootNodes.size == 1) {
+        // If only one root, return it directly.
+        return this.onNode(isRoot(), useUnmergedTree = false)
+    }
+
+    // Find the node with the maximum area
+    val largestNode = rootNodes.maxByOrNull { node -> node.size.width * node.size.height }!!
+
+    // Return a SemanticsNodeInteraction that targets only the largest node using its unique ID.
+    return this.onNode(
+        SemanticsMatcher("isNodeWithId(${largestNode.id})") { semanticsNode ->
+            semanticsNode.id == largestNode.id
+        },
+        useUnmergedTree = false,
+    )
 }
