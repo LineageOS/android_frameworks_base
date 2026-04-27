@@ -20,6 +20,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.hardware.biometrics.PromptInfo
 import android.view.Surface
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,12 +49,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.theme.PlatformTheme
@@ -269,8 +276,7 @@ private fun PortraitCredentialLayout(
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val maxContentHeight = maxHeight * 0.6f
         Column(
-            modifier =
-                Modifier.fillMaxWidth().imePadding().padding(horizontal = 24.dp, vertical = 32.dp),
+            modifier = Modifier.fillMaxWidth().imePadding().padding(vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -278,7 +284,14 @@ private fun PortraitCredentialLayout(
                 modifier =
                     Modifier.fillMaxWidth()
                         .weight(weight = 1f, fill = false)
-                        .verticalScroll(scrollState),
+                        .drawScrollbar(
+                            scrollState = scrollState,
+                            trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
+                        )
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 30.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 PromptHeader(
@@ -286,18 +299,24 @@ private fun PortraitCredentialLayout(
                     onContentViewMoreOptionsButtonPressed = onContentViewMoreOptionsButtonPressed,
                 )
             }
-            if (isPin) {
-                // Constrain pin to max of 60% of screen height
-                Box(
-                    modifier = Modifier.heightIn(max = maxContentHeight),
-                    contentAlignment = Alignment.Center,
-                ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (isPin) {
+                    // Constrain pin to max of 60% of screen height
+                    Box(
+                        modifier = Modifier.heightIn(max = maxContentHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        content()
+                    }
+                } else {
                     content()
                 }
-            } else {
-                content()
+                footer()
             }
-            footer()
         }
 
         FilledIconButton(
@@ -350,22 +369,40 @@ private fun LandscapeCredentialLayout(
             @Composable {
                 Box(modifier = Modifier.weight(1f)) {
                     Column(
-                        modifier =
-                            Modifier.fillMaxHeight()
-                                .padding(
-                                    end = if (isReversed) 0.dp else 24.dp,
-                                    start = if (isReversed) 24.dp else 0.dp,
-                                ),
+                        modifier = Modifier.fillMaxHeight(),
                         horizontalAlignment = Alignment.Start,
                     ) {
-                        Column(modifier = Modifier.weight(1f).verticalScroll(scrollState)) {
+                        Column(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .weight(1f)
+                                    .drawScrollbar(
+                                        scrollState = scrollState,
+                                        trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        thumbColor = MaterialTheme.colorScheme.primary,
+                                        isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
+                                    )
+                                    .verticalScroll(scrollState)
+                                    .padding(
+                                        start = if (isReversed) 30.dp else 6.dp,
+                                        end = if (isReversed) 6.dp else 30.dp,
+                                    )
+                        ) {
                             PromptHeaderLandscape(
                                 header = header,
                                 onContentViewMoreOptionsButtonPressed =
                                     onContentViewMoreOptionsButtonPressed,
                             )
                         }
-                        footer()
+                        Box(
+                            modifier =
+                                Modifier.padding(
+                                    start = if (isReversed) 24.dp else 0.dp,
+                                    end = if (isReversed) 0.dp else 24.dp,
+                                )
+                        ) {
+                            footer()
+                        }
                     }
 
                     FilledIconButton(
@@ -409,3 +446,52 @@ private fun LandscapeCredentialLayout(
         }
     }
 }
+
+private fun Modifier.drawScrollbar(
+    scrollState: ScrollState,
+    trackColor: androidx.compose.ui.graphics.Color,
+    thumbColor: androidx.compose.ui.graphics.Color,
+    isRtl: Boolean,
+): Modifier =
+    this.drawWithContent {
+        drawContent()
+        val height = size.height
+        val scrollValue = scrollState.value
+        val maxValue = scrollState.maxValue
+
+        val showScrollbar = maxValue > 0
+        if (showScrollbar) {
+            val width = 4.dp.toPx()
+            val xOffset = if (isRtl) 0f else size.width - width
+
+            val verticalPadding = 4.dp.toPx()
+            val trackHeight = height - (verticalPadding * 2)
+
+            // Draw Track
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset(xOffset, verticalPadding),
+                size = Size(width, trackHeight),
+                cornerRadius = CornerRadius(width / 2, width / 2),
+            )
+
+            // Draw Thumb
+            val contentHeight = height + maxValue
+            val minThumbHeight = 24.dp.toPx()
+            val thumbHeight =
+                (trackHeight * (height / contentHeight))
+                    .coerceAtLeast(minThumbHeight)
+                    .coerceAtMost(trackHeight)
+
+            val availableScrollTrack = trackHeight - thumbHeight
+            val thumbTop =
+                verticalPadding + availableScrollTrack * (scrollValue.toFloat() / maxValue)
+
+            drawRoundRect(
+                color = thumbColor,
+                topLeft = Offset(xOffset, thumbTop),
+                size = Size(width, thumbHeight),
+                cornerRadius = CornerRadius(width / 2, width / 2),
+            )
+        }
+    }
