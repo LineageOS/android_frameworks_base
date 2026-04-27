@@ -18,8 +18,8 @@ package com.android.wm.shell.dagger.desktop;
 
 import android.annotation.NonNull;
 import android.content.Context;
-import android.window.TaskSnapshotManager;
 import android.os.Handler;
+import android.window.TaskSnapshotManager;
 
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
@@ -31,8 +31,8 @@ import com.android.wm.shell.common.suppliers.TransactionSupplier;
 import com.android.wm.shell.dagger.DynamicOverride;
 import com.android.wm.shell.dagger.WMSingleton;
 import com.android.wm.shell.desktopmode.DesktopModeShellCommandHandler;
-import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopTaskFocusSnapshotHandler;
+import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.ShellDesktopState;
 import com.android.wm.shell.desktopmode.SnapController;
@@ -130,11 +130,13 @@ public class DesktopModule {
             TransactionSupplier transactionSupplier,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
             InteractionJankMonitor interactionJankMonitor,
-            @ShellMainThread Handler mainHandler
+            @ShellMainThread Handler mainHandler,
+            ShellInit shellInit
     ) {
         return new DesktopHomeScreenPeekTransitionHandler(context, desktopHomeScreenPeekState,
                 mainExecutor, transitions, transactionSupplier,
-                desktopWallpaperActivityTokenProvider, interactionJankMonitor, mainHandler
+                desktopWallpaperActivityTokenProvider, interactionJankMonitor, mainHandler,
+                shellInit
         );
     }
 

@@ -151,6 +151,7 @@ import com.android.wm.shell.desktopmode.data.persistence.DesktopPersistentReposi
 import com.android.wm.shell.desktopmode.desktopfirst.DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
 import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWING_MODE
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskTransition
@@ -322,6 +323,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var pinnedLayerController: PinnedLayerController
     @Mock private lateinit var desktopTasksTransitionObserver: DesktopTasksTransitionObserver
     @Mock private lateinit var desktopAnimationConfiguration: DesktopModeAnimationConfig
+    @Mock private lateinit var desktopHomeScreenPeekController: DesktopHomeScreenPeekController
     @Mock private lateinit var desktopHomeScreenPeekState: DesktopHomeScreenPeekState
 
     private lateinit var controller: DesktopTasksController
@@ -601,6 +603,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopTasksTransitionObserver,
             snapController,
             desktopRemoteListener,
+            desktopHomeScreenPeekController,
             desktopHomeScreenPeekState,
         )
 
@@ -10863,6 +10866,31 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desktopRemoteListener).onTaskbarCornerRoundingUpdate(true, DEFAULT_DISPLAY)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun handleFreeformTaskPlacement_peekingHomeScreen_addsUnpeektoWct() {
+        val activeDeskId = 1
+        taskRepository.addDesk(DEFAULT_DISPLAY, activeDeskId)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, activeDeskId)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, addToRepository = false)
+        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(true)
+        whenever(desktopHomeScreenPeekController.addUnpeekToWct(any(), any(), any(), any())).then {}
+        val transition = Binder()
+
+        controller.handleFreeformTaskPlacement(
+            task = task,
+            transition = transition,
+            targetDisplayId = DEFAULT_DISPLAY,
+            suggestedTargetDeskId = null,
+            requestedTaskBounds = null,
+            requestType = TRANSIT_OPEN,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        verify(desktopHomeScreenPeekController)
+            .addUnpeekToWct(any(), anyOrNull(), eq(task), eq(transition))
     }
 
     @Test

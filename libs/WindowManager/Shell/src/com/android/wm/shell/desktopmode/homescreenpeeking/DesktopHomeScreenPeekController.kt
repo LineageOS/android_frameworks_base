@@ -19,6 +19,7 @@ package com.android.wm.shell.desktopmode.homescreenpeeking
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Rect
+import android.os.IBinder
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
@@ -158,7 +159,6 @@ class DesktopHomeScreenPeekController(
             return
         }
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: unpeek requested", TAG)
-        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED
         val wct = WindowContainerTransaction()
         addUnpeekToWct(wct, desktopTasks)
         peekTransitionHandler.startTransition(isPeek = false, wct)
@@ -171,11 +171,15 @@ class DesktopHomeScreenPeekController(
      */
     fun addUnpeekToWct(
         wct: WindowContainerTransaction,
-        desktopTasks: List<ActivityManager.RunningTaskInfo> = getVisibleDesktopTasks(),
+        desktopTasks: List<ActivityManager.RunningTaskInfo>? = null,
+        launchingTask: ActivityManager.RunningTaskInfo? = null,
+        existingTransition: IBinder? = null,
     ) {
         if (!isPeeking()) return
+        val visibleDesktopTasks = desktopTasks ?: getVisibleDesktopTasks()
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED
         restoreDesktopWallpaperActivityIfExists(wct)
-        desktopTasks.forEach { task ->
+        visibleDesktopTasks.forEach { task ->
             val restoreBounds = desktopHomeScreenPeekState.getRestoreBoundsForTask(task)
             if (restoreBounds == null || restoreBounds.isEmpty) {
                 ProtoLog.w(
@@ -189,6 +193,10 @@ class DesktopHomeScreenPeekController(
                 wct.setBounds(task.token, restoreBounds)
             }
         }
+        launchingTask?.let {
+            wct.reorder(it.token, /* onTop= */ true, /* includingParents= */ true)
+        }
+        existingTransition?.let { peekTransitionHandler.markTransition(it, isPeek = false) }
     }
 
     /**
@@ -219,6 +227,7 @@ class DesktopHomeScreenPeekController(
         return Rect(taskBounds).apply { offsetTo(targetX, taskBounds.top) }
     }
 
+    /** Returns a list of the currently visible desktop tasks. */
     private fun getVisibleDesktopTasks(): List<ActivityManager.RunningTaskInfo> =
         userRepositories.getProfile(shellController.currentUserId).let { desktopRepository ->
             desktopRepository

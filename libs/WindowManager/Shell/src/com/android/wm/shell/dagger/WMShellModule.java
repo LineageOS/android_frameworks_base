@@ -897,6 +897,7 @@ public abstract class WMShellModule {
             Optional<DesktopTasksTransitionObserver> desktopTasksTransitionObserver,
             SnapController snapController,
             DesktopRemoteListener desktopRemoteListener,
+            DesktopHomeScreenPeekController desktopHomeScreenPeekController,
             DesktopHomeScreenPeekState desktopHomeScreenPeekState) {
         return new DesktopTasksController(
                 context,
@@ -960,6 +961,7 @@ public abstract class WMShellModule {
                 desktopTasksTransitionObserver.get(),
                 snapController,
                 desktopRemoteListener,
+                desktopHomeScreenPeekController,
                 desktopHomeScreenPeekState);
     }
 
