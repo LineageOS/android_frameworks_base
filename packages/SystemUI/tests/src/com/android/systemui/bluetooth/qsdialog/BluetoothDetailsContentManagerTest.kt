@@ -210,7 +210,7 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                         .inflate(R.layout.bluetooth_device_item, null, false)
                 val viewHolder =
                     mBluetoothDetailsContentManager.Adapter().DeviceItemViewHolder(view)
-                viewHolder.bind(deviceItem)
+                viewHolder.bind(deviceItem, 0)
                 val container = view.requireViewById<View>(R.id.bluetooth_device_row)
 
                 assertThat(container).isNotNull()
@@ -252,7 +252,7 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                     )
                     .Adapter()
                     .DeviceItemViewHolder(view)
-            viewHolder.bind(deviceItem)
+            viewHolder.bind(deviceItem, 0)
             val container = view.requireViewById<View>(R.id.bluetooth_device_row)
 
             assertThat(container).isNotNull()
@@ -272,7 +272,7 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                         .inflate(R.layout.bluetooth_device_item, null, false)
                 val viewHolder =
                     mBluetoothDetailsContentManager.Adapter().DeviceItemViewHolder(view)
-                viewHolder.bind(deviceItem)
+                viewHolder.bind(deviceItem, 0)
                 val actionIconView = view.requireViewById<View>(R.id.gear_icon)
 
                 assertThat(actionIconView).isNotNull()
