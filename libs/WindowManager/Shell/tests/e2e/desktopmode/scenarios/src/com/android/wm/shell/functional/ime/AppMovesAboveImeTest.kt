@@ -16,10 +16,14 @@
 
 package com.android.wm.shell.functional.ime
 
+import android.content.res.Configuration
 import android.platform.test.annotations.Postsubmit
 import android.platform.test.rule.ScreenRecordRule
 import android.tools.Rotation
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.wm.shell.scenarios.AppMovesAboveIme
+import org.junit.Assume.assumeFalse
+import org.junit.Before
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
@@ -28,6 +32,20 @@ import org.junit.runners.Parameterized
 @Postsubmit
 @ScreenRecordRule.ScreenRecord
 class AppMovesAboveImeTest(private val rotation: Rotation) : AppMovesAboveIme(rotation = rotation) {
+
+    @Before
+    fun skipIfKeyboardAttached() {
+        assumeFalse(
+            "Skipping test: Physical keyboard detected (IME may be hidden)",
+            hasPhysicalKeyboard(),
+        )
+    }
+
+    private fun hasPhysicalKeyboard(): Boolean {
+        val config =
+            InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        return config.keyboard == Configuration.KEYBOARD_QWERTY
+    }
 
     companion object {
         @Parameterized.Parameters(name = "rotation={0}")
