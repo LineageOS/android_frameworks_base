@@ -106,6 +106,7 @@ import com.android.wm.shell.compatui.impl.DefaultComponentIdGenerator;
 import com.android.wm.shell.dagger.hierarchy.ContainerHierarchyCreateTriggerOverride;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
+import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.api.DesktopMode;
 import com.android.wm.shell.desktopmode.common.DefaultHomePackageSupplier;
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider;
@@ -563,6 +564,9 @@ public abstract class WMShellBaseModule {
 
     @BindsOptionalOf
     abstract ShellBackAnimationRegistry optionalBackAnimationRegistry();
+
+    @BindsOptionalOf
+    abstract DesksController optionalDesksController();
 
     //
     // PiP (optional feature)
