@@ -33,7 +33,10 @@ import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
+import android.app.compat.CompatChanges;
 import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.ConnectivityManager.NetworkCallback;
@@ -865,6 +868,12 @@ public final class ConnectivityController extends RestrictingController implemen
         return allowed;
     }
 
+    private boolean allowsMetered(@NonNull JobStatus jobStatus) {
+        final NetworkRequest request = jobStatus.getJob().getRequiredNetwork();
+        return request == null
+                || !request.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+    }
+
     /**
      * Return the estimated amount of time this job will be transferring data,
      * based on the current network speed.
@@ -1387,6 +1396,7 @@ public final class ConnectivityController extends RestrictingController implemen
                 ? defaultNetworkCallback.mDefaultNetwork : null;
     }
 
+    @GuardedBy("mLock")
     private boolean updateConstraintsSatisfied(JobStatus jobStatus) {
         final long nowElapsed = sElapsedRealtimeClock.millis();
         final UidDefaultNetworkCallback defaultNetworkCallback =
@@ -1400,6 +1410,28 @@ public final class ConnectivityController extends RestrictingController implemen
         return updateConstraintsSatisfied(jobStatus, nowElapsed, network, networkMetadata);
     }
 
+    @GuardedBy("mLock")
+    private boolean isDefaultNetworkMeteredRestrictedLocked(@NonNull JobStatus jobStatus,
+            @NonNull UidDefaultNetworkCallback defaultNetworkCallback) {
+        if (defaultNetworkCallback.mDefaultNetwork == null) {
+            return false;
+        }
+        final int meteredBlockMask =
+                ConnectivityManager.BLOCKED_METERED_REASON_DATA_SAVER
+                        | ConnectivityManager.BLOCKED_METERED_REASON_USER_RESTRICTED;
+        if ((defaultNetworkCallback.mBlockedReasons & meteredBlockMask) == 0) {
+            return false;
+        }
+        final CachedNetworkMetadata defaultNetworkMetadata =
+                getNetworkMetadata(defaultNetworkCallback.mDefaultNetwork);
+        if (defaultNetworkMetadata == null || defaultNetworkMetadata.networkCapabilities == null) {
+            return false;
+        }
+        return isStrictSatisfied(jobStatus, defaultNetworkCallback.mDefaultNetwork,
+                defaultNetworkMetadata.networkCapabilities, mConstants);
+    }
+
+    @GuardedBy("mLock")
     private boolean updateConstraintsSatisfied(JobStatus jobStatus, final long nowElapsed,
             Network network, @Nullable CachedNetworkMetadata networkMetadata) {
         // TODO: consider matching against non-default networks
@@ -1407,6 +1439,8 @@ public final class ConnectivityController extends RestrictingController implemen
         final NetworkCapabilities capabilities =
                 networkMetadata == null ? null : networkMetadata.networkCapabilities;
         final boolean satisfied = isSatisfied(jobStatus, network, capabilities, mConstants);
+        int jobPendingReason = JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY;
+        int jobStopReason = JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY;
 
         if (!satisfied && jobStatus.network != null
                 && mService.isCurrentlyRunningLocked(jobStatus)
@@ -1425,7 +1459,41 @@ public final class ConnectivityController extends RestrictingController implemen
             return false;
         }
 
-        final boolean changed = jobStatus.setConnectivityConstraintSatisfied(nowElapsed, satisfied);
+        // If the connectivity constraint is not satisfied, determine a more specific pending
+        // and stop reason (e.g. metered restriction or network unavailable)
+        if (!satisfied
+                && android.app.job.Flags.connectivityEnhancedPendingAndStopReasons()
+                && CompatChanges.isChangeEnabled(
+                        JobStatus
+                        .INTRODUCE_NEW_PENDING_AND_STOP_REASONS_FOR_CONSTRAINT_CONNECTIVITY,
+                        jobStatus.getSourceUid())) {
+            if (network == null || capabilities == null) {
+                final UidDefaultNetworkCallback defaultNetworkCallback =
+                        mCurrentDefaultNetworkCallbacks.get(jobStatus.getSourceUid());
+                if (defaultNetworkCallback != null
+                        && isDefaultNetworkMeteredRestrictedLocked(
+                                jobStatus, defaultNetworkCallback)) {
+                    jobPendingReason = JobScheduler
+                            .PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED;
+                    jobStopReason = JobParameters
+                            .STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED;
+                } else if (defaultNetworkCallback == null
+                        || defaultNetworkCallback.mDefaultNetwork == null) {
+                    jobPendingReason = JobScheduler
+                            .PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE;
+                    jobStopReason = JobParameters
+                            .STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE;
+                }
+            } else if (!isMeteredAllowed(jobStatus, capabilities) && allowsMetered(jobStatus)) {
+                jobPendingReason = JobScheduler
+                        .PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED;
+                jobStopReason = JobParameters
+                        .STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED;
+            }
+        }
+
+        final boolean changed = jobStatus.setConnectivityConstraintSatisfied(nowElapsed, satisfied,
+                jobPendingReason, jobStopReason);
 
         jobStatus.setTransportAffinitiesSatisfied(satisfied && networkMetadata != null
                 && networkMetadata.satisfiesTransportAffinities);
@@ -1515,8 +1583,9 @@ public final class ConnectivityController extends RestrictingController implemen
             return false;
         }
 
+        final int sourceUid = jobs.valueAt(0).getSourceUid();
         UidDefaultNetworkCallback defaultNetworkCallback =
-                mCurrentDefaultNetworkCallbacks.get(jobs.valueAt(0).getSourceUid());
+                mCurrentDefaultNetworkCallbacks.get(sourceUid);
         if (defaultNetworkCallback == null) {
             // This method is only called via a network callback object. That means something
             // changed about a general network characteristic (since we wouldn't be in this
@@ -1525,14 +1594,26 @@ public final class ConnectivityController extends RestrictingController implemen
             return false;
         }
 
+        final boolean enhancedReasons = android.app.job.Flags
+                .connectivityEnhancedPendingAndStopReasons()
+                && CompatChanges.isChangeEnabled(
+                        JobStatus
+                        .INTRODUCE_NEW_PENDING_AND_STOP_REASONS_FOR_CONSTRAINT_CONNECTIVITY,
+                        sourceUid);
+
         final long nowElapsed = sElapsedRealtimeClock.millis();
         boolean changed = false;
         for (int i = jobs.size() - 1; i >= 0; i--) {
             final JobStatus js = jobs.valueAt(i);
-
             final Network net = getNetworkLocked(js);
+            // Changes on the app's default network must trigger a constraint re-evaluation
+            // even if the network evaluates to null due to active restrictions,
+            // ensuring response codes are updated correctly.
             final boolean match = (filterNetwork == null
-                    || Objects.equals(filterNetwork, net));
+                    || Objects.equals(filterNetwork, net)
+                    || (enhancedReasons
+                            && Objects.equals(filterNetwork,
+                                    defaultNetworkCallback.mDefaultNetwork)));
 
             // Update either when we have a network match, or when the
             // job hasn't yet been evaluated against the currently

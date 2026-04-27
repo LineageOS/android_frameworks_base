@@ -186,6 +186,11 @@ public abstract class JobScheduler {
      *
      * @see JobInfo.Builder#setRequiredNetwork(NetworkRequest)
      * @see JobInfo.Builder#setRequiredNetworkType(int)
+     *
+     * Starting from Android version {@link android.os.Build.VERSION_CODES#CINNAMON_BUN},
+     * the system will provide more specific pending reasons such as
+     * {@link #PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE}, and/or
+     * {@link #PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED}
      */
     public static final int PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY = 6;
     /**
@@ -270,6 +275,27 @@ public abstract class JobScheduler {
     @FlaggedApi(Flags.FLAG_ENHANCED_PENDING_AND_STOP_REASONS_API)
     public static final int PENDING_JOB_REASON_DEVICE_STATE_BATTERY_SAVER = 18;
 
+    /**
+     * The requested connectivity constraint is not satisfied because there is no active
+     * network on the device.
+     *
+     * @see JobInfo.Builder#setRequiredNetwork(NetworkRequest)
+     * @see JobInfo.Builder#setRequiredNetworkType(int)
+     */
+    @FlaggedApi(Flags.FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public static final int PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE = 19;
+
+    /**
+     * The requested connectivity constraint is not satisfied because the app is
+     * blocked by Data Saver or other background restrictions from using the available
+     * metered network.
+     *
+     * @see JobInfo.Builder#setRequiredNetwork(NetworkRequest)
+     * @see JobInfo.Builder#setRequiredNetworkType(int)
+     */
+    @FlaggedApi(Flags.FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public static final int PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED = 20;
+
     @Hide
     @IntDef(prefix = {"PENDING_JOB_REASON_"}, value = {
             PENDING_JOB_REASON_UNDEFINED,
@@ -293,6 +319,8 @@ public abstract class JobScheduler {
             PENDING_JOB_REASON_CONSTRAINT_DEADLINE,
             PENDING_JOB_REASON_DEVICE_STATE_THERMAL,
             PENDING_JOB_REASON_DEVICE_STATE_BATTERY_SAVER,
+            PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE,
+            PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface PendingJobReason {

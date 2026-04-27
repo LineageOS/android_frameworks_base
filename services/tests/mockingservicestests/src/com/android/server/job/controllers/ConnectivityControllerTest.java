@@ -16,6 +16,7 @@
 
 package com.android.server.job.controllers;
 
+import static android.app.job.Flags.FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_CONGESTED;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED;
@@ -63,6 +64,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
 import android.app.usage.UsageStatsManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -78,6 +81,8 @@ import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.telephony.CellSignalStrength;
@@ -109,6 +114,7 @@ import java.time.ZoneOffset;
 import java.util.Set;
 
 @RunWith(MockitoJUnitRunner.class)
+@SuppressWarnings("GuardedBy")
 public class ConnectivityControllerTest {
 
     @Mock
@@ -1294,6 +1300,223 @@ public class ConnectivityControllerTest {
     }
 
     @Test
+    @EnableFlags(FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public void testConstraintConnectivity_GranularReasons() {
+        final ArgumentCaptor<NetworkCallback> callbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        doNothing().when(mConnManager).registerNetworkCallback(any(), callbackCaptor.capture());
+
+        final ArgumentCaptor<NetworkCallback> redCallbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        doNothing().when(mConnManager).registerDefaultNetworkCallbackForUid(
+                eq(UID_RED), redCallbackCaptor.capture(), any());
+
+        final ConnectivityController controller = new ConnectivityController(mService,
+                mFlexibilityController);
+        final JobStatus job = spy(createJobStatus(createJob()
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED), UID_RED));
+
+        final NetworkCallback generalCallback = callbackCaptor.getValue();
+
+        // Case 1: No network. Trigger evaluation by starting tracking.
+        doReturn(null).when(mConnManager).getActiveNetwork();
+        controller.maybeStartTrackingJobLocked(job, null);
+        verify(job).setConnectivityConstraintSatisfied(anyLong(), eq(false),
+                eq(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE),
+                eq(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE));
+
+        final NetworkCallback redCallback = redCallbackCaptor.getValue();
+
+        // Case 2: Metered network when unmetered is required (Data Saver OFF - Unrestricted).
+        final Network network = mock(Network.class);
+        final NetworkCapabilities meteredCapabilities = createCapabilitiesBuilder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                .build();
+        // NOT_METERED is not added.
+
+        doReturn(network).when(mConnManager).getActiveNetwork();
+        doReturn(meteredCapabilities).when(mConnManager).getNetworkCapabilities(network);
+
+        // Notify both callbacks about Wifi network being available and unrestricted
+        generalCallback.onAvailable(network);
+        generalCallback.onCapabilitiesChanged(network, meteredCapabilities);
+        redCallback.onAvailable(network);
+        redCallback.onBlockedStatusChanged(network, ConnectivityManager.BLOCKED_REASON_NONE);
+
+        // Re-evaluate.
+        controller.evaluateStateLocked(job);
+        verify(job).setConnectivityConstraintSatisfied(anyLong(), eq(false),
+                eq(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY),
+                eq(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY));
+    }
+
+    @Test
+    @DisableFlags(FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public void testGranularReasons_flagDisabled() {
+        final ConnectivityController controller = new ConnectivityController(mService,
+                mFlexibilityController);
+        final JobStatus job = spy(createJobStatus(createJob()
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED), UID_RED));
+
+        // No network, flag disabled -> expect generic reasons
+        doReturn(null).when(mConnManager).getActiveNetwork();
+        controller.maybeStartTrackingJobLocked(job, null);
+        verify(job).setConnectivityConstraintSatisfied(anyLong(), eq(false),
+                eq(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY),
+                eq(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public void testGranularReasons_meteredRestricted() {
+        final ArgumentCaptor<NetworkCallback> callbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        doNothing().when(mConnManager).registerNetworkCallback(any(), callbackCaptor.capture());
+
+        final ArgumentCaptor<NetworkCallback> redCallbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        doNothing().when(mConnManager).registerDefaultNetworkCallbackForUid(
+                eq(UID_RED), redCallbackCaptor.capture(), any());
+
+        final ConnectivityController controller = new ConnectivityController(mService,
+                mFlexibilityController);
+        final JobStatus job = spy(createJobStatus(createJob()
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY), UID_RED));
+
+        final Network meteredWifi = mock(Network.class);
+        final NetworkCapabilities meteredCapabilities = createCapabilitiesBuilder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                .build();
+
+        // Mock active networks and net policy status (Data Saver ON) BEFORE tracking starts
+        when(mNetPolicyManager.getRestrictBackgroundStatus(eq(UID_RED)))
+                .thenReturn(ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED);
+        doReturn(meteredWifi).when(mConnManager).getActiveNetwork();
+        doReturn(meteredCapabilities).when(mConnManager).getNetworkCapabilities(meteredWifi);
+
+        // Start tracking now. The controller's default network callback will register
+        // with active metered Wifi network and evaluate metered restricted.
+        controller.maybeStartTrackingJobLocked(job, null);
+        final NetworkCallback generalCallback = callbackCaptor.getValue();
+        final NetworkCallback redCallback = redCallbackCaptor.getValue();
+
+        // Trigger callbacks to simulate Restrict Background blocking transition on metered Wifi
+        generalCallback.onAvailable(meteredWifi);
+        generalCallback.onCapabilitiesChanged(meteredWifi, meteredCapabilities);
+        redCallback.onAvailable(meteredWifi);
+        redCallback.onBlockedStatusChanged(meteredWifi,
+                ConnectivityManager.BLOCKED_METERED_REASON_DATA_SAVER);
+
+        // Re-evaluate
+        controller.evaluateStateLocked(job);
+        verify(job).setConnectivityConstraintSatisfied(anyLong(), eq(false),
+                eq(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED),
+                eq(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public void testGranularReasons_meteredRestricted_incompatibleCapabilities() {
+        final ArgumentCaptor<NetworkCallback> callbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        doNothing().when(mConnManager).registerNetworkCallback(any(), callbackCaptor.capture());
+
+        final ArgumentCaptor<NetworkCallback> redCallbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        doNothing().when(mConnManager).registerDefaultNetworkCallbackForUid(
+                eq(UID_RED), redCallbackCaptor.capture(), any());
+
+        final ConnectivityController controller = new ConnectivityController(mService,
+                mFlexibilityController);
+        // Job explicitly requires UNMETERED network
+        final JobStatus job = spy(createJobStatus(createJob()
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED), UID_RED));
+
+        final Network meteredWifi = mock(Network.class);
+        final NetworkCapabilities meteredCapabilities = createCapabilitiesBuilder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                .build();
+        // NOT_METERED is not added, so it is metered.
+
+        // Mock active networks and net policy status (Data Saver ON) BEFORE tracking starts
+        when(mNetPolicyManager.getRestrictBackgroundStatus(eq(UID_RED)))
+                .thenReturn(ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED);
+        doReturn(meteredWifi).when(mConnManager).getActiveNetwork();
+        doReturn(meteredCapabilities).when(mConnManager).getNetworkCapabilities(meteredWifi);
+
+        // Start tracking now.
+        controller.maybeStartTrackingJobLocked(job, null);
+        final NetworkCallback generalCallback = callbackCaptor.getValue();
+        final NetworkCallback redCallback = redCallbackCaptor.getValue();
+
+        // Trigger callbacks
+        generalCallback.onAvailable(meteredWifi);
+        generalCallback.onCapabilitiesChanged(meteredWifi, meteredCapabilities);
+        redCallback.onAvailable(meteredWifi);
+        redCallback.onBlockedStatusChanged(meteredWifi,
+                ConnectivityManager.BLOCKED_METERED_REASON_DATA_SAVER);
+
+        // Re-evaluate
+        controller.evaluateStateLocked(job);
+        // Since the network is metered but the job requires unmetered, the network itself
+        // is incompatible.
+        // It should fallback to the generic constraint connectivity reason.
+        verify(job).setConnectivityConstraintSatisfied(anyLong(), eq(false),
+                eq(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY),
+                eq(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public void testConstraintConnectivity_blockedReasons_nonMetered() {
+        final ArgumentCaptor<NetworkCallback> callbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        doNothing().when(mConnManager).registerNetworkCallback(any(), callbackCaptor.capture());
+
+        final ArgumentCaptor<NetworkCallback> redCallbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        doNothing().when(mConnManager).registerDefaultNetworkCallbackForUid(
+                eq(UID_RED), redCallbackCaptor.capture(), any());
+
+        final ConnectivityController controller = new ConnectivityController(mService,
+                mFlexibilityController);
+        final JobStatus job = spy(createJobStatus(createJob()
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY), UID_RED));
+
+        final Network wifi = mock(Network.class);
+        final NetworkCapabilities wifiCapabilities = createCapabilitiesBuilder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                .build();
+
+        doReturn(wifi).when(mConnManager).getActiveNetwork();
+        doReturn(wifiCapabilities).when(mConnManager).getNetworkCapabilities(wifi);
+
+        // Start tracking now.
+        controller.maybeStartTrackingJobLocked(job, null);
+        final NetworkCallback generalCallback = callbackCaptor.getValue();
+        final NetworkCallback redCallback = redCallbackCaptor.getValue();
+
+        // WiFi network is available, but the app is blocked due to Battery Saver.
+        generalCallback.onAvailable(wifi);
+        generalCallback.onCapabilitiesChanged(wifi, wifiCapabilities);
+        redCallback.onAvailable(wifi);
+        redCallback.onBlockedStatusChanged(wifi,
+                ConnectivityManager.BLOCKED_REASON_BATTERY_SAVER);
+
+        // Re-evaluate
+        controller.evaluateStateLocked(job);
+        // Should fallback to the generic reason instead of NETWORK_UNAVAILABLE
+        verify(job).setConnectivityConstraintSatisfied(anyLong(), eq(false),
+                eq(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY),
+                eq(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY));
+    }
+
+    @Test
     public void testRequestStandbyExceptionLocked() {
         final ConnectivityController controller = new ConnectivityController(mService,
                 mFlexibilityController);
@@ -1685,6 +1908,9 @@ public class ConnectivityControllerTest {
 
     @Test
     public void testIsNetworkInStateForJobRunLocked_Network() {
+        // Advance 2 hours to prevent negative clock difference when MAX_WAIT_TIME is larger
+        // than start time
+        advanceElapsedClock(2 * 3600 * 1000);
         mSetFlagsRule.disableFlags(FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK);
 
         final ArgumentCaptor<NetworkCallback> allNetworkCallbackCaptor =
@@ -1736,12 +1962,14 @@ public class ConnectivityControllerTest {
 
         // Mark system default network as active before identifying system default network.
         onNetworkActiveListener.onNetworkActive();
+        waitForNonDelayedMessagesProcessed();
         assertFalse(controller.isNetworkInStateForJobRunLocked(systemDefaultNetwork));
         assertFalse(controller.isNetworkInStateForJobRunLocked(otherNetwork));
 
         // Identify system default network and mark as active.
         systemDefaultNetworkCallback.onAvailable(systemDefaultNetwork);
         onNetworkActiveListener.onNetworkActive();
+        waitForNonDelayedMessagesProcessed();
         assertTrue(controller.isNetworkInStateForJobRunLocked(systemDefaultNetwork));
         assertFalse(controller.isNetworkInStateForJobRunLocked(otherNetwork));
 

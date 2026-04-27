@@ -254,6 +254,12 @@ public class JobParameters implements Parcelable {
      *
      * @see JobInfo.Builder#setRequiredNetwork(NetworkRequest)
      * @see JobInfo.Builder#setRequiredNetworkType(int)
+     *
+     * Starting from a version of Android following
+     * {@link android.os.Build.VERSION_CODES#CINNAMON_BUN},
+     * the system will provide more specific stop reasons such as
+     * {@link #STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE}, or
+     * {@link #STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED}
      */
     public static final int STOP_REASON_CONSTRAINT_CONNECTIVITY = 7;
     /**
@@ -340,6 +346,25 @@ public class JobParameters implements Parcelable {
     @FlaggedApi(Flags.FLAG_ENHANCED_PENDING_AND_STOP_REASONS_API)
     public static final int STOP_REASON_DEVICE_STATE_BATTERY_SAVER = 18;
 
+    /**
+     * The requested connectivity constraint is no longer satisfied because there is no
+     * active network on the device.
+     */
+    @FlaggedApi(Flags.FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public static final int STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE = 19;
+
+    /**
+     * The requested connectivity constraint is no longer satisfied because the app is
+     * blocked by Data Saver or other background restrictions from using the available
+     * metered network.
+     * <p>
+     * This stop reason specifically identifies when a job is halted due to
+     * restricted data usage, ensuring jobs are not improperly executed under
+     * restricted conditions.
+     */
+    @FlaggedApi(Flags.FLAG_CONNECTIVITY_ENHANCED_PENDING_AND_STOP_REASONS)
+    public static final int STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED = 20;
+
     @Hide
     @IntDef(prefix = {"STOP_REASON_"}, value = {
             STOP_REASON_UNDEFINED,
@@ -361,6 +386,8 @@ public class JobParameters implements Parcelable {
             STOP_REASON_TIMEOUT_ABANDONED,
             STOP_REASON_DEVICE_STATE_THERMAL,
             STOP_REASON_DEVICE_STATE_BATTERY_SAVER,
+            STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE,
+            STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface StopReason {
