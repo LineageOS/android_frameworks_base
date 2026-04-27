@@ -32,7 +32,7 @@ val Kosmos.infiniteGridViewModelFactory by
                     snapshotViewModelFactory = infiniteGridSnapshotViewModelFactory,
                     resetDialogDelegateFactory = qsResetDialogDelegateFactoryKosmos,
                     editTopBarActionsViewModelFactory = editTopBarActionsViewModelFactory,
-                    editModeLayoutTabViewModel = editModeLayoutTabViewModelImpl,
+                    editModeLayoutTabViewModelFactory = editModeLayoutTabViewModelFactory,
                     editModeLayoutTabComposer = editModeLayoutTab,
                     editModeTabsComposer = editModeTabs,
                 )

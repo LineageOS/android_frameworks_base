@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,10 +40,15 @@ import com.android.compose.modifiers.thenIf
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.qs.composefragment.ui.GridAnchor
+import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.TileGrid
+import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
@@ -55,6 +61,16 @@ fun ContentScope.QuickSettingsContent(
     modifier: Modifier = Modifier,
     mediaSquishiness: () -> Float = { 1f },
 ) {
+    // Create the QsShadeComponentsViewModel only if layout mode is enabled
+    val shadeComponentsViewModel: QsShadeComponentsViewModel? =
+        if (QsLayoutMode.isEnabled) {
+            rememberViewModel("QuickSettingsContent") {
+                viewModel.shadeComponentsViewModelFactory.create(isDualShade = false)
+            }
+        } else {
+            null
+        }
+
     QuickSettingsPanelLayout(
         brightness =
             @Composable {
@@ -122,6 +138,7 @@ fun ContentScope.QuickSettingsContent(
                     Box(modifier = Modifier)
                 }
             },
+        ordering = shadeComponentsViewModel?.qsShadeComponents,
         mediaInRow = mediaInRow,
         modifier =
             modifier
@@ -136,6 +153,7 @@ private fun QuickSettingsPanelLayout(
     brightness: @Composable () -> Unit,
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
+    ordering: QsShadeComponentOrdering?,
     mediaInRow: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -160,9 +178,22 @@ private fun QuickSettingsPanelLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = modifier,
         ) {
-            brightness()
-            tiles()
-            media()
+            // ordering is null if layout mode is off
+            if (ordering != null) {
+                ordering.elements.forEach {
+                    key(it) {
+                        when (it) {
+                            QsShadeComponent.BRIGHTNESS -> brightness()
+                            QsShadeComponent.TILES_GRID -> tiles()
+                            QsShadeComponent.MEDIA -> media()
+                        }
+                    }
+                }
+            } else {
+                brightness()
+                tiles()
+                media()
+            }
         }
     }
 }

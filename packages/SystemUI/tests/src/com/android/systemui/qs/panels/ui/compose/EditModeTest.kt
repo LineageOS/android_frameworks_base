@@ -56,7 +56,7 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeLayoutTab
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeTabs
 import com.android.systemui.qs.panels.ui.viewmodel.AvailableEditActions
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
-import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelImpl
+import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridSnapshotViewModelFactory
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
@@ -96,6 +96,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
         val snapshotViewModel = remember { snapshotViewModelFactory.create() }
+        val layoutTabViewModel = remember { kosmos.editModeLayoutTabViewModelFactory.create(false) }
 
         PlatformTheme {
             DefaultEditTileGrid(
@@ -105,7 +106,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
                 snapshotViewModel = snapshotViewModel,
                 topBarActions = remember { mutableStateListOf() },
                 onStopEditing = {},
-                layoutTabViewModel = kosmos.editModeLayoutTabViewModelImpl,
+                layoutTabViewModel = layoutTabViewModel,
                 layoutTabComposer = kosmos.editModeLayoutTab,
                 editModeTabsComposer = kosmos.editModeTabs,
             ) { action ->

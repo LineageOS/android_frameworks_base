@@ -22,6 +22,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.detailsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.iconTilesViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.textFeedbackContentViewModelFactory
+import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 
 val Kosmos.infiniteGridLayout by
     Kosmos.Fixture {
@@ -31,5 +32,6 @@ val Kosmos.infiniteGridLayout by
             infiniteGridViewModelFactory,
             textFeedbackContentViewModelFactory,
             tileHapticsViewModelFactory,
+            fakeShadeModeInteractor,
         )
     }

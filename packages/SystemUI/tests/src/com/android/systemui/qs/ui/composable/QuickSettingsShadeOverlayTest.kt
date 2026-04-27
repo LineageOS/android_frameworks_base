@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -44,8 +45,14 @@ import com.android.systemui.flags.DesktopSizing
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
+import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
 import com.android.systemui.qs.panels.data.repository.defaultLargeTilesRepository
 import com.android.systemui.qs.panels.domain.interactor.iconTilesInteractor
+import com.android.systemui.qs.panels.domain.interactor.qsShadeComponentsInteractor
+import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.viewmodel.detailsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
@@ -253,4 +260,98 @@ class QuickSettingsShadeOverlayTest : SysuiTestCase() {
 
     private fun hasPaneTitle(title: String): SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
+
+    @Test
+    @EnableFlags(QsLayoutMode.FLAG_NAME)
+    fun testComponentOrderChanges() =
+        kosmos.runTest {
+            currentTilesInteractor.setTiles(listOf(TileSpec.create("airplane")))
+            kosmos.setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
+
+            val order1 =
+                QsShadeComponentOrdering(
+                    listOf(
+                        QsShadeComponent.TILES_GRID,
+                        QsShadeComponent.MEDIA,
+                        QsShadeComponent.BRIGHTNESS,
+                    )
+                )
+            qsShadeComponentsInteractor.setQsDualShadeComponents(order1)
+
+            composeTestRule.setQSShadeOverlay()
+            composeTestRule.waitForIdle()
+
+            val tilesNode = composeTestRule.onNodeWithTag("element:airplane")
+            val mediaNode = composeTestRule.onNodeWithTag(resIdToTestTag("media_carousel"))
+            val brightnessNode = composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider"))
+
+            val tilesBounds1 = tilesNode.getBoundsInRoot()
+            val mediaBounds1 = mediaNode.getBoundsInRoot()
+            val brightnessBounds1 = brightnessNode.getBoundsInRoot()
+
+            assertThat(tilesBounds1.top).isLessThan(mediaBounds1.top)
+            assertThat(mediaBounds1.top).isLessThan(brightnessBounds1.top)
+
+            val order2 =
+                QsShadeComponentOrdering(
+                    listOf(
+                        QsShadeComponent.BRIGHTNESS,
+                        QsShadeComponent.MEDIA,
+                        QsShadeComponent.TILES_GRID,
+                    )
+                )
+            qsShadeComponentsInteractor.setQsDualShadeComponents(order2)
+            composeTestRule.waitForIdle()
+
+            val tilesBounds2 = tilesNode.getBoundsInRoot()
+            val mediaBounds2 = mediaNode.getBoundsInRoot()
+            val brightnessBounds2 = brightnessNode.getBoundsInRoot()
+
+            assertThat(brightnessBounds2.top).isLessThan(mediaBounds2.top)
+            assertThat(mediaBounds2.top).isLessThan(tilesBounds2.top)
+        }
+
+    @Test
+    @EnableFlags(QsLayoutMode.FLAG_NAME)
+    fun testBrightnessVisibility_withManyTiles() =
+        kosmos.runTest {
+            // Set a lot of large tiles to make sure that the grid's height is taller than the
+            // viewport
+            val tileSpecs = (1..50).map { TileSpec.create("tile_$it") }
+            currentTilesInteractor.setTiles(tileSpecs)
+            iconTilesInteractor.setLargeTiles(tileSpecs.toSet())
+
+            val order1 =
+                QsShadeComponentOrdering(
+                    listOf(
+                        QsShadeComponent.TILES_GRID,
+                        QsShadeComponent.MEDIA,
+                        QsShadeComponent.BRIGHTNESS,
+                    )
+                )
+            qsShadeComponentsInteractor.setQsDualShadeComponents(order1)
+
+            composeTestRule.setQSShadeOverlay()
+            composeTestRule.waitForIdle()
+
+            val brightnessSliderNode =
+                composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider"))
+
+            // Assert that brightness is visible with tiles above it
+            brightnessSliderNode.assertIsDisplayed()
+
+            val order2 =
+                QsShadeComponentOrdering(
+                    listOf(
+                        QsShadeComponent.MEDIA,
+                        QsShadeComponent.BRIGHTNESS,
+                        QsShadeComponent.TILES_GRID,
+                    )
+                )
+            qsShadeComponentsInteractor.setQsDualShadeComponents(order2)
+            composeTestRule.waitForIdle()
+
+            // Assert that brightness is visible with tiles below it
+            brightnessSliderNode.assertIsDisplayed()
+        }
 }

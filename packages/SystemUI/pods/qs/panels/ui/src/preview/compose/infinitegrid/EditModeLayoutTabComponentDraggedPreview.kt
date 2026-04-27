@@ -36,7 +36,7 @@ private fun EditLayoutTabComponentDraggedPreview() {
 fun EditLayoutTabComponentDraggedScreen() {
     // Drag brightness down over the tiles, they should swap places
     val viewmodel = remember {
-        EditModeLayoutTabViewModelImpl().apply {
+        EditModeLayoutTabViewModelImpl(fakeShadeComponentsViewModelFactory, false).apply {
             onDragStart(QsShadeComponent.BRIGHTNESS, 0)
             onDrag(300, 0)
         }
