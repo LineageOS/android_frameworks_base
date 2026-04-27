@@ -18,6 +18,7 @@ package com.android.systemui.screencapture.sharescreen.largescreen.ui.compose
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,9 +47,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.android.systemui.res.R
@@ -201,16 +208,20 @@ private fun DisclaimerText(targetsViewModel: TargetsViewModel, requestingAppName
 private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
     val checked by targetsViewModel.captureAudio
 
-    val audioSwitchA11yDescription =
-        stringResource(
-            if (checked) R.string.screen_share_a11y_tab_audio_on
-            else R.string.screen_share_a11y_tab_audio_off
-        )
+    val stateDescriptionText =
+        stringResource(if (checked) R.string.switch_bar_on else R.string.switch_bar_off)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier.fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(checked)
+                    stateDescription = stateDescriptionText
+                }
+                .clickable { targetsViewModel.setCaptureAudio(!checked) },
     ) {
         LoadingIcon(
             icon =
@@ -229,11 +240,8 @@ private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
         )
         Switch(
             checked = checked,
-            onCheckedChange = targetsViewModel::setCaptureAudio,
-            modifier =
-                Modifier.height(20.dp).width(52.dp).semantics {
-                    this.contentDescription = audioSwitchA11yDescription
-                },
+            onCheckedChange = null,
+            modifier = Modifier.height(20.dp).width(52.dp).clearAndSetSemantics {},
             thumbContent =
                 if (checked) {
                     {
