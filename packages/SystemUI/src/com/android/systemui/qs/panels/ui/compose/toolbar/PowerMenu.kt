@@ -77,9 +77,7 @@ fun PowerMenu(
         popupPositionProvider = AnchorBottomEndProvider,
         properties =
             PopupProperties(
-                flags =
-                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                flags = WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 dismissOnClickOutside = true,
                 dismissOnBackPress = true,
             ),
