@@ -764,6 +764,7 @@ class DesktopTasksController(
         finishWct: WindowContainerTransaction,
         returnToApp: Boolean,
         activeDeskIdOnRecentsStart: Int?,
+        skipReorder: Boolean = false,
         userId: Int = shellController.currentUserId,
     ) {
         logV(
@@ -830,6 +831,7 @@ class DesktopTasksController(
                     // apply.
                     skipUpdatingExitDesktopListener = true,
                     exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
+                    skipReorder = skipReorder,
                 )
             runOnTransitStart?.invoke(transition)
         }
@@ -3587,6 +3589,7 @@ class DesktopTasksController(
                     removingLastTaskId = null,
                     shouldEndUpAtHome = false,
                     exitReason = ExitReason.TASK_MOVED_FROM_DESK,
+                    skipReorder = true,
                 )
             } else {
                 null
@@ -4096,11 +4099,18 @@ class DesktopTasksController(
         skipUpdatingExitDesktopListener: Boolean = false,
         exitReason: ExitReason,
         removeTasks: Boolean = true,
+        /**
+         * Whether to skip reordering the desk task to the bottom of the stack. If true, the desk
+         * task will be kept directly behind a fullscreen/split task to maintain a valid
+         * back-navigation target.
+         */
+        skipReorder: Boolean = false,
     ): RunOnTransitStart? {
         logV(
             "performDesktopExitCleanUp deskId=%d displayId=%d userId=%d willExitDesktop=%b " +
                 "removingLastTaskId=%d shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b " +
-                "skipUpdatingExitDesktopListener=%b exitReason=%s, removeTasks=%b",
+                "skipUpdatingExitDesktopListener=%b exitReason=%s, removeTasks=%b " +
+                "skipReorder=%b",
             deskId,
             displayId,
             userId,
@@ -4111,6 +4121,7 @@ class DesktopTasksController(
             skipUpdatingExitDesktopListener,
             exitReason,
             removeTasks,
+            skipReorder,
         )
         if (!willExitDesktop) return null
         if (
@@ -4159,6 +4170,7 @@ class DesktopTasksController(
                 userId = userId,
                 displayId = displayId,
                 exitReason = exitReason,
+                skipReorder = skipReorder,
             )
         }
     }
@@ -5657,6 +5669,10 @@ class DesktopTasksController(
                         // If the last task is moved from the display, it should go to home.
                         destinationDisplayId != taskInfo.displayId,
                     exitReason = exitReason,
+                    // Keep desk behind the fullscreen task to maintain Back target.
+                    skipReorder =
+                        Flags.enablePreserveDesktopZOrderOnExit() &&
+                            cleanupDisplayId == destinationDisplayId,
                 )
             } else {
                 null
@@ -6340,6 +6356,7 @@ class DesktopTasksController(
         displayId: Int,
         switchingUser: Boolean = false,
         exitReason: ExitReason,
+        skipReorder: Boolean = false,
     ): RunOnTransitStart? {
         if (deskId == null) return null
         // Make sure to cancel any scheduled deactivations.
@@ -6348,7 +6365,7 @@ class DesktopTasksController(
             displayId = displayId,
             userId = userId,
         )
-        desksOrganizer.deactivateDesk(wct, deskId)
+        desksOrganizer.deactivateDesk(wct, deskId, skipReorder)
         return RunOnTransitStart { transition ->
             desksTransitionObserver.addPendingTransition(
                 DeskTransition.DeactivateDesk(
