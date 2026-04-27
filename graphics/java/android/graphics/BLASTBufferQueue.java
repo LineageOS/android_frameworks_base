@@ -61,6 +61,13 @@ public final class BLASTBufferQueue {
             long ptr, CornerRadiiCallback callback);
     private static native IBinder nativeGetIBinder(long nativeObject);
 
+    private static native boolean nativeAidlSyncNextTransaction(long ptr,
+            ITransactionReadyCallback callback, boolean acquireSingleBuffer);
+    private static native void nativeAidlStopContinuousSyncTransaction(long ptr);
+    private static native void nativeAidlUpdate(
+            long ptr, long surfaceControl, long width, long height, int format);
+    private static native void nativeAidlMergeWithNextTransaction(long ptr, long transactionPtr);
+
     public interface WaitForBufferReleaseCallback {
         /**
          * Indicates that the client is waiting on buffer release
@@ -266,5 +273,37 @@ public final class BLASTBufferQueue {
             // is complete (see https://errorprone.info/bugpattern/UnsafeFinalization)
             Reference.reachabilityFence(this);
         }
+    }
+
+    /**
+     * Send a callback that accepts a transaction to BBQ, directly using the AIDL method.
+     */
+    public boolean aidlSyncNextTransaction(
+            boolean acquireSingleBuffer, @NonNull ITransactionReadyCallback callback) {
+        return nativeAidlSyncNextTransaction(mNativeObject, callback, acquireSingleBuffer);
+    }
+
+    /**
+     * Tell BBQ to stop acquiring buffers into a single transaction, directly using the AIDL method.
+     */
+    public void aidlStopContinuousSyncTransaction() {
+        nativeAidlStopContinuousSyncTransaction(mNativeObject);
+    }
+
+    /**
+     * Updates {@link SurfaceControl}, size, and format for a particular BLASTBufferQueue, directly
+     * using the AIDL method.
+     */
+    public void aidlUpdate(
+            SurfaceControl sc, int width, int height, @PixelFormat.Format int format) {
+        nativeAidlUpdate(mNativeObject, sc.mNativeObject, width, height, format);
+    }
+
+    /**
+     * Merge the transaction passed in to the next transaction in BlastBufferQueue, directly using
+     * the AIDL method.
+     */
+    public void aidlMergeWithNextTransaction(SurfaceControl.Transaction t) {
+        nativeAidlMergeWithNextTransaction(mNativeObject, t.mNativeObject);
     }
 }
