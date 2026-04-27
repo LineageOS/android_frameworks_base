@@ -19,10 +19,12 @@ package com.android.systemui.authentication.data.repository
 import android.annotation.UserIdInt
 import android.app.admin.DevicePolicyManager
 import android.content.Context
+import android.content.Intent
 import android.content.IntentFilter
 import android.os.UserHandle
 import android.security.Flags.lockscreenIndicateDuplicateGuesses
 import android.security.Flags.secureLockDevice
+import android.security.Flags.userLockscreenKnowledgeFactorChangedBroadcast
 import android.text.ShowSecretsSetting
 import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced as launch
@@ -281,7 +283,11 @@ constructor(
                     .broadcastFlow(
                         filter =
                             IntentFilter(
-                                DevicePolicyManager.ACTION_DEVICE_POLICY_MANAGER_STATE_CHANGED
+                                if (userLockscreenKnowledgeFactorChangedBroadcast()) {
+                                    Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED
+                                } else {
+                                    DevicePolicyManager.ACTION_DEVICE_POLICY_MANAGER_STATE_CHANGED
+                                }
                             ),
                         user = UserHandle.of(selectedUserId),
                     )

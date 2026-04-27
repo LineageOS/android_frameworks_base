@@ -264,7 +264,13 @@ class AuthenticationRepositoryTest : SysuiTestCase() {
     private fun dispatchBroadcast() {
         fakeBroadcastDispatcher.sendIntentToMatchingReceiversOnly(
             context,
-            Intent(DevicePolicyManager.ACTION_DEVICE_POLICY_MANAGER_STATE_CHANGED),
+            Intent(
+                if (android.security.Flags.userLockscreenKnowledgeFactorChangedBroadcast()) {
+                    Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED
+                } else {
+                    DevicePolicyManager.ACTION_DEVICE_POLICY_MANAGER_STATE_CHANGED
+                }
+            ),
         )
     }
 
