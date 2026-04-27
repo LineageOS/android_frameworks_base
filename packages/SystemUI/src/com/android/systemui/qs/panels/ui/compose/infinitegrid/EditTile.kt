@@ -45,6 +45,8 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -81,7 +83,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
@@ -99,6 +100,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -221,7 +223,6 @@ import com.android.systemui.qs.panels.ui.viewmodel.InfiniteGridSnapshotViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
 import com.android.systemui.qs.shared.model.groupAndSort
-import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -1190,6 +1191,7 @@ private fun LazyGridItemScope.TileGridCell(
         LaunchedEffect(dragAndDropState.dragInProgress) {
             isSelectable = !dragAndDropState.dragInProgress
         }
+        val interactionSource = remember { MutableInteractionSource() }
         val selectableModifier = Modifier.selectableTile(cell.tile.tileSpec, selectionState)
         val draggableModifier =
             Modifier.dragAndDropTileSource(
@@ -1244,9 +1246,10 @@ private fun LazyGridItemScope.TileGridCell(
                         customActions = actions
                     }
                 }
-                .borderOnFocus(
-                    MaterialTheme.colorScheme.secondary,
-                    CornerSize(InactiveTileCornerRadius),
+                .indication(
+                    interactionSource = interactionSource,
+                    indication =
+                        ripple(focusRingShape = RoundedCornerShape(InactiveTileCornerRadius)),
                 )
                 .thenIf(isSelectable) { draggableModifier }
                 .tileBackground(
@@ -1254,7 +1257,7 @@ private fun LazyGridItemScope.TileGridCell(
                     alpha = { containerAlpha },
                     color = { colors.background },
                 )
-                .keyboardShortcuts(cell.tile.tileSpec, selectionState) {
+                .keyboardShortcuts(cell.tile.tileSpec, selectionState, interactionSource) {
                     onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
                 }
                 .thenIf(isSelectable) { selectableModifier }
@@ -1345,6 +1348,7 @@ private fun AvailableTileGridCell(
                 // from the accessibility tree, preventing a DuplicateClickableBoundsCheck failure.
                 .clearAndSetSemantics {}
         ) {
+            val interactionSource = remember { MutableInteractionSource() }
             val draggableModifier =
                 if (cell.isCurrent || !canLayoutTile) {
                     Modifier
@@ -1360,12 +1364,15 @@ private fun AvailableTileGridCell(
             Box(
                 Modifier.then(draggableModifier)
                     .fillMaxSize()
-                    .borderOnFocus(
-                        MaterialTheme.colorScheme.secondary,
-                        CornerSize(InactiveTileCornerRadius),
+                    .indication(
+                        interactionSource = interactionSource,
+                        indication =
+                            ripple(focusRingShape = RoundedCornerShape(InactiveTileCornerRadius)),
                     )
                     .tileBackground(cornerRadius = InactiveTileCornerRadius) { colors.background }
                     .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
                         enabled = !cell.isCurrent,
                         onClick = onClick,
                         onClickLabel = clickLabel,
@@ -1553,9 +1560,10 @@ private fun Modifier.tileBackground(
 private fun Modifier.keyboardShortcuts(
     tileSpec: TileSpec,
     selectionState: MutableSelectionState,
+    interactionSource: MutableInteractionSource,
     onResize: () -> Unit,
 ): Modifier {
-    return focusable().onKeyEvent {
+    return focusable(interactionSource = interactionSource).onKeyEvent {
         if (it.type != KeyEventType.KeyUp) {
             false
         } else {
