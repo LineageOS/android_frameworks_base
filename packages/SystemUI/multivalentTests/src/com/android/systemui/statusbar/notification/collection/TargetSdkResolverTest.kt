@@ -142,7 +142,8 @@ class TargetSdkResolverTest : SysuiTestCase() {
                 /* isBubble = */ false,
                 /* proposedImportance = */ 0,
                 /* sensitiveContent = */ false,
-                /* summarization = */ null
+                /* summarization = */ null,
+                /* highestPriorityMatchingRule = */ 0,
         )
     }
 }

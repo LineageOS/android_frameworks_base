@@ -21188,6 +21188,110 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertThat(r.getChannel().isBundleChannel()).isTrue();
     }
 
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testApplyAdjustment_notificationRules_highestPriorityMatchingRule()
+            throws Exception {
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        mService.addNotification(r);
+
+        mBinderService.allowAssistantAdjustment(mUserId, KEY_NOTIFICATION_RULES);
+        NotificationRule first = createHighlightRule(101, true);
+        NotificationRule second = createBundleRule(102, true);
+        mBinderService.addNotificationRule(mUserId, first, 0);
+        mBinderService.addNotificationRule(mUserId, second, 1);
+
+        Bundle signals = new Bundle();
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(first.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        Adjustment adjustment = new Adjustment(r.getSbn().getPackageName(), r.getKey(), signals,
+                "", r.getUser().getIdentifier());
+
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+        assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(first.getId());
+
+        // Confirm that the ranking information contains the highest priority matching rule ID
+        // mListenerInfo needs to be from systemui or assistant for it to be included
+        doReturn(true).when(mListenerInfo).isSystemUi();
+        NotificationRankingUpdate nru = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.Ranking ranking =
+                nru.getRankingMap().getRawRankingObject(r.getKey());
+        assertThat(ranking.getHighestPriorityMatchingRule()).isEqualTo(first.getId());
+
+        // also match second rule now; but because it's lower priority, highest proiryt matching
+        // rule ID won't change
+        Bundle signals2 = new Bundle();
+        rules.add(second.getId());
+        Adjustment adjustment2 = new Adjustment(r.getSbn().getPackageName(), r.getKey(), signals2,
+                "", r.getUser().getIdentifier());
+
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment2);
+        waitForIdle();
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(first.getId());
+
+        // Confirm that the ranking information has also been updated
+        NotificationRankingUpdate nru2 = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.Ranking ranking2 =
+                nru2.getRankingMap().getRawRankingObject(r.getKey());
+        assertThat(ranking2.getHighestPriorityMatchingRule()).isEqualTo(first.getId());
+
+        // now remove the higher-priority rule from the match list; highest priority matching
+        // rule should now be the second one.
+        Bundle signals3 = new Bundle();
+        rules.remove(Integer.valueOf(first.getId()));
+        Adjustment adjustment3 = new Adjustment(r.getSbn().getPackageName(), r.getKey(), signals3,
+                "", r.getUser().getIdentifier());
+
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment3);
+        waitForIdle();
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(second.getId());
+
+        // Confirm that the ranking information has also been updated
+        NotificationRankingUpdate nru3 = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.Ranking ranking3 =
+                nru3.getRankingMap().getRawRankingObject(r.getKey());
+        assertThat(ranking3.getHighestPriorityMatchingRule()).isEqualTo(second.getId());
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testMatchingRuleIdInRanking_onlyForSysUi() throws Exception {
+        // create a notification matching a rule
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        mService.addNotification(r);
+
+        mBinderService.allowAssistantAdjustment(mUserId, KEY_NOTIFICATION_RULES);
+        NotificationRule first = createHighlightRule(101, true);
+        mBinderService.addNotificationRule(mUserId, first, 0);
+
+        Bundle signals = new Bundle();
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(first.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        Adjustment adjustment = new Adjustment(r.getSbn().getPackageName(), r.getKey(), signals,
+                "", r.getUser().getIdentifier());
+
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        waitForIdle();
+
+        // if the listener is systemui: matching rule is included
+        doReturn(true).when(mListenerInfo).isSystemUi();
+        NotificationRankingUpdate nruSysUi = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.Ranking rankingSysUi =
+                nruSysUi.getRankingMap().getRawRankingObject(r.getKey());
+        assertThat(rankingSysUi.getHighestPriorityMatchingRule()).isEqualTo(first.getId());
+
+        // if the listener is not systemui: matching rule is not included
+        doReturn(false).when(mListenerInfo).isSystemUi();
+        NotificationRankingUpdate nruNotSysui = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.Ranking rankingNotSysui =
+                nruNotSysui.getRankingMap().getRawRankingObject(r.getKey());
+        assertThat(rankingNotSysui.getHighestPriorityMatchingRule()).isEqualTo(0);
+    }
+
     @EnableFlags(FLAG_NOTIFICATION_BITMAP_OFFLOADING)
     public void verifyOffloadedBitmapRemovedOnNLSRelease() throws Exception {
         final Uri offloadUri = ContentUris.withAppendedId(BitmapOffloadContract.CONTENT_URI, 0);

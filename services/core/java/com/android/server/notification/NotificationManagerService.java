@@ -13372,6 +13372,12 @@ public class NotificationManagerService extends SystemService {
                 }
             }
 
+            int highestPriorityRule = 0;
+            if (nmContextualDisplayLaunch() && info != null && info.isSystemUi()) {
+                // only send matching rule ID to system UI
+                highestPriorityRule = record.getHighestPriorityMatchingRule();
+            }
+
             ranking.populate(
                     key,
                     rankings.size(),
@@ -13396,7 +13402,8 @@ public class NotificationManagerService extends SystemService {
                     record.getNotification().isBubbleNotification(),
                     record.getProposedImportance(),
                     hasSensitiveContent,
-                    summarization
+                    summarization,
+                    highestPriorityRule
             );
             rankings.add(ranking);
         }

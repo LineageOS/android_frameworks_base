@@ -60,6 +60,7 @@ public class RankingBuilder {
     private int mProposedImportance = IMPORTANCE_UNSPECIFIED;
     private boolean mSensitiveContent = false;
     private String mSummarization = null;
+    private int mHighestPriorityMatchingRule = 0;
 
     public RankingBuilder() {
     }
@@ -89,6 +90,7 @@ public class RankingBuilder {
         mProposedImportance = ranking.getProposedImportance();
         mSensitiveContent = ranking.hasSensitiveContent();
         mSummarization = ranking.getSummarization();
+        mHighestPriorityMatchingRule = ranking.getHighestPriorityMatchingRule();
     }
 
     public RankingBuilder(StatusBarNotification sbn) {
@@ -121,7 +123,8 @@ public class RankingBuilder {
                 mIsBubble,
                 mProposedImportance,
                 mSensitiveContent,
-                mSummarization);
+                mSummarization,
+                mHighestPriorityMatchingRule);
         return ranking;
     }
 
@@ -243,6 +246,11 @@ public class RankingBuilder {
 
     public RankingBuilder setSummarization(String summary) {
         mSummarization = summary;
+        return this;
+    }
+
+    public RankingBuilder setHighestPriorityMatchingRule(int ruleId) {
+        mHighestPriorityMatchingRule = ruleId;
         return this;
     }
 

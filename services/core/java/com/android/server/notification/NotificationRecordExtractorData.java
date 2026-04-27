@@ -44,6 +44,7 @@ public final class NotificationRecordExtractorData {
     private final ArrayList<CharSequence> mSmartReplies;
     private final int mImportance;
     private final int mProposedImportance;
+    private final int mHighestPriorityMatchingRule;
 
     // These fields may not trigger a reranking but diffs here may be logged.
     private final float mRankingScore;
@@ -70,7 +71,8 @@ public final class NotificationRecordExtractorData {
                 r.isConversation(),
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
-                r.getSummarization());
+                r.getSummarization(),
+                r.getHighestPriorityMatchingRule());
     }
 
     NotificationRecordExtractorData(int position, int visibility, boolean showBadge,
@@ -80,7 +82,7 @@ public final class NotificationRecordExtractorData {
             ArrayList<Notification.Action> systemSmartActions,
             ArrayList<CharSequence> smartReplies, int importance, float rankingScore,
             boolean isConversation, int proposedImportance, boolean sensitiveContent,
-            String summarization) {
+            String summarization, int highestPriorityMatchingRule) {
         mPosition = position;
         mVisibility = visibility;
         mShowBadge = showBadge;
@@ -100,6 +102,7 @@ public final class NotificationRecordExtractorData {
         mProposedImportance = proposedImportance;
         mSensitiveContent = sensitiveContent;
         mSummarization = summarization;
+        mHighestPriorityMatchingRule = highestPriorityMatchingRule;
     }
 
     // Returns whether the provided NotificationRecord differs from the cached data in any way.
@@ -121,7 +124,8 @@ public final class NotificationRecordExtractorData {
                 || mImportance != r.getImportance()
                 || mProposedImportance != r.getProposedImportance()
                 || mSensitiveContent != r.hasSensitiveContent()
-                || !Objects.equals(mSummarization, r.getSummarization());
+                || !Objects.equals(mSummarization, r.getSummarization())
+                || mHighestPriorityMatchingRule != r.getHighestPriorityMatchingRule();
     }
 
     // Returns whether the NotificationRecord has a change from this data for which we should
@@ -146,7 +150,8 @@ public final class NotificationRecordExtractorData {
                 || mIsConversation != r.isConversation()
                 || mProposedImportance != r.getProposedImportance()
                 || mSensitiveContent != r.hasSensitiveContent()
-                || !Objects.equals(mSummarization, r.getSummarization());
+                || !Objects.equals(mSummarization, r.getSummarization())
+                || mHighestPriorityMatchingRule != r.getHighestPriorityMatchingRule();
     }
 
     boolean shouldRemoveAdjustmentAutogrouping(NotificationRecord r) {
