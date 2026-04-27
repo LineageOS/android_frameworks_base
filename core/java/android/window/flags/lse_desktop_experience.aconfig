@@ -1050,6 +1050,16 @@ flag {
 }
 
 flag {
+    name: "fallback_wallpaper_dim_amount_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Handle the fallback wallpaper when applying dim amount on external displays"
+    bug: "504505869"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "filter_events_from_irrelevant_devices_in_drag_move_resize"
     namespace: "lse_desktop_experience"
     description: "Filters motion events from input devices whose events haven't started the drag /n"
