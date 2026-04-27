@@ -35,6 +35,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.lang.reflect.Field;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
@@ -285,15 +287,21 @@ public class TestableLooper {
         }
     }
 
-    public void moveTimeForward(long milliSeconds) {
+    /**
+     * Increments the 'when' for messages in the queue.
+     * @param milliSeconds the number to increment the message 'when's by.
+     * @return any message copies that were created.
+     */
+    public List<Message> moveTimeForward(long milliSeconds) {
         if (isAtLeastBaklava()) {
-            moveTimeForwardBaklava(milliSeconds);
+            return moveTimeForwardBaklava(milliSeconds);
         } else {
             moveTimeForwardLegacy(milliSeconds);
+            return new ArrayList<>();
         }
     }
 
-    private void moveTimeForwardBaklava(long milliSeconds) {
+    private List<Message> moveTimeForwardBaklava(long milliSeconds) {
         // Drain all Messages from the queue.
         Queue<Message> messages = new ArrayDeque<>();
         while (true) {
@@ -311,6 +319,7 @@ public class TestableLooper {
             messages.add(message);
         }
 
+        List<Message> newMessages = new ArrayList<>();
         // Repost all Messages back to the queue with a new time.
         while (true) {
             Message message = messages.poll();
@@ -333,9 +342,11 @@ public class TestableLooper {
                 message = newMessage;
             }
 
+            newMessages.add(message);
             // Send the Message back to its Handler to be re-enqueued.
             handler.sendMessageAtTime(message, when);
         }
+        return newMessages;
     }
 
     private void moveTimeForwardLegacy(long milliSeconds) {
