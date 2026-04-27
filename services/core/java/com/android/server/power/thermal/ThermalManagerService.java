@@ -2335,8 +2335,6 @@ public class ThermalManagerService extends SystemService {
 
                 if (mCachedHeadrooms.contains(forecastSeconds)) {
                     float headroom = mCachedHeadrooms.get(forecastSeconds);
-                    // TODO(b/360486877): add new API status enum or a new atom field to
-                    //                    differentiate success from reading cache or not
                     FrameworkStatsLog.write(THERMAL_HEADROOM_CALLED,
                             /* uid= */ Binder.getCallingUid(),
                             /* status= */ THERMAL_HEADROOM_CALLED__API_STATUS__SUCCESS,
@@ -2370,8 +2368,6 @@ public class ThermalManagerService extends SystemService {
                     if (samples.size() < MINIMUM_SAMPLE_COUNT) {
                         if (mSamples.size() == 1 && mCachedHeadrooms.contains(0)) {
                             // if only one sensor name exists, then try reading the cache
-                            // TODO(b/360486877): add new API status enum or a new atom field to
-                            //                    differentiate success from reading cache or not
                             float headroom = mCachedHeadrooms.get(0);
                             FrameworkStatsLog.write(THERMAL_HEADROOM_CALLED,
                                     /* uid= */ Binder.getCallingUid(),
