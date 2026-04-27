@@ -58,10 +58,11 @@ import com.android.systemui.statusbar.notification.collection.provider.LaunchFul
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import com.android.systemui.statusbar.notification.headsup.headsUpManager
 import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
+import com.android.systemui.statusbar.notification.interruption.FullScreenIntentDecisionProvider.DecisionImpl as FullScreenIntentDecision
 import com.android.systemui.statusbar.notification.interruption.HeadsUpViewBinder
-import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProvider.FullScreenIntentDecision
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionDecisionLogger
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionDecisionProvider
+import com.android.systemui.statusbar.notification.interruption.VisualInterruptionDecisionProviderImpl.FullScreenIntentDecisionImpl
 import com.android.systemui.statusbar.notification.row.mockNotificationActionClickManager
 import com.android.systemui.statusbar.notification.shared.LaunchNewFsiOnUpdate
 import com.android.systemui.testKosmos
@@ -218,7 +219,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
             setDefaultShouldHeadsUp(false)
 
             // Set the default FSI decision
-            setDefaultShouldFullScreen(FullScreenIntentDecision.NO_FULL_SCREEN_INTENT)
+            setDefaultShouldFullScreen(FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
         }
 
     @Test
@@ -340,7 +341,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     @Test
     fun testOnEntryAdded_shouldNotFullScreen() =
         kosmos.runTest {
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
             collectionListener.onEntryAdded(entry)
             verify(launchFullScreenIntentProvider, never()).launchFullScreenIntent(any())
         }
@@ -1222,13 +1223,13 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun onEntryAdded_whenNotLaunchingFSI_doesLogDecision() =
         kosmos.runTest {
             // GIVEN A new notification can't FSI
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
             collectionListener.onEntryAdded(entry)
 
             verify(launchFullScreenIntentProvider, never()).launchFullScreenIntent(any())
             verifyLoggedFullScreenIntentDecision(
                 entry,
-                FullScreenIntentDecision.NO_FULL_SCREEN_INTENT,
+                FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT,
             )
         }
 
@@ -1435,7 +1436,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun onEntryUpdated_withNewFsi_doesLaunch() =
         kosmos.runTest {
             // GIVEN A new notification without an FSI.
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
             collectionListener.onEntryAdded(entry)
 
             // CHECK not launched on add
@@ -1455,7 +1456,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun onEntryUpdated_withNewFsi_doesNotLaunch_withFlagDisabled() =
         kosmos.runTest {
             // GIVEN A new notification without an FSI.
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
             collectionListener.onEntryAdded(entry)
 
             // CHECK not launched on add
@@ -1475,7 +1476,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
     fun onEntryUpdated_withNewFsiBlockedOnlyByDnd_isCandidateForFSIReconsideration() =
         kosmos.runTest {
             // GIVEN A new notification without an FSI.
-            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FULL_SCREEN_INTENT)
+            setShouldFullScreen(entry, FullScreenIntentDecision.NO_FSI_NO_FULL_SCREEN_INTENT)
             collectionListener.onEntryAdded(entry)
 
             // CHECK not launched on add
@@ -1540,32 +1541,32 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
             .thenReturn(DecisionImpl(should))
     }
 
-    private fun Kosmos.setDefaultShouldFullScreen(originalDecision: FullScreenIntentDecision) {
+    private fun Kosmos.setDefaultShouldFullScreen(fsiDecision: FullScreenIntentDecision) {
         val provider = visualInterruptionDecisionProvider
         whenever(provider.makeUnloggedFullScreenIntentDecision(any())).thenAnswer {
             val entry: NotificationEntry = it.getArgument(0)
-            FullScreenIntentDecisionImpl(entry, originalDecision)
+            FullScreenIntentDecisionImpl(entry, fsiDecision)
         }
     }
 
     private fun Kosmos.setShouldFullScreen(
         entry: NotificationEntry,
-        originalDecision: FullScreenIntentDecision,
+        fsiDecision: FullScreenIntentDecision,
     ) {
         whenever(visualInterruptionDecisionProvider.makeUnloggedFullScreenIntentDecision(entry))
-            .thenAnswer { FullScreenIntentDecisionImpl(entry, originalDecision) }
+            .thenAnswer { FullScreenIntentDecisionImpl(entry, fsiDecision) }
     }
 
     private fun Kosmos.verifyLoggedFullScreenIntentDecision(
         entry: NotificationEntry,
-        originalDecision: FullScreenIntentDecision,
+        fsiDecision: FullScreenIntentDecision,
     ) {
         val decision = withArgCaptor {
             verify(visualInterruptionDecisionProvider).logFullScreenIntentDecision(capture())
         }
         check(decision is FullScreenIntentDecisionImpl)
-        assertEquals(entry, decision.originalEntry)
-        assertEquals(originalDecision, decision.originalDecision)
+        assertEquals(entry, decision.entry)
+        assertEquals(fsiDecision, decision.fsiDecision)
     }
 
     private fun Kosmos.verifyNoFullScreenIntentDecisionLogged() {
@@ -1580,16 +1581,6 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
         override val shouldInterrupt: Boolean,
         override val logReason: String = "unknown",
     ) : VisualInterruptionDecisionProvider.Decision
-
-    private class FullScreenIntentDecisionImpl(
-        val originalEntry: NotificationEntry,
-        val originalDecision: FullScreenIntentDecision,
-    ) : VisualInterruptionDecisionProvider.FullScreenIntentDecision {
-        override val shouldInterrupt = originalDecision.shouldLaunch
-        override val wouldInterruptWithoutDnd =
-            originalDecision == FullScreenIntentDecision.NO_FSI_SUPPRESSED_ONLY_BY_DND
-        override val logReason = originalDecision.name
-    }
 
     private fun Kosmos.finishBind(entry: NotificationEntry) {
         verify(headsUpManager, never()).showNotification(eq(entry), any())
