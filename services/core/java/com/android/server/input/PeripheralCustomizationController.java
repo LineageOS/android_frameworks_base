@@ -19,7 +19,10 @@ import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.CustomizationAction;
@@ -28,12 +31,14 @@ import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.SystemAction;
+import android.os.Binder;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.ArrayMap;
+import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -41,6 +46,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.os.BackgroundThread;
 import com.android.server.input.data.InputDataStore;
 import com.android.server.input.data.PeripheralCustomizationPersistedData;
 import com.android.server.input.data.PeripheralCustomizationRecord;
@@ -103,6 +109,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         mInputManager = Objects.requireNonNull(mContext.getSystemService(InputManager.class));
         mUserManager = Objects.requireNonNull(mContext.getSystemService(UserManager.class));
         mInputManager.registerInputDeviceListener(this, mIoHandler);
+        registerPackageUninstallBroadcastReceiver();
     }
 
     private static int getKeyCodeForActionType(@SystemAction.SystemActionType int action) {
@@ -181,6 +188,15 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
     }
 
+    private String getCallingPackageName() {
+        int callingUid = Binder.getCallingUid();
+        String packageName = mContext.getPackageManager().getNameForUid(callingUid);
+        if (packageName == null) {
+            throw new IllegalStateException("Could not resolve calling application name.");
+        }
+        return packageName;
+    }
+
     public void addPeripheralCustomization(@UserIdInt int userId,
                                            AidlPeripheralCustomizationData data) {
         Objects.requireNonNull(data, "AidlPeripheralCustomizationData must not be null");
@@ -208,7 +224,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             synchronized (mUserLock) {
                 PeripheralCustomizationRecord pData =
                         getOrCreateLocalCustomizationDataLocked(userId, data.vendorId,
-                                data.productId);
+                                data.productId, getCallingPackageName());
                 pData.keyRemappingMap().put(trigger,
                         new SystemAction(data.systemAction.actionType));
                 dataToSave = new PeripheralCustomizationRecord(pData);
@@ -228,7 +244,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     @GuardedBy("mUserLock")
     private PeripheralCustomizationRecord getOrCreateLocalCustomizationDataLocked(
-            @UserIdInt int userId, int vendorId, int productId) {
+            @UserIdInt int userId, int vendorId, int productId, String packageName) {
 
         Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
                 mPeripheralCustomizations.get(userId);
@@ -240,7 +256,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         Pair<Integer, Integer> modelKey = new Pair<>(vendorId, productId);
         PeripheralCustomizationRecord record = userMap.get(modelKey);
         if (record == null) {
-            record = new PeripheralCustomizationRecord(vendorId, productId, new ArrayMap<>());
+            record = new PeripheralCustomizationRecord(vendorId, productId, packageName,
+                    new ArrayMap<>());
             userMap.put(modelKey, record);
         }
         return record;
@@ -288,11 +305,12 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
     }
 
-    public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
-                                                  int productId) {
-        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+    private void removeAllPeripheralCustomizationsInternal(@UserIdInt int userId,
+            int vendorId, int productId, @NonNull List<InputDevice> devices) {
+        // TODO(b/514412228): Support empty file with no package name.
         PeripheralCustomizationRecord dataToSave =
-                new PeripheralCustomizationRecord(vendorId, productId, new ArrayMap<>());
+                new PeripheralCustomizationRecord(
+                        vendorId, productId, getCallingPackageName(), new ArrayMap<>());
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
                 // TODO(b/494449948): Support background user customizations once
@@ -314,6 +332,12 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
         mIoHandler.sendMessage(mIoHandler.obtainMessage(
                 MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS, userId, 0, dataToSave));
+    }
+
+    public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
+                                                  int productId) {
+        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+        removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices);
     }
 
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
@@ -451,13 +475,14 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
 
         Map<CustomizationTrigger, CustomizationAction> keyRemapping = record.keyRemappingMap();
+        String packageName = loadedData.getFirst().packageName();
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
                 return;
             }
 
             PeripheralCustomizationRecord pData = getOrCreateLocalCustomizationDataLocked(
-                    userId, identifier.getVendorId(), identifier.getProductId());
+                    userId, identifier.getVendorId(), identifier.getProductId(), packageName);
             pData.keyRemappingMap().putAll(keyRemapping);
         }
 
@@ -533,5 +558,81 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     @Override
     public void onInputDeviceChanged(int deviceId) {
         // No action needed for device changes for now.
+    }
+
+    private void removeCustomizationsOnAppUninstall(@UserIdInt int userId,
+                                                    @NonNull String packageName) {
+        List<Pair<Integer, Integer>> modelKeysToRemove = new ArrayList<>();
+
+        synchronized (mUserLock) {
+            Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
+                    mPeripheralCustomizations.get(userId);
+
+            if (userMap == null || userMap.isEmpty()) {
+                return;
+            }
+
+            for (PeripheralCustomizationRecord record : userMap.values()) {
+                if (record != null && packageName.equals(record.packageName())) {
+                    modelKeysToRemove.add(new Pair<>(record.vendorId(), record.productId()));
+                }
+            }
+
+            if (modelKeysToRemove.isEmpty()) {
+                return;
+            }
+
+            for (Pair<Integer, Integer> modelKey : modelKeysToRemove) {
+                List<InputDevice> devices = new ArrayList<>();
+                int vendorId = modelKey.first;
+                int productId = modelKey.second;
+
+                try {
+                    devices = validateAndGetDevices(vendorId, productId);
+                } catch (IllegalStateException e) {
+                    // Clear any persisted customizations even if device is not currently connected.
+                    Slog.w(TAG, "No devices found for vendorId: " + vendorId
+                            + " productId: " + productId
+                            + " when trying to remove all customizations. " + e.getMessage());
+                }
+
+                removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices);
+            }
+        }
+    }
+
+    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())) {
+                return;
+            }
+            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
+                // This is an app update, not an uninstall.
+                return;
+            }
+            if (intent.getData() == null) {
+                return;
+            }
+            String packageName = intent.getData().getSchemeSpecificPart();
+            if (packageName == null) {
+                return;
+            }
+            final int uid = intent.getIntExtra(Intent.EXTRA_UID, -1);
+            final int userId = UserHandle.getUserId(uid);
+            Log.d(TAG, "Received ACTION_PACKAGE_REMOVED for package: " + packageName + " for user: "
+                    + userId);
+            removeCustomizationsOnAppUninstall(userId, packageName);
+        }
+    };
+
+    private void registerPackageUninstallBroadcastReceiver() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        filter.addDataScheme("package");
+
+        // Use registerReceiverAsUser if this is a system service to catch all user uninstalls
+        mContext.registerReceiverAsUser(
+                mReceiver, UserHandle.ALL, filter, null, BackgroundThread.getHandler());
     }
 }

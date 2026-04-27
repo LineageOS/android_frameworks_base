@@ -48,6 +48,7 @@ class PeripheralCustomizationPersistedDataTest {
     private companion object {
         const val TEST_VENDOR_ID = 0x1234
         const val TEST_PRODUCT_ID = 0xabcd
+        const val TEST_PKG_NAME = "customization.test.app"
     }
 
     @Before
@@ -61,6 +62,7 @@ class PeripheralCustomizationPersistedDataTest {
             PeripheralCustomizationRecord(
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
+                TEST_PKG_NAME,
                 mapOf<CustomizationTrigger, CustomizationAction>(
                     KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1) to
                         SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
@@ -82,7 +84,7 @@ class PeripheralCustomizationPersistedDataTest {
             <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
             <peripheral-device-customizations>
                 <version>1</version>
-                <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID">
+                <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID" packageName="$TEST_PKG_NAME">
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
                         <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP}" />
@@ -138,6 +140,86 @@ class PeripheralCustomizationPersistedDataTest {
     fun testFileName_isCorrect() {
         val expectedName = "vendor_1234_product_abcd_peripheral_customization"
         assertEquals(expectedName, persistedData.fileName)
+    }
+
+    @Test
+    fun readListFromXml_ignoresUnknownTriggersAndActions() {
+        val xmlString =
+            """
+            <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+            <peripheral-device-customizations>
+                <version>1</version>
+                <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID">
+                    <customization>
+                        <future-trigger type="42" />
+                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_BACK}" />
+                    </customization>
+                    <customization>
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
+                        <future-action id="99" />
+                    </customization>
+                    <customization>
+                        <unknown-trigger />
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F2}" />
+                        <unknown-action />
+                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN}" />
+                    </customization>
+                </peripheral>
+            </peripheral-device-customizations>
+            """
+                .trimIndent()
+
+        val inputStream = ByteArrayInputStream(xmlString.toByteArray(StandardCharsets.UTF_8))
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(inputStream, StandardCharsets.UTF_8.name())
+
+        val result = persistedData.readListFromXml(parser)
+
+        assertEquals(1, result.size)
+        val record = result[0]
+
+        assertThat(record.keyRemappingMap())
+            .containsExactly(
+                KeyCustomizationTrigger(KeyEvent.KEYCODE_F2),
+                SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+            )
+    }
+
+    @Test
+    fun roundTrip_serializationDeserialization_matchesOriginalRecord() {
+        val originalRecord =
+            PeripheralCustomizationRecord(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                TEST_PKG_NAME,
+                mapOf<CustomizationTrigger, CustomizationAction>(
+                    KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1) to
+                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+                    KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2) to
+                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                ),
+            )
+
+        val outputStream = ByteArrayOutputStream()
+        val serializer: TypedXmlSerializer = Xml.newFastSerializer()
+        serializer.setOutput(outputStream, StandardCharsets.UTF_8.name())
+
+        persistedData.writeListToXml(serializer, listOf(originalRecord))
+
+        val inputStream = ByteArrayInputStream(outputStream.toByteArray())
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(inputStream, StandardCharsets.UTF_8.name())
+
+        val deserializedList = persistedData.readListFromXml(parser)
+
+        assertEquals(1, deserializedList.size)
+        val deserializedRecord = deserializedList[0]
+
+        assertEquals(originalRecord.vendorId(), deserializedRecord.vendorId())
+        assertEquals(originalRecord.productId(), deserializedRecord.productId())
+        assertEquals(originalRecord.packageName(), deserializedRecord.packageName())
+        assertThat(deserializedRecord.keyRemappingMap())
+            .containsExactlyEntriesIn(originalRecord.keyRemappingMap())
     }
 
     @Test

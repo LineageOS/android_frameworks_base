@@ -88,7 +88,12 @@ class InputDataStoreTests {
             SystemAction(SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP)
         keyRemappingMap[KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2)] =
             SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
-        return PeripheralCustomizationRecord(vendorId, productId, keyRemappingMap)
+        return PeripheralCustomizationRecord(
+            vendorId,
+            productId,
+            "customization.test.app",
+            keyRemappingMap,
+        )
     }
 
     @Test

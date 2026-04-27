@@ -15,7 +15,11 @@
  */
 package com.android.server.input
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.hardware.input.AidlCustomizationTrigger
 import android.hardware.input.AidlPeripheralCustomizationData
 import android.hardware.input.AidlSystemAction
@@ -24,8 +28,11 @@ import android.hardware.input.InputDeviceIdentifier
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SystemAction
+import android.net.Uri
+import android.os.Handler
 import android.os.Looper
 import android.os.TestLooperManager
+import android.os.UserHandle
 import android.os.UserManager
 import android.platform.test.annotations.Presubmit
 import android.testing.TestableContext
@@ -72,17 +79,40 @@ class PeripheralCustomizationControllerTest {
         private const val UNKNOWN_PRODUCT_ID = 0x9999
         private const val USER_ID = 10
         private const val SECOND_USER_ID = 20
+        private const val TEST_PKG_NAME = "customization.test.app"
     }
 
-    @get:Rule val mContext = TestableContext(ApplicationProvider.getApplicationContext())
+    private var mCapturedReceiver: BroadcastReceiver? = null
+
+    @get:Rule
+    val mContext =
+        object : TestableContext(ApplicationProvider.getApplicationContext()) {
+            override fun registerReceiverAsUser(
+                receiver: BroadcastReceiver?,
+                user: UserHandle?,
+                filter: IntentFilter?,
+                broadcastPermission: String?,
+                scheduler: Handler?,
+            ): Intent? {
+                mCapturedReceiver = receiver
+                return super.registerReceiverAsUser(
+                    receiver,
+                    user,
+                    filter,
+                    broadcastPermission,
+                    scheduler,
+                )
+            }
+        }
 
     @Mock private lateinit var mInputDeviceRemapper: InputDeviceRemapper
     @Mock private lateinit var mInputManager: InputManager
     @Mock private lateinit var mUserManager: UserManager
-    private lateinit var testDataStore: TestDataStore
     @Mock private lateinit var mInputDevice1: InputDevice
     @Mock private lateinit var mInputDevice2: InputDevice
+    @Mock private lateinit var mPackageManager: PackageManager
 
+    private lateinit var testDataStore: TestDataStore
     private lateinit var mainLooperManager: TestLooperManager
     private lateinit var mPeripheralCustomizationController: PeripheralCustomizationController
 
@@ -94,6 +124,8 @@ class PeripheralCustomizationControllerTest {
         mContext.addMockSystemService(Context.USER_SERVICE, mUserManager)
         `when`(mUserManager.isUserUnlocked(USER_ID)).thenReturn(true)
 
+        mContext.setMockPackageManager(mPackageManager)
+        `when`(mPackageManager.getNameForUid(any())).thenReturn(TEST_PKG_NAME)
         mainLooperManager =
             InstrumentationRegistry.getInstrumentation()
                 .acquireLooperManager(Looper.getMainLooper())
@@ -646,6 +678,7 @@ class PeripheralCustomizationControllerTest {
             PeripheralCustomizationRecord(
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
+                TEST_PKG_NAME,
                 mapOf(
                     KeyCustomizationTrigger(KeyEvent.KEYCODE_F1) to
                         SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
@@ -688,5 +721,49 @@ class PeripheralCustomizationControllerTest {
 
         verify(mInputDeviceRemapper, never())
             .remapPeripheralKey(eq(USER_ID), any<InputDeviceIdentifier>(), any<Int>(), any<Int>())
+    }
+
+    @Test
+    fun testRemoveCustomizationsOnAppUninstall() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+        val data =
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                systemAction =
+                    SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE).getAidlSystemAction()
+            }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(USER_ID, data)
+
+        assertThat(
+                mPeripheralCustomizationController.getAllPeripheralCustomizations(
+                    USER_ID,
+                    TEST_VENDOR_ID,
+                    TEST_PRODUCT_ID,
+                )
+            )
+            .hasSize(1)
+
+        val intentFilterAction = Intent.ACTION_PACKAGE_REMOVED
+        val targetIntent =
+            Intent(intentFilterAction).apply {
+                setData(Uri.parse("package:$TEST_PKG_NAME"))
+                putExtra(Intent.EXTRA_REPLACING, false)
+                putExtra(Intent.EXTRA_UID, USER_ID * 100000)
+            }
+        assertThat(mCapturedReceiver).isNotNull()
+        mCapturedReceiver!!.onReceive(mContext, targetIntent)
+
+        assertThat(
+                mPeripheralCustomizationController.getAllPeripheralCustomizations(
+                    USER_ID,
+                    TEST_VENDOR_ID,
+                    TEST_PRODUCT_ID,
+                )
+            )
+            .isEmpty()
     }
 }
