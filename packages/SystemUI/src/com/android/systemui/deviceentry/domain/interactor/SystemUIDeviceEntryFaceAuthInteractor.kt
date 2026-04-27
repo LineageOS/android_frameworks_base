@@ -21,6 +21,7 @@ import android.content.Context
 import android.hardware.biometrics.BiometricFaceConstants
 import android.hardware.biometrics.BiometricSourceType
 import android.security.Flags.secureLockDevice
+import android.security.Flags.secureLockDeviceFlexiglass
 import android.service.dreams.Flags.dreamsV2
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.biometrics.data.repository.FacePropertyRepository
@@ -335,6 +336,10 @@ constructor(
         if (!secureLockDevice()) return
 
         repository.cancel()
+        if (secureLockDeviceFlexiglass()) {
+            _pendingRetryBiometricAuthInSecureLockDevice.value = false
+            _pendingFaceAuthConfirmationInSecureLockDevice.value = false
+        }
     }
 
     override fun onNotificationPanelClicked() {
