@@ -736,11 +736,18 @@ flag {
   }
 }
 
-
 flag {
   name: "policy_streamlining_safe_boot"
   is_exported: true
   namespace: "enterprise"
   description: "Policy streamlining for the SAFE_BOOT API."
+  bug: "491048428"
+}
+
+flag {
+  name: "policy_streamlining_user_configured_vpn"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Redirect addUserRestriction/getUserRestriction for DISALLOW_CONFIG_VPN to the generic set/getPolicy APIs."
   bug: "491048428"
 }

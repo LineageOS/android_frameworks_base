@@ -29,6 +29,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPT
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_VPN;
 import static android.Manifest.permission.SET_TIME;
 import static android.Manifest.permission.SET_TIME_ZONE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
@@ -46,6 +47,7 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
@@ -869,6 +871,65 @@ public final class PolicyIdentifier<T> {
             defaultValue = SAFE_BOOT_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> SAFE_BOOT = new PolicyIdentifier<>("SAFE_BOOT");
+
+    /** Configuring VPN is disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
+    public static final int USER_CONFIGURED_VPN_DISALLOWED = 1;
+
+    /** Configuring VPN is allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
+    public static final int USER_CONFIGURED_VPN_ALLOWED = 2;
+
+    /**
+     * Possible values {@link #USER_CONFIGURED_VPN}
+     *
+     * @hide
+     */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"USER_CONFIGURED_VPN_"},
+            value = {
+                USER_CONFIGURED_VPN_DISALLOWED,
+                USER_CONFIGURED_VPN_ALLOWED,
+            })
+    public @interface UserConfiguredVpnValue {}
+
+    /**
+     * Policy that controls whether the user is allowed to configure VPN. Disallowing VPN
+     * configuration prevents the user from adding, removing, or modifying VPN configurations,
+     * and also removes the VPNs that were previously configured by the user.
+     *
+     * <p>Note: This policy shares internal state with
+     * {@link android.os.UserManager#DISALLOW_CONFIG_VPN}. Using both simultaneously will cause
+     * undefined behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_VPN,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = UserConfiguredVpnValue.class,
+            defaultValue = USER_CONFIGURED_VPN_ALLOWED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                USER_CONFIGURED_VPN_DISALLOWED,
+                                USER_CONFIGURED_VPN_ALLOWED
+                            }))
+    public static final PolicyIdentifier<Integer> USER_CONFIGURED_VPN =
+            new PolicyIdentifier<>("USER_CONFIGURED_VPN");
 
     // Make sure to update the policy metadata file when updating the definitions above by running
     // the following commands:

@@ -935,6 +935,12 @@ public class UserManager {
      * <p>From Android 12 ({@linkplain android.os.Build.VERSION_CODES#S API level 31}) enforcing
      * this restriction clears currently active VPN if it was configured by the user.
      *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.PolicyIdentifier#USER_CONFIGURED_VPN}. Using both simultaneously
+     * will cause undefined behavior.
+     * }}
+     *
      * <p>Holders of the permission
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_VPN}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.

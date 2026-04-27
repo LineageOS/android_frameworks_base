@@ -950,6 +950,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         //   your handler is invoked).
         //
         // NEW HANDLERS SHOULD GO IN {@link PolicyHandlerFactory}, NOT HERE!
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.USER_CONFIGURED_VPN,
+                        dpms.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_CONFIG_VPN),
+                        /* trueValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_ALLOWED));
 
         // go/keep-sorted start ignore_prefixes='handlers.add(new '
         handlers.add(

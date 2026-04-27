@@ -224,6 +224,14 @@ public class PolicyDefinitionFactory {
                     // of `EnumStoredAsBooleanPolicyHandler`.
                     return null;
                 });
+        addFactory(
+                PolicyIdentifier.USER_CONFIGURED_VPN,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
+                    // null here and pass the pre-existing PolicyDefinition into the constructor
+                    // of `EnumStoredAsBooleanPolicyHandler`.
+                    return null;
+                });
     }
 
     public static Map<PolicyIdentifier<?>, PolicyDefinition<?>> buildAll() {
