@@ -27,7 +27,6 @@ import androidx.test.filters.SmallTest
 import com.android.server.wm.ActivityMetricsLogger.LaunchingState
 import com.android.server.wm.ActivityTaskManagerInternal.APP_TRANSITION_WINDOWS_DRAWN
 import com.android.server.wm.WindowTestsBase.ActivityBuilder.DEFAULT_FAKE_UID
-import com.android.window.flags.Flags.FLAG_INHERIT_CONSECUTIVE_LAUNCH_CALLER_UID
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,7 +67,6 @@ class ActivityMetricsLoggerTest : WindowTestsBase() {
     }
 
     @Test
-    @EnableFlags(FLAG_INHERIT_CONSECUTIVE_LAUNCH_CALLER_UID)
     fun testLaunchingStateTracksOriginator_consecutiveLaunch_carriesOriginatorAcrossTransition() {
         val homeUid = DEFAULT_FAKE_UID + 1
         val homeActivity = createActivityRecord(rootHomeTask).apply {
@@ -96,7 +94,6 @@ class ActivityMetricsLoggerTest : WindowTestsBase() {
     }
 
     @Test
-    @EnableFlags(FLAG_INHERIT_CONSECUTIVE_LAUNCH_CALLER_UID)
     fun testLaunchingStateTracksOriginator_callerInMultiWindow_returnsCurrentCallerUid() {
         val callerUid = DEFAULT_FAKE_UID + 1
         val callerActivity = createActivityRecord(mDisplayContent).apply {
@@ -115,7 +112,6 @@ class ActivityMetricsLoggerTest : WindowTestsBase() {
     }
 
     @Test
-    @EnableFlags(FLAG_INHERIT_CONSECUTIVE_LAUNCH_CALLER_UID)
     fun testLaunchingStateTracksOriginator_callerPackageMismatch_returnsCurrentCallerUid() {
         val callerUid = DEFAULT_FAKE_UID + 1
         val callerActivity = ActivityBuilder(mAtm)

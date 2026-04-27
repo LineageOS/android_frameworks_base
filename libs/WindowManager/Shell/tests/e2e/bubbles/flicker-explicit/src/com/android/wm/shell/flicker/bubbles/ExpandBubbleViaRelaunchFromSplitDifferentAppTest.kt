@@ -24,7 +24,6 @@ import android.tools.device.apphelpers.BrowserAppHelper
 import androidx.test.filters.RequiresDevice
 import com.android.server.wm.flicker.helpers.NewTasksAppHelper
 import com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK
-import com.android.window.flags.Flags.FLAG_INHERIT_CONSECUTIVE_LAUNCH_CALLER_UID
 import com.android.wm.shell.Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PINNING
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
@@ -75,7 +74,6 @@ import org.junit.runners.MethodSorters
 @RequiresFlagsEnabled(
     FLAG_ENABLE_CREATE_ANY_BUBBLE,
     FLAG_ENABLE_BUBBLE_ROOT_TASK,
-    FLAG_INHERIT_CONSECUTIVE_LAUNCH_CALLER_UID,
 )
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
