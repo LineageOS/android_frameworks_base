@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.android.compose.animation.scene.debug.StlDebugConfig
 import com.android.compose.animation.scene.debug.StlDebugConfig.DEBUG_STL
-import com.android.compose.animation.scene.debug.generateDefaultStlDebugName
+import com.android.compose.animation.scene.debug.rememberDefaultStlDebugName
 import com.android.compose.gesture.NestedScrollableBound
 import com.android.compose.modifiers.skipToLookaheadSize
 
@@ -75,7 +75,7 @@ fun SceneTransitionLayout(
     @FloatRange(from = 0.0, to = 0.5) transitionInterceptionThreshold: Float = 0.05f,
     // TODO(b/240432457) Remove this once test utils can access the internal STLForTesting().
     implicitTestTags: Boolean = false,
-    debugName: String = generateDefaultStlDebugName(),
+    debugName: String = rememberDefaultStlDebugName(),
     builder: SceneTransitionLayoutScope<ContentScope>.() -> Unit,
 ) {
     SceneTransitionLayoutForTesting(
@@ -850,7 +850,7 @@ internal fun SceneTransitionLayoutForTesting(
     ancestors: List<Ancestor> = remember { emptyList() },
     lookaheadScope: LookaheadScope? = null,
     implicitTestTags: Boolean = true,
-    debugName: String = generateDefaultStlDebugName(),
+    debugName: String = rememberDefaultStlDebugName(),
     builder: SceneTransitionLayoutScope<InternalContentScope>.() -> Unit,
 ) {
     val density = LocalDensity.current
