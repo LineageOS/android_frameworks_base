@@ -34,6 +34,22 @@ import static com.android.server.display.DisplayGroupAllocator.GROUP_TYPE_PRIMAR
 import static com.android.server.display.DisplayGroupAllocator.REASON_EXTENDED;
 import static com.android.server.display.DisplayGroupAllocator.REASON_PROJECTED;
 import static com.android.server.display.DisplayGroupAllocator.calculateGroupId;
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_ADDED;
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_CHANGED;
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_REMOVED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASE;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_CONNECTED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DISCONNECTED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_ADDED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REMOVED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_SWAPPED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED;
 import static com.android.server.display.layout.Layout.DEFAULT_DISPLAY_GROUP_NAME;
 import static com.android.server.display.layout.Layout.Display.POSITION_UNKNOWN;
 
@@ -93,25 +109,6 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     // To enable these logs, run:
     // 'adb shell setprop persist.log.tag.LogicalDisplayMapper DEBUG && adb reboot'
     private static final boolean DEBUG = DebugUtils.isDebuggable(TAG);
-
-    public static final int LOGICAL_DISPLAY_EVENT_BASE = 0;
-    public static final int LOGICAL_DISPLAY_EVENT_ADDED = 1 << 0;
-    public static final int LOGICAL_DISPLAY_EVENT_BASIC_CHANGED = 1 << 1;
-    public static final int LOGICAL_DISPLAY_EVENT_REMOVED = 1 << 2;
-    public static final int LOGICAL_DISPLAY_EVENT_SWAPPED = 1 << 3;
-    public static final int LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED = 1 << 4;
-    public static final int LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION = 1 << 5;
-    public static final int LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED = 1 << 6;
-    public static final int LOGICAL_DISPLAY_EVENT_CONNECTED = 1 << 7;
-    public static final int LOGICAL_DISPLAY_EVENT_DISCONNECTED = 1 << 8;
-    public static final int LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED = 1 << 9;
-    public static final int LOGICAL_DISPLAY_EVENT_STATE_CHANGED = 1 << 10;
-    public static final int LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED = 1 << 11;
-
-
-    public static final int DISPLAY_GROUP_EVENT_ADDED = 1;
-    public static final int DISPLAY_GROUP_EVENT_CHANGED = 2;
-    public static final int DISPLAY_GROUP_EVENT_REMOVED = 3;
 
     /**
      * Event mask for {@link DisplayManagerInternal.MultiDisplayListener}
@@ -985,7 +982,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                             | LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
                 }
             } else if (hasBasicInfoChanged
-                    || hasRefreshRateChanges(newDisplayInfo)
+                    || LogicalDisplayEvent.hasRefreshRateChanges(mTempDisplayInfo, newDisplayInfo)
                     || mTempDisplayInfo.committedState != newDisplayInfo.committedState) {
                 // If only the hdr/sdr ratio changed, then send just the event for that case
                 if ((diff == DisplayDeviceInfo.DIFF_HDR_SDR_RATIO)) {
@@ -994,8 +991,9 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                     if (hasBasicInfoChanged) {
                         logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
                     }
-                    logicalDisplayEventMask
-                            |= updateAndGetMaskForDisplayPropertyChanges(newDisplayInfo);
+                    logicalDisplayEventMask |=
+                            LogicalDisplayEvent.forNonBasicDisplayPropertyChanges(
+                                    mTempDisplayInfo, newDisplayInfo);
                 }
                 // The display is involved in a display layout transition
             } else if (updateState == UPDATE_STATE_TRANSITION) {
@@ -1015,8 +1013,9 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                         /* compareOnlyBasicChanges */ true)) {
                     logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
                 }
-                logicalDisplayEventMask
-                        |= updateAndGetMaskForDisplayPropertyChanges(mTempNonOverrideDisplayInfo);
+                logicalDisplayEventMask |=
+                        LogicalDisplayEvent.forNonBasicDisplayPropertyChanges(
+                                mTempNonOverrideDisplayInfo, mTempDisplayInfo);
             }
             mLogicalDisplaysToUpdate.put(displayId, logicalDisplayEventMask);
             mUpdatedLogicalDisplays.put(displayId, UPDATE_STATE_UPDATED);
@@ -1095,33 +1094,6 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         }
     }
 
-    private boolean hasRefreshRateChanges(DisplayInfo newDisplayInfo) {
-        return mTempDisplayInfo.getRefreshRate() != newDisplayInfo.getRefreshRate()
-                || mTempDisplayInfo.appVsyncOffsetNanos != newDisplayInfo.appVsyncOffsetNanos
-                || mTempDisplayInfo.presentationDeadlineNanos
-                != newDisplayInfo.presentationDeadlineNanos
-                || !Arrays.equals(mTempDisplayInfo.supportedRefreshRates,
-                newDisplayInfo.supportedRefreshRates);
-    }
-
-    @VisibleForTesting
-    int updateAndGetMaskForDisplayPropertyChanges(DisplayInfo newDisplayInfo) {
-        int mask = LOGICAL_DISPLAY_EVENT_BASE;
-        if (hasRefreshRateChanges(newDisplayInfo)) {
-            mask |= LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED;
-        }
-
-        if (mFlags.isDisplayListenerPerformanceImprovementsEnabled()
-                && mTempDisplayInfo.state != newDisplayInfo.state) {
-            mask |= LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
-        }
-
-        if (mFlags.isCommittedStateSeparateEventEnabled()
-                && mTempDisplayInfo.committedState != newDisplayInfo.committedState) {
-            mask |= LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
-        }
-        return mask;
-    }
     /**
      * Send the specified message for all relevant displays in the specified display-to-message map.
      */
@@ -1138,7 +1110,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             if (DEBUG) {
                 final DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
                 final String uniqueId = device == null ? "null" : device.getUniqueId();
-                Slog.d(TAG, "Sending " + displayEventMaskToString(eventsToDispatch) + " for "
+                Slog.d(TAG, "Sending " + LogicalDisplayEvent.toString(eventsToDispatch) + " for "
                         + "display=" + id + " with device=" + uniqueId);
             }
 
@@ -1564,54 +1536,6 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         return pendingState.hasProperty(PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)
                 && (mFoldSettingProvider.shouldStayAwakeOnFold()
                 || mFoldSettingProvider.shouldSelectiveStayAwakeOnFold());
-    }
-
-    /** Converts an event mask to a string. */
-    public String displayEventMaskToString(int eventMask) {
-        if (eventMask == 0) {
-            return "NONE";
-        }
-        StringBuilder sb = new StringBuilder();
-        int remainingEvents = eventMask;
-        while (remainingEvents != 0) {
-            int nextEvent = Integer.lowestOneBit(remainingEvents);
-            if (sb.length() > 0) {
-                sb.append(", ");
-            }
-            sb.append(displayEventToString(nextEvent));
-            remainingEvents &= ~nextEvent;
-        }
-        return sb.toString();
-    }
-
-    private String displayEventToString(int msg) {
-        switch(msg) {
-            case LOGICAL_DISPLAY_EVENT_ADDED:
-                return "added";
-            case LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION:
-                return "transition";
-            case LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED:
-                return "framerate_override";
-            case LOGICAL_DISPLAY_EVENT_SWAPPED:
-                return "swapped";
-            case LOGICAL_DISPLAY_EVENT_REMOVED:
-                return "removed";
-            case LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED:
-                return "hdr_sdr_ratio_changed";
-            case LOGICAL_DISPLAY_EVENT_CONNECTED:
-                return "connected";
-            case LOGICAL_DISPLAY_EVENT_DISCONNECTED:
-                return "disconnected";
-            case LOGICAL_DISPLAY_EVENT_STATE_CHANGED:
-                return "state_changed";
-            case LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED:
-                return "committed_state_changed";
-            case LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED:
-                return "refresh_rate_changed";
-            case LOGICAL_DISPLAY_EVENT_BASIC_CHANGED:
-                return "basic_changed";
-        }
-        return "unknown";
     }
 
     void setDisplayEnabledLocked(@NonNull LogicalDisplay display, boolean enabled) {
