@@ -238,6 +238,16 @@ flag {
 }
 
 flag {
+    name: "computer_control_allowlist_from_allowlist_manager"
+    namespace: "virtual_devices"
+    description: "Switch computer control allowlists to AllowlistManager"
+    bug: "484906380"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "computer_control_support_v5"
     namespace: "virtual_devices"
     description: "Enables support for the ComputerControl v5 APIs"
