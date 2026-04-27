@@ -25,6 +25,7 @@ import android.view.WindowManager
 import androidx.annotation.VisibleForTesting
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
+import com.android.keyguard.logging.DeviceEntryIconLogger
 import com.android.systemui.biometrics.AuthController
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.qualifiers.Application
@@ -75,6 +76,7 @@ constructor(
     private val msdlPlayer: Lazy<MSDLPlayer>,
     @LongPressTouchLog private val logBuffer: LogBuffer,
     @KeyguardBlueprintLog blueprintLogBuffer: LogBuffer,
+    private val deviceEntryIconLogger: DeviceEntryIconLogger,
 ) : KeyguardSection() {
     private val blueprintLogger = Logger(blueprintLogBuffer, TAG)
     private val deviceEntryIconViewId = R.id.device_entry_icon_view
@@ -107,6 +109,7 @@ constructor(
                     falsingManager.get(),
                     vibratorHelper.get(),
                     msdlPlayer.get(),
+                    deviceEntryIconLogger,
                 )
         }
     }

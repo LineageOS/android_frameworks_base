@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard.ui.lockscreen.elementproviders
 
 import android.content.testableContext
+import com.android.keyguard.logging.deviceEntryIconLogger
 import com.android.systemui.classifier.falsingManager
 import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.haptics.msdl.msdlPlayer
@@ -47,5 +48,6 @@ val Kosmos.lockIconElementProvider by
             vibratorHelper = { vibratorHelper },
             msdlPlayer = { msdlPlayer },
             logBuffer = logcatLogBuffer("LockscreenBuffer"),
+            deviceEntryIconLogger = deviceEntryIconLogger,
         )
     }

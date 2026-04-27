@@ -23,6 +23,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.keyguard.logging.deviceEntryIconLogger
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.AuthController
 import com.android.systemui.flags.FakeFeatureFlags
@@ -89,6 +90,7 @@ class DefaultDeviceEntrySectionTest : SysuiTestCase() {
                 { msdlPlayer },
                 logcatLogBuffer(),
                 logcatLogBuffer("blueprints"),
+                testKosmos().deviceEntryIconLogger,
             )
     }
 
