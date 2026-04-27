@@ -101,8 +101,9 @@ public class ScreenMediaRecorder {
     private final int mDisplayId;
     private final AtomicBoolean mIsStarted = new AtomicBoolean();
 
-    private Context mContext;
-    ScreenMediaRecorderListener mListener;
+    private final Context mContext;
+    private final ScreenMediaRecorderListener mListener;
+    private final MediaProjectionCallback mMediaProjectionCallback;
 
     public ScreenMediaRecorder(
             Context context,
@@ -119,6 +120,8 @@ public class ScreenMediaRecorder {
         mListener = listener;
         mAudioSource = audioSource;
         mDisplayId = displayId;
+        mMediaProjectionCallback = new MediaProjectionCallback(
+                mListener, mHandler, mContext.getUserId());
     }
 
     private void prepare() throws IOException, RemoteException, RuntimeException {
@@ -138,10 +141,8 @@ public class ScreenMediaRecorder {
             projection.setLaunchCookie(mCaptureRegion.getLaunchCookie());
             projection.setTaskId(mCaptureRegion.getTaskId());
         }
-        final MediaProjectionCallback mediaProjectionCallback = new MediaProjectionCallback(
-                mListener, mContext.getUserId());
         mMediaProjection = new MediaProjection(mContext, projection);
-        mMediaProjection.registerCallback(mediaProjectionCallback, mHandler);
+        mMediaProjection.registerCallback(mMediaProjectionCallback, mHandler);
 
         File cacheDir = mContext.getCacheDir();
         cacheDir.mkdirs();
@@ -199,7 +200,7 @@ public class ScreenMediaRecorder {
                 new VirtualDisplay.Callback() {
                     @Override
                     public void onStopped() {
-                        mediaProjectionCallback.onStop();
+                        mMediaProjectionCallback.onStop();
                     }
                 },
                 mHandler);
@@ -316,6 +317,7 @@ public class ScreenMediaRecorder {
         if (mIsStarted.compareAndSet(true, false)) {
             Closer closer = new Closer();
 
+            closer.register(mMediaProjectionCallback::release);
             // MediaRecorder might throw RuntimeException if stopped immediately after starting
             // We should remove the recording in this case as it will be invalid
             closer.register(mMediaRecorder::stop);
@@ -464,11 +466,29 @@ public class ScreenMediaRecorder {
 
     private static final class MediaProjectionCallback extends MediaProjection.Callback {
 
+        // TODO(b/501374883) Remove throttling callbacks.
+        /**
+         * Visibility callback is called when the user navigates between different activities of the
+         * same application. So we throttle it, to avoid interrupting the recording.
+         */
+        private static final long VISIBILITY_CHANGES_DEBOUNCE_DURATION_MS = 200;
+
+        private final Runnable mVisibilityChangeRunnable = new Runnable() {
+            @Override
+            public void run() {
+                handleOnCapturedContentVisibilityChanged(mIsVisible);
+            }
+        };
+
         private final ScreenMediaRecorderListener mListener;
         private final int mUserId;
+        private final Handler mHandler;
 
-        MediaProjectionCallback(ScreenMediaRecorderListener listener, int userId) {
+        private boolean mIsVisible = false;
+
+        MediaProjectionCallback(ScreenMediaRecorderListener listener, Handler handler, int userId) {
             mListener = listener;
+            mHandler = handler;
             mUserId = userId;
         }
 
@@ -480,10 +500,23 @@ public class ScreenMediaRecorder {
 
         @Override
         public void onCapturedContentVisibilityChanged(boolean isVisible) {
+            Log.d(TAG, "Content visibility changed: isVisible=" + isVisible);
+            mHandler.removeCallbacks(mVisibilityChangeRunnable);
+            mIsVisible = isVisible;
+            mHandler.postDelayed(
+                    mVisibilityChangeRunnable, VISIBILITY_CHANGES_DEBOUNCE_DURATION_MS
+            );
+        }
+
+        private void handleOnCapturedContentVisibilityChanged(boolean isVisible) {
+            Log.d(TAG, "Content visibility change handled: isVisible=" + isVisible);
             if (!isVisible) {
-                Log.d(TAG, "Content became invisible");
                 mListener.onStopped(mUserId, StopReason.STOP_TARGET_REMOVED);
             }
+        }
+
+        public void release() {
+            mHandler.removeCallbacks(mVisibilityChangeRunnable);
         }
     }
 
