@@ -24,6 +24,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_NOSENSOR;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSET;
+import static android.view.ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_SEAMLESS;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_STARTING;
 import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
@@ -121,6 +122,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.graphics.ColorUtils;
 import com.android.server.wm.TransitionController.OnStartCollect;
+import com.android.server.wm.utils.StubOrganizer;
 import com.android.window.flags.Flags;
 
 import org.junit.Test;
@@ -1304,6 +1306,51 @@ public class TransitionTests extends WindowTestsBase {
         asyncRotationController.updateTargetWindows();
         assertFalse(asyncRotationController.isTargetToken(navBar.mToken));
         assertNull(mDisplayContent.getAsyncRotationController());
+    }
+
+    @EnableFlags(Flags.FLAG_EXTENDED_SEAMLESS_ROTATION)
+    @Test
+    public void testNonAppWindowNotSeamlessRotation() {
+        mAtm.mTaskOrganizerController.registerTaskOrganizer(new StubOrganizer());
+        final WindowState app = newWindowBuilder("app", TYPE_BASE_APPLICATION).build();
+        app.mAttrs.rotationAnimation = ROTATION_ANIMATION_SEAMLESS;
+        final WindowState overlay1 = newWindowBuilder("overlay1",
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).build();
+        final WindowState overlay2 = newWindowBuilder("overlay2",
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).build();
+        // Make the windows large enough to be "significant" (exceeds 1/3 of display).
+        final Rect fullscreenBounds = mDisplayContent.getBounds();
+        overlay1.getFrame().set(fullscreenBounds);
+        overlay2.getFrame().set(fullscreenBounds);
+        makeWindowVisible(overlay1, overlay2);
+        spyOn(overlay1.mWinAnimator);
+        doReturn(true).when(overlay1.mWinAnimator).getShown();
+        spyOn(overlay2.mWinAnimator);
+        doReturn(true).when(overlay2.mWinAnimator).getShown();
+        // Even if the frame is fullscreen, make its actual used region small.
+        overlay1.mTouchableInsets = TOUCHABLE_INSETS_REGION;
+        overlay1.mGivenTouchableRegion.set(new Rect(0, 0, 10, 10));
+
+        final TestTransitionPlayer player = registerTestTransitionPlayer();
+        final DisplayPolicy policy = mDisplayContent.getDisplayPolicy();
+        spyOn(policy);
+        doReturn(app).when(policy).getTopFullscreenOpaqueWindow();
+        mDisplayContent.setLastHasContent();
+        final Configuration config = new Configuration();
+        mDisplayContent.getDisplayRotation().setRotation((mDisplayContent.getRotation() + 1) % 4);
+        mDisplayContent.computeScreenConfiguration(config);
+        mDisplayContent.performDisplayOverrideConfigUpdate(config);
+        player.start();
+
+        // The overlay1 won't be in the TransitionInfo because
+        // TransitionController#collectForDisplayAreaChange -> AsyncRotationController#canBeAsync
+        // filtered it according to the small touchable region.
+        final TransitionInfo.Change overlay2Change = player.mLastReady.getChanges().get(0);
+        assertEquals(overlay2Change.getLeash(), overlay2.mToken.mSurfaceControl);
+        assertTrue((overlay2Change.getFlags() & TransitionInfo.FLAGS_IS_NON_APP_WINDOW) != 0);
+        final TransitionInfo.Change taskChange = player.mLastReady.getChanges().get(1);
+        assertEquals(taskChange.getLeash(), app.getTask().mSurfaceControl);
+        assertEquals(ROTATION_ANIMATION_SEAMLESS, taskChange.getRotationAnimation());
     }
 
     @Test

@@ -3521,12 +3521,17 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 task.fillTaskInfo(tinfo);
                 tinfo.isInteractive &= info.isInteractive();
                 change.setTaskInfo(tinfo);
-                change.setRotationAnimation(getTaskRotationAnimation(task));
+                if (!extendedSeamlessRotation()) {
+                    change.setRotationAnimation(getTaskRotationAnimation(task));
+                }
                 final ActivityRecord topRunningActivity = task.topRunningActivity();
                 if (topRunningActivity != null) {
                     if (topRunningActivity.info.supportsPictureInPicture()) {
                         change.setAllowEnterPip(
                                 topRunningActivity.checkEnterPictureInPictureAppOpsState());
+                    }
+                    if (extendedSeamlessRotation()) {
+                        change.setRotationAnimation(getRotationAnimationHint(topRunningActivity));
                     }
                     setEndFixedRotationIfNeeded(change, task, topRunningActivity);
                     // The Activity leash is added to the Change in case the Transition is
@@ -3901,6 +3906,31 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             }
         }
         return null;
+    }
+
+    // TODO(b/503167452): Remove hasAlertWindowSurfaces, getTaskRotationAnimation,
+    //  TransitionInfo#FLAG_DISPLAY_HAS_ALERT_WINDOWS, WindowState#getRotationAnimationHint.
+    static boolean extendedSeamlessRotation() {
+        return com.android.window.flags.Flags.extendedSeamlessRotation();
+    }
+
+    private static int getRotationAnimationHint(@NonNull ActivityRecord r) {
+        final WindowState mainWindow = r.findMainWindow(false /* includeStartingApp */);
+        if (mainWindow == null) return ROTATION_ANIMATION_UNSPECIFIED;
+        final int animHint = r.mRotationAnimationHint != ROTATION_ANIMATION_UNSPECIFIED
+                ? r.mRotationAnimationHint : mainWindow.mAttrs.rotationAnimation;
+        if (animHint != ROTATION_ANIMATION_SEAMLESS) {
+            return animHint;
+        }
+        if (mainWindow != r.mDisplayContent.getDisplayPolicy().getTopFullscreenOpaqueWindow()) {
+            // Seamless rotation only takes effect for one fullscreen opaque app.
+            return ROTATION_ANIMATION_UNSPECIFIED;
+        }
+        if (!r.matchParentBounds()) {
+            // Fallback seamless to cross-fade in case the activity may be letterboxed.
+            return WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE;
+        }
+        return ROTATION_ANIMATION_SEAMLESS;
     }
 
     private static int getTaskRotationAnimation(@NonNull Task task) {
@@ -4374,7 +4404,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 final DisplayContent dc = wc.asDisplayContent();
                 if (dc != null) {
                     flags |= FLAG_IS_DISPLAY;
-                    if (dc.hasAlertWindowSurfaces()) {
+                    if (!extendedSeamlessRotation() && dc.hasAlertWindowSurfaces()) {
                         flags |= FLAG_DISPLAY_HAS_ALERT_WINDOWS;
                     }
                 } else if (isWallpaper(wc)) {
