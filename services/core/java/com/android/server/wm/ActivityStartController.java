@@ -492,12 +492,6 @@ public class ActivityStartController {
                                     intent, filterCallingUid, mService.mContext.getPackageManager()
                                             .getNameForUid(filterCallingUid),
                                     /* isShareIdentityEnabled= */ false);
-                            if (resolvedCallerInfo == null) {
-                                Slog.w(TAG, "Failed to precompute resolvedCallerInfo: intent="
-                                        + intent + ", filterCallingUid=" + filterCallingUid
-                                        + ", targetPackage=" + aInfo.applicationInfo.packageName
-                                        + ", targetActivity=" + aInfo.name);
-                            }
                             // ActivityOptions#setShareIdentityEnabled(boolean) is unavailable here,
                             // so passing false by default. The callerInfo will be finalized with
                             // the true value of isShareIdentityEnabled in
