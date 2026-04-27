@@ -50,6 +50,7 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dreams.dagger.DreamOverlayComponent;
 import com.android.systemui.dreams.dagger.DreamOverlayModule;
 import com.android.systemui.dreams.domain.interactor.DreamInteractor;
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
 import com.android.systemui.res.R;
@@ -290,7 +291,7 @@ public class DreamOverlayContainerViewController extends
         mView.getRootSurfaceControl().setTouchableRegion(touchableRegion);
         touchableRegion.recycle();
 
-        if (dreamHandlesBeingObscured()) {
+        if (dreamHandlesBeingObscured() && !DreamOcclusionRefactor.isEnabled()) {
             mFlowHandle = collectFlow(
                     mView,
                     FlowKt.distinctUntilChanged(combineFlows(
@@ -339,7 +340,15 @@ public class DreamOverlayContainerViewController extends
         return mView;
     }
 
+    /**
+     * Whether the bouncer or alternate bouncer are showing. <strong>NOTE: This is NOT accurate when
+     * {@link DreamOcclusionRefactor} is enabled.</strong>
+     *
+     * @deprecated Do not use this when {@link DreamOcclusionRefactor} is enabled.
+     */
+    @Deprecated
     boolean isBouncerShowing() {
+        DreamOcclusionRefactor.assertInLegacyMode();
         return mAnyBouncerShowing;
     }
 

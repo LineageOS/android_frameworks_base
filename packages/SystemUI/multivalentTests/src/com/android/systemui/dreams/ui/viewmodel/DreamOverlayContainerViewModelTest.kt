@@ -24,10 +24,12 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.dreams.data.repository.dreamRepository
 import com.android.systemui.dreams.data.repository.fake
-import com.android.systemui.dreams.domain.interactor.dreamInteractor
+import com.android.systemui.dreams.domain.interactor.dreamOcclusionInteractor
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.shared.model.DreamAppModel
 import com.android.systemui.dreams.shared.model.DreamItemModel
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
+import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.dreams.ui.DreamSwitcherDialogDelegate
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -97,7 +99,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     private val Kosmos.underTest: DreamOverlayContainerViewModel by
         Kosmos.Fixture {
             DreamOverlayContainerViewModel(
-                dreamInteractor,
+                dreamOcclusionInteractor,
                 dialogDelegateFactory,
                 dreamEdgeSwipeViewModelFactory,
             )
@@ -115,7 +117,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
             setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
 
             assertThat(underTest.showDialog()).isTrue()
-            assertThat(underTest.dialogShowing).isTrue()
+            assertThat(dreamOcclusionInteractor.dreamSwitcherDialogShowing.value).isTrue()
         }
 
     @Test
@@ -124,7 +126,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
             setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
 
             assertThat(underTest.showDialog()).isTrue()
-            assertThat(underTest.dialogShowing).isTrue()
+            assertDreamSwitcherDialogShowing(true)
         }
 
     @Test
@@ -133,11 +135,11 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
             setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
 
             assertThat(underTest.showDialog()).isTrue()
-            assertThat(underTest.dialogShowing).isTrue()
+            assertDreamSwitcherDialogShowing(true)
 
             underTest.dismissDialog()
 
-            assertThat(underTest.dialogShowing).isFalse()
+            assertDreamSwitcherDialogShowing(false)
         }
 
     @Test
@@ -146,10 +148,10 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
             setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
 
             assertThat(underTest.dreamSwitcherAction).isNotNull()
-            assertThat(underTest.dialogShowing).isFalse()
+            assertDreamSwitcherDialogShowing(false)
 
             underTest.dreamSwitcherAction?.action?.invoke()
-            assertThat(underTest.dialogShowing).isTrue()
+            assertDreamSwitcherDialogShowing(true)
         }
 
     @Test
@@ -158,10 +160,17 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
             setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
 
             assertThat(underTest.dreamSwitcherAction).isNotNull()
-            assertThat(underTest.dialogShowing).isFalse()
+            assertDreamSwitcherDialogShowing(false)
 
             underTest.dreamSwitcherAction?.action?.invoke()
-            assertThat(underTest.dialogShowing).isTrue()
+            assertDreamSwitcherDialogShowing(true)
+        }
+
+    @Test
+    fun isOccluded_dialogShowing_true() =
+        kosmos.runTest {
+            underTest.showDialog()
+            assertDreamSwitcherDialogShowing(true)
         }
 
     private fun Kosmos.setDreamPlaylist(
@@ -171,6 +180,19 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
         val playlist = DreamPlaylistModel(dreams.toList(), activeIndex)
         dreamRepository.fake.setDreamState(userTracker.userHandle, playlist)
         return playlist
+    }
+
+    private fun Kosmos.assertDreamSwitcherDialogShowing(showing: Boolean) {
+        if (DreamOcclusionRefactor.isEnabled) {
+            val occlusionReasons = dreamOcclusionInteractor.occlusionReasons.value
+            if (showing) {
+                assertThat(occlusionReasons).contains(OcclusionReason.DREAM_SWITCHER_DIALOG)
+            } else {
+                assertThat(occlusionReasons).doesNotContain(OcclusionReason.DREAM_SWITCHER_DIALOG)
+            }
+        } else {
+            assertThat(dreamOcclusionInteractor.dreamSwitcherDialogShowing.value).isEqualTo(showing)
+        }
     }
 
     private companion object {
