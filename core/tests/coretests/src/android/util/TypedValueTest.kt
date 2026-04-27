@@ -50,49 +50,68 @@ class TypedValueTest {
             }
         }
 
+        // NOTE: some values that may fit in a specific radix are stored with a different one for
+        // simplicity of the algorithm.  Where the number is close to the boundary of two radix
+        // options, the actual radix used is not critical to enforce, and the key element is the
+        // accuracy of the round trip.
+
         assertRoundTripEquals(0f, TypedValue.COMPLEX_RADIX_23p0)
+
+        // Positive values
 
         assertRoundTripEquals(0.5f, TypedValue.COMPLEX_RADIX_0p23)
         assertRoundTripEquals(0.05f, TypedValue.COMPLEX_RADIX_0p23)
         assertRoundTripEquals(0.005f, TypedValue.COMPLEX_RADIX_0p23)
         assertRoundTripEquals(0.0005f, TypedValue.COMPLEX_RADIX_0p23)
         assertRoundTripEquals(0.00005f, TypedValue.COMPLEX_RADIX_0p23)
+        assertRoundTripEquals(0.99999995f, null) // < 1f but rounding overflow fallback
 
+        assertRoundTripEquals(1.0000001f, null)
         assertRoundTripEquals(1.5f, TypedValue.COMPLEX_RADIX_8p15)
         assertRoundTripEquals(10.5f, TypedValue.COMPLEX_RADIX_8p15)
         assertRoundTripEquals(100.5f, TypedValue.COMPLEX_RADIX_8p15)
         assertRoundTripEquals(255.5f, TypedValue.COMPLEX_RADIX_8p15) // 2^8 - .5
+        assertRoundTripEquals(255.99998f, null) // 2^8 - .00002
 
+        assertRoundTripEquals(256.00002f, null) // 2^8 + .00002
         assertRoundTripEquals(256.5f, TypedValue.COMPLEX_RADIX_16p7) // 2^8 + .5
         assertRoundTripEquals(1000.5f, TypedValue.COMPLEX_RADIX_16p7)
         assertRoundTripEquals(10000.5f, TypedValue.COMPLEX_RADIX_16p7)
         assertRoundTripEquals(65535.5f, TypedValue.COMPLEX_RADIX_16p7) // 2^16 - .5
+        assertRoundTripEquals(65535.996f, null) // 2^16 - .004
 
+        assertRoundTripEquals(65536.004f, null) // 2^16 + .004
         assertRoundTripEquals(65536.5f, TypedValue.COMPLEX_RADIX_23p0) // 2^16 + .5
         assertRoundTripEquals(100000.5f, TypedValue.COMPLEX_RADIX_23p0)
         assertRoundTripEquals(1000000.5f, TypedValue.COMPLEX_RADIX_23p0)
         assertRoundTripEquals(8388607.2f, TypedValue.COMPLEX_RADIX_23p0) // 2^23 -.8
 
-        assertRoundTripEquals(-0.5f, TypedValue.COMPLEX_RADIX_0p23)
-        assertRoundTripEquals(-0.05f, TypedValue.COMPLEX_RADIX_0p23)
-        assertRoundTripEquals(-0.005f, TypedValue.COMPLEX_RADIX_0p23)
-        assertRoundTripEquals(-0.0005f, TypedValue.COMPLEX_RADIX_0p23)
-        assertRoundTripEquals(-0.00005f, TypedValue.COMPLEX_RADIX_0p23)
+        // Negative values
 
+        assertRoundTripEquals(-0.00005f, TypedValue.COMPLEX_RADIX_0p23)
+        assertRoundTripEquals(-0.0005f, TypedValue.COMPLEX_RADIX_0p23)
+        assertRoundTripEquals(-0.005f, TypedValue.COMPLEX_RADIX_0p23)
+        assertRoundTripEquals(-0.05f, TypedValue.COMPLEX_RADIX_0p23)
+        assertRoundTripEquals(-0.5f, TypedValue.COMPLEX_RADIX_0p23)
+        assertRoundTripEquals(-0.9999999f, null)
+
+        assertRoundTripEquals(-1.0000001f, null)
         assertRoundTripEquals(-1.5f, TypedValue.COMPLEX_RADIX_8p15)
         assertRoundTripEquals(-10.5f, TypedValue.COMPLEX_RADIX_8p15)
         assertRoundTripEquals(-100.5f, TypedValue.COMPLEX_RADIX_8p15)
         assertRoundTripEquals(-255.5f, TypedValue.COMPLEX_RADIX_8p15) // -2^8 + .5
+        assertRoundTripEquals(-255.99998f, null) // -2^8 + .00002
 
-        // NOTE: -256.5f fits in COMPLEX_RADIX_8p15 but is stored with COMPLEX_RADIX_16p7 for
-        // simplicity of the algorithm.  However, it's better not to enforce that with a test.
+        assertRoundTripEquals(-256.00002f, null) // -2^8 - .00002
+        assertRoundTripEquals(-256.5f, null) // -2^8 - .5
         assertRoundTripEquals(-257.5f, TypedValue.COMPLEX_RADIX_16p7) // -2^8 - 1.5
         assertRoundTripEquals(-1000.5f, TypedValue.COMPLEX_RADIX_16p7)
         assertRoundTripEquals(-10000.5f, TypedValue.COMPLEX_RADIX_16p7)
         assertRoundTripEquals(-65535.5f, TypedValue.COMPLEX_RADIX_16p7) // -2^16 + .5
+        assertRoundTripEquals(-65535.996f, null) // -2^16 + .004
 
-        // NOTE: -65536.5f fits in COMPLEX_RADIX_16p7 but is stored with COMPLEX_RADIX_23p0 for
-        // simplicity of the algorithm.  However, it's better not to enforce that with a test.
+        assertRoundTripEquals(-65536.004f, null) // -2^16 - .004
+        assertRoundTripEquals(-65536.5f, null) // -2^16 - .5
         assertRoundTripEquals(-65537.5f, TypedValue.COMPLEX_RADIX_23p0) // -2^16 - 1.5
         assertRoundTripEquals(-100000.5f, TypedValue.COMPLEX_RADIX_23p0)
         assertRoundTripEquals(-1000000.5f, TypedValue.COMPLEX_RADIX_23p0)
