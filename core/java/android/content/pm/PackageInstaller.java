@@ -3899,6 +3899,10 @@ public class PackageInstaller {
          *              <li>{@link android.os.Build.VERSION_CODES#UPSIDE_DOWN_CAKE API 34} or
          *              higher on Android B ({@link android.os.Build.VERSION_CODES#BAKLAVA API 36})
          *              </li>
+         *              <li>{@link android.os.Build.VERSION_CODES#VANILLA_ICE_CREAM API 35} or
+         *              higher on Android C
+         *              ({@link android.os.Build.VERSION_CODES#CINNAMON_BUN API 37})
+         *              </li>
          *          </ul>
          *     </li>
          *     <li>The installer is:
