@@ -17,6 +17,9 @@
 package com.android.systemui.statusbar.systemstatusicons.ui.viewmodel
 
 import android.content.Context
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import com.android.internal.statusbar.StatusBarIcon
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.airplane.ui.viewmodel.AirplaneModeIconViewModel
@@ -43,8 +46,6 @@ import com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel.Zen
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /**
@@ -73,9 +74,9 @@ class SystemStatusIconsViewModelImpl
 constructor(
     override val sharedSystemStatusIconCache: SharedSystemStatusIconCache,
     @Assisted context: Context,
-    @Assisted val systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
-    orderedIconSlotNamesInteractor: OrderedIconSlotNamesInteractor,
-    externalSystemStatusIconInteractor: ExternalSystemStatusIconInteractor,
+    @Assisted private val systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
+    private val orderedIconSlotNamesInteractor: OrderedIconSlotNamesInteractor,
+    private val externalSystemStatusIconInteractor: ExternalSystemStatusIconInteractor,
     airplaneModeIconViewModel: AirplaneModeIconViewModel,
     bluetoothIconViewModel: BluetoothIconViewModel,
     connectedDisplayIconViewModel: ConnectedDisplayIconViewModel,
@@ -99,16 +100,34 @@ constructor(
         SystemStatusIconsInCompose.expectInNewMode()
     }
 
-    private val externalIconViewModels: Flow<List<SystemStatusIconViewModel.External>> =
-        externalSystemStatusIconInteractor.icons.map { icons ->
-            icons.map { icon ->
-                object : SystemStatusIconViewModel.External {
-                    override val slotName = icon.slotName
-                    override val statusBarIcon = icon.icon
-                    override val visible = true
+    override val iconViewModels: List<SystemStatusIconViewModel> by derivedStateOf {
+        buildList(capacity = externalIcons.size + unOrderedIconViewModels.size) {
+            for (icon in externalIcons) {
+                if (icon.visible) add(icon)
+            }
+
+            for (viewModel in unOrderedIconViewModels) {
+                if (
+                    viewModel.visible &&
+                        viewModel.slotName !in slotNames &&
+                        viewModel.slotName !in blockedSlots
+                ) {
+                    add(viewModel)
+                }
+            }
+
+            for (slotName in slotNames) {
+                if (slotName in blockedSlots) {
+                    continue
+                }
+
+                val viewModel = viewModelMap[slotName]
+                if (viewModel?.visible == true) {
+                    add(viewModel)
                 }
             }
         }
+    }
 
     private val unOrderedIconViewModels: List<SystemStatusIconViewModel> =
         listOf(
@@ -134,33 +153,20 @@ constructor(
     private val viewModelMap: Map<String, SystemStatusIconViewModel> =
         unOrderedIconViewModels.associateBy { it.slotName }
 
-    private val internalIconViewModels: Flow<List<SystemStatusIconViewModel>> =
-        combine(
-            orderedIconSlotNamesInteractor.orderedIconSlotNames,
-            systemStatusIconBlocklistInteractor.blockedIconSlots,
-        ) { slotNames, blockedSlots ->
-            sortViewModelsBySlotNames(slotNames.toSet()).filterNot { it.slotName in blockedSlots }
-        }
+    private val slotNames by
+        orderedIconSlotNamesInteractor.orderedIconSlotNames.hydratedStateOf(
+            initialValue = emptySet()
+        )
 
-    override val iconViewModels by
-        combine(externalIconViewModels, internalIconViewModels) { externalIcons, internalIcons ->
-                // Put external at the beginning because they're the lowest priority, so they
-                // should get ellipsized first.
-                externalIcons + internalIcons
-            }
+    private val blockedSlots by
+        systemStatusIconBlocklistInteractor.blockedIconSlots.hydratedStateOf(
+            initialValue = emptySet()
+        )
+
+    private val externalIcons by
+        externalSystemStatusIconInteractor.icons
+            .map { icons -> icons.map { ExternalIconViewModel(it.slotName, it.icon) } }
             .hydratedStateOf(initialValue = emptyList())
-
-    private fun sortViewModelsBySlotNames(
-        orderedSlotNames: Set<String>
-    ): List<SystemStatusIconViewModel> {
-        val orderedViewModels = orderedSlotNames.mapNotNull { slotName -> viewModelMap[slotName] }
-        val unorderedViewModels =
-            unOrderedIconViewModels.filter { viewModel -> viewModel.slotName !in orderedSlotNames }
-
-        // System Status icons which do not specify an ordered slot name should be placed at the
-        // start of the list. The highest priority icon is at the end of the list.
-        return unorderedViewModels + orderedViewModels
-    }
 
     @AssistedFactory
     interface Factory : SystemStatusIconsViewModel.Factory {
@@ -169,4 +175,10 @@ constructor(
             systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
         ): SystemStatusIconsViewModelImpl
     }
+
+    private data class ExternalIconViewModel(
+        override val slotName: String,
+        override val statusBarIcon: StatusBarIcon,
+        override val visible: Boolean = true,
+    ) : SystemStatusIconViewModel.External
 }
