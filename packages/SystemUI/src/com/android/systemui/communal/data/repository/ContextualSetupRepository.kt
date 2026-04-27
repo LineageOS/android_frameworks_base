@@ -27,11 +27,13 @@ import java.time.Instant
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -81,16 +83,22 @@ constructor(
         return sharedPreferencesInteractor
             .sharedPreferences(CONTEXTUAL_SETUP_PREFS, Context.MODE_PRIVATE)
             .flatMapLatest { prefs ->
-                prefs.observeString(stateKey(id), "").map { value ->
+                prefs.observeString(stateKey(id), "").flatMapLatest { value ->
                     val state = SetupState.deserialize(value)
-                    if (
-                        state is SetupState.Snoozed &&
-                            state.expirationTime <=
-                                Instant.ofEpochMilli(systemClock.currentTimeMillis())
-                    ) {
-                        SetupState.NotStarted
+                    if (state is SetupState.Snoozed) {
+                        val timeUntilExpiration =
+                            state.expirationTime.toEpochMilli() - systemClock.currentTimeMillis()
+                        if (timeUntilExpiration <= 0) {
+                            flowOf(SetupState.NotStarted)
+                        } else {
+                            flow {
+                                emit(state)
+                                delay(timeUntilExpiration)
+                                emit(SetupState.NotStarted)
+                            }
+                        }
                     } else {
-                        state
+                        flowOf(state)
                     }
                 }
             }
@@ -128,6 +136,9 @@ constructor(
 
     override suspend fun reset(id: String) {
         updateState(id, SetupState.NotStarted)
+        withContext(backgroundDispatcher) {
+            failureCountMutex.withLock { getPrefs().edit { remove(failureCountKey(id)) } }
+        }
     }
 
     override suspend fun incrementFailureCount(id: String): Int {

@@ -84,8 +84,8 @@ constructor(
                         )
                         .firstOrNull()
                 }
-                .filterNotNull()
                 .distinctUntilChanged()
+                .filterNotNull()
                 .dumpWhileCollecting("launchRequest")
         }
 

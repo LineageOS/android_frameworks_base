@@ -148,6 +148,24 @@ class ContextualSetupInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun launchRequest_emitsAgain_whenBecomingReadyAfterUnready() =
+        kosmos.runTest {
+            val launchRequests by collectValues(underTest.launchRequest)
+
+            // 1. Becomes ready -> Emits definition
+            definition1.fake.setIsReady(true)
+            assertThat(launchRequests).containsExactly(definition1)
+
+            // 2. Becomes unready -> Emits null internally (filtered out downstream)
+            definition1.fake.setIsReady(false)
+            assertThat(launchRequests).containsExactly(definition1)
+
+            // 3. Becomes ready again -> Should emit the definition a second time
+            definition1.fake.setIsReady(true)
+            assertThat(launchRequests).containsExactly(definition1, definition1).inOrder()
+        }
+
+    @Test
     fun launchRequest_multipleReady_emitsHighestPriority() =
         kosmos.runTest {
             val launchRequest by collectLastValue(underTest.launchRequest)

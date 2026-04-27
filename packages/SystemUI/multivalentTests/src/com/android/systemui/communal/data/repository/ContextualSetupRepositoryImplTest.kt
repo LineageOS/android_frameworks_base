@@ -91,14 +91,7 @@ class ContextualSetupRepositoryImplTest : SysuiTestCase() {
             // Advance time past expiration
             testScope.advanceTimeBy(10.minutes.inWholeMilliseconds + 1)
 
-            // Since setupState is a hot flow backed by SharedPreferences, it won't automatically
-            // re-emit
-            // just because time passed. We need to trigger a read or simulate a re-subscription
-            // to verify the logic. However, in a real scenario, the Interactor would likely
-            // re-collect or the conditions would change.
-            // For this unit test, we can force a re-collection by calling setupState again.
-            val refreshedState by collectLastValue(underTest.setupState("id"))
-            assertThat(refreshedState).isEqualTo(SetupState.NotStarted)
+            assertThat(setupState).isEqualTo(SetupState.NotStarted)
         }
 
     @Test
@@ -140,15 +133,19 @@ class ContextualSetupRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
-    fun reset_persistsAndEmitsNotStartedState() =
+    fun reset_persistsAndEmitsNotStartedState_andResetsFailureCount() =
         testScope.runTest {
             val setupState by collectLastValue(underTest.setupState("id"))
 
+            underTest.incrementFailureCount("id")
             underTest.dismiss("id")
             assertThat(setupState).isEqualTo(SetupState.Dismissed)
 
             underTest.reset("id")
             assertThat(setupState).isEqualTo(SetupState.NotStarted)
+
+            val newCount = underTest.incrementFailureCount("id")
+            assertThat(newCount).isEqualTo(1)
         }
 
     @Test
