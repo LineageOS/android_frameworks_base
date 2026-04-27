@@ -438,7 +438,8 @@ public class RestrictedPreferenceHelper {
         PolicyEnforcementInfo policyEnforcementInfo = dpm.getEnforcingAdminsForPolicy(
                 restriction.getDevicePolicyIdentifier(),
                 userId);
-        if (!policyEnforcementInfo.shouldShowEnforcingAdminDetails()) {
+        if (policyEnforcementInfo == null ||
+            !policyEnforcementInfo.shouldShowEnforcingAdminDetails()) {
             return null;
         }
         return policyEnforcementInfo.getMostImportantEnforcingAdmin();
