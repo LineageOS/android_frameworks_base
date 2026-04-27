@@ -109,12 +109,13 @@ open class SetRequestedOrientationWhilePinned(flicker: FlickerTest) : PipTransit
     }
 
     /**
-     * This test is not compatible with Tablets. When using [Activity.setRequestedOrientation] to
-     * fix a orientation, Tablets instead keep the same orientation and add letterboxes
+     * This test is not compatible with large screen devices. When using
+     * [Activity.setRequestedOrientation] to fix a orientation, large screen devices instead keep
+     * the same orientation and add letterboxes.
      */
     @Before
     fun setup() {
-        Assume.assumeFalse(tapl.isTablet)
+        Assume.assumeFalse(tapl.isLargeScreen)
     }
 
     @Presubmit

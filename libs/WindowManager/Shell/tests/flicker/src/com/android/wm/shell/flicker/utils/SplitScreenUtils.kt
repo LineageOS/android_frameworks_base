@@ -172,7 +172,7 @@ object SplitScreenUtils {
         // Note: The initial split position in landscape is different between tablet and phone.
         // In landscape, tablet will let the first app split to right side, and phone will
         // split to left side.
-        if (tapl.isTablet) {
+        if (tapl.isLargeScreen) {
             // TAPL's currentTask on tablet is sometimes not what we expected if the overview
             // contains more than 3 task views. We need to use uiautomator directly to find the
             // second task to split.
