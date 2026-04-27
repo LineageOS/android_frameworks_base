@@ -17,18 +17,6 @@
 package com.android.systemui.statusbar.notification.row
 
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.statusbar.notification.row.dagger.EligibilityStaticModule.providesAFlagEligibility
-import com.android.systemui.statusbar.notification.row.dagger.EligibilityStaticModule.providesNotificationFlagEligibility
-import dagger.Lazy
-import java.util.Set as JavaSet
-import kotlin.collections.toHashSet
 
 val Kosmos.notificationUiEligibilityChecker by
-    Kosmos.Fixture {
-        NotificationUiEligibilityChecker(
-            Lazy {
-                setOf(providesAFlagEligibility(), providesNotificationFlagEligibility()).toHashSet()
-                    as JavaSet<AutomationNotificationUiEligibilityChecker>
-            }
-        )
-    }
+    Kosmos.Fixture { NotificationUiEligibilityCheckerImpl() }

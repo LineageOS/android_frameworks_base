@@ -16,30 +16,10 @@
 
 package com.android.systemui.statusbar.notification.row
 
-import android.app.Notification
 import android.service.notification.StatusBarNotification
-import dagger.Lazy
-import java.util.Set as JavaSet
-import javax.inject.Inject
 
 /** Used to check whether a notification is eligible for some ui feature. */
-class NotificationUiEligibilityChecker
-@Inject
-constructor(
-    private val automationEligibilityCheckers:
-        Lazy<JavaSet<AutomationNotificationUiEligibilityChecker>>
-) {
-
-    fun eligibleForAutomationUi(sbn: StatusBarNotification?) =
-        eligibleForAutomationUi(sbn?.notification)
-
-    private fun eligibleForAutomationUi(notification: Notification?): Boolean {
-        if (notification == null) {
-            return false
-        }
-        for (checker in automationEligibilityCheckers.get()) {
-            if (!checker.isEligible(notification)) return false
-        }
-        return true
-    }
+interface NotificationUiEligibilityChecker {
+    fun eligibleForAutomationUi(sbn: StatusBarNotification): Boolean
 }
+
