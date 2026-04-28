@@ -19,9 +19,9 @@ package com.android.server.companion.virtual.computercontrol;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.platform.test.annotations.Presubmit;
 import android.util.ArrayMap;
-import android.util.ArraySet;
 import android.util.SparseArray;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -35,7 +35,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Map;
-import java.util.Set;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -57,7 +56,7 @@ public class ComputerControlDataStoreTest {
 
     @Test
     public void writeAndReadAutomatableApps_multipleAgentsAndTargets() {
-        SparseArray<Map<String, Set<String>>> data = new SparseArray<>();
+        SparseArray<Map<String, Map<String, Integer>>> data = new SparseArray<>();
         int agentUid1 = 12345;
         String agentPkg1 = "com.agent1";
         String targetPkg1 = "com.target1";
@@ -67,36 +66,41 @@ public class ComputerControlDataStoreTest {
         String agentPkg2 = "com.agent2";
         String targetPkg3 = "com.target3";
 
-        Map<String, Set<String>> agentMap1 = new ArrayMap<>();
-        agentMap1.put(agentPkg1, new ArraySet<>(Set.of(targetPkg1, targetPkg2)));
+        Map<String, Map<String, Integer>> agentMap1 = new ArrayMap<>();
+        Map<String, Integer> targets1 = new ArrayMap<>();
+        targets1.put(targetPkg1, ComputerControlConsentManager.ALLOWED);
+        targets1.put(targetPkg2, ComputerControlConsentManager.ALLOWED);
+        agentMap1.put(agentPkg1, targets1);
         data.put(agentUid1, agentMap1);
 
-        Map<String, Set<String>> agentMap2 = new ArrayMap<>();
-        agentMap2.put(agentPkg2, new ArraySet<>(Set.of(targetPkg3)));
+        Map<String, Map<String, Integer>> agentMap2 = new ArrayMap<>();
+        Map<String, Integer> targets2 = new ArrayMap<>();
+        targets2.put(targetPkg3, ComputerControlConsentManager.ALLOWED);
+        agentMap2.put(agentPkg2, targets2);
         data.put(agentUid2, agentMap2);
 
         mDataStore.writeAutomatableAppList(data);
 
-        SparseArray<Map<String, Set<String>>> result = mDataStore.readAutomatableAppList();
+        SparseArray<Map<String, Map<String, Integer>>> result = mDataStore.readAutomatableAppList();
         assertEquals(2, result.size());
 
-        Map<String, Set<String>> resultAgentMap1 = result.get(agentUid1);
+        Map<String, Map<String, Integer>> resultAgentMap1 = result.get(agentUid1);
         assertEquals(1, resultAgentMap1.size());
-        Set<String> resultTargets1 = resultAgentMap1.get(agentPkg1);
+        Map<String, Integer> resultTargets1 = resultAgentMap1.get(agentPkg1);
         assertEquals(2, resultTargets1.size());
-        assertTrue(resultTargets1.contains(targetPkg1));
-        assertTrue(resultTargets1.contains(targetPkg2));
+        assertTrue(resultTargets1.containsKey(targetPkg1));
+        assertTrue(resultTargets1.containsKey(targetPkg2));
 
-        Map<String, Set<String>> resultAgentMap2 = result.get(agentUid2);
+        Map<String, Map<String, Integer>> resultAgentMap2 = result.get(agentUid2);
         assertEquals(1, resultAgentMap2.size());
-        Set<String> resultTargets2 = resultAgentMap2.get(agentPkg2);
+        Map<String, Integer> resultTargets2 = resultAgentMap2.get(agentPkg2);
         assertEquals(1, resultTargets2.size());
-        assertTrue(resultTargets2.contains(targetPkg3));
+        assertTrue(resultTargets2.containsKey(targetPkg3));
     }
 
     @Test
     public void readAutomatableApps_empty() {
-        SparseArray<Map<String, Set<String>>> result = mDataStore.readAutomatableAppList();
+        SparseArray<Map<String, Map<String, Integer>>> result = mDataStore.readAutomatableAppList();
         assertEquals(0, result.size());
     }
 
@@ -105,7 +109,7 @@ public class ComputerControlDataStoreTest {
         try (FileOutputStream fos = new FileOutputStream(mFile)) {
             fos.write("corrupt data".getBytes());
         }
-        SparseArray<Map<String, Set<String>>> result = mDataStore.readAutomatableAppList();
+        SparseArray<Map<String, Map<String, Integer>>> result = mDataStore.readAutomatableAppList();
         assertEquals(0, result.size());
     }
 
@@ -114,14 +118,70 @@ public class ComputerControlDataStoreTest {
         try (FileOutputStream fos = new FileOutputStream(mFile)) {
             fos.write("corrupt data".getBytes());
         }
-        SparseArray<Map<String, Set<String>>> data = new SparseArray<>();
+        SparseArray<Map<String, Map<String, Integer>>> data = new SparseArray<>();
         int agentUid = 12345;
-        Map<String, Set<String>> agentMap = new ArrayMap<>();
-        agentMap.put("com.agent", new ArraySet<>(Set.of("com.target")));
+        Map<String, Map<String, Integer>> agentMap = new ArrayMap<>();
+        Map<String, Integer> targetMap = new ArrayMap<>();
+        targetMap.put("com.target", ComputerControlConsentManager.ALLOWED);
+        agentMap.put("com.agent", targetMap);
         data.put(agentUid, agentMap);
         mDataStore.writeAutomatableAppList(data);
 
-        SparseArray<Map<String, Set<String>>> result = mDataStore.readAutomatableAppList();
+        SparseArray<Map<String, Map<String, Integer>>> result = mDataStore.readAutomatableAppList();
         assertEquals(1, result.size());
+    }
+
+    @Test
+    public void writeAndReadAutomatableApps_triState() {
+        SparseArray<Map<String, Map<String, Integer>>> data = new SparseArray<>();
+        int agentUid = 12345;
+        String agentPkg = "com.agent";
+        String targetPkg1 = "com.target1";
+        String targetPkg2 = "com.target2";
+
+        Map<String, Map<String, Integer>> agentMap = new ArrayMap<>();
+        Map<String, Integer> targets = new ArrayMap<>();
+        targets.put(targetPkg1, ComputerControlConsentManager.ALLOWED);
+        targets.put(targetPkg2, ComputerControlConsentManager.NOT_ALLOWED);
+        agentMap.put(agentPkg, targets);
+        data.put(agentUid, agentMap);
+
+        mDataStore.writeAutomatableAppList(data);
+
+        SparseArray<Map<String, Map<String, Integer>>> result = mDataStore.readAutomatableAppList();
+        assertEquals(1, result.size());
+
+        Map<String, Map<String, Integer>> resultAgentMap = result.get(agentUid);
+        Map<String, Integer> resultTargets = resultAgentMap.get(agentPkg);
+        assertEquals(2, resultTargets.size());
+        assertEquals(ComputerControlConsentManager.ALLOWED,
+                (int) resultTargets.get(targetPkg1));
+        assertEquals(ComputerControlConsentManager.NOT_ALLOWED,
+                (int) resultTargets.get(targetPkg2));
+    }
+
+    @Test
+    public void readAutomatableApps_migrationFromOldFormat() throws IOException {
+        int agentUid = 12345;
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+
+        // Manually write old format XML (missing 'consent' attribute)
+        try (FileOutputStream fos = new FileOutputStream(mFile)) {
+            fos.write(("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
+                    + "<computer-control-automatable-apps>\n"
+                    + "    <agent uid=\"" + agentUid + "\" package=\"" + agentPkg + "\">\n"
+                    + "        <target package=\"" + targetPkg + "\" />\n"
+                    + "    </agent>\n"
+                    + "</computer-control-automatable-apps>").getBytes());
+        }
+
+        SparseArray<Map<String, Map<String, Integer>>> result = mDataStore.readAutomatableAppList();
+        assertEquals(1, result.size());
+
+        Map<String, Map<String, Integer>> resultAgentMap = result.get(agentUid);
+        Map<String, Integer> resultTargets = resultAgentMap.get(agentPkg);
+        assertEquals(1, resultTargets.size());
+        assertEquals(ComputerControlConsentManager.ALLOWED, (int) resultTargets.get(targetPkg));
     }
 }

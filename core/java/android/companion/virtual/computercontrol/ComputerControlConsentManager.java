@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 The Android Open Source Project
+ * Copyright (C) 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,7 +17,13 @@
 package android.companion.virtual.computercontrol;
 
 
+import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.util.Map;
 
 /**
  * Automation consent manager for {@link ComputerControlSession}. To be used to manage which agent
@@ -26,28 +32,81 @@ import android.annotation.RequiresPermission;
  * @hide
  */
 public interface ComputerControlConsentManager {
-    /**
-     * Adds a package to the automatable app list for the agent.
-     */
-    @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
-    void addAppToAutomatableAppListForAgent(int agentUid, String agentPackageName,
-            String packageName);
 
     /**
-     * Removes a package from the automatable app list for the agent.
+     * Consent state: The agent is allowed to automate the target app.
      */
-    @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
-    void removeAppFromAutomatableAppListForAgent(int agentUid, String agentPackageName,
-            String packageName);
+    int ALLOWED = 1;
 
     /**
-     * Clears the automatable app list for the agent.
+     * Consent state: The agent's consent to automate the target app is not set.
+     * Use its default security check, which typically means asking the user for consent.
      */
-    @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
-    void clearAutomatableAppListForAgent(int agentUid, String agentPackageName);
+    int DEFAULT = 0;
 
     /**
-     * Returns the automatable app list for the agent.
+     * Consent state: The agent is not allowed to automate the target app, and this attempt should
+     * silently fail.
      */
-    String[] getAutomatableAppListForAgent(int agentUid, String agentPackageName);
+    int NOT_ALLOWED = -1;
+
+    /** @hide */
+    @IntDef(prefix = {""}, value = {
+            ALLOWED,
+            DEFAULT,
+            NOT_ALLOWED
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface ConsentState {}
+
+    /**
+     * Sets the consent state for the agent to automate the target app.
+     *
+     * @param agentUid The UID of the agent application.
+     * @param agentPackageName The package name of the agent application.
+     * @param targetPackageName The package name of the target application to be automated.
+     * @param consentState The new consent state.
+     */
+    @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+    void setUserConsent(int agentUid, @NonNull String agentPackageName,
+            @NonNull String targetPackageName, @ConsentState int consentState);
+
+    /**
+     * Returns the consent state for the agent to automate the target app.
+     *
+     * @param agentUid The UID of the agent application.
+     * @param agentPackageName The package name of the agent application.
+     * @param targetPackageName The package name of the target application being checked.
+     * @return The current consent state for the given agent and target package. If no explicit
+     *   consent has been set for this target package, {@link #DEFAULT} is returned.
+     */
+    @ConsentState
+    int getUserConsent(int agentUid, @NonNull String agentPackageName,
+            @NonNull String targetPackageName);
+
+    /**
+     * Clears all user consents for the agent. This will result in all target applications
+     * being reset to the {@link #DEFAULT} state for this agent.
+     *
+     * @param agentUid The UID of the agent application.
+     * @param agentPackageName The package name of the agent application.
+     */
+    @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+    void clearAllUserConsents(int agentUid, @NonNull String agentPackageName);
+
+    /**
+     * Returns a map of target packages to their consent states for the agent.
+     *
+     * <p>The returned map only contains target applications for which the user has explicitly
+     * provided a consent (e.g., through a consent dialog). Applications that have never been
+     * presented for consent will not be present in this map, even though
+     * {@link #getUserConsent(int, String, String)} would return {@link #DEFAULT} for them.</p>
+     *
+     * @param agentUid The UID of the agent application.
+     * @param agentPackageName The package name of the agent application.
+     * @return A map where keys are target package names and values are their corresponding
+     * {@link ConsentState}.
+     */
+    @NonNull
+    Map<String, Integer> getUserConsents(int agentUid, @NonNull String agentPackageName);
 }

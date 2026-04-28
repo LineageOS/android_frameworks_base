@@ -19,7 +19,6 @@ package com.android.server.companion.virtual.computercontrol;
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -30,6 +29,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtualdevice.flags.Flags;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -60,9 +60,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -110,29 +108,44 @@ public class ComputerControlConsentControllerTest {
 
     @Test
     @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void isPackageAutomatableByAgent_perAppConsentDisabled_returnsTrue() {
-        assertTrue(mConsentController.doesAgentHaveConsentToAutomateTargetApp(
-                Process.myUid(), "com.agent", "com.target"));
+    public void getUserConsent_perAppConsentDisabled_returnsAllowed() {
+        assertEquals(ComputerControlConsentManager.ALLOWED,
+                mConsentController.getUserConsent(Process.myUid(), "com.agent", "com.target"));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void isPackageAutomatableByAgent_perAppConsentEnabled_returnsTrueIfAdded() {
+    public void getUserConsent_perAppConsentEnabled_returnsAllowedIfAdded() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
 
-        assertFalse(mConsentController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
-        mConsentController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
+        assertEquals(ComputerControlConsentManager.DEFAULT,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.ALLOWED);
 
-        assertTrue(mConsentController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
+        assertEquals(ComputerControlConsentManager.ALLOWED,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void doesAgentHaveConsentToAutomateTargetApp_testAgent_returnsTrue()
+    public void getUserConsent_notAllowed_returnsNotAllowed() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.NOT_ALLOWED);
+
+        assertEquals(ComputerControlConsentManager.NOT_ALLOWED,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
+    public void getUserConsent_testAgent_returnsAllowed()
             throws Exception {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
@@ -151,55 +164,76 @@ public class ComputerControlConsentControllerTest {
         targetInfo.flags |= ApplicationInfo.FLAG_TEST_ONLY;
         when(mPackageManager.getApplicationInfo(eq(targetPkg), any())).thenReturn(targetInfo);
 
-        assertTrue(mConsentController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
+        assertEquals(ComputerControlConsentManager.ALLOWED,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void getAutomatableAppListForAgent_returnsCorrectList() {
+    public void getUserConsents_returnsCorrectMap() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg1 = "com.target1";
         String targetPkg2 = "com.target2";
 
-        mConsentController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg1);
-        mConsentController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg2);
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg1,
+                ComputerControlConsentManager.ALLOWED);
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg2,
+                ComputerControlConsentManager.ALLOWED);
 
-        String[] result = mConsentController.getAutomatableAppListForAgent(agentUid, agentPkg);
-        assertEquals(2, result.length);
-        List<String> resultList = List.of(result);
-        assertTrue(resultList.contains(targetPkg1));
-        assertTrue(resultList.contains(targetPkg2));
+        Map<String, Integer> result = mConsentController.getUserConsents(agentUid, agentPkg);
+        assertEquals(2, result.size());
+        assertEquals(ComputerControlConsentManager.ALLOWED, (int) result.get(targetPkg1));
+        assertEquals(ComputerControlConsentManager.ALLOWED, (int) result.get(targetPkg2));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void removeAppFromAutomatableAppListForAgent_removesAppAndTriggersCallback() {
+    public void setUserConsent_notAllowed_triggersCallback() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
 
-        mConsentController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-        mConsentController.removeAppFromAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.ALLOWED);
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.NOT_ALLOWED);
 
-        assertFalse(mConsentController.doesAgentHaveConsentToAutomateTargetApp(agentUid, agentPkg,
-                targetPkg));
+        assertEquals(ComputerControlConsentManager.NOT_ALLOWED,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
         verify(mConsentRevocationListener).onConsentRevoked(agentUid, agentPkg);
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void clearAutomatableAppListForAgent_clearsListAndTriggersCallback() {
+    public void setUserConsent_default_doesNotTriggerCallback() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
 
-        mConsentController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
-        mConsentController.clearAutomatableAppListForAgent(agentUid, agentPkg);
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.ALLOWED);
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.DEFAULT);
 
-        assertFalse(mConsentController.doesAgentHaveConsentToAutomateTargetApp(
-                agentUid, agentPkg, targetPkg));
+        assertEquals(ComputerControlConsentManager.DEFAULT,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
+        // No interaction with mConsentRevocationListener
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
+    public void clearAllUserConsents_clearsListAndTriggersCallback() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.ALLOWED);
+        mConsentController.clearAllUserConsents(agentUid, agentPkg);
+
+        assertEquals(ComputerControlConsentManager.DEFAULT,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
         verify(mConsentRevocationListener).onConsentRevoked(agentUid, agentPkg);
     }
 
@@ -209,9 +243,11 @@ public class ComputerControlConsentControllerTest {
         int agentUid = 12345;
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
-        SparseArray<Map<String, Set<String>>> persistedData = new SparseArray<>();
-        Map<String, Set<String>> agentMap = new ArrayMap<>();
-        agentMap.put(agentPkg, Set.of(targetPkg));
+        SparseArray<Map<String, Map<String, Integer>>> persistedData = new SparseArray<>();
+        Map<String, Map<String, Integer>> agentMap = new ArrayMap<>();
+        Map<String, Integer> targetMap = new ArrayMap<>();
+        targetMap.put(targetPkg, ComputerControlConsentManager.ALLOWED);
+        agentMap.put(agentPkg, targetMap);
         persistedData.put(agentUid, agentMap);
 
         when(mDataStore.readAutomatableAppList()).thenReturn(persistedData);
@@ -221,29 +257,31 @@ public class ComputerControlConsentControllerTest {
         // Wait for background thread
         SystemClock.sleep(TIMEOUT_MILLIS);
 
-        assertTrue(mConsentController.doesAgentHaveConsentToAutomateTargetApp(agentUid, agentPkg,
-                targetPkg));
+        assertEquals(ComputerControlConsentManager.ALLOWED,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
-    public void addAppToAutomatableAppListForAgent_persistsData() {
+    public void setUserConsent_persistsData() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
 
-        mConsentController.addAppToAutomatableAppListForAgent(agentUid, agentPkg, targetPkg);
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.ALLOWED);
         // Wait for background thread
         SystemClock.sleep(TIMEOUT_MILLIS);
 
-        ArgumentCaptor<SparseArray<Map<String, Set<String>>>> captor =
+        ArgumentCaptor<SparseArray<Map<String, Map<String, Integer>>>> captor =
                 ArgumentCaptor.forClass(SparseArray.class);
         verify(mDataStore).writeAutomatableAppList(captor.capture());
-        SparseArray<Map<String, Set<String>>> capturedData = captor.getValue();
+        SparseArray<Map<String, Map<String, Integer>>> capturedData = captor.getValue();
         assertEquals(1, capturedData.size());
         assertEquals(agentUid, capturedData.keyAt(0));
-        Map<String, Set<String>> agentMap = capturedData.valueAt(0);
+        Map<String, Map<String, Integer>> agentMap = capturedData.valueAt(0);
         assertTrue(agentMap.containsKey(agentPkg));
-        assertTrue(agentMap.get(agentPkg).contains(targetPkg));
+        assertEquals(ComputerControlConsentManager.ALLOWED,
+                (int) agentMap.get(agentPkg).get(targetPkg));
     }
 }

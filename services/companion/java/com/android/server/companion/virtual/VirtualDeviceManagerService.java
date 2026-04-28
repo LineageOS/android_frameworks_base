@@ -48,6 +48,7 @@ import android.companion.virtual.VirtualDevice;
 import android.companion.virtual.VirtualDevice.DeviceProfile;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IAutomatedPackageListener;
 import android.companion.virtual.computercontrol.IComputerControlConsentManager;
@@ -108,8 +109,10 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -965,51 +968,25 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         @Override // Binder call
         @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
-        public void addAppToAutomatableAppListForAgent(int agentUid,
-                @NonNull String agentPackageName, @NonNull String packageName) {
-            addAppToAutomatableAppListForAgent_enforcePermission();
-            Objects.requireNonNull(packageName);
+        public void setUserConsent(int agentUid, @NonNull String agentPackageName,
+                @NonNull String targetPackageName, int consentState) {
+            setUserConsent_enforcePermission();
+            Objects.requireNonNull(targetPackageName);
             if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
                 return;
             }
-            mComputerControlSessionProcessor.addAppToAutomatableAppListForAgent(agentUid,
-                    agentPackageName, packageName);
-        }
-
-        @Override // Binder call
-        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
-        public void removeAppFromAutomatableAppListForAgent(int agentUid,
-                @NonNull String agentPackageName,
-                @NonNull String packageName) {
-            removeAppFromAutomatableAppListForAgent_enforcePermission();
-            Objects.requireNonNull(packageName);
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return;
-            }
-            mComputerControlSessionProcessor.removeAppFromAutomatableAppListForAgent(agentUid,
-                    agentPackageName, packageName);
-        }
-
-        @Override // Binder call
-        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
-        public void clearAutomatableAppListForAgent(int agentUid,
-                @NonNull String agentPackageName) {
-            clearAutomatableAppListForAgent_enforcePermission();
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return;
-            }
-            mComputerControlSessionProcessor.clearAutomatableAppListForAgent(agentUid,
-                    agentPackageName);
+            mComputerControlSessionProcessor.setUserConsent(agentUid, agentPackageName,
+                    targetPackageName, consentState);
         }
 
         @Override // Binder call
         @PermissionManuallyEnforced
-        public String[] getAutomatableAppListForAgent(int agentUid,
-                @NonNull String agentPackageName) {
+        public int getUserConsent(int agentUid, @NonNull String agentPackageName,
+                @NonNull String targetPackageName) {
             if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                return new String[0];
+                return ComputerControlConsentManager.DEFAULT;
             }
-            // Allow agents to query its own automatable app list
+            // Allow agents to query its own consent state
             final int callingUid = Binder.getCallingUid();
             if (callingUid == agentUid) {
                 if (!PermissionUtils.validateCallingPackageName(getContext(), agentPackageName)) {
@@ -1020,9 +997,45 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             } else {
                 getContext().enforceCallingOrSelfPermission(
                         android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
-                        "getAutomatableAppListForAgent");
+                        "getUserConsent");
             }
-            return mComputerControlSessionProcessor.getAutomatableAppListForAgent(agentUid,
+            return mComputerControlSessionProcessor.getUserConsent(agentUid, agentPackageName,
+                    targetPackageName);
+        }
+
+        @Override // Binder call
+        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        public void clearAllUserConsents(int agentUid,
+                @NonNull String agentPackageName) {
+            clearAllUserConsents_enforcePermission();
+            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
+                return;
+            }
+            mComputerControlSessionProcessor.clearAllUserConsents(agentUid,
+                    agentPackageName);
+        }
+
+        @Override // Binder call
+        @PermissionManuallyEnforced
+        public Map getUserConsents(int agentUid,
+                @NonNull String agentPackageName) {
+            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
+                return Collections.emptyMap();
+            }
+            // Allow agents to query its own consents
+            final int callingUid = Binder.getCallingUid();
+            if (callingUid == agentUid) {
+                if (!PermissionUtils.validateCallingPackageName(getContext(), agentPackageName)) {
+                    throw new SecurityException(
+                            "Package name " + agentPackageName + " does not belong to calling uid "
+                                    + callingUid);
+                }
+            } else {
+                getContext().enforceCallingOrSelfPermission(
+                        android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
+                        "getUserConsents");
+            }
+            return mComputerControlSessionProcessor.getUserConsents(agentUid,
                     agentPackageName);
         }
     }

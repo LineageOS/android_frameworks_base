@@ -37,6 +37,7 @@ import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
@@ -75,6 +76,7 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -180,8 +182,8 @@ public final class ComputerControlSessionProcessor {
                 if (session.getOwnerPackageName().equals(agentPackageName)
                         && session.getOwnerUserId() == UserHandle.getUserId(agentUid)) {
                     for (String targetPkg : session.getAllowlistedPackages()) {
-                        if (!mConsentController.doesAgentHaveConsentToAutomateTargetApp(
-                                agentUid, agentPackageName, targetPkg)) {
+                        if (mConsentController.getUserConsent(agentUid, agentPackageName, targetPkg)
+                                == ComputerControlConsentManager.NOT_ALLOWED) {
                             session.close(CLOSE_REASON_USER_INITIATED);
                             break;
                         }
@@ -239,26 +241,30 @@ public final class ComputerControlSessionProcessor {
                 AppOpsManager.OP_COMPUTER_CONTROL, request.attributionSource(),
                 "create session");
         final List<String> targetPackagesForConsentRequest = new ArrayList<>();
-        if (opResult == AppOpsManager.MODE_IGNORED || opResult == AppOpsManager.MODE_ERRORED) {
-            if (!android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
+        if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
+            for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
+                final String packageName = request.params().getTargetPackageNames().get(i);
+                int consentState = mConsentController.getUserConsent(
+                        request.ownerUid(), request.ownerPackageName(), packageName);
+                if (consentState == ComputerControlConsentManager.NOT_ALLOWED) {
+                    Slog.w(TAG, "Target app " + packageName + " is in NOT_ALLOWED state for "
+                            + request.ownerPackageName());
+                    dispatchSessionCreationFailed(request,
+                            ComputerControlSession.ERROR_PERMISSION_DENIED);
+                    return;
+                } else if (consentState == ComputerControlConsentManager.DEFAULT) {
+                    targetPackagesForConsentRequest.add(packageName);
+                }
+            }
+        } else {
+            if (opResult == AppOpsManager.MODE_IGNORED || opResult == AppOpsManager.MODE_ERRORED) {
                 Slog.w(TAG, "No permission to request computer control session: " + request.name());
                 dispatchSessionCreationFailed(request,
                         ComputerControlSession.ERROR_PERMISSION_DENIED);
                 return;
+            } else if (opResult != AppOpsManager.MODE_ALLOWED) {
+                targetPackagesForConsentRequest.addAll(request.params().getTargetPackageNames());
             }
-        }
-        if (opResult == AppOpsManager.MODE_ALLOWED) {
-            if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
-                for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
-                    final String packageName = request.params().getTargetPackageNames().get(i);
-                    if (!mConsentController.doesAgentHaveConsentToAutomateTargetApp(
-                            request.ownerUid(), request.ownerPackageName(), packageName)) {
-                        targetPackagesForConsentRequest.add(packageName);
-                    }
-                }
-            }
-        } else {
-            targetPackagesForConsentRequest.addAll(request.params().getTargetPackageNames());
         }
         if (targetPackagesForConsentRequest.isEmpty()) {
             // Start session if no additional consent required
@@ -400,36 +406,56 @@ public final class ComputerControlSessionProcessor {
     }
 
     /**
-     * Adds a package to the automatable app list for the specified agent.
+     * Sets the consent state for the agent to automate the target app.
      */
-    public void addAppToAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName,
-            @NonNull String packageName) {
-        mConsentController.addAppToAutomatableAppListForAgent(agentUid, agentPackageName,
-                packageName);
+    public void setUserConsent(int agentUid, @NonNull String agentPackageName,
+            @NonNull String targetPackageName, int consentState) {
+        mConsentController.setUserConsent(agentUid, agentPackageName, targetPackageName,
+                consentState);
+        if (consentState != ComputerControlConsentManager.ALLOWED) {
+            // Close any ongoing automation session for the agent where the agent is automating the
+            // removed/denied automatable app.
+            synchronized (mSessions) {
+                for (int i = 0; i < mSessions.size(); i++) {
+                    ComputerControlSessionImpl session = mSessions.valueAt(i);
+                    if (session.getOwnerPackageName().equals(agentPackageName)
+                            && session.isAutomatingPackage(targetPackageName)) {
+                        session.close(CLOSE_REASON_USER_INITIATED);
+                    }
+                }
+            }
+        }
     }
 
     /**
-     * Removes a package from the automatable app list for the specified agent.
+     * Returns the consent state for the agent to automate the target app.
      */
-    public void removeAppFromAutomatableAppListForAgent(int agentUid,
-            @NonNull String agentPackageName,
-            @NonNull String packageName) {
-        mConsentController.removeAppFromAutomatableAppListForAgent(agentUid, agentPackageName,
-                packageName);
+    public int getUserConsent(int agentUid, @NonNull String agentPackageName,
+            @NonNull String targetPackageName) {
+        return mConsentController.getUserConsent(agentUid, agentPackageName, targetPackageName);
     }
 
     /**
-     * Clears the automatable app list for the specified agent.
+     * Clears all user consents for the specified agent.
      */
-    public void clearAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
-        mConsentController.clearAutomatableAppListForAgent(agentUid, agentPackageName);
+    public void clearAllUserConsents(int agentUid, @NonNull String agentPackageName) {
+        mConsentController.clearAllUserConsents(agentUid, agentPackageName);
+        // Close any ongoing automation session for the agent
+        synchronized (mSessions) {
+            for (int i = 0; i < mSessions.size(); i++) {
+                ComputerControlSessionImpl session = mSessions.valueAt(i);
+                if (session.getOwnerPackageName().equals(agentPackageName)) {
+                    session.close(CLOSE_REASON_USER_INITIATED);
+                }
+            }
+        }
     }
 
     /**
-     * Returns the automatable app list for the specified agent.
+     * Returns the user consents for the specified agent.
      */
-    public String[] getAutomatableAppListForAgent(int agentUid, @NonNull String agentPackageName) {
-        return mConsentController.getAutomatableAppListForAgent(agentUid, agentPackageName);
+    public Map<String, Integer> getUserConsents(int agentUid, @NonNull String agentPackageName) {
+        return mConsentController.getUserConsents(agentUid, agentPackageName);
     }
 
     /**

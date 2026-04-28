@@ -20,7 +20,7 @@ import static android.companion.virtual.computercontrol.ComputerControlSessionPa
 
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionProcessor.MAXIMUM_CONCURRENT_SESSIONS;
 
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -55,6 +55,7 @@ import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.audio.AudioCapture;
 import android.companion.virtual.audio.AudioInjection;
 import android.companion.virtual.audio.VirtualAudioDevice;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
@@ -107,6 +108,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.List;
+import java.util.Map;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -319,8 +321,8 @@ public class ComputerControlSessionProcessorTest {
                 .thenReturn(true);
         when(mAllowlistController.isPackageAutomatable(
                 eq(TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), any())).thenReturn(true);
-        when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
-                anyString())).thenReturn(true);
+        when(mConsentController.getUserConsent(anyInt(), anyString(),
+                anyString())).thenReturn(ComputerControlConsentManager.ALLOWED);
 
         when(mAuthenticationPolicyService.isAgentAuthorized(any(), anyInt(), any()))
                 .thenReturn(true);
@@ -732,6 +734,8 @@ public class ComputerControlSessionProcessorTest {
     public void onSessionPending_consentGranted_sessionCreated() throws Exception {
         when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
                 .thenReturn(AppOpsManager.MODE_DEFAULT);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.DEFAULT);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
@@ -749,6 +753,8 @@ public class ComputerControlSessionProcessorTest {
     public void onSessionPending_consentDenied_sessionCreationFailed() throws Exception {
         when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
                 .thenReturn(AppOpsManager.MODE_DEFAULT);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.DEFAULT);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
@@ -974,28 +980,34 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    public void addAppToAutomatableAppListForAgent_delegatesToConsentController() {
-        mProcessor.addAppToAutomatableAppListForAgent(
+    public void setUserConsent_delegatesToConsentController() {
+        mProcessor.setUserConsent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE,
+                ComputerControlConsentManager.ALLOWED);
+
+        verify(mConsentController).setUserConsent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE,
+                ComputerControlConsentManager.ALLOWED);
+    }
+
+    @Test
+    public void getUserConsent_delegatesToConsentController() {
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.ALLOWED);
+
+        int result = mProcessor.getUserConsent(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
 
-        verify(mConsentController).addAppToAutomatableAppListForAgent(
+        assertEquals(ComputerControlConsentManager.ALLOWED, result);
+        verify(mConsentController).getUserConsent(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
     }
 
     @Test
-    public void removeAppFromAutomatableAppListForAgent_delegatesToConsentController() {
-        mProcessor.removeAppFromAutomatableAppListForAgent(
-                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
+    public void clearAllUserConsents_delegatesToConsentController() {
+        mProcessor.clearAllUserConsents(ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
 
-        verify(mConsentController).removeAppFromAutomatableAppListForAgent(
-                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
-    }
-
-    @Test
-    public void clearAutomatableAppListForAgent_delegatesToConsentController() {
-        mProcessor.clearAutomatableAppListForAgent(ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
-
-        verify(mConsentController).clearAutomatableAppListForAgent(
+        verify(mConsentController).clearAllUserConsents(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
     }
 
@@ -1007,8 +1019,8 @@ public class ComputerControlSessionProcessorTest {
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), any());
 
-        when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(
-                anyInt(), anyString(), anyString())).thenReturn(false);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.NOT_ALLOWED);
         mConsentListenerCaptor.getValue().onConsentRevoked(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
 
@@ -1016,16 +1028,16 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    public void getAutomatableAppListForAgent_delegatesToConsentController() {
-        String[] apps = {"app1", "app2"};
-        when(mConsentController.getAutomatableAppListForAgent(anyInt(), anyString()))
-                .thenReturn(apps);
+    public void getUserConsents_delegatesToConsentController() {
+        Map<String, Integer> consents = Map.of("app1", ComputerControlConsentManager.ALLOWED);
+        when(mConsentController.getUserConsents(anyInt(), anyString()))
+                .thenReturn(consents);
 
-        String[] result = mProcessor.getAutomatableAppListForAgent(
+        Map<String, Integer> result = mProcessor.getUserConsents(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
 
-        assertArrayEquals(apps, result);
-        verify(mConsentController).getAutomatableAppListForAgent(
+        assertEquals(consents, result);
+        verify(mConsentController).getUserConsents(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
     }
 
@@ -1033,8 +1045,8 @@ public class ComputerControlSessionProcessorTest {
     @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
     public void processNewSessionRequest_perAppConsentEnabled_notAutomatable_sendsPendingIntent()
             throws Exception {
-        when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
-                anyString())).thenReturn(false);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.DEFAULT);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
@@ -1049,14 +1061,28 @@ public class ComputerControlSessionProcessorTest {
             throws Exception {
         when(mAppOpsManager.noteOpNoThrow(eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any()))
                 .thenReturn(AppOpsManager.MODE_IGNORED);
-        when(mConsentController.doesAgentHaveConsentToAutomateTargetApp(anyInt(), anyString(),
-                anyString())).thenReturn(false);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.DEFAULT);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
 
         verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
         verify(mComputerControlSessionCallback).onSessionPending(any());
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_PER_APP_CONSENT)
+    public void processNewSessionRequest_perAppConsentEnabled_notAllowed_failsSession()
+            throws Exception {
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.NOT_ALLOWED);
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, PARAMS, mComputerControlSessionCallback);
+
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
+                .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
     }
 
     @Test
