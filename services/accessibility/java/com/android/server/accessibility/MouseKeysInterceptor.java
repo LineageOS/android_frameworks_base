@@ -360,6 +360,13 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
         mAms = service;
         mHandler = new Handler(looper, this);
         mTimeSource = timeSource;
+
+        mContext = context;
+        mUserId = userId;
+        mInputManager = Objects.requireNonNull(context.getSystemService(InputManager.class));
+        // Register an input device listener to watch when input devices are
+        // added, removed or reconfigured.
+        mInputManager.registerInputDeviceListener(this, mHandler);
         // Create the virtual mouse on a separate thread since virtual input device creation
         // should happen on an auxiliary thread, and not from the handler's thread.
         // This is because the handler thread is the same as the main thread,
@@ -368,12 +375,6 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
             mVirtualMouse = createVirtualMouse(displayId);
         });
         mCreateVirtualMouseThread.start();
-        mContext = context;
-        mUserId = userId;
-        mInputManager = Objects.requireNonNull(context.getSystemService(InputManager.class));
-        // Register an input device listener to watch when input devices are
-        // added, removed or reconfigured.
-        mInputManager.registerInputDeviceListener(this, mHandler);
     }
 
     /**
