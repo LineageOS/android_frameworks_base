@@ -9138,6 +9138,9 @@ package android.app.admin {
     field @FlaggedApi("android.companion.universal_clipboard") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD;
     field @FlaggedApi("android.companion.universal_clipboard") public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.companion.universal_clipboard") public static final int UNIVERSAL_CLIPBOARD_DISALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USER_CONFIGURED_VPN;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final int USER_CONFIGURED_VPN_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final int USER_CONFIGURED_VPN_DISALLOWED = 1; // 0x1
   }
 
   public abstract class PolicyUpdateReceiver extends android.content.BroadcastReceiver {

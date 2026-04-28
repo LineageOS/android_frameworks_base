@@ -670,6 +670,61 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "USER_CONFIGURED_VPN"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the user is allowed to configure VPN. Disallowing VPN\nconfiguration prevents the user from adding, removing, or modifying VPN configurations,\nand also removes the VPNs that were previously configured by the user.\n\n<p>Note: This policy shares internal state with\n{@link android.os.UserManager#DISALLOW_CONFIG_VPN}. Using both simultaneously will cause\nundefined behavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.UserConfiguredVpnValue"
+      documentation: "Possible values {@link #USER_CONFIGURED_VPN}\n\n@hide"
+      values {
+        field_name {
+          field_name: "USER_CONFIGURED_VPN_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Configuring VPN is disallowed."
+      }
+      values {
+        field_name {
+          field_name: "USER_CONFIGURED_VPN_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Configuring VPN is allowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_VPN"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  flag: "android.app.admin.flags.policy_streamlining_user_configured_vpn"
+}
+policy_metadata {
+  identifier {
     field_name: "LOCKSCREEN_MESSAGE"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"
