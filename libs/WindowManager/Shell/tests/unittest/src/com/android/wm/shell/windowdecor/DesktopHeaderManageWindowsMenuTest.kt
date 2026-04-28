@@ -177,6 +177,7 @@ class DesktopHeaderManageWindowsMenuTest : ShellTestCase() {
                 snapshotList = snapshotList,
                 onIconClickListener = {},
                 onOutsideClickListener = {},
+                onCloseInstanceListener = {},
                 decorThemeUtilFactory = DecorThemeUtil.Factory(),
             )
         this.menu = menu

@@ -1693,6 +1693,11 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
             }
             return Unit.INSTANCE;
         };
+        final Function1<Integer, Unit> onCloseInstanceListener = (requestedTaskId) -> {
+            closeManageWindowsMenu();
+            mWindowDecorationActions.onClose(requestedTaskId);
+            return Unit.INSTANCE;
+        };
         if (mTaskInfo.isFreeform()) {
             // The menu uses display-wide coordinates for positioning, so make position the sum
             // of task position and caption position.
@@ -1714,6 +1719,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                         closeManageWindowsMenu();
                         return Unit.INSTANCE;
                     },
+                    onCloseInstanceListener,
                     mDecorThemeUtilFactory
                     );
         } else {
@@ -1731,6 +1737,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                         closeManageWindowsMenu();
                         return Unit.INSTANCE;
                     },
+                    onCloseInstanceListener,
                     mDecorThemeUtilFactory
                     );
         }

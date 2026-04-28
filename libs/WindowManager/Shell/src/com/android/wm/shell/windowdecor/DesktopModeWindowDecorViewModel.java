@@ -1406,6 +1406,21 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     }
 
     /**
+     * Closes a task based on the task ID (desktop or pinned task).
+     *
+     * @param taskId Task to be closed.
+     * @param forceKeepDesktop Whether to force keep the desktop task.
+     */
+    public void closeTask(int taskId, Boolean forceKeepDesktop) {
+        final RunningTaskInfo taskInfo = mTaskOrganizer.getRunningTaskInfo(taskId);
+        if (taskInfo == null) {
+            WdLog.logD(TAG, "closeTask: Task=%d not found", taskId);
+            return;
+        }
+        closeTask(taskInfo, forceKeepDesktop);
+    }
+
+    /**
      * Closes a task (desktop or pinned).
      *
      * @param task Task to be closed.
@@ -2258,6 +2273,12 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open pinned settings for "
                     + "task=%d", taskId);
             mViewModel.openPinnedSettings(taskId);
+        }
+
+        @Override
+        public void onClose(int taskId) {
+            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to close task=%d", taskId);
+            mViewModel.closeTask(taskId, /* forceKeepDesktop= */ false);
         }
 
         @Override

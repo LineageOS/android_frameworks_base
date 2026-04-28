@@ -33,6 +33,9 @@ interface WindowDecorationActions {
     /** Minimizes the task. */
     fun onMinimize(taskInfo: RunningTaskInfo)
 
+    /** Closes the task. */
+    fun onClose(taskId: Int)
+
     /** Close the task */
     fun onClose(taskInfo: RunningTaskInfo)
 
