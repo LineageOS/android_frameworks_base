@@ -17,6 +17,7 @@
 package com.android.systemui.scene.domain.interactor
 
 import android.app.StatusBarManager
+import android.content.ComponentCallbacks2
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -63,6 +64,7 @@ import com.android.systemui.statusbar.disableflags.data.repository.fakeDisableFl
 import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import com.android.systemui.statusbar.phone.BiometricUnlockController
 import com.android.systemui.testKosmos
+import com.android.systemui.utils.globalWindowManager
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -74,6 +76,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -577,6 +581,25 @@ class SceneInteractorTest : SysuiTestCase() {
 
             underTest.onUserInputFinished()
             assertThat(underTest.isVisible).isFalse()
+        }
+
+    @Test
+    fun handleEvent_visibilityChangesFromTrueToFalse_callsTrimMemory() =
+        kosmos.runTest {
+            unlockDevice()
+            underTest.changeScene(Scenes.Gone, "Switch to Gone to make isVisible be false.")
+            underTest.onIdleSceneEnteredComposition(Scenes.Gone)
+            assertThat(underTest.isVisible).isFalse()
+
+            clearInvocations(kosmos.globalWindowManager)
+
+            underTest.handleEvent(SceneInteractor.Event.HeadsUpNotificationVisibilityChange(true))
+            assertThat(underTest.isVisible).isTrue()
+
+            underTest.handleEvent(SceneInteractor.Event.HeadsUpNotificationVisibilityChange(false))
+            assertThat(underTest.isVisible).isFalse()
+
+            verify(kosmos.globalWindowManager).trimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
         }
 
     @Test

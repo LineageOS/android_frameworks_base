@@ -24,6 +24,7 @@ import com.android.app.tracing.coroutines.TrackTracer
 import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.snapshot.ObserveReads
+import com.android.systemui.scene.shared.model.SceneTracing
 
 /** Utilities for doing Perfetto tracing for the scene framework. */
 object SceneFrameworkTracing {
@@ -31,8 +32,9 @@ object SceneFrameworkTracing {
     /**
      * Performs Perfetto tracing for the given [state].
      *
-     * To view these traces, open a Perfetto trace and search for the track group [GROUP_NAME]. You
-     * can also enable the "SysUI Workspace" in Perfetto for a pre-configured view.
+     * To view these traces, open a Perfetto trace and search for the track group
+     * [SceneTracing.GROUP_NAME]. You can also enable the "SysUI Workspace" in Perfetto for a
+     * pre-configured view.
      */
     @Composable
     fun Trace(state: SceneTransitionLayoutState) {
@@ -45,8 +47,8 @@ object SceneFrameworkTracing {
         val logger = remember {
             TraceStateLogger(
                 TrackGroupUtils.trackGroup(
-                    groupName = GROUP_NAME,
-                    trackName = Tracks.TRANSITIONS,
+                    groupName = SceneTracing.GROUP_NAME,
+                    trackName = SceneTracing.Tracks.TRANSITIONS,
                 ),
                 instantEvent = false,
                 logcat = true,
@@ -84,19 +86,12 @@ object SceneFrameworkTracing {
     private fun TraceProgress(state: SceneTransitionLayoutState) {
         ObserveReads {
             TrackTracer.instantForGroup(
-                groupName = GROUP_NAME,
-                trackName = Tracks.PROGRESS,
+                groupName = SceneTracing.GROUP_NAME,
+                trackName = SceneTracing.Tracks.PROGRESS,
                 // Multiplying progress by 10 to get more granularity into the progress value,
                 // especially closer to 0 or 100%.
                 i = ((state.transitionState as? TransitionState.Transition)?.progress ?: 0f) * 10,
             )
         }
-    }
-
-    private const val GROUP_NAME = "scene framework"
-
-    private object Tracks {
-        const val TRANSITIONS = "transitions"
-        const val PROGRESS = "progress"
     }
 }

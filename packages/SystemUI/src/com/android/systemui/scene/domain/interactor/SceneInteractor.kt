@@ -16,10 +16,14 @@
 
 package com.android.systemui.scene.domain.interactor
 
+import android.content.ComponentCallbacks2
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
+import com.android.app.tracing.TraceStateLogger
+import com.android.app.tracing.TrackGroupUtils
+import com.android.app.tracing.coroutines.TrackTracer
 import com.android.app.tracing.coroutines.flow.stateInTraced
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -48,9 +52,11 @@ import com.android.systemui.scene.domain.resolver.SceneResolver
 import com.android.systemui.scene.shared.logger.SceneLogger
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.SceneFamilies
+import com.android.systemui.scene.shared.model.SceneTracing
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.util.kotlin.pairwise
+import com.android.systemui.utils.GlobalWindowManager
 import dagger.Lazy
 import java.io.PrintWriter
 import javax.inject.Inject
@@ -81,7 +87,7 @@ import kotlinx.coroutines.launch
 class SceneInteractor
 @Inject
 constructor(
-    @Application private val applicationScope: CoroutineScope,
+    @param:Application private val applicationScope: CoroutineScope,
     private val repository: SceneContainerRepository,
     private val logger: SceneLogger,
     private val sceneFamilyResolvers: Lazy<Map<SceneKey, @JvmSuppressWildcards SceneResolver>>,
@@ -92,6 +98,7 @@ constructor(
     private val shadeModeInteractor: ShadeModeInteractor,
     private val authenticationInteractor: Lazy<AuthenticationInteractor>,
     private val lockscreenSceneTransitionInteractor: Lazy<LockscreenSceneTransitionInteractor>,
+    private val globalWindowManager: GlobalWindowManager,
 ) {
 
     /**
@@ -184,6 +191,15 @@ constructor(
                 initialValue = false,
             )
 
+    private val visibilityTraceLogger =
+        TraceStateLogger(
+            TrackGroupUtils.trackGroup(
+                groupName = SceneTracing.GROUP_NAME,
+                trackName = SceneTracing.Tracks.VISIBILITY,
+            ),
+            instantEvent = false,
+        )
+
     private var previouslyLoggedIsVisible: IsVisibleWithLoggingReason? = null
     /**
      * Whether the scene container is visible.
@@ -204,6 +220,17 @@ constructor(
         val calculated = isVisibleWithLoggingReason()
         if (calculated != previouslyLoggedIsVisible) {
             if (calculated.value != previouslyLoggedIsVisible?.value) {
+                visibilityTraceLogger.log(if (calculated.value) "visible" else "invisible")
+                if (previouslyLoggedIsVisible?.value == true && !calculated.value) {
+                    // Became invisible.
+                    TrackTracer.instantForGroup(
+                        groupName = SceneTracing.GROUP_NAME,
+                        trackName = SceneTracing.Tracks.MEMORY,
+                        event = { SceneTracing.Events.TRIM_MEMORY },
+                    )
+                    globalWindowManager.trimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+                }
+
                 logger.logVisibilityChange(
                     from = previouslyLoggedIsVisible?.value ?: true,
                     to = calculated.value,

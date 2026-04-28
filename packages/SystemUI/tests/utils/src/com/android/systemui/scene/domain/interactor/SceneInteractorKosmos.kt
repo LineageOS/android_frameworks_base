@@ -28,6 +28,7 @@ import com.android.systemui.scene.data.repository.sceneContainerRepository
 import com.android.systemui.scene.domain.resolver.sceneFamilyResolvers
 import com.android.systemui.scene.shared.logger.sceneLogger
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+import com.android.systemui.utils.globalWindowManager
 import platform.test.motion.compose.MotionControlScope
 
 val Kosmos.sceneInteractor: SceneInteractor by
@@ -44,6 +45,7 @@ val Kosmos.sceneInteractor: SceneInteractor by
             authenticationInteractor = { authenticationInteractor },
             lockscreenSceneTransitionInteractor = { lockscreenSceneTransitionInteractor },
             restrictedModeInteractor = { restrictedModeInteractor },
+            globalWindowManager = globalWindowManager,
         )
     }
 
