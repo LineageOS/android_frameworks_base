@@ -407,7 +407,21 @@ constructor(
         activeRepo.flatMap { it.isAllowedDuringAirplaneMode }
 
     override val hasPrioritizedNetworkCapabilities: State<Boolean> =
-        activeRepo.flatMap { it.hasPrioritizedNetworkCapabilities }
+        activeRepo
+            .flatMap { it.hasPrioritizedNetworkCapabilities }
+            .also {
+                builder.onActivated {
+                    logDiffsForTable(
+                        name =
+                            nameTag {
+                                "FullMobileConnectionRepositoryKairos(subId=$subId).prioritized"
+                            },
+                        booleanState = it,
+                        tableLogBuffer = tableLogBuffer,
+                        columnName = COL_PRIORITIZED_CAPS,
+                    )
+                }
+            }
 
     override val isInEcmMode: State<Boolean> = activeRepo.flatMap { it.isInEcmMode }
 
@@ -459,6 +473,7 @@ constructor(
         const val COL_IS_IN_SERVICE = "isInService"
         const val COL_OPERATOR = "operatorName"
         const val COL_PRIMARY_LEVEL = "primaryLevel"
+        const val COL_PRIORITIZED_CAPS = "prioritized"
         const val COL_SATELLITE_LEVEL = "satelliteLevel"
         const val COL_ROAMING = "roaming"
     }
