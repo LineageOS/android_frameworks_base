@@ -107,8 +107,7 @@ class MediaInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
-    fun onOutputDeviceClick_multiUserFlagEnabled_showsOutputDialog() =
+    fun onOutputDeviceClick_showsOutputDialog() =
         testScope.runTest {
             val packageName = "com.test.app"
             val appUid = 12345
@@ -131,35 +130,6 @@ class MediaInteractorTest : SysuiTestCase() {
                     aboveStatusBar = true,
                     controller = null,
                     userHandle = UserHandle.getUserHandleForUid(appUid),
-                    token = token,
-                )
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
-    fun onOutputDeviceClick_multiUserFlagDisabled_showsOutputDialog() =
-        testScope.runTest {
-            val packageName = "com.test.app"
-            val appUid = 12345
-            val token = MediaSession(context, "TEST").sessionToken
-            val mediaData =
-                kosmos.fakeActiveMediaData.copy(
-                    packageName = packageName,
-                    appUid = appUid,
-                    token = token,
-                    device = MediaDeviceData(name = "Test Device", icon = null, enabled = true),
-                )
-            kosmos.setFakeCurrentMediaData(listOf(mediaData))
-
-            val session = underTest.sessions[0]
-            session.outputDevice.onClick?.invoke(null)
-
-            verify(kosmos.mediaOutputDialogManager)
-                .createAndShowWithController(
-                    packageName = packageName,
-                    aboveStatusBar = true,
-                    controller = null,
-                    userHandle = null,
                     token = token,
                 )
         }

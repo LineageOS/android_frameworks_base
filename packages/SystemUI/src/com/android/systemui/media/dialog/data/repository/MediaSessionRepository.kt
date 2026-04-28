@@ -22,7 +22,6 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.UserHandle
 import android.util.Log
-import com.android.media.flags.Flags.fixOutputSwitcherMultiuserSupport
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.controls.util.MediaControllerFactory
@@ -131,12 +130,7 @@ constructor(
         if (packageName.isNullOrEmpty()) {
             return null
         }
-        val targetUserHandle =
-            if (fixOutputSwitcherMultiuserSupport() && userHandle != null) {
-                userHandle
-            } else {
-                userTracker.userHandle
-            }
+        val targetUserHandle = userHandle ?: userTracker.userHandle
         return mediaSessionManager
             .getActiveSessionsForUser(/* notificationListener= */ null, targetUserHandle)
             .firstOrNull { it.packageName == packageName }

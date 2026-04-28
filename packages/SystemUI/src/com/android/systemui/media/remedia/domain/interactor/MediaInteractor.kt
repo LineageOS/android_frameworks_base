@@ -29,7 +29,6 @@ import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.jank.Cuj
 import com.android.internal.logging.InstanceId
-import com.android.media.flags.Flags.fixOutputSwitcherMultiuserSupport
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.systemui.ActivityIntentHelper
 import com.android.systemui.Flags
@@ -540,22 +539,13 @@ constructor(
         appUid: Int,
         token: MediaSession.Token? = null,
     ) {
-        if (fixOutputSwitcherMultiuserSupport()) {
-            mediaOutputDialogManager.createAndShowWithController(
-                packageName,
-                aboveStatusBar = true,
-                expandable?.dialogController(),
-                token = token,
-                userHandle = UserHandle.getUserHandleForUid(appUid),
-            )
-        } else {
-            mediaOutputDialogManager.createAndShowWithController(
-                packageName,
-                aboveStatusBar = true,
-                expandable?.dialogController(),
-                token = token,
-            )
-        }
+        mediaOutputDialogManager.createAndShowWithController(
+            packageName,
+            aboveStatusBar = true,
+            expandable?.dialogController(),
+            token = token,
+            userHandle = UserHandle.getUserHandleForUid(appUid),
+        )
     }
 
     private fun Expandable.dialogController(): DialogTransitionAnimator.Controller? {

@@ -19,8 +19,6 @@ package com.android.systemui.media.dialog
 import android.content.Intent
 import android.media.session.MediaSession
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.media.flags.Flags
@@ -50,25 +48,6 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
-    fun launchMediaOutputDialog_extraPackageName_noMultiuserFlag_dialogFactoryCalled() {
-        val intent =
-            Intent(MediaOutputConstants.ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG).apply {
-                putExtra(MediaOutputConstants.EXTRA_PACKAGE_NAME, context.packageName)
-            }
-
-        mediaOutputDialogReceiver.onReceive(context, intent)
-
-        verify(mockMediaOutputDialogManager, times(1))
-            .createAndShow(
-                packageName = context.packageName,
-                aboveStatusBar = false,
-                useSystemColors = true,
-            )
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
     fun launchMediaOutputDialog_allExtrasPresent_launchesAppRoutingDialog() {
         val uid = 42
         val mediaSessionToken = MediaSession.Token(uid, null)
@@ -94,7 +73,6 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
     fun launchMediaOutputDialog_noUserHandle_launchesAppRoutingDialogWithUserFromUserTracker() {
         val uid = 42
         val mediaSessionToken = MediaSession.Token(uid, null)
@@ -118,7 +96,6 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
     fun launchMediaOutputDialog_noPackage_fails() {
         val uid = 42
         val mediaSessionToken = MediaSession.Token(uid, null)
@@ -135,17 +112,6 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
-    fun launchSystemMediaOutputDialog_noMultiuserFlag_launchesSystemRoutingDialog() {
-        val intent = Intent(MediaOutputConstants.ACTION_LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG)
-
-        mediaOutputDialogReceiver.onReceive(context, intent)
-
-        verify(mockMediaOutputDialogManager).createAndShowForSystemRouting()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
     fun launchSystemMediaOutputDialog_hasUser_launchesSystemRoutingDialog() {
         val userHandle = UserHandle.getUserHandleForUid(42)
         val intent =
@@ -159,7 +125,6 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_OUTPUT_SWITCHER_MULTIUSER_SUPPORT)
     fun launchSystemMediaOutputDialog_noUser_fails() {
         val intent = Intent(MediaOutputConstants.ACTION_LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG)
 

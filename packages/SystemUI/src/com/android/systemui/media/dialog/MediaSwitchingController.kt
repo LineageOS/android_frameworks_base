@@ -50,7 +50,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.IconCompat
 import com.android.media.flags.Flags
-import com.android.media.flags.Flags.fixOutputSwitcherMultiuserSupport
 import com.android.settingslib.RestrictedLockUtilsInternal
 import com.android.settingslib.Utils
 import com.android.settingslib.bluetooth.BluetoothUtils
@@ -383,7 +382,7 @@ constructor(
         }
         try {
             Log.d(TAG, "try to get app icon")
-            return if (fixOutputSwitcherMultiuserSupport() && userHandle != null) {
+            return if (userHandle != null) {
                 getPackageManagerForUser(userHandle).getApplicationIcon(packageName)
             } else {
                 mContext.getPackageManager().getApplicationIcon(packageName)
@@ -427,7 +426,7 @@ constructor(
             return null
         }
         val packageManager =
-            if (fixOutputSwitcherMultiuserSupport() && userHandle != null) {
+            if (userHandle != null) {
                 getPackageManagerForUser(userHandle)
             } else {
                 mContext.getPackageManager()
@@ -444,11 +443,7 @@ constructor(
             launchIntent.putExtra(RouteListingPreference.EXTRA_ROUTE_ID, routeId)
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             mCallback.dismissDialog()
-            if (fixOutputSwitcherMultiuserSupport()) {
-                startMediaAppActivity(launchIntent, animationController = controller)
-            } else {
-                startActivity(launchIntent, controller)
-            }
+            startMediaAppActivity(launchIntent, animationController = controller)
         }
     }
 
@@ -457,34 +452,14 @@ constructor(
         getAppLaunchIntent()?.apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             mCallback.dismissDialog()
-            if (fixOutputSwitcherMultiuserSupport()) {
-                startMediaAppActivity(intent = this, animationController = controller)
-            } else {
-                startActivity(this, controller)
-            }
+            startMediaAppActivity(intent = this, animationController = controller)
         }
     }
 
     fun tryToLaunchMissingPermissionsResolveIntent() {
         getMissingPermissionsResolveIntent()?.apply {
             mCallback.dismissDialog()
-            if (fixOutputSwitcherMultiuserSupport()) {
-                startMediaAppActivity(intent = this)
-            } else {
-                try {
-                    mContext.startActivityAsUser(this, mLocalMediaManager.userHandle)
-                } catch (_: ActivityNotFoundException) {
-                    // Checks for the intent to match an activity in the calling app are done at
-                    // registration time, but in theory the app could be uninstalled just before
-                    // this
-                    // code runs.
-                    Log.e(
-                        TAG,
-                        "No activity found to handle intent $this on user " +
-                            mLocalMediaManager.userHandle,
-                    )
-                }
-            }
+            startMediaAppActivity(intent = this)
         }
     }
 
@@ -763,7 +738,7 @@ constructor(
     fun getMissingPermissionsWarning(): MissingPermissionsWarning? {
         val permissionsInfo = getMissingPermissionsInfo() ?: return null
         val pm =
-            if (fixOutputSwitcherMultiuserSupport() && userHandle != null) {
+            if (userHandle != null) {
                 getPackageManagerForUser(userHandle)
             } else {
                 val userHandle = mLocalMediaManager.userHandle
@@ -923,12 +898,7 @@ constructor(
             Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val deepLinkIntent = Intent(Settings.ACTION_SETTINGS_EMBED_DEEP_LINK_ACTIVITY)
-        val packageManager =
-            if (fixOutputSwitcherMultiuserSupport()) {
-                getPackageManagerForUser(mUserTracker.userHandle)
-            } else {
-                mContext.getPackageManager()
-            }
+        val packageManager = getPackageManagerForUser(mUserTracker.userHandle)
         if (deepLinkIntent.resolveActivity(packageManager) != null) {
             Log.d(TAG, "Device support split mode, launch page with deep link")
             with(deepLinkIntent) {
@@ -1059,17 +1029,13 @@ constructor(
         // Media Output dialog can be shown from the volume panel. This makes sure the panel is
         // closed when navigating to another activity, so it doesn't stay on top of it
         mVolumePanelGlobalStateInteractor.setVisible(false, OUTPUT_SWITCHER)
-        if (fixOutputSwitcherMultiuserSupport()) {
-            mActivityStarter.startActivity(
-                intent,
-                /* dismissShade= */ true,
-                animationController,
-                /* showOverLockscreenWhenLocked= */ false,
-                userHandle,
-            )
-        } else {
-            mActivityStarter.startActivity(intent, /* dismissShade= */ true, animationController)
-        }
+        mActivityStarter.startActivity(
+            intent,
+            /* dismissShade= */ true,
+            animationController,
+            /* showOverLockscreenWhenLocked= */ false,
+            userHandle,
+        )
     }
 
     @Throws(RemoteException::class)

@@ -22,7 +22,6 @@ import android.content.Intent
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.util.Log
-import com.android.media.flags.Flags.fixOutputSwitcherMultiuserSupport
 import com.android.settingslib.media.MediaOutputConstants
 import com.android.systemui.settings.UserTracker
 import javax.inject.Inject
@@ -41,21 +40,13 @@ constructor(
         when (intent.action) {
             MediaOutputConstants.ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG -> {
                 val packageName = intent.getPackageNameExtra()
-                if (fixOutputSwitcherMultiuserSupport()) {
-                    val userHandle = intent.getUserHandleExtra()
-                    val mediaSessionToken = intent.getMediaSessionTokenExtra()
-                    launchAppRoutingDialog(userHandle, packageName, mediaSessionToken)
-                } else {
-                    launchMediaOutputDialogIfPossible(packageName)
-                }
+                val userHandle = intent.getUserHandleExtra()
+                val mediaSessionToken = intent.getMediaSessionTokenExtra()
+                launchAppRoutingDialog(userHandle, packageName, mediaSessionToken)
             }
             MediaOutputConstants.ACTION_LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG -> {
-                if (fixOutputSwitcherMultiuserSupport()) {
-                    val userHandle = intent.getUserHandleExtra()
-                    launchSystemRoutingDialog(userHandle)
-                } else {
-                    mediaOutputDialogManager.createAndShowForSystemRouting()
-                }
+                val userHandle = intent.getUserHandleExtra()
+                launchSystemRoutingDialog(userHandle)
             }
         }
     }
@@ -91,18 +82,6 @@ constructor(
             return
         }
         mediaOutputDialogManager.createAndShowForSystemRouting(userHandle = userHandle)
-    }
-
-    private fun launchMediaOutputDialogIfPossible(packageName: String?) {
-        if (!packageName.isNullOrEmpty()) {
-            mediaOutputDialogManager.createAndShow(
-                packageName,
-                aboveStatusBar = false,
-                useSystemColors = true,
-            )
-        } else if (DEBUG) {
-            Log.e(TAG, "Unable to launch media output dialog. Package name is empty.")
-        }
     }
 
     fun Intent.getPackageNameExtra(): String? =
