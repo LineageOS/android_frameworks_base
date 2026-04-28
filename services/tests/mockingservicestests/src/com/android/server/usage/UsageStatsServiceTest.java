@@ -21,6 +21,7 @@ import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_S
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -34,7 +35,9 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.longThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
@@ -43,6 +46,7 @@ import android.app.AppOpsManager;
 import android.app.IActivityManager;
 import android.app.usage.AppStandbyInfo;
 import android.app.usage.UsageEvents;
+import android.app.usage.UsageEventsQuery;
 import android.app.usage.UsageStatsManager;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.Context;
@@ -59,6 +63,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 
 import org.junit.After;
@@ -135,6 +140,7 @@ public class UsageStatsServiceTest {
     public void setUp() {
         mMockingSession = mockitoSession()
                 .initMocks(this)
+                .mockStatic(FrameworkStatsLog.class)
                 .strictness(Strictness.LENIENT)
                 .startMocking();
         IActivityManager activityManager = ActivityManager.getService();
@@ -705,5 +711,188 @@ public class UsageStatsServiceTest {
             when(mContext.checkCallingOrSelfPermission(anyString()))
                     .thenReturn(PackageManager.PERMISSION_DENIED);
         }
+    }
+
+    /**
+     * Verifies that queryEvents logs accurate timespan even with Long.MAX_VALUE.
+     * This covers the effectiveEndTime calculation logic in UsageStatsService
+     */
+    @Test
+    public void testQueryEvents_clampedEndTime_logsAccurateTimespan() throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID, "queryEvents");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+
+        final long beginTime = System.currentTimeMillis() - 5000L;
+        final long endTime = Long.MAX_VALUE;
+
+        mService.new BinderService().queryEvents(beginTime, endTime, TEST_PKG);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                eq(TEST_UID),
+                anyLong(),
+                longThat(timespan -> timespan >= 5000L)
+        ));
+    }
+
+    /**
+     * Verifies that queryEventsWithFilter logs metrics correctly.
+     */
+    @Test
+    public void testQueryEventsWithFilter_logsMetrics() throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID,
+                "queryEventsWithFilter");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+
+        UsageEventsQuery query = new UsageEventsQuery.Builder(1000L, 2000L)
+                .build();
+
+        mService.new BinderService().queryEventsWithFilter(query, TEST_PKG);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                eq(TEST_UID),
+                anyLong(),
+                eq(1000L)
+        ));
+    }
+
+    /**
+     * Verifies that queryEventsForPackage logs metrics correctly.
+     */
+    @Test
+    public void testQueryEventsForPackage_logsMetrics() throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID,
+                "queryEventsForPackage");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+        mService.new BinderService().queryEventsForPackage(5000L, 8000L, TEST_PKG);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                eq(TEST_UID),
+                anyLong(),
+                eq(3000L)
+        ));
+    }
+
+    @Test
+    public void testQueryEvents_permissionDenied_doesNotLogMetrics() throws Exception {
+        setupCallingState(OTHER_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID, "queryEvents");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ERRORED);
+
+        final long beginTime = System.currentTimeMillis() - 5000L;
+        final long endTime = System.currentTimeMillis();
+
+        final UsageEvents result = mService.new BinderService().queryEvents(beginTime, endTime,
+                TEST_PKG);
+        assertNull(result);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                anyInt(),
+                anyLong(),
+                anyLong()
+        ), never());
+    }
+
+    @Test
+    public void testQueryEventsWithFilter_permissionDenied_doesNotLogMetrics() throws Exception {
+        setupCallingState(OTHER_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID,
+                "queryEventsWithFilter");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ERRORED);
+
+        UsageEventsQuery query = new UsageEventsQuery.Builder(1000L, 2000L)
+                .build();
+
+        final UsageEvents result = mService.new BinderService().queryEventsWithFilter(query,
+                TEST_PKG);
+        assertNull(result);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                anyInt(),
+                anyLong(),
+                anyLong()
+        ), never());
+    }
+
+    @Test
+    public void testQueryEventsForPackage_callerIsNotSameApp_doesNotLogMetrics() throws Exception {
+        setupCallingState(OTHER_UID, TEST_USER_ID, TEST_PID, OTHER_PKG,
+                OTHER_UID, "queryEventsForPackage");
+
+        assertThrows(SecurityException.class,
+                () -> mService.new BinderService().queryEventsForPackage(0, 1000, TEST_PKG));
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                anyInt(),
+                anyLong(),
+                anyLong()
+        ), never());
+    }
+
+    /**
+     * Verifies that queryEventsForUser logs metrics correctly.
+     */
+    @Test
+    public void testQueryEventsForUser_logsMetrics() throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID,
+                "queryEventsForUser");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+        mService.new BinderService().queryEventsForUser(5000L, 8000L, TEST_USER_ID, TEST_PKG);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                eq(TEST_UID),
+                anyLong(),
+                eq(3000L)
+        ));
+    }
+
+    /**
+     * Verifies that queryEventsForPackageForUser logs metrics correctly.
+     */
+    @Test
+    public void testQueryEventsForPackageForUser_logsMetrics() throws Exception {
+        setupCallingState(TEST_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID,
+                "queryEventsForPackageForUser");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+        mService.new BinderService().queryEventsForPackageForUser(5000L, 8000L,
+                TEST_USER_ID, TEST_PKG, TEST_PKG);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                eq(TEST_UID),
+                anyLong(),
+                eq(3000L)
+        ));
+    }
+
+    @Test
+    public void testQueryEventsForPackageForUser_permissionDenied_doesNotLogMetrics()
+            throws Exception {
+        setupCallingState(OTHER_UID, TEST_USER_ID, TEST_PID, TEST_PKG, TEST_UID,
+                "queryEventsForPackageForUser");
+        when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_ERRORED);
+
+        final UsageEvents result = mService.new BinderService().queryEventsForPackageForUser(
+                5000L, 8000L, TEST_USER_ID, TEST_PKG, TEST_PKG);
+        assertNull(result);
+
+        verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS),
+                anyInt(),
+                anyLong(),
+                anyLong()
+        ), never());
     }
 }

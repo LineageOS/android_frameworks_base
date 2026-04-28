@@ -2399,11 +2399,30 @@ public class UsageStatsService extends SystemService implements
                 if (hideLocusIdEvents) flags |= UsageEvents.HIDE_LOCUS_EVENTS;
                 if (obfuscateNotificationEvents) flags |= UsageEvents.OBFUSCATE_NOTIFICATION_EVENTS;
 
-                return UsageStatsService.this.queryEventsWithQueryFilters(userId,
-                        beginTime, endTime, flags, eventTypeFilter, pkgNameFilter);
+                final UsageEvents events = UsageStatsService.this.queryEventsWithQueryFilters(
+                        userId, beginTime, endTime, flags, eventTypeFilter,
+                        pkgNameFilter);
+                logQueryEventStats(callingUid, events, beginTime, endTime);
+                return events;
             } finally {
                 Binder.restoreCallingIdentity(token);
             }
+        }
+
+        private void logQueryEventStats(int callingUid, @Nullable UsageEvents events,
+                long beginTime, long endTime) {
+            final long eventCount = events != null ? events.getEventCount() : 0L;
+            // Handle sentinel values (e.g., Long.MAX_VALUE) by clamping to the current time.
+            // This normalization ensures accurate calculation of the queried duration and
+            // logical continuity.
+            final long effectiveEndTime = Math.min(endTime, System.currentTimeMillis());
+            // Clamp beginTime to 0 to prevent overflow issues when subtracting from
+            // effectiveEndTime.
+            final long effectiveBeginTime = Math.max(0, beginTime);
+            final long timeSpan = Math.max(0, effectiveEndTime - effectiveBeginTime);
+
+            FrameworkStatsLog.write(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS,
+                    callingUid, eventCount, timeSpan);
         }
 
         private void reportUserInteractionInnerHelper(String packageName, @UserIdInt int userId,
@@ -2504,24 +2523,16 @@ public class UsageStatsService extends SystemService implements
             return null;
         }
 
-        // TODO: add UT to verify the queryEvents API and metrics loogging.
         @Override
         public UsageEvents queryEvents(long beginTime, long endTime, String callingPackage) {
             if (!hasQueryPermission(callingPackage)) {
                 return null;
             }
-            final UsageEvents events = queryEventsHelper(UserHandle.getCallingUserId(), beginTime,
+            return queryEventsHelper(UserHandle.getCallingUserId(), beginTime,
                     endTime, callingPackage, /* eventTypeFilter= */ EmptyArray.INT,
                     /* pkgNameFilter= */ null);
-            if (events != null) {
-                FrameworkStatsLog.write(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS,
-                        mInjector.getCallingUid(), events.getEventCount(),
-                        /* timespan= */ (endTime - beginTime));
-            }
-            return events;
         }
 
-        // TODO: add UT to verify the queryEventsWithFilter API and metrics loogging.
         @Override
         public UsageEvents queryEventsWithFilter(@NonNull UsageEventsQuery query,
                 @NonNull String callingPackage) {
@@ -2543,18 +2554,11 @@ public class UsageStatsService extends SystemService implements
                         Manifest.permission.INTERACT_ACROSS_USERS_FULL,
                         "No permission to query usage stats for user " + userId);
             }
-            final UsageEvents events = queryEventsHelper(userId, query.getBeginTimeMillis(),
+            return queryEventsHelper(userId, query.getBeginTimeMillis(),
                     query.getEndTimeMillis(), callingPackage, query.getEventTypes(),
                     /* pkgNameFilter= */ new ArraySet<>(query.getPackageNames()));
-            if (events != null) {
-                FrameworkStatsLog.write(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS,
-                        mInjector.getCallingUid(), events.getEventCount(),
-                        /* timespan= */ (query.getEndTimeMillis() - query.getBeginTimeMillis()));
-            }
-            return events;
         }
 
-        // TODO: add UT to verify the queryEventsForPackage API and metrics loogging.
         @Override
         public UsageEvents queryEventsForPackage(long beginTime, long endTime,
                 String callingPackage) {
@@ -2568,11 +2572,8 @@ public class UsageStatsService extends SystemService implements
             try {
                 final UsageEvents events = UsageStatsService.this.queryEventsForPackage(
                         callingUserId, beginTime, endTime, callingPackage, includeTaskRoot);
-                if (events != null) {
-                    FrameworkStatsLog.write(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS,
-                            callingUid, events.getEventCount(),
-                            /* timespan= */ (endTime - beginTime));
-                }
+
+                logQueryEventStats(callingUid, events, beginTime, endTime);
                 return events;
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -2611,10 +2612,13 @@ public class UsageStatsService extends SystemService implements
             }
             checkCallerIsSystemOrSameApp(pkg);
 
+            final int callingUid = mInjector.getCallingUid();
             final long token = Binder.clearCallingIdentity();
             try {
-                return UsageStatsService.this.queryEventsForPackage(userId, beginTime,
-                        endTime, pkg, true);
+                final UsageEvents events = UsageStatsService.this.queryEventsForPackage(
+                        userId, beginTime, endTime, pkg, true);
+                logQueryEventStats(callingUid, events, beginTime, endTime);
+                return events;
             } finally {
                 Binder.restoreCallingIdentity(token);
             }
