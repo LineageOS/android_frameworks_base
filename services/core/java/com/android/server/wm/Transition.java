@@ -760,9 +760,26 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * @return true, if a display with ID {@param displayId} is a source for content that should be
      * moved to another display because it is going to be disconnected or stop hosting tasks
      */
-    private boolean isDisconnectDisplaySource(int displayId) {
-        return mDisconnectDestinationDisplays.indexOfKey(displayId) >= 0;
+    boolean isDisconnectDisplaySource(int displayId) {
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+            return mDisconnectDestinationDisplays.indexOfKey(displayId) >= 0;
+        } else {
+            // If transition is a disconnect transition and display is a non-destination
+            // participant, it is the source.
+            if (mDisconnectReparentDisplays.contains(displayId)
+                    || !hasDisconnectReparentChanges()) {
+                return false;
+            }
+            for (int i = mParticipants.size() - 1; i >= 0; --i) {
+                final WindowContainer<?> wc = mParticipants.valueAt(i);
+                final DisplayContent dc = wc.asDisplayContent();
+                if (dc == null || dc.mDisplayId != displayId) continue;
+                return true;
+            }
+            return false;
+        }
     }
+
 
     /**
      * Checks if the given display change is a display disconnect change that should lead to

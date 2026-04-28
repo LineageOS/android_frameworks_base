@@ -2897,10 +2897,14 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             if (displayContent != null) {
                 displayContent.requestDisplayUpdate(
                         () -> {
+                            final Transition collectingTransition =
+                                    mTransitionController.getCollectingTransition();
                             final boolean displayContentInReparentTransition =
-                                    mTransitionController.isCollecting()
-                                        && mTransitionController.getCollectingTransition()
-                                            .isDestinationForDisconnectDisplay(displayId);
+                                    collectingTransition != null
+                                        && (collectingTransition
+                                            .isDisconnectDisplaySource(displayId)
+                                            || collectingTransition
+                                                .isDestinationForDisconnectDisplay(displayId));
                             clearDisplayInfoCaches(displayId);
                             if (ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
                                 // If the display content is in a transition, make the
