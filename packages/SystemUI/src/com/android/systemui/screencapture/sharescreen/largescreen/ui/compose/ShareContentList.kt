@@ -18,7 +18,6 @@ package com.android.systemui.screencapture.sharescreen.largescreen.ui.compose
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
@@ -70,7 +72,7 @@ fun ShareContentList(modifier: Modifier = Modifier, viewModel: TargetsViewModel)
         modifier = modifier.heightIn(min = 48.dp, max = LIST_MAX_HEIGHT),
     ) {
         LazyColumn(
-            modifier = Modifier.testTag("ShareContentList"),
+            modifier = Modifier.testTag("ShareContentList").selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             targets?.let { targets ->
@@ -111,25 +113,24 @@ private fun SelectorItem(
     val icon = targetViewModel.icon?.getOrNull()
     val label = targetViewModel.label?.getOrNull()?.toString() ?: "item"
 
-    val itemA11yDescription =
-        if (isSelected) {
-            stringResource(R.string.screen_share_a11y_item_selected, label)
-        } else {
-            stringResource(R.string.screen_share_a11y_item_unselected, label)
-        }
+    val actionLabel = stringResource(R.string.screen_capture_a11y_toolbar_radio_button_action)
 
     Surface(
         shape = if (isSelected) RoundedCornerShape(20.dp) else RoundedCornerShape(4.dp),
         color =
             if (isSelected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier =
+            Modifier.heightIn(min = 48.dp)
+                .selectable(
+                    selected = isSelected,
+                    onClick = onItemSelected,
+                    role = Role.RadioButton,
+                )
+                .semantics(mergeDescendants = true) { onClick(label = actionLabel, action = null) },
     ) {
         Row(
-            modifier =
-                Modifier.clickable(onClick = onItemSelected).padding(12.dp).clearAndSetSemantics {
-                    this.contentDescription = itemA11yDescription
-                },
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
         ) {
