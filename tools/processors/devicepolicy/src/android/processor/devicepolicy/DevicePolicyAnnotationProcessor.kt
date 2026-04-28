@@ -52,7 +52,6 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
     // Define what the annotation we care about are for compiler optimization
     override fun getSupportedAnnotationTypes() =
         LinkedHashSet<String>().apply {
-            add(BooleanPolicyDefinition::class.java.name)
             add(EnumPolicyDefinition::class.java.name)
             add(IntegerPolicyDefinition::class.java.name)
             add(ListOfPackagePolicyDefinition::class.java.name)
@@ -75,7 +74,6 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
 
         val policies =
             listOf(
-                    runProcessor(roundEnvironment, BooleanProcessor(processingEnv)),
                     runProcessor(roundEnvironment, EnumProcessor(processingEnv)),
                     runProcessor(roundEnvironment, IntegerProcessor(processingEnv)),
                     runProcessor(roundEnvironment, LongProcessor(processingEnv)),

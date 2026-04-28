@@ -40,7 +40,6 @@ class DevicePolicyAnnotationProcessorTest {
         const val POLICY_IDENTIFIER_JAVA = "$RESOURCE_ROOT/TestPolicyIdentifier.java"
         const val POLICY_IDENTIFIER_LOCATION = "android/app/admin/PolicyIdentifier"
         const val POLICY_IDENTIFIER_TEXTPROTO = "$RESOURCE_ROOT/ExpectedPolicyIdentifier.textproto"
-        val POLICY_DEFINITION_FILE_NAMES = listOf("BooleanPolicy.java")
 
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
@@ -61,31 +60,6 @@ class DevicePolicyAnnotationProcessorTest {
     }
 
     @Test
-    fun test_policyIdentifierFake_generates() {
-        val expectedOutput = loadTextResource(POLICY_IDENTIFIER_TEXTPROTO)
-        val requiredSources =
-            REQUIRED_SOURCE_FILES.map { JavaFileObjects.forResource(it) }.toTypedArray()
-
-        val policyFiles =
-            POLICY_DEFINITION_FILE_NAMES.map {
-                    JavaFileObjects.forResource("$RESOURCE_ROOT/policies/$it")
-                }
-                .toTypedArray()
-
-        val generatedProto =
-            compiler.compileExpectSuccess(
-                JavaFileObjects.forSourceString(
-                    POLICY_IDENTIFIER_LOCATION,
-                    loadTextResource(POLICY_IDENTIFIER_JAVA),
-                ),
-                *requiredSources,
-                *policyFiles,
-            )
-
-        assertThat(generatedProto).isEqualTo(expectedOutput.parseProto(PolicyMetadataList::class))
-    }
-
-    @Test
     fun test_other_class_failsToCompile() {
         val otherClass =
             JavaFileObjects.forSourceLines(
@@ -98,7 +72,8 @@ class DevicePolicyAnnotationProcessorTest {
 
                     import android.processor.devicepolicy.AllowedDpcTypes;
                     import android.processor.devicepolicy.AllowedRoles;
-                    import android.processor.devicepolicy.BooleanPolicyDefinition;
+                    import android.processor.devicepolicy.IntegerPolicyDefinition;
+                    import android.processor.devicepolicy.IntegerResolutionMechanism;
                     import android.processor.devicepolicy.PolicyDefinition;
 
                     public final class OtherClass {
@@ -107,14 +82,15 @@ class DevicePolicyAnnotationProcessorTest {
                         /**
                         * Policies can only be defined in PolicyIdentifier.
                         */
-                        @BooleanPolicyDefinition(
+                        @IntegerPolicyDefinition(
                                 base = @PolicyDefinition(
                                         allowedScopes = { 1 },
                                         affectedResource = 1,
                                         $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                                )
+                                ),
+                                resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                         )
-                        public static final PolicyIdentifier<Boolean> LOST_POLICY =
+                        public static final PolicyIdentifier<Integer> LOST_POLICY =
                             new PolicyIdentifier<>("LOST_POLICY");
                     }
                 """
@@ -150,7 +126,8 @@ class DevicePolicyAnnotationProcessorTest {
 
                     import android.processor.devicepolicy.AllowedDpcTypes;
                     import android.processor.devicepolicy.AllowedRoles;
-                    import android.processor.devicepolicy.BooleanPolicyDefinition;
+                    import android.processor.devicepolicy.IntegerPolicyDefinition;
+                    import android.processor.devicepolicy.IntegerResolutionMechanism;
                     import android.processor.devicepolicy.PolicyDefinition;
                     import android.app.admin.PolicyIdentifier;
 
@@ -158,14 +135,15 @@ class DevicePolicyAnnotationProcessorTest {
                         /**
                         * Policies can be defined in android.app.admin.policies.*
                         */
-                        @BooleanPolicyDefinition(
+                        @IntegerPolicyDefinition(
                                 base = @PolicyDefinition(
                                         allowedScopes = { 1 },
                                         affectedResource = 1,
                                         $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                                )
+                                ),
+                                resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                         )
-                        public static final PolicyIdentifier<Boolean> TEST_POLICY =
+                        public static final PolicyIdentifier<Integer> TEST_POLICY =
                             new PolicyIdentifier<>("TEST_POLICY");
                     }
                 """
@@ -193,14 +171,15 @@ class DevicePolicyAnnotationProcessorTest {
                     /**
                      * Policy in ClassA
                      */
-                    @BooleanPolicyDefinition(
+                    @IntegerPolicyDefinition(
                             base = @PolicyDefinition(
                                     allowedScopes = { 1 },
                                     affectedResource = 1,
                                     $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                            )
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
-                    public static final PolicyIdentifier<Boolean> MY_POLICY =
+                    public static final PolicyIdentifier<Integer> MY_POLICY =
                         new PolicyIdentifier<>("MY_POLICY");
                 """,
                 packageName = "android.app.admin.policies",
@@ -212,14 +191,15 @@ class DevicePolicyAnnotationProcessorTest {
                     /**
                      * Policy in ClassB
                      */
-                    @BooleanPolicyDefinition(
+                    @IntegerPolicyDefinition(
                             base = @PolicyDefinition(
                                     allowedScopes = { 1 },
                                     affectedResource = 1,
                                     $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                            )
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
-                    public static final PolicyIdentifier<Boolean> MY_POLICY =
+                    public static final PolicyIdentifier<Integer> MY_POLICY =
                         new PolicyIdentifier<>("MY_POLICY");
                 """,
                 packageName = "android.app.admin.policies",
@@ -251,18 +231,19 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * Type of metadata and identifier must match.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_DEVICE },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Integer> INVALID_TYPE =
+                public static final PolicyIdentifier<Boolean> INVALID_TYPE =
                     new PolicyIdentifier<>("INVALID_TYPE");
             """,
             expectedError =
-                "booleanValue in @PolicyDefinition can only be applied to policies of type java.lang.Boolean",
+                "@IntegerPolicyDefinition can only be applied to policies of type java.lang.Integer",
         )
     }
 
@@ -278,7 +259,7 @@ class DevicePolicyAnnotationProcessorTest {
                         affectedResource = RESOURCE_DEVICE_WIDE,
                         $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                 )
-                public static final PolicyIdentifier<Boolean> INVALID_ANNOTATION =
+                public static final PolicyIdentifier<Integer> INVALID_ANNOTATION =
                     new PolicyIdentifier<>("INVALID_ANNOTATION");
             """,
             expectedError =
@@ -290,14 +271,15 @@ class DevicePolicyAnnotationProcessorTest {
     fun test_missingDocumentation_failsToCompile() {
         compiler.compileExpectError(
             """
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_DEVICE },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> MISSING_DOCS =
+                public static final PolicyIdentifier<Integer> MISSING_DOCS =
                     new PolicyIdentifier<>("MISSING_DOCS");
             """,
             expectedError = "Missing JavaDoc",
@@ -311,14 +293,15 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * Empty allowedScopes should fail.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = {},
                                 affectedResource = RESOURCE_PER_USER,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> EMPTY_SCOPE_POLICY =
+                public static final PolicyIdentifier<Integer> EMPTY_SCOPE_POLICY =
                     new PolicyIdentifier<>("EMPTY_SCOPE");
             """,
             expectedError = "allowedScopes must not be empty",
@@ -332,14 +315,15 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * Invalid scope should fail.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { 100 },
                                 affectedResource = RESOURCE_PER_USER,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> EMPTY_SCOPE_POLICY =
+                public static final PolicyIdentifier<Integer> EMPTY_SCOPE_POLICY =
                     new PolicyIdentifier<>("INVALID_SCOPE");
             """,
             expectedError = "allowedScopes contains an unknown value",
@@ -353,14 +337,15 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * Unspecified (0) scope should fail.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { 0 },
                                 affectedResource = RESOURCE_PER_USER,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> UNDEFINED_SCOPE =
+                public static final PolicyIdentifier<Integer> UNDEFINED_SCOPE =
                     new PolicyIdentifier<>("UNDEFINED_SCOPE");
             """,
             expectedError = "allowedScopes contains an unknown value",
@@ -374,14 +359,15 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * Invalid resource should fail.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = 100,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> INVALID_AFFECTED_RESOURCE_POLICY =
+                public static final PolicyIdentifier<Integer> INVALID_AFFECTED_RESOURCE_POLICY =
                     new PolicyIdentifier<>("INVALID_AFFECTED_RESOURCE");
             """,
             expectedError = "affectedResource is set to an unknown value",
@@ -395,14 +381,15 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * Unspecified (0) resource should fail.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = 0,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> UNSPECIFIED_AFFECTED_RESOURCE_POLICY =
+                public static final PolicyIdentifier<Integer> UNSPECIFIED_AFFECTED_RESOURCE_POLICY =
                     new PolicyIdentifier<>("UNSPECIFIED_AFFECTED_RESOURCE");
             """,
             expectedError = "affectedResource is set to an unknown value",
@@ -416,15 +403,16 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * requiredCrossUserPermission only allows one of the 3 permissions.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
                                 requiredCrossUserPermission = "my.custom.PERMISSION",
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> INVALID_PERMISSION =
+                public static final PolicyIdentifier<Integer> INVALID_PERMISSION =
                     new PolicyIdentifier<>("INVALID_PERMISSION");
             """,
             expectedError = "requiredCrossUserPermission was set to",
@@ -438,14 +426,15 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * field must be public, static and final.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                private PolicyIdentifier<Boolean> MISSING_MODIFIERS =
+                private PolicyIdentifier<Integer> MISSING_MODIFIERS =
                     new PolicyIdentifier<>("MISSING_MODIFIERS");
             """,
             expectedErrors =
@@ -461,14 +450,15 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * Initializer must use a literal String.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> INVALID_INITIALIZER =
+                public static final PolicyIdentifier<Integer> INVALID_INITIALIZER =
                     new PolicyIdentifier<>(INVALID_INITIALIZER_KEY);
             """,
             expectedError = "the argument to the constructor is not a literal",
@@ -482,14 +472,15 @@ class DevicePolicyAnnotationProcessorTest {
                 /**
                 * Initializer and keys must match.
                 */
-                @BooleanPolicyDefinition(
+                @IntegerPolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
                                 $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
-                        )
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
-                public static final PolicyIdentifier<Boolean> INVALID_KEY_POLICY =
+                public static final PolicyIdentifier<Integer> INVALID_KEY_POLICY =
                     new PolicyIdentifier<>("WRONG_KEY_POLICY");
             """,
             expectedError = "the argument to the constructor should be \"INVALID_KEY_POLICY\"",
