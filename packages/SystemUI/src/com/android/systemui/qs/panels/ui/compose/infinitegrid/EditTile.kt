@@ -753,16 +753,23 @@ private fun RemoveButton(
             else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
         }
 
+    val interactionSource = remember { MutableInteractionSource() }
     // Using a Box instead of a Button to animate the colors
     Box(
         modifier
+            .clip(RoundedCornerShape(percent = 50))
             .drawBehind {
                 drawRoundRect(
                     color = backgroundColor,
                     cornerRadius = CornerRadius(size.height / 2f),
                 )
             }
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(focusRingShape = RoundedCornerShape(percent = 50)),
+                enabled = enabled,
+                onClick = onClick,
+            )
             .padding(10.dp)
             .semantics { role = Role.Button }
     ) {
