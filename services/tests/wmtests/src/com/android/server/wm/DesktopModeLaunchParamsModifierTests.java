@@ -186,7 +186,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 /*enforceDeviceRestrictions=*/ false, /*doesDisplaySupportDesktop*/ true);
 
         final Task task = createStandardTask();
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).calculate());
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).calculate());
     }
 
     @Test
@@ -454,7 +454,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 .build();
 
         // Does not force launch in fullscreen, it launches undefined to inherit from parent desk.
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setOptions(options)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setOptions(options)
                 .setActivity(activity).calculate());
         assertEquals(WINDOWING_MODE_UNDEFINED, mResult.mWindowingMode);
     }
@@ -554,7 +554,7 @@ public class DesktopModeLaunchParamsModifierTests extends
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    public void testReturnsDoneIfFreeformTaskExists() {
+    public void testReturnsContinueIfFreeformTaskExists() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
@@ -564,25 +564,25 @@ public class DesktopModeLaunchParamsModifierTests extends
         final Task launchingTask = createStandardTask();
         launchingTask.onDisplayChanged(dc);
 
-        assertEquals(RESULT_DONE,
+        assertEquals(RESULT_CONTINUE,
                 new CalculateRequestBuilder().setTask(launchingTask).calculate());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    public void testReturnsDoneIfTaskInFreeform() {
+    public void testReturnsContinueIfTaskInFreeform() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
         final Task task = createFreeformTask(/* createActivity */ false);
 
-        assertEquals(RESULT_DONE,
+        assertEquals(RESULT_CONTINUE,
                 new CalculateRequestBuilder().setTask(task).calculate());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    public void testReturnsDoneIfFreeformRequestViaActivityOptions() {
+    public void testReturnsContinueIfFreeformRequestViaActivityOptions() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
@@ -590,13 +590,13 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchWindowingMode(WINDOWING_MODE_FREEFORM);
 
-        assertEquals(RESULT_DONE,
+        assertEquals(RESULT_CONTINUE,
                 new CalculateRequestBuilder().setTask(task).setOptions(options).calculate());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    public void testReturnsDoneIfFreeformRequestViaPreviousModifier() {
+    public void testReturnsContinueIfFreeformRequestViaPreviousModifier() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
 
@@ -604,7 +604,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchWindowingMode(WINDOWING_MODE_FREEFORM);
 
-        assertEquals(RESULT_DONE,
+        assertEquals(RESULT_CONTINUE,
                 new CalculateRequestBuilder().setTask(task).setOptions(options).calculate());
     }
 
@@ -619,20 +619,20 @@ public class DesktopModeLaunchParamsModifierTests extends
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    public void testReturnsDoneIfTaskUsingActivityTypeStandard() {
+    public void testReturnsContinueIfTaskUsingActivityTypeStandard() {
         setupDesktopModeLaunchParamsModifier();
 
         final Task task = createStandardTask();
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).calculate());
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).calculate());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    public void testReturnsDoneIfTaskUsingActivityTypeUndefined() {
+    public void testReturnsContinueIfTaskUsingActivityTypeUndefined() {
         setupDesktopModeLaunchParamsModifier();
 
         final Task task = createStandardTask(ACTIVITY_TYPE_UNDEFINED);
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).calculate());
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).calculate());
     }
 
     @Test
@@ -985,7 +985,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).calculate());
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
     }
@@ -1006,7 +1006,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1028,7 +1028,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1055,7 +1055,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1082,7 +1082,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1107,7 +1107,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1133,7 +1133,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredWidth =
                 (int) (desiredHeight / OVERRIDE_MIN_ASPECT_RATIO_SMALL_VALUE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1159,7 +1159,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredWidth =
                 (int) (desiredHeight / OVERRIDE_MIN_ASPECT_RATIO_MEDIUM_VALUE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1185,7 +1185,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredWidth =
                 (int) (desiredHeight / OVERRIDE_MIN_ASPECT_RATIO_LARGE_VALUE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1212,7 +1212,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) ((desiredHeight / activity.mAppCompatController
                         .getAspectRatioOverrides().getSplitScreenAspectRatio()) + 0.5f);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1236,7 +1236,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (PORTRAIT_DISPLAY_BOUNDS.width() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredHeight = (int) (desiredWidth * OVERRIDE_MIN_ASPECT_RATIO_SMALL_VALUE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1260,7 +1260,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (PORTRAIT_DISPLAY_BOUNDS.width() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredHeight = (int) (desiredWidth * OVERRIDE_MIN_ASPECT_RATIO_MEDIUM_VALUE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1285,7 +1285,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredWidth =
                 (int) ((desiredHeight / OVERRIDE_MIN_ASPECT_RATIO_LARGE_VALUE) + 0.5f);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1310,7 +1310,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight = (int) (desiredWidth * activity.mAppCompatController
                 .getAspectRatioOverrides().getSplitScreenAspectRatio());
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1333,7 +1333,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredWidth = (int) (desiredHeight / userAspectRatioOverrideValue3_2);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1356,7 +1356,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredWidth = (int) (desiredHeight / userAspectRatioOverrideValue4_3);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1379,7 +1379,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredWidth = (int) (desiredHeight / userAspectRatioOverrideValue16_9);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1404,7 +1404,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredWidth =
                 (int) ((desiredHeight / userAspectRatioOverrideValueSplitScreen) + 0.5f);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1428,7 +1428,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredWidth = (int) (desiredHeight / userAspectRatioOverrideValueDisplaySize);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1451,7 +1451,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (PORTRAIT_DISPLAY_BOUNDS.width() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredHeight = (int) (desiredWidth * userAspectRatioOverrideValue3_2);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1474,7 +1474,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (PORTRAIT_DISPLAY_BOUNDS.width() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredHeight = (int) (desiredWidth * userAspectRatioOverrideValue4_3);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1498,7 +1498,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredWidth =
                 (int) ((desiredHeight / userAspectRatioOverrideValue16_9) + 0.5f);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1522,7 +1522,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (PORTRAIT_DISPLAY_BOUNDS.width() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredHeight = (int) (desiredWidth * userAspectRatioOverrideValueSplitScreen);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1546,7 +1546,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (PORTRAIT_DISPLAY_BOUNDS.width() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredHeight = (int) (desiredWidth * userAspectRatioOverrideValueDisplaySize);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1571,7 +1571,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredWidth = (int) ((desiredHeight - captionHeight) * displayAspectRatio);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1598,7 +1598,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
         final int desiredWidth = (int) ((desiredHeight - captionHeight) / LETTERBOX_ASPECT_RATIO);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1621,7 +1621,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (PORTRAIT_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1643,7 +1643,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (PORTRAIT_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1670,7 +1670,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (PORTRAIT_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1697,7 +1697,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (PORTRAIT_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1722,7 +1722,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight = (int)
                 ((PORTRAIT_DISPLAY_BOUNDS.width() / LETTERBOX_ASPECT_RATIO) + 0.5f);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1748,7 +1748,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredWidth =
                 (int) (((desiredHeight - captionHeight) / displayAspectRatio) + 0.5f);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1775,7 +1775,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 - (DESKTOP_MODE_LANDSCAPE_APP_PADDING * 2);
         final int desiredHeight = (int) (desiredWidth / LETTERBOX_ASPECT_RATIO) + captionHeight;
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(activity).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -1796,7 +1796,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final int desiredHeight =
                 (int) (LANDSCAPE_DISPLAY_BOUNDS.height() * DESKTOP_MODE_INITIAL_BOUNDS_SCALE);
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setActivity(null).calculate());
         assertEquals(desiredWidth, mResult.mBounds.width());
         assertEquals(desiredHeight, mResult.mBounds.height());
@@ -2007,7 +2007,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder().setWidth(120)
                 .setHeight(80).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
                 .calculate());
         assertEquals(new Rect(800, 400, 920, 480), mResult.mBounds);
     }
@@ -2022,7 +2022,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder().setWidth(120)
                 .setHeight(80).setGravity(Gravity.LEFT).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
                 .calculate());
         assertEquals(new Rect(100, 400, 220, 480), mResult.mBounds);
     }
@@ -2037,7 +2037,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder().setWidth(120)
                 .setHeight(80).setGravity(Gravity.TOP).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
                 .calculate());
         assertEquals(new Rect(800, 200, 920, 280), mResult.mBounds);
     }
@@ -2052,7 +2052,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder().setWidth(120)
                 .setHeight(80).setGravity(Gravity.TOP | Gravity.LEFT).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
                 .calculate());
         assertEquals(new Rect(100, 200, 220, 280), mResult.mBounds);
     }
@@ -2067,7 +2067,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder().setWidth(120)
                 .setHeight(80).setGravity(Gravity.RIGHT).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
                 .calculate());
         assertEquals(new Rect(1500, 400, 1620, 480), mResult.mBounds);
     }
@@ -2082,7 +2082,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder()
                 .setWidth(120).setHeight(80).setGravity(Gravity.BOTTOM).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
                 .calculate());
         assertEquals(new Rect(800, 600, 920, 680), mResult.mBounds);
     }
@@ -2097,7 +2097,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder()
                 .setWidth(120).setHeight(80).setGravity(Gravity.BOTTOM | Gravity.RIGHT).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(layout)
                 .calculate());
         assertEquals(new Rect(1500, 600, 1620, 680), mResult.mBounds);
     }
@@ -2112,7 +2112,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder()
                 .setWidthFraction(0.125f).setHeightFraction(0.1f).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task)
                 .setLayout(layout).calculate());
         assertEquals(new Rect(765, 416, 955, 464), mResult.mBounds);
     }
@@ -2127,7 +2127,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder()
                 .setGravity(Gravity.LEFT).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(
                 layout).calculate());
         assertEquals(DISPLAY_STABLE_BOUNDS.left, mResult.mBounds.left);
     }
@@ -2142,7 +2142,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder().setGravity(Gravity.TOP)
                 .build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(
                 layout).calculate());
         assertEquals(DISPLAY_STABLE_BOUNDS.top, mResult.mBounds.top);
     }
@@ -2158,7 +2158,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder()
                 .setGravity(Gravity.TOP | Gravity.LEFT).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(
                 layout).calculate());
         assertEquals(DISPLAY_STABLE_BOUNDS.left, mResult.mBounds.left);
         assertEquals(DISPLAY_STABLE_BOUNDS.top, mResult.mBounds.top);
@@ -2174,7 +2174,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder().setGravity(Gravity.RIGHT)
                 .build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(
                 layout).calculate());
         assertEquals(DISPLAY_STABLE_BOUNDS.right, mResult.mBounds.right);
     }
@@ -2189,7 +2189,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder()
                 .setGravity(Gravity.BOTTOM).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(
                 layout).calculate());
         assertEquals(DISPLAY_STABLE_BOUNDS.bottom, mResult.mBounds.bottom);
     }
@@ -2205,7 +2205,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityInfo.WindowLayout layout = new WindowLayoutBuilder()
                 .setGravity(Gravity.BOTTOM | Gravity.RIGHT).build();
 
-        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(task).setLayout(
                 layout).calculate());
         assertEquals(DISPLAY_STABLE_BOUNDS.right, mResult.mBounds.right);
         assertEquals(DISPLAY_STABLE_BOUNDS.bottom, mResult.mBounds.bottom);
@@ -2669,7 +2669,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final Task launchingTask = createStandardTask(dc);
 
         // If multiple launch roots are detected, it should return WINDOWING_MODE_UNDEFINED.
-        assertEquals(RESULT_DONE,
+        assertEquals(RESULT_CONTINUE,
                 new CalculateRequestBuilder().setTask(launchingTask).calculate());
         assertEquals(WINDOWING_MODE_UNDEFINED, mResult.mWindowingMode);
     }
