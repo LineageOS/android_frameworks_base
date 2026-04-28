@@ -1,0 +1,6 @@
+package: "com.android.compose.animation.scene"
+container: "system"
+
+# go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
+
+# go/keep-sorted end
