@@ -24,7 +24,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.provider.Settings
-import android.provider.Settings.Secure
 import android.util.Log
 import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
@@ -123,6 +122,7 @@ constructor(
                             determineLockActionOnSleep(
                                 it.lastSleepReason,
                                 it.powerButtonLaunchGestureTriggered,
+                                it.asleepOrWakingFromPreviouslyEnteredDevice(),
                             )
                         if (lockAction.type == LockType.LOCK_AFTER_DELAY) {
                             ensureTimerRunning("falling asleep - ${lockAction.reason}")
@@ -311,7 +311,12 @@ constructor(
     suspend fun determineLockActionOnSleep(
         lastSleepReason: WakeSleepReason,
         powerButtonLaunchGestureTriggered: Boolean,
+        asleepFromPreviouslyEnteredDevice: Boolean,
     ): LockActionOnSleep {
+        if (!asleepFromPreviouslyEnteredDevice) {
+            return LockActionOnSleep(LockType.LOCK_IMMEDIATELY, "sleep when device wasn't entered")
+        }
+
         when (lastSleepReason) {
             WakeSleepReason.TIMEOUT -> return delayLock("screen timeout")
 

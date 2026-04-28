@@ -60,6 +60,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 2000,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_AFTER_DELAY,
                     /* expectedReason= */ "screen timeout",
                 ),
@@ -68,6 +69,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 0,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY,
                     /* expectedReason= */ "lock instantly",
                 ),
@@ -76,6 +78,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 2000,
                     /* gesture= */ true,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.DO_NOT_LOCK,
                     /* expectedReason= */ "power button gesture",
                 ),
@@ -84,6 +87,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 2000,
                     /* gesture= */ false,
                     /* instantlyLocks= */ true,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY,
                     /* expectedReason= */ "power button",
                 ),
@@ -92,6 +96,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 2000,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_AFTER_DELAY,
                     /* expectedReason= */ "power button",
                 ),
@@ -100,14 +105,25 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 0,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY,
                     /* expectedReason= */ "lock instantly",
+                ),
+                arrayOf<Any>(
+                    /* reason= */ WakeSleepReason.POWER_BUTTON,
+                    /* delay= */ 2000,
+                    /* gesture= */ false,
+                    /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ false,
+                    /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY,
+                    /* expectedReason= */ "sleep when device wasn't entered",
                 ),
                 arrayOf<Any>(
                     /* reason= */ WakeSleepReason.SLEEP_BUTTON,
                     /* delay= */ 2000,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY,
                     /* expectedReason= */ "sleep button",
                 ),
@@ -116,6 +132,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 2000,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY,
                     /* expectedReason= */ "fold",
                 ),
@@ -124,6 +141,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 2000,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY,
                     /* expectedReason= */ "lid close",
                 ),
@@ -132,6 +150,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 2000,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_AFTER_DELAY,
                     /* expectedReason= */ "other sleep reason",
                 ),
@@ -140,6 +159,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                     /* delay= */ 0,
                     /* gesture= */ false,
                     /* instantlyLocks= */ false,
+                    /* asleepFromPreviouslyEnteredDevice */ true,
                     /* expectedType= */ LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY,
                     /* expectedReason= */ "lock instantly",
                 ),
@@ -150,11 +170,12 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
     @JvmField @Parameter(1) var delayLockSetting: Int = 0
     @JvmField @Parameter(2) var powerButtonLaunchGestureTriggered: Boolean = false
     @JvmField @Parameter(3) var powerButtonInstantlyLocks: Boolean = false
+    @JvmField @Parameter(4) var asleepFromPreviouslyEnteredDevice: Boolean = true
     @JvmField
-    @Parameter(4)
+    @Parameter(5)
     var expectedLockType: LockAfterDelayInteractor.LockType =
         LockAfterDelayInteractor.LockType.LOCK_IMMEDIATELY
-    @JvmField @Parameter(5) var expectedReasonSubstring: String = ""
+    @JvmField @Parameter(6) var expectedReasonSubstring: String = ""
 
     private val kosmos =
         testKosmos().apply {
@@ -183,6 +204,7 @@ class LockAfterDelayInteractorDetermineLockActionOnSleepTest : SysuiTestCase() {
                 underTest.determineLockActionOnSleep(
                     lastSleepReason = lastSleepReason,
                     powerButtonLaunchGestureTriggered = powerButtonLaunchGestureTriggered,
+                    asleepFromPreviouslyEnteredDevice = asleepFromPreviouslyEnteredDevice,
                 )
 
             assertThat(action.type).isEqualTo(expectedLockType)

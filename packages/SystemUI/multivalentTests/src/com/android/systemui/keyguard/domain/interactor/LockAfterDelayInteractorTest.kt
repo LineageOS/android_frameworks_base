@@ -34,13 +34,18 @@ import com.android.systemui.authentication.data.repository.fakeAuthenticationRep
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.coroutines.collectValues
+import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
+import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
 import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.statusbar.phone.BiometricUnlockController
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.util.fakePendingIntentCreator
@@ -119,6 +124,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
                     )
                 )
 
+            unlockDeviceAndEnter()
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
             )
@@ -139,6 +145,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
                     )
                 )
 
+            unlockDeviceAndEnter()
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
             )
@@ -162,11 +169,47 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
             runCurrent()
 
+            unlockDeviceAndEnter()
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
             )
             runCurrent()
 
+            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+        }
+
+    @Test
+    fun test_lockTimerIrrelevant_onPowerButtonFromDeviceNotEntered_ifPowerButtonDoesNotLockImmediately() =
+        testScope.runTest {
+            val user = kosmos.fakeUserRepository.asMainUser()
+            val state by collectValues(underTest.lockAfterDelayState)
+
+            captureBroadcastReceiver()
+
+            assertThat(state)
+                .isEqualTo(
+                    listOf(
+                        LockAfterDelayTimerState.INACTIVE // Default.
+                    )
+                )
+
+            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+            fakeSettings.putIntForUser(
+                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+                TEST_SCREEN_OFF_TIMEOUT_MS,
+                user.id,
+            )
+
+            runCurrent()
+
+            // WHEN the device isn't entered (ie: on lockscreen)
+            kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "reason")
+            kosmos.powerInteractor.setAsleepForTest(
+                sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
+            )
+            runCurrent()
+
+            // THEN no timer needs to start
             assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
         }
 
@@ -194,6 +237,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
 
             runCurrent()
 
+            unlockDeviceAndEnter()
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
             )
@@ -224,6 +268,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
             )
             runCurrent()
 
+            unlockDeviceAndEnter()
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
             )
@@ -263,6 +308,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
     @Test
     fun test_dreamingIgnored_whenNotInteractive() =
         testScope.runTest {
+            unlockDeviceAndEnter()
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
             )
@@ -373,6 +419,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
             )
             runCurrent()
 
+            unlockDeviceAndEnter()
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
             )
@@ -441,6 +488,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
             )
             runCurrent()
 
+            unlockDeviceAndEnter()
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
             )
@@ -676,6 +724,19 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
         runCurrent()
 
         assertThat(curState).isEqualTo(LockAfterDelayTimerState.ELAPSED)
+    }
+
+    private fun TestScope.unlockDeviceAndEnter() {
+        val deviceUnlockStatus by
+            collectLastValue(kosmos.deviceUnlockedInteractor.deviceUnlockStatus)
+
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+        )
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        kosmos.sceneInteractor.changeScene(Scenes.Gone, "reason")
+        runCurrent()
     }
 
     private fun TestScope.startDreaming() {

@@ -363,21 +363,15 @@ constructor(
                                 } else {
                                     powerInteractor.detailedWakefulness
                                 }
-                                .map {
-                                    Triple(
-                                        it.isAsleep(),
-                                        it.lastSleepReason,
-                                        it.powerButtonLaunchGestureTriggered,
-                                    )
-                                }
-                                .distinctUntilChangedBy { it.first }
-                                .flatMapLatestConflated {
-                                    (isAsleep, lastSleepReason, launchGestureTriggered) ->
-                                    if (isAsleep) {
+                                .distinctUntilChangedBy { it.isAsleep() }
+                                .flatMapLatestConflated { wakefulnessModel ->
+                                    if (wakefulnessModel.isAsleep()) {
                                         val lockAction =
                                             lockAfterDelayInteractor.determineLockActionOnSleep(
-                                                lastSleepReason,
-                                                launchGestureTriggered,
+                                                wakefulnessModel.lastSleepReason,
+                                                wakefulnessModel.powerButtonLaunchGestureTriggered,
+                                                wakefulnessModel
+                                                    .asleepOrWakingFromPreviouslyEnteredDevice(),
                                             )
                                         if (lockAction.type == LockType.LOCK_IMMEDIATELY) {
                                             flowOf(LockImmediately(lockAction.reason))
