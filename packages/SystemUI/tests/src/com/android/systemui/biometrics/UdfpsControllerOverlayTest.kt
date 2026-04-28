@@ -53,7 +53,7 @@ import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessState
 import com.android.systemui.res.R
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
@@ -103,7 +103,7 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
     private lateinit var powerRepository: FakePowerRepository
     private lateinit var powerInteractor: PowerInteractor
     private lateinit var testScope: TestScope
-    private lateinit var sceneInteractor: SceneInteractor
+    private lateinit var sceneInteractor: LegacySceneInteractor
 
     private val onTouch = { _: View, _: MotionEvent -> true }
     private var overlayParams: UdfpsOverlayParams = UdfpsOverlayParams()

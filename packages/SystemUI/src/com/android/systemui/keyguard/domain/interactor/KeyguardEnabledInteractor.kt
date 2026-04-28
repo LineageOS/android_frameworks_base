@@ -30,7 +30,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.power.domain.interactor.PowerInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -85,7 +85,7 @@ constructor(
     deviceEntryInteractor: Lazy<DeviceEntryInteractor>,
     authenticationInteractor: AuthenticationInteractor,
     keyguardServiceShowLockscreenInteractor: KeyguardServiceShowLockscreenInteractor,
-    private val sceneInteractor: Lazy<SceneInteractor>,
+    private val sceneInteractor: Lazy<LegacySceneInteractor>,
     private val powerInteractor: PowerInteractor,
 ) : CoreStartable {
 

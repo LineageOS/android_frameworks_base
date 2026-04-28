@@ -155,7 +155,7 @@ import com.android.systemui.log.SessionTracker;
 import com.android.systemui.plugins.keyguard.data.model.WeatherData;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.res.R;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scene.shared.model.Overlays;
 import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor;
@@ -293,7 +293,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
     private final SimLogger mSimLogger;
     private final boolean mIsSystemUser;
     private final Provider<JavaAdapter> mJavaAdapter;
-    private final Provider<SceneInteractor> mSceneInteractor;
+    private final Provider<LegacySceneInteractor> mSceneInteractor;
     private final Provider<AlternateBouncerInteractor> mAlternateBouncerInteractor;
     private final Provider<SecureLockDeviceInteractor> mSecureLockDeviceInteractor;
     private final Provider<CommunalSceneInteractor> mCommunalSceneInteractor;
@@ -2262,7 +2262,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
             Provider<SecureLockDeviceInteractor> secureLockDeviceInteractor,
             Provider<AlternateBouncerInteractor> alternateBouncerInteractor,
             Provider<JavaAdapter> javaAdapter,
-            Provider<SceneInteractor> sceneInteractor,
+            Provider<LegacySceneInteractor> sceneInteractor,
             Provider<CommunalSceneInteractor> communalSceneInteractor,
             Provider<KeyguardServiceShowLockscreenInteractor>
                     keyguardServiceShowLockscreenInteractor,

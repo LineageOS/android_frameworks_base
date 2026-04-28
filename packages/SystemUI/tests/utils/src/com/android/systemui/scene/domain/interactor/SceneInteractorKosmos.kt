@@ -31,9 +31,9 @@ import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.utils.globalWindowManager
 import platform.test.motion.compose.MotionControlScope
 
-val Kosmos.sceneInteractor: SceneInteractor by
+val Kosmos.sceneInteractor: LegacySceneInteractor by
     Kosmos.Fixture {
-        SceneInteractor(
+        LegacySceneInteractorImpl(
             applicationScope = applicationCoroutineScope,
             repository = sceneContainerRepository,
             logger = sceneLogger,

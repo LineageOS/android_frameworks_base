@@ -116,7 +116,7 @@ import com.android.systemui.log.SessionTracker;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.scene.FakeWindowRootViewComponent;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.ui.view.WindowRootView;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.NotificationShadeWindowControllerImpl;
@@ -1842,58 +1842,60 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
         mContext.getOrCreateTestableResources().addOverride(
                 com.android.internal.R.bool.config_orderUnlockAndWake, orderUnlockAndWake);
 
-        mViewMediator = new KeyguardViewMediator(mContext,
-                mUiEventLogger,
-                mSessionTracker,
-                mUserTracker,
-                mFalsingCollector,
-                mLockPatternUtils,
-                mBroadcastDispatcher,
-                () -> mStatusBarKeyguardViewManager,
-                mDismissCallbackRegistry,
-                mUpdateMonitor,
-                mDumpManager,
-                mUiBgExecutor,
-                mPowerManager,
-                mTrustManager,
-                mUserSwitcherController,
-                mDeviceConfig,
-                mNavigationModeController,
-                mKeyguardDisplayManager,
-                mDozeParameters,
-                mStatusBarStateController,
-                mKeyguardStateController,
-                () -> mKeyguardUnlockAnimationController,
-                mScreenOffAnimationController,
-                () -> mNotificationShadeDepthController,
-                mScreenOnCoordinator,
-                mKeyguardTransitions,
-                mKosmos.getInteractionJankMonitor(),
-                mDreamOverlayStateController,
-                mKosmos.getJavaAdapter(),
-                mWallpaperRepository,
-                () -> mShadeController,
-                () -> mNotificationShadeWindowController,
-                () -> mActivityTransitionAnimator,
-                () -> mScrimController,
-                mActivityTaskManagerService,
-                mStatusBarService,
-                mFeatureFlags,
-                mSecureSettings,
-                mSystemSettings,
-                mSystemClock,
-                mProcessWrapper,
-                mApplicationScope,
-                () -> mDreamViewModel,
-                () -> mCommunalTransitionViewModel,
-                mSystemPropertiesHelper,
-                () -> mock(WindowManagerLockscreenVisibilityManager.class),
-                mSelectedUserInteractor,
-                mKeyguardInteractor,
-                mKeyguardTransitionBootInteractor,
-                mock(WindowManagerOcclusionManager.class),
-                Optional.of(mUiLatencyStatsManager),
-                () -> mock(SceneInteractor.class)) {
+        mViewMediator =
+                new KeyguardViewMediator(
+                        mContext,
+                        mUiEventLogger,
+                        mSessionTracker,
+                        mUserTracker,
+                        mFalsingCollector,
+                        mLockPatternUtils,
+                        mBroadcastDispatcher,
+                        () -> mStatusBarKeyguardViewManager,
+                        mDismissCallbackRegistry,
+                        mUpdateMonitor,
+                        mDumpManager,
+                        mUiBgExecutor,
+                        mPowerManager,
+                        mTrustManager,
+                        mUserSwitcherController,
+                        mDeviceConfig,
+                        mNavigationModeController,
+                        mKeyguardDisplayManager,
+                        mDozeParameters,
+                        mStatusBarStateController,
+                        mKeyguardStateController,
+                        () -> mKeyguardUnlockAnimationController,
+                        mScreenOffAnimationController,
+                        () -> mNotificationShadeDepthController,
+                        mScreenOnCoordinator,
+                        mKeyguardTransitions,
+                        mKosmos.getInteractionJankMonitor(),
+                        mDreamOverlayStateController,
+                        mKosmos.getJavaAdapter(),
+                        mWallpaperRepository,
+                        () -> mShadeController,
+                        () -> mNotificationShadeWindowController,
+                        () -> mActivityTransitionAnimator,
+                        () -> mScrimController,
+                        mActivityTaskManagerService,
+                        mStatusBarService,
+                        mFeatureFlags,
+                        mSecureSettings,
+                        mSystemSettings,
+                        mSystemClock,
+                        mProcessWrapper,
+                        mApplicationScope,
+                        () -> mDreamViewModel,
+                        () -> mCommunalTransitionViewModel,
+                        mSystemPropertiesHelper,
+                        () -> mock(WindowManagerLockscreenVisibilityManager.class),
+                        mSelectedUserInteractor,
+                        mKeyguardInteractor,
+                        mKeyguardTransitionBootInteractor,
+                        mock(WindowManagerOcclusionManager.class),
+                        Optional.of(mUiLatencyStatsManager),
+                        () -> mock(LegacySceneInteractor.class)) {
 
                     @Override
                     void postAfterTraversal(Runnable runnable) {
@@ -1903,7 +1905,7 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
                             super.postAfterTraversal(runnable);
                         }
                     }
-            };
+                };
         mViewMediator.mUserChangedCallback = mUserTrackerCallback;
         mViewMediator.start();
 

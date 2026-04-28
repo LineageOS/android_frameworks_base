@@ -73,7 +73,7 @@ import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.lockDevice
 import com.android.systemui.scene.data.repository.unlockDevice
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.FakeSceneDataSource
 import com.android.systemui.scene.shared.model.Overlays
@@ -193,7 +193,7 @@ class KeyguardSecurityContainerControllerTest : SysuiTestCase() {
     private lateinit var keyguardPasswordView: KeyguardPasswordView
     private lateinit var testableResources: TestableResources
     private lateinit var kosmos: Kosmos
-    private lateinit var sceneInteractor: SceneInteractor
+    private lateinit var sceneInteractor: LegacySceneInteractor
     private lateinit var keyguardTransitionInteractor: KeyguardTransitionInteractor
     private lateinit var authenticationInteractor: AuthenticationInteractor
     private lateinit var deviceEntryInteractor: DeviceEntryInteractor

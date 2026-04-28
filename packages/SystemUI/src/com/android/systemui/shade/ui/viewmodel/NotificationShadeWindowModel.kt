@@ -26,7 +26,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState.DREAMING
 import com.android.systemui.keyguard.shared.model.KeyguardState.GLANCEABLE_HUB
 import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
 import com.android.systemui.keyguard.shared.model.KeyguardState.OCCLUDED
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -44,7 +44,7 @@ class NotificationShadeWindowModel
 @Inject
 constructor(
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
-    sceneInteractor: dagger.Lazy<SceneInteractor>,
+    sceneInteractor: dagger.Lazy<LegacySceneInteractor>,
     authenticationInteractor: dagger.Lazy<AuthenticationInteractor>,
 ) {
     /**
@@ -101,8 +101,8 @@ constructor(
     val isBouncerShowing: Flow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
                 sceneInteractor.get().transitionStateFlow.map {
-                    it.isTransitioningFromOrTo(Overlays.Bouncer) ||
-                            it.isIdle(Overlays.Bouncer) }
+                    it.isTransitioningFromOrTo(Overlays.Bouncer) || it.isIdle(Overlays.Bouncer)
+                }
             } else {
                 flow { error("Consume this flow only when SceneContainerFlag is enabled") }
             }

@@ -30,6 +30,7 @@ import com.android.systemui.keyguard.shared.DriveDreamStateFromOcclusion
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.log.dagger.DreamLog
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.SceneBackInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.domain.resolver.SceneResolver
@@ -57,7 +58,7 @@ class DreamStartable
 @Inject
 constructor(
     @param:Application private val applicationScope: CoroutineScope,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val sceneBackInteractor: SceneBackInteractor,
     private val dreamManager: DreamManager,
     private val keyguardInteractor: KeyguardInteractor,

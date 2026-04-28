@@ -24,7 +24,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInterac
 import com.android.systemui.keyguard.domain.interactor.WindowManagerLockscreenVisibilityInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.power.domain.interactor.PowerInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import dagger.Lazy
@@ -48,7 +48,7 @@ constructor(
     wmLockscreenVisibilityInteractor: WindowManagerLockscreenVisibilityInteractor,
     surfaceBehindInteractor: KeyguardSurfaceBehindInteractor,
     showLockscreenInteractor: KeyguardServiceShowLockscreenInteractor,
-    sceneInteractor: Lazy<SceneInteractor>,
+    sceneInteractor: Lazy<LegacySceneInteractor>,
 ) {
     /** Occlusion state to apply whenever a keyguard transition is STARTED, if any. */
     private val occlusionStateFromStartedStep: Flow<Boolean> =

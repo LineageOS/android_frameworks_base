@@ -26,8 +26,8 @@ import static android.hardware.biometrics.BiometricFingerprintConstants.FINGERPR
 import static android.hardware.biometrics.SensorProperties.STRENGTH_CONVENIENCE;
 import static android.hardware.biometrics.SensorProperties.STRENGTH_STRONG;
 import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_OPTICAL;
-import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 import static android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT;
+import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 import static android.telephony.SubscriptionManager.DATA_ROAMING_DISABLE;
 import static android.telephony.SubscriptionManager.NAME_SOURCE_CARRIER_ID;
 import static android.telephony.SubscriptionManager.PROFILE_CLASS_DEFAULT;
@@ -158,7 +158,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardServiceShowLocksc
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.log.SessionTracker;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scene.shared.model.Overlays;
 import com.android.systemui.scene.shared.model.Scenes;
@@ -368,8 +368,7 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
     private AlternateBouncerInteractor mAlternateBouncerInteractor;
     @Mock
     private JavaAdapter mJavaAdapter;
-    @Mock
-    private SceneInteractor mSceneInteractor;
+    @Mock private LegacySceneInteractor mLegacySceneInteractor;
     @Mock
     private CommunalSceneInteractor mCommunalSceneInteractor;
     @Mock
@@ -2920,25 +2919,46 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
         }
 
         protected TestableKeyguardUpdateMonitor(Context context, boolean invokeStart) {
-            super(context, mUserTracker,
+            super(
+                    context,
+                    mUserTracker,
                     TestableLooper.get(KeyguardUpdateMonitorTest.this).getLooper(),
-                    mBroadcastDispatcher, mDumpManager,
-                    mBackgroundExecutor, mMainExecutor,
-                    mStatusBarStateController, mLockPatternUtils,
-                    mAuthController, mTelephonyListenerManager,
-                    mInteractionJankMonitor, mLatencyTracker, mActiveUnlockConfig,
-                    mKeyguardUpdateMonitorLogger, mSimLogger, mUiEventLogger, () -> mSessionTracker,
-                    mTrustManager, mSubscriptionManager, mUserManager,
-                    mDreamManager, mDreamOverlayCallbackController, mDevicePolicyManager,
-                    mSensorPrivacyManager, mTelephonyManager,
-                    mPackageManager, mFingerprintManager, mBiometricManager,
-                    mFaceWakeUpTriggersConfig, mDevicePostureController,
+                    mBroadcastDispatcher,
+                    mDumpManager,
+                    mBackgroundExecutor,
+                    mMainExecutor,
+                    mStatusBarStateController,
+                    mLockPatternUtils,
+                    mAuthController,
+                    mTelephonyListenerManager,
+                    mInteractionJankMonitor,
+                    mLatencyTracker,
+                    mActiveUnlockConfig,
+                    mKeyguardUpdateMonitorLogger,
+                    mSimLogger,
+                    mUiEventLogger,
+                    () -> mSessionTracker,
+                    mTrustManager,
+                    mSubscriptionManager,
+                    mUserManager,
+                    mDreamManager,
+                    mDreamOverlayCallbackController,
+                    mDevicePolicyManager,
+                    mSensorPrivacyManager,
+                    mTelephonyManager,
+                    mPackageManager,
+                    mFingerprintManager,
+                    mBiometricManager,
+                    mFaceWakeUpTriggersConfig,
+                    mDevicePostureController,
                     Optional.of(mInteractiveToAuthProvider),
-                    mTaskStackChangeListeners, mSelectedUserInteractor, mActivityTaskManager,
+                    mTaskStackChangeListeners,
+                    mSelectedUserInteractor,
+                    mActivityTaskManager,
                     () -> mSecureLockDeviceInteractor,
                     () -> mAlternateBouncerInteractor,
                     () -> mJavaAdapter,
-                    () -> mSceneInteractor,
+                    () -> mLegacySceneInteractor,
                     () -> mCommunalSceneInteractor,
                     () -> mKeyguardServiceShowLockscreenInteractor,
                     () -> mDeviceUnlockedInteractor);
@@ -2974,8 +2994,8 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
             if (SceneContainerFlag.isEnabled()) {
                 ObservableTransitionState transitionState = new ObservableTransitionState.Idle(
                         Scenes.Lockscreen, isVisible ? Set.of(Overlays.Bouncer) : emptySet());
-                when(mSceneInteractor.getTransitionStateFlow()).thenReturn(
-                        MutableStateFlow(transitionState));
+                when(mLegacySceneInteractor.getTransitionStateFlow())
+                        .thenReturn(MutableStateFlow(transitionState));
                 onTransitionStateChanged(transitionState);
             } else {
                 sendPrimaryBouncerChanged(isVisible, isVisible);

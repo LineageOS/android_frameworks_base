@@ -71,6 +71,7 @@ import com.android.systemui.scene.data.model.asIterable
 import com.android.systemui.scene.data.model.peek
 import com.android.systemui.scene.domain.SceneFrameworkTableLog
 import com.android.systemui.scene.domain.interactor.DisabledContentInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.OnBootTransitionInteractor
 import com.android.systemui.scene.domain.interactor.SceneBackInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor
@@ -155,7 +156,7 @@ constructor(
     private val powerInteractor: PowerInteractor,
     private val restrictedModeInteractor: RestrictedModeInteractor,
     private val sceneBackInteractor: SceneBackInteractor,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val sceneLogger: SceneLogger,
     shadeDisplaysInteractor: Lazy<ShadeDisplaysInteractor>,
     private val shadeInteractor: ShadeInteractor,

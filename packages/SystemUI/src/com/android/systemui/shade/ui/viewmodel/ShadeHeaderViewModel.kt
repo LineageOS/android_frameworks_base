@@ -32,7 +32,7 @@ import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.privacy.AbstractOngoingPrivacyChip
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.scene.domain.interactor.DualShadeEducationInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.model.DualShadeEducationModel
 import com.android.systemui.scene.shared.model.DualShadeEducationElement
 import com.android.systemui.scene.shared.model.Overlays
@@ -65,7 +65,7 @@ class ShadeHeaderViewModel
 @AssistedInject
 constructor(
     private val activityStarter: ActivityStarter,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val carrierTextInteractor: CarrierTextInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,

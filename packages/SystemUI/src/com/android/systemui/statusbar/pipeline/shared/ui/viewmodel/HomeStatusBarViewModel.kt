@@ -48,7 +48,7 @@ import com.android.systemui.log.table.TableLogBufferFactory
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
@@ -294,7 +294,7 @@ constructor(
     statusBarNotificationIconsInteractor: StatusBarNotificationIconsInteractor,
     @DisplayAware homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
     override val operatorNameViewModel: StatusBarOperatorNameViewModel,
-    sceneInteractor: SceneInteractor,
+    sceneInteractor: LegacySceneInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val shadeExpansionTargetDisplayInteractor: ShadeExpansionTargetDisplayInteractor,
     private val displayAwareShadeElementToggleInteractor: DisplayAwareShadeElementToggleInteractor,

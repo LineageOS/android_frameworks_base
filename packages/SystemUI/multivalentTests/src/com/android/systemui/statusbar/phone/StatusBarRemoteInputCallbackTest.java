@@ -38,7 +38,7 @@ import androidx.test.filters.SmallTest;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor;
 import com.android.systemui.plugins.ActivityStarter;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.settings.FakeDisplayTracker;
 import com.android.systemui.shade.ShadeController;
@@ -79,12 +79,12 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
     @Mock private StatusBarKeyguardViewManager mStatusBarKeyguardViewManager;
     @Mock private ActivityStarter mActivityStarter;
     @Mock private Lazy<DeviceUnlockedInteractor> mDeviceUnlockedInteractorLazy;
-    @Mock private Lazy<SceneInteractor> mSceneInteractorLazy;
+    @Mock private Lazy<LegacySceneInteractor> mLegacySceneInteractorLazy;
     @Mock private JavaAdapter mJavaAdapter;
     private final FakeExecutor mFakeExecutor = new FakeExecutor(new FakeSystemClock());
 
     @Mock private DeviceUnlockedInteractor mDeviceUnlockedInteractor;
-    @Mock private SceneInteractor mSceneInteractor;
+    @Mock private LegacySceneInteractor mLegacySceneInteractor;
 
     private int mCurrentUserId = 0;
     private StatusBarRemoteInputCallback mRemoteInputCallback;
@@ -100,7 +100,7 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
 
         if (SceneContainerFlag.isEnabled()) {
             when(mDeviceUnlockedInteractorLazy.get()).thenReturn(mDeviceUnlockedInteractor);
-            when(mSceneInteractorLazy.get()).thenReturn(mSceneInteractor);
+            when(mLegacySceneInteractorLazy.get()).thenReturn(mLegacySceneInteractor);
         }
 
         mRemoteInputCallback =
@@ -118,7 +118,7 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
                                 mock(ActionClickLogger.class),
                                 mFakeExecutor,
                                 mDeviceUnlockedInteractorLazy,
-                                mSceneInteractorLazy,
+                                mLegacySceneInteractorLazy,
                                 mJavaAdapter));
         mRemoteInputCallback.mChallengeReceiver = mRemoteInputCallback.new ChallengeReceiver();
     }

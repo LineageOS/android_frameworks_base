@@ -44,8 +44,8 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInt
 import com.android.systemui.log.SessionTracker
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.power.domain.interactor.PowerInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.SceneBackInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -78,7 +78,7 @@ constructor(
     private val powerInteractor: PowerInteractor,
     private val uiEventLogger: UiEventLogger,
     private val sessionTracker: SessionTracker,
-    sceneInteractor: SceneInteractor,
+    sceneInteractor: LegacySceneInteractor,
     sceneBackInteractor: SceneBackInteractor,
     private val activeUnlockInteractor: ActiveUnlockInteractor,
     @ShadeDisplayAware private val configurationInteractor: ConfigurationInteractor,

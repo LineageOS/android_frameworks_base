@@ -21,7 +21,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +48,7 @@ class NotOccludedConditionTest(flags: FlagsParameterization) : SysuiTestCase() {
     private lateinit var condition: NotOccludedCondition
 
     @Mock private lateinit var keyguardTransitionInteractor: KeyguardTransitionInteractor
-    @Mock private lateinit var sceneInteractor: SceneInteractor
+    @Mock private lateinit var sceneInteractor: LegacySceneInteractor
     private val transitionValue = MutableStateFlow(0f)
     private val currentScene = MutableStateFlow(Scenes.Gone)
 

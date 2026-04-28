@@ -21,8 +21,8 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.scene.data.model.peek
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.SceneBackInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -68,7 +68,7 @@ interface SceneContainerPlugin {
 class SceneContainerPluginImpl
 @Inject
 constructor(
-    private val sceneInteractor: Lazy<SceneInteractor>,
+    private val sceneInteractor: Lazy<LegacySceneInteractor>,
     private val sceneBackInteractor: Lazy<SceneBackInteractor>,
     private val shadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
     private val shadeModeInteractor: Lazy<ShadeModeInteractor>,

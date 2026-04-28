@@ -22,7 +22,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
@@ -56,7 +56,7 @@ class KeyguardStatusBarViewModel
 constructor(
     @Application scope: CoroutineScope,
     desktopInteractor: DesktopInteractor,
-    sceneInteractor: SceneInteractor,
+    sceneInteractor: LegacySceneInteractor,
     keyguardInteractor: KeyguardInteractor,
     keyguardStatusBarInteractor: KeyguardStatusBarInteractor,
     shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,

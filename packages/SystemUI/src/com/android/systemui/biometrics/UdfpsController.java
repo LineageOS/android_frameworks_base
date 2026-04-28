@@ -100,7 +100,7 @@ import com.android.systemui.log.SessionTracker;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.shade.domain.interactor.ShadeInteractor;
 import com.android.systemui.shared.system.SysUiStatsLog;
 import com.android.systemui.statusbar.VibratorHelper;
@@ -190,7 +190,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
     @NonNull private final InputManager mInputManager;
     @NonNull private final SelectedUserInteractor mSelectedUserInteractor;
     @NonNull private final MSDLPlayer mMsdlPlayer;
-    private final Lazy<SceneInteractor> mSceneInteractorLazy;
+    private final Lazy<LegacySceneInteractor> mLegacySceneInteractorLazy;
     private final boolean mIgnoreRefreshRate;
     private final KeyguardTransitionInteractor mKeyguardTransitionInteractor;
 
@@ -300,30 +300,28 @@ public class UdfpsController implements DozeReceiver, Dumpable {
         public void showUdfpsOverlay(long requestId, int sensorId, int reason,
                 @NonNull IUdfpsOverlayControllerCallback callback) {
             mUdfpsOverlayInteractor.setRequestId(requestId);
-            mFgExecutor.execute(() -> UdfpsController.this.showUdfpsOverlay(
-                    new UdfpsControllerOverlay(
-                        mInflater,
-                        mWindowManager,
-                        mAccessibilityManager,
-                        mKeyguardUpdateMonitor,
-                        mKeyguardStateController,
-                        mUdfpsDisplayMode,
-                        requestId,
-                        reason,
-                        callback,
-                        (view, event) -> onTouch(
-                            requestId,
-                            event
-                        ),
-                        mKeyguardTransitionInteractor,
-                        mDeviceEntryUdfpsTouchOverlayViewModel,
-                        mDefaultUdfpsTouchOverlayViewModel,
-                        mPromptUdfpsTouchOverlayViewModel,
-                        mUdfpsOverlayInteractor,
-                        mPowerInteractor,
-                        mScope,
-                        mSceneInteractorLazy
-                    )));
+            mFgExecutor.execute(
+                    () ->
+                            UdfpsController.this.showUdfpsOverlay(
+                                    new UdfpsControllerOverlay(
+                                            mInflater,
+                                            mWindowManager,
+                                            mAccessibilityManager,
+                                            mKeyguardUpdateMonitor,
+                                            mKeyguardStateController,
+                                            mUdfpsDisplayMode,
+                                            requestId,
+                                            reason,
+                                            callback,
+                                            (view, event) -> onTouch(requestId, event),
+                                            mKeyguardTransitionInteractor,
+                                            mDeviceEntryUdfpsTouchOverlayViewModel,
+                                            mDefaultUdfpsTouchOverlayViewModel,
+                                            mPromptUdfpsTouchOverlayViewModel,
+                                            mUdfpsOverlayInteractor,
+                                            mPowerInteractor,
+                                            mScope,
+                                            mLegacySceneInteractorLazy)));
         }
 
         @Override
@@ -679,7 +677,8 @@ public class UdfpsController implements DozeReceiver, Dumpable {
     }
 
     @Inject
-    public UdfpsController(@NonNull @Main Context context,
+    public UdfpsController(
+            @NonNull @Main Context context,
             @NonNull Execution execution,
             @NonNull LayoutInflater inflater,
             @Nullable FingerprintManager fingerprintManager,
@@ -723,7 +722,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
             UserActivityNotifier userActivityNotifier,
             Lazy<WakefulnessLifecycle> wakefulnessLifecycle,
             MSDLPlayer msdlPlayer,
-            Lazy<SceneInteractor> sceneInteractorLazy) {
+            Lazy<LegacySceneInteractor> sceneInteractorLazy) {
         mContext = context;
         mExecution = execution;
         mVibrator = vibrator;
@@ -776,7 +775,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
         mDefaultUdfpsTouchOverlayViewModel = defaultUdfpsTouchOverlayViewModel;
         mPromptUdfpsTouchOverlayViewModel = promptUdfpsTouchOverlayViewModel;
         mMsdlPlayer = msdlPlayer;
-        mSceneInteractorLazy = sceneInteractorLazy;
+        mLegacySceneInteractorLazy = sceneInteractorLazy;
 
         mDumpManager.registerDumpable(TAG, this);
 

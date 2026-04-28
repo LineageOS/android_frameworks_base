@@ -22,7 +22,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
 import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
@@ -71,7 +71,7 @@ constructor(
     val bundleOnboarding: BundleOnboardingViewModel,
     val summarizationOnboarding: SummarizationOnboardingViewModel,
     val logger: NotificationLoggerViewModel,
-    val sceneInteractor: SceneInteractor,
+    val sceneInteractor: LegacySceneInteractor,
     activeNotificationsInteractor: ActiveNotificationsInteractor,
     notificationStackInteractor: NotificationStackInteractor,
     private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,

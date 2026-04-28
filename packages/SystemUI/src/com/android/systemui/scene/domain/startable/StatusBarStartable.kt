@@ -42,7 +42,7 @@ import com.android.systemui.navigation.domain.interactor.NavigationInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessModel
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -61,7 +61,7 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Application private val applicationContext: Context,
     private val selectedUserInteractor: SelectedUserInteractor,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val deviceEntryInteractor: DeviceEntryInteractor,
     private val occlusionInteractor: KeyguardOcclusionInteractor,
     private val deviceConfigInteractor: DeviceConfigInteractor,

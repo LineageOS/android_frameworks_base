@@ -31,7 +31,7 @@ import com.android.systemui.dreams.data.repository.DreamRepository
 import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.dagger.DreamLog
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.util.Assert
 import javax.inject.Inject
@@ -67,7 +67,7 @@ constructor(
     alternateBouncerInteractor: AlternateBouncerInteractor,
     private val dreamRepository: DreamRepository,
     private val keyguardViewController: KeyguardViewController,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val broadcastSender: BroadcastSender,
     promptCredentialInteractor: PromptCredentialInteractor,
     @param:UiBackground private val bgDispatcher: CoroutineDispatcher,

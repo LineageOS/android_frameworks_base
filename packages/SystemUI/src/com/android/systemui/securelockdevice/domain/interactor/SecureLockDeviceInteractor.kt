@@ -38,7 +38,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.SecureLockDeviceLog
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.securelockdevice.data.repository.SecureLockDeviceRepository
@@ -83,7 +83,7 @@ constructor(
     private val authenticationPolicyManager: AuthenticationPolicyManager?,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val keyguardTransitionInteractor: Lazy<KeyguardTransitionInteractor>,
-    private val sceneInteractor: Lazy<SceneInteractor>,
+    private val sceneInteractor: Lazy<LegacySceneInteractor>,
 ) : CoreStartable {
     /** @see SecureLockDeviceRepository.isSecureLockDeviceEnabled */
     val isSecureLockDeviceEnabled: StateFlow<Boolean> =

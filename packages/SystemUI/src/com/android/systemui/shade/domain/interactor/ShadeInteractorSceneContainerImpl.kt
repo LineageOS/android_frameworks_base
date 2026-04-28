@@ -26,7 +26,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.shared.model.KeyguardTransitionKeys.WithAnimationOverLockscreen
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.SceneFamilies
@@ -59,7 +59,7 @@ class ShadeInteractorSceneContainerImpl
 constructor(
     @Application private val scope: CoroutineScope,
     private val shadeRepository: ShadeRepository,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
 ) : BaseShadeInteractor {
     init {
@@ -370,7 +370,7 @@ constructor(
      * Returns a flow that uses scene transition progress to and from a scene that is pulled down
      * from the top of the screen to a 0-1 expansion amount float.
      */
-    fun sceneBasedExpansion(sceneInteractor: SceneInteractor, sceneKey: SceneKey) =
+    fun sceneBasedExpansion(sceneInteractor: LegacySceneInteractor, sceneKey: SceneKey) =
         sceneInteractor
             .resolveSceneFamily(sceneKey)
             .flatMapLatestConflated { resolvedSceneKey ->
@@ -408,7 +408,7 @@ constructor(
      * Returns a flow that uses scene transition data to determine whether the user is interacting
      * with a scene that is pulled down from the top of the screen.
      */
-    fun sceneBasedInteracting(sceneInteractor: SceneInteractor, sceneKey: SceneKey) =
+    fun sceneBasedInteracting(sceneInteractor: LegacySceneInteractor, sceneKey: SceneKey) =
         sceneInteractor.transitionStateFlow
             .flatMapLatestConflated { state ->
                 when (state) {
@@ -427,7 +427,10 @@ constructor(
      * Returns a flow that uses scene transition progress to and from [overlay] to a 0-1 expansion
      * amount float.
      */
-    private fun overlayBasedExpansionFlow(sceneInteractor: SceneInteractor, overlay: OverlayKey) =
+    private fun overlayBasedExpansionFlow(
+        sceneInteractor: LegacySceneInteractor,
+        overlay: OverlayKey,
+    ) =
         sceneInteractor.transitionStateFlow
             .flatMapLatestConflated { state ->
                 when (state) {
@@ -502,7 +505,10 @@ constructor(
      * Returns a flow that uses scene transition data to determine whether the user is interacting
      * with [overlay].
      */
-    private fun overlayBasedInteracting(sceneInteractor: SceneInteractor, overlay: OverlayKey) =
+    private fun overlayBasedInteracting(
+        sceneInteractor: LegacySceneInteractor,
+        overlay: OverlayKey,
+    ) =
         sceneInteractor.transitionStateFlow
             .map { state ->
                 when (state) {

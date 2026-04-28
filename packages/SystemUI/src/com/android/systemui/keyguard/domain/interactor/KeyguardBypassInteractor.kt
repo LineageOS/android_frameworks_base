@@ -20,7 +20,7 @@ import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.data.repository.KeyguardBypassRepository
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
@@ -40,7 +40,7 @@ constructor(
     alternateBouncerInteractor: AlternateBouncerInteractor,
     keyguardQuickAffordanceInteractor: KeyguardQuickAffordanceInteractor,
     pulseExpansionInteractor: PulseExpansionInteractor,
-    sceneInteractor: SceneInteractor,
+    sceneInteractor: LegacySceneInteractor,
     shadeInteractor: ShadeInteractor,
     dumpManager: DumpManager,
 ) : FlowDumperImpl(dumpManager) {

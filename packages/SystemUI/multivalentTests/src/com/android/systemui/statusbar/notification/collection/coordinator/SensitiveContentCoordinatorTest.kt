@@ -44,7 +44,7 @@ import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.statusbar.fakeStatusBarStateController
 import com.android.systemui.plugins.statusbar.statusBarStateController
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
@@ -119,7 +119,7 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
     val deviceEntryInteractor: DeviceEntryInteractor
         get() = kosmos.deviceEntryInteractor
 
-    val sceneInteractor: SceneInteractor
+    val sceneInteractor: LegacySceneInteractor
         get() = kosmos.sceneInteractor
 
     val coordinator: SensitiveContentCoordinator by lazy { kosmos.sensitiveContentCoordinator }

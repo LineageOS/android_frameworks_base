@@ -46,8 +46,8 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.AnimateQsTilesViewModel
 import com.android.systemui.res.R
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.OnBootTransitionInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.logger.SceneLogger
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -77,7 +77,7 @@ class SceneContainerViewModel
 constructor(
     @ShadeDisplayAware private val resources: Resources,
     @ShadeDisplayAware private val systemBarUtilsState: SystemBarUtilsState,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     desktopInteractor: DesktopInteractor,
     private val deviceUnlockedInteractor: DeviceUnlockedInteractor,
     private val falsingInteractor: FalsingInteractor,

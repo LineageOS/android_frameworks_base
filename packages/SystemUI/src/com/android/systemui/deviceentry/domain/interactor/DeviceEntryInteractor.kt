@@ -47,6 +47,7 @@ import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.scene.data.model.asIterable
 import com.android.systemui.scene.data.model.peek
 import com.android.systemui.scene.domain.SceneFrameworkTableLog
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.SceneBackInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
@@ -86,7 +87,7 @@ constructor(
     @Application private val applicationScope: CoroutineScope,
     private val repository: Lazy<DeviceEntryRepository>,
     private val authenticationInteractor: Lazy<AuthenticationInteractor>,
-    private val sceneInteractor: Lazy<SceneInteractor>,
+    private val sceneInteractor: Lazy<LegacySceneInteractor>,
     private val deviceUnlockedInteractor: Lazy<DeviceUnlockedInteractor>,
     private val alternateBouncerInteractor: Lazy<AlternateBouncerInteractor>,
     private val dismissCallbackRegistry: Lazy<DismissCallbackRegistry>,

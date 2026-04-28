@@ -35,7 +35,7 @@ import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.res.R
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -65,7 +65,7 @@ constructor(
     shadeModeInteractor: ShadeModeInteractor,
     smartspaceInteractor: KeyguardSmartspaceInteractor,
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     @Background private val backgroundScope: CoroutineScope,
     private val wallpaperInteractor: WallpaperInteractor,
 ) : CoreStartable {

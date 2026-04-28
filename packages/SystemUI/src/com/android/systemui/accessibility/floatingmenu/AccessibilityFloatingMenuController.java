@@ -53,7 +53,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInterac
 import com.android.systemui.keyguard.shared.model.KeyguardState;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.res.R;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.model.KeyguardScenesKt;
 import com.android.systemui.scene.shared.model.Overlays;
 import com.android.systemui.scene.shared.model.Scenes;
@@ -78,7 +78,7 @@ public class AccessibilityFloatingMenuController implements
 
     private final AccessibilityButtonModeObserver mAccessibilityButtonModeObserver;
     private final AccessibilityButtonTargetsObserver mAccessibilityButtonTargetsObserver;
-    private final SceneInteractor mSceneInteractor;
+    private final LegacySceneInteractor mSceneInteractor;
     private final KeyguardTransitionInteractor mKeyguardInteractor;
     private final UserTracker mUserTracker;
 
@@ -149,7 +149,7 @@ public class AccessibilityFloatingMenuController implements
             @Main Handler handler,
             @Application CoroutineScope coroutineScope,
             KeyguardTransitionInteractor keyguardInteractor,
-            SceneInteractor sceneInteractor,
+            LegacySceneInteractor sceneInteractor,
             UserTracker userTracker,
             KeyboardRepository keyboardRepository,
             PointerDeviceRepository pointerDeviceRepository,

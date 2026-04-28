@@ -21,7 +21,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
 import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.SceneContainer
@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.filter
 class SceneContainerHapticsViewModel
 @AssistedInject
 constructor(
-    sceneInteractor: SceneInteractor,
+    sceneInteractor: LegacySceneInteractor,
     shadeInteractor: ShadeInteractor,
     private val msdlPlayer: MSDLPlayer,
 ) : ExclusiveActivatable() {

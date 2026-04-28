@@ -56,7 +56,7 @@ import com.android.systemui.keyboard.data.repository.FakeKeyboardRepository;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
 import com.android.systemui.navigationbar.NavigationModeController;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.model.Overlays;
 import com.android.systemui.scene.shared.model.Scenes;
 import com.android.systemui.settings.FakeDisplayTracker;
@@ -107,8 +107,7 @@ public class AccessibilityFloatingMenuControllerTest extends SysuiTestCase {
     private KeyguardTransitionInteractor mKeyguardInteractor;
     private final MutableStateFlow<KeyguardState> mKeyguardStateFlow =
             MutableStateFlow(KeyguardState.GONE);
-    @Mock
-    private SceneInteractor mSceneInteractor;
+    @Mock private LegacySceneInteractor mLegacySceneInteractor;
     private final MutableStateFlow<SceneKey> mSceneFlow = MutableStateFlow(Scenes.Gone);
     private final MutableStateFlow<Set<OverlayKey>> mOverlayFlow = MutableStateFlow(Set.of());
     @Mock
@@ -442,17 +441,27 @@ public class AccessibilityFloatingMenuControllerTest extends SysuiTestCase {
         final DisplayManager displayManager = mContext.getSystemService(DisplayManager.class);
         final FakeDisplayTracker displayTracker = new FakeDisplayTracker(mContext);
         when(mKeyguardInteractor.getCurrentKeyguardState()).thenReturn(mKeyguardStateFlow);
-        when(mSceneInteractor.getCurrentScene()).thenReturn(mSceneFlow);
-        when(mSceneInteractor.getCurrentOverlays()).thenReturn(mOverlayFlow);
+        when(mLegacySceneInteractor.getCurrentScene()).thenReturn(mSceneFlow);
+        when(mLegacySceneInteractor.getCurrentOverlays()).thenReturn(mOverlayFlow);
         final AccessibilityFloatingMenuController controller =
-                new AccessibilityFloatingMenuController(mContextWrapper, windowManager,
-                        displayManager, mAccessibilityManager, mTargetsObserver, mModeObserver,
-                        mHearingAidDeviceManager, mSecureSettings,
-                        displayTracker, mNavigationModeController,
+                new AccessibilityFloatingMenuController(
+                        mContextWrapper,
+                        windowManager,
+                        displayManager,
+                        mAccessibilityManager,
+                        mTargetsObserver,
+                        mModeObserver,
+                        mHearingAidDeviceManager,
+                        mSecureSettings,
+                        displayTracker,
+                        mNavigationModeController,
                         new Handler(mTestableLooper.getLooper()),
-                        /*coroutineScope= */ null ,
-                        mKeyguardInteractor, mSceneInteractor, mUserTracker,
-                        mKeyboardRepository, mPointerDeviceRepository,
+                        /* coroutineScope= */ null,
+                        mKeyguardInteractor,
+                        mLegacySceneInteractor,
+                        mUserTracker,
+                        mKeyboardRepository,
+                        mPointerDeviceRepository,
                         mHeadlessSystemUserMode,
                         mock(Magnification.class));
         controller.init();

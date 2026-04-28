@@ -27,7 +27,7 @@ import com.android.systemui.dump.DumpManager
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
@@ -61,7 +61,7 @@ constructor(
     @param:Assisted private val contentKey: ContentKey,
     private val placeholderStateStorage: NotificationPlaceholderStateStorage,
     private val interactor: NotificationStackAppearanceInteractor,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
