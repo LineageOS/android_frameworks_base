@@ -89,13 +89,13 @@ public class ContentRestrictionAppServiceFinder
     @NonNull
     @Override
     protected String getServiceAction() {
-        return ContentRestrictionAppService.ACTION_CONTENT_RESTRICTION_APP_SERVICE;
+        return ContentRestrictionAppService.ACTION_CONTENT_SAFETY_APP_SERVICE;
     }
 
     @NonNull
     @Override
     protected String getServicePermission() {
-        return "android.permission.BIND_CONTENT_RESTRICTION_SERVICE";
+        return android.Manifest.permission.BIND_CONTENT_SAFETY_SERVICE;
     }
 
     @Override

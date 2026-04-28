@@ -48,8 +48,8 @@ public class ContentRestrictionAppService extends Service {
      */
     @SuppressLint("ActionValue")
     @SdkConstant(SdkConstantType.SERVICE_ACTION)
-    public static final String ACTION_CONTENT_RESTRICTION_APP_SERVICE =
-            "android.app.action.CONTENT_RESTRICTION_SERVICE";
+    public static final String ACTION_CONTENT_SAFETY_APP_SERVICE =
+            "android.app.action.CONTENT_SAFETY_SERVICE";
 
     private final IContentRestrictionAppService mBinder = new IContentRestrictionAppService.Stub() {
         @Override
