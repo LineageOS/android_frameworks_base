@@ -218,6 +218,8 @@ public final class SurfaceControl implements Parcelable {
             IBinder displayToken, int layerStack);
     private static native void nativeSetDisplayFlags(long transactionObj,
             IBinder displayToken, int flags);
+    private static native void nativeSetDisplayExclusionMask(long transactionObj,
+            IBinder displayToken, int mask);
     private static native void nativeSetDisplayProjection(long transactionObj,
             IBinder displayToken, int orientation,
             int l, int t, int r, int b,
@@ -4636,6 +4638,22 @@ public final class SurfaceControl implements Parcelable {
                 throw new IllegalArgumentException("displayToken must not be null");
             }
             nativeSetDisplayFlags(mNativeObject, displayToken, flags);
+            return this;
+        }
+
+        /**
+         * Sets the exclusion mask for a display. Layers with matching composition flags
+         * will be excluded from this display's output.
+         *
+         * @param displayToken The display to apply the filter to.
+         * @param mask The bitwise mask of layer flags to exclude.
+         * @hide
+         */
+        public Transaction setDisplayExclusionMask(IBinder displayToken, int mask) {
+            if (displayToken == null) {
+                throw new IllegalArgumentException("displayToken must not be null");
+            }
+            nativeSetDisplayExclusionMask(mNativeObject, displayToken, mask);
             return this;
         }
 
