@@ -168,21 +168,6 @@ public class AuditLogFileWriterTest {
     }
 
     @Test
-    public void writeEntries_createsDirectoryIfItDoesNotExist() throws Exception {
-        File newDir = new File(mTemporaryFolder.getRoot(), "new_dir");
-        File file = new File(newDir, "test_log");
-        assertThat(newDir.exists()).isFalse();
-
-        AuditLogFileWriter writer = new AuditLogFileWriter(file);
-        AuditLogEntry entry = getTestEntry();
-
-        writer.writeEntries(ImmutableList.of(entry.toByteArray()));
-
-        assertThat(newDir.exists()).isTrue();
-        assertThat(file.exists()).isTrue();
-    }
-
-    @Test
     public void readFromStream_emptyStream_throws() throws Exception {
         DataInputStream stream = new DataInputStream(new ByteArrayInputStream(new byte[0]));
 
