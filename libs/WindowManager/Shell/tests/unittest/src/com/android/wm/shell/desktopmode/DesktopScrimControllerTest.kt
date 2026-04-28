@@ -82,10 +82,7 @@ class DesktopScrimControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.window.flags.Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_FULLSCREEN_LAUNCH,
-        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
-    )
+    @EnableFlags(com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR)
     fun disableScrimEffectWhenTopFullscreenLaunched() {
         controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         controller.handleExitCleanUp(
@@ -99,10 +96,7 @@ class DesktopScrimControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.window.flags.Flags.FLAG_UPDATE_DESKTOP_SCRIM_ON_FULLSCREEN_LAUNCH,
-        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
-    )
+    @EnableFlags(com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR)
     fun doNotDisableScrimEffectWhenNotBackToHomeAndNotLaunchingFullscreen() {
         controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
         controller.handleExitCleanUp(
