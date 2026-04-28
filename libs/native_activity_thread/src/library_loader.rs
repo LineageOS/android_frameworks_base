@@ -31,7 +31,7 @@ use nix::{
 use std::{
     ffi::{c_void, CString},
     num::NonZeroUsize,
-    os::fd::{AsRawFd, FromRawFd, OwnedFd},
+    os::fd::{AsRawFd, OwnedFd},
     ptr::NonNull,
     sync::{Mutex, Once, OnceLock},
 };
@@ -66,8 +66,6 @@ impl RelroInfo {
     ) -> Result<Self> {
         let fd = open(relro_path, OFlag::O_RDONLY, Mode::empty())
             .with_context(|| format!("Failed to open relro file {}", relro_path))?;
-        // SAFETY: The returned file descriptor is valid.
-        let fd = unsafe { OwnedFd::from_raw_fd(fd) };
 
         // TODO(b/502814908): Emit an Atom to report whether the following mmap(2) with
         // MAP_FIXED_NOREPLACE succeeded or not.
