@@ -1795,7 +1795,13 @@ public final class PermissionManager {
         public int hashCode() {
             // N.B. pid doesn't count toward equality and therefore shouldn't count for
             // hashing either.
-            return Objects.hash(permission, uid, deviceId);
+            // TODO(b/507179812): Use Objects.hash(...) after the implementation has been optimized
+            // to minimize implicit object allocation churn.
+            int result = 1;
+            result = 31 * result + Objects.hashCode(permission);
+            result = 31 * result + uid;
+            result = 31 * result + deviceId;
+            return result;
         }
 
         @Override
