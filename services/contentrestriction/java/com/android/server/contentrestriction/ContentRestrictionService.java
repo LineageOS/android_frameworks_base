@@ -268,7 +268,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
         final UserHandle userHandle = UserHandle.of(userId);
         final List<String> currentPackages = mRoleManager.getRoleHoldersAsUser(
-                RoleManager.ROLE_CONTENT_RESTRICTION, userHandle);
+                RoleManager.ROLE_CONTENT_SAFETY, userHandle);
 
         final Set<String> packagesToAdd = new HashSet<>(allPackages);
         packagesToAdd.removeAll(currentPackages);
@@ -278,7 +278,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
         for (String packageName : packagesToAdd) {
             mRoleManager.addRoleHolderAsUser(
-                    RoleManager.ROLE_CONTENT_RESTRICTION, packageName, 0, userHandle,
+                    RoleManager.ROLE_CONTENT_SAFETY, packageName, 0, userHandle,
                     mContext.getMainExecutor(),
                     successful -> {
                         if (!successful) {
@@ -289,7 +289,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
         for (String packageName : packagesToRemove) {
             mRoleManager.removeRoleHolderAsUser(
-                    RoleManager.ROLE_CONTENT_RESTRICTION, packageName, 0, userHandle,
+                    RoleManager.ROLE_CONTENT_SAFETY, packageName, 0, userHandle,
                     mContext.getMainExecutor(),
                     successful -> {
                         if (!successful) {
@@ -359,7 +359,7 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
         @Override
         public void onRoleHoldersChanged(@NonNull String roleName, @NonNull UserHandle user) {
-            if (RoleManager.ROLE_CONTENT_RESTRICTION.equals(roleName)) {
+            if (RoleManager.ROLE_CONTENT_SAFETY.equals(roleName)) {
                 updateContentRestrictionRoleHolders(user.getIdentifier());
             }
         }

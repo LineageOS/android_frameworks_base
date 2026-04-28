@@ -34,7 +34,7 @@ import android.util.Slog;
 
 /**
  * Base class for a service that the
- * {@code android.app.role.RoleManager.ROLE_CONTENT_RESTRICTION} role holder must implement.
+ * {@code android.app.role.RoleManager.ROLE_CONTENT_SAFETY} role holder must implement.
  */
 @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
 public class ContentRestrictionAppService extends Service {
@@ -44,7 +44,7 @@ public class ContentRestrictionAppService extends Service {
 
     /**
      * Service action: Action for a service that the {@code
-     * android.app.role.RoleManager.ROLE_CONTENT_RESTRICTION} role holder must implement.
+     * android.app.role.RoleManager.ROLE_CONTENT_SAFETY} role holder must implement.
      */
     @SuppressLint("ActionValue")
     @SdkConstant(SdkConstantType.SERVICE_ACTION)
