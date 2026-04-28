@@ -17,7 +17,6 @@
 package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
-import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.compat.CompatChanges
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -454,14 +453,19 @@ constructor(
         }
 
     /**
-     * Returns `true` if the task is in desktop windowing mode and is currently in fullscreen.
+     * Returns `true` if the task should use the FULLSCREEN_HEADER.
      *
      * This is distinct from an app requesting immersive mode while in freeform.
      */
-    private fun isFullscreenDesktop(targetTaskInfo: RunningTaskInfo): Boolean =
+    private fun shouldUseFullscreenHeader(
+        targetTaskInfo: RunningTaskInfo,
+        splitScreenController: SplitScreenController,
+    ): Boolean =
         if (DesktopExperienceFlags.ENABLE_FULLSCREEN_WINDOW_CONTROLS.isTrue()) {
-            targetTaskInfo.configuration.windowConfiguration.getWindowingMode() ==
-                WINDOWING_MODE_FULLSCREEN &&
+            val isFullscreenOrInSplitScreen =
+                targetTaskInfo.isFullscreen ||
+                    splitScreenController.isTaskInSplitScreen(targetTaskInfo.taskId)
+            isFullscreenOrInSplitScreen &&
                 rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(targetTaskInfo.displayId)
         } else {
             false
@@ -492,7 +496,7 @@ constructor(
                 !shouldCreateCaption -> CaptionController.CaptionType.NO_CAPTION
                 isPinnedLayer -> CaptionController.CaptionType.APP_PINNED
                 targetTaskInfo.isFreeform -> CaptionController.CaptionType.APP_HEADER
-                isFullscreenDesktop(targetTaskInfo) ->
+                shouldUseFullscreenHeader(targetTaskInfo, splitScreenController) ->
                     CaptionController.CaptionType.FULLSCREEN_HEADER
                 else -> CaptionController.CaptionType.APP_HANDLE
             }
