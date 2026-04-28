@@ -43,7 +43,6 @@ class DevicePolicyAnnotationProcessorTest {
         val POLICY_DEFINITION_FILE_NAMES =
             listOf(
                 "BooleanPolicy.java",
-                "EnumPolicy.java",
                 "IntegerPolicy.java",
                 "ListOfPackagePolicy.java",
                 "ListOfStringPolicy.java",
