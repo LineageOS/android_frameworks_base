@@ -6757,12 +6757,11 @@ public abstract class Context {
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a {@link TimeManager}.
-     * @hide
      *
      * @see #getSystemService(String)
      */
-    @SystemApi
     @SuppressLint("ServiceName")
+    @FlaggedApi(android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_API)
     public static final String TIME_MANAGER_SERVICE = "time_manager";
 
     /**

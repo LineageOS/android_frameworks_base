@@ -114,8 +114,10 @@ public class TimeDetectorServiceTest {
 
     @After
     public void tearDown() throws Exception {
-        mHandlerThread.quit();
-        mHandlerThread.join();
+        if (mHandlerThread != null) {
+            mHandlerThread.quit();
+            mHandlerThread.join();
+        }
     }
 
     @Test

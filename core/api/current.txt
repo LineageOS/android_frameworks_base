@@ -278,6 +278,7 @@ package android {
     field @FlaggedApi("com.android.server.feature.flags.enable_read_dropbox_permission") public static final String READ_DROPBOX_DATA = "android.permission.READ_DROPBOX_DATA";
     field public static final String READ_EXTERNAL_STORAGE = "android.permission.READ_EXTERNAL_STORAGE";
     field public static final String READ_HOME_APP_SEARCH_DATA = "android.permission.READ_HOME_APP_SEARCH_DATA";
+    field @FlaggedApi("android.timezone.flags.enable_home_time_zone_api") public static final String READ_HOME_TIME_ZONE = "android.permission.READ_HOME_TIME_ZONE";
     field @Deprecated public static final String READ_INPUT_STATE = "android.permission.READ_INPUT_STATE";
     field public static final String READ_LOGS = "android.permission.READ_LOGS";
     field public static final String READ_MEDIA_AUDIO = "android.permission.READ_MEDIA_AUDIO";
@@ -10469,6 +10470,14 @@ package android.app.slice {
 
 }
 
+package android.app.time {
+
+  @FlaggedApi("android.timezone.flags.enable_home_time_zone_api") public final class TimeManager {
+    method @FlaggedApi("android.timezone.flags.enable_home_time_zone_api") @Nullable @RequiresPermission(android.Manifest.permission.READ_HOME_TIME_ZONE) public java.util.TimeZone getHomeTimeZone();
+  }
+
+}
+
 package android.app.usage {
 
   public final class ConfigurationStats implements android.os.Parcelable {
@@ -12046,6 +12055,7 @@ package android.content {
     field public static final String TETHERING_SERVICE = "tethering";
     field public static final String TEXT_CLASSIFICATION_SERVICE = "textclassification";
     field public static final String TEXT_SERVICES_MANAGER_SERVICE = "textservices";
+    field @FlaggedApi("android.timezone.flags.enable_home_time_zone_api") public static final String TIME_MANAGER_SERVICE = "time_manager";
     field @FlaggedApi("android.media.tv.flags.enable_ad_service_fw") public static final String TV_AD_SERVICE = "tv_ad";
     field public static final String TV_INPUT_SERVICE = "tv_input";
     field public static final String TV_INTERACTIVE_APP_SERVICE = "tv_interactive_app";

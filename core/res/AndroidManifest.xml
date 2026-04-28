@@ -5282,6 +5282,16 @@
     <permission android:name="android.permission.MANAGE_TIME_AND_ZONE_DETECTION"
         android:protectionLevel="signature|privileged" />
 
+    <!-- Allows applications to read the home time zone.
+         <p>Protection level: signature|privileged|role
+         @FlaggedApi(android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_API) -->
+    <permission
+        android:name="android.permission.READ_HOME_TIME_ZONE"
+        android:description="@string/permdesc_readHomeTimeZone"
+        android:label="@string/permlab_readHomeTimeZone"
+        android:protectionLevel="signature|privileged|role"
+        android:featureFlag="android.timezone.flags.enable_home_time_zone_api" />
+
     <!-- ==================================================== -->
     <!-- Permissions related to changing status bar   -->
     <!-- ==================================================== -->

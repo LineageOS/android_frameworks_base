@@ -16,7 +16,9 @@
 
 package android.app.time;
 
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -28,20 +30,19 @@ import android.content.Context;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.ServiceManager.ServiceNotFoundException;
+import android.text.TextUtils;
+import android.timezone.flags.Flags;
 import android.util.ArrayMap;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 
+import java.util.TimeZone;
 import java.util.concurrent.Executor;
 
-/**
- * The interface through which system components can interact with time and time zone services.
- *
- * @hide
- */
-@SystemApi
+/** The interface through which system components can interact with time and time zone services. */
 @SystemService(Context.TIME_MANAGER_SERVICE)
+@FlaggedApi(Flags.FLAG_ENABLE_HOME_TIME_ZONE_API)
 public final class TimeManager {
     private static final String TAG = "time.TimeManager";
     private static final boolean DEBUG = false;
@@ -60,7 +61,17 @@ public final class TimeManager {
     @GuardedBy("mLock")
     private ArrayMap<TimeZoneDetectorListener, TimeZoneDetectorListener> mTimeZoneDetectorListeners;
 
-    /** @hide */
+    /**
+     * Constructs a new {@link TimeManager} instance.
+     *
+     * <p>Applications should not invoke this constructor directly. Instead, they should obtain an
+     * instance through {@link Context#getSystemService(Class)} or {@link
+     * Context#getSystemService(String)} using {@link Context#TIME_MANAGER_SERVICE}.
+     *
+     * @throws ServiceNotFoundException if the underlying time or time zone detector services are
+     *     not available.
+     * @hide
+     */
     public TimeManager() throws ServiceNotFoundException {
         // TimeManager is an API over one or possibly more services. At least until there's an
         // internal refactoring.
@@ -72,7 +83,12 @@ public final class TimeManager {
                         ServiceManager.getServiceOrThrow(Context.TIME_DETECTOR_SERVICE));
     }
 
-    /** Returns the calling user's time zone capabilities and configuration. */
+    /**
+     * Returns the calling user's time zone capabilities and configuration.
+     *
+     * @hide
+     */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     @NonNull
     public TimeZoneCapabilitiesAndConfig getTimeZoneCapabilitiesAndConfig() {
@@ -86,7 +102,12 @@ public final class TimeManager {
         }
     }
 
-    /** Returns the calling user's time capabilities and configuration. */
+    /**
+     * Returns the calling user's time capabilities and configuration.
+     *
+     * @hide
+     */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     @NonNull
     public TimeCapabilitiesAndConfig getTimeCapabilitiesAndConfig() {
@@ -121,7 +142,9 @@ public final class TimeManager {
      *
      * @return {@code true} if all the configuration settings specified have been set to the new
      *     values, {@code false} if none have
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     public boolean updateTimeConfiguration(@NonNull TimeConfiguration configuration) {
         if (DEBUG) {
@@ -158,7 +181,9 @@ public final class TimeManager {
      *
      * @return {@code true} if all the configuration settings specified have been set to the new
      *     values, {@code false} if none have
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     public boolean updateTimeZoneConfiguration(@NonNull TimeZoneConfiguration configuration) {
         if (DEBUG) {
@@ -171,7 +196,12 @@ public final class TimeManager {
         }
     }
 
-    /** An interface that can be used to listen for changes to the time zone detector behavior. */
+    /**
+     * An interface that can be used to listen for changes to the time zone detector behavior.
+     *
+     * @hide
+     */
+    @SystemApi
     @FunctionalInterface
     public interface TimeZoneDetectorListener {
         /**
@@ -188,7 +218,10 @@ public final class TimeManager {
     /**
      * Registers a listener that will be informed when something about the time zone detector
      * behavior changes.
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     public void addTimeZoneDetectorListener(
             @NonNull Executor executor, @NonNull TimeZoneDetectorListener listener) {
@@ -239,7 +272,10 @@ public final class TimeManager {
     /**
      * Removes a listener previously passed to {@link #addTimeZoneDetectorListener(Executor,
      * TimeZoneDetectorListener)}
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     public void removeTimeZoneDetectorListener(@NonNull TimeZoneDetectorListener listener) {
         if (DEBUG) {
@@ -271,7 +307,10 @@ public final class TimeManager {
      * HAL. This time <em>may</em> be used to set the device system clock, depending on the device
      * configuration and user settings. This method call is processed asynchronously. See {@link
      * ExternalTimeSuggestion} for more details.
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.SUGGEST_EXTERNAL_TIME)
     public void suggestExternalTime(@NonNull ExternalTimeSuggestion timeSuggestion) {
         if (DEBUG) {
@@ -287,7 +326,10 @@ public final class TimeManager {
     /**
      * Returns a snapshot of the device's current system clock time state. See also {@link
      * #confirmTime(UnixEpochTime)} for how this information can be used.
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     @NonNull
     public TimeState getTimeState() {
@@ -311,7 +353,10 @@ public final class TimeManager {
      * <p>Returns {@code false} if the confirmation is invalid, i.e. if the time being confirmed is
      * no longer the time the device is currently set to. Confirming a time in which the system
      * already has high confidence will return {@code true}.
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     public boolean confirmTime(@NonNull UnixEpochTime unixEpochTime) {
         if (DEBUG) {
@@ -332,7 +377,10 @@ public final class TimeManager {
      * capabilities prevents the time being accepted, e.g. if the device is currently set to
      * "automatic time detection". This method returns {@code true} if the time was accepted even if
      * it is the same as the current device time.
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     public boolean setManualTime(@NonNull UnixEpochTime unixEpochTime) {
         if (DEBUG) {
@@ -354,7 +402,10 @@ public final class TimeManager {
      * Returns a snapshot of the device's current time zone state. See also {@link
      * #confirmTimeZone(String)} and {@link #setManualTimeZone(String)} for how this information may
      * be used.
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     @NonNull
     public TimeZoneState getTimeZoneState() {
@@ -378,7 +429,10 @@ public final class TimeManager {
      * <p>Returns {@code false} if the confirmation is invalid, i.e. if the time zone ID being
      * confirmed is no longer the time zone ID the device is currently set to. Confirming a time
      * zone ID in which the system already has high confidence returns {@code true}.
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     public boolean confirmTimeZone(@NonNull String timeZoneId) {
         if (DEBUG) {
@@ -399,7 +453,10 @@ public final class TimeManager {
      * capabilities prevents the time zone being accepted, e.g. if the device is currently set to
      * "automatic time zone detection". {@code true} is returned if the time zone is accepted. A
      * time zone that is accepted and matches the current device time zone returns {@code true}.
+     *
+     * @hide
      */
+    @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_TIME_AND_ZONE_DETECTION)
     public boolean setManualTimeZone(@NonNull String timeZoneId) {
         if (DEBUG) {
@@ -412,6 +469,30 @@ public final class TimeManager {
             manualTimeZoneSuggestion.addDebugInfo("UID: " + android.os.Process.myUid());
             manualTimeZoneSuggestion.addDebugInfo("Process: " + android.os.Process.myProcessName());
             return mITimeZoneDetectorService.setManualTimeZone(manualTimeZoneSuggestion);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns the current home time zone.
+     *
+     * <p>The returned value may be {@code null} if the home time zone is not set or if the home
+     * time zone is invalid. This API only supports Olson IDs (e.g. "Europe/London").
+     */
+    @RequiresPermission(android.Manifest.permission.READ_HOME_TIME_ZONE)
+    @FlaggedApi(Flags.FLAG_ENABLE_HOME_TIME_ZONE_API)
+    @Nullable
+    public TimeZone getHomeTimeZone() {
+        if (DEBUG) {
+            Log.d(TAG, "getHomeTimeZone called");
+        }
+        try {
+            String homeTimeZone = mITimeZoneDetectorService.getHomeTimeZone();
+            if (homeTimeZone == null) {
+                return null;
+            }
+            return TimeZone.getTimeZone(homeTimeZone);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
