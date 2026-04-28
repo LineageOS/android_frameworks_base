@@ -25,7 +25,6 @@ import android.view.DragEvent
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_OPEN
-import android.window.DesktopModeFlags
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
@@ -539,18 +538,6 @@ class DesktopMixedTransitionHandler(
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: TransitionFinishCallback,
     ): Boolean {
-        val shouldAnimate =
-            if (info.type == Transitions.TRANSIT_MINIMIZE) {
-                true
-            } else if (info.type == TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE) {
-                true
-            } else {
-                DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue
-            }
-        if (!shouldAnimate) {
-            logV("Not animating pending minimize transition")
-            return false
-        }
 
         val animatingTasks =
             pending.minimizingTasks.filter { taskId -> findTaskChange(info, taskId) != null }

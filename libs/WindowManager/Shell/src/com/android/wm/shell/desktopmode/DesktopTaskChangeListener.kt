@@ -20,7 +20,6 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityTaskManager
 import android.graphics.Rect
 import android.os.RemoteException
-import android.window.DesktopModeFlags
 import androidx.annotation.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -306,24 +305,19 @@ class DesktopTaskChangeListener(
 
         val isMinimized = desktopRepository.isMinimizedTask(taskInfo.taskId)
         // TODO: b/370038902 - Handle Activity#finishAndRemoveTask.
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue) {
-            // A task that is closing might have been minimized previously by
-            // [DesktopBackNavTransitionObserver]. If that's the case then do not remove it from
-            // the repo.
-            removeTask(desktopRepository, taskInfo.taskId, isClosingTask = true)
-            if (isMinimized) {
-                updateTask(
-                    desktopRepository,
-                    taskInfo.displayId,
-                    taskInfo.taskId,
-                    isVisible = false,
-                    taskInfo.configuration.windowConfiguration.bounds,
-                )
-            } else {
-                removeTask(desktopRepository, taskInfo.taskId, isClosingTask = false)
-            }
+        // A task that is closing might have been minimized previously by
+        // [DesktopBackNavTransitionObserver]. If that's the case then do not remove it from
+        // the repo.
+        removeTask(desktopRepository, taskInfo.taskId, isClosingTask = true)
+        if (isMinimized) {
+            updateTask(
+                desktopRepository,
+                taskInfo.displayId,
+                taskInfo.taskId,
+                isVisible = false,
+                taskInfo.configuration.windowConfiguration.bounds,
+            )
         } else {
-            removeTask(desktopRepository, taskInfo.taskId, isClosingTask = true)
             removeTask(desktopRepository, taskInfo.taskId, isClosingTask = false)
         }
     }

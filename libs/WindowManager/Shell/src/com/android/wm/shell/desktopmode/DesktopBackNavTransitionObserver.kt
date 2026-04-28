@@ -22,7 +22,6 @@ import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.transitTypeToString
-import android.window.DesktopModeFlags
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
@@ -61,10 +60,8 @@ class DesktopBackNavTransitionObserver(
     }
 
     fun onTransitionReady(transition: IBinder, info: TransitionInfo) {
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue()) {
-            handleBackNavigation(transition, info)
-            removeTaskIfNeeded(info)
-        }
+        handleBackNavigation(transition, info)
+        removeTaskIfNeeded(info)
     }
 
     private fun removeTaskIfNeeded(info: TransitionInfo) {

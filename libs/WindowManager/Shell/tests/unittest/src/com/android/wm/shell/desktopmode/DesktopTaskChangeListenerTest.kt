@@ -21,7 +21,6 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.content.Intent
 import android.graphics.Rect
 import android.platform.test.annotations.DesktopTest
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
@@ -29,7 +28,6 @@ import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
-import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION
 import com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
@@ -490,7 +488,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun onTaskClosing_backNavEnabled_removedFromRepo() {
         val task = createFreeformTask().apply { isVisible = true }
         whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
@@ -502,7 +499,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun onTaskClosing_backNavEnabled_minimizedTask_notRemovedFromRepo() {
         val task = createFreeformTask().apply { isVisible = true }
         whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
@@ -521,21 +517,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
-    fun onTaskClosing_backNavDisabled_closingTask_removesTaskInRepo() {
-        val task = createFreeformTask().apply { isVisible = true }
-        whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
-        whenever(desktopUserRepositories.current.isClosingTask(task.taskId)).thenReturn(true)
-
-        desktopTaskChangeListener.onTaskClosing(task)
-
-        verify(desktopUserRepositories.current, never()).minimizeTask(task.displayId, task.taskId)
-        verify(desktopUserRepositories.current).removeClosingTask(task.taskId)
-        verify(desktopUserRepositories.current).removeTask(task.taskId)
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun onTaskClosing_backNavEnabled_closingTask_removesTaskFromRepo() {
         val task = createFreeformTask().apply { isVisible = true }
         whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
@@ -548,7 +529,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     fun onTaskClosing_desktopModeNotSupportedInDisplay_noOp() {
         val task = createFreeformTask(UNSUPPORTED_DISPLAY_ID).apply { isVisible = true }
         whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
@@ -561,7 +541,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskClosing_backNavEnabled_disablePerceptibleTask() {
         val task = createFreeformTask().apply { isVisible = true }
@@ -574,7 +553,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
     @DesktopTest(cujs = ["b/429989932"])
     fun onTaskClosing_backNavEnabled_minimizedTask_perceptibleTasks_noop() {
         val task = createFreeformTask().apply { isVisible = true }
@@ -585,20 +563,6 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
         whenever(desktopUserRepositories.current.isMinimizedTask(task.taskId)).thenReturn(true)
         desktopTaskChangeListener.onTaskClosing(task)
         assertThat(desktopTaskChangeListener.isTaskPerceptible(task.taskId)).isTrue()
-    }
-
-    @Test
-    @DisableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION)
-    @DesktopTest(cujs = ["b/429989932"])
-    fun onTaskClosing_backNavDisabled_closingTask_disablePerceptibleTask() {
-        val task = createFreeformTask().apply { isVisible = true }
-        desktopTaskChangeListener.onTaskOpening(task)
-        assertThat(desktopTaskChangeListener.isTaskPerceptible(task.taskId)).isTrue()
-
-        whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
-        whenever(desktopUserRepositories.current.isClosingTask(task.taskId)).thenReturn(true)
-        desktopTaskChangeListener.onTaskClosing(task)
-        assertThat(desktopTaskChangeListener.isTaskPerceptible(task.taskId)).isFalse()
     }
 
     @Test

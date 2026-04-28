@@ -22,7 +22,6 @@ import android.content.Context
 import android.os.IBinder
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_TO_BACK
-import android.window.DesktopModeFlags
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import androidx.annotation.VisibleForTesting
@@ -335,13 +334,7 @@ class DesktopTasksLimiter(
     @VisibleForTesting
     inner class LeftoverMinimizedTasksRemover :
         DesktopRepository.ActiveTasksListener, UserChangeListener {
-        override fun onActiveTasksChanged(displayId: Int) {
-            // If back navigation is enabled, we shouldn't remove the leftover tasks
-            if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue()) return
-            val wct = WindowContainerTransaction()
-            removeLeftoverMinimizedTasks(displayId, wct)
-            shellTaskOrganizer.applyTransaction(wct)
-        }
+        override fun onActiveTasksChanged(displayId: Int) {}
 
         fun removeLeftoverMinimizedTasks(displayId: Int, wct: WindowContainerTransaction) {
             val taskRepository = desktopUserRepositories.current

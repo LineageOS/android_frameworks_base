@@ -75,7 +75,6 @@ import android.window.DesktopExperienceFlags.DesktopExperienceFlag
 import android.window.DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY
 import android.window.DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX
 import android.window.DesktopExperienceFlags.ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY
-import android.window.DesktopModeFlags
 import android.window.DesktopModeFlags.ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER
 import android.window.RemoteTransition
 import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
@@ -5327,15 +5326,6 @@ class DesktopTasksController(
             )
         }
 
-        if (!DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue) {
-            repository.addClosingTask(
-                displayId = task.displayId,
-                deskId = deskId,
-                taskId = task.taskId,
-            )
-            snapController.removeTaskIfTiled(task.displayId, task.taskId)
-        }
-
         desktopScrimController.updateDesktopScrimIfNeeded(task.displayId, task.userId, task.taskId)
         return if (wct.isEmpty) null else wct
     }
@@ -6431,7 +6421,6 @@ class DesktopTasksController(
         skipWallpaperAndHomeOrdering: Boolean = false,
         removeTasks: Boolean = true,
     ) {
-        if (!DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue) return
         logV(
             "removeDesk deskId=%d from displayId=%d of userId=%d " +
                 "shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b, removeTasks=%b",
