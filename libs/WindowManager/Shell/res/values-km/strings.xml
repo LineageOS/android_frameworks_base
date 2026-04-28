@@ -182,4 +182,8 @@
     <string name="open_by_default_splash_dialog_app_text" msgid="2680408983754147907">"បន្តនៅក្នុងកម្មវិធី"</string>
     <string name="open_by_default_splash_dialog_ask_me_later_text" msgid="2706872945449736432">"សួរខ្ញុំនៅពេលក្រោយ"</string>
     <string name="package_update_text" msgid="196015273357188152">"កំពុង​ធ្វើ​បច្ចុប្បន្នភាព..."</string>
+    <!-- no translation found for enter_tablet_mode_text (2972588101152295979) -->
+    <skip />
+    <!-- no translation found for exit_tablet_mode_text (832655976705458452) -->
+    <skip />
 </resources>
