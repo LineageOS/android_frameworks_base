@@ -86,7 +86,7 @@ constructor(
             visibleState = transitionState,
             enter = if (isVisible.isAnimating) fadeIn() else EnterTransition.None,
             exit = if (isVisible.isAnimating) fadeOut() else ExitTransition.None,
-            modifier = modifier.burnInAware().nonAuthUI(),
+            modifier = modifier.burnInAware(isClock = false).nonAuthUI(),
         ) {
             AODPromotedNotification(
                 viewModelFactory = aodPromotedNotificationViewModelFactory,
