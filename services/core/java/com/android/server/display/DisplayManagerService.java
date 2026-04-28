@@ -1543,10 +1543,6 @@ public final class DisplayManagerService extends SystemService {
     }
 
     private void applyPresentationMaskingOverride(DisplayInfo info, int callingUid) {
-        if (!com.android.window.flags.Flags.maskPresentationFlagsOnInternalDisplays()) {
-            return;
-        }
-
         if (info.type != Display.TYPE_INTERNAL
                 || (info.flags & Display.FLAG_PRESENTATION) == 0) {
             return;

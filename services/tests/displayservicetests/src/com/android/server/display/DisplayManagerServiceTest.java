@@ -231,6 +231,9 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
 
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
+
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -242,9 +245,6 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.LongStream;
-
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
 
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4.class)
@@ -1084,28 +1084,18 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS)
     @EnableCompatChanges({ActivityInfo.MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS})
     public void getDisplayInfo_maskPresentationFlagOnInternalDisplay() {
         assertPresentationFlagMasking(Display.TYPE_INTERNAL, /* shouldBeMasked= */ true);
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS)
     @DisableCompatChanges({ActivityInfo.MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS})
     public void getDisplayInfo_noMaskPresentationFlagOnInternalDisplay_overrideDisabled() {
         assertPresentationFlagMasking(Display.TYPE_INTERNAL, /* shouldBeMasked= */ false);
     }
 
     @Test
-    @DisableFlags(com.android.window.flags.Flags.FLAG_MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS)
-    @EnableCompatChanges({ActivityInfo.MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS})
-    public void getDisplayInfo_noMaskPresentationFlagOnInternalDisplay_featureDisabled() {
-        assertPresentationFlagMasking(Display.TYPE_INTERNAL, /* shouldBeMasked= */ false);
-    }
-
-    @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS)
     @EnableCompatChanges({ActivityInfo.MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS})
     public void getDisplayInfo_noMaskPresentationFlagOnExternalDisplay() {
         assertPresentationFlagMasking(Display.TYPE_EXTERNAL, /* shouldBeMasked= */ false);
