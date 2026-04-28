@@ -71,3 +71,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "keep_default_location_mode_when_user_restriction_change"
+    namespace: "location"
+    description: "When enabled, do not change the default location mode when user restriction changes."
+    bug: "478337740"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
