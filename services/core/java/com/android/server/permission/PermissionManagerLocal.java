@@ -62,12 +62,8 @@ public interface PermissionManagerLocal {
      * permission checks, while all other Java or native services should still call into system
      * server via binder instead.
      * <p>
-     * Currently only the following permissions are allowed to be used with this API:
-     * <ul>
-     * <li>{@link android.Manifest.permission.INTERNET}</li>
-     * <li>{@link android.Manifest.permission.ACCESS_LOCAL_NETWORK}</li>
-     * <li>{@link android.Manifest.permission.UPDATE_DEVICE_STATS}</li>
-     * </ul>
+     * Currently only the permissions listed in {@code PermissionService.ALLOWED_BPF_PERMISSIONS}
+     * are allowed to be used with this API.
      *
      * @param bpfMap          the BPF map to register for permission state updates
      * @param permissionNames the names of the permissions to be monitored
