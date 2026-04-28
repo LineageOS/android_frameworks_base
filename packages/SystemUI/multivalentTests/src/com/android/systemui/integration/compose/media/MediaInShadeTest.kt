@@ -16,6 +16,7 @@
 
 package com.android.systemui.media
 
+import android.content.applicationContext
 import android.content.pm.ActivityInfo
 import android.platform.test.annotations.DisableFlags
 import android.testing.TestableLooper
@@ -45,6 +46,7 @@ import com.android.systemui.media.remedia.data.repository.fakePausedMediaDataWit
 import com.android.systemui.media.remedia.data.repository.mediaPlayActionButton
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
+import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
@@ -69,6 +71,10 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
 
     @Before
     fun setUp() {
+        // Ensure that the testable context is properly themed.
+        context.setTheme(com.android.systemui.res.R.style.Theme_SystemUI)
+        kosmos.applicationContext = composeTestRule.activity
+
         composeTestRule.activity.requestedOrientation = orientation
     }
 
