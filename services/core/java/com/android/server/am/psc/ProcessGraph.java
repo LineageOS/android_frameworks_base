@@ -525,6 +525,10 @@ final class ProcessGraph {
             return mProc.getServices().hasNonShortForegroundServices();
         }
 
+        boolean areAllShortForegroundServicesProcstateTimedOut(long nowMs) {
+            return mProc.getServices().areAllShortForegroundServicesProcstateTimedOut(nowMs);
+        }
+
         boolean hasForegroundActivities() {
             return mProc.getHasForegroundActivities();
         }
@@ -566,6 +570,16 @@ final class ProcessGraph {
          */
         @ForegroundServiceType int getForegroundServiceType(int index) {
             return getRunningServiceAt(index).getForegroundServiceType();
+        }
+
+        /** Returns the number of content providers in this process. */
+        int getNumberOfProviders() {
+            return mProc.getProviders().numberOfProviders();
+        }
+
+        /** Returns if the content provider at the given index has external process handles. */
+        boolean getHasExternalProcessHandles(int index) {
+            return mProc.getProviders().getProviderInternalAt(index).getHasExternalProcessHandles();
         }
 
         boolean getCachedCompatChangeCameraMicrophoneCapability() {

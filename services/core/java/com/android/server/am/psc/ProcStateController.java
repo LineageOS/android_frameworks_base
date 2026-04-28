@@ -19,6 +19,7 @@ package com.android.server.am.psc;
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
 import android.annotation.NonNull;
@@ -212,6 +213,8 @@ final class ProcStateController {
         @ProcessState int result = evaluateTopPolicy(edge, globalArgs);
         result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
         result = Math.min(result, evaluateActiveInstrumentationPolicy(edge));
+        result = Math.min(result, evaluateForegroundServicePolicy(edge, globalArgs));
+        result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
 
         // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
         result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
@@ -273,6 +276,63 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasActiveInstrumentation)
+
+    /**
+     * Evaluates the {@link ProcessState} based on the foreground service state of the target node.
+     *
+     * <p>This includes:
+     * <ul>
+     *   <li>Regular (non-short) foreground services.</li>
+     *   <li>Short foreground services that have not yet timed out.</li>
+     * </ul>
+     *
+     * @param edge The process edge being evaluated.
+     * @param globalArgs The global arguments containing the current time.
+     * @return {@link ActivityManager#PROCESS_STATE_FOREGROUND_SERVICE} if the process has an active
+     *         foreground service, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateForegroundServicePolicy)
+    static @ProcessState int evaluateForegroundServicePolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+        final long nowMs = globalArgs.getNowMs();
+
+        if (node.hasForegroundServices()
+                && (node.hasNonShortForegroundServices()
+                    || !node.areAllShortForegroundServicesProcstateTimedOut(nowMs))) {
+            return PROCESS_STATE_FOREGROUND_SERVICE;
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_foregroundService)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether any content providers in the target
+     * process have any external (non-framework) process handles.
+     *
+     * <p>External process handles represent references to content providers held by non-framework
+     * process. These are tracked directly on the provider record because they lack a corresponding
+     * {@link ProcessRecordInternal} that could be modeled as a standard process-to-process edge in
+     * the graph.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_IMPORTANT_FOREGROUND} if the target has
+     *         external process handles, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasExternalProcessHandlePolicy)
+    static @ProcessState int evaluateHasExternalProcessHandlePolicy(@NonNull ProcessEdge edge) {
+        final ProcessNode node = edge.getTarget();
+
+        for (int index = node.getNumberOfProviders() - 1; index >= 0; index--) {
+            if (node.getHasExternalProcessHandles(index)) {
+                return PROCESS_STATE_IMPORTANT_FOREGROUND;
+            }
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getHasExternalProcessHandles)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to

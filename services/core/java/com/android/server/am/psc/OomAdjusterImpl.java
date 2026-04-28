@@ -1445,17 +1445,18 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         @ProcessCapability int capabilityFromFGS = 0; // capability from foreground service.
 
-        final boolean hasForegroundServices = psr.hasForegroundServices();
-        final boolean hasNonShortForegroundServices = psr.hasNonShortForegroundServices();
-        final boolean hasShortForegroundServices = hasForegroundServices
-                && !psr.areAllShortForegroundServicesProcstateTimedOut(now);
-
         // Adjust for FGS or "has-overlay-ui".
         if (adj > PERCEPTIBLE_APP_ADJ
                 || procState > PROCESS_STATE_FOREGROUND_SERVICE) {
             String adjType = null;
             @OomAdjust int newAdj = 0;
             @ProcessState int newProcState = PROCESS_STATE_UNKNOWN;
+
+            // LINT.IfChange(computeOomAdjLSP_foregroundService)
+            final boolean hasForegroundServices = psr.hasForegroundServices();
+            final boolean hasNonShortForegroundServices = psr.hasNonShortForegroundServices();
+            final boolean hasShortForegroundServices = hasForegroundServices
+                    && !psr.areAllShortForegroundServicesProcstateTimedOut(now);
 
             if (hasForegroundServices && hasNonShortForegroundServices) {
                 // For regular (non-short) FGS.
@@ -1479,6 +1480,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 // We give the FGS procstate, but not PROCESS_CAPABILITY_BFSL, so
                 // short-fgs can't start FGS from the background.
                 newProcState = PROCESS_STATE_FOREGROUND_SERVICE;
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateForegroundServicePolicy)
 
             } else if (app.getHasOverlayUi()) {
                 adjType = "has-overlay-ui";
@@ -1755,6 +1758,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             // LINT.ThenChange(CapabilityController.java:getForegroundServiceCapability)
         }
 
+        // LINT.IfChange(computeOomAdjLSP_getHasExternalProcessHandles)
         final ProcessProviderRecordInternal ppr = app.getProviders();
         for (int provi = ppr.numberOfProviders() - 1;
                 provi >= 0 && (adj > FOREGROUND_APP_ADJ
@@ -1787,6 +1791,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 }
             }
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ProcessEdge_evaluateHasExternalProcessHandlePolicy)
 
         if ((ppr.getLastProviderTime() + mOomConstants.mContentProviderRetainTime) > now) {
             if (adj > PREVIOUS_APP_ADJ) {
