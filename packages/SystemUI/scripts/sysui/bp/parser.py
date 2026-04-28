@@ -393,6 +393,13 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = self._collapse_newlines(tokens)
         self.pos = 0
+        self._results = None
+
+    @property
+    def results(self):
+        if self._results is None:
+            raise RuntimeError("parse() must be called before accessing results")
+        return self._results
 
     def _collapse_newlines(self, tokens):
         filtered = []
@@ -416,6 +423,8 @@ class Parser:
         return filtered
 
     def parse(self):
+        if self._results is not None:
+            return self._results
         result = []
         while self.pos < len(self.tokens):
             comment_or_blank = self._parse_standalone_comment_or_blank_line()
@@ -448,6 +457,7 @@ class Parser:
                     kind, self._eat(TokenKind.BLOCK_COMMENT), col=col))
             else:
                 raise RuntimeError(f'Unexpected token at top level: {kind} ({value})')
+        self._results = result
         return result
 
     def _peek(self):

@@ -3,8 +3,8 @@ import unittest
 
 from .. import locate
 from ..parser import (
-    parse, parse_multiple, find_module_with_name, tokenize, EndComment, BlockComment, BlankLine,
-    Identifier, Module, Property, String, Bool, Integer, List, Map,
+    parse, parse_multiple, find_module_with_name, tokenize, Parser, EndComment, BlockComment,
+    BlankLine, Identifier, Module, Property, String, Bool, Integer, List, Map,
     Addition, TokenKind, Variable, VariableAppend
 )
 
@@ -195,6 +195,22 @@ class TestParseAll(unittest.TestCase):
             mod["a"] = String("c")
         with self.assertRaises(TypeError):
             mod.pop("a")
+
+    def test_ParserResultsProperty(self):
+        with open("test_data/Good-Android-bp", 'r') as f:
+            content = f.read()
+        tokens = tokenize(content)
+        parser = Parser(tokens)
+
+        with self.assertRaises(RuntimeError):
+            _ = parser.results
+
+        parse_output = parser.parse()
+        results_output = parser.results
+        self.assertEqual(parse_output, results_output)
+
+        parse_output2 = parser.parse()
+        self.assertEqual(parse_output, parse_output2)
 
     def test_FindModuleWithname(self):
         result = find_module_with_name(["test_data/Good-Android-bp"], "v")
