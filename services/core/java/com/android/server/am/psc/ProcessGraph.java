@@ -525,6 +525,10 @@ final class ProcessGraph {
             return mProc.getServices().hasNonShortForegroundServices();
         }
 
+        boolean areAllShortForegroundServicesProcstateTimedOut(long nowMs) {
+            return mProc.getServices().areAllShortForegroundServicesProcstateTimedOut(nowMs);
+        }
+
         boolean hasForegroundActivities() {
             return mProc.getHasForegroundActivities();
         }

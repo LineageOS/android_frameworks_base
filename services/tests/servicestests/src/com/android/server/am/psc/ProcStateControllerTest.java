@@ -315,4 +315,61 @@ public class ProcStateControllerTest {
         assertThat(ProcStateController.evaluateActiveInstrumentationPolicy(edge))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
+
+    @Test
+    public void testEvaluateForegroundServicePolicy_NonShort() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateForegroundServicePolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_FOREGROUND_SERVICE);
+    }
+
+    @Test
+    public void testEvaluateForegroundServicePolicy_ShortNotTimedOut() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(false)
+                .withAreAllShortForegroundServicesProcstateTimedOut(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateForegroundServicePolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_FOREGROUND_SERVICE);
+    }
+
+    @Test
+    public void testEvaluateForegroundServicePolicy_ShortTimedOut() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(false)
+                .withAreAllShortForegroundServicesProcstateTimedOut(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateForegroundServicePolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateForegroundServicePolicy_NoFgs() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasForegroundServices(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, new TestProcessNode.Builder().build(), 0);
+        assertThat(ProcStateController.evaluateForegroundServicePolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
 }

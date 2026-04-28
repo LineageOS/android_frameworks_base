@@ -59,6 +59,7 @@ final class TestGraphElements {
         private final boolean mHasActiveInstrumentation;
         private final boolean mHasForegroundServices;
         private final boolean mHasNonShortForegroundServices;
+        private final boolean mAreAllShortForegroundServicesProcstateTimedOut;
         private final boolean mCachedCompatChangeCameraMicrophoneCapability;
         private final boolean mCachedCompatChangeProcessCapability;
         private final boolean mIsCurAllowListed;
@@ -73,31 +74,26 @@ final class TestGraphElements {
         private final ArrayList<GraphEdge> mIncomingEdges = new ArrayList<>();
         private final ArrayList<GraphEdge> mOutgoingEdges = new ArrayList<>();
 
-        private TestProcessNode(boolean isProcessRunning, boolean hasActiveInstrumentation,
-                boolean hasForegroundServices, boolean hasNonShortForegroundServices,
-                boolean cachedCompatChangeCameraMicrophoneCapability,
-                boolean cachedCompatChangeProcessCapability, boolean isCurAllowListed,
-                boolean hasForegroundActivities, boolean hasExecutingServices,
-                boolean isReceivingBroadcast, boolean isRunningRemoteAnimation,
-                boolean hasIntrinsicImplicitCpuTime, int maxAdj,
-                @ProcessState int curProcState, ArrayList<TestServiceRecord> services) {
+        private TestProcessNode(@NonNull Builder builder) {
             super(mock(ProcessRecordInternal.class));
-            mIsProcessRunning = isProcessRunning;
-            mHasActiveInstrumentation = hasActiveInstrumentation;
-            mHasForegroundServices = hasForegroundServices;
-            mHasNonShortForegroundServices = hasNonShortForegroundServices;
+            mIsProcessRunning = builder.mIsProcessRunning;
+            mHasActiveInstrumentation = builder.mHasActiveInstrumentation;
+            mHasForegroundServices = builder.mHasForegroundServices;
+            mHasNonShortForegroundServices = builder.mHasNonShortForegroundServices;
+            mAreAllShortForegroundServicesProcstateTimedOut =
+                    builder.mAreAllShortForegroundServicesProcstateTimedOut;
             mCachedCompatChangeCameraMicrophoneCapability =
-                    cachedCompatChangeCameraMicrophoneCapability;
-            mCachedCompatChangeProcessCapability = cachedCompatChangeProcessCapability;
-            mIsCurAllowListed = isCurAllowListed;
-            mHasForegroundActivities = hasForegroundActivities;
-            mHasExecutingServices = hasExecutingServices;
-            mIsReceivingBroadcast = isReceivingBroadcast;
-            mIsRunningRemoteAnimation = isRunningRemoteAnimation;
-            mHasIntrinsicImplicitCpuTime = hasIntrinsicImplicitCpuTime;
-            mMaxAdj = maxAdj;
-            mCurProcState = curProcState;
-            mServices = services;
+                    builder.mCachedCompatChangeCameraMicrophoneCapability;
+            mCachedCompatChangeProcessCapability = builder.mCachedCompatChangeProcessCapability;
+            mIsCurAllowListed = builder.mIsCurAllowListed;
+            mHasForegroundActivities = builder.mHasForegroundActivities;
+            mHasExecutingServices = builder.mHasExecutingServices;
+            mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
+            mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
+            mHasIntrinsicImplicitCpuTime = builder.mHasIntrinsicImplicitCpuTime;
+            mMaxAdj = builder.mMaxAdj;
+            mCurProcState = builder.mCurProcState;
+            mServices = builder.mServices;
         }
 
         @Override
@@ -136,6 +132,11 @@ final class TestGraphElements {
         @Override
         boolean hasNonShortForegroundServices() {
             return mHasNonShortForegroundServices;
+        }
+
+        @Override
+        boolean areAllShortForegroundServicesProcstateTimedOut(long nowMs) {
+            return mAreAllShortForegroundServicesProcstateTimedOut;
         }
 
         @Override
@@ -215,6 +216,7 @@ final class TestGraphElements {
             private boolean mHasActiveInstrumentation = false;
             private boolean mHasForegroundServices = false;
             private boolean mHasNonShortForegroundServices = false;
+            private boolean mAreAllShortForegroundServicesProcstateTimedOut = false;
             private boolean mCachedCompatChangeCameraMicrophoneCapability = false;
             private boolean mCachedCompatChangeProcessCapability = false;
             private boolean mIsCurAllowListed = false;
@@ -244,6 +246,11 @@ final class TestGraphElements {
 
             Builder withHasNonShortForegroundServices(boolean hasNonShortForegroundServices) {
                 mHasNonShortForegroundServices = hasNonShortForegroundServices;
+                return this;
+            }
+
+            Builder withAreAllShortForegroundServicesProcstateTimedOut(boolean timedOut) {
+                mAreAllShortForegroundServicesProcstateTimedOut = timedOut;
                 return this;
             }
 
@@ -303,13 +310,7 @@ final class TestGraphElements {
             }
 
             TestProcessNode build() {
-                return new TestProcessNode(mIsProcessRunning, mHasActiveInstrumentation,
-                        mHasForegroundServices, mHasNonShortForegroundServices,
-                        mCachedCompatChangeCameraMicrophoneCapability,
-                        mCachedCompatChangeProcessCapability, mIsCurAllowListed,
-                        mHasForegroundActivities, mHasExecutingServices, mIsReceivingBroadcast,
-                        mIsRunningRemoteAnimation, mHasIntrinsicImplicitCpuTime, mMaxAdj,
-                        mCurProcState, mServices);
+                return new TestProcessNode(this);
             }
         }
     }

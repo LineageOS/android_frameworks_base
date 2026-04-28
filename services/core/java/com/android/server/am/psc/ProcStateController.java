@@ -212,6 +212,7 @@ final class ProcStateController {
         @ProcessState int result = evaluateTopPolicy(edge, globalArgs);
         result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
         result = Math.min(result, evaluateActiveInstrumentationPolicy(edge));
+        result = Math.min(result, evaluateForegroundServicePolicy(edge, globalArgs));
 
         // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
         result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
@@ -273,6 +274,36 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasActiveInstrumentation)
+
+    /**
+     * Evaluates the {@link ProcessState} based on the foreground service state of the target node.
+     *
+     * <p>This includes:
+     * <ul>
+     *   <li>Regular (non-short) foreground services.</li>
+     *   <li>Short foreground services that have not yet timed out.</li>
+     * </ul>
+     *
+     * @param edge The process edge being evaluated.
+     * @param globalArgs The global arguments containing the current time.
+     * @return {@link ActivityManager#PROCESS_STATE_FOREGROUND_SERVICE} if the process has an active
+     *         foreground service, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateForegroundServicePolicy)
+    static @ProcessState int evaluateForegroundServicePolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+        final long nowMs = globalArgs.getNowMs();
+
+        if (node.hasForegroundServices()
+                && (node.hasNonShortForegroundServices()
+                    || !node.areAllShortForegroundServicesProcstateTimedOut(nowMs))) {
+            return PROCESS_STATE_FOREGROUND_SERVICE;
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_foregroundService)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to
