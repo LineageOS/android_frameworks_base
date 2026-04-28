@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row.icon
+package com.android.systemui.notifications.content.icon
 
 import android.content.Context
 import android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES
@@ -36,8 +36,9 @@ interface AppIconHelper {
 }
 
 @SysUISingleton
-class AppIconHelperImpl @Inject constructor(@param:ShadeDisplayAware private val sysuiContext: Context) :
-    AppIconHelper {
+class AppIconHelperImpl
+@Inject
+constructor(@param:ShadeDisplayAware private val sysuiContext: Context) : AppIconHelper {
 
     override fun getUnbadgedIcon(packageName: String, userHandle: UserHandle): Drawable? {
         val pm = sysuiContext.packageManager
