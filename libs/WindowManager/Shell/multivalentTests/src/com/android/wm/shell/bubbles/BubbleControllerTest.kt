@@ -119,6 +119,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isA
@@ -153,6 +154,7 @@ class BubbleControllerTest {
     private val userManager = mock<UserManager>()
     private val windowManager = mock<WindowManager>()
     private val bubbleHelper = mock<BubbleHelper>()
+    private val sysuiProxy = mock<SysuiProxy>()
 
     private lateinit var bubbleController: BubbleController
     private lateinit var bubblePositioner: BubblePositioner
@@ -663,6 +665,7 @@ class BubbleControllerTest {
     @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun expandBubbleBar_thenFold_notStayAwakeOnFold_shouldCollapse() {
+        clearInvocations(sysuiProxy)
         isStayAwakeOnFold = false
         // switch to bubble bar
         bubblePositioner.update(deviceConfigUnfolded)
@@ -681,9 +684,13 @@ class BubbleControllerTest {
                 /* suppressFlyout= */ true,
                 /* showInShade= */ true,
             )
+            // Since we're in bubble bar, tell the view to show directly because
+            bubbleController.layerView!!.showExpandedView(bubble)
         }
+        getInstrumentation().waitForIdleSync()
         assertThat(bubbleData.hasBubbles()).isTrue()
         assertThat(bubbleData.isExpanded).isTrue()
+        verify(sysuiProxy).onStackExpandChanged(eq(true))
         assertThat(bubbleData.selectedBubble).isEqualTo(bubble)
         assertThat(bubble.taskView).isNotNull()
 
@@ -691,18 +698,19 @@ class BubbleControllerTest {
 
         unfoldProgressProvider.listener.onFoldStateChanged(/* isFolded= */ true)
 
-        // switch to floating
+        // switch to floating (and lock device)
         bubblePositioner.update(deviceConfigFolded)
         bubblePositioner.isShowingInBubbleBar = false
         getInstrumentation().runOnMainSync {
             bubbleController.setLauncherHasBubbleBar(false)
             bubbleController.registerBubbleStateListener(null)
+            bubbleController.onStatusBarStateChanged(false)
         }
 
         assertThat(bubbleData.isExpanded).isFalse()
         assertThat(bubbleController.stackView!!.isExpanded).isFalse()
+        verify(sysuiProxy).onStackExpandChanged(eq(false))
         assertThat(bubble.taskView.parent.parent).isEqualTo(bubble.expandedView)
-        assertThat(bubble.taskView.alpha).isEqualTo(0)
     }
 
     @DisableFlags(FLAG_ENABLE_BUBBLE_BAR)
@@ -1286,7 +1294,7 @@ class BubbleControllerTest {
         bubbleController.setInflateSynchronously(true)
         bubbleController.onInit()
 
-        bubbleController.asBubbles().setSysuiProxy(mock<SysuiProxy>())
+        bubbleController.asBubbles().setSysuiProxy(sysuiProxy)
         // Flush so that proxy gets set
         mainExecutor.flushAll()
 

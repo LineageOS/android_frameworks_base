@@ -2200,15 +2200,6 @@ public class BubbleController implements ConfigurationChangeListener,
             };
         }
 
-        BubbleViewProvider selectedBubble = mBubbleData.getSelectedBubble();
-        boolean isConvertingToFloating =
-                selectedBubble instanceof Bubble b && b.isConvertingToFloating();
-        if (mStackView != null && mBubbleData.isExpanded() && !isConvertingToFloating) {
-            // if we're moving from bar to floating while expanded without a transition to convert
-            // the bubble, then the device locks after folding and we should update the internal
-            // bubble data state to collapsed.
-            mBubbleData.collapseNoUpdate();
-        }
         for (int i = mBubbleData.getBubbles().size() - 1; i >= 0; i--) {
             Bubble bubble = mBubbleData.getBubbles().get(i);
             bubble.inflate(callback,
