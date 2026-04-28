@@ -238,7 +238,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     }
 
     @Test
-    fun createDialog_topRowKey_twoSelectedTargets_showToggleScreen_andClickToggleableTargetRow_enablesFeatureAndClosesDialog() =
+    fun createDialog_topRowKey_twoSelectedTargets_showToggleScreen_andClickToggleableTargetRow_enablesFeature() =
         runTestAndDismiss {
             setTalkbackAndMagnificationSelected()
 
@@ -254,9 +254,9 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
             composeTestRule.onNodeWithTag(TALKBACK_TARGET_NAME).performClick()
             composeTestRule.waitForIdle()
 
-            // Will toggle Talkback feature on/off and dismiss the dialog.
+            // Will toggle Talkback feature on/off and keep the dialog open.
             assertThat(getEnabledTargetNames()).isEqualTo(setOf(TALKBACK_TARGET_NAME))
-            assertCurrentDialog(DialogType.NONE)
+            assertCurrentDialog(DialogType.TOGGLE_TARGETS)
         }
 
     @Test
@@ -556,23 +556,15 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         targetNode.performClick()
         composeTestRule.waitForIdle()
 
-        assertCurrentDialog(DialogType.NONE)
-        assertThat(fakeRepository.isTargetEnabled(TALKBACK_TARGET_NAME)).isTrue()
-
-        sendIntentInMainThreadWaitForIdle(UserShortcutType.QUICK_ACCESS)
-
         assertCurrentDialog(DialogType.QUICK_ACCESS)
+        assertThat(fakeRepository.isTargetEnabled(TALKBACK_TARGET_NAME)).isTrue()
         targetNode.assertIsOn()
 
         targetNode.performClick()
         composeTestRule.waitForIdle()
 
-        assertCurrentDialog(DialogType.NONE)
-        assertThat(fakeRepository.isTargetEnabled(TALKBACK_TARGET_NAME)).isFalse()
-
-        sendIntentInMainThreadWaitForIdle(UserShortcutType.QUICK_ACCESS)
-
         assertCurrentDialog(DialogType.QUICK_ACCESS)
+        assertThat(fakeRepository.isTargetEnabled(TALKBACK_TARGET_NAME)).isFalse()
         targetNode.assertIsOff()
     }
 
