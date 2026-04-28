@@ -46,7 +46,6 @@ class DevicePolicyAnnotationProcessorTest {
                 "IntegerPolicy.java",
                 "ListOfPackagePolicy.java",
                 "ListOfStringPolicy.java",
-                "LongPolicy.java",
                 "PackagePolicy.java",
                 "StringPolicy.java",
             )

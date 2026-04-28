@@ -331,50 +331,6 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
-    field_name: "SIMPLE_LONG_POLICY"
-    class_name: "LongPolicy"
-    package_name: "android.app.admin.policies"
-  }
-  type {
-    class_name: "Long"
-    package_name: "java.lang"
-  }
-  documentation: "Test policy for Long"
-  type_specific_metadata {
-    long_metadata {
-      resolution_mechanism {
-        custom: true
-      }
-    }
-  }
-  allowed_scopes: POLICY_SCOPE_USER
-  affected_resource: RESOURCE_DEVICE_WIDE
-}
-policy_metadata {
-  identifier {
-    field_name: "SIMPLE_LONG_POLICY_WITH_RANGE"
-    class_name: "LongPolicy"
-    package_name: "android.app.admin.policies"
-  }
-  type {
-    class_name: "Long"
-    package_name: "java.lang"
-  }
-  documentation: "Test long policy with min and max values."
-  type_specific_metadata {
-    long_metadata {
-      min_value: 10
-      max_value: 100
-      resolution_mechanism {
-        custom: true
-      }
-    }
-  }
-  allowed_scopes: POLICY_SCOPE_USER
-  affected_resource: RESOURCE_DEVICE_WIDE
-}
-policy_metadata {
-  identifier {
     field_name: "SIMPLE_STRING_POLICY"
     class_name: "StringPolicy"
     package_name: "android.app.admin.policies"
