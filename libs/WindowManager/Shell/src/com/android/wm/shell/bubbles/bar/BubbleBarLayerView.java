@@ -158,22 +158,25 @@ public class BubbleBarLayerView extends FrameLayout
         mBubbleBarGestureNavSwipeController = new BubbleBarGestureNavSwipeController(mContext,
                 mBubbleData, mPositioner);
 
-        // Skip listening to touches so that bubbles don't collapse when tapped outside.
-        if (!mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
-            setOnClickListener(view -> {
-                BubbleLog.d("BubbleBarLayerView.onClick() CLICK outside of bubbles");
-                if (!mIsExpanded) {
-                    if (mScrimView != null) {
-                        BubbleLog.e("BubbleBarLayerView.onClick() while collapsed. "
-                                + "scrim view alpha %f", mScrimView.getAlpha());
-                    } else {
-                        BubbleLog.e("BubbleBarLayerView.onClick() while collapsed. "
-                                + "scrim view is null");
-                    }
+        setOnClickListener(view -> {
+            BubbleLog.d("BubbleBarLayerView.onClick() CLICK outside of bubbles");
+            if (!mIsExpanded) {
+                if (mScrimView != null) {
+                    BubbleLog.e("BubbleBarLayerView.onClick() while collapsed. "
+                            + "scrim view alpha %f", mScrimView.getAlpha());
+                } else {
+                    BubbleLog.e("BubbleBarLayerView.onClick() while collapsed. "
+                            + "scrim view is null");
                 }
-                hideModalOrCollapse();
-            });
-        }
+            }
+            if (hideModalIfVisible()) {
+                return;
+            }
+            // Do not collapse the stack if pinning is enabled.
+            if (!mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+                mBubbleController.collapseStack();
+            }
+        });
     }
 
     private void setupDropTargetManager() {
@@ -720,23 +723,30 @@ public class BubbleBarLayerView extends FrameLayout
         addView(mDismissView);
     }
 
+    /**
+     * Hides the current modal education/menu view or IME.
+     * @return {@code true} if a modal was visible and is now hidden.
+     */
+    private boolean hideModalIfVisible() {
+        if (mEducationViewController.isEducationVisible()) {
+            mEducationViewController.hideEducation(/* animated = */ true);
+            return true;
+        }
+        if (isExpanded() && mExpandedView != null) {
+            if (mExpandedView.hideMenuIfVisible()) {
+                return true;
+            }
+            return mExpandedView.hideImeIfVisible();
+        }
+        return false;
+    }
+
     /** Hides the current modal education/menu view, IME or collapses the expanded view */
     private void hideModalOrCollapse() {
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "hideModalOrCollapse(): expanded=%s",
                 mExpandedBubble != null ? mExpandedBubble.getKey() : "null");
-        if (mEducationViewController.isEducationVisible()) {
-            mEducationViewController.hideEducation(/* animated = */ true);
+        if (hideModalIfVisible()) {
             return;
-        }
-        if (isExpanded() && mExpandedView != null) {
-            boolean menuHidden = mExpandedView.hideMenuIfVisible();
-            if (menuHidden) {
-                return;
-            }
-            boolean imeHidden = mExpandedView.hideImeIfVisible();
-            if (imeHidden) {
-                return;
-            }
         }
         mBubbleController.collapseStack();
     }
