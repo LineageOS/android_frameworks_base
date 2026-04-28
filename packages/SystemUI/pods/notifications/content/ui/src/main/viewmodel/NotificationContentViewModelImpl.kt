@@ -17,9 +17,11 @@
 package com.android.systemui.notifications.content.ui.viewmodel
 
 import android.app.Notification
+import android.app.Notification.BigPictureStyle
 import android.app.Notification.BigTextStyle
 import android.app.Notification.CallStyle
 import android.app.Notification.MessagingStyle
+import android.app.Notification.MetricStyle
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.service.notification.StatusBarNotification
@@ -27,8 +29,10 @@ import com.android.internal.widget.ImageResolver
 import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.notifications.content.ui.shared.model.NotificationIconModel
+import com.android.systemui.notifications.util.extensions.bigPictureIcon
 import com.android.systemui.notifications.util.extensions.getImageUri
 import com.android.systemui.notifications.util.extensions.messages
+import com.android.systemui.notifications.util.extensions.showBigPictureWhenCollapsed
 import com.android.systemui.notifications.util.extensions.subText
 import com.android.systemui.notifications.util.extensions.text
 import com.android.systemui.notifications.util.extensions.title
@@ -72,12 +76,22 @@ constructor(
     // TODO: Load asynchronously and handle scaling.
     override val largeIcon: Drawable? =
         when (style) {
-            CallStyle::class.java -> null
+            CallStyle::class.java,
+            MetricStyle::class.java -> null
             MessagingStyle::class.java -> {
                 // If the last image is a message, display it as the large icon
                 // TODO: The image should only be displayed here when collapsed.
                 val lastMessage = notification?.messages()?.lastOrNull()
                 lastMessage?.getImageUri()?.let { uri -> imageResolver.loadImage(uri) }
+            }
+            BigPictureStyle::class.java -> {
+                // TODO: This currently only handles the collapsed behavior. For expanded behavior,
+                //  we need to support bigLargeIcon override.
+                if (notification.showBigPictureWhenCollapsed()) {
+                    notification.bigPictureIcon()?.loadDrawable(context)
+                } else {
+                    notification.getLargeIcon()?.loadDrawable(context)
+                }
             }
             else -> notification.getLargeIcon()?.loadDrawable(context)
         }

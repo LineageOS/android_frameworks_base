@@ -32,9 +32,11 @@ import android.app.Notification.EXTRA_TITLE_BIG
 import android.app.Notification.EXTRA_VERIFICATION_ICON
 import android.app.Notification.EXTRA_VERIFICATION_TEXT
 import android.app.Notification.InboxStyle
+import android.app.Notification.MessagingStyle
 import android.app.Notification.MessagingStyle.Message.getMessagesFromBundleArray
 import android.app.Notification.MetricStyle
 import android.app.Person
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Parcelable
@@ -44,8 +46,7 @@ private fun Notification.titleExtra(): CharSequence? = getCharSequenceExtraUnles
 private fun Notification.bigTitleExtra(): CharSequence? =
     getCharSequenceExtraUnlessEmpty(EXTRA_TITLE_BIG)
 
-private fun Notification.callPersonExtra(): Person? =
-    extras?.getParcelable(EXTRA_CALL_PERSON, Person::class.java)
+private fun Notification.callPersonExtra(): Person? = getParcelableExtra<Person>(EXTRA_CALL_PERSON)
 
 fun Notification.title(expanded: Boolean): CharSequence? {
     // bigTitle is only used in the expanded form of 3 styles.
@@ -76,27 +77,47 @@ fun Notification.subText(): CharSequence? = getCharSequenceExtraUnlessEmpty(EXTR
 
 fun Notification.verificationText(): CharSequence? =
     extras?.getCharSequence(EXTRA_VERIFICATION_TEXT)?.takeIf {
-        it.isNotEmpty() && notificationStyle == CallStyle::class.java
+        it.isNotEmpty() && isStyle<CallStyle>()
     }
 
 fun Notification.verificationIcon(): Icon? =
-    extras.getParcelable(EXTRA_VERIFICATION_ICON, Icon::class.java)?.takeIf {
-        notificationStyle == CallStyle::class.java
-    }
+    getParcelableExtra<Icon>(EXTRA_VERIFICATION_ICON)?.takeIf { isStyle<CallStyle>() }
 
 fun Notification.chronometerCountDown(): Boolean =
     extras?.getBoolean(EXTRA_CHRONOMETER_COUNT_DOWN) ?: false
 
 fun Notification.preferSmallIcon(): Boolean = extras?.getBoolean(EXTRA_PREFER_SMALL_ICON) ?: false
 
-fun Notification.messages(): List<Notification.MessagingStyle.Message>? =
-    extras
-        .getParcelableArray(EXTRA_MESSAGES, Parcelable::class.java)
-        ?.takeIf { notificationStyle == Notification.MessagingStyle::class.java }
+fun Notification.messages(): List<MessagingStyle.Message>? =
+    getParcelableArrayExtra<Parcelable>(EXTRA_MESSAGES)
+        ?.takeIf { isStyle<MessagingStyle>() }
         ?.let { getMessagesFromBundleArray(it) }
 
-fun Notification.MessagingStyle.Message.getImageUri(): Uri? =
+fun MessagingStyle.Message.getImageUri(): Uri? =
     dataUri?.takeIf { dataMimeType?.startsWith("image/") == true }
+
+fun Notification.showBigPictureWhenCollapsed(): Boolean =
+    extras?.getBoolean(Notification.EXTRA_SHOW_BIG_PICTURE_WHEN_COLLAPSED) == true &&
+        isStyle<BigPictureStyle>()
+
+fun Notification.bigPictureIcon(): Icon? =
+    if (isStyle<BigPictureStyle>()) {
+        getParcelableExtra<Icon>(Notification.EXTRA_PICTURE_ICON)
+            ?: getParcelableExtra<Bitmap>(Notification.EXTRA_PICTURE)?.let {
+                Icon.createWithBitmap(it)
+            }
+    } else {
+        null
+    }
+
+// Note: Prefer this over getting [notificationStyle], since the latter is less efficient.
+inline fun <reified T : Notification.Style> Notification.isStyle(): Boolean = isStyle(T::class.java)
+
+inline fun <reified T : Parcelable> Notification.getParcelableExtra(key: String) =
+    extras?.getParcelable(key, T::class.java)
+
+inline fun <reified T : Parcelable> Notification.getParcelableArrayExtra(key: String) =
+    extras?.getParcelableArray(key, T::class.java)
 
 private fun Notification.getCharSequenceExtraUnlessEmpty(key: String): CharSequence? =
     extras?.getCharSequence(key)?.takeUnlessEmpty()

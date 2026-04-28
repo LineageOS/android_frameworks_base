@@ -226,6 +226,27 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
+    fun testLargeIcon_MetricStyle_Hidden() {
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setLargeIcon(
+                    Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_alert)
+                )
+                .setStyle(
+                    Notification.MetricStyle()
+                        .addMetric(
+                            Notification.Metric(Notification.Metric.FixedInt(1979), "Steps")
+                        )
+                )
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isNull()
+    }
+
+    @Test
     fun testLargeIcon_MessagingStyle_HiddenByDefault() {
         val person = Person.Builder().setName("Alice").build()
         val messagingStyle = Notification.MessagingStyle(person)
@@ -288,6 +309,42 @@ class NotificationContentViewModelImplTest : SysuiTestCase() {
         val viewModel = createViewModel(notification)
 
         assertThat(viewModel.maxLargeIconAspectRatio).isEqualTo(1.0f)
+    }
+
+    @Test
+    fun testLargeIcon_BigPictureStyle_ShowsBigPictureWhenCollapsed() {
+        val picture =
+            Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_alert)
+
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(
+                    Notification.BigPictureStyle()
+                        .bigPicture(picture)
+                        .showBigPictureWhenCollapsed(true)
+                )
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isNotNull()
+    }
+
+    @Test
+    fun testLargeIcon_BigPictureStyle_HiddenByDefault() {
+        val picture =
+            Icon.createWithResource(applicationContext, android.R.drawable.ic_dialog_alert)
+
+        val notification =
+            Notification.Builder(applicationContext, "channelId")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(Notification.BigPictureStyle().bigPicture(picture))
+                .build()
+
+        val viewModel = createViewModel(notification)
+
+        assertThat(viewModel.largeIcon).isNull()
     }
 
     private fun createViewModel(notification: Notification): NotificationContentViewModelImpl {
