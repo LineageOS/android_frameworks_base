@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.desktopmode.homescreenpeeking
 
+import android.content.Context
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
@@ -30,15 +31,16 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -57,6 +59,7 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
     private var mainExecutor = mock<ShellExecutor>()
     private var desktopState = mock<ShellDesktopState>()
     private var shellInit = mock<ShellInit>()
+    private var shellController = mock<ShellController>()
     private var monitor = mock<DesktopHomeScreenPeekTouchMonitor>()
 
     private lateinit var manager: DesktopHomeScreenPeekTouchMonitorManager
@@ -66,15 +69,8 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
         whenever(desktopState.canEnterDesktopMode).thenReturn(true)
         whenever(desktopState.isDesktopModeSupportedOnDisplay(anyInt())).thenReturn(true)
         whenever(touchMonitorFactory.create(any())).thenReturn(monitor)
-
-        // Setup desktopUserRepositories to execute callback for our mock desktopRepository
-        doAnswer { invocation ->
-                val callback = invocation.getArgument<(DesktopRepository) -> Unit>(0)
-                callback.invoke(desktopRepository)
-                null
-            }
-            .whenever(desktopUserRepositories)
-            .forAllRepositories(any())
+        whenever(shellController.currentUserId).thenReturn(0)
+        whenever(desktopUserRepositories.getProfile(any())).thenReturn(desktopRepository)
 
         manager =
             DesktopHomeScreenPeekTouchMonitorManager(
@@ -85,6 +81,7 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
                 mainExecutor,
                 desktopState,
                 shellInit,
+                shellController,
             )
     }
 
@@ -96,7 +93,26 @@ class DesktopHomeScreenPeekTouchMonitorManagerTest : ShellTestCase() {
         initCaptor.firstValue.run()
 
         verify(displayController).addDisplayWindowListener(manager)
+        verify(shellController).addUserChangeListener(manager)
         verify(desktopRepository).addDeskChangeListener(eq(manager), eq(mainExecutor))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onUserChanged_updatesListeners() {
+        val initCaptor = argumentCaptor<Runnable>()
+        verify(shellInit).addInitCallback(initCaptor.capture(), eq(manager))
+        initCaptor.firstValue.run()
+        clearInvocations(desktopRepository)
+
+        val newUserId = 1
+        val newUserRepository = mock<DesktopRepository>()
+        whenever(desktopUserRepositories.getProfile(newUserId)).thenReturn(newUserRepository)
+
+        manager.onUserChanged(newUserId, mock<Context>())
+
+        verify(desktopRepository).removeDeskChangeListener(manager)
+        verify(newUserRepository).addDeskChangeListener(eq(manager), eq(mainExecutor))
     }
 
     @Test

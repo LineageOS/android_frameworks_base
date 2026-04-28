@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.desktopmode.homescreenpeeking
 
+import android.content.Context
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags.enableHomeScreenPeeking
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -24,7 +25,9 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.sysui.UserChangeListener
 import java.util.concurrent.Executor
 
 /**
@@ -43,17 +46,22 @@ class DesktopHomeScreenPeekTouchMonitorManager(
     private val mainExecutor: Executor,
     private val desktopState: ShellDesktopState,
     shellInit: ShellInit,
-) : DesktopRepository.DeskChangeListener, DisplayController.OnDisplaysChangedListener {
+    private val shellController: ShellController,
+) :
+    DesktopRepository.DeskChangeListener,
+    DisplayController.OnDisplaysChangedListener,
+    UserChangeListener {
     private val mMonitorsByDisplay = mutableMapOf<Int, DesktopHomeScreenPeekTouchMonitor>()
+    private var currentUserId: Int = INVALID_USER_ID
 
     init {
         if (enableHomeScreenPeeking() && desktopState.canEnterDesktopMode) {
             shellInit.addInitCallback(
                 {
                     displayController.addDisplayWindowListener(this)
-                    desktopUserRepositories.forAllRepositories {
-                        it.addDeskChangeListener(this, mainExecutor)
-                    }
+                    shellController.addUserChangeListener(this)
+                    currentUserId = shellController.currentUserId
+                    updateDeskRepositoryListeners(INVALID_USER_ID, currentUserId)
                 },
                 this,
             )
@@ -118,7 +126,29 @@ class DesktopHomeScreenPeekTouchMonitorManager(
 
     override fun onTaskAppearingInDesk(taskId: Int, displayId: Int, deskId: Int) {}
 
+    override fun onUserChanged(newUserId: Int, userContext: Context) {
+        val previousUserId = currentUserId
+        currentUserId = newUserId
+        updateDeskRepositoryListeners(previousUserId, newUserId)
+    }
+
+    /**
+     * Updates the listeners for the previous and current user repositories.
+     *
+     * @param previousUserId The user id of the previous user, or -1 if this is the start-up user.
+     * @param newUserId The user id of the current user.
+     */
+    private fun updateDeskRepositoryListeners(previousUserId: Int, newUserId: Int) {
+        if (previousUserId == newUserId) return
+        val currentUserRepository: DesktopRepository = desktopUserRepositories.getProfile(newUserId)
+        if (previousUserId != INVALID_USER_ID) {
+            desktopUserRepositories.getProfile(previousUserId).removeDeskChangeListener(this)
+        }
+        currentUserRepository.addDeskChangeListener(this, mainExecutor)
+    }
+
     companion object {
         private const val TAG = "DesktopHomeScreenPeekTouchMonitorManager"
+        private const val INVALID_USER_ID: Int = -1
     }
 }
