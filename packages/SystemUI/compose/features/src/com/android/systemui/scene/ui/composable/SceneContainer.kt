@@ -431,7 +431,7 @@ private fun InternalSceneContainer(
                 colorSaturation = { viewModel.ribbonColorSaturation },
                 modifier =
                     Modifier.align(Alignment.BottomEnd)
-                        .burnInAware(movement = viewModel.burnInMovementState),
+                        .burnInAware(movement = viewModel.burnInMovementState, isClock = false),
             )
         }
     }

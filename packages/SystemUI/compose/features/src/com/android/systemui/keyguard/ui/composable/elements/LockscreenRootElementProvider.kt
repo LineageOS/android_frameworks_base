@@ -88,7 +88,8 @@ constructor(
             LockscreenTouchHandling(viewModel.touchHandlingFactory) { onSettingsMenuPlaced ->
                 val innerContext =
                     context.copy(
-                        burnInAware = { cfg -> Modifier.burnInAware(viewModel.burnIn, cfg) },
+                        burnInAware = Modifier.burnInAware(viewModel.burnIn, isClock = false),
+                        burnInAwareClock = Modifier.burnInAware(viewModel.burnIn, isClock = true),
                         onElementPositioned = { key, rect ->
                             when (key) {
                                 Clock.Small -> {

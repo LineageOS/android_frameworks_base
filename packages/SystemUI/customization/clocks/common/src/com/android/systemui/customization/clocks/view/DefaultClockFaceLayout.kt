@@ -50,7 +50,6 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockFaceLayout
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPreviewConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockViewIds
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
-import com.android.systemui.plugins.keyguard.ui.composable.elements.BurnInElementConfig
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
 import com.android.systemui.plugins.keyguard.ui.composable.elements.MovableLockscreenElement
@@ -98,7 +97,7 @@ open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
                     Modifier.wrapContentWidth()
                         .fillMaxHeight()
                         .then(contentScope.smallClockModifier())
-                        .burnInAware(BurnInElementConfig(useClockScaling = true))
+                        .burnInAware(isClock = true)
                         .nonAuthUI(),
                 )
         }
@@ -115,7 +114,7 @@ open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
                     view,
                     Modifier.wrapContentSize()
                         .then(contentScope.largeClockModifier())
-                        .burnInAware(BurnInElementConfig(useClockScaling = true))
+                        .burnInAware(isClock = true)
                         .nonAuthUI(),
                 )
         }

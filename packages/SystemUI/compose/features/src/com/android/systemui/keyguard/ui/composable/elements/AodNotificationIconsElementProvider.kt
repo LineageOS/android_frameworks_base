@@ -102,7 +102,7 @@ constructor(
                 modifier
                     .height(dimensionResource(R.dimen.notification_shelf_height))
                     .padding(horizontal = dimensionResource(R.dimen.smartspace_padding_horizontal))
-                    .burnInAware()
+                    .burnInAware(isClock = false)
                     .nonAuthUI(),
         ) {
             val scope = rememberCoroutineScope()
