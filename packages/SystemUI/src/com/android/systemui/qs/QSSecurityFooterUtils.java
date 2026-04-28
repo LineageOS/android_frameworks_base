@@ -61,6 +61,7 @@ import android.text.SpannableStringBuilder;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.util.Log;
+import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
@@ -72,6 +73,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 
 import com.android.internal.jank.InteractionJankMonitor;
+import com.android.systemui.Flags;
 import com.android.systemui.animation.DialogCuj;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.animation.Expandable;
@@ -480,11 +482,26 @@ public class QSSecurityFooterUtils implements DialogInterface.OnClickListener {
         mShouldUseSettingsButton.set(false);
         mBgHandler.post(() -> {
             String settingsButtonText = getSettingsButton();
-            final View dialogView = createDialogView(quickSettingsContext);
+            final Context themedContext;
+            if (Flags.qsSecurityDialogUseThemedContext()) {
+                themedContext = new ContextThemeWrapper(mShadeDialogContextInteractor.getContext(),
+                    R.style.Theme_SystemUI_DayNightDialog);
+            } else {
+                themedContext = null;
+            }
+            final View dialogView = createDialogView(
+                    Flags.qsSecurityDialogUseThemedContext() ? themedContext : quickSettingsContext
+            );
             mMainHandler.post(() -> {
-                mDialog = mSystemUIDialogFactory.create(new DialogDelegate<>() {
-                        }, mShadeDialogContextInteractor.getContext(), 0 /* theme */,
-                        true /* dismissOnDeviceLock */, true /* shouldAcsdDismissDialog */);
+                mDialog = mSystemUIDialogFactory.create(
+                    new DialogDelegate<>() {
+                    },
+                    Flags.qsSecurityDialogUseThemedContext()
+                        ? themedContext : mShadeDialogContextInteractor.getContext(),
+                    0 /* theme */,
+                    true /* dismissOnDeviceLock */,
+                    true /* shouldAcsdDismissDialog */
+                );
                 mDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
                 mDialog.setButton(DialogInterface.BUTTON_POSITIVE, getPositiveButton(), this);
                 mDialog.setButton(DialogInterface.BUTTON_NEGATIVE, mShouldUseSettingsButton.get()
