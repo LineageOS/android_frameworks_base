@@ -589,6 +589,7 @@ static jobject ImageDecoder_nGetColorSpace(JNIEnv* env, jobject /*clazz*/, jlong
     return GraphicsJNI::getColorSpace(env, colorSpace.get(), colorType);
 }
 
+// clang-format off
 static const JNINativeMethod gImageDecoderMethods[] = {
     { "nCreate",        "(JZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;",    (void*) ImageDecoder_nCreateAsset },
     { "nCreate",        "(Ljava/nio/ByteBuffer;IIZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateByteBuffer },
@@ -626,3 +627,4 @@ int register_android_graphics_ImageDecoder(JNIEnv* env) {
     return android::RegisterMethodsOrDie(env, "android/graphics/ImageDecoder", gImageDecoderMethods,
                                          NELEM(gImageDecoderMethods));
 }
+// clang-format on
