@@ -337,6 +337,7 @@ class TransitionController {
         // Need to be very defensive here. This often happens during "broken" periods of time
         // already (eg. sysui crashing) so there is chance that unrelated state is bad.
         try {
+            transit.consumeDisplayChangeIfNeeded();
             transit.abort();
         } catch (Exception e) {
             Slog.wtf(TAG, "Exception during flush: cleanup " + stage + " transition #"

@@ -4499,14 +4499,19 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
     @Override
     public void onSyncGroupTimeout(boolean isReadinessTimeout) {
         mIsTimedOut = true;
-        if (!isReadinessTimeout) {
-            return;
+        if (isReadinessTimeout) {
+            Slog.e(TAG, "#" + mSyncId + " readiness timeout. state=" + mState);
+            Slog.e(TAG, "   met conditions: " + mReadyTracker.mMet);
+            Slog.e(TAG, "   unmet conditions: " + mReadyTracker.mConditions);
         }
-        Slog.e(TAG, "#" + mSyncId + " readiness timeout. state=" + mState);
-        Slog.e(TAG, "   met conditions: " + mReadyTracker.mMet);
-        Slog.e(TAG, "   unmet conditions: " + mReadyTracker.mConditions);
-        // Make sure the pending display change can be applied (especially DC#mWaitingForConfig)
-        // in case shell hasn't called WindowOrganizerController#startTransition yet.
+        consumeDisplayChangeIfNeeded();
+    }
+
+    /**
+     * Ensures that pending display changes can be applied (especially DC#mWaitingForConfig)
+     * in case shell has not yet called WindowOrganizerController#startTransition.
+     */
+    void consumeDisplayChangeIfNeeded() {
         if (mState < STATE_STARTED && this == mController.getCollectingTransition()) {
             applyDisplayChangeIfNeeded(new ArraySet<>());
         }
