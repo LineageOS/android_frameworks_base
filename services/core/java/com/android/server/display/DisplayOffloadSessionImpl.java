@@ -147,7 +147,7 @@ public class DisplayOffloadSessionImpl implements DisplayManagerInternal.Display
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_POWER);
-            FrameworkStatsLog.write(FrameworkStatsLog.DISPLAY_SWITCH_TO_AP_ISSUED);
+            FrameworkStatsLog.write(FrameworkStatsLog.DISPLAY_SWITCH_TO_AP_ISSUED, true);
         }
     }
 
