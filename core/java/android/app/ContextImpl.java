@@ -114,6 +114,7 @@ import android.window.WindowTokenClientController;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.Preconditions;
+import com.android.modules.utils.ravenwood.RavenwoodHelper;
 
 import dalvik.system.BlockGuard;
 
@@ -248,6 +249,9 @@ class ContextImpl extends Context {
     private final @Nullable IBinder mToken;
 
     private final @NonNull UserHandle mUser;
+
+    // Store this as a data member to avoid calling UserManager repeatedly.
+    private final boolean mIsVisibleBackgroundUsersEnabled;
 
     @UnsupportedAppUsage
     private final ApplicationContentResolver mContentResolver;
@@ -3410,7 +3414,7 @@ class ContextImpl extends Context {
         }
 
         if (!android.app.Flags.enableDynamicDisplayRetrieval()
-                || !UserManager.isVisibleBackgroundUsersEnabled()) {
+                || !mIsVisibleBackgroundUsersEnabled) {
             return mResourcesManager.getAdjustedDisplay(Display.DEFAULT_DISPLAY,
                     mResources);
         }
@@ -3825,6 +3829,8 @@ class ContextImpl extends Context {
             user = Process.myUserHandle();
         }
         mUser = user;
+        mIsVisibleBackgroundUsersEnabled = RavenwoodHelper.isRunningOnRavenwood()
+                ? false : UserManager.isVisibleBackgroundUsersEnabled();
 
         mPackageInfo = packageInfo;
         mSplitName = splitName;
