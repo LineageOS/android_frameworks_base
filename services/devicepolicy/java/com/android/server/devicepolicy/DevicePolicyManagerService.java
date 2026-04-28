@@ -14757,11 +14757,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public boolean setTime(@Nullable ComponentName who, String callerPackageName, long millis) {
-        CallerIdentity caller = getCallerIdentity(who);
-        Objects.requireNonNull(who, "ComponentName is null");
-        Preconditions.checkCallAuthorization(
-                mDeviceAdmins.isDefaultDeviceOwner(caller)
-                        || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller));
+        CallerIdentity caller;
+        if (Flags.setTimeCoexistence()) {
+            caller = getCallerIdentity(who, callerPackageName);
+            mPermissions.enforce(SET_TIME, caller);
+        } else {
+            Objects.requireNonNull(who, "ComponentName is null");
+            caller = getCallerIdentity(who);
+            Preconditions.checkCallAuthorization(
+                    mDeviceAdmins.isDefaultDeviceOwner(caller)
+                            || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller));
+        }
 
         // Don't allow set time when auto time is on.
         if (mInjector.settingsGlobalGetInt(Global.AUTO_TIME, 0) == 1) {

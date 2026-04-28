@@ -121,6 +121,14 @@ flag {
 }
 
 flag {
+ name: "set_time_coexistence"
+ is_exported: false
+ namespace: "enterprise"
+ description: "Enables coexistence support for setTime."
+ bug: "490371447"
+}
+
+flag {
  name: "set_backup_service_enabled_coexistence"
  is_exported: true
  namespace: "enterprise"
