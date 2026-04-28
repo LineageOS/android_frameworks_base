@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"一律允許"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"僅限這次"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"取消"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"來自 <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g> 的不明裝置"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"不明裝置 [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"觀看"</string>
     <string name="always_use_device" msgid="210535878779644679">"連接「<xliff:g id="USB_DEVICE">%2$s</xliff:g>」時一律開啟「<xliff:g id="APPLICATION">%1$s</xliff:g>」"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"連接「<xliff:g id="USB_ACCESSORY">%2$s</xliff:g>」時一律開啟「<xliff:g id="APPLICATION">%1$s</xliff:g>」"</string>
@@ -222,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"停止咗分享應用程式：<xliff:g id="APP_NAME">%1$s</xliff:g>。未同任何人分享螢幕畫面"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"停止咗分享分頁：<xliff:g id="TAB_TITLE">%1$s</xliff:g>。未同任何人分享螢幕畫面"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"停止咗分享螢幕畫面：<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>。未同任何人分享螢幕畫面"</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"分享掣。閂咗。揀要分享嘅應用程式、分頁或者顯示屏。"</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"分享功能開咗。揀咗「<xliff:g id="ITEM">%1$s</xliff:g>」。㩒 Enter 掣就可以開始分享。"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>。未揀。㩒 Enter 掣就可以揀。"</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"揀咗「<xliff:g id="ITEM_NAME">%1$s</xliff:g>」。去分享掣開始分享。"</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"分頁音訊開咗"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"分頁音訊閂咗"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"擷取視窗的螢幕截圖"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"錄影視窗"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"擷取所選範圍的螢幕截圖"</string>
@@ -707,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"在充電時存取你喜愛的小工具和螢幕保護程式。"</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"立即開始"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"充電時顯示常用螢幕保護程式"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"選取 Dream"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"選擇螢幕保護程式"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"編輯「<xliff:g id="DREAM_NAME">%1$s</xliff:g>」"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"前往「<xliff:g id="APP_NAME">%1$s</xliff:g>」"</string>

@@ -220,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"აპის გაზიარება შეწყდა: <xliff:g id="APP_NAME">%1$s</xliff:g>. ეკრანი არავისთან არ არის გაზიარებული."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ჩანართის გაზიარება შეწყდა: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. ეკრანი არავისთან არ არის გაზიარებული."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ეკრანის გაზიარება შეწყდა: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. ეკრანი არავისთან არ არის გაზიარებული."</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"გაზიარების ღილაკი. გამორთულია. აირჩიეთ აპი, ჩანართი ან ეკრანი გასაზიარებლად."</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"გაზიარება ჩართულია. არჩეულია <xliff:g id="ITEM">%1$s</xliff:g>. გაზიარების დასაწყებად დააჭირეთ შეყვანას."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. არ არის არჩეული. ასარჩევად დააჭირეთ შეყვანას."</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"არჩეულია <xliff:g id="ITEM_NAME">%1$s</xliff:g>. გაზიარების დასაწყებად მოახდინეთ ნავიგაცია გაზიარების ღილაკზე."</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"ჩანართის აუდიო ჩართულია"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"ჩანართის აუდიო გამორთულია"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"ფანჯრის ეკრანის ანაბეჭდის გადაღება"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"ფანჯრის ჩაწერა"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"ეკრანის მონიშნული მონაკვეთის ანაბეჭდის გადაღება"</string>
@@ -705,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"დატენის დროს შეგიძლიათ თქვენს რჩეულ ვიჯეტებზე და ეკრანმზოგებზე წვდომა."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"დავიწყოთ"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"დატენვისას თქვენი საყვარელი ეკრანმზოგის ჩვენება"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ფონის არჩევა"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"აირჩიეთ ეკრანმზოგი"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g>-ის რედაქტირება"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g>-ზე გადასვლა"</string>

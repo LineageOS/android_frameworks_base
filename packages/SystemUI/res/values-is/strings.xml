@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Leyfa alltaf"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Aðeins í þetta skipti"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Hætta við"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"Óþekkt tæki frá <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"Óþekkt tæki [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"Skoða"</string>
     <string name="always_use_device" msgid="210535878779644679">"Opna alltaf <xliff:g id="APPLICATION">%1$s</xliff:g> þegar <xliff:g id="USB_DEVICE">%2$s</xliff:g> er tengt"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Opna alltaf <xliff:g id="APPLICATION">%1$s</xliff:g> þegar <xliff:g id="USB_ACCESSORY">%2$s</xliff:g> er tengt"</string>
@@ -222,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Hætti að deila forriti: <xliff:g id="APP_NAME">%1$s</xliff:g>. Skjánum er ekki deilt með neinum."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Hætti að deila flipa: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Skjánum er ekki deilt með neinum."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Hætti að deila skjá: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Skjánum er ekki deilt með neinum."</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Hnappur til að deila. Slökkt. Veldu forrit, flipa eða skjá til að deila."</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Kveikt á deilingu. <xliff:g id="ITEM">%1$s</xliff:g> valið. Ýttu á færsluhnappinn til að byrja að deila."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Ekki valið. Ýttu á færsluhnappinn til að velja."</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> valið. Flettu á deilingarhnappinn til að byrja að deila."</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"Kveikt á hljóði flipa"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"Slökkt á hljóði flipa"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Taka skjámynd af glugga"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Upptökugluggi"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Taka skjámynd af völdu svæði"</string>
@@ -707,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"Hafðu aðgang að uppáhaldsgræjunum og -skjávörunum þínum á meðan tækið er í hleðslu."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Kýlum á þetta"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Sýna uppáhaldsskjávarana þína á meðan tækið er í hleðslu"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Velja draum"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Velja skjávara"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Breyta <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Opna <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
