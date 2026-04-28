@@ -42,7 +42,6 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -95,17 +94,23 @@ constructor(
         val componentFlow =
             screenCaptureComponentInteractor.screenCaptureComponent(type).onEach { it?.start() }
 
-        combine(uiStateFlow, componentFlow) { state, component ->
-                if (state is ScreenCaptureUiState.Visible) component else null
-            }
-            .distinctUntilChanged()
-            .flatMapLatest { component ->
-                if (component == null) return@flatMapLatest emptyFlow<Unit>()
-
-                screenCaptureTargetDisplayInteractor.targetDisplay.mapLatest { display ->
-                    showUi(type, component, display)
-                    screenCaptureUiInteractor.hide(type)
-                }
+        // Combines the componentFlow and the targetDisplay inside a flatMapLatest. If targetDisplay
+        // emits a new display (e.g., you moved your mouse to a second monitor), the flow
+        // re-triggers the showUi function for that specific display. Adding this change to fix
+        // b/503596598.
+        uiStateFlow
+            .flatMapLatest { state ->
+                if (state !is ScreenCaptureUiState.Visible) return@flatMapLatest emptyFlow<Unit>()
+                combine(componentFlow, screenCaptureTargetDisplayInteractor.targetDisplay) {
+                        component,
+                        display ->
+                        if (component != null) component to display else null
+                    }
+                    .mapLatest { pair ->
+                        val (component, display) = pair ?: return@mapLatest
+                        showUi(type, component, display)
+                        screenCaptureUiInteractor.hide(type)
+                    }
             }
             .launchIn(appScope)
     }
