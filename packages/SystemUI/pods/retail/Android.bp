@@ -30,7 +30,9 @@ java_library {
         "SystemUI_pod_defaults_impl",
     ],
     static_libs: [
+        "com.android.systemui.retail.data-api",
         "com.android.systemui.retail.data-impl",
+        "com.android.systemui.retail.domain-api",
         "com.android.systemui.retail.domain-impl",
     ],
 }

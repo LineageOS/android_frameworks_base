@@ -38,6 +38,7 @@ java_library {
     static_libs: [
         "dagger2",
         "SettingsLib",
+        "SettingsLibRestrictedLockUtils",
         "com.android.systemui.util.policy-api",
     ],
     defaults: [

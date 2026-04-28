@@ -39,6 +39,7 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "SystemUI-shared-utils",
+        "SystemUILogLib",
         "SystemUISharedLib",
         "com.android.systemui.dump.util_api",
         "com.android.systemui.dump_api",
@@ -52,6 +53,7 @@ java_library {
     name: "com.android.systemui.notifications.data_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.notifications.data_api",
         "com.android.systemui.notifications.data_main",
     ],
 }

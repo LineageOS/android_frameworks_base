@@ -30,7 +30,12 @@ java_library {
     defaults: ["sysui_main"],
     static_libs: [
         // go/keep-sorted start
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
         "SystemUISharedLib",
+        "androidx.annotation_annotation",
+        "androidx.compose.runtime_runtime",
+        "androidx.core_core",
         "com.android.systemui-api",
         "com.android.systemui.apps.data_api",
         "com.android.systemui.graphics_api",
@@ -51,6 +56,7 @@ java_library {
     name: "com.android.systemui.notifications.intelligence.rules_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.notifications.intelligence.rules_api",
         "com.android.systemui.notifications.intelligence.rules_main",
     ],
     visibility: [
@@ -62,9 +68,18 @@ java_library {
     name: "com.android.systemui.notifications.intelligence.rules_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "androidx.compose.runtime_runtime",
+        "androidx.core_core",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
         "com.android.systemui.notifications.intelligence.rules_api",
         "com.android.systemui.notifications.intelligence.rules_main",
+        "com.android.systemui.user.data-api",
+        "junit",
+        "kotlinx_coroutines",
+        "mockito",
         "platform-test-annotations",
+        "SystemUILogLib",
         "testables",
     ],
 }

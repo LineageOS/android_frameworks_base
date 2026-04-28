@@ -44,6 +44,7 @@ java_library {
     ],
     static_libs: [
         "com.android.systemui.retail.data-api",
+        "SystemUI-shared-utils",
     ],
     defaults: [
         "SystemUI_pod_defaults_impl",

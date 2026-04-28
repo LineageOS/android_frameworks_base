@@ -55,6 +55,7 @@ java_library {
     name: "com.android.systemui.notifications.visualalerts.briefs.domain_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.notifications.visualalerts.briefs.domain_api",
         "com.android.systemui.notifications.visualalerts.briefs.domain_main",
     ],
 }

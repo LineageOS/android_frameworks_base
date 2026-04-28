@@ -27,6 +27,8 @@ java_library {
         "androidx.compose.foundation_foundation",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.notifications.intelligence.rules_api",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-text",
     ],
 }
 
@@ -41,20 +43,36 @@ android_library {
     ],
     static_libs: [
         // go/keep-sorted start
+        "PlatformAnimationLib",
         "PlatformComposeCore",
+        "SettingsLib",
         "SystemUI-res",
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
         "SystemUIPluginLib",
+        "SystemUISharedLib",
+        "androidx.activity_activity",
         "androidx.activity_activity-compose",
+        "androidx.annotation_annotation",
+        "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
         "androidx.compose.material3_material3",
         "androidx.compose.material_material-icons-core",
         "androidx.compose.runtime_runtime",
+        "androidx.compose.runtime_runtime-annotation",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.intelligence.rules.ui_api",
         "com.android.systemui.notifications.intelligence.rules_api",
         "com.android.systemui.user.useraware.ui_api",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
 }
@@ -65,6 +83,7 @@ java_library {
     static_libs: [
         "com.android.systemui.notifications.intelligence.rules_main",
         "com.android.systemui.notifications.intelligence.rules_dagger",
+        "com.android.systemui.notifications.intelligence.rules.ui_api",
         "com.android.systemui.notifications.intelligence.rules.ui_main",
     ],
 }
@@ -73,8 +92,17 @@ java_library {
     name: "com.android.systemui.notifications.intelligence.rules.ui_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "androidx.compose.runtime_runtime",
+        "androidx.core_core",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.intelligence.rules.ui_api",
         "com.android.systemui.notifications.intelligence.rules.ui_main",
+        "com.android.systemui.notifications.intelligence.rules_api",
+        "junit",
+        "mockito",
+        "SystemUIPluginLib",
     ],
 }
 

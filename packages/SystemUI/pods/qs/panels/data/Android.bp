@@ -39,6 +39,7 @@ java_library {
     name: "com.android.systemui.qs.panels.data_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.qs.panels.data_api",
         "com.android.systemui.qs.panels.data_main",
     ],
 }

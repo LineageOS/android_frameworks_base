@@ -138,4 +138,6 @@ java_defaults {
         "-Xannotation-default-target=param-property",
     ],
     defaults_visibility: ["//visibility:private"],
+    strict_deps: "error",
+    libs: ["kotlin-stdlib"],
 }

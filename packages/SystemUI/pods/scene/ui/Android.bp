@@ -26,5 +26,7 @@ java_library {
     libs: [
         "com.android.systemui.lifecycle_api",
         "PlatformComposeSceneTransitionLayout",
+        "kotlinx_coroutines",
+        "androidx.compose.ui_ui",
     ],
 }

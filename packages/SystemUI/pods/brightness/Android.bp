@@ -42,6 +42,12 @@ java_library {
         "com.android.systemui.util.kotlin",
         "com.android.systemui.util.policy-api",
         "kotlinx_coroutines",
+        "SettingsLibDisplayUtils",
+        "SettingsLibRestrictedLockUtils",
+        "SystemUI-shared-utils",
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
+        "SystemUIPluginLib",
         "SystemUISharedLib",
     ],
 }
@@ -60,8 +66,21 @@ java_library {
     defaults: ["sysui_testlib"],
 
     static_libs: [
+        "SettingsLibDisplayUtils",
+        "SettingsLibRestrictedLockUtils",
+        "SystemUILogLib",
+        "SystemUIPluginLib",
+        "SystemUISharedLib",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "com.android.systemui.brightness_api",
         "com.android.systemui.brightness_main",
         "com.android.systemui.log.table-api",
+        "com.android.systemui.user.data-api",
+        "com.android.systemui.util.policy-api",
+        "junit",
+        "kotlinx_coroutines",
+        "mockito",
     ],
 }
 
