@@ -110,22 +110,9 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     // 'adb shell setprop persist.log.tag.LogicalDisplayMapper DEBUG && adb reboot'
     private static final boolean DEBUG = DebugUtils.isDebuggable(TAG);
 
-    /**
-     * Event mask for {@link DisplayManagerInternal.MultiDisplayListener}
-     * clients (WindowManager)
-     */
-    private static final int DISPLAYS_LISTENER_EVENT_MASK = LOGICAL_DISPLAY_EVENT_ADDED
-            | LOGICAL_DISPLAY_EVENT_BASIC_CHANGED
-            | LOGICAL_DISPLAY_EVENT_REMOVED
-            | LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
-
     private static final int TIMEOUT_STATE_TRANSITION_MILLIS = 500;
 
     private static final int MSG_TRANSITION_TO_PENDING_DEVICE_STATE = 1;
-
-    private static final int UPDATE_STATE_NEW = 0;
-    private static final int UPDATE_STATE_TRANSITION = 1;
-    private static final int UPDATE_STATE_UPDATED = 2;
 
     private static int sNextNonDefaultDisplayId = DEFAULT_DISPLAY + 1;
 
@@ -167,9 +154,6 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     private final SparseArray<LogicalDisplay> mLogicalDisplays =
             new SparseArray<LogicalDisplay>();
 
-    // Cache whether or not the display was enabled on the last update.
-    private final SparseBooleanArray mDisplaysEnabledCache = new SparseBooleanArray();
-
     /** Map of all display groups indexed by display group id. */
     private final SparseArray<DisplayGroup> mDisplayGroups = new SparseArray<>();
 
@@ -186,37 +170,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
 
     private final DisplayDeviceRepository mDisplayDeviceRepo;
     private final DeviceStateToLayoutMap mDeviceStateToLayoutMap;
+    private final LogicalDisplayEventController mLogicalDisplayEventController;
     private final Listener mListener;
     private final DisplayManagerService.SyncRoot mSyncRoot;
     private final LogicalDisplayMapperHandler mHandler;
     private final FoldSettingProvider mFoldSettingProvider;
     private final PowerManager mPowerManager;
     private final ModeRequestManager mModeRequestManager;
-
-    /**
-     * Has an entry for every logical display that the rest of the system has been notified about.
-     * The values are any of the {@code UPDATE_STATE_*} constant types.
-     */
-    private final SparseIntArray mUpdatedLogicalDisplays = new SparseIntArray();
-
-    /**
-     * Keeps track of all the display groups that we already told other people about. IOW, if a
-     * display group is in this array, then we *must* send change and remove notifications for it
-     * because other components know about them. Also, what this array stores is a change counter
-     * for each group, so we know if the group itself has changes since we last sent out a
-     * notification.  See {@link DisplayGroup#getChangeCountLocked}.
-     */
-    private final SparseIntArray mUpdatedDisplayGroups = new SparseIntArray();
-
-    /**
-     * Array used in {@link #updateLogicalDisplaysLocked} to track events that need to be sent out.
-     */
-    private final SparseIntArray mLogicalDisplaysToUpdate = new SparseIntArray();
-
-    /**
-     * Array used in {@link #updateLogicalDisplaysLocked} to track events that need to be sent out.
-     */
-    private final SparseIntArray mDisplayGroupsToUpdate = new SparseIntArray();
 
     /**
      * ArrayMap of display device unique ID to virtual device ID. Used in {@link
@@ -272,6 +232,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         mHandler = new LogicalDisplayMapperHandler(handler.getLooper());
         mDisplayDeviceRepo = repo;
         mListener = listener;
+        mLogicalDisplayEventController = new LogicalDisplayEventController();
         mFoldSettingProvider = foldSettingProvider;
         mSingleDisplayDemoMode = SystemProperties.getBoolean("persist.demo.singledisplay", false);
         mSupportsConcurrentInternalDisplays = context.getResources().getBoolean(
@@ -919,12 +880,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             assignDisplayGroupLocked(display);
 
             final DisplayInfo newDisplayInfo = display.getDisplayInfoLocked();
-            final int updateState = mUpdatedLogicalDisplays.get(displayId, UPDATE_STATE_NEW);
-            final boolean wasPreviouslyUpdated = updateState != UPDATE_STATE_NEW;
-            final boolean wasPreviouslyEnabled = mDisplaysEnabledCache.get(displayId);
+            final boolean wasPreviouslyUpdated =
+                    mLogicalDisplayEventController.wasDisplayPreviouslyUpdated(displayId);
+            final boolean wasPreviouslyEnabled =
+                    mLogicalDisplayEventController.wasDisplayPreviouslyEnabled(displayId);
             final boolean isCurrentlyEnabled = display.isEnabledLocked();
-            int logicalDisplayEventMask = mLogicalDisplaysToUpdate
-                    .get(displayId, LOGICAL_DISPLAY_EVENT_BASE);
+            int logicalDisplayEventMask =
+                    mLogicalDisplayEventController.getPendingDisplayEventMask(displayId);
             boolean hasBasicInfoChanged =
                     !mTempDisplayInfo.equals(newDisplayInfo, /* compareOnlyBasicChanges */ true);
 
@@ -940,12 +902,12 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                 if (wasPreviouslyUpdated) {
                     // The display isn't actually removed from our internal data structures until
                     // after the notification is sent; see {@link #sendUpdatesForDisplaysLocked}.
-                    if (mDisplaysEnabledCache.get(displayId)) {
+                    if (wasPreviouslyEnabled) {
                         // We still need to send LOGICAL_DISPLAY_EVENT_DISCONNECTED
                         reloop = true;
                         logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_REMOVED;
                     } else {
-                        mUpdatedLogicalDisplays.delete(displayId);
+                        mLogicalDisplayEventController.removeDisplayState(displayId);
                         logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_DISCONNECTED;
                     }
                 } else {
@@ -955,7 +917,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                         mDisplayInfoCache.remove(displayId);
                     }
                 }
-                mLogicalDisplaysToUpdate.put(displayId, logicalDisplayEventMask);
+                mLogicalDisplayEventController.setDisplayEventMask(displayId,
+                        logicalDisplayEventMask);
                 continue;
 
             // The display is new.
@@ -995,8 +958,9 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                             LogicalDisplayEvent.forNonBasicDisplayPropertyChanges(
                                     mTempDisplayInfo, newDisplayInfo);
                 }
-                // The display is involved in a display layout transition
-            } else if (updateState == UPDATE_STATE_TRANSITION) {
+
+            // The display is involved in a display layout transition
+            } else if (mLogicalDisplayEventController.isDisplayStateInTransition(displayId)) {
                 logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION;
 
             // Display frame rate overrides changed.
@@ -1017,8 +981,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                         LogicalDisplayEvent.forNonBasicDisplayPropertyChanges(
                                 mTempNonOverrideDisplayInfo, mTempDisplayInfo);
             }
-            mLogicalDisplaysToUpdate.put(displayId, logicalDisplayEventMask);
-            mUpdatedLogicalDisplays.put(displayId, UPDATE_STATE_UPDATED);
+            mLogicalDisplayEventController.setDisplayEventMask(displayId, logicalDisplayEventMask);
+            mLogicalDisplayEventController.setDisplayStateUpdated(displayId);
         }
 
         // Go through the groups and do the same thing. We do this after displays since group
@@ -1028,21 +992,27 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         for (int i = mDisplayGroups.size() - 1; i >= 0; i--) {
             final int groupId = mDisplayGroups.keyAt(i);
             final DisplayGroup group = mDisplayGroups.valueAt(i);
-            final boolean wasPreviouslyUpdated = mUpdatedDisplayGroups.indexOfKey(groupId) > -1;
+            final boolean wasPreviouslyUpdated =
+                mLogicalDisplayEventController.wasDisplayGroupPreviouslyUpdated(groupId);
             final int changeCount = group.getChangeCountLocked();
+            final int previousChangeCount =
+                    mLogicalDisplayEventController.getDisplayGroupPreviousChangeCount(groupId);
 
             if (group.isEmptyLocked()) {
-                mUpdatedDisplayGroups.delete(groupId);
+                mLogicalDisplayEventController.removeDisplayGroupChangeCount(groupId);
                 if (wasPreviouslyUpdated) {
-                    mDisplayGroupsToUpdate.put(groupId, DISPLAY_GROUP_EVENT_REMOVED);
+                    mLogicalDisplayEventController.setDisplayGroupEvent(groupId,
+                            DISPLAY_GROUP_EVENT_REMOVED);
                 }
                 continue;
             } else if (!wasPreviouslyUpdated) {
-                mDisplayGroupsToUpdate.put(groupId, DISPLAY_GROUP_EVENT_ADDED);
-            } else if (mUpdatedDisplayGroups.get(groupId) != changeCount) {
-                mDisplayGroupsToUpdate.put(groupId, DISPLAY_GROUP_EVENT_CHANGED);
+                mLogicalDisplayEventController.setDisplayGroupEvent(groupId,
+                        DISPLAY_GROUP_EVENT_ADDED);
+            } else if (previousChangeCount != changeCount) {
+                mLogicalDisplayEventController.setDisplayGroupEvent(groupId,
+                        DISPLAY_GROUP_EVENT_CHANGED);
             }
-            mUpdatedDisplayGroups.put(groupId, changeCount);
+            mLogicalDisplayEventController.setDisplayGroupChangeCount(groupId, changeCount);
         }
 
         // Send the multi-display listener updates, here the order of the events does not matter,
@@ -1082,8 +1052,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         sendUpdatesForGroupsLocked(DISPLAY_GROUP_EVENT_CHANGED);
         sendUpdatesForGroupsLocked(DISPLAY_GROUP_EVENT_REMOVED);
 
-        mLogicalDisplaysToUpdate.clear();
-        mDisplayGroupsToUpdate.clear();
+        mLogicalDisplayEventController.clearPendingEvents();
 
         if (reloop) {
             if (isSecondLoop) {
@@ -1098,14 +1067,16 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * Send the specified message for all relevant displays in the specified display-to-message map.
      */
     private void sendUpdatesForDisplaysLocked(int eventMask) {
-        for (int i = mLogicalDisplaysToUpdate.size() - 1; i >= 0; --i) {
-            final int logicalDisplayEventMask = mLogicalDisplaysToUpdate.valueAt(i);
+        SparseIntArray logicalDisplaysToUpdate =
+                mLogicalDisplayEventController.getPendingLogicalDisplayEvents();
+        for (int i = logicalDisplaysToUpdate.size() - 1; i >= 0; --i) {
+            final int logicalDisplayEventMask = logicalDisplaysToUpdate.valueAt(i);
             final int eventsToDispatch = eventMask & logicalDisplayEventMask;
             if (eventsToDispatch == 0) {
                 continue;
             }
 
-            final int id = mLogicalDisplaysToUpdate.keyAt(i);
+            final int id = logicalDisplaysToUpdate.keyAt(i);
             final LogicalDisplay display = getDisplayLocked(id);
             if (DEBUG) {
                 final DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
@@ -1115,9 +1086,9 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             }
 
             if ((eventsToDispatch & LOGICAL_DISPLAY_EVENT_ADDED) != 0) {
-                mDisplaysEnabledCache.put(id, true);
+                mLogicalDisplayEventController.setDisplayEnabled(id);
             } else if ((eventsToDispatch & LOGICAL_DISPLAY_EVENT_REMOVED) != 0) {
-                mDisplaysEnabledCache.delete(id);
+                mLogicalDisplayEventController.removeDisplayEnabled(id);
             }
 
             if ((eventsToDispatch & LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
@@ -1132,18 +1103,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     }
 
     private void sendDisplaysListenerUpdates() {
-        // We should notify if any display has changes in DISPLAYS_LISTENER_EVENT_MASK properties
-        boolean hasChangesToNotify = false;
-        for (int i = mLogicalDisplaysToUpdate.size() - 1; i >= 0; --i) {
-            final int logicalDisplayEventMask = mLogicalDisplaysToUpdate.valueAt(i);
-            final int eventsToDispatch = DISPLAYS_LISTENER_EVENT_MASK & logicalDisplayEventMask;
-            if (eventsToDispatch != 0) {
-                hasChangesToNotify = true;
-                break;
-            }
-        }
-
-        if (hasChangesToNotify) {
+        if (mLogicalDisplayEventController.hasPendingDisplaysChangedEvent()) {
             mListener.onDisplaysChangedLocked();
         }
     }
@@ -1152,13 +1112,15 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * Send the specified message for all relevant display groups in the specified message map.
      */
     private void sendUpdatesForGroupsLocked(int msg) {
-        for (int i = mDisplayGroupsToUpdate.size() - 1; i >= 0; --i) {
-            final int currMsg = mDisplayGroupsToUpdate.valueAt(i);
+        SparseIntArray displayGroupsToUpdate =
+                mLogicalDisplayEventController.getPendingDisplayGroupEvents();
+        for (int i = displayGroupsToUpdate.size() - 1; i >= 0; --i) {
+            final int currMsg = displayGroupsToUpdate.valueAt(i);
             if (currMsg != msg) {
                 continue;
             }
 
-            final int id = mDisplayGroupsToUpdate.keyAt(i);
+            final int id = displayGroupsToUpdate.keyAt(i);
             mListener.onDisplayGroupEventLocked(id, msg);
             if (msg == DISPLAY_GROUP_EVENT_REMOVED) {
                 // We wait until we sent the EVENT_REMOVED event before actually removing the
@@ -1346,7 +1308,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                 // the device state, or remove the transitioning marker if the state change is
                 // ending.
                 logicalDisplay.setIsInTransitionLocked(transitionValue);
-                mUpdatedLogicalDisplays.put(displayId, UPDATE_STATE_TRANSITION);
+                mLogicalDisplayEventController.setDisplayStateInTransition(displayId);
             }
         }
     }
