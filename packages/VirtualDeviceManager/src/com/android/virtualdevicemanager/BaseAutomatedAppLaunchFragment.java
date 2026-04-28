@@ -18,6 +18,7 @@ package com.android.virtualdevicemanager;
 
 import static android.companion.virtual.computercontrol.ComputerControlSession.RESULT_STOP_AUTOMATION;
 
+import android.app.Activity;
 import android.app.ActivityOptions;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -106,7 +107,10 @@ public abstract class BaseAutomatedAppLaunchFragment extends DialogFragment {
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQUEST_CODE_LAUNCH_TARGET_INTENT) {
             // Close the session if the launch was successful.
-            mResultReceiver.send(resultCode, null);
+            // Force RESULT_OK to ensure the session is closed with USER_INITIATED reason,
+            // as startIntentSenderForResult may return RESULT_CANCELED for new task launches
+            // even if successful.
+            mResultReceiver.send(Activity.RESULT_OK, null);
             requireActivity().finish();
         }
     }
