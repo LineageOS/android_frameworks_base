@@ -28,6 +28,7 @@ import android.graphics.RectF;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.policy.ScreenDecorationsUtils;
@@ -534,7 +535,7 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
      * Determines the height for the bubble, ensuring a minimum height. If the height should be as
      * big as available, returns {@link #MAX_HEIGHT}.
      */
-    public float getExpandedViewHeight(BubbleViewProvider bubble) {
+    public float getExpandedViewHeight(@Nullable BubbleViewProvider bubble) {
         boolean isOverflow = bubble == null || BubbleOverflow.KEY.equals(bubble.getKey());
         if (isOverflow && showBubblesVertically() && !mDeviceConfig.isLargeScreen()) {
             // overflow in landscape on phone is max
