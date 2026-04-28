@@ -94,6 +94,7 @@ import static android.view.contentprotection.flags.Flags.createAccessibilityOver
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_DISPLAY_SWITCH;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_UNKNOWN;
 import static com.android.server.policy.Flags.brightnessDialogOverrideToast;
+import static com.android.server.policy.Flags.brightnessKeysTargetDefaultDisplay;
 import static com.android.server.policy.Flags.wearKeyguardDrawnTimeoutOnBootConfig;
 import static com.android.server.policy.SingleKeyGestureEvent.ACTION_CANCEL;
 import static com.android.server.policy.SingleKeyGestureEvent.ACTION_COMPLETE;
@@ -300,6 +301,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     // NOTE: When updating the valid range of any of these behaviors, and if that behavior has a
     // Settings key associated to it for dynamic update, update its valid Settings value range in
     // android.provider.settings.validators.GlobalSettingsValidators.
+
+    // must match: config_brightnessFallbackBehavior in config.xml
+    static final int BRIGHTNESS_FALLBACK_BEHAVIOR_TARGET_DEFAULT = 0;
+    static final int BRIGHTNESS_FALLBACK_BEHAVIOR_IGNORE = 1;
 
     // must match: config_shortPressOnPowerBehavior in config.xml
     // The config value can be overridden using Settings.Global.POWER_BUTTON_SHORT_PRESS
@@ -591,6 +596,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     int mLongPressOnBackBehavior;
     int mShortPressOnSleepBehavior;
     int mShortPressOnWindowBehavior;
+    int mBrightnessFallbackBehavior;
     boolean mStylusButtonsEnabled = true;
     boolean mKidsModeEnabled;
     boolean mHasSoftInput = false;
@@ -2356,6 +2362,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         mLongPressOnBackBehavior = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_longPressOnBackBehavior);
 
+        mBrightnessFallbackBehavior = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_brightnessFallbackBehavior);
+
         mLongPressOnPowerBehavior = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_longPressOnPowerBehavior);
         mLongPressOnPowerAssistantTimeoutMs = mContext.getResources().getInteger(
@@ -3673,6 +3682,34 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
     private void changeDisplayBrightnessValue(int displayId, int direction) {
         int screenDisplayId = displayId < 0 ? DEFAULT_DISPLAY : displayId;
+
+        if (brightnessKeysTargetDefaultDisplay()) {
+            final Display display = mDisplayManager.getDisplay(screenDisplayId);
+            if (display == null || !display.isInternal()) {
+                if (mBrightnessFallbackBehavior == BRIGHTNESS_FALLBACK_BEHAVIOR_IGNORE) {
+                    if (DEBUG_INPUT) {
+                        Slog.d(TAG, "Ignoring brightness change on external display "
+                                + "due to config_brightnessFallbackBehavior");
+                    }
+                    return;
+                }
+
+                if (DEBUG_INPUT) {
+                    Slog.d(TAG, "Display is not internal, "
+                            + "attempting to change default display brightness instead");
+                }
+
+                screenDisplayId = DEFAULT_DISPLAY;
+                final Display defaultDisplay = mDisplayManager.getDisplay(DEFAULT_DISPLAY);
+                if (defaultDisplay == null || !defaultDisplay.isInternal()) {
+                    if (DEBUG_INPUT) {
+                        Slog.d(TAG, "Ignoring brightness change "
+                                + "because the default display isn't an internal display");
+                    }
+                    return;
+                }
+            }
+        }
 
         float minLinearBrightness = mPowerManager.getBrightnessConstraint(
                 screenDisplayId, PowerManager.BRIGHTNESS_CONSTRAINT_TYPE_MINIMUM);

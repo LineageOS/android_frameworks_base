@@ -48,6 +48,7 @@ import static com.android.server.policy.PhoneWindowManager.LONG_PRESS_POWER_SHUT
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -576,6 +577,24 @@ class TestPhoneWindowManager {
     void verifyNewBrightness(float newBrightness) {
         verify(mDisplayManager).setBrightness(Mockito.eq(0),
                 AdditionalMatchers.eq(newBrightness, 0.001f));
+    }
+
+    void overrideDisplayIsInternal(int displayId, boolean isInternal) {
+        Display display = mock(Display.class);
+        doReturn(isInternal).when(display).isInternal();
+        doReturn(display).when(mDisplayManager).getDisplay(eq(displayId));
+    }
+
+    void overrideBrightnessFallbackBehavior(int behavior) {
+        mPhoneWindowManager.mBrightnessFallbackBehavior = behavior;
+    }
+
+    void verifyNoBrightnessChange() {
+        verify(mDisplayManager, never()).setBrightness(anyInt(), anyFloat());
+    }
+
+    void verifyBrightnessChanged(int displayId) {
+        verify(mDisplayManager).setBrightness(eq(displayId), anyFloat());
     }
 
     void setPhoneCallIsInProgress() {
