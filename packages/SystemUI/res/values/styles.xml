@@ -563,6 +563,11 @@
         <item name="android:windowExitAnimation">@anim/instant_fade_out</item>
     </style>
 
+    <style name="Animation.BrightnessSystemUiDialog">
+        <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:windowExitAnimation">@android:anim/fade_out</item>
+    </style>
+
     <style name="Theme.SystemUI.QuickSettings.Dialog" parent="@style/Theme.SystemUI.Dialog.QuickSettings">
     </style>
 

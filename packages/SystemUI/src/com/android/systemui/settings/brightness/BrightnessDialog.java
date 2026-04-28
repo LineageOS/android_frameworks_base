@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.ComposeView;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
+import com.android.systemui.brightness.dialog.shared.flag.BrightnessSystemUiDialogFlag;
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel;
 import com.android.systemui.broadcast.BroadcastSender;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -108,6 +109,7 @@ public class BrightnessDialog extends ComponentActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        BrightnessSystemUiDialogFlag.assertInLegacyMode();
         super.onCreate(savedInstanceState);
         if (brightnessDialogOnSystemUser() && getUserId() != UserHandle.USER_SYSTEM) {
             requestFinish();

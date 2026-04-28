@@ -22,9 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.android.compose.theme.PlatformTheme
+import com.android.systemui.brightness.dialog.shared.BrightnessDialogDimensions
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
 import com.android.systemui.brightness.ui.compose.ContainerColors
@@ -68,22 +68,10 @@ class ComposableProvider(
             brightnessSliderViewModelFactory = brightnessSliderViewModelFactory,
             dimensions =
                 if (isExpandedAudioTileDetailsEnabled) {
-                    expandedAudioDialogDimensions
+                    BrightnessDialogDimensions.expandedAudioDialogDimensions
                 } else {
                     BrightnessSliderDimensions.Default
                 },
         )
     }
 }
-
-private val expandedAudioDialogDimensions =
-    BrightnessSliderDimensions(
-        iconSize = DpSize(24.dp, 24.dp),
-        thumbHeight = 40.dp,
-        thumbWidth = 3.dp,
-        trackHeight = 32.dp,
-        verticalPadding = (-4).dp,
-        backgroundRoundedCorner = 28.dp,
-        backgroundFrameWidth = 12.dp,
-        backgroundFrameHeight = 4.dp,
-    )
