@@ -26,6 +26,7 @@ import android.util.ArrayMap;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
+
 import java.util.Map;
 import java.util.Objects;
 
@@ -140,7 +141,10 @@ public class FakeSettingsProvider extends MockContentProvider {
         final int myUserId = UserHandle.getCallingUserId();
         int userId = extras.getInt(Settings.CALL_METHOD_USER_KEY, myUserId);
         // Many tests write settings before initializing users, so treat USER_NULL as current user.
-        if (userId == UserHandle.USER_CURRENT || userId == UserHandle.USER_NULL) {
+        // Also handle USER_CURRENT (-2) and USER_CURRENT_OR_SELF (-3) by resolving to current user.
+        if (userId == UserHandle.USER_CURRENT
+                || userId == UserHandle.USER_CURRENT_OR_SELF
+                || userId == UserHandle.USER_NULL) {
             return myUserId;
         }
         if (userId < 0) {

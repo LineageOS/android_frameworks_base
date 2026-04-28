@@ -122,8 +122,11 @@ public class FakeSettingsProviderTest {
         Settings.Secure.putStringForUser(mCr, SECURE_SETTING, "newValue3", UserHandle.USER_CURRENT);
         assertEquals("newValue3", Settings.Secure.getString(mCr, SECURE_SETTING));
 
+        Settings.Secure.putStringForUser(mCr, SECURE_SETTING, "newValue4",
+                UserHandle.USER_CURRENT_OR_SELF);
+        assertEquals("newValue4", Settings.Secure.getString(mCr, SECURE_SETTING));
+
         assertUserHandleUnsupported(UserHandle.ALL, SECURE_SETTING);
-        assertUserHandleUnsupported(UserHandle.CURRENT_OR_SELF, SECURE_SETTING);
 
         Settings.Global.putStringForUser(mCr, GLOBAL_SETTING, "globalSetting", 42);
         assertEquals("globalSetting", Settings.Global.getStringForUser(mCr, GLOBAL_SETTING, 1));
