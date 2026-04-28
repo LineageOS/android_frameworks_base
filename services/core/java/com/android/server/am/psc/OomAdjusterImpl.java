@@ -1372,6 +1372,8 @@ public class OomAdjusterImpl extends OomAdjuster {
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making instrumentation: " + app);
             }
+
+            // LINT.IfChange(computeOomAdjLSP_isReceivingBroadcast)
         } else if (isReceivingBroadcast(app)) {
             // TODO: b/476480930 - Not every running receiver needs to elevated in importance.
             //  Update this policy and the ProcessStateController API to distinguish different
@@ -1385,9 +1387,13 @@ public class OomAdjusterImpl extends OomAdjuster {
             schedGroup = app.getReceivers().getBroadcastReceiverSchedGroup();
             app.setAdjType("broadcast");
             procState = ActivityManager.PROCESS_STATE_RECEIVER;
+            // LINT.ThenChange(
+            //     ProcStateController.java:ProcessEdge_evaluateReceivingBroadcastPolicy)
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making broadcast: " + app);
             }
+
+            // LINT.IfChange(computeOomAdjLSP_hasExecutingServices)
         } else if (psr.hasExecutingServices()) {
             // An app that is currently executing a service callback also
             // counts as being in the foreground.
@@ -1395,6 +1401,9 @@ public class OomAdjusterImpl extends OomAdjuster {
             schedGroup = psr.isExecServicesFg() ? SCHED_GROUP_DEFAULT : SCHED_GROUP_BACKGROUND;
             app.setAdjType("exec-service");
             procState = PROCESS_STATE_SERVICE;
+            // LINT.ThenChange(
+            //     ProcStateController.java:ProcessEdge_evaluateHasExecutingServicesPolicy)
+
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making exec-service: " + app);
             }
