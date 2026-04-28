@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -51,7 +52,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.pipeline.mobile.ui.compose.TextIcon
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.DualSim
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.StackedMobileIconViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.BarBaseHeightFiveBarsSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.BarBaseHeightFourBarsSp
@@ -90,7 +93,7 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
     Row(
         horizontalArrangement = horizontalArrangement,
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(horizontal = padding),
+        modifier = modifier,
     ) {
         if (viewModel.activityContainerVisible) {
             ActivityIndicators(
@@ -106,13 +109,23 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
             CompositionLocalProvider(LocalContext provides ratContext) {
                 val height = with(LocalDensity.current) { IconHeightSp.toDp() }
                 val paddingEnd = with(LocalDensity.current) { RatIndicatorPaddingSp.toDp() }
-                Image(
-                    painter = painterResource(it.resId),
-                    contentDescription = it.contentDescription?.load(),
-                    modifier = Modifier.height(height).padding(end = paddingEnd),
-                    colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
-                    contentScale = ContentScale.FillHeight,
-                )
+                when (it) {
+                    is NetworkType.Drawable -> {
+                        Image(
+                            painter = painterResource(it.wrapped.resId),
+                            contentDescription = it.wrapped.contentDescription?.load(),
+                            modifier = Modifier.height(height).padding(end = paddingEnd),
+                            colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
+                            contentScale = ContentScale.FillHeight,
+                        )
+                    }
+
+                    is NetworkType.Text -> {
+                        it.text.load()?.let { text ->
+                            TextIcon(text = text, modifier = Modifier.padding(end = paddingEnd))
+                        }
+                    }
+                }
             }
         }
 
@@ -276,7 +289,7 @@ private object FiveBarsDimensions :
 private object StackedMobileIconDimensions {
     // Common dimensions
     val IconHeightSp = 12.sp
-    val IconPaddingSp = 4.sp
+    val IconPaddingSp = 3.sp
     val IconSpacingSp = 2.sp
     val BarsVerticalPaddingSp = 1.5.sp
     val BarsLevelIncrementSp = 1.sp

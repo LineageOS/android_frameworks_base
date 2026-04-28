@@ -20,6 +20,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 
 /** View state for describing the system's current mobile cellular connections. */
 interface MobileIconsState : Activatable {
@@ -39,7 +40,7 @@ interface MobileIconState : Activatable {
     val contentDescription: MobileContentDescription?
     val roaming: Boolean
     /** The RAT icon (LTE, 3G, 5G, etc) to be displayed. Null if we shouldn't show anything */
-    val networkTypeIcon: Icon.Resource?
+    val networkTypeIcon: NetworkType?
     /** The slice attribution. Drawn as a background layer */
     val networkTypeBackground: Icon.Resource?
     val activityInVisible: Boolean
