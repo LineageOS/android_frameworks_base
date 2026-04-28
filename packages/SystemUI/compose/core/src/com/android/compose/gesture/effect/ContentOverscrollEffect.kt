@@ -34,6 +34,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+import com.android.compose.gesture.DynamicFlingSpringFlag
 import com.android.compose.gesture.DynamicFlingSpringFlag.FLAG_NAMES
 import com.android.compose.ui.util.HorizontalSpaceVectorConverter
 import com.android.compose.ui.util.SpaceVectorConverter
@@ -74,12 +75,15 @@ interface ContentOverscrollEffect : OverscrollEffect {
 }
 
 open class BaseContentOverscrollEffect(
-    private val animationScope: CoroutineScope,
+    animationScope: CoroutineScope,
     private val animationSpec: AnimationSpec<Float>,
+    distanceConverter: OverscrollDistanceConverter? = null,
 ) : ContentOverscrollEffect {
 
     private val overscrollAnimation =
         when {
+            distanceConverter != null && DynamicFlingSpringFlag.isEnabled ->
+                TransformingOverscrollAnimation(distanceConverter)
             stlFlingAnimationConsumeOvershoot() -> InstantResumableAnimation()
             else -> LegacyOverscrollAnimation(animationScope)
         }
@@ -374,6 +378,7 @@ private class LegacyOverscrollAnimation(private val animationScope: CoroutineSco
  * MutableState, and can thus be copied on each new animation start.
  */
 private class InstantResumableAnimation : OverscrollAnimation {
+
     private var animationState by mutableStateOf(AnimationState(initialValue = 0f))
 
     override val rawDistance
@@ -400,6 +405,54 @@ private class InstantResumableAnimation : OverscrollAnimation {
             animationState.copy(
                 lastFrameTimeNanos = lastFrameTimeNanos,
                 velocity = animationState.velocity + rawVelocity,
+            )
+
+        val thisState = animationState
+        thisState.animateTo(0f, animationSpec, sequentialAnimation = true) {
+            if (stlFlingDelegateUseTargetContent() && animationState != thisState) {
+                // when the `animationState` changed underneath, a subsequent [snapToRawDistance] or
+                // [animateVisualDistanceToZero] was called.
+
+                // In this case, abort the animation (no-one is reading the value anymore)
+                cancelAnimation()
+            }
+        }
+    }
+}
+
+private class TransformingOverscrollAnimation(converter: OverscrollDistanceConverter) :
+    OverscrollAnimation, OverscrollDistanceConverter by converter {
+    init {
+        DynamicFlingSpringFlag.assertInNewMode()
+    }
+
+    // the [animationState] tracks the *visual* distance.
+    private var animationState by mutableStateOf(AnimationState(initialValue = 0f))
+
+    override val rawDistance
+        get() = visualDistance.toRaw
+
+    override val visualDistance: VisualDistance
+        get() = VisualDistance(animationState.value)
+
+    override val isRunning
+        get() = animationState.isRunning
+
+    override fun snapToRawDistance(distance: RawDistance) {
+        animationState = AnimationState(distance.toVisual.value)
+    }
+
+    override suspend fun animateDistanceToZero(
+        animationSpec: AnimationSpec<Float>,
+        rawVelocity: Float,
+        lastFrameTimeNanos: Long,
+    ) {
+        val visualVelocity = rawDistance.toVisualVelocity(rawVelocity)
+
+        animationState =
+            animationState.copy(
+                lastFrameTimeNanos = lastFrameTimeNanos,
+                velocity = animationState.velocity + visualVelocity,
             )
 
         val thisState = animationState

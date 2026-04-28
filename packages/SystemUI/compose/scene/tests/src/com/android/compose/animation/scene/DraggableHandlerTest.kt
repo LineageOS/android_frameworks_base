@@ -109,7 +109,13 @@ class DraggableHandlerTest(flags: FlagsParameterization) {
             )
 
         val defaultEffectFactory =
-            OffsetOverscrollEffectFactory(testScope, MotionScheme.standard().defaultSpatialSpec())
+            OffsetOverscrollEffectFactory(
+                testScope,
+                MotionScheme.standard().defaultSpatialSpec(),
+                // Use the legacy overscroll behavior, until DynamicFlingSpringFlag is cleaned
+                // up.
+                null,
+            )
 
         var layoutDirection = LayoutDirection.Rtl
             set(value) {

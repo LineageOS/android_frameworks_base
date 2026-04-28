@@ -30,11 +30,13 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.compose.gesture.effect.OffsetOverscrollEffect.Companion.DefaultMaxDistance
+import com.android.compose.gesture.DynamicFlingSpringFlag
+import com.android.compose.gesture.effect.ProgressConverter.Companion.linear
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 
@@ -42,12 +44,13 @@ import kotlinx.coroutines.CoroutineScope
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberOffsetOverscrollEffect(
-    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec(),
-    maxDistance: Dp = DefaultMaxDistance,
+    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
 ): OffsetOverscrollEffect {
+    val overscrollDistanceConverter = rememberOverscrollDistanceConverter()
+
     val animationScope = rememberCoroutineScope()
-    return remember(animationScope, animationSpec, maxDistance) {
-        OffsetOverscrollEffect(animationScope, animationSpec, maxDistance)
+    return remember(animationScope, animationSpec, overscrollDistanceConverter) {
+        OffsetOverscrollEffect(animationScope, animationSpec, overscrollDistanceConverter)
     }
 }
 
@@ -56,20 +59,31 @@ fun rememberOffsetOverscrollEffect(
 fun rememberOffsetOverscrollEffectFactory(
     animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
 ): OverscrollFactory {
+    val overscrollDistanceConverter = rememberOverscrollDistanceConverter()
     val animationScope = rememberCoroutineScope()
-    return remember(animationScope, animationSpec) {
-        OffsetOverscrollEffectFactory(animationScope, animationSpec)
+    return remember(animationScope, animationSpec, overscrollDistanceConverter) {
+        OffsetOverscrollEffectFactory(animationScope, animationSpec, overscrollDistanceConverter)
     }
+}
+
+@Composable
+private fun rememberOverscrollDistanceConverter(): OverscrollDistanceConverter? {
+    if (!DynamicFlingSpringFlag.isEnabled) return null
+
+    val density = LocalDensity.current
+    return remember(density) { with(density) { TanhOverscrollDistanceConverter() } }
 }
 
 data class OffsetOverscrollEffectFactory(
     private val animationScope: CoroutineScope,
     private val animationSpec: AnimationSpec<Float>,
+    private val distanceConverter: OverscrollDistanceConverter?,
 ) : OverscrollFactory {
     override fun createOverscrollEffect(): OverscrollEffect {
         return OffsetOverscrollEffect(
             animationScope = animationScope,
             animationSpec = animationSpec,
+            distanceConverter = distanceConverter,
         )
     }
 }
@@ -78,8 +92,16 @@ data class OffsetOverscrollEffectFactory(
 class OffsetOverscrollEffect(
     animationScope: CoroutineScope,
     animationSpec: AnimationSpec<Float>,
-    maxDistance: Dp = DefaultMaxDistance,
-) : BaseContentOverscrollEffect(animationScope, animationSpec) {
+    distanceConverter: OverscrollDistanceConverter? = null,
+) : BaseContentOverscrollEffect(animationScope, animationSpec, distanceConverter) {
+    private val useVisualDistance = distanceConverter != null
+
+    init {
+        if (useVisualDistance) {
+            DynamicFlingSpringFlag.assertInNewMode()
+        }
+    }
+
     override val node: DelegatableNode =
         object : Modifier.Node(), LayoutModifierNode {
             override fun MeasureScope.measure(
@@ -89,7 +111,16 @@ class OffsetOverscrollEffect(
                 val placeable = measurable.measure(constraints)
                 return layout(placeable.width, placeable.height) {
                     val offsetPx =
-                        computeOffset(density = this@measure, rawDistance.value, maxDistance)
+                        if (useVisualDistance) {
+                            visualDistance.value.toInt()
+                        } else {
+                            computeOffset(
+                                density = this@measure,
+                                rawDistance.value,
+                                DefaultMaxDistance,
+                            )
+                        }
+
                     if (offsetPx != 0) {
                         placeable.placeWithLayer(
                             with(requireConverter()) { offsetPx.toIntOffset() }
