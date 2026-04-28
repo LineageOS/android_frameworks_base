@@ -22,10 +22,11 @@ import com.google.android.apps.ai.icons.clockwalk.aidl.generator.IClockGeneratio
 import com.google.android.apps.ai.icons.clockwalk.aidl.generator.IClockGenerator;
 import com.google.android.apps.ai.icons.clockwalk.aidl.assets.IAssetManager;
 import com.google.android.apps.ai.icons.clockwalk.aidl.assets.IClockAssetCallback;
+import com.google.android.apps.ai.icons.clockwalk.aidl.generator.IClockwalkAuthenticationCallback;
 
 interface IClockwalkService {
-  /** Initializes the generation pipeline for a client */
-  IClockGenerator initializeGenerator(in IClockGenerationCallback callback);
+  /** Initializes the generation and authentication pipeline for a client */
+  IClockGenerator initializeGenerator(in IClockGenerationCallback callback, in IClockwalkAuthenticationCallback authCallback);
 
   /** Initializes asset manager */
   IAssetManager initializeAssets(in IClockAssetCallback callback);
