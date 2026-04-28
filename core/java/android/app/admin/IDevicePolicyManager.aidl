@@ -342,6 +342,7 @@ interface IDevicePolicyManager {
 
     void setLocationEnabled(in ComponentName who, boolean locationEnabled);
 
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.SET_TIME)")
     boolean setTime(in ComponentName who, String callerPackageName, long millis);
     boolean setTimeZone(in ComponentName who, String callerPackageName, String timeZone);
 
