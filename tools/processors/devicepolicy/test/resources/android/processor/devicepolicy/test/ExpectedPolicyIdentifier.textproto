@@ -21,27 +21,7 @@ policy_metadata {
 }
 
 
-policy_metadata {
-  identifier {
-    field_name: "SIMPLE_PACKAGE_POLICY"
-    class_name: "PackagePolicy"
-    package_name: "android.app.admin.policies"
-  }
-  type {
-    class_name: "PackageIdentifier"
-    package_name: "android.app.admin"
-  }
-  documentation: "Test policy for Package"
-  type_specific_metadata {
-    package_metadata {
-      resolution_mechanism {
-            custom: true
-      }
-    }
-  }
-  allowed_scopes: POLICY_SCOPE_USER
-  affected_resource: RESOURCE_DEVICE_WIDE
-}
+
 policy_metadata {
   identifier {
     field_name: "SIMPLE_PACKAGE_LIST_POLICY"
