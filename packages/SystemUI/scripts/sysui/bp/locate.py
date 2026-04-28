@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import os
+import pathlib
 
 def find_bp_files(*root_dirs):
     """
@@ -31,5 +32,5 @@ def find_bp_files(*root_dirs):
     for root_dir in root_dirs:
         for root, _, files in os.walk(root_dir):
             if "Android.bp" in files:
-                bp_files.append(os.path.abspath(os.path.join(root, "Android.bp")))
+                bp_files.append(pathlib.Path(root) / "Android.bp")
     return bp_files
