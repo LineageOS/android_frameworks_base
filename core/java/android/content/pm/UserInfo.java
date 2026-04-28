@@ -552,6 +552,11 @@ public class UserInfo implements Parcelable {
                             && Resources.getSystem().getBoolean(com.android.internal.R.bool
                                     .config_supportPrivateProfileOnNonMainUser));
         }
+        if (UserManager.isUserTypeRestricted(userType)) {
+            return android.multiuser.Flags.restrictedProfilesForAdmins()
+                    ? isAdmin()
+                    : isMainUnlogged();
+        }
         // Other types of profiles currently can only be created for the MainUser since we haven't
         // yet expanded their support.
         return isMainUnlogged();

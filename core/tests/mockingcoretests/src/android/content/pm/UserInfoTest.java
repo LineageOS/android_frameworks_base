@@ -243,6 +243,40 @@ public final class UserInfoTest {
     }
 
     @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_RESTRICTED_PROFILES_FOR_ADMINS)
+    public void testCanHaveProfileOfType_restrictedProfile_flagRestrictedProfilesForAllDisabled() {
+        expectCannotHaveProfileOfType("regular user",
+                createTestUserInfo(FLAG_FULL),
+                USER_TYPE_FULL_RESTRICTED);
+        expectCannotHaveProfileOfType("admin user",
+                createTestUserInfo(FLAG_FULL | FLAG_ADMIN),
+                USER_TYPE_FULL_RESTRICTED);
+        expectCanHaveProfileOfType("main user that is not admin",
+                createTestUserInfo(FLAG_FULL | FLAG_MAIN),
+                USER_TYPE_FULL_RESTRICTED);
+        expectCanHaveProfileOfType("main user that is admin",
+                createTestUserInfo(FLAG_FULL | FLAG_MAIN | FLAG_ADMIN),
+                USER_TYPE_FULL_RESTRICTED);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_RESTRICTED_PROFILES_FOR_ADMINS)
+    public void testCanHaveProfileOfType_restrictedProfile_flagRestrictedProfilesForAllEnabled() {
+        expectCannotHaveProfileOfType("regular user",
+                createTestUserInfo(FLAG_FULL),
+                USER_TYPE_FULL_RESTRICTED);
+        expectCanHaveProfileOfType("admin user",
+                createTestUserInfo(FLAG_FULL | FLAG_ADMIN),
+                USER_TYPE_FULL_RESTRICTED);
+        expectCannotHaveProfileOfType("main user that is not admin",
+                createTestUserInfo(FLAG_FULL | FLAG_MAIN),
+                USER_TYPE_FULL_RESTRICTED);
+        expectCanHaveProfileOfType("main user that is admin",
+                createTestUserInfo(FLAG_FULL | FLAG_MAIN | FLAG_ADMIN),
+                USER_TYPE_FULL_RESTRICTED);
+    }
+
+    @Test
     public void testParcelUnparcelUserInfo() throws Exception {
         UserInfo info = createUserWithAllFields();
 
