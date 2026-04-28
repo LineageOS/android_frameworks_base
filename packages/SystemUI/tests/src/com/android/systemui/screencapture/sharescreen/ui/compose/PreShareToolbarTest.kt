@@ -27,10 +27,13 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.data.repository.fakeScreenCaptureDeviceStateRepository
+import com.android.systemui.screencapture.sharescreen.domain.interactor.screenCaptureShareScreenFeaturesInteractor
 import com.android.systemui.screencapture.sharescreen.largescreen.ui.compose.PreShareToolbar
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.screenCaptureShareScreenViewModel
 import com.android.systemui.testKosmosNew
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +55,12 @@ class PreShareToolbarTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
+        kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(
+            context.resources.getBoolean(R.bool.config_enableLargeScreenScreencapture)
+        )
+
+        assumeTrue(kosmos.screenCaptureShareScreenFeaturesInteractor.isLargeScreenSharingEnabled)
+
         MockitoAnnotations.openMocks(this)
 
         viewModel = kosmos.screenCaptureShareScreenViewModel
