@@ -213,6 +213,13 @@ flag {
 }
 
 flag {
+    name: "do_not_set_native_driver_option_for_default_angle_query_result"
+    namespace: "gpu"
+    description: "If queryAngleChoice() returns default, do not pass usNativeDriver==true to EGL loader"
+    bug: "507841838"
+}
+
+flag {
     name: "enable_angle_deny_list"
     namespace: "gpu"
     description: "Whether to use native driver for apps in the denylist"
