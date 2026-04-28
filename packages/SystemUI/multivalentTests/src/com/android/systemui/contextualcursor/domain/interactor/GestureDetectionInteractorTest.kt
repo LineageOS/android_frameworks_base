@@ -85,88 +85,67 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         displayRepository.insert(createDisplayWindowProperties())
     }
 
+    // Negative case: initial state.
     @Test
     fun isShakeGestureDetected_initialStateIsFalse() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
-
             verify(mockListener, never()).onShakeGestureDetected()
         }
 
+    // Negative case: still cursor.
+    @Test
+    fun isShakeGestureDetected_standingStill() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+            simulateCursorMovement(pointsStill)
+            verify(mockListener, never()).onShakeGestureDetected()
+        }
+
+    // Negative case: small movements.
     @Test
     fun isShakeGestureDetected_smallMovements_remainsFalse() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
-
-            newCursorPosition(0f, 0f)
-            newCursorPosition(5f, 5f)
-            newCursorPosition(10f, 10f)
-            systemClock.advanceTime(100)
-
+            simulateCursorMovement(pointsSmall)
             verify(mockListener, never()).onShakeGestureDetected()
         }
 
+    // Positive case: simple shaking pattern.
     @Test
     fun isShakeGestureDetected_validShake_becomesTrue() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
-
-            simulateShake()
-
+            simulateCursorMovement(pointsSimple)
             verify(mockListener).onShakeGestureDetected()
         }
 
+    // Positive case: pencil scribble pattern.
+    @Test
+    fun isShakeGestureDetected_twistMotion_becomesTrue() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+            simulateCursorMovement(pointsScribble)
+            verify(mockListener).onShakeGestureDetected()
+        }
+
+    // Negative case: pattern similar to positive simple shaking case, except it's too slow.
     @Test
     fun isShakeGestureDetected_shakeTooLong_remainsFalse() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
-
-            newCursorPosition(0f, 0f) // T=0
-            systemClock.advanceTime(150)
-            newCursorPosition(30f, 30f) // T=150, DeltaX=30
-            systemClock.advanceTime(150)
-            newCursorPosition(0f, 0f) // T=300, DeltaX=-30, Change=1
-            systemClock.advanceTime(150)
-            newCursorPosition(30f, 30f) // T=450, DeltaX=30, Change=2
-            systemClock.advanceTime(150)
-            newCursorPosition(0f, 0f) // T=600, DeltaX=-30, Change=3
-            systemClock.advanceTime(150)
-            newCursorPosition(30f, 30f) // T=750, DeltaX=30, Change=4
-            systemClock.advanceTime(150)
-            newCursorPosition(0f, 0f) // T=900, DeltaX=-30, Change=5
-
+            simulateCursorMovement(pointsSimple, timeStepMs = 150)
             verify(mockListener, never()).onShakeGestureDetected()
         }
 
-    @Test
-    fun isShakeGestureDetected_rangeTooLarge_remainsFalse() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-
-            newCursorPosition(0f, 0f) // T=0
-            systemClock.advanceTime(10)
-            newCursorPosition(30f, 30f) // T=10, DeltaX=30
-            systemClock.advanceTime(10)
-            newCursorPosition(0f, 0f) // T=20, DeltaX=-30, Change=1
-            systemClock.advanceTime(10)
-            newCursorPosition(200f, 200f) // T=30, DeltaX=200, Change=2
-            systemClock.advanceTime(10)
-            newCursorPosition(0f, 0f) // T=40, DeltaX=-220, Change=3
-            systemClock.advanceTime(10)
-            newCursorPosition(30f, 30f) // T=50, DeltaX=30
-            systemClock.advanceTime(10)
-            newCursorPosition(0f, 0f) // T=60, DeltaX=-30, Change=1
-
-            verify(mockListener, never()).onShakeGestureDetected()
-        }
-
+    // Once a trigger is detected, there is a cooldown before detection starts again.
     @Test
     fun isShakeGestureDetected_cooldownPeriod_preventsImmediateReshake() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
 
             // First shake: Should be detected
-            simulateShake()
+            simulateCursorMovement(pointsSimple)
 
             verify(mockListener).onShakeGestureDetected()
             clearInvocations(mockListener)
@@ -177,15 +156,15 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
 
             verify(mockListener, never()).onShakeGestureDetected()
 
-            // Second shake: Advance time by less than COOLDOWN_MS (3000L), shake not detected.
-            systemClock.advanceTime(2500)
-            simulateShake()
+            // Second shake: Advance time by less than COOLDOWN_MS, shake not detected.
+            systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS / 2)
+            simulateCursorMovement(pointsSimple)
 
             verify(mockListener, never()).onShakeGestureDetected()
 
             // Third shake attempt: Should be detected as cooldown has passed
             systemClock.advanceTime(500)
-            simulateShake()
+            simulateCursorMovement(pointsSimple)
 
             verify(mockListener).onShakeGestureDetected()
         }
@@ -203,21 +182,46 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         cursorPositionRepository.addCursorPosition(CursorPosition(x, y, Display.DEFAULT_DISPLAY))
     }
 
-    private fun simulateShake() {
-        newCursorPosition(0f, 0f) // T=0
-        systemClock.advanceTime(10)
-        newCursorPosition(30f, 30f) // T=10, DeltaX=30
-        systemClock.advanceTime(10)
-        newCursorPosition(0f, 0f) // T=20, DeltaX=-30, Change=1
-        systemClock.advanceTime(10)
-        newCursorPosition(30f, 30f) // T=30, DeltaX=30, Change=2
-        systemClock.advanceTime(10)
-        newCursorPosition(0f, 0f) // T=40, DeltaX=-30, Change=3
-        systemClock.advanceTime(10)
-        newCursorPosition(30f, 30f) // T=50, DeltaX=30, Change=4
-        systemClock.advanceTime(10)
-        newCursorPosition(0f, 0f) // T=60, DeltaX=-30, Change=5
+    fun simulateCursorMovement(points: List<Pair<Float, Float>>, timeStepMs: Long = 10) {
+        points.forEach { point ->
+            newCursorPosition(point.first, point.second)
+            systemClock.advanceTime(timeStepMs)
+        }
     }
+
+    // Cursor standing still.
+    // This case should not actually generate any cursor events, but we test it here to ensure that
+    // this pattern does not break the detection.
+    val pointsStill = listOf(Pair(10f, 10f), Pair(10f, 10f), Pair(10f, 10f))
+
+    // Cursor moves in very small displacements.
+    val pointsSmall = listOf(Pair(0f, 0f), Pair(5f, 5f), Pair(10f, 10f))
+
+    // Simple shake pattern.
+    val pointsSimple =
+        listOf(
+            Pair(0f, 0f), // T=0
+            Pair(30f, 30f), // T=10, DeltaX=30
+            Pair(0f, 0f), // T=20, DeltaX=-30, Change=1
+            Pair(30f, 30f), // T=30, DeltaX=30, Change=2
+            Pair(0f, 0f), // T=40, DeltaX=-30, Change=3
+            Pair(30f, 30f), // T=50, DeltaX=30, Change=4
+            Pair(0f, 0f), // T=60, DeltaX=-30, Change=5
+        )
+
+    // Pencil scribble motion.
+    val pointsScribble =
+        listOf(
+            Pair(10f, 45f),
+            Pair(30f, 60f),
+            Pair(50f, 70f),
+            Pair(35f, 50f),
+            Pair(30f, 40f),
+            Pair(50f, 55f),
+            Pair(40f, 35f),
+            Pair(60f, 45f),
+            Pair(50f, 30f),
+        )
 
     companion object {
         private val metrics = WindowMetrics(Rect(0, 0, 2560, 1600), mock<WindowInsets>(), 2f)

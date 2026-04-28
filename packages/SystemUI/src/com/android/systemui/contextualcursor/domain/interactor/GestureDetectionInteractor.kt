@@ -25,7 +25,8 @@ import com.android.systemui.display.domain.interactor.DisplayWindowPropertiesInt
 import com.android.systemui.util.time.SystemClock
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
-import kotlin.math.sign
+import kotlin.math.hypot
+import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -65,6 +66,7 @@ constructor(
     }
 
     private fun startDetection() {
+        if (DEBUG) Log.d(TAG, "Starting detection")
         if (!enableContextualCursorDesktopEntrypoints()) {
             return
         }
@@ -83,9 +85,8 @@ constructor(
                     }
                     .scan(emptyList<TimedPosition>()) { recentPositions, newTimedPosition ->
                         val currentTime = newTimedPosition.timestamp
-                        (recentPositions.filter {
-                            currentTime - it.timestamp <= MAX_SHAKE_DURATION_MS
-                        } + newTimedPosition)
+                        (recentPositions.filter { currentTime - it.timestamp <= WINDOW_SIZE_MS } +
+                            newTimedPosition)
                     }
                     .map(::isCursorShaking)
                     .distinctUntilChanged()
@@ -111,47 +112,148 @@ constructor(
         listeners.forEach { it.onShakeGestureDetected() }
     }
 
-    // TODO: b/484184229 - This is an early version of mouse shaking detection algorithm and is
-    //  expected to evolve.
+    // TODO b/484184229 - Improve trigger detection.
+    // Given a window of cursor positions with timestamps, determine whether a
+    // shake-to-trigger event occurred within the window.
+    // See go/al-gpointer-wiggle-impl for the trigger conditions.
     private fun isCursorShaking(positions: List<TimedPosition>): Boolean {
-        if (positions.isEmpty()) return false
+        if (DEBUG) Log.d(TAG, "Window Start")
+        if (DEBUG) Log.d(TAG, "Positions: $positions")
 
-        val minX = positions.minOf { it.pos.x }
-        val maxX = positions.maxOf { it.pos.x }
-        val minY = positions.minOf { it.pos.y }
-        val maxY = positions.maxOf { it.pos.y }
+        if (positions.size < MIN_SAMPLE_COUNT_IN_WINDOW) return false
 
+        // Find the current window density. If the cursor spans multiple densities then it is the
+        // value when this window trigger check is invoked, i.e. the last position.
         val windowProperties =
             displayWindowPropertiesInteractor.getForBaseApplication(positions.last().pos.displayId)
                 ?: return false
         val windowDensity = windowProperties.windowManager.currentWindowMetrics.density
 
-        val rangeThresholdPx = SHAKE_RANGE_THRESHOLD_DP * windowDensity
-        val inRange = (maxX - minX) < rangeThresholdPx && (maxY - minY) < rangeThresholdPx
-        if (!inRange) return false
+        // Input positions: p_i = (x_i, y_i, t_i)
+        // Displacements: d_i = p_i - p_{i-1} = (dx_i, dy_i, dt_i)
+        val displacements =
+            positions.zipWithNext { p0, p1 ->
+                Triple(p1.pos.x - p0.pos.x, p1.pos.y - p0.pos.y, p1.timestamp - p0.timestamp)
+            }
 
-        val directionChanges =
-            positions
-                .zipWithNext { current, next -> next.pos.x - current.pos.x }
-                .filter { deltaX -> deltaX != 0f }
-                .zipWithNext()
-                .count { (currentDelta, nextDelta) -> sign(currentDelta) != sign(nextDelta) }
+        // Lengths of each displacement segment: m_i = |(dx_i, dy_i)|
+        val magnitudes = displacements.map { d -> hypot(d.first, d.second) }
 
-        return directionChanges >= SHAKE_COUNT_THRESHOLD
+        // The cursor must have traced out a sufficiently long path.
+        // total_path_length = sum(m_i)
+        val totalPathLength = magnitudes.sum()
+        val minPathLengthPx = MIN_PATH_LENGTH_DP * windowDensity
+        val conditionPath = totalPathLength >= minPathLengthPx
+        if (DEBUG) Log.d(TAG, "Total path length over window: $totalPathLength")
+        if (DEBUG) Log.d(TAG, "Path length condition: $conditionPath")
+        if (!conditionPath) return false
+
+        // The average speed over the entire path must be sufficiently fast.
+        // average_speed = total_path_length / total_time
+        val totalTime = positions.last().timestamp - positions.first().timestamp
+        val averageSpeed = totalPathLength / totalTime
+        val conditionSpeed = averageSpeed >= MIN_AVERAGE_SPEED_PXMS
+        if (DEBUG) Log.d(TAG, "Average speed over window: $averageSpeed")
+        if (DEBUG) Log.d(TAG, "Speed condition: $conditionSpeed")
+        if (!conditionSpeed) return false
+
+        // Instantaneous velocity vectors: v_i = (dx_i / dt_i, dy_i / dt_i)
+        val velocities =
+            displacements.mapNotNull { d ->
+                val dx = d.first
+                val dy = d.second
+                val dt = d.third
+
+                if (dt > 0) {
+                    Pair(dx / dt, dy / dt)
+                } else {
+                    null
+                }
+            }
+
+        // To be considered a sufficiently sharp turn, the turn angle must be
+        // below a threshold, and the speed must be sufficiently fast.
+        val sharpTurns =
+            velocities.zipWithNext { v0, v1 ->
+                val v0x = v0.first
+                val v0y = v0.second
+                val v1x = v1.first
+                val v1y = v1.second
+
+                // Turn score between two consecutive velocity vectors is measured
+                // by cosine of the angle between them.
+                // turn_i = dot_i / (|v_{i-1}| * |v_i|)
+                val dot = v0x * v1x + v0y * v1y
+                val mag = hypot(v0x, v0y) * hypot(v1x, v1y)
+
+                if (mag == 0f) {
+                    // If the cursor came to a brief stop, don't consider this a turn.
+                    false
+                } else {
+                    val cos = dot / mag
+                    val conditionAngle = cos <= MAX_TURN_ANGLE_COS
+
+                    // Speed of the turn is the minimum of the two velocity vectors.
+                    // speed = min(|v_{i-1}|, |v_i|)
+                    val speed = min(hypot(v0x, v0y), hypot(v1x, v1y))
+                    val conditionSpeed = speed >= MIN_TURN_SPEED_PXMS
+
+                    if (DEBUG) {
+                        Log.d(TAG, "v0: ($v0x, $v0y)")
+                        Log.d(TAG, "v1: ($v1x, $v1y)")
+                        Log.d(TAG, "turn cos: $cos")
+                        Log.d(TAG, "turn speed: $speed")
+                        Log.d(TAG, "turn angle condition: $conditionAngle")
+                        Log.d(TAG, "turn speed condition: $conditionSpeed")
+                    }
+
+                    conditionAngle && conditionSpeed
+                }
+            }
+
+        // The number of sharp turns must be sufficiently high.
+        val conditionTurn = sharpTurns.count { it } >= MIN_SHARP_TURN_COUNT
+        if (DEBUG) Log.d(TAG, "Turn classification: $sharpTurns")
+        if (DEBUG) Log.d(TAG, "Turn condition: $conditionTurn")
+        if (!conditionTurn) return false
+
+        if (DEBUG) Log.d(TAG, "Shake condition: positive")
+        return true
     }
 
     private data class TimedPosition(val pos: CursorPosition, val timestamp: Long)
 
     private data class CooldownState(val lastShakeTime: Long, val isShaking: Boolean)
 
+    // TODO b/484184229 - Create flags for trigger parameters.
     companion object {
-        private const val MAX_SHAKE_DURATION_MS = 500L
+        private const val MIN_SAMPLE_COUNT_IN_WINDOW = 3
 
-        private const val SHAKE_RANGE_THRESHOLD_DP = 100f
-        private const val SHAKE_COUNT_THRESHOLD = 3
+        // Size of the window in ms.
+        private const val WINDOW_SIZE_MS = 400L
 
-        private const val COOLDOWN_MS = 3000L
+        // Average speed over the window.
+        private const val MIN_AVERAGE_SPEED_PXMS = 0.1f
 
-        private const val TAG = "GestureDetectInteractor"
+        // Total cursor path length traversed over the time window, in density independent units.
+        private const val MIN_PATH_LENGTH_DP = 40
+
+        // Min angle to be considered a sharp turn.
+        // 1: same direction, 0: right angle, -1: opposite direction
+        private const val MAX_TURN_ANGLE_COS = -0.1
+
+        // Minimum speed when turning to be considered a sharp turn.
+        private const val MIN_TURN_SPEED_PXMS = MIN_AVERAGE_SPEED_PXMS
+
+        // Number of sufficiently sharp turns.
+        private const val MIN_SHARP_TURN_COUNT = 2
+
+        // Cooldown between the last positive trigger event and next detection cycle.
+        const val COOLDOWN_MS = 1000L
+
+        // Ensure log strings are only computed in debug.
+        private const val DEBUG = false
+
+        private const val TAG = "CtxCursorGesture"
     }
 }
