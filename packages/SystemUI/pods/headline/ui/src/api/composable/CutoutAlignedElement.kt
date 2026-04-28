@@ -16,6 +16,8 @@
 
 package com.android.systemui.headline.ui.composable
 
+import android.graphics.RectF
+import android.view.DisplayCutout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,7 +33,7 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
-import com.android.systemui.common.ui.compose.windowinsets.DisplayCutout
+import com.android.systemui.common.ui.compose.windowinsets.DisplayCutout as DisplayCutoutInsets
 import kotlin.math.roundToInt
 
 /**
@@ -40,11 +42,11 @@ import kotlin.math.roundToInt
  * This will position the content of this composable to align its center with the display cutout if
  * it exists AND is centered on the display. Otherwise, it will center the content in its parent.
  */
-public fun Modifier.alignWithCutout(displayCutoutProvider: () -> DisplayCutout): Modifier {
+public fun Modifier.alignWithCutout(displayCutoutProvider: () -> DisplayCutoutInsets): Modifier {
     return this.then(CutoutAlignedElement(displayCutoutProvider))
 }
 
-private data class CutoutAlignedElement(val displayCutoutProvider: () -> DisplayCutout) :
+private data class CutoutAlignedElement(val displayCutoutProvider: () -> DisplayCutoutInsets) :
     ModifierNodeElement<CutoutAlignedNode>() {
     override fun create(): CutoutAlignedNode = CutoutAlignedNode(displayCutoutProvider)
 
@@ -53,18 +55,49 @@ private data class CutoutAlignedElement(val displayCutoutProvider: () -> Display
     }
 }
 
-private class CutoutAlignedNode(var displayCutoutProvider: () -> DisplayCutout) :
+private class CutoutAlignedNode(var displayCutoutProvider: () -> DisplayCutoutInsets) :
     Modifier.Node(), LayoutModifierNode, GlobalPositionAwareModifierNode {
 
     /** The shift needed to align the center of the node with the center of the cutout. */
     private var shift by mutableStateOf(Offset.Zero)
 
+    // Cached variables to avoid recomputing path bounds on every position change
+    private var lastDisplayCutout: DisplayCutout? = null
+    private var displayCutoutCenterY: Float = 0f
+    private val displayCutoutBounds = RectF()
+
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         val cutout = displayCutoutProvider()
+
+        // Only try to align if the cutout is centered
+        if (cutout.location != CutoutLocation.CENTER) {
+            return
+        }
+
+        // We use the physical cutout path to calculate the precise visual bounds of the cutout.
+        // Using cutout.top directly might give us the safe inset bounds which can be larger than
+        // the physical cutout.
+        val viewCutout = cutout.viewDisplayCutoutKeyguardStatusBarView
+
+        val cutoutCenterY: Float =
+            viewCutout?.let {
+                // Only recompute if the instance changed (e.g., on rotation)
+                if (it !== lastDisplayCutout) {
+                    lastDisplayCutout = it
+                    val path = it.cutoutPath
+                    displayCutoutCenterY =
+                        if (path != null && !path.isEmpty) {
+                            path.computeBounds(displayCutoutBounds, true)
+                            displayCutoutBounds.centerY()
+                        } else {
+                            cutout.centerY()
+                        }
+                }
+                displayCutoutCenterY
+            } ?: cutout.centerY()
+
         val cutoutCenterX = (cutout.left + cutout.right) / 2f
         val nodeCenterX = coordinates.positionInRoot().x + coordinates.size.width / 2f
-
-        val cutoutCenterY = (cutout.top + cutout.bottom) / 2f
         val nodeCenterY = coordinates.positionInRoot().y + coordinates.size.height / 2f
 
         shift = Offset(cutoutCenterX - nodeCenterX, cutoutCenterY - nodeCenterY)
@@ -97,4 +130,6 @@ private class CutoutAlignedNode(var displayCutoutProvider: () -> DisplayCutout) 
             placeable.place(deltaX.roundToInt(), deltaY.roundToInt())
         }
     }
+
+    private fun DisplayCutoutInsets.centerY(): Float = (top + bottom) / 2f
 }
