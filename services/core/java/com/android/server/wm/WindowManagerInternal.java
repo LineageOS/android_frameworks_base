@@ -55,13 +55,11 @@ import android.window.ScreenCaptureInternal.ScreenshotHardwareBuffer;
 
 import com.android.internal.os.IResultReceiver;
 import com.android.internal.policy.KeyInterceptionInfo;
-import com.android.server.input.InputManagerService;
 import com.android.server.wm.SensitiveContentPackages.PackageInfo;
 
 import java.lang.annotation.Retention;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -379,14 +377,6 @@ public abstract class WindowManagerInternal {
      * An interface to customize drag and drop behaviors.
      */
     public interface IDragDropCallback {
-        default CompletableFuture<Boolean> registerInputChannel(
-                DragState state, Display display, InputManagerService service,
-                IBinder sourceInputChannelToken) {
-            return state.register(display)
-                .thenApply(unused ->
-                    service.startDragAndDrop(sourceInputChannelToken, state.getInputToken()));
-        }
-
         /**
          * Called when drag operation is starting.
          */

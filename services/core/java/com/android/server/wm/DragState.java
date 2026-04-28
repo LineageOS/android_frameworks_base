@@ -36,8 +36,6 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import static com.android.server.wm.WindowManagerService.MY_PID;
 import static com.android.server.wm.WindowManagerService.MY_UID;
 
-import static java.util.concurrent.CompletableFuture.completedFuture;
-
 import android.animation.Animator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
@@ -74,7 +72,6 @@ import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
 
 import java.util.ArrayList;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Drag/drop state
@@ -188,7 +185,7 @@ class DragState {
     /**
      * @return a future that completes after window info is sent.
      */
-    private CompletableFuture<Void> showInputSurface() {
+    private void showInputSurface() {
         if (mInputSurface == null) {
             mInputSurface = mService.makeSurfaceBuilder()
                     .setContainerLayer()
@@ -201,7 +198,7 @@ class DragState {
         if (h == null) {
             Slog.w(TAG_WM, "Drag is in progress but there is no "
                     + "drag window handle.");
-            return completedFuture(null);
+            return;
         }
 
         // Crop the input surface to the display size.
@@ -214,15 +211,8 @@ class DragState {
         mTransaction.show(mInputSurface)
                 .setInputWindowInfo(mInputSurface, h)
                 .setLayer(mInputSurface, Integer.MAX_VALUE)
-                .setCrop(mInputSurface, mTmpClipRect);
-
-        // A completableFuture is returned to ensure that input window info is sent before the
-        // transferTouchFocus is called.
-        CompletableFuture<Void> result = new CompletableFuture<>();
-        mTransaction
-            .addWindowInfosReportedListener(() -> result.complete(null))
-            .apply();
-        return result;
+                .setCrop(mInputSurface, mTmpClipRect)
+                .apply();
     }
 
     /**
@@ -492,17 +482,16 @@ class DragState {
     }
 
     /**
-     * @param display The Display that the window being dragged is on.
+     * @param display The display to register the drag input channel on.
      */
-    CompletableFuture<Void> register(Display display) {
+    void register(Display display) {
         display.getRealSize(mDisplaySize);
         if (DEBUG_DRAG) Slog.d(TAG_WM, "Registering drag input channel");
         if (mInputInterceptor != null) {
             Slog.e(TAG_WM, "Duplicate register of drag input channel");
-            return completedFuture(null);
         } else {
             mInputInterceptor = new InputInterceptor(display);
-            return showInputSurface();
+            showInputSurface();
         }
     }
 

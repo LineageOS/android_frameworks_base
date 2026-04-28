@@ -136,6 +136,13 @@ interface NativeInputManagerService {
     @Deprecated
     boolean transferTouch(IBinder destChannelToken, int displayId);
 
+    /**
+     * Block until the InputDispatcher is aware of the provided window, or timeout occurs.
+     *
+     * @return true if the window is known, false if timed out.
+     */
+    boolean waitForWindow(IBinder windowToken, long timeoutMillis);
+
     int getMousePointerSpeed();
 
     void setPointerSpeed(int speed);
@@ -483,6 +490,9 @@ interface NativeInputManagerService {
         @Override
         @Deprecated
         public native boolean transferTouch(IBinder destChannelToken, int displayId);
+
+        @Override
+        public native boolean waitForWindow(IBinder windowToken, long timeoutMillis);
 
         @Override
         public native int getMousePointerSpeed();

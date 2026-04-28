@@ -1513,6 +1513,16 @@ public class InputManagerService extends IInputManager.Stub
                 false /* isDragDrop */, transferEntireGesture);
     }
 
+    /**
+     * Block until the InputDispatcher is aware of the provided window, or timeout occurs.
+     *
+     * @return true if the window is known, false if timed out.
+     */
+    public boolean waitForWindow(@NonNull IBinder windowToken, long timeoutMillis) {
+        Objects.requireNonNull(windowToken);
+        return mNative.waitForWindow(windowToken, timeoutMillis);
+    }
+
     @Override // Binder call
     public int getMousePointerSpeed() {
         return mNative.getMousePointerSpeed();

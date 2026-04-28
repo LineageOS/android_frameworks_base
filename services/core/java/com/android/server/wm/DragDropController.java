@@ -55,8 +55,6 @@ import com.android.server.wm.WindowManagerInternal.IDragDropCallback;
 
 import java.util.Objects;
 import java.util.Random;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -174,7 +172,8 @@ class DragDropController {
                 touchSource, touchX, touchY, thumbCenterX, thumbCenterY, data);
         try {
             DisplayContent displayContent = null;
-            CompletableFuture<Boolean> touchFocusTransferredFuture = null;
+            IBinder sourceInputChannelToken = null;
+            IBinder dragInputToken = null;
             synchronized (mService.mGlobalLock) {
                 try {
                     if (!callbackResult) {
@@ -235,9 +234,9 @@ class DragDropController {
 
                     if ((flags & View.DRAG_FLAG_ACCESSIBILITY_ACTION) == 0) {
                         final Display display = displayContent.getDisplay();
-                        touchFocusTransferredFuture = mCallback.get().registerInputChannel(
-                                mDragState, display, mService.mInputManager,
-                                callingWin.mInputChannelToken);
+                        mDragState.register(display);
+                        sourceInputChannelToken = callingWin.mInputChannelToken;
+                        dragInputToken = mDragState.getInputToken();
                     } else {
                         // Skip surface logic for a drag triggered by an AccessibilityAction
                         mDragState.broadcastDragStartedLocked(touchX, touchY);
@@ -261,13 +260,14 @@ class DragDropController {
                 }
             }
 
+            Objects.requireNonNull(dragInputToken, "Must have a valid dragInputToken here");
             boolean touchFocusTransferred = false;
-            try {
-                touchFocusTransferred = touchFocusTransferredFuture.get(DRAG_TIMEOUT_MS,
-                        TimeUnit.MILLISECONDS);
-            } catch (Exception exception) {
-                Slog.e(TAG_WM, "Exception thrown while waiting for touch focus transfer",
-                        exception);
+            if (mService.mInputManager.waitForWindow(dragInputToken, DRAG_TIMEOUT_MS)) {
+                touchFocusTransferred = mService.mInputManager.startDragAndDrop(
+                        sourceInputChannelToken, dragInputToken);
+            } else {
+                Slog.wtf(TAG_WM, "Timed out waiting for the drag window to be "
+                        + "known to input, token: " + dragInputToken);
             }
 
             synchronized (mService.mGlobalLock) {

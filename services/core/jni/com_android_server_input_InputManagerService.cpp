@@ -67,6 +67,7 @@
 #include <utils/threads.h>
 
 #include <atomic>
+#include <chrono>
 #include <cinttypes>
 #include <map>
 #include <variant>
@@ -2887,6 +2888,21 @@ static jboolean nativeTransferTouchGesture(JNIEnv* env, jobject nativeImplObj,
     }
 }
 
+static jboolean nativeWaitForWindow(JNIEnv* env, jobject nativeImplObj, jobject windowTokenObj,
+                                    jlong timeoutMillis) {
+    if (windowTokenObj == nullptr) {
+        return JNI_FALSE;
+    }
+
+    sp<IBinder> windowToken = ibinderForJavaObject(env, windowTokenObj);
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    return im->getInputManager()->getDispatcher().waitForWindow(windowToken,
+                                                                std::chrono::milliseconds(
+                                                                        timeoutMillis))
+            ? JNI_TRUE
+            : JNI_FALSE;
+}
+
 static jboolean nativeTransferTouchOnDisplay(JNIEnv* env, jobject nativeImplObj,
                                              jobject destChannelTokenObj, jint displayId) {
     sp<IBinder> destChannelToken = ibinderForJavaObject(env, destChannelTokenObj);
@@ -3723,6 +3739,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"transferTouchGesture", "(Landroid/os/IBinder;Landroid/os/IBinder;ZZ)Z",
          (void*)nativeTransferTouchGesture},
         {"transferTouch", "(Landroid/os/IBinder;I)Z", (void*)nativeTransferTouchOnDisplay},
+        {"waitForWindow", "(Landroid/os/IBinder;J)Z", (void*)nativeWaitForWindow},
         {"getMousePointerSpeed", "()I", (void*)nativeGetMousePointerSpeed},
         {"setPointerSpeed", "(I)V", (void*)nativeSetPointerSpeed},
         {"setMouseScalingEnabled", "(IZ)V", (void*)nativeSetMouseScalingEnabled},
