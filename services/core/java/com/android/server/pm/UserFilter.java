@@ -21,6 +21,7 @@ import static android.os.UserHandle.USER_NULL;
 import static android.os.UserHandle.USER_CURRENT;
 import static android.os.UserHandle.USER_CURRENT_OR_SELF;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CannotBeSpecialUser;
 import android.annotation.UserIdInt;
@@ -42,12 +43,14 @@ public final class UserFilter {
     private final boolean mIncludeDying;
     private final @UserInfoFlag int mRequiredFlags;
     private final @Nullable int[] mExcludedIds;
+    private final @Nullable String mRequiredUserType;
 
     private UserFilter(Builder builder) {
         mIncludePartial = builder.mIncludePartial;
         mIncludeDying = builder.mIncludeDying;
         mRequiredFlags = builder.mRequiredFlags;
         mExcludedIds = builder.mExcludedIds == null ? null : builder.mExcludedIds.toArray();
+        mRequiredUserType = builder.mRequiredUserType;
     }
 
     /**
@@ -82,13 +85,18 @@ public final class UserFilter {
             }
         }
 
+        // Check user type
+        if (mRequiredUserType != null && !mRequiredUserType.equals(user.userType)) {
+            return false;
+        }
+
         // All checks passed!
         return true;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mIncludeDying, mIncludePartial, mRequiredFlags)
+        return Objects.hash(mIncludeDying, mIncludePartial, mRequiredFlags, mRequiredUserType)
                 + Arrays.hashCode(mExcludedIds);
     }
 
@@ -107,7 +115,8 @@ public final class UserFilter {
         return mIncludeDying == other.mIncludeDying
                 && mIncludePartial == other.mIncludePartial
                 && mRequiredFlags == other.mRequiredFlags
-                && Arrays.equals(mExcludedIds, other.mExcludedIds);
+                && Arrays.equals(mExcludedIds, other.mExcludedIds)
+                && Objects.equals(mRequiredUserType, other.mRequiredUserType);
     }
 
 
@@ -119,6 +128,9 @@ public final class UserFilter {
         }
         if (mIncludeDying) {
             string.append("includeDying, ");
+        }
+        if (mRequiredUserType != null) {
+            string.append("requiredUserType=").append(mRequiredUserType).append(", ");
         }
         if (mExcludedIds != null) {
             string.append("excludedIds=").append(Arrays.toString(mExcludedIds)).append(", ");
@@ -153,6 +165,7 @@ public final class UserFilter {
         private boolean mIncludeDying;
         private @UserInfoFlag int mRequiredFlags;
         private @Nullable IntArray mExcludedIds;
+        private @Nullable String mRequiredUserType;
 
         private Builder() {
         }
@@ -177,6 +190,20 @@ public final class UserFilter {
         /** When set, filter will only include users whose flags contain the given flags */
         public Builder setRequiredFlags(@UserInfoFlag int flags) {
             mRequiredFlags = flags;
+            return this;
+        }
+
+        /**
+         * When set, filter will only include users whose {@link UserInfo#userType}
+         * matches the given type.
+         *
+         * <p>If this method is not called, any user type will match the filter.
+         *
+         * <p><b>NOTE:</b>  If multi-type filtering is required later, refactor to a Collection
+         * (e.g., addRequiredUserType).
+         */
+        public Builder setRequiredUserType(@NonNull String userType) {
+            mRequiredUserType = Objects.requireNonNull(userType);
             return this;
         }
 
