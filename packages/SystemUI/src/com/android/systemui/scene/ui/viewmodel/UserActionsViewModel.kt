@@ -45,7 +45,7 @@ abstract class UserActionsViewModel : ExclusiveActivatable() {
      * This is a workaround to ensure that scenes are composed *after* their userActions have been
      * populated before composition is potentially paused due to SceneWindowRootView invisibility.
      *
-     * TODO(b/xyz): Remove this when userActions are ready on first frame.
+     * TODO(b/505426111): Remove this when userActions are ready on first frame.
      */
     private val _actionsInitialized = MutableStateFlow(false)
     val actionsInitialized: StateFlow<Boolean> = _actionsInitialized.asStateFlow()

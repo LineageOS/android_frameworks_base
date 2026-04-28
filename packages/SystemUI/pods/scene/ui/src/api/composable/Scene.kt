@@ -42,7 +42,7 @@ public interface Scene : Activatable, ActionableContent {
      *
      * Please heavily weigh the pros and cons of doing this. On the one hand, composing content
      * before it needs to be visible will "pre-warm" upstream coroutines and flows at close to
-     * System UI start time instead of doing all of it just in time (usually in the moment that the
+     * System UI start time instead of doing all of it just in time (usually at the moment that the
      * content transition begins which can introduce significant jank, especially if that transition
      * is bound to a user-driven drag gesture). On the other hand, content that is always composed
      * will continue to compose its [Content] function which means that all of its state
