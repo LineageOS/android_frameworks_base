@@ -1314,16 +1314,6 @@ flag {
 }
 
 flag {
-    name: "update_desktop_scrim_on_fullscreen_launch"
-    namespace: "lse_desktop_experience"
-    description: "Updates the desktop scrim when fullscreen activity launched"
-    bug: "483478809"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "update_desktop_scrim_when_locked_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fixes the issue that desktop scrim effect not get updated when device locked and unlocked."
