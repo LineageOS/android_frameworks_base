@@ -1507,6 +1507,13 @@ flag {
 }
 
 flag {
+    name: "share_screen_privacy_indicator"
+    namespace: "systemui"
+    description: "Consolidate the share screen privacy indicator into the VC panel."
+    bug: "462280666"
+}
+
+flag {
     name: "shortcut_helper_key_glyph"
     namespace: "systemui"
     description: "Allow showing key glyph in shortcut helper"
