@@ -41,7 +41,7 @@ import com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POST
 import com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POSTURE_UNKNOWN
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
-import com.android.systemui.tuner.TunerService
+import com.android.systemui.util.settings.SecureSettings
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -74,7 +74,7 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
 
     private lateinit var keyguardBypassController: KeyguardBypassController
     private lateinit var postureControllerCallback: DevicePostureController.Callback
-    @Mock private lateinit var tunerService: TunerService
+    @Mock private lateinit var secureSettings: SecureSettings
     @Mock private lateinit var statusBarStateController: StatusBarStateController
     @Mock private lateinit var lockscreenUserManager: NotificationLockscreenUserManager
     @Mock private lateinit var keyguardStateController: KeyguardStateController
@@ -160,7 +160,7 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
                 context.resources,
                 context.packageManager,
                 testScope.backgroundScope,
-                tunerService,
+                secureSettings,
                 statusBarStateController,
                 lockscreenUserManager,
                 keyguardStateController,
