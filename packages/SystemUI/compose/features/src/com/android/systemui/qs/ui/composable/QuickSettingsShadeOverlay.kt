@@ -512,8 +512,7 @@ private fun ContentScope.QuickSettingsLayout(
                             ) {
                                 Icon(
                                     painterResource(R.drawable.ic_more_vert),
-                                    // TODO(b/378513663): Update the placeholder content description
-                                    contentDescription = "Volume settings",
+                                    contentDescription = stringResource(R.string.volume_settings),
                                 )
                             }
                         }

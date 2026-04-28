@@ -2133,6 +2133,9 @@
     <!-- Label for button to go to sound settings screen [CHAR_LIMIT=30] -->
     <string name="volume_panel_dialog_settings_button">Settings</string>
 
+    <!-- Content description for accessibility: volume settings button. [CHAR LIMIT=NONE] -->
+    <string name="volume_settings">Volume settings</string>
+
     <string name="volume_panel_captioning_title">Live Caption</string>
 
     <!-- Title for notification after audio lowers -->
