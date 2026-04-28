@@ -17,7 +17,6 @@
 package com.android.systemui.bluetooth.qsdialog
 
 import android.content.Intent
-import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -133,9 +132,7 @@ constructor(
     private lateinit var coroutineScope: CoroutineScope
 
     interface Listener {
-        /**
-         * Called when the Bluetooth details UI content is updated.
-         */
+        /** Called when the Bluetooth details UI content is updated. */
         fun onContentUpdated()
     }
 
@@ -417,7 +414,7 @@ constructor(
                                 // inactive one.
                                 entryBackgroundInactive
                             }
-                        deviceListView.invalidateItemDecorations()
+                        deviceItemAdapter.notifyDataSetChanged()
                     }
                     logger.logDeviceUiUpdate(lastUiUpdateMs - start, deviceItem)
                     listeners.forEach { it.onContentUpdated() }
@@ -493,65 +490,6 @@ constructor(
             layoutManager = LinearLayoutManager(contentView.context)
             adapter = deviceItemAdapter
         }
-        if (!isInDialog) {
-            deviceListView.addItemDecoration(
-                object : RecyclerView.ItemDecoration() {
-                    override fun onDraw(
-                        c: Canvas,
-                        parent: RecyclerView,
-                        state: RecyclerView.State,
-                    ) {
-                        // `itemCount` represents the total number of items in your adapter's data
-                        // set, regardless of what's visible.
-                        val adapter = parent.adapter ?: return
-                        val itemCount = adapter.itemCount
-
-                        // `parent.childCount` is the number of child views currently visible on
-                        // screen. Often less than itemCount since RecyclerView recycles views that
-                        // scroll off-screen.
-                        for (i in 0 until parent.childCount) {
-                            val child = parent.getChildAt(i) ?: continue
-                            val adapterPosition = parent.getChildAdapterPosition(child)
-                            if (adapterPosition == RecyclerView.NO_POSITION) continue
-                            val background: Drawable?
-                            if (adapterPosition > lastConnectedDeviceIndex) {
-                                // Set up background for unconnected devices
-                                background =
-                                    when {
-                                        // Use the default inactive drawable, if there is only one
-                                        // unconnected device and no seeAllButton.
-                                        lastConnectedDeviceIndex + 1 == itemCount - 1 &&
-                                            !showSeeAll -> entryBackgroundInactive
-                                        // Use the start drawable, if this is the first unconnected
-                                        // device.
-                                        adapterPosition == lastConnectedDeviceIndex + 1 ->
-                                            entryBackgroundInactiveStart
-                                        // Use the end drawable, if this is the last unconnected
-                                        // device and no seeAllButton.
-                                        adapterPosition == itemCount - 1 && !showSeeAll ->
-                                            entryBackgroundInactiveEnd
-
-                                        else -> entryBackgroundInactiveMiddle
-                                    }
-                            } else {
-                                // Set up background for connected devices
-                                background =
-                                    when {
-                                        lastConnectedDeviceIndex == 0 -> entryBackgroundActive
-                                        adapterPosition == 0 -> entryBackgroundActiveStart
-                                        adapterPosition == lastConnectedDeviceIndex ->
-                                            entryBackgroundActiveEnd
-
-                                        else -> entryBackgroundActiveMiddle
-                                    }
-                            }
-                            background?.setBounds(child.left, child.top, child.right, child.bottom)
-                            background?.draw(c)
-                        }
-                    }
-                }
-            )
-        }
     }
 
     private fun showProgressBar() {
@@ -625,7 +563,7 @@ constructor(
 
         override fun onBindViewHolder(holder: DeviceItemViewHolder, position: Int) {
             val item = getItem(position)
-            holder.bind(item)
+            holder.bind(item, position)
         }
 
         internal fun getItem(position: Int) = asyncListDiffer.currentList[position]
@@ -645,15 +583,48 @@ constructor(
             private val actionIconView = view.requireViewById<View>(R.id.gear_icon)
             private val divider = view.requireViewById<View>(R.id.divider)
 
-            internal fun bind(item: DeviceItem) {
+            internal fun bind(item: DeviceItem, position: Int) {
                 val isDeviceConnected = isDeviceConnected(item)
                 container.apply {
                     isEnabled = item.isEnabled
                     if (isInDialog) {
                         background = item.background?.let { context.getDrawable(it) }
                     } else {
-                        // When !isInDialog, background is handled by ItemDecoration.
-                        background = null
+                        val adapterPosition = position
+                        val itemCount = itemCount
+                        val backgroundDrawable: Drawable?
+                        if (adapterPosition > lastConnectedDeviceIndex) {
+                            // Set up background for unconnected devices
+                            backgroundDrawable =
+                                when {
+                                    // Use the default inactive drawable, if there is only one
+                                    // unconnected device and no seeAllButton.
+                                    lastConnectedDeviceIndex + 1 == itemCount - 1 && !showSeeAll ->
+                                        entryBackgroundInactive
+                                    // Use the start drawable, if this is the first unconnected
+                                    // device.
+                                    adapterPosition == lastConnectedDeviceIndex + 1 ->
+                                        entryBackgroundInactiveStart
+                                    // Use the end drawable, if this is the last unconnected
+                                    // device and no seeAllButton.
+                                    adapterPosition == itemCount - 1 && !showSeeAll ->
+                                        entryBackgroundInactiveEnd
+
+                                    else -> entryBackgroundInactiveMiddle
+                                }
+                        } else {
+                            // Set up background for connected devices
+                            backgroundDrawable =
+                                when {
+                                    lastConnectedDeviceIndex == 0 -> entryBackgroundActive
+                                    adapterPosition == 0 -> entryBackgroundActiveStart
+                                    adapterPosition == lastConnectedDeviceIndex ->
+                                        entryBackgroundActiveEnd
+
+                                    else -> entryBackgroundActiveMiddle
+                                }
+                        }
+                        background = backgroundDrawable
                     }
                     setOnClickListener {
                         mutableDeviceItemClick.value =
