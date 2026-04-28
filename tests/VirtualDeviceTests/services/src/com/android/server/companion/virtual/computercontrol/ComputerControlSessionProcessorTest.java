@@ -336,6 +336,78 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
+    public void isNotificationChannelAssociated_sessionExistsWithChannel_returnsTrue()
+            throws Exception {
+        final String channelId = "test_channel";
+        Notification notification = new Notification.Builder(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), channelId)
+                .setSmallIcon(android.R.drawable.ic_menu_camera)
+                .setContentTitle("Title")
+                .setOngoing(true)
+                .setRequestPromotedOngoing(true)
+                .build();
+        ComputerControlSessionParams.NotificationParams notificationParams =
+                new ComputerControlSessionParams.NotificationParams.Builder(notification, 1)
+                        .setNotificationTag("tag")
+                        .build();
+        ComputerControlSessionParams paramsWithNotification =
+                new ComputerControlSessionParams.Builder()
+                        .setName("test_session")
+                        .setTargetPackageNames(List.of(TARGET_PACKAGE))
+                        .setNotificationParams(notificationParams)
+                        .setPreviewIntent(mock(PendingIntent.class))
+                        .build();
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, paramsWithNotification,
+                mComputerControlSessionCallback);
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS)).onSessionCreated(
+                anyInt(), mSessionArgumentCaptor.capture());
+
+        assertTrue(mProcessor.isNotificationChannelAssociatedWithAnyComputerControlSession(
+                OWNER_PACKAGE_NAME, CALLING_USER_ID, channelId));
+    }
+
+    @Test
+    public void isNotificationChannelAssociated_sessionExistsWithDifferentChannel_returnsFalse()
+            throws Exception {
+        final String channelId = "test_channel";
+        Notification notification = new Notification.Builder(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), channelId)
+                .setSmallIcon(android.R.drawable.ic_menu_camera)
+                .setContentTitle("Title")
+                .setOngoing(true)
+                .setRequestPromotedOngoing(true)
+                .build();
+        ComputerControlSessionParams.NotificationParams notificationParams =
+                new ComputerControlSessionParams.NotificationParams.Builder(notification, 1)
+                        .setNotificationTag("tag")
+                        .build();
+        ComputerControlSessionParams paramsWithNotification =
+                new ComputerControlSessionParams.Builder()
+                        .setName("test_session")
+                        .setTargetPackageNames(List.of(TARGET_PACKAGE))
+                        .setNotificationParams(notificationParams)
+                        .setPreviewIntent(mock(PendingIntent.class))
+                        .build();
+
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, paramsWithNotification,
+                mComputerControlSessionCallback);
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS)).onSessionCreated(
+                anyInt(), mSessionArgumentCaptor.capture());
+
+        assertFalse(mProcessor.isNotificationChannelAssociatedWithAnyComputerControlSession(
+                OWNER_PACKAGE_NAME, CALLING_USER_ID, "other_channel"));
+    }
+
+    @Test
+    public void isNotificationChannelAssociated_noSessions_returnsFalse() {
+        assertFalse(mProcessor.isNotificationChannelAssociatedWithAnyComputerControlSession(
+                OWNER_PACKAGE_NAME, CALLING_USER_ID, "channelId"));
+    }
+
+    @Test
     public void initialize_initializesAllowlistController() throws Exception {
         mProcessor.initialize();
 

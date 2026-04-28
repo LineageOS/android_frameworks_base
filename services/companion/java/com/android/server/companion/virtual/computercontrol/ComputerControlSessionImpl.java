@@ -694,6 +694,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
     }
 
+    @Nullable
+    ComputerControlSessionParams.NotificationParams getNotificationParams() {
+        return mRequest.params().getNotificationParams();
+    }
+
     int getOwnerUserId() {
         return mRequest.ownerUserId();
     }

@@ -806,6 +806,29 @@ public final class ComputerControlSessionProcessor {
     }
 
     /**
+     * Returns whether the given notification channel is associated with any active computer
+     * control session.
+     */
+    public boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
+            @NonNull String packageName, @UserIdInt int userId, @NonNull String channelId) {
+        synchronized (mSessions) {
+            for (int i = 0; i < mSessions.size(); i++) {
+                ComputerControlSessionImpl session = mSessions.valueAt(i);
+                if (session.getOwnerUserId() == userId
+                        && Objects.equals(session.getOwnerPackageName(), packageName)) {
+                    ComputerControlSessionParams.NotificationParams notificationParams =
+                            session.getNotificationParams();
+                    if (notificationParams != null && Objects.equals(
+                            notificationParams.getNotification().getChannelId(), channelId)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Interface for creating a virtual device for a computer control session.
      */
     public interface VirtualDeviceFactory {

@@ -278,4 +278,11 @@ public abstract class VirtualDeviceManagerInternal {
     // ComputerControlSessionParams.
     public abstract boolean isComputerControlNotification(int notificationId,
             @Nullable String notificationTag, @NonNull String packageName);
+
+    /**
+     * Returns whether the given notification channel is associated with any active computer
+     * control session.
+     */
+    public abstract boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
+            @NonNull String packageName, @UserIdInt int userId, @NonNull String channelId);
 }

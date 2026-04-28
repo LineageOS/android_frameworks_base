@@ -24,8 +24,6 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIB
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.NOT_FOREGROUND_SERVICE;
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW_IMMEDIATELY;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
-import static com.android.server.notification.NotificationRecord.CRITICALITY_CRITICAL;
-import static com.android.server.notification.NotificationRecord.CRITICALITY_LOW;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Notification.EXTRA_ALLOW_DURING_SETUP;
 import static android.app.Notification.EXTRA_MESSAGES;
@@ -139,6 +137,8 @@ import static com.android.server.notification.NotificationManagerService.DELAY_F
 import static com.android.server.notification.NotificationManagerService.NOTIFICATION_TTL;
 import static com.android.server.notification.NotificationManagerService.NotificationPostEvent.NOTIFICATION_POSTED_CACHED;
 import static com.android.server.notification.NotificationManagerService.TAG;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_CRITICAL;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_LOW;
 import static com.android.server.notification.NotificationRecordLogger.NotificationReportedEvent.NOTIFICATION_ADJUSTED;
 import static com.android.server.notification.NotificationRecordLogger.NotificationReportedEvent.NOTIFICATION_POSTED;
 import static com.android.server.notification.NotificationRecordLogger.NotificationReportedEvent.NOTIFICATION_UPDATED;
@@ -444,7 +444,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     @Rule(order = Integer.MAX_VALUE)
     public TestWithLooperRule mlooperRule = new TestWithLooperRule();
     private TestableLooper mTestableLooper;
-    private RankingHelper mRankingHelper;
     @Mock private PreferencesHelper mPreferencesHelper;
     AtomicFile mPolicyFile;
     File mFile;
@@ -5899,6 +5898,35 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                         mListener, mPkg, mUser, parentChannel.getId(), "convo");
 
         assertThat(again).isSameInstanceAs(created);
+    }
+
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_ACCESS)
+    @Test
+    public void deleteNotificationChannel_hasComputerControl_throwsException()
+            throws Exception {
+        mService.setPreferencesHelper(mPreferencesHelper);
+        mService.getFakeComputerControlHelper()
+                .setNotificationChannelAssociatedWithAnyComputerControlSession(true);
+
+        assertThrows(SecurityException.class,
+                () -> mBinderService.deleteNotificationChannel(mPkg, "channelId"));
+    }
+
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_ACCESS)
+    @Test
+    public void deleteNotificationChannelGroup_hasComputerControl_throwsException()
+            throws Exception {
+        mService.setPreferencesHelper(mPreferencesHelper);
+        NotificationChannelGroup ncg = new NotificationChannelGroup("ncgId", "ncgName");
+        ncg.addChannel(new NotificationChannel("channelId", "channelName", IMPORTANCE_DEFAULT));
+        when(mPreferencesHelper.getNotificationChannelGroupWithChannels(
+                eq(mPkg), anyInt(), eq(ncg.getId()), anyBoolean()))
+                .thenReturn(ncg);
+        mService.getFakeComputerControlHelper()
+                .setNotificationChannelAssociatedWithAnyComputerControlSession(true);
+
+        assertThrows(SecurityException.class,
+                () -> mBinderService.deleteNotificationChannelGroup(mPkg, ncg.getId()));
     }
 
     @Test
