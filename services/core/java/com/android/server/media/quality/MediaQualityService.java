@@ -141,6 +141,7 @@ public class MediaQualityService extends SystemService {
     private MqDatabaseUtils mMqDatabaseUtils;
     private Handler mHandler;
     private SurfaceControlActivePictureListener mSurfaceControlActivePictureListener;
+    private final BinderService mBinderService = new BinderService();
 
     // A global lock for picture profile objects.
     private final Object mPictureProfileLock = new Object();
@@ -258,7 +259,7 @@ public class MediaQualityService extends SystemService {
             }
         }
 
-        publishBinderService(Context.MEDIA_QUALITY_SERVICE, new BinderService());
+        publishBinderService(Context.MEDIA_QUALITY_SERVICE, mBinderService);
     }
 
     @Override
@@ -266,49 +267,31 @@ public class MediaQualityService extends SystemService {
         if (phase == PHASE_BOOT_COMPLETED) {
             mHandler.post(() -> {
                 synchronized (mPictureProfileLock) {
-                    Long defaultPictureProfileId = mPictureProfileSharedPreference.getLong(
-                            DEFAULT_PICTURE_PROFILE_ID,
-                            -1
-                    );
+                    PictureProfile defaultPictureProfile =
+                            mBinderService.getDefaultPictureProfile();
 
-                    if (defaultPictureProfileId != -1) {
-                        Slog.v(TAG, "the default profile id from SharedPreferences is "
-                                + defaultPictureProfileId);
-                        boolean succeed = setDefaultPictureProfileInternal(defaultPictureProfileId);
+                    if (defaultPictureProfile != null) {
+                        boolean succeed = mBinderService.setDefaultPictureProfile(
+                                defaultPictureProfile.getProfileId(), UserHandle.USER_SYSTEM);
                         if (!succeed) {
                             Slog.e(TAG, "send default picture profile failed during on boot");
                         }
                     } else {
-                        // Find SDR global default profile for the system.
-                        // The global default should have TYPE_SYSTEM, NAME_DEFAULT/SDR, and null
-                        // inputId.
-                        PictureProfile sdrGlobalDefault = getPictureProfileInternal(
-                                PictureProfile.TYPE_SYSTEM,
-                                PictureProfile.NAME_DEFAULT + "/" + PictureProfile.STATUS_SDR,
-                                /* includeParams= */ true, /* packageName= */ null);
+                        Slog.w(TAG, "onBootPhase: Could not find global default picture profile");
+                    }
+                }
 
-                        // Fallback to "default" if "default/SDR" not found
-                        if (sdrGlobalDefault == null) {
-                            sdrGlobalDefault = getPictureProfileInternal(
-                                    PictureProfile.TYPE_SYSTEM,
-                                    PictureProfile.NAME_DEFAULT,
-                                    /* includeParams= */ true, /* packageName= */ null);
-                        }
+                synchronized (mSoundProfileLock) {
+                    SoundProfile defaultSoundProfile = mBinderService.getDefaultSoundProfile();
 
-                        if (sdrGlobalDefault != null) {
-                            Slog.v(TAG, "the default profile id send to the HAL is "
-                                    + sdrGlobalDefault.getHandle().getId()
-                                    + " from package " + sdrGlobalDefault.getPackageName());
-                            boolean succeed = setDefaultPictureProfileInternal(
-                                    sdrGlobalDefault.getHandle().getId());
-                            if (!succeed) {
-                                Slog.e(TAG,
-                                        "send default picture profile failed during on boot");
-                            }
-                        } else {
-                            Slog.w(TAG,
-                                    "onBootPhase: Could not find global default picture profile");
+                    if (defaultSoundProfile != null) {
+                        boolean succeed = mBinderService.setDefaultSoundProfile(
+                                defaultSoundProfile.getProfileId(), UserHandle.USER_SYSTEM);
+                        if (!succeed) {
+                            Slog.e(TAG, "send default sound profile failed during on boot");
                         }
+                    } else {
+                        Slog.w(TAG, "onBootPhase: Could not find global default sound profile");
                     }
                 }
             });
@@ -809,8 +792,7 @@ public class MediaQualityService extends SystemService {
                         + "can not find the default picture profile");
                 return false;
             }
-            Slog.d(TAG, "the long id to set default is " + longId);
-
+            Slog.d(TAG, "setDefaultPictureProfile id: " + longId);
             return setDefaultPictureProfileInternal(longId);
         }
 
@@ -1380,36 +1362,7 @@ public class MediaQualityService extends SystemService {
                 Slog.d(TAG, "getSoundProfile: " + name);
             }
             int callingUid = Binder.getCallingUid();
-
-            String selection = BaseParameters.PARAMETER_TYPE + " = ? AND "
-                    + BaseParameters.PARAMETER_NAME + " = ? AND "
-                    + BaseParameters.PARAMETER_PACKAGE + " = ?";
-            String[] selectionArguments = {String.valueOf(type), name, getPackageOfUid(callingUid)};
-
-            synchronized (mSoundProfileLock) {
-                try (
-                        Cursor cursor = mMqDatabaseUtils.getCursorAfterQuerying(
-                                mMediaQualityDbHelper.SOUND_QUALITY_TABLE_NAME,
-                                MediaQualityUtils.getMediaProfileColumns(includeParams), selection,
-                                selectionArguments)
-                ) {
-                    int count = cursor.getCount();
-                    if (count == 0) {
-                        Slog.e(TAG, "getSoundProfile: count is 0, no sound profile found");
-                        return null;
-                    }
-                    if (count > 1) {
-                        Log.wtf(TAG, TextUtils.formatSimple(String.valueOf(Locale.US), "%d "
-                                        + "entries found for name=%s in %s. Should only ever "
-                                        + "be 0 or 1.", String.valueOf(count), name,
-                                mMediaQualityDbHelper.SOUND_QUALITY_TABLE_NAME));
-                        return null;
-                    }
-                    cursor.moveToFirst();
-                    return MediaQualityUtils.convertCursorToSoundProfileWithTempId(cursor,
-                            mSoundProfileTempIdMap);
-                }
-            }
+            return getSoundProfileInternal(type, name, includeParams, getPackageOfUid(callingUid));
         }
 
         @GuardedBy("mSoundProfileLock")
@@ -1507,38 +1460,8 @@ public class MediaQualityService extends SystemService {
                 Slog.e(TAG, "the longId is not found for profileId" + profileId);
                 return false;
             }
-
-            SharedPreferences.Editor editor = mSoundProfileSharedPreference.edit();
-            editor.putLong(DEFAULT_SOUND_PROFILE_ID, longId);
-            editor.apply();
-            SoundProfile soundProfile = mMqDatabaseUtils.getSoundProfile(longId);
-            PersistableBundle params = soundProfile.getParameters();
-
-            try {
-                if (mMediaQuality != null) {
-                    SoundParameters sp = new SoundParameters();
-                    // put ID in params for profile update in HAL
-                    // TODO: update HAL API for this case
-                    params.putLong(BaseParameters.PARAMETER_ID, longId);
-                    SoundParameter[] soundParameters =
-                            MediaQualityUtils.convertPersistableBundleToSoundParameterList(params);
-
-                    Parcel parcel = Parcel.obtain();
-                    setVendorSoundParameters(sp, parcel, params);
-                    sp.soundParameters = soundParameters;
-
-                    mMediaQuality.sendDefaultSoundParameters(sp);
-                    parcel.recycle();
-                    if (mMediaQuality.getInterfaceVersion() > 1) {
-                        mMediaQuality.sendDefaultSoundProfile(
-                                mHalNotifier.convertToHalSoundProfile(longId, params));
-                    }
-                    return true;
-                }
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to set default sound profile", e);
-            }
-            return false;
+            Slog.d(TAG, "setDefaultSoundProfile id: " + longId);
+            return setDefaultSoundProfileInternal(longId);
         }
 
         @GuardedBy("mSoundProfileLock")
@@ -2287,6 +2210,47 @@ public class MediaQualityService extends SystemService {
         }
     }
 
+    @GuardedBy("mSoundProfileLock")
+    private SoundProfile getSoundProfileInternal(int type, String name, boolean includeParams,
+            @Nullable String packageName) {
+        StringBuilder selection = new StringBuilder();
+        selection.append(BaseParameters.PARAMETER_TYPE).append(" = ? AND ")
+                .append(BaseParameters.PARAMETER_NAME).append(" = ?");
+        List<String> selectionArguments = new ArrayList<>();
+        selectionArguments.add(String.valueOf(type));
+        selectionArguments.add(name);
+        if (packageName != null) {
+            selection.append(" AND ").append(BaseParameters.PARAMETER_PACKAGE).append(" = ?");
+            selectionArguments.add(packageName);
+        }
+
+        synchronized (mSoundProfileLock) {
+            try (
+                    Cursor cursor = mMqDatabaseUtils.getCursorAfterQuerying(
+                            mMediaQualityDbHelper.SOUND_QUALITY_TABLE_NAME,
+                            MediaQualityUtils.getMediaProfileColumns(includeParams),
+                            selection.toString(),
+                            selectionArguments.toArray(new String[0]))
+            ) {
+                int count = cursor.getCount();
+                if (count == 0) {
+                    Slog.e(TAG, "getSoundProfileInternal: count is 0, no sound profile found");
+                    return null;
+                }
+                if (count > 1) {
+                    Log.wtf(TAG, TextUtils.formatSimple(String.valueOf(Locale.US), "%d "
+                                    + "entries found for name=%s in %s. Should only ever "
+                                    + "be 0 or 1.", count, name,
+                            mMediaQualityDbHelper.SOUND_QUALITY_TABLE_NAME));
+                    return null;
+                }
+                cursor.moveToFirst();
+                return MediaQualityUtils.convertCursorToSoundProfileWithTempId(cursor,
+                        mSoundProfileTempIdMap);
+            }
+        }
+    }
+
     public void updatePictureProfileFromHal(Long dbId, PersistableBundle bundle) {
         int callingUid = Binder.getCallingUid();
         int callingPid = Binder.getCallingPid();
@@ -2795,9 +2759,17 @@ public class MediaQualityService extends SystemService {
         private android.hardware.tv.mediaquality.PictureProfile convertToHalPictureProfile(Long id,
                 PersistableBundle params) {
             PictureParameters pictureParameters = new PictureParameters();
+            int halVersion = 1;
+            try {
+                if (mMediaQuality != null) {
+                    halVersion = mMediaQuality.getInterfaceVersion();
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to get hal version", e);
+            }
             pictureParameters.pictureParameters =
                     MediaQualityUtils.convertPersistableBundleToPictureParameterList(
-                            params);
+                            params, halVersion);
 
             Parcel parcel = Parcel.obtain();
             if (params != null) {
@@ -2828,8 +2800,16 @@ public class MediaQualityService extends SystemService {
         private android.hardware.tv.mediaquality.SoundProfile convertToHalSoundProfile(Long id,
                 PersistableBundle params) {
             SoundParameters soundParameters = new SoundParameters();
-            soundParameters.soundParameters =
-                    MediaQualityUtils.convertPersistableBundleToSoundParameterList(params);
+            int halVersion = 1;
+            try {
+                if (mMediaQuality != null) {
+                    halVersion = mMediaQuality.getInterfaceVersion();
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to get hal version", e);
+            }
+            soundParameters.soundParameters = MediaQualityUtils
+                    .convertPersistableBundleToSoundParameterList(params, halVersion);
 
             Parcel parcel = Parcel.obtain();
             if (params != null) {
@@ -3491,13 +3471,14 @@ public class MediaQualityService extends SystemService {
 
             try {
                 if (mMediaQuality != null) {
+                    int halVersion = mMediaQuality.getInterfaceVersion();
                     PictureParameters pp = new PictureParameters();
                     // put ID in params for profile update in HAL
                     // TODO: update HAL API for this case
                     params.putLong(BaseParameters.PARAMETER_ID, longId);
                     params.putBoolean("default_picture_profile", true);
                     PictureParameter[] pictureParameters = MediaQualityUtils
-                            .convertPersistableBundleToPictureParameterList(params);
+                            .convertPersistableBundleToPictureParameterList(params, halVersion);
 
                     Parcel parcel = Parcel.obtain();
                     setVendorPictureParameters(pp, parcel, params);
@@ -3505,7 +3486,7 @@ public class MediaQualityService extends SystemService {
                     pp.pictureParameters = pictureParameters;
 
                     mMediaQuality.sendDefaultPictureParameters(pp);
-                    if (mMediaQuality.getInterfaceVersion() > 1) {
+                    if (halVersion > 1) {
                         mMediaQuality.sendDefaultPictureProfile(
                                 mHalNotifier.convertToHalPictureProfile(longId, params));
                     }
@@ -3514,6 +3495,51 @@ public class MediaQualityService extends SystemService {
                 }
             } catch (RemoteException e) {
                 Slog.e(TAG, "Failed to set default picture profile", e);
+            }
+            return false;
+        }
+    }
+
+    @GuardedBy("mSoundProfileLock")
+    private boolean setDefaultSoundProfileInternal(Long longId) {
+        synchronized (mSoundProfileLock) {
+            SharedPreferences.Editor editor = mSoundProfileSharedPreference.edit();
+            editor.putLong(DEFAULT_SOUND_PROFILE_ID, longId);
+            editor.apply();
+
+            SoundProfile soundProfile = mMqDatabaseUtils.getSoundProfile(longId);
+            if (soundProfile == null) {
+                Slog.e(TAG, "setDefaultSoundProfileInternal: "
+                        + "sound profile is null for id " + longId);
+                return false;
+            }
+
+            PersistableBundle params = soundProfile.getParameters();
+
+            try {
+                if (mMediaQuality != null) {
+                    int halVersion = mMediaQuality.getInterfaceVersion();
+                    SoundParameters sp = new SoundParameters();
+                    // put ID in params for profile update in HAL
+                    // TODO: update HAL API for this case
+                    params.putLong(BaseParameters.PARAMETER_ID, longId);
+                    SoundParameter[] soundParameters = MediaQualityUtils
+                            .convertPersistableBundleToSoundParameterList(params, halVersion);
+
+                    Parcel parcel = Parcel.obtain();
+                    setVendorSoundParameters(sp, parcel, params);
+                    sp.soundParameters = soundParameters;
+
+                    mMediaQuality.sendDefaultSoundParameters(sp);
+                    parcel.recycle();
+                    if (halVersion > 1) {
+                        mMediaQuality.sendDefaultSoundProfile(
+                                mHalNotifier.convertToHalSoundProfile(longId, params));
+                    }
+                    return true;
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to set default sound profile", e);
             }
             return false;
         }
