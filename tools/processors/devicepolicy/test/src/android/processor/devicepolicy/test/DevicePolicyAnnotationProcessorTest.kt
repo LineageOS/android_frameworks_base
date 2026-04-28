@@ -41,12 +41,7 @@ class DevicePolicyAnnotationProcessorTest {
         const val POLICY_IDENTIFIER_LOCATION = "android/app/admin/PolicyIdentifier"
         const val POLICY_IDENTIFIER_TEXTPROTO = "$RESOURCE_ROOT/ExpectedPolicyIdentifier.textproto"
         val POLICY_DEFINITION_FILE_NAMES =
-            listOf(
-                "BooleanPolicy.java",
-                "ListOfPackagePolicy.java",
-                "ListOfStringPolicy.java",
-                "PackagePolicy.java",
-            )
+            listOf("BooleanPolicy.java", "ListOfPackagePolicy.java", "PackagePolicy.java")
 
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET

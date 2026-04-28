@@ -20,6 +20,8 @@ import android.processor.devicepolicy.protos.PolicyMetadataList
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.ListPolicyMetadata
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.StringPolicyMetadata
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.extensions.proto.ProtoTruth.assertThat
+import com.google.protobuf.TextFormat
 import org.junit.Test
 
 class ListOfStringProcessorTest {
@@ -29,6 +31,68 @@ class ListOfStringProcessorTest {
     companion object {
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+    }
+
+    @Test
+    fun test_simpleStringListPolicy_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** List of string policy */
+                    @ListOfStringPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { 1 },
+                                    affectedResource = 1,
+                                    requiredPermission = "android.permission.MANAGE_POLICY_SIMPLE_STRING_LIST",
+                                    requiredCrossUserPermission = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = DISALLOWED)
+                            ),
+                            emptyStringAllowed = true,
+                            resolutionMechanism = @ListResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<List<String>> SIMPLE_STRING_LIST_POLICY =
+                            new PolicyIdentifier<>("SIMPLE_STRING_LIST_POLICY");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_STRING_LIST_POLICY"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "List<java.lang.String>"
+                    package_name: "java.util"
+                  }
+                  documentation: "List of string policy"
+                  type_specific_metadata {
+                    list_metadata {
+                      string_metadata {
+                        empty_string_allowed: true
+                      }
+                      resolution_mechanism {
+                        custom: true
+                      }
+                      max_list_length: 10000
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                  required_permission: "android.permission.MANAGE_POLICY_SIMPLE_STRING_LIST"
+                  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+                  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
     }
 
     @Test
@@ -178,6 +242,166 @@ class ListOfStringProcessorTest {
     }
 
     @Test
+    fun test_simpleStringListPolicyWithUnprintableCharactersAllowed_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy verifying a string list policy with unprintable characters allowed. */
+                    @ListOfStringPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            emptyStringAllowed = true,
+                            unprintableCharactersAllowed = true,
+                            resolutionMechanism = @ListResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<List<String>> SIMPLE_STRING_LIST_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED =
+                            new PolicyIdentifier<>("SIMPLE_STRING_LIST_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_STRING_LIST_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "List<java.lang.String>"
+                    package_name: "java.util"
+                  }
+                  documentation: "Test policy verifying a string list policy with unprintable characters allowed."
+                  type_specific_metadata {
+                    list_metadata {
+                      string_metadata {
+                        empty_string_allowed: true
+                        unprintable_characters_allowed: true
+                      }
+                      resolution_mechanism {
+                        custom: true
+                      }
+                      max_list_length: 10000
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+    }
+
+    @Test
+    fun test_stringListPolicyWithMaxLength_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy verifying a string list policy with max length. */
+                    @ListOfStringPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            maxStringLength = 10,
+                            resolutionMechanism = @ListResolutionMechanism(union = true)
+                    )
+                    public static final PolicyIdentifier<List<String>> STRING_LIST_POLICY_WITH_MAX_LENGTH =
+                            new PolicyIdentifier<>("STRING_LIST_POLICY_WITH_MAX_LENGTH");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "STRING_LIST_POLICY_WITH_MAX_LENGTH"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "List<java.lang.String>"
+                    package_name: "java.util"
+                  }
+                  documentation: "Test policy verifying a string list policy with max length."
+                  type_specific_metadata {
+                    list_metadata {
+                      string_metadata {
+                        max_length: 10
+                      }
+                      resolution_mechanism {
+                        union: true
+                      }
+                      max_list_length: 10000
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+    }
+
+    @Test
+    fun test_stringListPolicyWithPureWhitespaceAllowed_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy verifying a string list policy with pure whitespace allowed. */
+                    @ListOfStringPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            emptyStringAllowed = true,
+                            pureWhitespaceAllowed = true,
+                            resolutionMechanism = @ListResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<List<String>> STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED =
+                            new PolicyIdentifier<>("STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "List<java.lang.String>"
+                    package_name: "java.util"
+                  }
+                  documentation: "Test policy verifying a string list policy with pure whitespace allowed."
+                  type_specific_metadata {
+                    list_metadata {
+                      string_metadata {
+                        empty_string_allowed: true
+                        pure_whitespace_allowed: true
+                      }
+                      resolution_mechanism {
+                        custom: true
+                      }
+                      max_list_length: 10000
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+    }
+
+    @Test
     fun test_pureWhitespaceAllowed_addedToTextProto() {
         val generatedStringMetadata =
             compiler
@@ -248,4 +472,6 @@ class ListOfStringProcessorTest {
             ?.getTypeSpecificMetadata()
             ?.getListMetadata()
             ?.getMaxListLength()
+
+    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
 }
