@@ -212,6 +212,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/see_all_button"
                 android:visibility="gone"
                 android:focusable="true"
+                android:defaultFocusHighlightEnabled="false"
                 android:contentDescription="@string/accessibility_bluetooth_device_settings_pair_new_device"
                 android:layout_marginTop="@dimen/tile_details_button_margin_vertical_corrected">
 
@@ -222,7 +223,7 @@
                     android:background="@drawable/settingslib_entry_bg_off"
                     android:gravity="center"
                     android:layout_gravity="center"
-                    android:duplicateParentState="false"
+                    android:duplicateParentState="true"
                     android:focusable="false"
                     android:clickable="false">
 
