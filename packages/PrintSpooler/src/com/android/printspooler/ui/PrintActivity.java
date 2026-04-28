@@ -789,10 +789,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                 }
             });
         } else if (resultCode == RESULT_CANCELED) {
-            if (DEBUG) {
-                Log.i(LOG_TAG, "[state]" + STATE_CONFIGURING);
-            }
-
+            Log.d(LOG_TAG, "[state] " + stateName(mState) + " -> " + stateName(STATE_CONFIGURING));
             mState = STATE_CONFIGURING;
 
             // The previous update might have been canceled
@@ -1044,18 +1041,45 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         }
         if (isFinalState(mState)) {
             if (isFinalState(state)) {
-                if (DEBUG) {
-                    Log.i(LOG_TAG, "[state]" + state);
+                if (mState != state) {
+                    Log.d(LOG_TAG, "[state] " + stateName(mState) + " -> " + stateName(state));
                 }
                 mState = state;
                 updateOptionsUi();
             }
         } else {
-            if (DEBUG) {
-                Log.i(LOG_TAG, "[state]" + state);
+            if (mState != state) {
+                Log.d(LOG_TAG, "[state] " + stateName(mState) + " -> " + stateName(state));
             }
             mState = state;
             updateOptionsUi();
+        }
+    }
+
+    private String stateName(int state) {
+        switch (state) {
+            case STATE_INITIALIZING:
+                return "initializing";
+            case STATE_CONFIGURING:
+                return "configuring";
+            case STATE_PRINT_CONFIRMED:
+                return "print confirmed";
+            case STATE_PRINT_CANCELED:
+                return "print canceled";
+            case STATE_UPDATE_FAILED:
+                return "update failed";
+            case STATE_CREATE_FILE_FAILED:
+                return "create file failed";
+            case STATE_PRINTER_UNAVAILABLE:
+                return "printer unavailable";
+            case STATE_UPDATE_SLOW:
+                return "update slow";
+            case STATE_PRINT_COMPLETED:
+                return "print completed";
+            case STATE_FILE_INVALID:
+                return "file invalid";
+            default:
+                return "unknown state " + state;
         }
     }
 
