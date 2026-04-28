@@ -1098,7 +1098,8 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"صحيح!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"أعد المحاولة"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"أعد المحاولة"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"يُرجى النقر لفتح الجهاز"</string>
+    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
+    <skip />
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"‏يمكنك الضغط على مفتاح Enter لفتح الجهاز"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"يُرجى الضغط على أي مفتاح لفتح الجهاز"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"فتح القفل للوصول إلى جميع الميزات والبيانات"</string>
@@ -1490,7 +1491,7 @@
     <string name="carrier_app_notification_title" msgid="5815477368072060250">"‏تم إدخال شريحة SIM جديدة."</string>
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"انقر لإعداده."</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"تم تغيير منطقتك الزمنية"</string>
-    <string name="time_zone_change_notification_body" msgid="6135793674904665585">"أنت الآن في <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)."</string>
+    <string name="time_zone_change_notification_body" msgid="6135793674904665585">"أنت الآن في <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"تغيير التوقيت"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"تم تقديم الوقت بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>، وأصبح الآن على <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"تم تأخير الساعة بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. أنت الآن في <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>

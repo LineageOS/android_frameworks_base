@@ -1094,7 +1094,8 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"صحیح است!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"دوباره امتحان کنید"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"دوباره امتحان کنید"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"برای باز کردن قفل، کلیک کنید"</string>
+    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
+    <skip />
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"‏برای باز کردن قفل، کلید Enter را فشار دهید."</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"برای باز کردن قفل، کلیدی را فشار دهید"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"باز کردن قفل تمام قابلیت‌ها و داده‌ها"</string>
@@ -1371,12 +1372,12 @@
     <string name="launch_warning_replace" msgid="3073392976283203402">"<xliff:g id="APP_NAME">%1$s</xliff:g> اکنون در حال اجرا است."</string>
     <string name="launch_warning_original" msgid="3332206576800169626">"<xliff:g id="APP_NAME">%1$s</xliff:g> از ابتدا راه‌اندازی شد."</string>
     <string name="screen_compat_mode_scale" msgid="8627359598437527726">"مقیاس"</string>
-    <string name="screen_compat_mode_show" msgid="5080361367584709857">"همیشه نشان داده شود"</string>
+    <string name="screen_compat_mode_show" msgid="5080361367584709857">"همیشه نشان دادن"</string>
     <string name="screen_compat_mode_hint" msgid="4032272159093750908">"‏در تنظیمات سیستم &gt;برنامه‎ها &gt; مورد بارگیری شده آن را دوباره فعال کنید."</string>
     <string name="unsupported_display_size_message" msgid="7265211375269394699">"<xliff:g id="APP_NAME">%1$s</xliff:g> از تنظیم فعلی اندازه نمایش پشتیبانی نمی‌کند و ممکن است رفتار غیرمنتظره‌ای داشته باشد."</string>
-    <string name="unsupported_display_size_show" msgid="980129850974919375">"همیشه نشان داده شود"</string>
+    <string name="unsupported_display_size_show" msgid="980129850974919375">"همیشه نشان دادن"</string>
     <string name="unsupported_compile_sdk_message" msgid="7326293500707890537">"‏<xliff:g id="APP_NAME">%1$s</xliff:g> برای نسخه ناسازگار سیستم‌عامل Android ساخته شده است و ممکن است رفتاری برخلاف انتظار داشته باشد. ممکن است نسخه به‌روزی از برنامه در دسترس باشد."</string>
-    <string name="unsupported_compile_sdk_show" msgid="1601210057960312248">"همیشه نشان داده شود"</string>
+    <string name="unsupported_compile_sdk_show" msgid="1601210057960312248">"همیشه نشان دادن"</string>
     <string name="unsupported_compile_sdk_check_update" msgid="1103639989147664456">"بررسی وجود به‌روزرسانی"</string>
     <string name="smv_application" msgid="3775183542777792638">"‏برنامه <xliff:g id="APPLICATION">%1$s</xliff:g> (پردازش <xliff:g id="PROCESS">%2$s</xliff:g>) خط‌مشی StrictMode اجرایی خود را نقض کرده است."</string>
     <string name="smv_process" msgid="1398801497130695446">"‏فرآیند <xliff:g id="PROCESS">%1$s</xliff:g> خط‌مشی StrictMode اجرای خودکار خود را نقض کرده است."</string>

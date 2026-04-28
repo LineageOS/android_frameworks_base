@@ -57,16 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"ID de liña conectada"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Restrición de ID de liña conectada"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Desvío de chamadas"</string>
-    <!-- no translation found for CfMmiAlwaysForward (1250972039439876758) -->
-    <skip />
-    <!-- no translation found for CfMmiBusy (8543644098718124193) -->
-    <skip />
-    <!-- no translation found for CfMmiNoReply (6501880217471427075) -->
-    <skip />
-    <!-- no translation found for CfMmiNotReachable (4433114743506186607) -->
-    <skip />
-    <!-- no translation found for CfMmiConditional (2114292476826966972) -->
-    <skip />
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Desvío de chamadas\nDesviar sempre"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Desvío de chamadas\nCando o dispositivo comunique"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Desvío de chamadas\nCando non haxa resposta"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Desvío de chamadas\nCando non se poida establecer a chamada"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Desvío de chamadas\nDesvío de chamadas condicional"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Chamada en espera"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Restrición de chamadas"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Cambio de contrasinal"</string>
@@ -1099,7 +1094,8 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Correcto!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Téntao de novo"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Téntao de novo"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Facer clic para desbloquear"</string>
+    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
+    <skip />
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Preme Intro para desbloquear"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Premer calquera tecla para desbloquear"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Desbloquear para gozar de todas as funcións e datos"</string>

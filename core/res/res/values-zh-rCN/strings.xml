@@ -1094,7 +1094,8 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"正确！"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"重试"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"重试"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"点击即可解锁"</string>
+    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
+    <skip />
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"按 Enter 键即可解锁"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"按任意键即可解锁"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"解锁即可使用所有功能和数据"</string>
@@ -1486,10 +1487,10 @@
     <string name="carrier_app_notification_title" msgid="5815477368072060250">"已插入新 SIM 卡"</string>
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"点按即可进行设置"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"您的时区已更改"</string>
-    <string name="time_zone_change_notification_body" msgid="6135793674904665585">"您当前所处的时区是<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_change_notification_body" msgid="6135793674904665585">"当前所处时区为<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"时钟更改"</string>
-    <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"时钟已向前调<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。您当前所处的时区是<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
-    <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"时钟已向后调<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。您当前所处的时区是<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
+    <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"时钟已向前调<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。当前所处时区为<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
+    <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"时钟已向后调<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。当前所处时区为<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"设置时间"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"设置日期"</string>
     <string name="date_time_set" msgid="4603445265164486816">"设置"</string>
@@ -1866,7 +1867,7 @@
     <string name="accessibility_select_shortcut_menu_title" msgid="6002726538854613272">"点按相应功能即可开始使用："</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"选择可通过“无障碍”按钮使用的功能"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"选择可通过音量键快捷方式使用的功能"</string>
-    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"“无障碍”按钮"</string>
+    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"无障碍功能按钮"</string>
     <string name="accessibility_shortcut_label_volume_keys" msgid="5642990791242136231">"音量键"</string>
     <string name="accessibility_shortcut_label_gesture" msgid="7987298674836890931">"手势"</string>
     <string name="accessibility_shortcut_label_quick_settings" msgid="6851280333772213611">"快捷设置"</string>
