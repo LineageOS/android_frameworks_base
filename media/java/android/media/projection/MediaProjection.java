@@ -351,9 +351,11 @@ public final class MediaProjection {
      * window will be recorded. This will stop the recording of the view's window and any windows
      * above the provided view's window, such as system overlays.
      *
-     * <p>The provided view must remain attached to the WindowManager for the duration of the
+     * <p>The provided view must remain attached to the window for the duration of the
      * recording session. If the view is removed, the recording session will leave recording
-     * overlay mode and fall back to recording the entire display hierarchy (all windows).
+     * overlay mode and fall back to recording the entire display hierarchy (all windows). If this
+     * method is called before the view is attached to the window, calling this method will have
+     * no effect on the MediaProjection session.
      *
      * <p>The view's window must be of type
      * {@link WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY} and owned by the same uid as the
