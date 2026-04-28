@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+  -->
+<resources>
+
+    <!-- Illustration Theme Attributes -->
+    <attr name="colorIlloBg1" format="color"/>
+    <attr name="colorIlloBg2" format="color"/>
+    <attr name="colorIlloBg3" format="color"/>
+    <attr name="colorIlloBg4" format="color"/>
+    <attr name="colorIlloAccentSubtle1" format="color"/>
+    <attr name="colorIlloAccentSubtle2" format="color"/>
+    <attr name="colorIlloAccentSubtle3" format="color"/>
+    <attr name="colorIlloAccentSubtle4" format="color"/>
+    <attr name="colorIlloAccentDynamic1" format="color"/>
+    <attr name="colorIlloAccentDynamic2" format="color"/>
+    <attr name="colorIlloAccentDynamic3" format="color"/>
+    <attr name="colorIlloCoreTheme0" format="color"/>
+    <attr name="colorIlloCoreTheme1" format="color"/>
+    <attr name="colorIlloCoreTheme2" format="color"/>
+    <attr name="colorIlloCoreTheme3" format="color"/>
+    <attr name="colorIlloCoreSecondary0" format="color"/>
+    <attr name="colorIlloCoreSecondary1" format="color"/>
+    <attr name="colorIlloCoreSecondary2" format="color"/>
+    <attr name="colorIlloCoreSecondary3" format="color"/>
+    <attr name="colorIlloCoreTertiary0" format="color"/>
+    <attr name="colorIlloCoreTertiary1" format="color"/>
+    <attr name="colorIlloCoreTertiary2" format="color"/>
+    <attr name="colorIlloCoreTertiary3" format="color"/>
+    <attr name="colorIlloInverse1" format="color"/>
+    <attr name="colorIlloFixed1" format="color"/>
+    <attr name="colorIlloFixed2" format="color"/>
+    <attr name="colorIlloFixed3" format="color"/>
+    <attr name="colorIlloFixedBlack" format="color"/>
+    <attr name="colorIlloFixedWhite" format="color"/>
+    <attr name="colorIlloInverseBlack" format="color"/>
+    <attr name="colorIlloInverseWhite" format="color"/>
+    <attr name="colorIlloError1" format="color"/>
+    <attr name="colorIlloError2" format="color"/>
+    <attr name="colorIlloError3" format="color"/>
+    <attr name="colorIlloWarning1" format="color"/>
+    <attr name="colorIlloWarning2" format="color"/>
+    <attr name="colorIlloWarning3" format="color"/>
+    <attr name="colorIlloPositive1" format="color"/>
+    <attr name="colorIlloPositive2" format="color"/>
+    <attr name="colorIlloPositive3" format="color"/>
+    <attr name="colorIlloSkinTone1" format="color"/>
+    <attr name="colorIlloSkinTone2" format="color"/>
+    <attr name="colorIlloSkinTone3" format="color"/>
+    <attr name="colorIlloSkinTone4" format="color"/>
+    <attr name="colorIlloSkinTone5" format="color"/>
+    <attr name="colorIlloSkinTone6" format="color"/>
+</resources>

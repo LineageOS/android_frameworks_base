@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+  -->
+<resources>
+    <style name="IllustrationThemeBase">
+        <!-- Illustration Theme Base Night -->
+        <item name="colorIlloBg1">#120D11</item>
+        <item name="colorIlloBg2">#171216</item>
+        <item name="colorIlloBg3">#241E22</item>
+        <item name="colorIlloBg4">#2F282D</item>
+        <item name="colorIlloAccentSubtle1">#3E373C</item>
+        <item name="colorIlloAccentSubtle2">#3A3338</item>
+        <item name="colorIlloAccentSubtle3">#201A1E</item>
+        <item name="colorIlloAccentSubtle4">#171216</item>
+        <item name="colorIlloAccentDynamic1">#4E444B</item>
+        <item name="colorIlloAccentDynamic2">#9A8D95</item>
+        <item name="colorIlloAccentDynamic3">#D1C2CB</item>
+        <item name="colorIlloCoreTheme0">#4C1F49</item>
+        <item name="colorIlloCoreTheme1">#FFD2F6</item>
+        <item name="colorIlloCoreTheme2">#653661</item>
+        <item name="colorIlloCoreTheme3">#F1B3E6</item>
+        <item name="colorIlloCoreSecondary0">#3D2B39</item>
+        <item name="colorIlloCoreSecondary1">#F7DAEE</item>
+        <item name="colorIlloCoreSecondary2">#554151</item>
+        <item name="colorIlloCoreSecondary3">#F7DAEE</item>
+        <item name="colorIlloCoreTertiary0">#4C261A</item>
+        <item name="colorIlloCoreTertiary1">#FFDBD1</item>
+        <item name="colorIlloCoreTertiary2">#663C2F</item>
+        <item name="colorIlloCoreTertiary3">#F5B8A7</item>
+        <item name="colorIlloInverse1">#804D7A</item>
+        <item name="colorIlloFixed1">#F2B3E6</item>
+        <item name="colorIlloFixed2">#E7977E</item>
+        <item name="colorIlloFixed3">#321208</item>
+        <item name="colorIlloFixedBlack">@android:color/black</item>
+        <item name="colorIlloFixedWhite">@android:color/white</item>
+        <item name="colorIlloInverseBlack">@android:color/white</item>
+        <item name="colorIlloInverseWhite">@android:color/black</item>
+        <item name="colorIlloError1">#F55E57</item>
+        <item name="colorIlloError2">#93000A</item>
+        <item name="colorIlloError3">#3A0A08</item>
+        <item name="colorIlloWarning1">#FCBD00</item>
+        <item name="colorIlloWarning2">#6D3901</item>
+        <item name="colorIlloWarning3">#2F1400</item>
+        <item name="colorIlloPositive1">#1AA64A</item>
+        <item name="colorIlloPositive2">#00522C</item>
+        <item name="colorIlloPositive3">#002110</item>
+        <item name="colorIlloSkinTone1">@color/illo_skin_tone_1</item>
+        <item name="colorIlloSkinTone2">@color/illo_skin_tone_2</item>
+        <item name="colorIlloSkinTone3">@color/illo_skin_tone_3</item>
+        <item name="colorIlloSkinTone4">@color/illo_skin_tone_4</item>
+        <item name="colorIlloSkinTone5">@color/illo_skin_tone_5</item>
+        <item name="colorIlloSkinTone6">@color/illo_skin_tone_6</item>
+    </style>
+
+    <style name="IllustrationTheme" parent="IllustrationThemeBase" />
+</resources>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+  -->
+<resources>
+    <style name="IllustrationTheme" parent="IllustrationThemeBase">
+        <!-- Illustration Theme Base v31 -->
+        <item name="colorIlloBg1">@android:color/system_neutral1_0</item>
+        <item name="colorIlloBg2">@color/gm3_ref_palette_dynamic_neutral98</item>
+        <item name="colorIlloBg3">@color/gm3_ref_palette_dynamic_neutral94</item>
+        <item name="colorIlloBg4">@color/gm3_ref_palette_dynamic_neutral92</item>
+        <item name="colorIlloAccentSubtle1">@color/gm3_ref_palette_dynamic_neutral98</item>
+        <item name="colorIlloAccentSubtle2">@android:color/system_neutral1_100</item>
+        <item name="colorIlloAccentSubtle3">@color/gm3_ref_palette_dynamic_neutral96</item>
+        <item name="colorIlloAccentSubtle4">@color/gm3_ref_palette_dynamic_neutral87</item>
+        <item name="colorIlloAccentDynamic1">@android:color/system_neutral2_200</item>
+        <item name="colorIlloAccentDynamic2">@android:color/system_neutral2_500</item>
+        <item name="colorIlloAccentDynamic3">@android:color/system_neutral2_700</item>
+        <item name="colorIlloCoreTheme0">@android:color/system_accent1_0</item>
+        <item name="colorIlloCoreTheme1">@android:color/system_accent1_700</item>
+        <item name="colorIlloCoreTheme2">@android:color/system_accent1_100</item>
+        <item name="colorIlloCoreTheme3">@android:color/system_accent1_600</item>
+        <item name="colorIlloCoreSecondary0">@android:color/system_accent2_0</item>
+        <item name="colorIlloCoreSecondary1">@android:color/system_accent2_700</item>
+        <item name="colorIlloCoreSecondary2">@android:color/system_accent2_100</item>
+        <item name="colorIlloCoreSecondary3">@android:color/system_accent2_600</item>
+        <item name="colorIlloCoreTertiary0">@android:color/system_accent3_0</item>
+        <item name="colorIlloCoreTertiary1">@android:color/system_accent3_700</item>
+        <item name="colorIlloCoreTertiary2">@android:color/system_accent3_100</item>
+        <item name="colorIlloCoreTertiary3">@android:color/system_accent3_600</item>
+        <item name="colorIlloInverse1">@android:color/system_accent1_200</item>
+        <item name="colorIlloFixed1">@android:color/system_accent1_300</item>
+        <item name="colorIlloFixed2">@android:color/system_accent3_300</item>
+        <item name="colorIlloFixed3">@android:color/system_accent3_900</item>
+    </style>
+</resources>
