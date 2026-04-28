@@ -17,7 +17,6 @@
 package android.view;
 
 import static android.view.flags.Flags.bufferStuffingMultiRecovery;
-import static android.view.flags.Flags.bufferStuffingRecoveryThreshold;
 import static android.view.flags.Flags.FLAG_EXPECTED_PRESENTATION_TIME_API;
 
 import android.annotation.FlaggedApi;
@@ -1007,7 +1006,7 @@ public final class Choreographer {
                     mBufferStuffingState.isRecovering = true;
                 }
 
-                if (bufferStuffingRecoveryThreshold() && mBufferStuffingState.maxDelayReached()) {
+                if (mBufferStuffingState.maxDelayReached()) {
                     Trace.instant(Trace.TRACE_TAG_VIEW,
                             "buffer stuffed - max recovery delay reached");
                 } else {
