@@ -43,6 +43,7 @@ import static com.android.server.wallpaper.WallpaperUtils.WALLPAPER_LOCK_ORIG;
 import static com.android.server.wallpaper.WallpaperUtils.getWallpaperDir;
 import static com.android.server.wallpaper.WallpaperUtils.makeWallpaperIdLocked;
 import static com.android.server.wm.DesktopModeHelper.isDeviceEligibleForDesktopExperienceWallpaper;
+import static com.android.window.flags.Flags.fallbackWallpaperDimAmountBugfix;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -3001,18 +3002,28 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                         saveSettingsLocked(wallpaper.userId);
                     }
                 } else {
-                    final DisplayConnector targetConnector =
-                            wallpaper.connection.mDisplayConnector.get(displayId);
-                    if (targetConnector == null) {
-                        return;
-                    }
                     if (!temporary) {
                         // TODO: support non-temporary multi-display dimming
                         throw new UnsupportedOperationException("Currently, display specific "
                                 + "dimming has to be temporary");
                     }
-                    targetConnector.setTemporaryDimAmount(dimAmount);
-                    targetConnector.applyDimming(wallpaper.mWallpaperDimAmount);
+                    final DisplayConnector systemConnector =
+                            wallpaper.connection.mDisplayConnector.get(displayId);
+                    if (systemConnector != null) {
+                        systemConnector.setTemporaryDimAmount(dimAmount);
+                        systemConnector.applyDimming(wallpaper.mWallpaperDimAmount);
+                    }
+                    if (fallbackWallpaperDimAmountBugfix()) {
+                        if (mFallbackWallpaper != null && mFallbackWallpaper.connection != null) {
+                            final DisplayConnector fallbackConnector =
+                                    mFallbackWallpaper.connection.mDisplayConnector.get(displayId);
+                            if (fallbackConnector != null) {
+                                fallbackConnector.setTemporaryDimAmount(dimAmount);
+                                fallbackConnector.applyDimming(
+                                        mFallbackWallpaper.mWallpaperDimAmount);
+                            }
+                        }
+                    }
                 }
             }
         } finally {

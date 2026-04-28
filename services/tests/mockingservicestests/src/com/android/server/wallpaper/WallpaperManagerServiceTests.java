@@ -1565,6 +1565,26 @@ public class WallpaperManagerServiceTests {
         doReturn(mockDisplays).when(mDisplayManager).getDisplays();
     }
 
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_FALLBACK_WALLPAPER_DIM_AMOUNT_BUGFIX)
+    public void testSetWallpaperDimAmount_fallbackWallpaper() throws RemoteException {
+        mService.switchUser(USER_SYSTEM, null);
+        int testDisplayId = 2;
+
+        setUpDisplays(Map.of(DEFAULT_DISPLAY, true, testDisplayId, true));
+
+        IWallpaperEngine mockFallbackEngine = mock(IWallpaperEngine.class);
+        mService.mFallbackWallpaper.connection.getDisplayConnectorOrCreate(testDisplayId);
+        mService.mFallbackWallpaper.connection.attachEngine(mockFallbackEngine, testDisplayId);
+
+        float dimAmount = 0.7f;
+        // Set temporary dim for the test display
+        mService.setWallpaperDimAmount(dimAmount, testDisplayId, true /* temporary */);
+
+        // Verify that the fallback engine received the dimming request
+        verify(mockFallbackEngine).applyDimming(eq(dimAmount), eq(0.0f));
+    }
+
     /**
      * Asserts that the contents of the given {@link ParcelFileDescriptor} and {@link File} contain
      * exactly the same bytes.
