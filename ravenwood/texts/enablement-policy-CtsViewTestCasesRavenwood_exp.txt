@@ -34,11 +34,11 @@ android.view.cts.*Handwriting* never
 ################################################################################
 
 # Class-level stats:
-# Total=111 Ran=79 Passed=34 CannotInit=0 Skipped=32
-# Pass rate: 30.63%
+# Total=112 Ran=80 Passed=35 CannotInit=0 Skipped=32
+# Pass rate: 31.25%
 # Method-level stats:
-# Total=1028 Passed=681 Failed=328 Skipped=19
-# Pass rate: 67.49%
+# Total=1038 Passed=685 Failed=324 Skipped=29
+# Pass rate: 67.89%
 
 android.view.cts.AbsSavedStateTest#testConstructor disable
 android.view.cts.AbsSavedStateTest#testConstructorNullParcel enable
@@ -779,7 +779,7 @@ android.view.cts.ViewTest#testGetContextMenuInfo enable
 android.view.cts.ViewTest#testGetDefaultSize enable
 android.view.cts.ViewTest#testGetDrawingCache disable
 android.view.cts.ViewTest#testGetDrawingRect enable
-android.view.cts.ViewTest#testGetDrawingTime disable :large
+android.view.cts.ViewTest#testGetDrawingTime enable
 android.view.cts.ViewTest#testGetFadingEdgeStrength enable
 android.view.cts.ViewTest#testGetFocusables enable
 android.view.cts.ViewTest#testGetFocusedRect enable
@@ -812,7 +812,7 @@ android.view.cts.ViewTest#testGetUniqueDrawingId enable
 android.view.cts.ViewTest#testGetViewTreeObserver enable
 android.view.cts.ViewTest#testGetWindowAttachCount enable
 android.view.cts.ViewTest#testGetWindowToken enable
-android.view.cts.ViewTest#testGetWindowVisibility disable
+android.view.cts.ViewTest#testGetWindowVisibility enable
 android.view.cts.ViewTest#testGetWindowVisibleDisplayFrame enable
 android.view.cts.ViewTest#testHapticFeedback disable
 android.view.cts.ViewTest#testHapticFeedback_withInvalidCustomUsage_noVibration enable
@@ -947,11 +947,11 @@ android.view.cts.ViewTest#testUpdateDragShadow_detachedView enable
 android.view.cts.ViewTest#testUpdateDragShadow_noActiveDrag enable
 android.view.cts.ViewTest#testVelocityAPIsFlagEnabled disable :large
 android.view.cts.ViewTest#testVerifyDrawable enable
-android.view.cts.ViewTest#testVisibilityAggregated disable
+android.view.cts.ViewTest#testVisibilityAggregated enable
 android.view.cts.ViewTest#testWindowFocusChanged disable :large
 android.view.cts.ViewTest#testWindowVisibilityChanged disable
 android.view.cts.ViewTest#testXYZ enable
-android.view.cts.ViewTreeObserverTest#testAccessOnScrollChangedListener disable :large
+android.view.cts.ViewTreeObserverTest#testAccessOnScrollChangedListener enable :large
 android.view.cts.ViewTreeObserverTest#testAddOnDrawListener enable
 android.view.cts.ViewTreeObserverTest#testAddOnGlobalFocusChangeListener disable :large
 android.view.cts.ViewTreeObserverTest#testAddOnGlobalLayoutListener enable

@@ -317,7 +317,8 @@ public class RavenwoodSystemServer {
         public static final IWindowSession sIBinder =
                 newExperimentalProxy(IWindowSession.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
-                        case "addToDisplayAsUser",
+                        case "addToDisplayAsUser" -> WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+                        case "finishDrawing",
                              "onRectangleOnScreenRequested",
                              "relayout",
                              "relayoutAsync2",
