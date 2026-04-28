@@ -363,6 +363,9 @@ private constructor(
         val menuX: Int
         val menuY: Int
         val taskBounds = taskInfo.getConfiguration().windowConfiguration.bounds
+        val alignToStart =
+            layoutResId == R.layout.desktop_mode_app_header ||
+                layoutResId == R.layout.desktop_mode_fullscreen_header
         globalMenuPosition.set(
             calculateMenuPosition(
                 splitScreenController,
@@ -373,9 +376,10 @@ private constructor(
                 captionWidth,
                 menuWidth,
                 context.isRtl(),
+                alignToStart,
             )
         )
-        if (layoutResId == R.layout.desktop_mode_app_header) {
+        if (alignToStart) {
             // Align the handle menu to the start of the header.
             menuX =
                 if (context.isRtl()) {
