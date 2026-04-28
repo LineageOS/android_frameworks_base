@@ -69,12 +69,14 @@ public class MergeTransitionHelperTest extends ShellTestCase {
         WindowContainerToken token2 = mock(WindowContainerToken.class);
 
         TransitionInfo.Change change1 = new ChangeBuilder(token1, TRANSIT_OPEN).build();
-        WindowAnimation anim1 = new WindowAnimation(change1, 0f, mock(Animation.class),
-                mock(ValueAnimator.class));
+        WindowAnimation anim1 = WindowAnimation.Builder
+                .withAnimation(change1, mock(ValueAnimator.class), mock(Animation.class))
+                .build();
 
         TransitionInfo.Change change2 = new ChangeBuilder(token2, TRANSIT_OPEN).build();
-        WindowAnimation anim2 = new WindowAnimation(change2, 0f, mock(Animation.class),
-                mock(ValueAnimator.class));
+        WindowAnimation anim2 = WindowAnimation.Builder
+                .withAnimation(change2, mock(ValueAnimator.class), mock(Animation.class))
+                .build();
 
         List<WindowAnimation> runningAnims = new ArrayList<>();
         runningAnims.add(anim1);

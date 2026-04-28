@@ -39,9 +39,9 @@ import java.util.function.Consumer;
 
 /**
  * Handles the animation of a task moving across physical displays.
- *  Throughout this implementation:
- *  - "SRC" refers to the display the task is moving FROM.
- *  - "DST" refers to the display the task is moving TO.
+ * Throughout this implementation:
+ * - "SRC" refers to the display the task is moving FROM.
+ * - "DST" refers to the display the task is moving TO.
  */
 class DisplayMoveAnimation {
     private static final int FADE_OUT_DURATION = 100;
@@ -118,17 +118,17 @@ class DisplayMoveAnimation {
                 endPos.y - dstTranslationVector.y);
         startT.setAlpha(change.getLeash(), 0f);
 
+        final AnimatingSurfaceControl animatingSurfaceControl = new AnimatingSurfaceControl(
+                change.getLeash());
+
         // Round corners if it's fullscreen or not in freeform mode.
         final float cornerRadius = isCornerRadiusApplicable(change) ? getCornerRadius(change) : 0;
         if (cornerRadius > 0) {
-            startT.setCornerRadius(change.getLeash(), cornerRadius);
+            animatingSurfaceControl.setCornerRadius(cornerRadius, startT);
         }
 
         final ValueAnimator moveAnimation = ValueAnimator.ofFloat(0f, 1f);
         moveAnimation.setDuration(dstAnimationDelay + TRANSLATION_DURATION);
-
-        AnimatingSurfaceControl animatingSurfaceControl = new AnimatingSurfaceControl(
-                change.getLeash());
         moveAnimation.addUpdateListener(animation -> {
             final long playTime = animation.getCurrentPlayTime();
             final SurfaceControl.Transaction t = mTransactionPool.acquire();
@@ -155,9 +155,10 @@ class DisplayMoveAnimation {
             mainExecutor.execute(() -> finishCallback.accept(animation));
         };
 
-        final WindowAnimation winAnim = new WindowAnimation(change, cornerRadius,
-                moveAnimation, animatingSurfaceControl);
-        winAnim.addFinishCallback(onFinish, mainExecutor);
+        final WindowAnimation winAnim = WindowAnimation.Builder
+                .withAnimatingSurfaceControl(change, moveAnimation, animatingSurfaceControl)
+                .setFinishCallback(onFinish, mainExecutor)
+                .build();
         return Optional.of(winAnim);
     }
 

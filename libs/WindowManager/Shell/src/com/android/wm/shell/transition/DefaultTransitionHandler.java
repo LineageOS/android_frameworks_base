@@ -65,7 +65,6 @@ import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITI
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_INTRA_OPEN;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_NONE;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_OPEN;
-import static com.android.wm.shell.transition.DefaultSurfaceAnimator.buildWindowAnimation;
 import static com.android.wm.shell.transition.TransitionAnimationHelper.getTransitionBackgroundColorIfSet;
 import static com.android.wm.shell.transition.TransitionAnimationHelper.getTransitionTypeFromInfo;
 import static com.android.wm.shell.transition.TransitionAnimationHelper.isCoveredByOpaqueFullscreenChange;
@@ -690,13 +689,22 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                     leash.release();
                 }
 
-                WindowAnimation winAnim = buildWindowAnimation(a, change, change.getLeash(),
-                        onAnimFinish,
-                        mTransactionPool, mMainExecutor, animRelOffset, cornerRadius, clipRect,
+                final TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds =
                         isTask || isActivity
-                                ? mRoundedContentBounds.forDisplay(change.getEndDisplayId())
-                                : null,
-                        startTransaction);
+                        ? mRoundedContentBounds.forDisplay(change.getEndDisplayId())
+                        : null;
+
+                WindowAnimation winAnim = WindowAnimation.Builder
+                        .withAnimation(change, a, mTransactionPool, change.getLeash())
+                        .setEndBounds(animRelOffset, clipRect)
+                        .setCornerRadius(cornerRadius)
+                        .setRoundedBounds(roundedBounds)
+                        .setFinishCallback(onAnimFinish, mMainExecutor)
+                        .build();
+                if (com.android.window.flags.Flags.initTransformOfDefaultStartTx()) {
+                    winAnim.mAdapter.mTransaction = startTransaction;
+                    winAnim.mAdapter.applyTransformation(winAnim.getAnimator(), 0);
+                }
                 animations.add(winAnim);
 
                 final TransitionInfo.AnimationOptions options = change.getAnimationOptions();
@@ -923,12 +931,11 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                         matrix);
                 startT.setAlpha(incomingChange.getLeash(), 1f);
             }
-
-            WindowAnimation newWinAnim = buildWindowAnimation(a, incomingChange,
-                    incomingChange.getLeash(),
-                    onAnimFinish, mTransactionPool, mMainExecutor, null /* position */,
-                    runningWindowAnimation.mCornerRadius,
-                    null /* clipRect */, null /* roundedBounds */);
+            WindowAnimation newWinAnim = WindowAnimation.Builder
+                    .withAnimation(incomingChange, a, mTransactionPool, incomingChange.getLeash())
+                    .setCornerRadius(runningWindowAnimation.getCornerRadius())
+                    .setFinishCallback(onAnimFinish, mMainExecutor)
+                    .build();
             newAnimations.add(newWinAnim);
             validConflictingChanges.add(incomingChange);
         }
@@ -1016,10 +1023,10 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                 (animation) -> { /* cleanups handled in sca.buildAnimator internally */ });
         va.setDuration(SIZE_CHANGE_ANIMATION_DURATION);
         va.setInterpolator(Interpolators.EMPHASIZED);
-        final WindowAnimation winAnim = new WindowAnimation(change, 0 /* cornerRadius */,
-                sca.getAnimation(), va);
-        winAnim.addFinishCallback(finishCallback, mainExecutor);
-        return Optional.of(winAnim);
+        return Optional.of(WindowAnimation.Builder
+                .withAnimation(change, va, sca.getAnimation())
+                .setFinishCallback(finishCallback, mainExecutor)
+                .build());
     }
 
     @Nullable
@@ -1186,9 +1193,13 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
         };
         a.restrictDuration(MAX_ANIMATION_DURATION);
         a.scaleCurrentDuration(mTransitionAnimationScaleSetting);
-        return Optional.of(buildWindowAnimation(a, change, wt.getSurface(), finisher,
-                mTransactionPool, mMainExecutor, change.getEndRelOffset(), cornerRadius,
-                change.getEndAbsBounds(), getRoundedContentBounds(change)));
+        return Optional.of(WindowAnimation.Builder
+                .withAnimation(change, a, mTransactionPool, wt.getSurface())
+                .setEndBounds(change.getEndRelOffset(), change.getEndAbsBounds())
+                .setCornerRadius(cornerRadius)
+                .setRoundedBounds(getRoundedContentBounds(change))
+                .setFinishCallback(finisher, mMainExecutor)
+                .build());
     }
 
     private static int getWallpaperTransitType(TransitionInfo info) {

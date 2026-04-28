@@ -28,7 +28,6 @@ import android.view.Choreographer;
 import android.view.SurfaceControl;
 import android.view.animation.Animation;
 import android.view.animation.Transformation;
-import android.window.TransitionInfo;
 
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.shared.TransactionPool;
@@ -76,7 +75,7 @@ public class DefaultSurfaceAnimator implements Runnable {
         animator.mNumRunningAnimations++;
     }
 
-    private static void onAnimationEnd(@NonNull AnimationAdapter animation) {
+    static void onAnimationEnd(@NonNull AnimationAdapter animation) {
         final DefaultSurfaceAnimator animator = animation.mSurfaceAnimator;
         animator.mNumRunningAnimations--;
         if (animator.mScheduled || animator.mNumRunningAnimations > 0) {
@@ -110,54 +109,15 @@ public class DefaultSurfaceAnimator implements Runnable {
             @NonNull TransactionPool pool, @Nullable Point position, float cornerRadius,
             @Nullable Rect clipRect) {
         final DefaultAnimationAdapter adapter = new DefaultAnimationAdapter(anim, leash,
-                position, clipRect, cornerRadius, null /* roundedBounds */);
-        return buildSurfaceAnimation(anim, null /* finishRunnable */, pool, null /* mainExecutor */,
-                adapter);
-    }
-
-    /** Builds an animator for the surface and attaches a WindowAnimation to the adapter. */
-    static WindowAnimation buildWindowAnimation(@NonNull Animation anim,
-            @NonNull TransitionInfo.Change change,
-            @NonNull SurfaceControl leash,
-            Consumer<WindowAnimation> finishCallback, @NonNull TransactionPool pool,
-            ShellExecutor mainExecutor, @Nullable Point position, float cornerRadius,
-            @Nullable Rect clipRect,
-            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
-        return buildWindowAnimation(anim, change, leash, finishCallback, pool, mainExecutor,
-                position, cornerRadius, clipRect, roundedBounds, null /* startTransaction */);
-    }
-
-    /** Builds an animator for the surface and attaches a WindowAnimation to the adapter. */
-    static WindowAnimation buildWindowAnimation(@NonNull Animation anim,
-            @NonNull TransitionInfo.Change change,
-            @NonNull SurfaceControl leash,
-            Consumer<WindowAnimation> finishCallback, @NonNull TransactionPool pool,
-            ShellExecutor mainExecutor, @Nullable Point position, float cornerRadius,
-            @Nullable Rect clipRect,
-            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds,
-            @Nullable SurfaceControl.Transaction startTransaction) {
-        final DefaultAnimationAdapter adapter = new DefaultAnimationAdapter(anim, leash,
-                position, clipRect, cornerRadius, roundedBounds);
-        ValueAnimator va = buildSurfaceAnimation(anim, null /* finishRunnable */,
-                pool, null /* mainExecutor */, adapter);
-        if (com.android.window.flags.Flags.initTransformOfDefaultStartTx()
-                && startTransaction != null) {
-            // Initialize the transformation into the start transaction to prevent a potential
-            // jump-cut when between the initial state and the first animation frame.
-            adapter.mTransaction = startTransaction;
-            adapter.applyTransformation(va, 0 /* currentPlayTime */);
-        }
-        WindowAnimation windowAnimation = new WindowAnimation(change, cornerRadius, anim, va);
-        if (finishCallback != null && mainExecutor != null) {
-            windowAnimation.addFinishCallback(finishCallback, mainExecutor);
-        }
-        return windowAnimation;
+                position, clipRect, cornerRadius, null /* roundedBounds */, pool);
+        return buildSurfaceAnimation(anim, null /* finishRunnable */, pool,
+                null /* mainExecutor */, adapter);
     }
 
     /** Builds an animator for the surface. */
     static ValueAnimator buildSurfaceAnimation(
-            @NonNull Animation anim, Runnable finishRunnable,
-            @NonNull TransactionPool pool, ShellExecutor mainExecutor,
+            @NonNull Animation anim, @Nullable Runnable finishRunnable,
+            @NonNull TransactionPool pool, @Nullable ShellExecutor mainExecutor,
             @NonNull AnimationAdapter updateListener) {
         updateListener.mTransactionPool = pool;
         final ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
@@ -178,7 +138,7 @@ public class DefaultSurfaceAnimator implements Runnable {
         @NonNull  final Transformation mTransformation = new Transformation();
         @NonNull final SurfaceControl mLeash;
         @NonNull SurfaceControl.Transaction mTransaction;
-        private TransactionPool mTransactionPool;
+        TransactionPool mTransactionPool;
         private DefaultSurfaceAnimator mSurfaceAnimator;
 
         AnimationAdapter(@NonNull SurfaceControl leash) {
@@ -199,7 +159,7 @@ public class DefaultSurfaceAnimator implements Runnable {
         abstract void applyTransformation(@NonNull ValueAnimator animator, long currentPlayTime);
     }
 
-    private static class DefaultAnimationAdapter extends AnimationAdapter {
+    static class DefaultAnimationAdapter extends AnimationAdapter {
         final float[] mMatrix = new float[9];
         @NonNull final Animation mAnim;
         @Nullable final Point mPosition;
@@ -217,7 +177,8 @@ public class DefaultSurfaceAnimator implements Runnable {
 
         DefaultAnimationAdapter(@NonNull Animation anim, @NonNull SurfaceControl leash,
                 @Nullable Point position, @Nullable Rect clipRect, float cornerRadius,
-                @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
+                @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds,
+                @NonNull TransactionPool transactionPool) {
             super(leash);
             mAnim = anim;
             mPosition = (position != null && (position.x != 0 || position.y != 0))
@@ -227,6 +188,7 @@ public class DefaultSurfaceAnimator implements Runnable {
             mCornerRadius = cornerRadius;
             mWindowBottom = clipRect != null ? clipRect.bottom : 0;
             mRoundedContentBounds = roundedBounds;
+            mTransactionPool = transactionPool;
         }
 
         @Override

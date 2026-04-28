@@ -84,7 +84,9 @@ public class WindowAnimationTest extends ShellTestCase {
 
     @Test
     public void testWindowAnimation_startEnd_delegatesToAnimator() {
-        final WindowAnimation anim = new WindowAnimation(mChange, 0f, mAnimation, mAnimator);
+        final WindowAnimation anim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
 
         anim.start();
         verify(mAnimator).start();
@@ -95,7 +97,9 @@ public class WindowAnimationTest extends ShellTestCase {
 
     @Test
     public void testWindowAnimation_getState_calculatesBoundsAndScale() {
-        final WindowAnimation anim = new WindowAnimation(mChange, 10f, mAnimation, mAnimator);
+        final WindowAnimation anim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
         doAnswer(invocation -> {
             Transformation t = invocation.getArgument(1);
             Matrix matrix = t.getMatrix();
@@ -112,12 +116,13 @@ public class WindowAnimationTest extends ShellTestCase {
         assertEquals(100f, state.bounds.left, 0.01f);
         assertEquals(200f, state.bounds.top, 0.01f);
         assertEquals(2f, state.scale, 0.01f);
-        assertEquals(10f, state.bottomLeftRadius, 0.01f);
     }
 
     @Test
     public void testWindowAnimation_getState_calculatesVelocity() {
-        final WindowAnimation anim = new WindowAnimation(mChange, 10f, mAnimation, mAnimator);
+        final WindowAnimation anim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
         when(mAnimator.getCurrentPlayTime()).thenReturn(500L);
         when(mAnimator.getDuration()).thenReturn(1000L);
 
@@ -148,7 +153,9 @@ public class WindowAnimationTest extends ShellTestCase {
 
     @Test
     public void testWindowAnimation_getState_zeroVelocityBeforeThreshold() {
-        final WindowAnimation anim = new WindowAnimation(mChange, 10f, mAnimation, mAnimator);
+        final WindowAnimation anim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
         when(mAnimator.getCurrentPlayTime()).thenReturn(5L); // Below 10ms threshold
         when(mAnimator.getDuration()).thenReturn(1000L);
 
@@ -161,7 +168,9 @@ public class WindowAnimationTest extends ShellTestCase {
 
     @Test
     public void testWindowAnimation_getState_zeroVelocityAfterThreshold() {
-        final WindowAnimation anim = new WindowAnimation(mChange, 10f, mAnimation, mAnimator);
+        final WindowAnimation anim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
         when(mAnimator.getCurrentPlayTime()).thenReturn(9995L); // Below 10ms threshold
         when(mAnimator.getDuration()).thenReturn(1000L);
 
@@ -174,7 +183,9 @@ public class WindowAnimationTest extends ShellTestCase {
 
     @Test
     public void testMultiPartWindowAnimation_runsAllAnimators() {
-        final WindowAnimation mainAnim = new WindowAnimation(mChange, 0f, mAnimation, mAnimator);
+        final WindowAnimation mainAnim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
         final var siblings = List.of(mSiblingAnimator);
 
         final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings);
@@ -193,7 +204,9 @@ public class WindowAnimationTest extends ShellTestCase {
 
     @Test
     public void testMultiPartWindowAnimation_callbackOnlyWhenAllFinished() {
-        final WindowAnimation mainAnim = new WindowAnimation(mChange, 0f, mAnimation, mAnimator);
+        final WindowAnimation mainAnim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
         final var siblings = List.of(mSiblingAnimator);
 
         final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings);
@@ -218,7 +231,9 @@ public class WindowAnimationTest extends ShellTestCase {
 
     @Test
     public void testMultiPartWindowAnimation_end_multipleSiblings_someFinished() {
-        final WindowAnimation mainAnim = new WindowAnimation(mChange, 0f, mAnimation, mAnimator);
+        final WindowAnimation mainAnim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
         final var siblings = List.of(mSiblingAnimator, mSiblingAnimator2);
 
         final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings);

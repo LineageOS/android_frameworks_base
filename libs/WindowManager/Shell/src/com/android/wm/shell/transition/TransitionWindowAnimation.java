@@ -64,7 +64,7 @@ public class TransitionWindowAnimation implements ITransitionAnimation {
         List<WindowAnimationState> states = new ArrayList<>();
         for (int j = 0; j < mAnimations.size(); ++j) {
             WindowAnimation anim = mAnimations.get(j);
-            if (containers.contains(anim.mChange.getContainer())) {
+            if (containers.contains(anim.getChange().getContainer())) {
                 anim.cancelRemoveListeners();
                 states.add(anim.getWindowAnimationState());
             }
