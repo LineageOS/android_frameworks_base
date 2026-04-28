@@ -177,6 +177,26 @@ abstract class WindowDecoration2<T>(
         }
 
     /**
+     * Sets the latest target corner radius to the given transaction. If [cornerRadius] is given,
+     * update the target corner radius to it before sets the given transaction.
+     *
+     * <p>This method is only suitable to 1) set the correct value at the end of a transition from
+     * window states where window decorations don't manage task corner radius; and 2) perform jump
+     * cut for task resizing. In an ideal world we'd like to leverage window decoration to manage
+     * task corner radius, and eliminate the first use.
+     */
+    fun commitTaskCornerRadius(t: SurfaceControl.Transaction, cornerRadius: Float? = null) {
+        if (!Flags.enableRectMaximizedWindows()) {
+            return
+        }
+
+        if (cornerRadius != null) {
+            cornerRadiusPropertyAnimator.targetValue = cornerRadius
+        }
+        cornerRadiusPropertyAnimator.commitToTransaction(t, skipAnimation = true)
+    }
+
+    /**
      * Updates the task's window decorations given a change to the task (i.e. task visibility
      * change) or system (i.e. status bar showing/hiding).
      *
