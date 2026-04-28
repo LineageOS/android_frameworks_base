@@ -53,14 +53,10 @@ import static android.content.Intent.CATEGORY_LAUNCHER;
 import static android.content.Intent.CATEGORY_SECONDARY_HOME;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.content.Intent.FLAG_ACTIVITY_NO_HISTORY;
-import static android.content.pm.ActivityInfo.CONFIG_ASSETS_PATHS;
-import static android.content.pm.ActivityInfo.CONFIG_DENSITY;
 import static android.content.pm.ActivityInfo.CONFIG_ORIENTATION;
-import static android.content.pm.ActivityInfo.CONFIG_RESOURCES_UNUSED;
 import static android.content.pm.ActivityInfo.CONFIG_SCREEN_LAYOUT;
 import static android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE;
 import static android.content.pm.ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE;
-import static android.content.pm.ActivityInfo.CONFIG_UI_MODE;
 import static android.content.pm.ActivityInfo.CONFIG_WINDOW_CONFIGURATION;
 import static android.content.pm.ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS;
 import static android.content.pm.ActivityInfo.FLAG_IMMERSIVE;
@@ -91,8 +87,6 @@ import static android.content.res.Configuration.EMPTY;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import static android.content.res.Configuration.ORIENTATION_UNDEFINED;
-import static android.content.res.Configuration.UI_MODE_TYPE_DESK;
-import static android.content.res.Configuration.UI_MODE_TYPE_MASK;
 import static android.internal.perfetto.protos.Windowmanagerservice.ActivityRecordProto.ALL_DRAWN;
 import static android.internal.perfetto.protos.Windowmanagerservice.ActivityRecordProto.APP_STOPPED;
 import static android.internal.perfetto.protos.Windowmanagerservice.ActivityRecordProto.CLIENT_VISIBLE;
@@ -125,7 +119,6 @@ import static android.internal.perfetto.protos.Windowmanagerservice.IdentifierPr
 import static android.internal.perfetto.protos.Windowmanagerservice.IdentifierProto.USER_ID;
 import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerChildProto.ACTIVITY;
 import static android.os.Build.VERSION_CODES.HONEYCOMB;
-import static android.os.Build.VERSION_CODES.O;
 import static android.os.InputConstants.DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
 import static android.os.Process.SYSTEM_UID;
 import static android.view.Display.INVALID_DISPLAY;
@@ -8775,7 +8768,8 @@ final class ActivityRecord extends WindowToken {
                 Configuration.configurationDiffToString(changes & ~(info.getRealConfigChanged())),
                 mLastReportedConfiguration);
 
-        if (shouldRelaunchLocked(changes, mTmpConfig)) {
+        if (mAppCompatController.getRecreateOnConfigChangePolicy().shouldRelaunchLocked(
+                    changes, mTmpConfig)) {
             final boolean displayMayChange = mTmpConfig.windowConfiguration.getDisplayRotation()
                     != getWindowConfiguration().getDisplayRotation()
                     || !mTmpConfig.windowConfiguration.getMaxBounds().equals(
@@ -8834,102 +8828,6 @@ final class ActivityRecord extends WindowToken {
     }
 
     /**
-     * When assessing a configuration change, decide if the changes flags and the new configurations
-     * should cause the Activity to relaunch.
-     *
-     * @param changes the changes due to the given configuration.
-     * @param changesConfig the configuration that was used to calculate the given changes via a
-     *        call to getConfigurationChanges.
-     *
-     * TODO(b/464080038): Migrate this method to AppCompatRecreateOnConfigChangePolicy
-     */
-    private boolean shouldRelaunchLocked(int changes, Configuration changesConfig) {
-        // Bitmask of configuration changes that will be handled by the activity itself. If a
-        // configuration change occurs that is covered by this mask, skip relaunching the activity.
-        int skipRelaunchConfigMask = info.getRealConfigChanged();
-        if ((skipRelaunchConfigMask & CONFIG_RESOURCES_UNUSED) != 0) {
-            // Don't relaunch any activities that claim they do not use resources at all.
-            // If they still do, the onConfigurationChanged() callback will get called to
-            // let them know anyway.
-            return false;
-        }
-
-        boolean onlyVrUiModeChanged = onlyVrUiModeChanged(changes, changesConfig);
-
-        // Override for apps targeting pre-O sdks
-        // If a device is in VR mode, and we're transitioning into VR ui mode, add ignore ui mode
-        // to the config change.
-        // For O and later, apps will be required to add configChanges="uimode" to their manifest.
-        if (info.applicationInfo.targetSdkVersion < O
-                && requestedVrComponent != null
-                && onlyVrUiModeChanged) {
-            skipRelaunchConfigMask |= CONFIG_UI_MODE;
-        }
-
-        // Don't restart due to desk mode change if the app does not have desk resources.
-        if (shouldSkipActivityRelaunchWhenDocking() && onlyDeskInUiModeChanged(changesConfig)
-                && !hasDeskResources()) {
-            skipRelaunchConfigMask |= CONFIG_UI_MODE;
-        }
-
-        // Don't restart due to density changes when in picture-in-picture.
-        if (getWindowingMode() == WINDOWING_MODE_PINNED) {
-            skipRelaunchConfigMask |= CONFIG_DENSITY;
-        }
-
-        // Some apps relaunch unexpectedly with display move and crash.
-        skipRelaunchConfigMask |= mAppCompatController.getDisplayCompatPolicy()
-                .getDisplayCompatModeConfigMask();
-
-        // For CONFIG_ASSETS_PATHS change, check the constraints for the resource overlays which
-        // have been added/removed, and figure out if they are going to affect this activity at all.
-        // If the activity already handles CONFIG_ASSETS_PATHS changes, then nothing needs to be
-        // done.
-        // TODO(b/454293961): Explore if display-specific configuration changes can be applied for
-        // RROs with constraints, and if so, then remove this temporary solution.
-        if ((skipRelaunchConfigMask & CONFIG_ASSETS_PATHS) == 0
-                && (changes & CONFIG_ASSETS_PATHS) != 0
-                && !mAppCompatController.getResourceOverlayPolicy()
-                .doResourceOverlayChangesAffectActivity()) {
-            skipRelaunchConfigMask |= CONFIG_ASSETS_PATHS;
-        }
-
-        // If the app has resource for a specific config, relaunch the activity.
-        skipRelaunchConfigMask &= (~mAppCompatController.getRecreateOnConfigChangePolicy()
-                .getRecreateConfigMask());
-
-        return (changes & (~skipRelaunchConfigMask)) != 0;
-    }
-
-    /**
-     * Returns true if the configuration change is solely due to the UI mode switching into or out
-     * of UI_MODE_TYPE_VR_HEADSET.
-     */
-    private boolean onlyVrUiModeChanged(int changes, Configuration lastReportedConfig) {
-        final Configuration currentConfig = getConfiguration();
-        return changes == CONFIG_UI_MODE && (AppCompatUtils.isInVrUiMode(currentConfig)
-            != AppCompatUtils.isInVrUiMode(lastReportedConfig));
-    }
-
-    /**
-     * Returns true if the uiMode configuration changed, and desk mode
-     * ({@link android.content.res.Configuration#UI_MODE_TYPE_DESK}) was the only change to uiMode.
-     */
-    private boolean onlyDeskInUiModeChanged(Configuration lastReportedConfig) {
-        final Configuration currentConfig = getConfiguration();
-
-        boolean deskModeChanged = isInDeskUiMode(currentConfig) != isInDeskUiMode(
-                lastReportedConfig);
-        // UI mode contains fields other than the UI mode type, so determine if any other fields
-        // changed.
-        boolean uiModeOtherFieldsChanged =
-                (currentConfig.uiMode & ~UI_MODE_TYPE_MASK) != (lastReportedConfig.uiMode
-                        & ~UI_MODE_TYPE_MASK);
-
-        return deskModeChanged && !uiModeOtherFieldsChanged;
-    }
-
-    /**
      * Determines whether or not the application has desk mode resources.
      */
     boolean hasDeskResources() {
@@ -8944,7 +8842,7 @@ final class ActivityRecord extends WindowToken {
                     packageName, 0, UserHandle.of(mUserId)).getResources();
             for (Configuration sizeConfiguration :
                     packageResources.getResourceConfigurations()) {
-                if (isInDeskUiMode(sizeConfiguration)) {
+                if (AppCompatUtils.isInDeskUiMode(sizeConfiguration)) {
                     mHasDeskResources = true;
                     break;
                 }
@@ -9364,10 +9262,6 @@ final class ActivityRecord extends WindowToken {
             r.mCallerState.add(r.initialCallerInfoAccessToken, initialCallerInfo);
         }
         return r;
-    }
-
-    private static boolean isInDeskUiMode(Configuration config) {
-        return (config.uiMode & UI_MODE_TYPE_MASK) == UI_MODE_TYPE_DESK;
     }
 
     String getProcessName() {
