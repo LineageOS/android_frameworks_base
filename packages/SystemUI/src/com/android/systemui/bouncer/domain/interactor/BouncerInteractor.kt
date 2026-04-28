@@ -44,6 +44,7 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInt
 import com.android.systemui.log.SessionTracker
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.power.domain.interactor.PowerInteractor
+import com.android.systemui.scene.domain.interactor.LargeScreenSpecificBehaviorInteractor
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.SceneBackInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -76,6 +77,7 @@ constructor(
     private val deviceEntryFaceAuthInteractor: DeviceEntryFaceAuthInteractor,
     private val falsingInteractor: FalsingInteractor,
     private val powerInteractor: PowerInteractor,
+    private val largeScreenSpecificBehaviorInteractor: LargeScreenSpecificBehaviorInteractor,
     private val uiEventLogger: UiEventLogger,
     private val sessionTracker: SessionTracker,
     sceneInteractor: LegacySceneInteractor,
@@ -148,7 +150,14 @@ constructor(
 
     /** Whether interactions should be improved for large-screen (non-handheld) form factor. */
     val isImproveLargeScreenInteractionEnabled: Boolean
-        get() = repository.isImproveLargeScreenInteractionEnabledInConfig
+        get() = largeScreenSpecificBehaviorInteractor.isImproveLargeScreenInteractionEnabled
+
+    /**
+     * Whether to show a "back" button on bouncer. This is enabled for large screen interaction as
+     * these typically don't rely on touch gestures to go back.
+     */
+    val isBackButtonOnBouncerEnabled: Boolean
+        get() = largeScreenSpecificBehaviorInteractor.isBackButtonOnBouncerEnabled
 
     /** Whether showing the accessibility button on the bouncer is enabled. */
     val isShowAccessibilityButtonOnBouncerEnabled: Boolean =

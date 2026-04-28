@@ -50,13 +50,6 @@ constructor(
     val isOneHandedBouncerSupportedInConfig: Boolean
         get() = applicationContext.resources.getBoolean(R.bool.can_use_one_handed_bouncer)
 
-    /** Whether improved large screen interaction is enabled for this device */
-    val isImproveLargeScreenInteractionEnabledInConfig: Boolean
-        get() =
-            applicationContext.resources.getBoolean(
-                R.bool.config_improveLargeScreenInteractionOnLockscreen
-            )
-
     /** Whether showing the accessibility button on the bouncer is enabled. */
     val isShowAccessibilityButtonOnBouncerEnabledInConfig: Boolean
         get() =

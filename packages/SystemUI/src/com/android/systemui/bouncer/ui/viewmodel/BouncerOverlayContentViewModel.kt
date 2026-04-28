@@ -172,13 +172,9 @@ constructor(
      */
     val isOneHandedModeSupported: StateFlow<Boolean> = _isOneHandedModeSupported.asStateFlow()
 
-    /**
-     * Whether to show a "back" button on bouncer. This is enabled for large screen interaction as
-     * these typically don't rely on touch gestures to go back.
-     */
-    val showBackButton =
-        (Flags.backButtonOnBouncerFix() || Flags.backButtonOnBouncerFix2()) &&
-            bouncerInteractor.isImproveLargeScreenInteractionEnabled
+    /** Whether to show a "back" button on bouncer. */
+    val showBackButton: Boolean
+        get() = bouncerInteractor.isBackButtonOnBouncerEnabled
 
     /** Whether to show the accessibility button on the bouncer. */
     val showAccessibilityButton =

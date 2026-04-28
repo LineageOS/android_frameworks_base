@@ -20,6 +20,7 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.navigation.domain.interactor.navigationInteractor
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.animateQsTilesViewModelFactory
+import com.android.systemui.scene.domain.interactor.navigationBarVisibilityInteractor
 import com.android.systemui.scene.domain.interactor.onBootTransitionInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.logger.sceneLogger
@@ -152,6 +153,7 @@ val Kosmos.sceneContainerViewModelFactory by Fixture {
                 powerInteractor = powerInteractor,
                 shadeModeInteractor = shadeModeInteractor,
                 remoteInputInteractor = remoteInputInteractor,
+                navigationBarVisibilityInteractor = navigationBarVisibilityInteractor,
                 logger = sceneLogger,
                 hapticsViewModelFactory = sceneContainerHapticsViewModelFactory,
                 motionEventHandlerReceiver = motionEventHandlerReceiver,

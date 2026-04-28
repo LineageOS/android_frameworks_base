@@ -58,6 +58,13 @@ flag {
 }
 
 flag {
+    name: "hide_navigation_bars_on_lockscreen_if_bouncer_has_back_button"
+    namespace: "users_and_accounts"
+    description: "If Bouncer is displaying its own Back button, hide navigation bars on the lockscreen."
+    bug: "490221266"
+}
+
+flag {
     name: "more_indicators_and_buttons_on_password_bouncer_2"
     namespace: "users_and_accounts"
     description: "Enable more indicators and buttons on PasswordBouncer, such as a 'reveal password' button"
