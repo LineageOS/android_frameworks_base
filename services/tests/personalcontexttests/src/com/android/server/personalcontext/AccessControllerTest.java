@@ -301,6 +301,40 @@ public class AccessControllerTest {
     }
 
     @Test
+    public void testMultipleServiceFlags() {
+        // Service has PCC flag but does not declare BIND_CONTEXT_COMPONENT_SERVICE permission
+        final ServiceInfo pccServiceWithoutBindContext =
+                serviceInfo("com.foo.baz", "bad_service", null);
+        pccServiceWithoutBindContext.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
+
+        // Service declares BIND_CONTEXT_COMPONENT_SERVICE permission but lacks PCC flag
+        final ServiceInfo bindContextServiceWithoutPcc = serviceInfo(
+                "com.foo.bar", "bad_service", Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
+
+        // Service has both
+        final ServiceInfo validService =
+                serviceInfo(
+                        "com.foo.valid",
+                        "valid_service",
+                        Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
+        validService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
+
+        final AccessController controller = new AccessControllerBuilder()
+                .setStrictPccCheckEnabled(true)
+                .build();
+
+        int multipleFlags = AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
+                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION;
+
+        // Verifies that both flags are checked independently.
+        assertThat(
+                controller.isServiceAllowed(pccServiceWithoutBindContext, multipleFlags)).isFalse();
+        assertThat(
+                controller.isServiceAllowed(bindContextServiceWithoutPcc, multipleFlags)).isFalse();
+        assertThat(controller.isServiceAllowed(validService, multipleFlags)).isTrue();
+    }
+
+    @Test
     public void testPccOrTrustedCheck_strictCheckEnabled() {
         final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", null);
         pccService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
