@@ -212,6 +212,8 @@ class WindowDecoration2Tests : ShellTestCase() {
 
                 verify(mockStartT)
                     .setBoxShadowSettings(eq(mockSurfaceControl), argThat { boxShadows.isEmpty() })
+                verify(mockStartT)
+                    .setBorderSettings(eq(mockSurfaceControl), argThat { strokeWidth == 0.0f })
             }
         }
 

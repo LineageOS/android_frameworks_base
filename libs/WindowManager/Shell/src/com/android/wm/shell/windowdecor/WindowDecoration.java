@@ -579,6 +579,9 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                 && outResult.mBorderSettings.strokeWidth > 0) {
             startT.setBorderSettings(mTaskSurface, outResult.mBorderSettings);
             finishT.setBorderSettings(mTaskSurface, outResult.mBorderSettings);
+        } else {
+            startT.setBorderSettings(mTaskSurface, new BorderSettings());
+            finishT.setBorderSettings(mTaskSurface, new BorderSettings());
         }
 
         if (outResult.mBoxShadowSettings != null

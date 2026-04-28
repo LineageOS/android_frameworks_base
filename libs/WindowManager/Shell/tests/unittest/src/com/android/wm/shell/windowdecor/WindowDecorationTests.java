@@ -393,6 +393,7 @@ public class WindowDecorationTests extends ShellTestCase {
                 .build();
         final TestWindowDecoration windowDecor = createWindowDecoration(taskInfo);
         mRelayoutParams.mBoxShadowSettingsIds = null;
+        mRelayoutParams.mBorderSettingsId = Resources.ID_NULL;
         mRelayoutParams.mShadowRadiusId = Resources.ID_NULL;
         mRelayoutParams.mInSyncWithTransition = true;
 
@@ -401,6 +402,9 @@ public class WindowDecorationTests extends ShellTestCase {
         verify(mMockSurfaceControlStartT).setBoxShadowSettings(
                 eq(mMockTaskSurface),
                 argThat(settings -> settings.boxShadows.length == 0));
+        verify(mMockSurfaceControlStartT).setBorderSettings(
+                eq(mMockTaskSurface),
+                argThat(settings -> settings.strokeWidth == 0.0f));
     }
 
     @Test
