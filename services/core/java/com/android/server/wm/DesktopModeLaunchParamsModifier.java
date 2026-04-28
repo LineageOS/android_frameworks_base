@@ -322,10 +322,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             appendLog("inherit-options=" + options.getLaunchWindowingMode());
             return RESULT_DONE;
         }
-        if (hasLaunchWindowingMode) {
-            return RESULT_DONE;
-        }
-        return RESULT_CONTINUE;
+        return RESULT_DONE;
     }
 
     /**
