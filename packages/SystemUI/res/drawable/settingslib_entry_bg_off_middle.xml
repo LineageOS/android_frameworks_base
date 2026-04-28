@@ -21,7 +21,7 @@
     <item>
         <com.google.android.material.focus.FocusRingDrawable>
             <shape android:shape="rectangle">
-                <solid android:color="@color/materialColorPrimaryContainer"/>
+                <solid android:color="@color/customColorSurfaceEffect1"/>
             </shape>
         </com.google.android.material.focus.FocusRingDrawable>
     </item>
