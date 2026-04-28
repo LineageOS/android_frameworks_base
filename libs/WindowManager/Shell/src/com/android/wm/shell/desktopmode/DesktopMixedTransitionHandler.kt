@@ -314,13 +314,57 @@ class DesktopMixedTransitionHandler(
                 finishCallback,
             )
         }
-        // Animate close desktop task transition with [CloseDesktopTaskTransitionHandler].
-        return closeDesktopTaskTransitionHandler.startAnimation(
+
+        if (!com.android.wm.shell.Flags.enableBubblePinning()) {
+            // Animate close desktop task transition with [CloseDesktopTaskTransitionHandler].
+            return closeDesktopTaskTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+        }
+
+        // Keep track of how many animations have been played.
+        var subAnimationCount = 0
+        // Group together hierarchy changes and apply together once the entire transition finishes.
+        var combinedWct: WindowContainerTransaction? = null
+        val finishCb = TransitionFinishCallback { wct ->
+            --subAnimationCount
+            combinedWct.merge(wct)
+            if (subAnimationCount == 0) {
+                finishCallback.onTransitionFinished(combinedWct)
+            }
+        }
+
+        subAnimationCount++
+        if (
+            !closeDesktopTaskTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCb,
+            )
+        ) {
+            logW("Close handler wasn't able to start the animation")
+            return false
+        }
+
+        // There may be other changes to process; let other handlers process them.
+        info.changes.removeAll(closeDesktopTaskTransitionHandler.getCloseChanges(info.changes))
+        if (info.changes.isEmpty()) {
+            logV("No changes remaining after closing the desktop task")
+            return true
+        }
+        logV("Dispatch leftover changes after handling close change")
+        return dispatchToLeftoverHandler(
             transition,
             info,
             startTransaction,
             finishTransaction,
-            finishCallback,
+            finishCb,
         )
     }
 

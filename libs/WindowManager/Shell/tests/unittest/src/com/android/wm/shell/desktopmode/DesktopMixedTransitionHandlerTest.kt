@@ -20,6 +20,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.app.WindowConfiguration.WindowingMode
 import android.content.Context
 import android.content.Intent
@@ -223,6 +224,8 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 closeDesktopTaskTransitionHandler.startAnimation(any(), any(), any(), any(), any())
             )
             .thenReturn(true)
+        whenever(closeDesktopTaskTransitionHandler.getCloseChanges(any()))
+            .thenReturn(transitionInfo.changes)
         whenever(transitions.startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler))
             .thenReturn(transition)
         mixedHandler.startRemoveTransition(wct)
@@ -268,6 +271,53 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             .dispatchTransition(
                 eq(transition),
                 eq(transitionInfo),
+                any(),
+                any(),
+                any(),
+                eq(mixedHandler),
+            )
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PINNING)
+    fun startAnimation_withClosingDesktopTask_dispatchesLeftoverTransitions() {
+        val wct = WindowContainerTransaction()
+        val transition = mock<IBinder>()
+        // Create mixed transition with two changes.
+        val closingChange =
+            createClosingChange(WindowManager.TRANSIT_CLOSE, createTask(WINDOWING_MODE_FREEFORM))
+        val otherChange = createChange(createTask(WINDOWING_MODE_MULTI_WINDOW), TRANSIT_CHANGE)
+        val info =
+            TransitionInfo(WindowManager.TRANSIT_CLOSE, /* flags= */ 0).apply {
+                addChange(closingChange)
+                addChange(otherChange)
+            }
+
+        whenever(
+                closeDesktopTaskTransitionHandler.startAnimation(any(), any(), any(), any(), any())
+            )
+            .thenReturn(true)
+        whenever(closeDesktopTaskTransitionHandler.getCloseChanges(any()))
+            .thenReturn(listOf(closingChange))
+        whenever(transitions.startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler))
+            .thenReturn(transition)
+
+        mixedHandler.startRemoveTransition(wct)
+
+        mixedHandler.startAnimation(
+            transition,
+            info,
+            SurfaceControl.Transaction(),
+            SurfaceControl.Transaction(),
+        ) {}
+
+        // Leftover transition is dispatched, with the processed close change removed.
+        verify(transitions)
+            .dispatchTransition(
+                eq(transition),
+                argThat { info ->
+                    info.changes.contains(otherChange) && !info.changes.contains(closingChange)
+                },
                 any(),
                 any(),
                 any(),
@@ -889,13 +939,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         withWallpaper: Boolean = false,
     ): TransitionInfo =
         TransitionInfo(WindowManager.TRANSIT_CLOSE, /* flags= */ 0).apply {
-            addChange(
-                TransitionInfo.Change(mock(), closingTaskLeash).apply {
-                    mode = changeMode
-                    parent = null
-                    taskInfo = task
-                }
-            )
+            addChange(createClosingChange(changeMode, task))
             if (withWallpaper) {
                 addChange(createClosingWallpaperChange())
             }
@@ -923,6 +967,16 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             .setActivityType(ACTIVITY_TYPE_STANDARD)
             .setWindowingMode(windowingMode)
             .build()
+
+    private fun createClosingChange(
+        changeMode: Int = WindowManager.TRANSIT_CLOSE,
+        task: RunningTaskInfo,
+    ) =
+        TransitionInfo.Change(mock(), closingTaskLeash).apply {
+            mode = changeMode
+            parent = null
+            taskInfo = task
+        }
 
     private fun createClosingWallpaperChange() =
         TransitionInfo.Change(/* container= */ mock(), /* leash= */ mock()).apply {

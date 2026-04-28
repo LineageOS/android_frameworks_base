@@ -87,11 +87,7 @@ constructor(
                 }
             }
         }
-        val closingChanges =
-            info.changes.filter {
-                it.mode == WindowManager.TRANSIT_CLOSE &&
-                    it.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
-            }
+        val closingChanges = getCloseChanges(info.changes)
         animations +=
             closingChanges.map { createCloseAnimation(it, finishTransaction, onAnimFinish) }
         if (animations.isEmpty()) return false
@@ -108,6 +104,12 @@ constructor(
         animExecutor.execute { animations.forEach(Animator::start) }
         return true
     }
+
+    fun getCloseChanges(changes: List<TransitionInfo.Change>) =
+        changes.filter {
+            it.mode == WindowManager.TRANSIT_CLOSE &&
+                it.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
+        }
 
     private fun createCloseAnimation(
         change: TransitionInfo.Change,
