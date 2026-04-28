@@ -18,7 +18,8 @@ package android.processor.devicepolicy.test
 
 import android.processor.devicepolicy.protos.PolicyMetadataList
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.LongPolicyMetadata
-import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.extensions.proto.ProtoTruth.assertThat
+import com.google.protobuf.TextFormat
 import org.junit.Test
 
 class LongProcessorTest {
@@ -28,6 +29,64 @@ class LongProcessorTest {
     companion object {
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+    }
+
+
+    @Test
+    fun test_simpleLongPolicy_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy for Long */
+                    @LongPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { 1 },
+                                    affectedResource = 1,
+                                    requiredPermission = "android.permission.MANAGE_POLICY_SIMPLE_LONG",
+                                    requiredCrossUserPermission = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = DISALLOWED)
+                            ),
+                            resolutionMechanism = @LongResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Long> SIMPLE_LONG_POLICY =
+                            new PolicyIdentifier<>("SIMPLE_LONG_POLICY");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_LONG_POLICY"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "Long"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test policy for Long"
+                  type_specific_metadata {
+                    long_metadata {
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                  required_permission: "android.permission.MANAGE_POLICY_SIMPLE_LONG"
+                  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+                  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
     }
 
     @Test
@@ -159,6 +218,57 @@ class LongProcessorTest {
         assertThat(generatedResolutionMechanism).isEqualTo(expectedResolutionMechanism)
     }
 
+    @Test
+    fun test_simpleLongPolicyWithRange_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test long policy with min and max values. */
+                    @LongPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            minValue = 10,
+                            maxValue = 100,
+                            resolutionMechanism = @LongResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Long> SIMPLE_LONG_POLICY_WITH_RANGE =
+                            new PolicyIdentifier<>("SIMPLE_LONG_POLICY_WITH_RANGE");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_LONG_POLICY_WITH_RANGE"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "Long"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test long policy with min and max values."
+                  type_specific_metadata {
+                    long_metadata {
+                      min_value: 10
+                      max_value: 100
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+    }
+
     private fun PolicyMetadataList.getResolutionMechanism():
         LongPolicyMetadata.ResolutionMechanism? =
         this.getPolicyMetadataList()
@@ -166,4 +276,6 @@ class LongProcessorTest {
             ?.getTypeSpecificMetadata()
             ?.getLongMetadata()
             ?.getResolutionMechanism()
+
+    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
 }
