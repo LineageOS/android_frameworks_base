@@ -94,6 +94,7 @@ public class AdbWifiNetworkMonitor extends ConnectivityManager.NetworkCallback
                 mContext.getSystemService(ConnectivityManager.class);
         connectivityManager.unregisterNetworkCallback(this);
         mStarted = false;
+        mLastSSID = null;
     }
 
     @Override
