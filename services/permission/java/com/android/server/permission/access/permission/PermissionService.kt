@@ -588,7 +588,16 @@ class PermissionService(private val service: AccessCheckingService) :
             }
         }
 
-        val appId = UserHandle.getAppId(uid)
+        val appUid =
+            if (
+                android.app.privatecompute.flags.Flags.enablePccFrameworkSupport() &&
+                Process.isPrivateComputeCoreUid(uid)
+            ) {
+                Process.getAppUidForPrivateComputeCoreUid(uid)
+            } else {
+                uid
+            }
+        val appId = UserHandle.getAppId(appUid)
         val packageState =
             if (Flags.checkUidPermissionNonInstalledAppsEnabled()) {
                 val packageNames = service.getState { state.externalState.appIdPackageNames[appId] }
