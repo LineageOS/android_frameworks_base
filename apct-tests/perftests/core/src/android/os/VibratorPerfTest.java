@@ -579,6 +579,11 @@ public class VibratorPerfTest {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
             String line;
             while ((line = reader.readLine()) != null) {
+                // Filter out malformed trace lines that would cause TraceMarkParser to crash.
+                // TraceMarkParser expects a PID in parentheses, e.g. "task ( 123)".
+                if (line.contains(": tracing_mark_write: ") && !line.contains("(")) {
+                    continue;
+                }
                 mTraceMethods.visit(line);
             }
         } catch (IOException e) {
