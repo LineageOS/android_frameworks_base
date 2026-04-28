@@ -56,6 +56,7 @@ final class TestGraphElements {
      */
     static class TestProcessNode extends ProcessNode {
         private final boolean mIsHeavyWeightProcess;
+        private final boolean mIsHomeProcess;
         private final boolean mIsProcessRunning;
         private final boolean mHasActiveInstrumentation;
         private final boolean mHasForegroundServices;
@@ -80,6 +81,7 @@ final class TestGraphElements {
             super(mock(ProcessRecordInternal.class));
             mIsProcessRunning = builder.mIsProcessRunning;
             mIsHeavyWeightProcess = builder.mIsHeavyWeightProcess;
+            mIsHomeProcess = builder.mIsHomeProcess;
             mHasActiveInstrumentation = builder.mHasActiveInstrumentation;
             mHasForegroundServices = builder.mHasForegroundServices;
             mHasNonShortForegroundServices = builder.mHasNonShortForegroundServices;
@@ -121,6 +123,11 @@ final class TestGraphElements {
         @Override
         boolean isHeavyWeightProcess(@NonNull GlobalArgs args) {
             return mIsHeavyWeightProcess;
+        }
+
+        @Override
+        boolean isHomeProcess(@NonNull GlobalArgs args) {
+            return mIsHomeProcess;
         }
 
         @Override
@@ -232,6 +239,7 @@ final class TestGraphElements {
 
         static class Builder {
             private boolean mIsHeavyWeightProcess = false;
+            private boolean mIsHomeProcess = false;
             private boolean mIsProcessRunning = true;
             private boolean mHasActiveInstrumentation = false;
             private boolean mHasForegroundServices = false;
@@ -257,6 +265,11 @@ final class TestGraphElements {
 
             Builder withIsHeavyWeightProcess(boolean isHeavyWeightProcess) {
                 mIsHeavyWeightProcess = isHeavyWeightProcess;
+                return this;
+            }
+
+            Builder withIsHomeProcess(boolean isHomeProcess) {
+                mIsHomeProcess = isHomeProcess;
                 return this;
             }
 

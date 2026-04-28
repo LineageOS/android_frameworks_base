@@ -20,6 +20,7 @@ import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
+import static android.app.ActivityManager.PROCESS_STATE_HOME;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
@@ -482,6 +483,30 @@ public class ProcStateControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         assertThat(ProcStateController.evaluateHeavyWeightProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void testEvaluateHomeProcessPolicy_IsHome() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsHomeProcess(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHomeProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_HOME);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_HOME);
+    }
+
+    @Test
+    public void testEvaluateHomeProcessPolicy_IsNotHome() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsHomeProcess(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateHomeProcessPolicy(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 }
