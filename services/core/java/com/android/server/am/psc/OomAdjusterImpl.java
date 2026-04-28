@@ -1358,6 +1358,8 @@ public class OomAdjusterImpl extends OomAdjuster {
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making running remote anim: " + app);
             }
+
+            // LINT.IfChange(computeOomAdjLSP_hasActiveInstrumentation)
         } else if (app.hasActiveInstrumentation()) {
             // Don't want to kill running instrumentation.
             adj = FOREGROUND_APP_ADJ;
@@ -1365,6 +1367,8 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setAdjType("instrumentation");
             procState = PROCESS_STATE_FOREGROUND_SERVICE;
             capability |= PROCESS_CAPABILITY_BFSL;
+            // LINT.ThenChange(
+            //     ProcStateController.java:ProcessEdge_evaluateActiveInstrumentationPolicy)
             if (reportDebugMsgs) {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Making instrumentation: " + app);
             }
