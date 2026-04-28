@@ -288,26 +288,13 @@ class DeskSwitchTransitionHandler(
                 if (animFraction >= FADE_OUT_START_FRACTION && !isFadeOutStarted) {
                     isFadeOutStarted = true
                     val fadeOutTx = transactionProvider()
-                    PhysicsAnimator.getInstance(
-                            DeskSwitchAnimationUtils.DeskOpacityChange(
-                                leashes = changes.fromDeskTasks.map { it.leash },
-                                alpha = 1f,
-                            )
-                        )
-                        .spring(
-                            property = DeskSwitchAnimationUtils.DeskAlphaProperty(fadeOutTx),
-                            toPosition = 0f,
-                            config = FADE_OUT_SPRING_CONFIG,
-                        )
-                        .withEndActions({
-                            logD("fade out animation finished")
-                            onAnimationEnd()
-                        })
-                        .apply {
-                            runningAnimationCount++
-                            logD("fade out animation starting")
-                            start()
-                        }
+                    runningAnimationCount++
+                    logD("fade out animation starting")
+                    startFadeOutAnimation(
+                        fadeOutTx,
+                        changes.fromDeskTasks,
+                        onAnimationEnd,
+                    )
                 }
 
                 // When progress > 40% for the first time, start the fade-in spring
@@ -319,26 +306,13 @@ class DeskSwitchTransitionHandler(
                         changes.toDesk?.leash?.let { leash -> setAlpha(leash, 1f) }
                         apply()
                     }
-                    PhysicsAnimator.getInstance(
-                            DeskSwitchAnimationUtils.DeskOpacityChange(
-                                leashes = changes.toDeskTasks.map { it.leash },
-                                alpha = 0f,
-                            )
-                        )
-                        .spring(
-                            property = DeskSwitchAnimationUtils.DeskAlphaProperty(fadeInTx),
-                            toPosition = 1f,
-                            config = FADE_IN_SPRING_CONFIG,
-                        )
-                        .withEndActions({
-                            logD("fade in animation finished")
-                            onAnimationEnd()
-                        })
-                        .apply {
-                            runningAnimationCount++
-                            logD("fade in animation starting")
-                            start()
-                        }
+                    runningAnimationCount++
+                    logD("fade in animation starting")
+                    startFadeInAnimation(
+                        fadeInTx,
+                        changes.toDeskTasks,
+                        onAnimationEnd,
+                    )
                 }
 
                 if (DeskSwitchAnimationUtils.DEBUG_ANIMATION) {
@@ -442,6 +416,52 @@ class DeskSwitchTransitionHandler(
         return (distanceTravelled / totalDistance).let { kotlin.math.abs(it) }
     }
 
+    private fun startFadeOutAnimation(
+        fadeOutTx: SurfaceControl.Transaction,
+        tasksToFadeOut: List<TransitionInfo.Change>,
+        onAnimationEnd: () -> Unit,
+    ) {
+        PhysicsAnimator.getInstance(
+                DeskSwitchAnimationUtils.DeskOpacityChange(
+                    leashes = tasksToFadeOut.map { it.leash },
+                    alpha = 1f,
+                )
+            )
+            .spring(
+                property = DeskSwitchAnimationUtils.DeskAlphaProperty(fadeOutTx),
+                toPosition = 0f,
+                config = FADE_OUT_SPRING_CONFIG,
+            )
+            .withEndActions({
+                logD("fade out animation finished")
+                onAnimationEnd()
+            })
+            .start()
+    }
+
+    private fun startFadeInAnimation(
+        fadeInTx: SurfaceControl.Transaction,
+        tasksToFadeIn: List<TransitionInfo.Change>,
+        onAnimationEnd: () -> Unit,
+    ) {
+        PhysicsAnimator.getInstance(
+                    DeskSwitchAnimationUtils.DeskOpacityChange(
+                        leashes = tasksToFadeIn.map { it.leash },
+                        alpha = 0f,
+                    )
+                )
+                .spring(
+                    property = DeskSwitchAnimationUtils.DeskAlphaProperty(fadeInTx),
+                    toPosition = 1f,
+                    config = FADE_IN_SPRING_CONFIG,
+                )
+                .withEndActions({
+                    logD("fade in animation finished")
+                    onAnimationEnd()
+                })
+                .start()
+    }
+
     /** Describes the changes involved in a desk switch transition. */
     private data class DeskSwitchChanges(
         val displayId: Int,
@@ -486,7 +506,7 @@ class DeskSwitchTransitionHandler(
         val toDeskId: Int,
     )
 
-    private companion object {
-        private const val TAG = "DeskSwitchTransitionHandler"
+    companion object {
+        const val TAG = "DeskSwitchTransitionHandler"
     }
 }

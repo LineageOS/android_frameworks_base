@@ -1081,6 +1081,16 @@ flag {
 }
 
 flag {
+    name: "fix_desk_switch_alpha_animation"
+    namespace: "lse_desktop_experience"
+    description: "Fixes desk switch animation by animating tasks directly."
+    bug: "481947464"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_wallpaper_dim_issues_26q2"
     namespace: "lse_desktop_experience"
     description: "Fixes the issues around wallpaper dimming in 26Q2."

@@ -20,11 +20,17 @@ import android.os.SystemProperties
 import android.view.Choreographer
 import android.view.SurfaceControl
 import androidx.dynamicanimation.animation.FloatPropertyCompat
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 
 object DeskSwitchAnimationUtils {
+    private const val TAG = "DeskSwitchAnimUtils"
+
     /** The percentage of the screen that tasks will slide before/after fading. */
     const val LATERAL_MOTION_SCREEN_PCT = 0.25f
 
@@ -44,30 +50,40 @@ object DeskSwitchAnimationUtils {
     private val FADE_OUT_SPRING_DAMPING_RATIO =
         propertyValue("fade_out_damping_ratio", default = SpringForce.DAMPING_RATIO_NO_BOUNCY)
     /** The spring to use for fading out desk windows. */
-    val FADE_OUT_SPRING_CONFIG =
+    val FADE_OUT_SPRING_CONFIG = if (Flags.fixDeskSwitchAlphaAnimation()) {
+        PhysicsAnimator.SpringConfig(
+            stiffness = FADE_OUT_SPRING_STIFFNESS,
+            dampingRatio = FADE_OUT_SPRING_DAMPING_RATIO,
+            minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA,
+        )
+    } else {
         PhysicsAnimator.SpringConfig(
             stiffness = FADE_OUT_SPRING_STIFFNESS,
             dampingRatio = FADE_OUT_SPRING_DAMPING_RATIO,
         )
+    }
     /** The start point of the fade out animation relative to the start of the lateral animation. */
     val FADE_OUT_START_FRACTION = propertyValue("fade_out_start_fraction", default = 0.1f)
-    /** The point at which the fade out animation "jumps" to the end value. */
-    val FADE_OUT_VISIBILITY_THRESHOLD = propertyValue("fade_out_start_fraction", default = 0.1f)
 
     private val FADE_IN_SPRING_STIFFNESS =
         propertyValue("fade_in_stiffness", scale = 1000f, default = 800f)
     private val FADE_IN_SPRING_DAMPING_RATIO =
         propertyValue("fade_in_damping_ratio", default = SpringForce.DAMPING_RATIO_NO_BOUNCY)
     /** The spring to use for fading in desk windows. */
-    val FADE_IN_SPRING_CONFIG =
+    val FADE_IN_SPRING_CONFIG = if (Flags.fixDeskSwitchAlphaAnimation()) {
+        PhysicsAnimator.SpringConfig(
+            stiffness = FADE_IN_SPRING_STIFFNESS,
+            dampingRatio = FADE_IN_SPRING_DAMPING_RATIO,
+            minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA,
+        )
+    } else {
         PhysicsAnimator.SpringConfig(
             stiffness = FADE_IN_SPRING_STIFFNESS,
             dampingRatio = FADE_IN_SPRING_DAMPING_RATIO,
         )
+    }
     /** The start point of the fade in animation relative to the start of the lateral animation. */
     val FADE_IN_START_FRACTION = propertyValue("fade_in_start_fraction", default = 0.4f)
-    /** The point at which the fade in animation "jumps" to the end value. */
-    val FADE_IN_VISIBILITY_THRESHOLD = propertyValue("fade_in_start_fraction", default = 0.1f)
 
     /** The animation duration of the wallpaper behind the desks. */
     val WALLPAPER_TRANSLATION_DURATION =
@@ -147,6 +163,14 @@ object DeskSwitchAnimationUtils {
 
         override fun setValue(aw: DeskOpacityChange, value: Float) {
             aw.alpha = value
+            if (DEBUG_ANIMATION) {
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
+                    "%s: DeskAlphaProperty: updating leashes alpha=%f",
+                    TAG,
+                    value
+                )
+            }
             aw.leashes.forEach { l -> tx.setAlpha(l, value) }
             tx.setFrameTimeline(Choreographer.getInstance().vsyncId)
             tx.apply()
