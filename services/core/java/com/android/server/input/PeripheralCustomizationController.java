@@ -37,6 +37,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Pair;
@@ -76,6 +77,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     private final @NonNull InputDeviceRemapper mInputDeviceRemapper;
     private final @NonNull InputDataStore mInputDataStore;
 
+    private final @NonNull AllowedPeripheralAppsManager mAllowedAppsManager;
+
     @UserIdInt
     @GuardedBy("mUserLock")
     private int mCurrentUserId = UserHandle.USER_SYSTEM;
@@ -98,11 +101,13 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     PeripheralCustomizationController(@NonNull Context context,
             @NonNull InputDeviceRemapper inputDeviceRemapper, @NonNull Looper ioLooper,
-            @NonNull InputDataStore inputDataStore) {
+            @NonNull InputDataStore inputDataStore,
+            @NonNull AllowedPeripheralAppsManager allowedAppsManager) {
         mContext = context;
         mInputDeviceRemapper = inputDeviceRemapper;
         mIoHandler = new Handler(ioLooper, this::handleIoMessage);
         mInputDataStore = inputDataStore;
+        mAllowedAppsManager = allowedAppsManager;
     }
 
     public void systemRunning() {
@@ -188,8 +193,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
     }
 
-    private String getCallingPackageName() {
-        int callingUid = Binder.getCallingUid();
+    private String getCallingPackageName(int callingUid) {
         String packageName = mContext.getPackageManager().getNameForUid(callingUid);
         if (packageName == null) {
             throw new IllegalStateException("Could not resolve calling application name.");
@@ -197,8 +201,19 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         return packageName;
     }
 
+    private void enforceApprovedApp(int vendorId, int callingUid) {
+        if (mAllowedAppsManager.isAppAllowed(vendorId, callingUid)) {
+            return;
+        }
+
+        throw new SecurityException(TextUtils.formatSimple(
+                "Calling UID %d is not approved for peripheral customizations on vendor %04x",
+                callingUid, vendorId));
+    }
+
     public void addPeripheralCustomization(@UserIdInt int userId,
-                                           AidlPeripheralCustomizationData data) {
+            AidlPeripheralCustomizationData data, int callingUid) {
+        enforceApprovedApp(data.vendorId, callingUid);
         Objects.requireNonNull(data, "AidlPeripheralCustomizationData must not be null");
         Objects.requireNonNull(data.trigger, "trigger must not be null");
         Objects.requireNonNull(data.systemAction, "systemAction must not be null");
@@ -224,7 +239,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             synchronized (mUserLock) {
                 PeripheralCustomizationRecord pData =
                         getOrCreateLocalCustomizationDataLocked(userId, data.vendorId,
-                                data.productId, getCallingPackageName());
+                                data.productId, getCallingPackageName(callingUid));
                 pData.keyRemappingMap().put(trigger,
                         new SystemAction(data.systemAction.actionType));
                 dataToSave = new PeripheralCustomizationRecord(pData);
@@ -264,7 +279,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     public void removePeripheralCustomization(@UserIdInt int userId, int vendorId, int productId,
-                                              @NonNull AidlCustomizationTrigger trigger) {
+            @NonNull AidlCustomizationTrigger trigger, int callingUid) {
+        enforceApprovedApp(vendorId, callingUid);
         List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
         validateTrigger(vendorId, productId, trigger);
         PeripheralCustomizationRecord dataToSave = null;
@@ -306,11 +322,11 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     private void removeAllPeripheralCustomizationsInternal(@UserIdInt int userId,
-            int vendorId, int productId, @NonNull List<InputDevice> devices) {
+            int vendorId, int productId, @NonNull List<InputDevice> devices, int callingUid) {
         // TODO(b/514412228): Support empty file with no package name.
         PeripheralCustomizationRecord dataToSave =
                 new PeripheralCustomizationRecord(
-                        vendorId, productId, getCallingPackageName(), new ArrayMap<>());
+                        vendorId, productId, getCallingPackageName(callingUid), new ArrayMap<>());
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
                 // TODO(b/494449948): Support background user customizations once
@@ -335,9 +351,10 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
-                                                  int productId) {
+            int productId, int callingUid) {
+        enforceApprovedApp(vendorId, callingUid);
         List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
-        removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices);
+        removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices, callingUid);
     }
 
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
@@ -351,7 +368,9 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     @Nullable
     public AidlPeripheralCustomizationData getPeripheralCustomization(@UserIdInt int userId,
-            int vendorId, int productId, @NonNull AidlCustomizationTrigger trigger) {
+            int vendorId, int productId, @NonNull AidlCustomizationTrigger trigger,
+            int callingUid) {
+        enforceApprovedApp(vendorId, callingUid);
         validateAndGetDevices(vendorId, productId);
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
@@ -396,7 +415,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     @NonNull
     public List<AidlPeripheralCustomizationData> getAllPeripheralCustomizations(
-            @UserIdInt int userId, int vendorId, int productId) {
+            @UserIdInt int userId, int vendorId, int productId, int callingUid) {
+        enforceApprovedApp(vendorId, callingUid);
         validateAndGetDevices(vendorId, productId);
         List<AidlPeripheralCustomizationData> customizations = new ArrayList<>();
 
@@ -596,7 +616,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                             + " when trying to remove all customizations. " + e.getMessage());
                 }
 
-                removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices);
+                removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices,
+                        Binder.getCallingUid());
             }
         }
     }
