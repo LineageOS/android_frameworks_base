@@ -401,6 +401,13 @@ abstract class HdmiCecLocalDeviceSource extends HdmiCecLocalDevice {
         if (!isActiveSource()) {
             return;
         }
+        boolean avoidWakeup = mService.getHdmiCecConfig().getIntValue(
+                HdmiControlManager.CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE)
+                == HdmiControlManager.SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_ENABLED;
+        if (avoidWakeup && mService.getPowerManager().isInteractive()) {
+            Slog.i(TAG, "wakeUpIfActiveSource(): skip wakeUp() as device is already interactive.");
+            return;
+        }
         // Wake up the device. This will also exit dream mode.
         mService.wakeUp();
         return;

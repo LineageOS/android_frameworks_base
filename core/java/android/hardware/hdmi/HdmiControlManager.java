@@ -654,6 +654,37 @@ public final class HdmiControlManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface TvSendStandbyOnSleep {}
 
+    // --- Configuration setting for HDMI CEC source devices.
+    // This setting governs whether a source device, upon confirming it is the active source
+    // in the wakeUpIfActiveSource() method, should still trigger a system wakeup
+    // even if the device is already interactive (i.e., PowerManager.isInteractive() returns true).
+    // Enabling the "avoid wakeup" mode prevents redundant wakeUp() calls in this scenario. ---
+    /**
+     * Skips waking up the device in wakeUpIfActiveSource() if it is already interactive.
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE
+     * @hide
+     */
+    public static final int SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_ENABLED = 1;
+    /**
+     * Standard behavior: wake up the device in wakeUpIfActiveSource().
+     * (Default)
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE
+     * @hide
+     */
+    public static final int SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_DISABLED = 0;
+    /**
+     * @see HdmiControlManager#CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE
+     * @hide
+     */
+    @IntDef(prefix = { "SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_" }, value = {
+            SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_ENABLED,
+            SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_DISABLED
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface SourceAvoidWakeupIfInteractive {}
+
     // -- Whether a playback device should act on an incoming {@code <Set Menu Language>} message.
     /**
      * Confirmation dialog should be shown upon receiving the CEC message.
@@ -975,6 +1006,13 @@ public final class HdmiControlManager {
     public static final String CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP =
             "tv_send_standby_on_sleep";
     /**
+     * Name of a setting deciding whether a source device should avoid waking up via
+     * wakeUpIfActiveSource() if the device is already interactive.
+     * @hide
+     */
+    public static final String CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE =
+            "source_avoid_wakeup_if_interactive";
+    /**
      * Name of a setting deciding whether {@code <Set Menu Language>} message should be
      * handled by the framework or ignored.
      *
@@ -1157,6 +1195,7 @@ public final class HdmiControlManager {
         CEC_SETTING_NAME_VOLUME_CONTROL_MODE,
         CEC_SETTING_NAME_TV_WAKE_ON_ONE_TOUCH_PLAY,
         CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP,
+        CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE,
         CEC_SETTING_NAME_SET_MENU_LANGUAGE,
         CEC_SETTING_NAME_RC_PROFILE_TV,
         CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_ROOT_MENU,
@@ -1635,6 +1674,40 @@ public final class HdmiControlManager {
     public int getHdmiCecVolumeControlEnabled() {
         try {
             return mService.getCecSettingIntValue(CEC_SETTING_NAME_VOLUME_CONTROL_MODE);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Controls whether a source device should avoid waking up via wakeUpIfActiveSource()
+     * if the device is already interactive.
+     *
+     * @param value target state of avoiding wakeup.
+     * @hide
+     */
+    @RequiresPermission(android.Manifest.permission.HDMI_CEC)
+    public void setSourceAvoidWakeupIfInteractive(
+            @SourceAvoidWakeupIfInteractive int value) {
+        try {
+            mService.setCecSettingIntValue(CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE,
+                    value);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns whether a source device should avoid waking up via wakeUpIfActiveSource()
+     * if the device is already interactive.
+     *
+     * @hide
+     */
+    @RequiresPermission(android.Manifest.permission.HDMI_CEC)
+    @SourceAvoidWakeupIfInteractive
+    public int getSourceAvoidWakeupIfInteractive() {
+        try {
+            return mService.getCecSettingIntValue(CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
