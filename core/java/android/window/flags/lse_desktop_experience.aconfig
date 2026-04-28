@@ -907,6 +907,13 @@ flag {
 }
 
 flag {
+    name: "enable_split_select_animation_decoupling"
+    namespace: "lse_desktop_experience"
+    description: "Decouple split select animation from recents"
+    bug: "505144074"
+}
+
+flag {
     name: "enable_stepped_cascading"
     namespace: "lse_desktop_experience"
     description: "Enable traditional stepped cascading for desktop windowing."
