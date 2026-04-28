@@ -416,11 +416,11 @@ public class NotificationContentView extends FrameLayout implements Notification
         }
         updateClipping();
         invalidateOutline();
-        selectLayout(false /* animate */, mForceSelectNextLayout /* force */);
+        selectLayout(/* animate= */ false, /* force= */ mForceSelectNextLayout);
         mForceSelectNextLayout = false;
         // TODO(b/182314698): move this to onMeasure.  This requires switching to getMeasuredHeight,
         //  and also requires revisiting all of the logic called earlier in this method.
-        updateExpandButtonsDuringLayout(mExpandable, true /* duringLayout */);
+        updateExpandButtonsDuringLayout(mExpandable, /* duringLayout= */ true);
     }
 
     @Override
@@ -518,7 +518,7 @@ public class NotificationContentView extends FrameLayout implements Notification
                 mTransformationStartVisibleType = VISIBLE_TYPE_NONE;
             }
             if (mVisibleType == VISIBLE_TYPE_EXPANDED) {
-                selectLayout(false /* animate */, true /* force */);
+                selectLayout(/* animate= */ false, /* force= */ true);
             }
             return;
         }
@@ -571,7 +571,7 @@ public class NotificationContentView extends FrameLayout implements Notification
                 mTransformationStartVisibleType = VISIBLE_TYPE_NONE;
             }
             if (mVisibleType == VISIBLE_TYPE_HEADSUP) {
-                selectLayout(false /* animate */, true /* force */);
+                selectLayout(/* animate= */ false, /* force= */ true);
             }
             return;
         }
@@ -703,7 +703,7 @@ public class NotificationContentView extends FrameLayout implements Notification
                 - getExtraRemoteInputHeight(mExpandedRemoteInput)
                 - getExtraRemoteInputHeight(mHeadsUpRemoteInput);
         mContentHeight = Math.min(mUnrestrictedContentHeight, maxContentHeight);
-        selectLayout(mAnimate /* animate */, false /* force */);
+        selectLayout(/* animate= */ mAnimate, /* force= */ false);
 
         if (mContractedChild == null) {
             // Contracted child may be null if this is the public content view and we don't need to
@@ -812,7 +812,7 @@ public class NotificationContentView extends FrameLayout implements Notification
             getViewForVisibleType(visibleType).setVisibility(View.VISIBLE);
             hiddenView.transformTo(shownView, 0.0f);
             mVisibleType = visibleType;
-            updateBackgroundColor(true /* animate */);
+            updateBackgroundColor(/* animate= */ true);
         }
         if (mForceSelectNextLayout) {
             forceUpdateVisibilities();
@@ -883,7 +883,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     private int getViewHeight(int visibleType) {
-        return getViewHeight(visibleType, false /* forceNoHeader */);
+        return getViewHeight(visibleType, /* forceNoHeader= */ false);
     }
 
     private int getViewHeight(int visibleType, boolean forceNoHeader) {
@@ -897,7 +897,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     public int getMinHeight() {
-        return getMinHeight(false /* likeGroupExpanded */);
+        return getMinHeight(/* likeGroupExpanded= */ false);
     }
 
     public int getMinHeight(boolean likeGroupExpanded) {
@@ -1272,7 +1272,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     public int calculateVisibleType() {
         if (mUserExpanding) {
             int height = !mIsChildInGroup || isGroupExpanded()
-                    || mContainingNotification.isExpanded(true /* allowOnKeyguard */)
+                    || mContainingNotification.isExpanded(/* allowOnKeyguard= */ true)
                     ? mContainingNotification.getMaxContentHeight()
                     : mContainingNotification.getShowingLayout().getMinHeight();
             if (height == 0) {
@@ -1316,7 +1316,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         if (Flags.richOngoingImprovements() && expandedExists
                 && mContainingNotification.isPromotedOngoing()
                 && mContainingNotification.canPromotedNotificationShowExpanded(
-                        /* allowOnKeyguard= */false)) {
+                        /* allowOnKeyguard= */ false)) {
             return VISIBLE_TYPE_EXPANDED;
         }
 
@@ -1332,7 +1332,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         boolean contractedExists = mContractedChild != null;
         if (contractedExists && viewHeight <= getViewHeight(VISIBLE_TYPE_CONTRACTED)
                 && (!mIsChildInGroup || isGroupExpanded()
-                || !mContainingNotification.isExpanded(/* allowOnKeyguard= */true))) {
+                || !mContainingNotification.isExpanded(/* allowOnKeyguard= */ true))) {
             return VISIBLE_TYPE_CONTRACTED;
         }
 
@@ -1348,7 +1348,7 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     public void setHeadsUp(boolean headsUp) {
         mIsHeadsUp = headsUp;
-        selectLayout(false /* animate */, true /* force */);
+        selectLayout(/* animate= */ false, /* force= */ true);
         updateExpandButtons(mExpandable);
     }
 
@@ -1420,7 +1420,7 @@ public class NotificationContentView extends FrameLayout implements Notification
      */
     private static boolean hasFreeformRemoteInput(StatusBarNotification sbn) {
         Notification notification = sbn.getNotification();
-        return null != notification.findRemoteInputActionPair(true /* freeform */);
+        return null != notification.findRemoteInputActionPair(/* freeform= */ true);
     }
 
     private void applyRemoteInputAndSmartReply() {
@@ -1891,7 +1891,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     public void updateExpandButtons(boolean expandable) {
-        updateExpandButtonsDuringLayout(expandable, false /* duringLayout */);
+        updateExpandButtonsDuringLayout(expandable, /* duringLayout= */ false);
     }
 
     private void updateExpandButtonsDuringLayout(boolean expandable, boolean duringLayout) {
@@ -2025,7 +2025,7 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     public void setHeadsUpAnimatingAway(boolean headsUpAnimatingAway) {
         mHeadsUpAnimatingAway = headsUpAnimatingAway;
-        selectLayout(false /* animate */, true /* force */);
+        selectLayout(/* animate= */ false, /* force= */ true);
     }
 
     public void setFocusOnVisibilityChange() {

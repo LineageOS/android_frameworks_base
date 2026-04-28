@@ -396,7 +396,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private final OnClickListener mExpandClickListener = new OnClickListener() {
         @Override
         public void onClick(View v) {
-            toggleExpansionState(v, /* shouldLogExpandClickMetric = */true);
+            toggleExpansionState(v, /* shouldLogExpandClickMetric= */ true);
         }
     };
 
@@ -408,7 +408,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     private void cancelSnapBackAnimation() {
         PhysicsAnimator<ExpandableView> animator =
-                PhysicsAnimator.getInstanceIfExists(this /* target */);
+                PhysicsAnimator.getInstanceIfExists(/* target= */ this);
         if (animator != null) {
             animator.cancel();
         }
@@ -418,7 +418,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      * Toggles expansion state.
      */
     public void toggleExpansionState() {
-        toggleExpansionState(this, /*shouldLogExpandClickMetric*/ false);
+        toggleExpansionState(this, /* shouldLogExpandClickMetric= */ false);
     }
 
     private void toggleExpansionState(View v, boolean shouldLogExpandClickMetric) {
@@ -1459,7 +1459,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public int getPinnedHeadsUpHeight() {
-        return getPinnedHeadsUpHeight(true /* atLeastMinHeight */);
+        return getPinnedHeadsUpHeight(/* atLeastMinHeight= */ true);
     }
 
     /**
@@ -1611,9 +1611,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public View.OnClickListener getSnoozeClickListener(MenuItem item) {
         return v -> {
             // Dismiss a snoozed notification if one is still left behind
-            mNotificationGutsManager.closeAndSaveGuts(true /* removeLeavebehind */,
-                    false /* force */, false /* removeControls */, -1 /* x */, -1 /* y */,
-                    false /* resetMenu */);
+            mNotificationGutsManager.closeAndSaveGuts(/* removeLeavebehinds= */ true,
+                    /* force= */ false, /* removeControls= */ false, /* x= */ -1, /* y= */ -1,
+                    /* resetMenu= */ false);
             mNotificationGutsManager.openGuts(this, 0, 0, item);
             mIsSnoozed = true;
         };
@@ -2668,11 +2668,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     void onGutsOpened() {
         resetTranslation();
-        updateContentAccessibilityImportanceForGuts(false /* isEnabled */);
+        updateContentAccessibilityImportanceForGuts(/* isEnabled= */ false);
     }
 
     void onGutsClosed() {
-        updateContentAccessibilityImportanceForGuts(true /* isEnabled */);
+        updateContentAccessibilityImportanceForGuts(/* isEnabled= */ true);
         mIsSnoozed = false;
     }
 
@@ -2724,7 +2724,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mTranslateAnim != null) {
             mTranslateAnim.cancel();
         }
-        mTranslateAnim = getTranslateViewAnimator(0, null /* updateListener */);
+        mTranslateAnim = getTranslateViewAnimator(0, /* listener= */ null);
         if (mTranslateAnim != null) {
             mTranslateAnim.start();
         }
@@ -3147,7 +3147,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      * @param userExpanded whether the user wants this notification to be expanded
      */
     public void setUserExpanded(boolean userExpanded) {
-        setUserExpanded(userExpanded, false /* allowChildExpansion */);
+        setUserExpanded(userExpanded, /* allowChildExpansion= */ false);
     }
 
     /**
@@ -3166,7 +3166,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
             mHasUserChangedExpansion = true;
             mUserExpanded = userExpanded;
-            onExpansionChanged(true /* userAction */, wasExpanded);
+            onExpansionChanged(/* userAction= */ true, wasExpanded);
             return;
         }
         if (userExpanded && !mExpandable) return;
@@ -3176,7 +3176,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
 //        setUserSwipingToExpandRow(userExpanded);
 
-        onExpansionChanged(true /* userAction */, wasExpanded);
+        onExpansionChanged(/* userAction= */ true, wasExpanded);
         if (!wasExpanded && isExpanded()
                 && getActualHeight() != getIntrinsicHeight()) {
             notifyHeightChanged(/* needsAnimation= */ true, "ENR.setUserExpanded");
@@ -3237,7 +3237,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 mGroupExpansionManager.setGroupExpanded(mEntryAdapter, expand);
             }
             notifyHeightChanged(/* needsAnimation= */ false, "ENR.setSystemExpanded");
-            onExpansionChanged(false /* userAction */, wasExpanded);
+            onExpansionChanged(/* userAction= */ false, wasExpanded);
             if (mIsSummaryWithChildren) {
                 mChildrenContainer.updateGroupOverflow();
                 resetChildSystemExpandedStates();
@@ -3256,7 +3256,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
         super.setOnKeyguard(onKeyguard);
 
-        onExpansionChanged(false /* userAction */, wasExpanded);
+        onExpansionChanged(/* userAction= */ false, wasExpanded);
         if (wasExpanded != isExpanded()) {
             if (mIsSummaryWithChildren) {
                 mChildrenContainer.updateGroupOverflow();
@@ -3301,7 +3301,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
         if (canShowHeadsUp() && isHeadsUpState()) {
             if (isPinned() || mHeadsupDisappearRunning) {
-                return getPinnedHeadsUpHeight(true /* atLeastMinHeight */);
+                return getPinnedHeadsUpHeight(/* atLeastMinHeight= */ true);
             } else if (isExpanded()) {
                 return Math.max(getMaxExpandHeight(), getHeadsUpHeight());
             } else {
@@ -3380,7 +3380,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             // Reset the 'when' once the row stops being a summary
             mPublicLayout.setNotificationWhen(mEntryAdapter.getWhen());
         }
-        getShowingLayout().updateBackgroundColor(false /* animate */);
+        getShowingLayout().updateBackgroundColor(/* animate= */ false);
         mPrivateLayout.updateExpandButtons(isExpandable());
         updateChildrenAppearance();
         updateChildrenVisibility();
@@ -3474,7 +3474,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      * @return whether the view state is currently expanded.
      */
     public boolean isExpanded() {
-        return isExpanded(false /* allowOnKeyguard */);
+        return isExpanded(/* allowOnKeyguard= */ false);
     }
 
     public boolean isExpanded(boolean allowOnKeyguard) {
@@ -3737,7 +3737,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
 
     private int getHeadsUpHeight() {
-        return getShowingLayout().getHeadsUpHeight(false /* forceNoHeader */);
+        return getShowingLayout().getHeadsUpHeight(/* forceNoHeader= */ false);
     }
 
     public boolean areGutsExposed() {
@@ -3768,7 +3768,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     public void performAddAnimation(long delay, long duration, boolean isHeadsUpAppear,
             boolean isHeadsUpCycling, Runnable onFinishRunnable) {
-        mLogger.logStartAppearAnimation(mLoggingKey, /* isAppear = */ true);
+        mLogger.logStartAppearAnimation(mLoggingKey, /* isAppear= */ true);
         long appearDuration;
         if (mAutomationNotificationBackground != null && mAutomationAnimationParams != null) {
             appearDuration = mAutomationAnimationParams.getTotalDurationMs();
@@ -3889,9 +3889,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             boolean isHeadsUpAnimation, boolean isHeadsUpCycling, Runnable onStartedRunnable,
             Runnable onFinishedRunnable, AnimatorListenerAdapter animationListener,
             ClipSide clipSide) {
-        mLogger.logStartAppearAnimation(mLoggingKey, /* isAppear = */ false);
+        mLogger.logStartAppearAnimation(mLoggingKey, /* isAppear= */ false);
         if (mMenuRow != null && mMenuRow.isMenuVisible()) {
-            Animator anim = getTranslateViewAnimator(0f, null /* listener */);
+            Animator anim = getTranslateViewAnimator(0f, /* listener= */ null);
             if (anim != null) {
                 anim.addListener(new AnimatorListenerAdapter() {
                     @Override
@@ -4167,7 +4167,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             return mGuts.getIntrinsicHeight();
         } else if (!ignoreTemporaryStates && canShowHeadsUp() && mIsHeadsUp
                 && mHeadsUpManager.isTrackingHeadsUp().getValue()) {
-            return getPinnedHeadsUpHeight(false /* atLeastMinHeight */);
+            return getPinnedHeadsUpHeight(/* atLeastMinHeight= */ false);
         } else if (mIsSummaryWithChildren && !isGroupExpanded() && !shouldShowPublic()) {
             return mChildrenContainer.getMinHeight();
         } else if (!ignoreTemporaryStates && canShowHeadsUp() && mIsHeadsUp) {
@@ -4193,7 +4193,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mIsSummaryWithChildren && !shouldShowPublic()) {
             return mChildrenContainer.getCollapsedHeightWithoutHeader();
         }
-        return getShowingLayout().getHeadsUpHeight(true /* forceNoHeader */);
+        return getShowingLayout().getHeadsUpHeight(/* forceNoHeader= */ true);
     }
 
     @Override
@@ -4507,7 +4507,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         switch (action) {
             case AccessibilityNodeInfo.ACTION_DISMISS:
-                performDismiss(true /* fromAccessibility */);
+                performDismiss(/* fromAccessibility= */ true);
                 return true;
             case AccessibilityNodeInfo.ACTION_COLLAPSE:
             case AccessibilityNodeInfo.ACTION_EXPAND:
@@ -4610,7 +4610,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     public Path getCustomClipPath(View child) {
         if (child instanceof NotificationGuts) {
-            return getClipPath(true /* ignoreTranslation */);
+            return getClipPath(/* ignoreTranslation= */ true);
         }
         return super.getCustomClipPath(child);
     }
@@ -4865,7 +4865,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         pw.print("headsup  without header", getHeadsUpHeightWithoutHeader());
         pw.print("minHeight", getMinHeight());
         pw.print("pinned headsup", getPinnedHeadsUpHeight(
-                true /* atLeastMinHeight */));
+                /* atLeastMinHeight= */ true));
         pw.println();
         pw.print("Intrinsic Height Factors: ");
         pw.print("isUserSwipingToExpandRow()", isUserSwipingToExpandRow());
