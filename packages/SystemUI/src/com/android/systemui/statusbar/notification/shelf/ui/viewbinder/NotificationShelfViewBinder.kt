@@ -35,7 +35,7 @@ object NotificationShelfViewBinder {
         falsingManager: FalsingManager,
         nicBinder: NotificationIconContainerShelfViewBinder,
     ): Unit = coroutineScope {
-        ActivatableNotificationViewBinder.bind(viewModel, shelf, falsingManager)
+        launch { ActivatableNotificationViewBinder.bind(viewModel, shelf, falsingManager) }
         shelf.apply {
             traceSection("NotifShelf#bindShelfIcons") { launch { nicBinder.bind(shelfIcons) } }
             launch {

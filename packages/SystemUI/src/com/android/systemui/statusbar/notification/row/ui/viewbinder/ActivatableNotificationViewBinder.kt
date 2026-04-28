@@ -20,40 +20,37 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Gefingerpoken
-import com.android.systemui.lifecycle.repeatWhenAttached
+import com.android.systemui.lifecycle.repeatWhenWindowIsVisible
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.statusbar.notification.row.ActivatableNotificationView
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.ActivatableNotificationViewModel
 import kotlinx.coroutines.awaitCancellation
-import com.android.app.tracing.coroutines.launchTraced as launch
+import kotlinx.coroutines.coroutineScope
 
 /** Binds an [ActivatableNotificationView] to its [view model][ActivatableNotificationViewModel]. */
 object ActivatableNotificationViewBinder {
 
-    fun bind(
+    suspend fun bind(
         viewModel: ActivatableNotificationViewModel,
         view: ActivatableNotificationView,
         falsingManager: FalsingManager,
-    ) {
-        ExpandableOutlineViewBinder.bind(viewModel, view)
+    ): Nothing = coroutineScope {
+        launch { ExpandableOutlineViewBinder.bind(viewModel, view) }
         val touchHandler = TouchHandler(view, falsingManager)
-        view.repeatWhenAttached {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    viewModel.isTouchable.collect { isTouchable ->
-                        touchHandler.isTouchEnabled = isTouchable
-                    }
+        view.repeatWhenWindowIsVisible {
+            launch {
+                viewModel.isTouchable.collect { isTouchable ->
+                    touchHandler.isTouchEnabled = isTouchable
                 }
-                view.registerListenersWhileAttached(touchHandler)
             }
+            view.registerListenersWhileAttached(touchHandler)
         }
     }
 
     private suspend fun ActivatableNotificationView.registerListenersWhileAttached(
-        touchHandler: TouchHandler,
+        touchHandler: TouchHandler
     ): Unit =
         try {
             setOnTouchListener(touchHandler)
@@ -100,4 +97,3 @@ private class TouchHandler(
         private const val TAG = "ActivatableNotificationViewBinder"
     }
 }
-
