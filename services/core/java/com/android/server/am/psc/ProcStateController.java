@@ -19,6 +19,7 @@ package com.android.server.am.psc;
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
@@ -219,6 +220,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
         result = Math.min(result, evaluateHasExecutingServicesPolicy(edge));
         result = Math.min(result, evaluateReceivingBroadcastPolicy(edge));
+        result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
 
         // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
         result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
@@ -370,6 +372,25 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isReceivingBroadcast)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is the heavy-weight
+     * process.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @param globalArgs The global arguments containing the OomAdjuster state.
+     * @return {@link ActivityManager#PROCESS_STATE_HEAVY_WEIGHT} if the target is the heavy-weight
+     *         process, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHeavyWeightProcessPolicy)
+    static @ProcessState int evaluateHeavyWeightProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        return edge.getTarget().isHeavyWeightProcess(globalArgs)
+                ? PROCESS_STATE_HEAVY_WEIGHT
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isHeavyWeightProcess)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to

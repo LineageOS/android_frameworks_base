@@ -1571,6 +1571,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
         }
 
+        // LINT.IfChange(computeOomAdjLSP_isHeavyWeightProcess)
         if (isHeavyWeightProcess(app)) {
             if (adj > HEAVY_WEIGHT_APP_ADJ) {
                 // We don't want to kill the current heavy-weight process.
@@ -1589,6 +1590,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 }
             }
         }
+        // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateHeavyWeightProcessPolicy)
 
         if (isHomeProcess(app)) {
             if (adj > HOME_APP_ADJ) {
