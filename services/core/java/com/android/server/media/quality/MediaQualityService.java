@@ -2759,9 +2759,17 @@ public class MediaQualityService extends SystemService {
         private android.hardware.tv.mediaquality.PictureProfile convertToHalPictureProfile(Long id,
                 PersistableBundle params) {
             PictureParameters pictureParameters = new PictureParameters();
+            int halVersion = 1;
+            try {
+                if (mMediaQuality != null) {
+                    halVersion = mMediaQuality.getInterfaceVersion();
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to get hal version", e);
+            }
             pictureParameters.pictureParameters =
                     MediaQualityUtils.convertPersistableBundleToPictureParameterList(
-                            params);
+                            params, halVersion);
 
             Parcel parcel = Parcel.obtain();
             if (params != null) {
@@ -2792,8 +2800,16 @@ public class MediaQualityService extends SystemService {
         private android.hardware.tv.mediaquality.SoundProfile convertToHalSoundProfile(Long id,
                 PersistableBundle params) {
             SoundParameters soundParameters = new SoundParameters();
-            soundParameters.soundParameters =
-                    MediaQualityUtils.convertPersistableBundleToSoundParameterList(params);
+            int halVersion = 1;
+            try {
+                if (mMediaQuality != null) {
+                    halVersion = mMediaQuality.getInterfaceVersion();
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to get hal version", e);
+            }
+            soundParameters.soundParameters = MediaQualityUtils
+                    .convertPersistableBundleToSoundParameterList(params, halVersion);
 
             Parcel parcel = Parcel.obtain();
             if (params != null) {
@@ -3455,13 +3471,14 @@ public class MediaQualityService extends SystemService {
 
             try {
                 if (mMediaQuality != null) {
+                    int halVersion = mMediaQuality.getInterfaceVersion();
                     PictureParameters pp = new PictureParameters();
                     // put ID in params for profile update in HAL
                     // TODO: update HAL API for this case
                     params.putLong(BaseParameters.PARAMETER_ID, longId);
                     params.putBoolean("default_picture_profile", true);
                     PictureParameter[] pictureParameters = MediaQualityUtils
-                            .convertPersistableBundleToPictureParameterList(params);
+                            .convertPersistableBundleToPictureParameterList(params, halVersion);
 
                     Parcel parcel = Parcel.obtain();
                     setVendorPictureParameters(pp, parcel, params);
@@ -3469,7 +3486,7 @@ public class MediaQualityService extends SystemService {
                     pp.pictureParameters = pictureParameters;
 
                     mMediaQuality.sendDefaultPictureParameters(pp);
-                    if (mMediaQuality.getInterfaceVersion() > 1) {
+                    if (halVersion > 1) {
                         mMediaQuality.sendDefaultPictureProfile(
                                 mHalNotifier.convertToHalPictureProfile(longId, params));
                     }
@@ -3501,12 +3518,13 @@ public class MediaQualityService extends SystemService {
 
             try {
                 if (mMediaQuality != null) {
+                    int halVersion = mMediaQuality.getInterfaceVersion();
                     SoundParameters sp = new SoundParameters();
                     // put ID in params for profile update in HAL
                     // TODO: update HAL API for this case
                     params.putLong(BaseParameters.PARAMETER_ID, longId);
-                    SoundParameter[] soundParameters =
-                            MediaQualityUtils.convertPersistableBundleToSoundParameterList(params);
+                    SoundParameter[] soundParameters = MediaQualityUtils
+                            .convertPersistableBundleToSoundParameterList(params, halVersion);
 
                     Parcel parcel = Parcel.obtain();
                     setVendorSoundParameters(sp, parcel, params);
@@ -3514,7 +3532,7 @@ public class MediaQualityService extends SystemService {
 
                     mMediaQuality.sendDefaultSoundParameters(sp);
                     parcel.recycle();
-                    if (mMediaQuality.getInterfaceVersion() > 1) {
+                    if (halVersion > 1) {
                         mMediaQuality.sendDefaultSoundProfile(
                                 mHalNotifier.convertToHalSoundProfile(longId, params));
                     }
