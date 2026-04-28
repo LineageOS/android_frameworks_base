@@ -10696,11 +10696,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         boolean wasEnqueued = enqueueToast(testPackage, new TestableToastCallback());
         assertEquals(1, mService.mToastQueue.size());
         assertThat(wasEnqueued).isTrue();
-        if (com.android.server.am.Flags.simplifyToastImportance()) {
-            verify(mAmi).setIsToastActive(anyInt(), eq(true));
-        } else {
-            verify(mAm).setProcessImportant(any(), anyInt(), eq(true), any());
-        }
+        verify(mAmi).setIsToastActive(anyInt(), eq(true));
     }
 
     @Test
@@ -10724,11 +10720,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         boolean wasEnqueued = enqueueTextToast(testPackage, "Text");
         assertEquals(1, mService.mToastQueue.size());
         assertThat(wasEnqueued).isTrue();
-        if (com.android.server.am.Flags.simplifyToastImportance()) {
-            verify(mAmi).setIsToastActive(anyInt(), eq(false));
-        } else {
-            verify(mAm).setProcessImportant(any(), anyInt(), eq(false), any());
-        }
+        verify(mAmi).setIsToastActive(anyInt(), eq(false));
     }
 
     @Test
@@ -10752,11 +10744,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         boolean wasEnqueued = enqueueTextToast(testPackage, "Text");
         assertEquals(1, mService.mToastQueue.size());
         assertThat(wasEnqueued).isTrue();
-        if (com.android.server.am.Flags.simplifyToastImportance()) {
-            verify(mAmi).setIsToastActive(anyInt(), eq(false));
-        } else {
-            verify(mAm).setProcessImportant(any(), anyInt(), eq(false), any());
-        }
+        verify(mAmi).setIsToastActive(anyInt(), eq(false));
     }
 
     @Test

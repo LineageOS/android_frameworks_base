@@ -295,17 +295,6 @@ flag {
 }
 
 flag {
-    name: "simplify_toast_importance"
-    namespace: "backstage_power"
-    description: "Simplifies the process importance mechanism for visible toasts"
-    bug: "473067328"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-
-flag {
     name: "use_safesetid_uid_policy2"
     namespace: "backstage_power"
     description: "Use SafeSetID to enforce UID policies instead of SELinux filters"

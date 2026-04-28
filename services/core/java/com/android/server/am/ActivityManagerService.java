@@ -54,7 +54,6 @@ import static android.app.ActivityManagerInternal.ALLOW_FULL_ONLY;
 import static android.app.ActivityManagerInternal.ALLOW_NON_FULL;
 import static android.app.ActivityManagerInternal.MEDIA_PROJECTION_TOKEN_EVENT_CREATED;
 import static android.app.ActivityManagerInternal.MEDIA_PROJECTION_TOKEN_EVENT_DESTROYED;
-import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BACKUP;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PROCESS_BEGIN;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PROCESS_END;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_SHELL;
@@ -513,7 +512,6 @@ import com.android.internal.util.MemInfoReader;
 import com.android.internal.util.NamedLock;
 import com.android.internal.util.Preconditions;
 import com.android.internal.util.function.pooled.PooledLambda;
-import com.android.os.privatecompute.PrivateComputeAtomsLog;
 import com.android.server.AlarmManagerInternal;
 import com.android.server.BootReceiver;
 import com.android.server.DeviceIdleInternal;
@@ -6820,17 +6818,18 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     /**
-     * @deprecated Use {@link ActivityManagerInternal#setIsToastActive(int, boolean, String)}
-     *             instead. This method will be removed in the future.
+     * @deprecated Use {@link ActivityManagerInternal#setIsToastActive(int, boolean)} instead.
+     *             This method will be removed in the future.
      */
     @Override
     public void setProcessImportant(IBinder token, int pid, boolean isForeground, String reason) {
-        if (Flags.simplifyToastImportance()) {
-            throw new IllegalStateException("AMS.setProcessImportant is not supported anymore!"
-                    + " Please use AMI.setIsToastActive instead.");
-        }
         enforceCallingPermission(android.Manifest.permission.SET_PROCESS_LIMIT,
                 "setProcessImportant()");
+        Slog.wtf(TAG, "setProcessImportant is deprecated and will be removed in the future! "
+                + "Please use setIsToastActive or other alternatives instead. Arguments: [token="
+                + token + ", pid=" + pid + ", isForeground=" + isForeground + ", reason=" + reason
+                + "], Caller: [uid=" + Binder.getCallingUid() + ", pid=" + Binder.getCallingPid()
+                + "]");
         synchronized(this) {
             boolean changed = false;
 
@@ -19117,9 +19116,6 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         @Override
         public void setIsToastActive(int pid, boolean isActive) {
-            if (!Flags.simplifyToastImportance()) {
-                throw new IllegalStateException("AMI.setIsToastActive is not enabled yet!");
-            }
             synchronized (mGlobalLock) {
                 final ProcessRecord pr;
                 synchronized (mPidsSelfLocked) {

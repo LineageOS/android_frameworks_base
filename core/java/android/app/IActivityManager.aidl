@@ -334,7 +334,7 @@ interface IActivityManager {
     @UnsupportedAppUsage
     void setRequestedOrientation(in IBinder token, int requestedOrientation);
     void unbindFinished(in IBinder token, in IBinder bindToken);
-    @UnsupportedAppUsage
+    @UnsupportedAppUsage(maxTargetSdk = 36, publicAlternatives = "Use {@code ActivityManagerInternal#setIsToastActive} instead")
     void setProcessImportant(in IBinder token, int pid, boolean isForeground, String reason);
     void setServiceForeground(in ComponentName className, in IBinder token,
             int id, in Notification notification, int flags, int foregroundServiceType);
