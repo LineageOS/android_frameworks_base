@@ -356,6 +356,11 @@ class FullMobileConnectionRepository(
     override val hasPrioritizedNetworkCapabilities =
         activeRepo
             .flatMapLatest { it.hasPrioritizedNetworkCapabilities }
+            .logDiffsForTable(
+                tableLogBuffer = tableLogBuffer,
+                columnName = COL_PRIORITIZED_CAPS,
+                initialValue = activeRepo.value.hasPrioritizedNetworkCapabilities.value,
+            )
             .stateIn(
                 scope,
                 SharingStarted.WhileSubscribed(),
@@ -435,6 +440,7 @@ class FullMobileConnectionRepository(
         const val COL_IS_IN_SERVICE = "isInService"
         const val COL_OPERATOR = "operatorName"
         const val COL_PRIMARY_LEVEL = "primaryLevel"
+        const val COL_PRIORITIZED_CAPS = "prioritized"
         const val COL_SATELLITE_LEVEL = "satelliteLevel"
         const val COL_ROAMING = "roaming"
     }

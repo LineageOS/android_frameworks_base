@@ -454,12 +454,12 @@ class MobileConnectionRepositoryImpl(
                 val callback =
                     object : NetworkCallback() {
                         override fun onAvailable(network: Network) {
-                            logger.logPrioritizedNetworkAvailable(network.netId)
+                            logger.logPrioritizedNetworkAvailable(subId, network.netId)
                             trySend(true)
                         }
 
                         override fun onLost(network: Network) {
-                            logger.logPrioritizedNetworkLost(network.netId)
+                            logger.logPrioritizedNetworkLost(subId, network.netId)
                             trySend(false)
                         }
                     }
