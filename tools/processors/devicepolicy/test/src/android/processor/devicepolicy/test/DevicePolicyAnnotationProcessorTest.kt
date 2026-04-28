@@ -46,7 +46,6 @@ class DevicePolicyAnnotationProcessorTest {
                 "ListOfPackagePolicy.java",
                 "ListOfStringPolicy.java",
                 "PackagePolicy.java",
-                "StringPolicy.java",
             )
 
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
