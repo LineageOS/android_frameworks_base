@@ -81,7 +81,6 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
-import com.android.wm.shell.windowdecor.extension.requestingImmersive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -331,8 +330,9 @@ class FullscreenHeaderController(
                 .apply {
                     show(
                         isTaskInImmersiveMode = false,
-                        showImmersiveOption = taskInfo.requestingImmersive,
-                        showSnapOptions = taskInfo.isResizeable,
+                        showImmersiveOption = false,
+                        showSnapOptions = false,
+                        showSizeToggleOption = false,
                         onHoverListener = { hovered: Boolean ->
                             isLayoutMenuHovered = hovered
                             onLayoutButtonHoverStateChanged()

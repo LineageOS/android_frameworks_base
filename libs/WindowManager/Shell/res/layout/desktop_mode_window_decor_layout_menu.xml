@@ -26,13 +26,14 @@
 
     <LinearLayout
         android:id="@+id/container"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
         android:paddingVertical="16dp"
         android:measureWithLargestChild="true"
         android:layout_gravity="center"
+        android:layout_marginBottom="@dimen/desktop_mode_layout_menu_pill_spacing_margin"
         android:gravity="center"
         android:elevation="1dp"
         android:background="@drawable/desktop_mode_layout_menu_background">
@@ -44,7 +45,6 @@
         android:id="@+id/windowing_pill"
         android:layout_width="match_parent"
         android:layout_height="@dimen/desktop_mode_layout_menu_windowing_pill_height"
-        android:layout_marginTop="@dimen/desktop_mode_layout_menu_pill_spacing_margin"
         android:layout_gravity="center_horizontal"
         android:orientation="horizontal"
         android:elevation="1dp"
