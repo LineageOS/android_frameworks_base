@@ -22,6 +22,13 @@ import android.hardware.hid.IHidDeviceListener;
 
 /** @hide */
 interface IHidManager {
+    const int ERROR_DEVICE_NOT_FOUND = 1;
+    const int ERROR_DEVICE_MISMATCH = 2;
+    const int ERROR_INVALID_ARGUMENT = 3;
+    const int ERROR_INVALID_STATE = 4;
+    const int ERROR_IO_ERROR = 5;
+    const int ERROR_INTERNAL_ERROR = 6;
+
     /** Returns a list of all connected hidraw devices */
     @PermissionManuallyEnforced
     List<HidDeviceInfo> getDevices();
