@@ -36,6 +36,7 @@ public class WindowDecorLinearLayout extends LinearLayout implements TaskFocusSt
 
     private boolean mIsTaskFocused;
     private GestureInterceptor mGestureInterceptor;
+    @Nullable private HoverChangeListener mHoverChangeListener;
 
     public WindowDecorLinearLayout(Context context) {
         super(context);
@@ -77,6 +78,27 @@ public class WindowDecorLinearLayout extends LinearLayout implements TaskFocusSt
     }
 
     @Override
+    public boolean dispatchHoverEvent(MotionEvent event) {
+        boolean result = super.dispatchHoverEvent(event);
+        if (mHoverChangeListener != null) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_HOVER_ENTER
+                    || action == MotionEvent.ACTION_HOVER_EXIT) {
+                mHoverChangeListener.onHoverChanged();
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Sets a listener to be notified when the aggregate hover state of this view or its children
+     * changes.
+     */
+    public void setHoverChangeListener(@Nullable HoverChangeListener listener) {
+        mHoverChangeListener = listener;
+    }
+
+    @Override
     public void setTaskFocusState(boolean focused) {
         mIsTaskFocused = focused;
 
@@ -107,5 +129,15 @@ public class WindowDecorLinearLayout extends LinearLayout implements TaskFocusSt
          * @return {@code true} if this gesture should be intercepted; {@code false} otherwise
          */
         boolean onInterceptTouchEvent(ViewGroup v, MotionEvent e);
+    }
+
+    /**
+     * Listener for hover change events.
+     */
+    public interface HoverChangeListener {
+        /**
+         * Called when the hover state of the view changes.
+         */
+        void onHoverChanged();
     }
 }
