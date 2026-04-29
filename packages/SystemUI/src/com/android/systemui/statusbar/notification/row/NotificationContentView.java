@@ -264,14 +264,14 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     public void reinflate() {
         mMinContractedHeight = getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_content_min_height);
+                R.dimen.notification_content_min_height);
 
         // Single-line view height is the greater of two heights: text view
         // height and icon height (when there's an icon).
         int iconHeight =
                 getResources()
                         .getDimensionPixelSize(
-                                R.dimen.notification_2025_single_line_face_pile_size);
+                                R.dimen.notification_single_line_face_pile_size);
         int textHeight =
                 getResources()
                         .getDimensionPixelSize(com.android.internal.R.dimen.notification_text_size);
@@ -395,7 +395,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     private int getExtraRemoteInputHeight(RemoteInputView remoteInput) {
         if (remoteInput != null && (remoteInput.isActive() || remoteInput.isSending())) {
             return getResources().getDimensionPixelSize(
-                    com.android.internal.R.dimen.notification_2025_margin);
+                    com.android.internal.R.dimen.notification_margin);
         }
         return 0;
     }
@@ -734,7 +734,7 @@ public class NotificationContentView extends FrameLayout implements Notification
      */
     private int getMinContentHeightHint() {
         int actionListHeight = mContext.getResources().getDimensionPixelSize(
-                com.android.internal.R.dimen.notification_2025_action_list_height);
+                com.android.internal.R.dimen.notification_action_list_height);
         if (mIsChildInGroup && isVisibleOrTransitioning(VISIBLE_TYPE_SINGLELINE)) {
             return actionListHeight;
         }

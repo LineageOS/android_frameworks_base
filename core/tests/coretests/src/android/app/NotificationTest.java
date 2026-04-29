@@ -119,9 +119,9 @@ import com.android.internal.R;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.internal.widget.NotificationProgressModel;
 
-import libcore.junit.util.compat.CoreCompatChangeRule;
-
 import junit.framework.Assert;
+
+import libcore.junit.util.compat.CoreCompatChangeRule;
 
 import org.junit.Before;
 import org.junit.Ignore;
@@ -156,7 +156,7 @@ public class NotificationTest {
     public void setUp() {
         mContext = InstrumentationRegistry.getContext();
         mRemoteViews = new RemoteViews(
-                mContext.getPackageName(), R.layout.notification_2025_template_header);
+                mContext.getPackageName(), R.layout.notification_template_header);
 
         mDefaultColors = new Notification.Colors();
         boolean nightMode = (mContext.getResources().getConfiguration().uiMode

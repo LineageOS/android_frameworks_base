@@ -619,7 +619,7 @@
   <java-symbol type="dimen" name="notification_top_pad_narrow" />
   <java-symbol type="dimen" name="notification_top_pad_large_text" />
   <java-symbol type="dimen" name="notification_top_pad_large_text_narrow" />
-  <java-symbol type="dimen" name="notification_2025_badge_size" />
+  <java-symbol type="dimen" name="notification_badge_size" />
   <java-symbol type="dimen" name="immersive_mode_cling_width" />
   <java-symbol type="dimen" name="accessibility_magnification_indicator_width" />
   <java-symbol type="dimen" name="circular_display_mask_thickness" />
@@ -2532,27 +2532,27 @@
 
   <java-symbol type="layout" name="notification_material_action" />
   <java-symbol type="layout" name="notification_material_action_tombstone" />
-  <java-symbol type="layout" name="notification_2025_template_collapsed_base" />
-  <java-symbol type="layout" name="notification_2025_template_collapsed_metric" />
-  <java-symbol type="layout" name="notification_2025_template_heads_up_metric" />
-  <java-symbol type="layout" name="notification_2025_template_compact_heads_up_metric" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_metric" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_single_metric" />
-  <java-symbol type="layout" name="notification_2025_template_promoted_single_metric" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_base" />
-  <java-symbol type="layout" name="notification_2025_template_heads_up_base" />
-  <java-symbol type="layout" name="notification_2025_template_compact_heads_up_base" />
-  <java-symbol type="layout" name="notification_2025_template_compact_heads_up_messaging" />
-  <java-symbol type="layout" name="notification_2025_template_header" />
-  <java-symbol type="layout" name="notification_2025_template_collapsed_messaging" />
-  <java-symbol type="layout" name="notification_2025_template_collapsed_media" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_big_picture" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_inbox" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_media" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_big_text" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_messaging" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_progress" />
-  <java-symbol type="layout" name="notification_2025_template_promoted_progress" />
+  <java-symbol type="layout" name="notification_template_collapsed_base" />
+  <java-symbol type="layout" name="notification_template_collapsed_metric" />
+  <java-symbol type="layout" name="notification_template_heads_up_metric" />
+  <java-symbol type="layout" name="notification_template_compact_heads_up_metric" />
+  <java-symbol type="layout" name="notification_template_expanded_metric" />
+  <java-symbol type="layout" name="notification_template_expanded_single_metric" />
+  <java-symbol type="layout" name="notification_template_promoted_single_metric" />
+  <java-symbol type="layout" name="notification_template_expanded_base" />
+  <java-symbol type="layout" name="notification_template_heads_up_base" />
+  <java-symbol type="layout" name="notification_template_compact_heads_up_base" />
+  <java-symbol type="layout" name="notification_template_compact_heads_up_messaging" />
+  <java-symbol type="layout" name="notification_template_header" />
+  <java-symbol type="layout" name="notification_template_collapsed_messaging" />
+  <java-symbol type="layout" name="notification_template_collapsed_media" />
+  <java-symbol type="layout" name="notification_template_expanded_big_picture" />
+  <java-symbol type="layout" name="notification_template_expanded_inbox" />
+  <java-symbol type="layout" name="notification_template_expanded_media" />
+  <java-symbol type="layout" name="notification_template_expanded_big_text" />
+  <java-symbol type="layout" name="notification_template_expanded_messaging" />
+  <java-symbol type="layout" name="notification_template_expanded_progress" />
+  <java-symbol type="layout" name="notification_template_promoted_progress" />
   <java-symbol type="layout" name="notification_material_media_action" />
   <java-symbol type="color" name="notification_progress_background_color" />
   <java-symbol type="id" name="media_actions" />
@@ -3365,8 +3365,8 @@
   <java-symbol type="id" name="header_text_divider" />
   <java-symbol type="id" name="header_text_secondary_divider" />
   <java-symbol type="drawable" name="ic_expand_notification" />
-  <java-symbol type="drawable" name="ic_notification_2025_collapse" />
-  <java-symbol type="drawable" name="ic_notification_2025_expand" />
+  <java-symbol type="drawable" name="ic_notification_collapse" />
+  <java-symbol type="drawable" name="ic_notification_expand" />
   <java-symbol type="drawable" name="ic_collapse_notification" />
   <java-symbol type="drawable" name="notification_close_button_icon" />
   <java-symbol type="drawable" name="ic_expand_bundle" />
@@ -3374,22 +3374,22 @@
   <java-symbol type="drawable" name="ic_notification_summary_auto" />
   <java-symbol type="dimen" name="notification_header_shrink_min_width" />
   <java-symbol type="dimen" name="notification_header_shrink_hide_width" />
-  <java-symbol type="dimen" name="notification_2025_margin" />
-  <java-symbol type="dimen" name="notification_2025_content_margin_end" />
-  <java-symbol type="dimen" name="notification_2025_content_margin_top" />
-  <java-symbol type="dimen" name="notification_2025_content_margin_start" />
-  <java-symbol type="dimen" name="notification_2025_min_height" />
-  <java-symbol type="dimen" name="notification_2025_content_min_height" />
-  <java-symbol type="dimen" name="notification_2025_content_margin_start_summarization" />
+  <java-symbol type="dimen" name="notification_margin" />
+  <java-symbol type="dimen" name="notification_content_margin_end" />
+  <java-symbol type="dimen" name="notification_content_margin_top" />
+  <java-symbol type="dimen" name="notification_content_margin_start" />
+  <java-symbol type="dimen" name="notification_min_height" />
+  <java-symbol type="dimen" name="notification_content_min_height" />
+  <java-symbol type="dimen" name="notification_content_margin_start_summarization" />
   <java-symbol type="dimen" name="notification_text_message_start_padding_summarization" />
   <java-symbol type="dimen" name="notification_text_message_start_padding" />
-  <java-symbol type="dimen" name="notification_2025_expand_button_horizontal_icon_padding" />
-  <java-symbol type="dimen" name="notification_2025_expand_button_reduced_end_padding" />
-  <java-symbol type="dimen" name="notification_2025_expand_button_right_icon_spacing" />
-  <java-symbol type="dimen" name="notification_2025_right_icon_margin_end" />
-  <java-symbol type="dimen" name="notification_2025_extra_space_for_expander" />
-  <java-symbol type="dimen" name="notification_2025_action_list_margin_bottom" />
-  <java-symbol type="dimen" name="notification_2025_smart_reply_container_margin" />
+  <java-symbol type="dimen" name="notification_expand_button_horizontal_icon_padding" />
+  <java-symbol type="dimen" name="notification_expand_button_reduced_end_padding" />
+  <java-symbol type="dimen" name="notification_expand_button_right_icon_spacing" />
+  <java-symbol type="dimen" name="notification_right_icon_margin_end" />
+  <java-symbol type="dimen" name="notification_extra_space_for_expander" />
+  <java-symbol type="dimen" name="notification_action_list_margin_bottom" />
+  <java-symbol type="dimen" name="notification_smart_reply_container_margin" />
   <java-symbol type="dimen" name="notification_progress_margin_horizontal" />
   <java-symbol type="dimen" name="notification_header_background_height" />
   <java-symbol type="dimen" name="notification_header_touchable_height" />
@@ -3575,7 +3575,7 @@
   <java-symbol type="string" name="carrier_app_notification_text" />
   <java-symbol type="string" name="negative_duration" />
 
-  <java-symbol type="dimen" name="notification_2025_text_margin_top" />
+  <java-symbol type="dimen" name="notification_text_margin_top" />
   <java-symbol type="dimen" name="notification_inbox_item_top_padding" />
 
   <!-- WallpaperManager config -->
@@ -3609,7 +3609,7 @@
   <java-symbol type="dimen" name="input_extract_action_button_width" />
   <java-symbol type="dimen" name="input_extract_action_button_height" />
 
-  <java-symbol type="dimen" name="notification_2025_action_list_height" />
+  <java-symbol type="dimen" name="notification_action_list_height" />
   <java-symbol type="dimen" name="notification_action_emphasized_height" />
 
   <!-- TV Remote Service package -->
@@ -3627,8 +3627,8 @@
   <java-symbol type="string" name="notification_metric_running_stopwatch" />
 
   <!-- Notifications: CallStyle -->
-  <java-symbol type="layout" name="notification_2025_template_collapsed_call" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_call" />
+  <java-symbol type="layout" name="notification_template_collapsed_call" />
+  <java-symbol type="layout" name="notification_template_expanded_call" />
   <java-symbol type="string" name="call_notification_answer_action" />
   <java-symbol type="string" name="call_notification_answer_video_action" />
   <java-symbol type="string" name="call_notification_decline_action" />
@@ -3652,7 +3652,7 @@
 
   <java-symbol type="bool" name="config_supportPreRebootSecurityLogs" />
 
-  <java-symbol type="dimen" name="notification_2025_actions_margin_start"/>
+  <java-symbol type="dimen" name="notification_actions_margin_start"/>
   <java-symbol type="dimen" name="notification_actions_collapsed_priority_width"/>
   <!--prefer to use disabled content and surface alpha values for disabled actions-->
   <java-symbol type="dimen" name="notification_action_disabled_alpha" />
@@ -4173,7 +4173,7 @@
   <java-symbol type="dimen" name="notification_big_picture_max_height"/>
   <java-symbol type="dimen" name="notification_big_picture_max_width"/>
   <java-symbol type="dimen" name="notification_right_icon_size"/>
-  <java-symbol type="dimen" name="notification_2025_right_icon_content_margin"/>
+  <java-symbol type="dimen" name="notification_right_icon_content_margin"/>
   <java-symbol type="dimen" name="notification_actions_icon_drawable_size"/>
   <java-symbol type="dimen" name="notification_collapsed_custom_view_max_image_height"/>
   <java-symbol type="dimen" name="notification_hun_custom_view_max_image_height"/>
@@ -4428,7 +4428,7 @@
 
   <java-symbol type="layout" name="notification_template_messaging_text_message" />
   <java-symbol type="layout" name="notification_template_messaging_image_message" />
-  <java-symbol type="layout" name="notification_2025_messaging_group" />
+  <java-symbol type="layout" name="notification_messaging_group" />
   <java-symbol type="id" name="message_text" />
   <java-symbol type="id" name="message_name" />
   <java-symbol type="id" name="message_icon" />
@@ -4444,7 +4444,7 @@
   <java-symbol type="id" name="bubble_button" />
   <java-symbol type="id" name="snooze_button" />
   <java-symbol type="dimen" name="text_size_body_2_material" />
-  <java-symbol type="drawable" name="notification_2025_conversation_icon_background" />
+  <java-symbol type="drawable" name="notification_conversation_icon_background" />
   <java-symbol type="drawable" name="notification_icon_circle" />
   <java-symbol type="drawable" name="notification_progress_icon_background" />
   <java-symbol type="dimen" name="messaging_group_sending_progress_size" />
@@ -4938,11 +4938,11 @@
   <java-symbol type="dimen" name="conversation_compact_face_pile_size" />
   <java-symbol type="dimen" name="conversation_compact_face_pile_avatar_size" />
   <java-symbol type="dimen" name="conversation_compact_face_pile_protection_width" />
-  <java-symbol type="layout" name="notification_2025_template_collapsed_conversation" />
-  <java-symbol type="layout" name="notification_2025_template_expanded_conversation" />
+  <java-symbol type="layout" name="notification_template_collapsed_conversation" />
+  <java-symbol type="layout" name="notification_template_expanded_conversation" />
   <java-symbol type="dimen" name="button_padding_horizontal_material" />
   <java-symbol type="dimen" name="button_inset_horizontal_material" />
-  <java-symbol type="layout" name="notification_2025_conversation_face_pile_layout" />
+  <java-symbol type="layout" name="notification_conversation_face_pile_layout" />
   <java-symbol type="string" name="unread_convo_overflow" />
   <java-symbol type="drawable" name="conversation_badge_background" />
   <java-symbol type="drawable" name="conversation_badge_ring" />
@@ -4950,9 +4950,9 @@
   <java-symbol type="dimen" name="importance_ring_stroke_width" />
   <java-symbol type="dimen" name="importance_ring_anim_max_stroke_width" />
   <java-symbol type="dimen" name="importance_ring_size" />
-  <java-symbol type="dimen" name="notification_2025_conversation_icon_badge_size" />
-  <java-symbol type="dimen" name="notification_2025_icon_circle_padding" />
-  <java-symbol type="dimen" name="notification_2025_icon_circle_size" />
+  <java-symbol type="dimen" name="notification_conversation_icon_badge_size" />
+  <java-symbol type="dimen" name="notification_icon_circle_padding" />
+  <java-symbol type="dimen" name="notification_icon_circle_size" />
 
   <!-- Intent resolver and share sheet -->
   <java-symbol type="string" name="resolver_personal_tab" />

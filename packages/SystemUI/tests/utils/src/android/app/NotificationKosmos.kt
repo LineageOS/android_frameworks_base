@@ -59,7 +59,7 @@ class FakeUserProfileBadgeProvider(
         val size =
             sysuiContext
                 .getResources()
-                .getDimensionPixelSize(internalR.dimen.notification_2025_badge_size)
+                .getDimensionPixelSize(internalR.dimen.notification_badge_size)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         badgeDrawable.setBounds(0, 0, size, size)

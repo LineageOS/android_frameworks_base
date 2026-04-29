@@ -593,7 +593,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                         mContext.getResources()
                                 .getDimensionPixelSize(
                                         com.android.internal.R.dimen
-                                                .notification_2025_icon_circle_size));
+                                                .notification_icon_circle_size));
 
         NotificationInfo.OnFeedbackClickListener onNasFeedbackClick = (View v, Intent intent) -> {
             guts.resetFalsingCheck();

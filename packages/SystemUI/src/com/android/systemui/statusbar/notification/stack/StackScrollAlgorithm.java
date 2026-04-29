@@ -103,7 +103,7 @@ public class StackScrollAlgorithm {
         Resources res = context.getResources();
         mPaddingBetweenElements = res.getDimensionPixelSize(
                 R.dimen.notification_divider_height);
-        mCollapsedSize = res.getDimensionPixelSize(R.dimen.notification_2025_min_height);
+        mCollapsedSize = res.getDimensionPixelSize(R.dimen.notification_min_height);
         mEnableNotificationClipping = res.getBoolean(R.bool.notification_enable_clipping);
         mClipNotificationScrollToTop = res.getBoolean(R.bool.config_clipNotificationScrollToTop);
         int statusBarHeight = SystemBarUtils.getStatusBarHeight(context);

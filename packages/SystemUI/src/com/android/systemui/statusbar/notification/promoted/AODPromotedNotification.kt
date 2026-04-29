@@ -346,9 +346,9 @@ private class AODPromotedNotificationViewUpdater(root: View) {
         Typeface.create(FontStyles.GSF_DISPLAY_SMALL_EMPHASIZED_LIGHT, Typeface.NORMAL)
 
     private val marginPx: Int =
-        root.context.resources.getDimensionPixelSize(R.dimen.notification_2025_margin)
+        root.context.resources.getDimensionPixelSize(R.dimen.notification_margin)
     private val iconPaddingPx: Int =
-        root.context.resources.getDimensionPixelSize(R.dimen.notification_2025_icon_circle_padding)
+        root.context.resources.getDimensionPixelSize(R.dimen.notification_icon_circle_padding)
 
     private val smallIconBackgroundDrawable: Drawable =
         GradientDrawable().apply {
@@ -405,7 +405,7 @@ private class AODPromotedNotificationViewUpdater(root: View) {
             mainColumnMargins.topMargin =
                 Notification.Builder.getContentMarginTop(
                     root.context,
-                    R.dimen.notification_2025_content_margin_top,
+                    R.dimen.notification_content_margin_top,
                 )
         }
     }

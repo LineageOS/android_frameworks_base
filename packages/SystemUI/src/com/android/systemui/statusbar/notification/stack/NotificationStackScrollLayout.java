@@ -686,7 +686,7 @@ public class NotificationStackScrollLayout
         mSectionsManager.initialize(this);
 
         mAmbientState = Dependency.get(AmbientState.class);
-        int minHeight = res.getDimensionPixelSize(R.dimen.notification_2025_min_height);
+        int minHeight = res.getDimensionPixelSize(R.dimen.notification_min_height);
         int maxHeight = res.getDimensionPixelSize(R.dimen.notification_max_height);
         mSplitShadeMinContentHeight = res.getDimensionPixelSize(
                 R.dimen.nssl_split_shade_min_content_height);
@@ -798,7 +798,7 @@ public class NotificationStackScrollLayout
         int height = row.getActualHeight();
         float remoteInputOffset = row.getRemoteInputActionsContainerExpandedOffset();
         float contentMargin = getResources().getDimensionPixelSize(
-                com.android.internal.R.dimen.notification_2025_margin);
+                com.android.internal.R.dimen.notification_margin);
         return topPosition + height + remoteInputOffset + contentMargin;
     }
 

@@ -85,7 +85,7 @@ public class MessagingImageMessage extends ImageView implements MessagingMessage
                 com.android.internal.R.dimen.messaging_image_extra_spacing);
         setMaxHeight(mMaxImageHeight);
         mIsolatedSize =
-                getResources().getDimensionPixelSize(R.dimen.notification_2025_icon_circle_size);
+                getResources().getDimensionPixelSize(R.dimen.notification_icon_circle_size);
     }
 
     @Override

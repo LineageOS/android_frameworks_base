@@ -141,10 +141,10 @@ public class NotificationExpandButton extends FrameLayout {
         int drawableId;
         int contentDescriptionId;
         if (mExpanded) {
-            drawableId = R.drawable.ic_notification_2025_collapse;
+            drawableId = R.drawable.ic_notification_collapse;
             contentDescriptionId = R.string.expand_button_content_description_expanded;
         } else {
-            drawableId = R.drawable.ic_notification_2025_expand;
+            drawableId = R.drawable.ic_notification_expand;
             contentDescriptionId = R.string.expand_button_content_description_collapsed;
         }
         setContentDescription(mContext.getText(contentDescriptionId));
@@ -172,9 +172,9 @@ public class NotificationExpandButton extends FrameLayout {
         // inherent spacing than the number does. This makes the content look more centered.
         // Vertical padding remains unchanged.
         int reducedPadding = getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_expand_button_reduced_end_padding);
+                R.dimen.notification_expand_button_reduced_end_padding);
         int normalPadding = getResources().getDimensionPixelSize(
-                R.dimen.notification_2025_expand_button_horizontal_icon_padding);
+                R.dimen.notification_expand_button_horizontal_icon_padding);
         mPillView.setPaddingRelative(
                 /* start = */ normalPadding,
                 /* top = */ mPillView.getPaddingTop(),

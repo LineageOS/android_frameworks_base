@@ -178,7 +178,7 @@ constructor(
         // The footer needs to be re-inflated every time the theme or the font size changes.
         configuration
             .inflateLayout<FooterView>(
-                R.layout.notification_2025_footer,
+                R.layout.notification_footer,
                 parentView,
                 attachToRoot = false,
             )
