@@ -43,6 +43,7 @@ android_library {
         "androidx.compose.material3_material3",
 
         "com_android_systemui_flags_lib",
+        "com_android_scenetransitionlayout_flags_lib",
 
     ],
     libs: [
