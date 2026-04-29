@@ -49,7 +49,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.atLeastOnce
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
@@ -82,21 +82,12 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             on { getActiveSessionsForUser(anyOrNull(), any()) } doReturn listOf(mediaController)
         }
 
-    private lateinit var capturedCallback: MediaController.Callback
     private lateinit var mediaControllerFactory: FakeMediaControllerFactory
     private lateinit var mediaSessionRepository: MediaSessionRepository
 
     @Before
     fun setUp() {
         kosmos.testCase = this
-
-        mediaController.stub {
-            on { registerCallback(any(), any()) } doAnswer
-                {
-                    capturedCallback = it.getArgument(0)
-                    Unit
-                }
-        }
 
         mediaControllerFactory = kosmos.fakeMediaControllerFactory
         mediaControllerFactory.setControllerForToken(token, mediaController)
@@ -199,6 +190,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
     @Test
     fun onMetadataChanged_emitsNewMetadata() =
         testScope.runTest {
+            val callbackCaptor = argumentCaptor<MediaController.Callback>()
             val metadata =
                 FrameworkMetadata.Builder()
                     .putString(FrameworkMetadata.METADATA_KEY_TITLE, TEST_TITLE)
@@ -212,7 +204,8 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
                     .collect { latestMetadata = it }
             }
             runCurrent()
-
+            verify(mediaController).registerCallback(callbackCaptor.capture(), any())
+            val capturedCallback = callbackCaptor.firstValue
             val newMetadata =
                 FrameworkMetadata.Builder()
                     .putString(FrameworkMetadata.METADATA_KEY_TITLE, NEW_TEST_TITLE)
@@ -227,6 +220,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
     @Test
     fun onPlaybackStateChanged_emitsNewPlaybackState() =
         testScope.runTest {
+            val callbackCaptor = argumentCaptor<MediaController.Callback>()
             val playbackState =
                 PlaybackState.Builder()
                     .setState(
@@ -243,7 +237,8 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
                     .collect { latestMetadata = it }
             }
             runCurrent()
-
+            verify(mediaController).registerCallback(callbackCaptor.capture(), any())
+            val capturedCallback = callbackCaptor.firstValue
             val pausedState =
                 PlaybackState.Builder()
                     .setState(
@@ -263,6 +258,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
     @Test
     fun onPlaybackStateChanged_duplicateState_doesNotEmit() =
         testScope.runTest {
+            val callbackCaptor = argumentCaptor<MediaController.Callback>()
             val playbackState =
                 PlaybackState.Builder()
                     .setState(
@@ -279,8 +275,9 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
                     .collect { emitCount++ }
             }
             runCurrent()
+            verify(mediaController).registerCallback(callbackCaptor.capture(), any())
+            val capturedCallback = callbackCaptor.firstValue
             val initialCount = emitCount
-
             val duplicateState =
                 PlaybackState.Builder()
                     .setState(
@@ -300,12 +297,15 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
     @Test
     fun cancelingCollection_unregistersCallback() =
         testScope.runTest {
+            val callbackCaptor = argumentCaptor<MediaController.Callback>()
             val collectionJob = launch {
                 mediaSessionRepository
                     .getMediaSessionState(mPackageName, token, userHandle = null)
                     .collect {}
             }
             runCurrent()
+            verify(mediaController).registerCallback(callbackCaptor.capture(), any())
+            val capturedCallback = callbackCaptor.firstValue
 
             collectionJob.cancel()
             runCurrent()
