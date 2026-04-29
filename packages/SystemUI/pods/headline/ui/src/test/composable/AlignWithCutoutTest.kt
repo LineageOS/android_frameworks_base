@@ -39,6 +39,9 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -135,6 +138,40 @@ class AlignWithCutoutTest : SysuiTestCase() {
 
         assertThat(centerX.value).isWithin(DP_TOLERANCE).of(expectedCenterX.value)
         assertThat(centerY.value).isWithin(DP_TOLERANCE).of(expectedCenterY.value)
+    }
+
+    @Test
+    fun headline_alignsWithCenteredCutout_usingPathBounds() {
+        val top = 20f
+        val bottom = 80f
+        val mockPath = mock(android.graphics.Path::class.java)
+        whenever(mockPath.computeBounds(any(), any())).thenAnswer { invocation ->
+            val rect = invocation.arguments[0] as android.graphics.RectF
+            rect.set(400f, top, 600f, bottom)
+            null
+        }
+
+        val mockViewCutout = mock(android.view.DisplayCutout::class.java)
+        whenever(mockViewCutout.cutoutPath).thenReturn(mockPath)
+
+        val mockCutout =
+            DisplayCutout(
+                left = 0,
+                top = 0,
+                right = 0,
+                bottom = 0,
+                location = CutoutLocation.CENTER,
+                viewDisplayCutoutKeyguardStatusBarView = mockViewCutout,
+            )
+
+        val density = setContentAndGetDensity(mockCutout)
+
+        val bounds = composeTestRule.onNodeWithTag(TARGET_TAG).getUnclippedBoundsInRoot()
+        val centerY = (bounds.top + bounds.bottom) / 2
+
+        val expectedCenterYInDp = ((top + bottom) / 2 / density).dp
+
+        assertThat(centerY.value).isWithin(DP_TOLERANCE).of(expectedCenterYInDp.value)
     }
 
     private fun setContentAndGetDensity(
