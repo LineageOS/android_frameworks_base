@@ -116,6 +116,7 @@ import android.content.IIntentSender;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ActivityInfo.WindowLayout;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.AuxiliaryResolveInfo;
 import android.content.pm.PackageManager;
@@ -1292,8 +1293,8 @@ class ActivityStarter {
         // Merge the two options bundles, while realCallerOptions takes precedence.
         ActivityOptions checkedOptions = options != null
                 ? options.getOptions(intent, aInfo, callerApp, mSupervisor) : null;
-        final TaskDisplayArea suggestedLaunchDisplayArea =
-                computeSuggestedLaunchDisplayArea(inTask, sourceRecord, checkedOptions);
+        final TaskDisplayArea suggestedLaunchDisplayArea = computeSuggestedLaunchDisplayArea(inTask,
+                null /* startActivity */, sourceRecord, checkedOptions);
 
         // TODO(b/412177078): remove null check once hsuAllowlistActivities() is gone
         if (err == START_SUCCESS && mUserHelper != null) {
@@ -2390,10 +2391,11 @@ class ActivityStarter {
         mIsTaskMoveDisallowed = mLaunchParams.mIsTaskMoveDisallowed;
     }
 
-    private TaskDisplayArea computeSuggestedLaunchDisplayArea(
-            Task task, ActivityRecord source, ActivityOptions options) {
-        mSupervisor.getLaunchParamsController().calculate(task, /*layout=*/null,
-                /*activity=*/ null, source, options, mRequest, PHASE_DISPLAY, mLaunchParams);
+    private TaskDisplayArea computeSuggestedLaunchDisplayArea(Task task,
+            ActivityRecord startActivity, ActivityRecord source, ActivityOptions options) {
+        final WindowLayout layout = startActivity != null ? startActivity.info.windowLayout : null;
+        mSupervisor.getLaunchParamsController().calculate(task, layout, startActivity, source,
+                options, mRequest, PHASE_DISPLAY, mLaunchParams);
         return mLaunchParams.hasPreferredTaskDisplayArea()
                 ? mLaunchParams.mPreferredTaskDisplayArea
                 : mRootWindowContainer.getDefaultTaskDisplayArea();
@@ -2899,11 +2901,8 @@ class ActivityStarter {
 
         // Preferred display id is the only state we need for now and it could be updated again
         // after we located a reusable task (which might be resided in another display).
-        mSupervisor.getLaunchParamsController().calculate(inTask, r.info.windowLayout, r,
-                sourceRecord, options, mRequest, PHASE_DISPLAY, mLaunchParams);
-        mPreferredTaskDisplayArea = mLaunchParams.hasPreferredTaskDisplayArea()
-                ? mLaunchParams.mPreferredTaskDisplayArea
-                : mRootWindowContainer.getDefaultTaskDisplayArea();
+        mPreferredTaskDisplayArea = computeSuggestedLaunchDisplayArea(inTask, r,
+                sourceRecord, options);
         mPreferredWindowingMode = mLaunchParams.mWindowingMode;
         mIsTaskMoveDisallowed = mLaunchParams.mIsTaskMoveDisallowed;
 
