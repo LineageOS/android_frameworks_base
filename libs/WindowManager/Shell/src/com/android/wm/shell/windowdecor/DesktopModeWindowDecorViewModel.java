@@ -1900,10 +1900,17 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             oldDecoration.close();
         }
         final WindowDecorationWrapper windowDecoration;
-        final Context context =
-                DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY.isTrue()
-                        ? getDisplayContext(taskInfo)
-                        : mContext;
+        final Context context;
+        if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue()
+                && DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()) {
+            // Display context should be pulled and used inside WindowDecoration class instead of
+            // passing in the system context here.
+            context = null;
+        } else if (DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY.isTrue()) {
+            context = getDisplayContext(taskInfo);
+        } else {
+            context = mContext;
+        }
         if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue()) {
             final DefaultWindowDecoration defaultWindowDecoration = new DefaultWindowDecoration(
                     taskInfo,

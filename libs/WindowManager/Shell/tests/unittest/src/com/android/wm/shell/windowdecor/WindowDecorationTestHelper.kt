@@ -176,7 +176,6 @@ object WindowDecorationTestHelper {
                 windowDecorationActions = windowDecorationActions,
                 appToWebRepository = mock(),
                 captionVisibilityHelper = captionVisibilityHelper,
-                windowManagerWrapper = mock(),
                 lockTaskChangeListener = mock(),
                 surfaceControlTransactionSupplier = { StubTransaction() },
                 appHeaderViewHolderFactory = appHeaderViewHolderFactory,

@@ -55,6 +55,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
@@ -97,6 +98,7 @@ class WindowDecoration2Tests : ShellTestCase() {
     fun setUp() {
         whenever(mockContext.createConfigurationContext(any())).thenReturn(context)
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(mockDisplay)
+        whenever(mockDisplayController.getDisplayContext(anyInt())).thenReturn(mContext)
         whenever(mockCaptionController.relayout(any(), any(), any(), any(), any(), any(), any()))
             .thenReturn(mockCaptionRelayoutResult)
         whenever(mockTaskSurface.isValid).thenReturn(true)
@@ -308,6 +310,58 @@ class WindowDecoration2Tests : ShellTestCase() {
                 assertThat(holder).isNotNull()
                 assertThat(holder?.propertyValuesHolder).isNotNull()
                 assertThat(holder?.propertyUpdater).isNotNull()
+            }
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun relayout_doesNotCrash_whenDisplayContextIsNull() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask(displayId = 5).apply { isVisible = true }
+            // Return null whenever display is queried
+            whenever(mockDisplayController.getDisplayContext(taskInfo.displayId)).thenReturn(null)
+            whenever(mockDisplayController.getDisplay(taskInfo.displayId)).thenReturn(null)
+            TestWindowDecoration(taskInfo).use {
+                // Provide a changed configuration to trigger updateDecorWindowContext
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                    ),
+                    stubStartTransaction,
+                    stubFinishTransaction,
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+                // Verify it did not crash
+            }
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun relayout_usesDisplayContext_forConfigurationContext() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            val mockDisplayContext = mock<Context>()
+            val mockConfigContext =
+                mock<Context>().apply { whenever(this.resources).thenReturn(mock()) }
+            whenever(mockDisplayController.getDisplayContext(any())).thenReturn(mockDisplayContext)
+            whenever(mockDisplayContext.createConfigurationContext(any()))
+                .thenReturn(mockConfigContext)
+
+            TestWindowDecoration(taskInfo).use {
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                    ),
+                    stubStartTransaction,
+                    stubFinishTransaction,
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+                verify(mockDisplayContext).createConfigurationContext(any())
+                assertThat(it.decorWindowContext).isEqualTo(mockConfigContext)
             }
         }
 

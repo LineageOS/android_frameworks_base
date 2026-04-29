@@ -118,7 +118,7 @@ class DefaultWindowDecoration
 constructor(
     initialTaskInfo: RunningTaskInfo,
     taskSurface: SurfaceControl,
-    context: Context,
+    context: Context?,
     private val userContext: Context,
     private val displayController: DisplayController,
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
@@ -149,8 +149,6 @@ constructor(
     private val focusTransitionObserver: FocusTransitionObserver,
     private val recentsTransitionStateListener: PerDisplayRecentsTransitionStateListener,
     private val statusBarHoverResolver: (displayId: Int) -> Boolean,
-    private val windowManagerWrapper: WindowManagerWrapper =
-        WindowManagerWrapper(context.getSystemService(WindowManager::class.java)),
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
         SurfaceControl.Builder()
     },
@@ -195,6 +193,8 @@ constructor(
     private val isOpenByDefaultFirstRunPromptActive
         get() = openByDefaultFirstRunPrompt != null
 
+    private var windowManagerWrapper: WindowManagerWrapper? = null
+
     private val positionInParent
         get() = taskInfo.positionInParent
 
@@ -229,7 +229,16 @@ constructor(
         get() = captionController?.manageWindowsMenuController
 
     private val appTheme = { taskInfo: RunningTaskInfo ->
-        decorThemeUtilFactory.create(context).getAppTheme(taskInfo)
+        val themeContext =
+            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
+                userContext
+            } else {
+                checkNotNull(context) {
+                    "Expected non-null context when add window decoration for all tasks flag is" +
+                        " disabled"
+                }
+            }
+        decorThemeUtilFactory.create(themeContext).getAppTheme(taskInfo)
     }
 
     init {
@@ -390,14 +399,6 @@ constructor(
                 )
             }
 
-            if (DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY.isTrue) {
-                displayController.getDisplayContext(targetTaskInfo.displayId)?.let {
-                    windowManagerWrapper.updateWindowManager(
-                        it.getSystemService(WindowManager::class.java)
-                    )
-                }
-            }
-
             val relayoutParams =
                 getRelayoutParams(
                     targetTaskInfo,
@@ -451,6 +452,18 @@ constructor(
             } ?: closeDragResizeListener()
             updateOpenByDefaultFirstRunPromptIfNeeded(configChanged, targetTaskInfo)
         }
+
+    private fun getOrCreateWindowManagerWrapper(): WindowManagerWrapper {
+        val wmWrapper =
+            windowManagerWrapper
+                ?: WindowManagerWrapper(
+                    decorWindowContext.getSystemService(WindowManager::class.java)
+                )
+        displayController.getDisplayContext(taskInfo.displayId)?.let {
+            wmWrapper.updateWindowManager(it.getSystemService(WindowManager::class.java))
+        }
+        return wmWrapper
+    }
 
     /**
      * Returns `true` if the task should use the FULLSCREEN_HEADER.
@@ -1135,7 +1148,7 @@ constructor(
                     bgScope = bgScope,
                     syncQueue = syncQueue,
                     rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
-                    windowManagerWrapper = windowManagerWrapper,
+                    windowManagerWrapper = getOrCreateWindowManagerWrapper(),
                     multiInstanceHelper = multiInstanceHelper,
                     windowDecorCaptionRepository = windowDecorCaptionRepository,
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
@@ -1170,7 +1183,7 @@ constructor(
                     mainDispatcher,
                     mainScope,
                     bgScope,
-                    windowManagerWrapper,
+                    getOrCreateWindowManagerWrapper(),
                     multiInstanceHelper,
                     windowDecorCaptionRepository,
                     desktopModeUiEventLogger,
@@ -1229,7 +1242,7 @@ constructor(
                     bgScope = bgScope,
                     syncQueue = syncQueue,
                     rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
-                    windowManagerWrapper = windowManagerWrapper,
+                    windowManagerWrapper = getOrCreateWindowManagerWrapper(),
                     multiInstanceHelper = multiInstanceHelper,
                     windowDecorCaptionRepository = windowDecorCaptionRepository,
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
