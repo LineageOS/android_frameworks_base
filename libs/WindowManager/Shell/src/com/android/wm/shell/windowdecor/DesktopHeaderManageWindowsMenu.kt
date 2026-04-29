@@ -55,6 +55,7 @@ class DesktopHeaderManageWindowsMenu(
     snapshotList: List<Pair<Int, TaskSnapshot?>>,
     onIconClickListener: ((Int) -> Unit),
     onOutsideClickListener: (() -> Unit),
+    onCloseInstanceListener: ((Int) -> Unit),
     decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
     ManageWindowsViewContainer(
@@ -64,7 +65,12 @@ class DesktopHeaderManageWindowsMenu(
     @VisibleForTesting var menuViewContainer: AdditionalViewContainer? = null
 
     init {
-        createMenu(snapshotList, onIconClickListener, onOutsideClickListener)
+        createMenu(
+            snapshotList,
+            onIconClickListener,
+            onOutsideClickListener,
+            onCloseInstanceListener
+        )
         menuView.scrollableMenuView.pivotX = 0f
         menuView.scrollableMenuView.pivotY = 0f
         animateOpen()

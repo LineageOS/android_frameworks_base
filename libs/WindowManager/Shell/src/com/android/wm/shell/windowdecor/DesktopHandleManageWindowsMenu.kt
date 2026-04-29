@@ -46,6 +46,7 @@ class DesktopHandleManageWindowsMenu(
     snapshotList: List<Pair<Int, TaskSnapshot?>>,
     onIconClickListener: ((Int) -> Unit),
     onOutsideClickListener: (() -> Unit),
+    onCloseInstanceListener: ((Int) -> Unit),
     decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
     ManageWindowsViewContainer(
@@ -55,7 +56,12 @@ class DesktopHandleManageWindowsMenu(
     private var menuViewContainer: AdditionalViewContainer? = null
 
     init {
-        createMenu(snapshotList, onIconClickListener, onOutsideClickListener)
+        createMenu(
+            snapshotList,
+            onIconClickListener,
+            onOutsideClickListener,
+            onCloseInstanceListener
+        )
         animateOpen()
     }
 

@@ -588,6 +588,10 @@ class AppHeaderController(
                     windowDecorationActions.onOpenInstance(taskInfo, requestedTaskId)
                 },
                 onOutsideClickListener = { closeManageWindowsMenu() },
+                onCloseInstanceListener = { requestedTaskId ->
+                        closeManageWindowsMenu()
+                        windowDecorationActions.onClose(requestedTaskId)
+                },
                 decorThemeUtilFactory = decorThemeUtilFactory,
             )
     }
