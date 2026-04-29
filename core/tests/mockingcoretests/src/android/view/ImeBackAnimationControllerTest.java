@@ -22,6 +22,7 @@ import static android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 import static android.window.BackEvent.EDGE_LEFT;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
@@ -360,6 +361,94 @@ public class ImeBackAnimationControllerTest {
             mBackAnimationController.onBackInvoked();
             // verify that ImeOnBackInvokedDispatcher#preliminaryClear is called
             verify(mImeBackCallbackProxy, times(1)).preliminaryClear();
+        });
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION,
+            com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_SYNCED_IME_ANIMATION})
+    public void testPostCommitInterpolator_withFlagsEnabled() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mViewRoot.mWindowAttributes.softInputMode = SOFT_INPUT_ADJUST_RESIZE;
+            mViewRoot.setUsesSyncedInsetsAnimationByDefault(true);
+            mViewRoot.getView().setWindowInsetsAnimationCallback(null);
+            WindowInsetsAnimationControlListener animationControlListener = startBackGesture();
+            animationControlListener.onReady(mWindowInsetsAnimationController, ime());
+            mBackAnimationController.onBackInvoked();
+
+            try {
+                Field field = ImeBackAnimationController.class.getDeclaredField(
+                        "mPostCommitAnimator");
+                field.setAccessible(true);
+                android.animation.ValueAnimator animator =
+                        (android.animation.ValueAnimator) field.get(mBackAnimationController);
+                assertNotNull(animator);
+                // Duration should be ANIMATION_DURATION_SYNC_IME_MS
+                assertEquals(InsetsController.ANIMATION_DURATION_SYNC_IME_MS,
+                        animator.getDuration());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION,
+            com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_SYNCED_IME_ANIMATION})
+    public void testPostCommitInterpolator_withFlagsEnabled_notSyncedByDefault() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mViewRoot.mWindowAttributes.softInputMode = SOFT_INPUT_ADJUST_RESIZE;
+            mViewRoot.setUsesSyncedInsetsAnimationByDefault(false);
+            mViewRoot.getView().setWindowInsetsAnimationCallback(null);
+            WindowInsetsAnimationControlListener animationControlListener = startBackGesture();
+            animationControlListener.onReady(mWindowInsetsAnimationController, ime());
+            mBackAnimationController.onBackInvoked();
+
+            try {
+                Field field = ImeBackAnimationController.class.getDeclaredField(
+                        "mPostCommitAnimator");
+                field.setAccessible(true);
+                android.animation.ValueAnimator animator =
+                        (android.animation.ValueAnimator) field.get(mBackAnimationController);
+                assertNotNull(animator);
+                // Duration should be ANIMATION_DURATION_UNSYNC_IME_MS
+                assertEquals(InsetsController.ANIMATION_DURATION_UNSYNC_IME_MS,
+                        animator.getDuration());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    @Test
+    @DisableFlags({
+            com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION,
+            com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_SYNCED_IME_ANIMATION
+    })
+    public void testPostCommitInterpolator_withFlagsDisabled() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mViewRoot.mWindowAttributes.softInputMode = SOFT_INPUT_ADJUST_PAN;
+            mViewRoot.setUsesSyncedInsetsAnimationByDefault(true);
+            mViewRoot.getView().setWindowInsetsAnimationCallback(null);
+            WindowInsetsAnimationControlListener animationControlListener = startBackGesture();
+            animationControlListener.onReady(mWindowInsetsAnimationController, ime());
+            mBackAnimationController.onBackInvoked();
+
+            try {
+                Field field = ImeBackAnimationController.class.getDeclaredField(
+                        "mPostCommitAnimator");
+                field.setAccessible(true);
+                android.animation.ValueAnimator animator =
+                        (android.animation.ValueAnimator) field.get(mBackAnimationController);
+                assertNotNull(animator);
+                // Duration should be ANIMATION_DURATION_UNSYNC_IME_MS
+                assertEquals(InsetsController.ANIMATION_DURATION_UNSYNC_IME_MS,
+                        animator.getDuration());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
         });
     }
 

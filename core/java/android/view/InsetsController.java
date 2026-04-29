@@ -410,6 +410,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         private ValueAnimator mAnimator;
         private final boolean mShow;
         private final boolean mHasAnimationCallbacks;
+        private final boolean mUsesSyncedInsetsAnimationByDefault;
         @InsetsType
         private final int mRequestedTypes;
         @Behavior
@@ -425,9 +426,11 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                 @InsetsType int requestedTypes, @Behavior int behavior, boolean disable,
                 int floatingImeBottomInset,
                 @Nullable WindowInsetsAnimationControlListener loggingListener,
-                @Nullable InputMethodJankContext jankContext) {
+                @Nullable InputMethodJankContext jankContext,
+                boolean usesSyncedInsetsAnimationByDefault) {
             mShow = show;
             mHasAnimationCallbacks = hasAnimationCallbacks;
+            mUsesSyncedInsetsAnimationByDefault = usesSyncedInsetsAnimationByDefault;
             mRequestedTypes = requestedTypes;
             mBehavior = behavior;
             mDisable = disable;
@@ -538,7 +541,8 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         @NonNull
         public Interpolator getInsetsInterpolator(boolean hasZeroInsetsIme) {
             if ((mRequestedTypes & ime()) != 0) {
-                if (mHasAnimationCallbacks && !hasZeroInsetsIme) {
+                if ((mHasAnimationCallbacks || mUsesSyncedInsetsAnimationByDefault)
+                        && !hasZeroInsetsIme) {
                     return SYNC_IME_INTERPOLATOR;
                 } else if (mShow) {
                     return LINEAR_OUT_SLOW_IN_INTERPOLATOR;
@@ -558,8 +562,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         @NonNull
         Interpolator getAlphaInterpolator() {
             if ((mRequestedTypes & ime()) != 0) {
-                if ((mHasAnimationCallbacks
-                        || com.android.window.flags.Flags.syncedInsetsAnimation())
+                if ((mHasAnimationCallbacks || mUsesSyncedInsetsAnimationByDefault)
                         && !mController.hasZeroInsetsIme()) {
                     return input -> 1f;
                 } else if (mShow) {
@@ -589,7 +592,8 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         @Override
         public long getDurationMs(boolean hasZeroInsetsIme) {
             if ((mRequestedTypes & ime()) != 0) {
-                if (mHasAnimationCallbacks && !hasZeroInsetsIme) {
+                if ((mHasAnimationCallbacks || mUsesSyncedInsetsAnimationByDefault)
+                        && !hasZeroInsetsIme) {
                     return ANIMATION_DURATION_SYNC_IME_MS;
                 } else {
                     return ANIMATION_DURATION_UNSYNC_IME_MS;
@@ -2032,14 +2036,15 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         }
 
         final boolean hasAnimationCallbacks = mHost.hasAnimationCallbacks();
+        final boolean usesSyncedInsetsAnimationByDefault =
+                mHost.usesSyncedInsetsAnimationByDefault();
         final boolean useInsetsAnimationThread =
-                (!hasAnimationCallbacks && (!com.android.window.flags.Flags.syncedInsetsAnimation()
-                        || !mHost.usesSyncedInsetsAnimationByDefault())) || skipsCallbacks;
+                (!hasAnimationCallbacks && !usesSyncedInsetsAnimationByDefault) || skipsCallbacks;
 
         final var listener = new InternalAnimationControlListener(
                 show, hasAnimationCallbacks, types, mHost.getSystemBarsBehavior(),
                 skipsAnim || mAnimationsDisabled, mHost.dipToPx(FLOATING_IME_BOTTOM_INSET_DP),
-                mLoggingListener, mJankContext);
+                mLoggingListener, mJankContext, usesSyncedInsetsAnimationByDefault);
 
         // We are about to playing the default animation (show/hide). Passing a null frame indicates
         // the controlled types should be animated regardless of the frame.
