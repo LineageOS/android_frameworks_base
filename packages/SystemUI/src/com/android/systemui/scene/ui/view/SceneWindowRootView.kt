@@ -6,8 +6,7 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
-import androidx.collection.buildIntSet
-import androidx.collection.intSetOf
+import androidx.collection.MutableIntSet
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import com.android.systemui.Flags
@@ -29,11 +28,11 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
     // TODO(b/298525212): remove once Compose exposes window inset bounds.
     private val windowInsets: MutableState<WindowInsets?> = mutableStateOf(null)
 
-    /** The set of pointer IDs that are considered valid for the current gesture. */
-    private var validPointerIds = intSetOf()
+    /** The set of pointer IDs that are considered valid for the current gesture session. */
+    private val validPointerIds = MutableIntSet()
 
-    /** Flag indicating that a pointer anomaly (unexpected DOWN) was detected. */
-    private var pointerAnomalyDetected = false
+    /** Stores the handled state of the last valid motion event. */
+    private var wasLastValidEventHandled = false
 
     fun init(
         viewModelFactory: SceneContainerViewModel.Factory,
@@ -89,11 +88,15 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (Flags.sceneFilterMultipleTouchStreams() && !isValidEvent(ev)) {
-            return true
+            // Return the handled state of the last valid event to ensure the system continues to
+            // route the gesture to this window.
+            return wasLastValidEventHandled
         }
 
         motionEventHandler?.onMotionEvent(ev)
         return super.dispatchTouchEvent(ev).also {
+            // Save the handled state to use if subsequent events are dropped.
+            wasLastValidEventHandled = it
             TouchLogger.logDispatchTouch(TAG, ev, it)
             motionEventHandler?.onMotionEventComplete()
         }
@@ -108,39 +111,57 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
      * Workaround for b/496512353: Drop unexpected streams during gesture handoff. Handover from
      * Launcher can cause a second finger to arrive as a new ACTION_DOWN, breaking Compose's stream
      * expectation.
+     *
+     * Assumptions:
+     * 1. A pointer ID will always be dispatched from the same stream.
+     * 2. We will always receive a valid stream of events per pointer (DOWN + optional
+     *    POINTER_DOWN + ... + UP).
      */
     private fun isValidEvent(ev: MotionEvent): Boolean {
         val action = ev.actionMasked
 
-        val pointerIds = buildIntSet {
-            (0 until ev.pointerCount).forEach { add(ev.getPointerId(it)) }
-        }
+        // Handle gestures that just started.
+        if (action == MotionEvent.ACTION_DOWN) {
+            val pointerId = ev.getPointerId(ev.actionIndex)
 
-        if (action == MotionEvent.ACTION_DOWN && validPointerIds.isNotEmpty()) {
-            Log.w(
-                TAG,
-                "Detect anomaly: new DOWN while gesture in progress. " +
-                    "pointerIds: $pointerIds validPointerIds: $validPointerIds",
-            )
-            pointerAnomalyDetected = true
+            if (validPointerIds.isEmpty()) {
+                // First pointer in a clean state starts the valid gesture.
+                validPointerIds.add(pointerId)
+                return true
+            }
+
+            if (validPointerIds.contains(pointerId)) {
+                Log.w(TAG, "Dropping duplicate DOWN for pointer $pointerId")
+            } else {
+                Log.w(TAG, "Multiple gesture streams detected [START], pointer $pointerId")
+            }
+
             return false
         }
 
-        // Filter only if anomaly was detected.
-        if (pointerAnomalyDetected && !pointerIds.any { it in validPointerIds }) {
-            // Drop events not containing the whitelisted pointers.
+        val hasValidPointer =
+            (0 until ev.pointerCount).any { ev.getPointerId(it) in validPointerIds }
+        if (!hasValidPointer) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                Log.i(TAG, "Multiple gesture streams detected [STOP]")
+            }
+
             return false
         }
 
-        // Now we have valid pointers.
+        // Any event reaching here is guaranteed to be part of the valid stream.
 
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            // Reset tracking on complete release.
-            validPointerIds = intSetOf()
-            pointerAnomalyDetected = false
-        } else {
-            // Tracking current pointers.
-            validPointerIds = pointerIds
+        when (action) {
+            MotionEvent.ACTION_POINTER_UP -> {
+                validPointerIds.remove(ev.getPointerId(ev.actionIndex))
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                validPointerIds.add(ev.getPointerId(ev.actionIndex))
+            }
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> {
+                validPointerIds.clear()
+            }
         }
 
         return true
