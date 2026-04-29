@@ -107,14 +107,28 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
             return
         }
 
+        val oldKeys = buildSet {
+            activeChips.forEach { add(it.key) }
+            activeBriefs.forEach { add(it.key) }
+        }
+        val wereItemsAdded =
+            newChips.any { it.key !in oldKeys } || newBriefs.any { it.key !in oldKeys }
+
         allChipsScenes = calculateNewCombinedList(allChipsScenes, newChips)
         allBriefsScenes = calculateNewCombinedList(allBriefsScenes, newBriefs)
 
         activeChips = newChips
         activeBriefs = newBriefs
 
-        // Transition to the preferred scene from the new lists of items
-        animateOrSnapTo(calculatePreferredScene(newBriefs, newChips))
+        // Animate to the new preferred scene if items were added OR the current scene is removed,
+        // otherwise stay on the current scene
+        animateOrSnapTo(
+            calculatePreferredScene(
+                briefs = newBriefs,
+                chips = newChips,
+                initialScene = state.currentScene.takeIf { !wereItemsAdded },
+            )
+        )
     }
 
     /**
@@ -204,17 +218,29 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
         /**
          * Calculates the preferred scene to display.
          *
-         * It prioritizes [initialScene] if non-null, then the first item in [briefs], then the
-         * first item in [chips], and falls back to [GoneScene] if all are empty.
+         * It prioritizes [initialScene] if it is [GoneScene] or still present in the lists, then
+         * the first item in [briefs], then the first item in [chips], and falls back to [GoneScene]
+         * if all are empty.
          */
         fun calculatePreferredScene(
             briefs: List<HeadlineBriefItemViewModel>,
             chips: List<HeadlineChipItemViewModel>,
             initialScene: SceneKey? = null,
-        ): SceneKey =
-            initialScene
-                ?: briefs.firstOrNull()?.key?.toSceneKey()
-                ?: chips.firstOrNull()?.key?.toSceneKey()
-                ?: GoneScene
+        ): SceneKey {
+            // The initial scene is valid if it is GoneScene or still present in the updated lists.
+            val initialKey = initialScene?.toHeadlineItemKey()
+            val isInitialValid =
+                initialScene == GoneScene ||
+                    (initialKey != null &&
+                        (briefs.any { it.key == initialKey } || chips.any { it.key == initialKey }))
+
+            return if (isInitialValid) {
+                initialScene
+            } else {
+                briefs.firstOrNull()?.key?.toSceneKey()
+                    ?: chips.firstOrNull()?.key?.toSceneKey()
+                    ?: GoneScene
+            }
+        }
     }
 }
