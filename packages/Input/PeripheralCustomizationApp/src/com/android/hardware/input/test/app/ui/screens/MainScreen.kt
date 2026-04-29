@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.android.hardware.input.test.app.CustomizableTriggers
+import com.android.hardware.input.test.app.R
 import com.android.hardware.input.test.app.model.ActionOption
 import com.android.hardware.input.test.app.model.InputDeviceInfo
 import com.android.hardware.input.test.app.model.Mapping
@@ -58,6 +59,8 @@ sealed class Screen(val route: String) {
 
     object Action : Screen("action")
 }
+
+private const val TAG = "PeripheralCustomizationTestApp"
 
 @Composable
 fun MainScreen() {
@@ -152,12 +155,82 @@ fun MainScreen() {
                     inputTrigger,
                     inputAction,
                 )
-                Toast.makeText(context, "Mapping Saved", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.mapping_saved),
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
             } catch (e: Exception) {
-                Toast.makeText(context, "Failed to save mapping", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.failed_save_mapping),
+                        Toast.LENGTH_LONG,
+                    )
+                    .show()
             }
         } else {
             Log.w("InputCustomization", "Mapping failed: Device or Trigger is null")
+        }
+    }
+
+    val removeCustomization: (Mapping) -> Unit = { mapping ->
+        val device = selectedDevice
+        val keyCode =
+            CustomizableTriggers.getAllTriggerOptions(context)
+                .find { it.label == mapping.triggerLabel }
+                ?.keyCode ?: -1
+
+        if (device != null && keyCode != -1) {
+            try {
+                val inputTrigger = KeyCustomizationTrigger(keyCode)
+
+                inputManager.removePeripheralCustomization(
+                    device.vendorId,
+                    device.productId,
+                    inputTrigger,
+                )
+
+                mappings = mappings.filterNot { it == mapping }
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.mapping_deleted),
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
+            } catch (t: Exception) {
+                Log.e(TAG, "Failed to remove customization for key: ${mapping.triggerLabel}", t)
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.failed_delete_mapping),
+                        Toast.LENGTH_LONG,
+                    )
+                    .show()
+            }
+        } else {
+            // If the device is null or the keyCode is invalid, we can't call the system API,
+            // but we should still remove the mapping from the UI state to reflect the user's
+            // intention to delete it.
+            mappings = mappings.filterNot { it == mapping }
+        }
+    }
+
+    val removeAllCustomizations: () -> Unit = {
+        val device = selectedDevice
+        if (device != null) {
+            try {
+                inputManager.removeAllPeripheralCustomizations(device.vendorId, device.productId)
+                mappings = mappings.filterNot { it.device == device }
+                Toast.makeText(context, "All Customizations Removed", Toast.LENGTH_SHORT).show()
+            } catch (t: Exception) {
+                Log.e(TAG, "Failed to remove all customizations for device: ${device.name}", t)
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.failed_clear_mappings),
+                        Toast.LENGTH_LONG,
+                    )
+                    .show()
+            }
         }
     }
 
@@ -182,12 +255,24 @@ fun MainScreen() {
                 DetailScreen(
                     device = selectedDevice,
                     mappings = mappings.filter { it.device == selectedDevice },
-                    onAdd = { currentScreen = Screen.Trigger },
-                    onBack = { currentScreen = Screen.Devices },
-                    onDelete = {
-                        Toast.makeText(context, "Remove not yet implemented", Toast.LENGTH_SHORT)
-                            .show()
+                    onAdd = {
+                        val isDeviceConnected =
+                            inputManager.getInputDevice(selectedDevice?.id ?: -1) != null
+                        if (isDeviceConnected) {
+                            currentScreen = Screen.Trigger
+                        } else {
+                            Toast.makeText(
+                                    context,
+                                    context.getString(R.string.device_disconnected),
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                            currentScreen = Screen.Devices
+                        }
                     },
+                    onBack = { currentScreen = Screen.Devices },
+                    onDelete = removeCustomization,
+                    onDeleteAll = removeAllCustomizations,
                 )
 
             Screen.Trigger -> {
@@ -198,11 +283,20 @@ fun MainScreen() {
 
                         if (device != null) {
                             allTriggers.filter { trigger ->
-                                inputManager.isKeyAllowedForCustomization(
-                                    device.vendorId,
-                                    device.productId,
-                                    trigger.keyCode,
-                                )
+                                try {
+                                    inputManager.isKeyAllowedForCustomization(
+                                        device.vendorId,
+                                        device.productId,
+                                        trigger.keyCode,
+                                    )
+                                } catch (t: Exception) {
+                                    Log.e(
+                                        TAG,
+                                        "Failed to check customization support for key: ${trigger.label}",
+                                        t,
+                                    )
+                                    false
+                                }
                             }
                         } else {
                             allTriggers
@@ -222,7 +316,8 @@ fun MainScreen() {
                 ActionScreen(
                     supportedActions = availableActions,
                     onSave = { action: ActionOption, _ ->
-                        val currentTriggerLabel = selectedTrigger?.label ?: "Unknown"
+                        val currentTriggerLabel =
+                            selectedTrigger?.label ?: context.getString(R.string.unknown_trigger)
 
                         registerPeripheralCustomization(action)
 

@@ -54,5 +54,15 @@
     <string name="back">Back</string>
     <string name="next">Next</string>
     <string name="remove_button">Remove</string>
+    <string name="remove_all_button">Remove all</string>
+    <string name="mapping_separator"> \u2794 </string>
     <string name="save_customization_button">Save customization</string>
+    <string name="mapping_saved">Mapping Saved</string>
+    <string name="failed_save_mapping">Failed to save mapping</string>
+    <string name="mapping_deleted">Mapping Deleted</string>
+    <string name="failed_delete_mapping">Failed to delete mapping</string>
+    <string name="all_customizations_removed">All Customizations Removed</string>
+    <string name="failed_clear_mappings">Failed to clear all mappings</string>
+    <string name="device_disconnected">Device disconnected</string>
+    <string name="unknown_trigger">Unknown Trigger</string>
 </resources>
