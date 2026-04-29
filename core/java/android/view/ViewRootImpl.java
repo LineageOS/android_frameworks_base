@@ -14836,17 +14836,7 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     private boolean useIpcRendering() {
-        String packages = SystemProperties.get("viewroot.ipc_rendering_packages", "");
-        if (packages.isEmpty()) {
-            return false;
-        }
-
-        for (String pkg : packages.split(",")) {
-            if (pkg.equals(mBasePackageName)) {
-                return true;
-            }
-        }
-        return false;
+        return android.graphics.HardwareRenderer.isOoprEnabled();
     }
 
     public boolean isDisablingViewAnimationsRequested() {
