@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureTarget
 import com.android.systemui.screencapture.common.ui.compose.PrimaryButton
@@ -142,7 +141,7 @@ fun PreShareToolbar(
                 loadIcon(
                     viewModel = shareScreenViewModel,
                     resId = R.drawable.ic_present_to_all,
-                    ContentDescription.Resource(R.string.screen_share_toolbar_share_button),
+                    contentDescription = null,
                 )
 
             val selectedItemLabel =
