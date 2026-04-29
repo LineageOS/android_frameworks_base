@@ -221,35 +221,40 @@ constructor(
     }
 
     private fun bindToPanel() {
-        if (userManager.isUserUnlocked(userTracker.userId)) {
-            bindToPanelInternal()
-        } else {
-            broadcastDispatcher.registerReceiver(
-                receiver =
-                    object : BroadcastReceiver() {
-                        override fun onReceive(context: Context?, intent: Intent?) {
-                            if (userManager.isUserUnlocked(userTracker.userId)) {
-                                bindToPanelInternal()
-                                broadcastDispatcher.unregisterReceiver(this)
+        if (!Flags.controlsUnbindAfterInactivity()) {
+            if (userManager.isUserUnlocked(userTracker.userId)) {
+                bindToPanelInternal()
+            } else {
+                broadcastDispatcher.registerReceiver(
+                    receiver =
+                        object : BroadcastReceiver() {
+                            override fun onReceive(context: Context?, intent: Intent?) {
+                                if (userManager.isUserUnlocked(userTracker.userId)) {
+                                    bindToPanelInternal()
+                                    broadcastDispatcher.unregisterReceiver(this)
+                                }
                             }
-                        }
-                    },
-                filter = IntentFilter(Intent.ACTION_USER_UNLOCKED),
-                executor = executor,
-                user = userTracker.userHandle,
-            )
+                        },
+                    filter = IntentFilter(Intent.ACTION_USER_UNLOCKED),
+                    executor = executor,
+                    user = userTracker.userHandle,
+                )
+            }
         }
     }
 
     private fun bindToPanelInternal() {
-        val currentSelection = controlsController.getPreferredSelection()
-        val panels =
-            controlsListingController.getCurrentServices().filter { it.panelActivity != null }
-        if (
-            currentSelection is SelectedItem.PanelItem &&
-                panels.firstOrNull { it.componentName == currentSelection.componentName } != null
-        ) {
-            controlsController.bindComponentForPanel(currentSelection.componentName)
+        if (!Flags.controlsUnbindAfterInactivity()) {
+            val currentSelection = controlsController.getPreferredSelection()
+            val panels =
+                controlsListingController.getCurrentServices().filter { it.panelActivity != null }
+            if (
+                currentSelection is SelectedItem.PanelItem &&
+                    panels.firstOrNull { it.componentName == currentSelection.componentName } !=
+                        null
+            ) {
+                controlsController.bindComponentForPanel(currentSelection.componentName)
+            }
         }
     }
 }

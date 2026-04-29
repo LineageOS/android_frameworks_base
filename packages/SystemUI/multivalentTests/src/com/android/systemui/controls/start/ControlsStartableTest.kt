@@ -351,6 +351,7 @@ class ControlsStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
     fun testPreferredSelectionIsPanel_bindOnBoot() {
         val listings = listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
         setUpControlsListingControls(listings)
@@ -377,6 +378,7 @@ class ControlsStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
     fun testPreferredSelectionIsPanel_userNotUnlocked_broadcastRegistered_broadcastSentBinds() {
         whenever(userManager.isUserUnlocked(anyInt())).thenReturn(false)
 
@@ -634,8 +636,9 @@ class ControlsStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(
-                Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES
+            return FlagsParameterization.progressionOf(
+                Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES,
+                Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY,
             )
         }
     }
