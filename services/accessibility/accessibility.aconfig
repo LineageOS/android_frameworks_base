@@ -3,6 +3,16 @@ container: "system"
 
 # NOTE: Keep alphabetized to help limit merge conflicts from multiple simultaneous editors.
 flag {
+    name: "bold_text_retained_from_suw_after_restore"
+    namespace: "accessibility"
+    description: "Restoring won't overwrite bold text if the user enabled it during SUW."
+    bug: "500619649"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_a11y_checker_logging"
     namespace: "accessibility"
     description: "Whether to identify and log app a11y issues."
