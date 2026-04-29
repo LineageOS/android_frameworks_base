@@ -35,6 +35,7 @@ import static com.android.companiondevicemanager.CompanionDeviceDiscoveryService
 import static com.android.companiondevicemanager.CompanionDeviceDiscoveryService.sDiscoveryStarted;
 import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_ICONS;
 import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_NAMES;
+import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_NAMES_POSSESSIVE;
 import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_SUMMARIES;
 import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_TITLES;
 import static com.android.companiondevicemanager.CompanionDeviceResources.SUPPORTED_PROFILES;
@@ -329,7 +330,8 @@ public class CompanionAssociationActivity extends FragmentActivity implements
             case IN_PROGRESS_EXTENDED: {
                 final String deviceType = getString(R.string.device_type);
                 final String discoveryType = getString(getDiscoveryMethod());
-                final String profile = getString(PROFILE_NAMES.get(mRequest.getDeviceProfile()));
+                final String profile = getString(PROFILE_NAMES_POSSESSIVE
+                        .get(mRequest.getDeviceProfile()));
                 final Spanned message = getHtmlFromResources(this,
                         R.string.message_discovery_soft_timeout,
                         deviceType, discoveryType, profile);

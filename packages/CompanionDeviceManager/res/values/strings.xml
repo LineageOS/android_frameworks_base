@@ -23,7 +23,7 @@
     <string name="confirmation_title">Allow the app &lt;strong&gt;<xliff:g id="app_name" example="Android Wear">%1$s</xliff:g>&lt;/strong&gt; to access &lt;strong&gt;<xliff:g id="device_name" example="ASUS ZenWatch 2">%2$s</xliff:g>&lt;/strong&gt;?</string>
 
     <!-- Description of soft discovery timeout. [CHAR LIMIT= NONE] -->
-    <string name="message_discovery_soft_timeout">Make sure this <xliff:g id="device_type" example="phone">%1$s</xliff:g> has <xliff:g id="discovery_method" example="Bluetooth">%2$s</xliff:g> turned on, and keep your <xliff:g id="profile_name" example="watch">%3$s</xliff:g> nearby.</string>
+    <string name="message_discovery_soft_timeout">Make sure this <xliff:g id="device_type" example="phone">%1$s</xliff:g> has <xliff:g id="discovery_method" example="Bluetooth">%2$s</xliff:g> turned on, and keep <xliff:g id="profile_name_possessive" example="your watch">%3$s</xliff:g> nearby.</string>
 
     <!-- Description of hard discovery timeout. [CHAR LIMIT= NONE] -->
     <string name="message_discovery_hard_timeout">No devices found. Please try again later.</string>
@@ -40,16 +40,19 @@
     <!-- ================= DEVICE_PROFILE_WATCH and null profile ================= -->
 
     <!-- The name of the "watch" device type [CHAR LIMIT=30] -->
-    <string name="profile_name_watch">watch</string>
+    <string name="profile_name_watch">a watch</string>
+
+    <!-- The name of the "watch" device type with possessive form [CHAR LIMIT=30] -->
+    <string name="profile_name_watch_possessive">your watch</string>
 
     <!-- Title of the device selection dialog. -->
     <string name="chooser_title_non_profile">Choose a device to be managed by &lt;strong&gt;<xliff:g id="app_name" example="Android Wear">%1$s</xliff:g>&lt;/strong&gt;</string>
 
     <!-- Title of the multiple devices' dialog. -->
-    <string name="chooser_title">Choose a <xliff:g id="profile_name" example="watch">%1$s</xliff:g> to set up</string>
+    <string name="chooser_title">Choose <xliff:g id="profile_name" example="a watch">%1$s</xliff:g> to set up</string>
 
     <!-- Title of the single device scan dialog. -->
-    <string name="single_device_title">Looking for a <xliff:g id="profile_name" example="watch">%1$s</xliff:g></string>
+    <string name="single_device_title">Looking for <xliff:g id="profile_name" example="a watch">%1$s</xliff:g></string>
 
     <!-- Description of the privileges the application will get if associated with the companion device of WATCH profile [CHAR LIMIT=NONE] -->
     <string name="summary_watch">This app will be allowed to sync info, like the name of someone calling, and access these permissions on your <xliff:g id="device_type" example="phone">%1$s</xliff:g></string>
@@ -57,7 +60,10 @@
     <!-- ================= DEVICE_PROFILE_FITNESS_TRACKER ================= -->
 
     <!-- The name of the "fitness tracker" device type [CHAR LIMIT=30] -->
-    <string name="profile_name_fitness_tracker">fitness tracker</string>
+    <string name="profile_name_fitness_tracker">a fitness tracker</string>
+
+    <!-- The name of the "fitness tracker" device type with possessive form [CHAR LIMIT=30] -->
+    <string name="profile_name_fitness_tracker_possessive">your fitness tracker</string>
 
     <!-- ================= DEVICE_PROFILE_GLASSES ================= -->
 
@@ -65,7 +71,10 @@
     <string name="confirmation_title_glasses">Allow &lt;strong&gt;<xliff:g id="app_name" example="Android Wear">%1$s</xliff:g>&lt;/strong&gt; to manage &lt;strong&gt;<xliff:g id="device_name" example="Glasses">%2$s</xliff:g>&lt;/strong&gt;?</string>
 
     <!-- The name of the "glasses" device type [CHAR LIMIT=30] -->
-    <string name="profile_name_glasses">device</string>
+    <string name="profile_name_glasses">glasses</string>
+
+    <!-- The name of the "glasses" device type with possessive form [CHAR LIMIT=30] -->
+    <string name="profile_name_glasses_possessive">your glasses</string>
 
     <!-- Description of the privileges the application will get if associated with the companion device of GLASSES profile [CHAR LIMIT=NONE] -->
     <string name="summary_glasses">This app will be allowed to access these permissions on your <xliff:g id="device_type" example="phone">%1$s</xliff:g></string>
@@ -73,7 +82,10 @@
     <!-- ================= DEVICE_PROFILE_MEDICAL ================= -->
 
     <!-- The name of the "medical" device type [CHAR LIMIT=30] -->
-    <string name="profile_name_medical">medical device</string>
+    <string name="profile_name_medical">a medical device</string>
+
+    <!-- The name of the "medical" device type with possessive form [CHAR LIMIT=30] -->
+    <string name="profile_name_medical_possessive">your medical device</string>
 
     <!-- ================= DEVICE_PROFILE_APP_STREAMING ================= -->
 
@@ -124,7 +136,10 @@
     <!-- ================= null profile ================= -->
 
     <!-- A noun for a companion device with unspecified profile (type) [CHAR LIMIT=30] -->
-    <string name="profile_name_generic">device</string>
+    <string name="profile_name_generic">a device</string>
+
+    <!-- A noun for a companion device with unspecified profile (type) with possessive form [CHAR LIMIT=30] -->
+    <string name="profile_name_generic_possessive">your device</string>
 
     <!-- Description of the privileges the application will get if associated with the companion device of unspecified profile (type) [CHAR LIMIT=NONE] -->
     <string name="summary_generic">This app will be able to sync info, like the name of someone calling, between your phone and the chosen device</string>
