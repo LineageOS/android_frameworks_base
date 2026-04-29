@@ -20,6 +20,6 @@ import android.service.notification.StatusBarNotification
 
 /** Used to check whether a notification is eligible for some ui feature. */
 interface NotificationUiEligibilityChecker {
-    fun eligibleForAutomationUi(sbn: StatusBarNotification): Boolean
+    /** Returns true if the given notification is eligible to receive an animated background UI. */
+    fun eligibleForAnimatedBackgroundUi(sbn: StatusBarNotification): Boolean
 }
-

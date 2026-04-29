@@ -108,13 +108,13 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     private KosmosJavaAdapter mKosmos;
     @Rule public MockitoRule mockito = MockitoJUnit.rule();
 
-    private AutomationNotificationBackground mAutomationNotificationBackground =
-            mock(AutomationNotificationBackground.class);
-    private AutomationNotificationBackgroundProvider mAutomationNotificationBackgroundProvider =
-            new AutomationNotificationBackgroundProvider() {
+    private AnimatedNotificationBackground mAnimatedNotificationBackground =
+            mock(AnimatedNotificationBackground.class);
+    private AnimatedNotificationBackgroundProvider mAnimatedNotificationBackgroundProvider =
+            new AnimatedNotificationBackgroundProvider() {
                 @Override
-                public AutomationNotificationBackground get(Context context) {
-                    return mAutomationNotificationBackground;
+                public AnimatedNotificationBackground get(Context context) {
+                    return mAnimatedNotificationBackground;
                 }
             };
 
@@ -122,16 +122,16 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     public void setUp() throws Exception {
         allowTestableLooperAsMainThread();
         mKosmos = new KosmosJavaAdapter(this);
-        Interpolator automationInterpolator = Interpolators.LINEAR;
-        AutomationAnimationParams automationAnimationParams =
-                new AutomationAnimationParams(
+        Interpolator animatedBackgroundInterpolator = Interpolators.LINEAR;
+        AnimatedNotificationBackground.AppearAnimationParams appearAnimationParams =
+                new AnimatedNotificationBackground.AppearAnimationParams(
                         100L,
-                        automationInterpolator,
-                        automationInterpolator,
-                        automationInterpolator,
+                        animatedBackgroundInterpolator,
+                        animatedBackgroundInterpolator,
+                        animatedBackgroundInterpolator,
                         new SizeF(0f, 0f));
-        when(mAutomationNotificationBackground.getAppearAnimationParams())
-                .thenReturn(automationAnimationParams);
+        when(mAnimatedNotificationBackground.getAppearAnimationParams())
+                .thenReturn(appearAnimationParams);
 
         mKosmos.getGroupExpansionManager()
                 .registerGroupExpansionChangeListener(
@@ -1198,66 +1198,66 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     @Test
     @DisableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOff_setAutomationBgEnabled_noAutomationBg() {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void automationBgFlagOff_setAnimatedBgEnabled_noAutomationBg() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
 
         ExpandableNotificationRow row = mKosmos.createRow();
 
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
 
-        assertThat(hasChildWithType(row, AutomationNotificationBackground.class)).isFalse();
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isFalse();
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOn_setAutomationBgDisabled_noAutomationBg() {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void automationBgFlagOn_setAnimatedBgDisabled_noAnimatedBg() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
 
         ExpandableNotificationRow row = mKosmos.createRow();
 
-        row.setAutomationBackgroundEnabled(false);
+        row.setAnimatedBackgroundEnabled(false);
 
-        assertThat(hasChildWithType(row, AutomationNotificationBackground.class)).isFalse();
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isFalse();
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOn_setAutomationBgEnabled_hasAutomationBg() {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void automationBgFlagOn_setAnimatedBgEnabled_hasAnimatedBg() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
 
         ExpandableNotificationRow row = mKosmos.createRow();
 
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
 
-        assertThat(hasChildWithType(row, AutomationNotificationBackground.class)).isTrue();
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isTrue();
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOn_setAutomationBgEnabledThenDisabled_hasNoAutomationBg() {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void automationBgFlagOn_setAnimatedBgEnabledThenDisabled_hasNoAnimatedBg() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
 
         ExpandableNotificationRow row = mKosmos.createRow();
 
-        row.setAutomationBackgroundEnabled(true);
-        row.setAutomationBackgroundEnabled(false);
+        row.setAnimatedBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(false);
 
-        assertThat(hasChildWithType(row, AutomationNotificationBackground.class)).isFalse();
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isFalse();
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOn_onAppearAnimationStarted_isAppear_automationBgIsCalled() {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void automationBgFlagOn_onAppearAnimationStarted_isAppear_animatedBgIsCalled() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
 
         ExpandableNotificationRow row = mKosmos.createRow();
 
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
         boolean isAppear = true;
         int targetWidth = row.getWidth();
         int targetHeight = row.getIntrinsicHeight();
@@ -1265,48 +1265,48 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         row.onAppearAnimationStarted(isAppear, clipSide);
 
-        verify(mAutomationNotificationBackground).onAppearAnimationStart(eq(targetWidth),
+        verify(mAnimatedNotificationBackground).onAppearAnimationStart(eq(targetWidth),
                 eq(targetHeight), eq(clipSide));
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOn_onAppearAnimationStarted_isNotAppear_automationBgIsNotCalled() {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void automationBgFlagOn_onAppearAnimationStarted_isNotAppear_animatedBgIsNotCalled() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
 
         ExpandableNotificationRow row = mKosmos.createRow();
 
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
         boolean isAppear = false;
         ClipSide clipSide = ClipSide.BOTTOM;
 
         row.onAppearAnimationStarted(isAppear, clipSide);
 
-        verify(mAutomationNotificationBackground, never()).onAppearAnimationStart(anyInt(),
+        verify(mAnimatedNotificationBackground, never()).onAppearAnimationStart(anyInt(),
                 anyInt(), any());
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void hideBackground_automationBgFlagOn_automationBgPresent_returnsTrue() {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void hideBackground_automationBgFlagOn_animatedBgPresent_returnsTrue() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
 
         ExpandableNotificationRow row = mKosmos.createRow();
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
 
         assertThat(row.hideBackground()).isTrue();
     }
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void hideBackground_automationBgFlagOn_automationBgNotPresent_returnsFalse() {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void hideBackground_automationBgFlagOn_animatedBgNotPresent_returnsFalse() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
 
         ExpandableNotificationRow row = mKosmos.createRow();
-        row.setAutomationBackgroundEnabled(false);
+        row.setAnimatedBackgroundEnabled(false);
 
         assertThat(row.hideBackground()).isFalse();
     }
@@ -1314,10 +1314,10 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
     public void onAppearAnimationCancel_shouldRestoreClipping() throws Exception {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
         final ExpandableNotificationRow row = spy(mKosmos.createRow());
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
 
         row.performAddAnimation(0, 1000, false);
         waitForIdleSync();
@@ -1332,10 +1332,10 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
     public void onAppearAnimationFinish_shouldRestoreClipping() throws Exception {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
         final ExpandableNotificationRow row = spy(mKosmos.createRow());
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
 
         row.performAddAnimation(0, 1000, false);
         waitForIdleSync();
@@ -1350,10 +1350,10 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
     public void onAppearAnimationSkip_shouldRestoreClipping() throws Exception {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
         final ExpandableNotificationRow row = spy(mKosmos.createRow());
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
 
         row.onAppearAnimationSkipped(true /* isAppear */);
         waitForIdleSync();
@@ -1364,15 +1364,15 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void setActualHeight_propagatesToAutomationBackground() throws Exception {
-        mKosmos.setAutomationNotificationBackgroundProvider(
-                mAutomationNotificationBackgroundProvider);
+    public void setActualHeight_propagatesToAnimatedBackground() throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
         final ExpandableNotificationRow row = mKosmos.createRow();
-        row.setAutomationBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(true);
 
         row.setActualHeight(100, true);
 
-        verify(mAutomationNotificationBackground).setActualHeight(100);
+        verify(mAnimatedNotificationBackground).setActualHeight(100);
     }
 
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,

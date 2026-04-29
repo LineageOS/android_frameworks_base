@@ -18,8 +18,8 @@ package com.android.systemui.statusbar.notification.row
 
 import android.app.Flags
 import android.app.Notification
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -44,23 +44,23 @@ class NotificationUiEligibilityCheckerTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    fun eligibleForAutomationUi_flagDisabled_returnsFalse() {
+    fun eligibleForAnimatedBackgroundUi_flagDisabled_returnsFalse() {
         val sbn = createSbn(Notification.FLAG_COMPUTER_CONTROL)
-        assertThat(checker.eligibleForAutomationUi(sbn)).isFalse()
+        assertThat(checker.eligibleForAnimatedBackgroundUi(sbn)).isFalse()
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    fun eligibleForAutomationUi_missingComputerControlFlag_returnsFalse() {
+    fun eligibleForAnimatedBackgroundUi_missingComputerControlFlag_returnsFalse() {
         val sbn = createSbn(0)
-        assertThat(checker.eligibleForAutomationUi(sbn)).isFalse()
+        assertThat(checker.eligibleForAnimatedBackgroundUi(sbn)).isFalse()
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    fun eligibleForAutomationUi_hasComputerControlFlag_returnsTrue() {
+    fun eligibleForAnimatedBackgroundUi_hasComputerControlFlag_returnsTrue() {
         val sbn = createSbn(Notification.FLAG_COMPUTER_CONTROL)
-        assertThat(checker.eligibleForAutomationUi(sbn)).isTrue()
+        assertThat(checker.eligibleForAnimatedBackgroundUi(sbn)).isTrue()
     }
 
     private fun createSbn(flags: Int): StatusBarNotification {

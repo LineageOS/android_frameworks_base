@@ -24,7 +24,7 @@ import javax.inject.Inject
 open class NotificationUiEligibilityCheckerImpl @Inject constructor() :
     NotificationUiEligibilityChecker {
 
-    override fun eligibleForAutomationUi(sbn: StatusBarNotification): Boolean {
+    override fun eligibleForAnimatedBackgroundUi(sbn: StatusBarNotification): Boolean {
         val notification = sbn.notification ?: return false
         if (!Flags.enableAutomationNotificationUi()) {
             return false

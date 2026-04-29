@@ -475,7 +475,7 @@ class ExpandableNotificationRowBuilder(
             Mockito.mock(BundleInteractionLogger::class.java, STUB_ONLY),
             Mockito.mock(NotificationActivityStarter::class.java, STUB_ONLY),
             kosmos.notificationUiEligibilityChecker,
-            kosmos.automationNotificationBackgroundProvider,
+            kosmos.animatedNotificationBackgroundProvider,
         )
         row.setAboveShelfChangedListener {}
         return row
