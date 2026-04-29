@@ -3654,6 +3654,7 @@ public class BubbleController implements ConfigurationChangeListener,
 
         @Override
         public boolean isAppBubbleTask(ActivityManager.RunningTaskInfo taskInfo) {
+            // this only checks task properties so no need to cache it or synchronize the request
             return BubbleController.this.mBubbleHelper.isAppBubbleTask(taskInfo);
         }
 
