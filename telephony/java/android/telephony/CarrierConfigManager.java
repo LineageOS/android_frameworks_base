@@ -9894,6 +9894,14 @@ public class CarrierConfigManager {
             "disconnect_cause_play_busytone_int_array";
 
     /**
+     * DisconnectCause array to map to Network Busy message. Value should be array of
+     * {@link android.telephony.DisconnectCause}.
+     * @hide
+     */
+    public static final String KEY_DISCONNECT_CAUSE_NETWORK_BUSY_INT_ARRAY =
+            "disconnect_cause_network_busy_int_array";
+
+    /**
      * Flag specifying whether to prevent sending CLIR activation("*31#") and deactivation("#31#")
      * code only without dialing number.
      * When {@code true}, these are prevented, {@code false} otherwise.
@@ -12519,6 +12527,7 @@ public class CarrierConfigManager {
         sDefaults.putStringArray(KEY_CARRIER_CERTIFICATE_STRING_ARRAY, new String[0]);
         sDefaults.putBoolean(KEY_FORMAT_INCOMING_NUMBER_TO_NATIONAL_FOR_JP_BOOL, false);
         sDefaults.putIntArray(KEY_DISCONNECT_CAUSE_PLAY_BUSYTONE_INT_ARRAY, new int[]{});
+        sDefaults.putIntArray(KEY_DISCONNECT_CAUSE_NETWORK_BUSY_INT_ARRAY, new int[]{});
         sDefaults.putBoolean(KEY_PREVENT_CLIR_ACTIVATION_AND_DEACTIVATION_CODE_BOOL, false);
         sDefaults.putLong(KEY_DATA_SWITCH_VALIDATION_TIMEOUT_LONG, 5000);
         sDefaults.putStringArray(KEY_MMI_TWO_DIGIT_NUMBER_PATTERN_STRING_ARRAY, new String[0]);
