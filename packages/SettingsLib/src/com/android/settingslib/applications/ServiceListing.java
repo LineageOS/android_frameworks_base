@@ -29,6 +29,7 @@ import android.content.pm.ServiceInfo;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.Slog;
 
@@ -194,7 +195,7 @@ public class ServiceListing {
 
     private ContentObserver getSettingsObserver() {
         if (mSettingsObserver == null) {
-            mSettingsObserver = new ContentObserver(new Handler()) {
+            mSettingsObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
                 @Override
                 public void onChange(boolean selfChange, Uri uri) {
                     reload();
