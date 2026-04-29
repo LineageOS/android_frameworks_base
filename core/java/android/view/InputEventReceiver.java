@@ -159,7 +159,6 @@ public abstract class InputEventReceiver {
      *                 focus
      *                 if false, the window associated with this input channel has just lost focus
      */
-    // Called from native code.
     public void onFocusEvent(boolean hasFocus) {
     }
 
@@ -173,7 +172,6 @@ public abstract class InputEventReceiver {
      * @see View#requestPointerCapture()
      * @see View#releasePointerCapture()
      */
-    // Called from native code.
     public void onPointerCaptureEvent(boolean pointerCaptureEnabled) {
     }
 
@@ -275,11 +273,78 @@ public abstract class InputEventReceiver {
     }
 
     // Called from native code.
+    private static boolean dispatchFocusEvent(
+            WeakReference<InputEventReceiver> weakReceiver, int seq, boolean hasFocus) {
+        final InputEventReceiver receiver = weakReceiver.get();
+        if (receiver == null || receiver.mReceiverPtr == 0) {
+            return false;
+        }
+        receiver.onFocusEvent(hasFocus);
+        nativeFinishInputEvent(receiver.mReceiverPtr, seq, true);
+        return true;
+    }
+
+    // Called from native code.
+    private static boolean dispatchPointerCaptureEvent(
+            WeakReference<InputEventReceiver> weakReceiver,
+            int seq, boolean pointerCaptureEnabled) {
+        final InputEventReceiver receiver = weakReceiver.get();
+        if (receiver == null || receiver.mReceiverPtr == 0) {
+            return false;
+        }
+        receiver.onPointerCaptureEvent(pointerCaptureEnabled);
+        nativeFinishInputEvent(receiver.mReceiverPtr, seq, true);
+        return true;
+    }
+
+    // Called from native code.
+    private static boolean dispatchDragEvent(
+            WeakReference<InputEventReceiver> weakReceiver,
+            int seq, boolean isExiting, float x, float y, int displayId,
+            int inputSource, int metaState) {
+        final InputEventReceiver receiver = weakReceiver.get();
+        if (receiver == null || receiver.mReceiverPtr == 0) {
+            return false;
+        }
+        receiver.onDragEvent(isExiting, x, y, displayId, inputSource, metaState);
+        nativeFinishInputEvent(receiver.mReceiverPtr, seq, true);
+        return true;
+    }
+
+    // Called from native code.
+    private static boolean dispatchTouchModeChanged(
+            WeakReference<InputEventReceiver> weakReceiver, int seq, boolean inTouchMode) {
+        final InputEventReceiver receiver = weakReceiver.get();
+        if (receiver == null || receiver.mReceiverPtr == 0) {
+            return false;
+        }
+        receiver.onTouchModeChanged(inTouchMode);
+        nativeFinishInputEvent(receiver.mReceiverPtr, seq, true);
+        return true;
+    }
+
+    // Called from native code.
+    private static boolean dispatchBatchedInputEventPending(
+            WeakReference<InputEventReceiver> weakReceiver, int source) {
+        final InputEventReceiver receiver = weakReceiver.get();
+        if (receiver == null || receiver.mReceiverPtr == 0) {
+            return false;
+        }
+        receiver.onBatchedInputEventPending(source);
+        return true;
+    }
+
+    // Called from native code.
     @SuppressWarnings("unused")
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    private void dispatchInputEvent(int seq, InputEvent event) {
-        mSeqMap.put(event.getSequenceNumber(), seq);
-        onInputEvent(event);
+    private static boolean dispatchInputEvent(
+            WeakReference<InputEventReceiver> weakReceiver, int seq, InputEvent event) {
+        final InputEventReceiver receiver = weakReceiver.get();
+        if (receiver == null || receiver.mReceiverPtr == 0) {
+            return false;
+        }
+        receiver.mSeqMap.put(event.getSequenceNumber(), seq);
+        receiver.onInputEvent(event);
+        return true;
     }
 
     /**

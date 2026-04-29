@@ -25,6 +25,8 @@ import android.view.InputEventReceiver
 import android.view.KeyEvent
 import com.android.cts.input.inputeventmatchers.withKeyAction
 import com.android.cts.input.inputeventmatchers.withKeyCode
+import com.android.internal.util.GcUtils
+import java.lang.ref.WeakReference
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -267,5 +269,31 @@ class InputEventSenderAndReceiverTest {
         mSender.sendInputEvent(seq2, key2)
         mReceiver.assertNoEvents()
         mSender.assertNoEvents()
+    }
+
+    @Test
+    fun testReceiverGcSafelyAbortsDispatch() {
+        val channels = InputChannel.openInputChannelPair("GcTestChannel")
+
+        val receiverThread = HandlerThread("Process input events")
+        receiverThread.start()
+
+        fun createReceiver(): WeakReference<SpyInputEventReceiver> {
+            val receiver = SpyInputEventReceiver(channels[1], receiverThread.looper)
+            return WeakReference(receiver)
+        }
+        val weakReceiver = createReceiver()
+
+        GcUtils.runGcAndFinalizersSync()
+
+        val sender = SpyInputEventSender(channels[0], mHandlerThread.looper)
+        val key = getTestKeyEvent()
+        val seq = 10
+        sender.sendInputEvent(seq, key)
+
+        sender.assertNoEvents()
+
+        sender.dispose()
+        receiverThread.quitSafely()
     }
 }

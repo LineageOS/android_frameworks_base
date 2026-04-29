@@ -71,11 +71,11 @@ struct {
     jclass clazz;
 
     jmethodID dispatchInputEvent;
-    jmethodID onFocusEvent;
-    jmethodID onPointerCaptureEvent;
-    jmethodID onDragEvent;
-    jmethodID onBatchedInputEventPending;
-    jmethodID onTouchModeChanged;
+    jmethodID dispatchFocusEvent;
+    jmethodID dispatchPointerCaptureEvent;
+    jmethodID dispatchDragEvent;
+    jmethodID dispatchBatchedInputEventPending;
+    jmethodID dispatchTouchModeChanged;
 } gInputEventReceiverClassInfo;
 
 // Add prefix to the beginning of each line in 'str'
@@ -225,7 +225,26 @@ private:
     int handleEvent(int receiveFd, int events, void* data) override;
     // From 'MessageHandler'
     void handleMessage(const Message& message) override;
+
+    template <typename... Args>
+    bool CallStaticMethodWithWeakReceiver(jmethodID methodID, Args... args);
 };
+
+template <typename... Args>
+bool NativeInputEventReceiver::CallStaticMethodWithWeakReceiver(jmethodID methodID, Args... args) {
+    JNIEnv* env = AndroidRuntime::getJNIEnv();
+    const bool success = env->CallStaticBooleanMethod(gInputEventReceiverClassInfo.clazz, methodID,
+                                                      mReceiverWeakGlobal, args...);
+    if (env->ExceptionCheck()) {
+        mMessageQueue->raiseAndClearException(env, "NativeInputEventReceiver");
+        return false;
+    }
+    if (!success) {
+        LOG(WARNING) << "Weak receiver is null for " << mName;
+        return false;
+    }
+    return true;
+}
 
 NativeInputEventReceiver::NativeInputEventReceiver(JNIEnv* env, jobject receiverWeak,
                                                    std::unique_ptr<InputChannel> inputChannel,
@@ -466,7 +485,6 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
         *outConsumedBatch = false;
     }
 
-    ScopedLocalRef<jobject> receiverObj(env, nullptr);
     bool skipCallbacks = false;
     for (;;) {
         // Invoking callbacks may cause the consumer to become null (the user may call "dispose"
@@ -504,16 +522,6 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
         if (status == WOULD_BLOCK) {
             if (!skipCallbacks && !mBatchedInputEventPending && mInputConsumer->hasPendingBatch()) {
                 // There is a pending batch.  Come back later.
-                if (!receiverObj.get()) {
-                    receiverObj.reset(GetReferent(env, mReceiverWeakGlobal));
-                    if (!receiverObj.get()) {
-                        ALOGW("channel '%s' ~ Receiver object was finalized "
-                              "without being disposed.",
-                              mName.c_str());
-                        return DEAD_OBJECT;
-                    }
-                }
-
                 mBatchedInputEventPending = true;
                 traceBoolVariable("mBatchedInputEventPending", mBatchedInputEventPending);
                 if (kDebugDispatchCycle) {
@@ -521,10 +529,9 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                           mName.c_str());
                 }
 
-                env->CallVoidMethod(receiverObj.get(),
-                                    gInputEventReceiverClassInfo.onBatchedInputEventPending,
-                                    mInputConsumer->getPendingBatchSource());
-                if (env->ExceptionCheck()) {
+                if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                              .dispatchBatchedInputEventPending,
+                                                      mInputConsumer->getPendingBatchSource())) {
                     LOG(ERROR) << "Exception dispatching batched input events for " << mName;
                     mBatchedInputEventPending = false; // try again later
                     traceBoolVariable("mBatchedInputEventPending", mBatchedInputEventPending);
@@ -535,16 +542,6 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
         assert(inputEvent);
 
         if (!skipCallbacks) {
-            if (!receiverObj.get()) {
-                receiverObj.reset(GetReferent(env, mReceiverWeakGlobal));
-                if (!receiverObj.get()) {
-                    ALOGW("channel '%s' ~ Receiver object was finalized "
-                          "without being disposed.",
-                          mName.c_str());
-                    return DEAD_OBJECT;
-                }
-            }
-
             ScopedLocalRef<jobject> inputEventObj(env);
             switch (inputEvent->getType()) {
                 case InputEventType::KEY:
@@ -573,10 +570,9 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                         ALOGD("channel '%s' ~ Received focus event: hasFocus=%s.", mName.c_str(),
                               toString(focusEvent->getHasFocus()));
                     }
-                    env->CallVoidMethod(receiverObj.get(),
-                                        gInputEventReceiverClassInfo.onFocusEvent,
-                                        jboolean(focusEvent->getHasFocus()));
-                    finishInputEvent(seq, /*handled=*/true);
+                    CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                             .dispatchFocusEvent,
+                                                     seq, jboolean(focusEvent->getHasFocus()));
                     continue;
                 }
                 case InputEventType::CAPTURE: {
@@ -585,10 +581,12 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                         ALOGD("channel '%s' ~ Received capture event: pointerCaptureEnabled=%s",
                               mName.c_str(), toString(captureEvent->getPointerCaptureEnabled()));
                     }
-                    env->CallVoidMethod(receiverObj.get(),
-                                        gInputEventReceiverClassInfo.onPointerCaptureEvent,
-                                        jboolean(captureEvent->getPointerCaptureEnabled()));
-                    finishInputEvent(seq, /*handled=*/true);
+                    CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                             .dispatchPointerCaptureEvent,
+                                                     seq,
+                                                     jboolean(
+                                                             captureEvent
+                                                                     ->getPointerCaptureEnabled()));
                     continue;
                 }
                 case InputEventType::DRAG: {
@@ -597,13 +595,13 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                         ALOGD("channel '%s' ~ Received drag event: isExiting=%s", mName.c_str(),
                               toString(dragEvent->isExiting()));
                     }
-                    env->CallVoidMethod(receiverObj.get(), gInputEventReceiverClassInfo.onDragEvent,
-                                        jboolean(dragEvent->isExiting()), dragEvent->getX(),
-                                        dragEvent->getY(),
-                                        static_cast<jint>(dragEvent->getDisplayId().val()),
-                                        static_cast<jint>(dragEvent->getSource()),
-                                        static_cast<jint>(dragEvent->getMetaState()));
-                    finishInputEvent(seq, /*handled=*/true);
+                    CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchDragEvent,
+                                                     seq, jboolean(dragEvent->isExiting()),
+                                                     dragEvent->getX(), dragEvent->getY(),
+                                                     static_cast<jint>(
+                                                             dragEvent->getDisplayId().val()),
+                                                     static_cast<jint>(dragEvent->getSource()),
+                                                     static_cast<jint>(dragEvent->getMetaState()));
                     continue;
                 }
                 case InputEventType::TOUCH_MODE: {
@@ -612,10 +610,10 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                         ALOGD("channel '%s' ~ Received touch mode event: isInTouchMode=%s",
                               mName.c_str(), toString(touchModeEvent->isInTouchMode()));
                     }
-                    env->CallVoidMethod(receiverObj.get(),
-                                        gInputEventReceiverClassInfo.onTouchModeChanged,
-                                        jboolean(touchModeEvent->isInTouchMode()));
-                    finishInputEvent(seq, /*handled=*/true);
+                    CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                             .dispatchTouchModeChanged,
+                                                     seq,
+                                                     jboolean(touchModeEvent->isInTouchMode()));
                     continue;
                 }
 
@@ -631,14 +629,12 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                     std::string description = getDispatchInputEventTraceDescription(*inputEvent);
                     ATRACE_BEGIN(description.c_str());
                 }
-                env->CallVoidMethod(receiverObj.get(),
-                                    gInputEventReceiverClassInfo.dispatchInputEvent, seq,
-                                    inputEventObj.get());
-                ATRACE_END();
-                if (env->ExceptionCheck()) {
-                    ALOGE("Exception dispatching input event.");
+                if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                              .dispatchInputEvent,
+                                                      seq, inputEventObj.get())) {
                     skipCallbacks = true;
                 }
+                ATRACE_END();
             } else {
                 ALOGW("channel '%s' ~ Failed to obtain event object.", mName.c_str());
                 skipCallbacks = true;
@@ -853,21 +849,27 @@ int register_android_view_InputEventReceiver(JNIEnv* env) {
     jclass clazz = FindClassOrDie(env, "android/view/InputEventReceiver");
     gInputEventReceiverClassInfo.clazz = MakeGlobalRefOrDie(env, clazz);
 
-    gInputEventReceiverClassInfo.dispatchInputEvent = GetMethodIDOrDie(env,
-            gInputEventReceiverClassInfo.clazz,
-            "dispatchInputEvent", "(ILandroid/view/InputEvent;)V");
-    gInputEventReceiverClassInfo.onFocusEvent =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onFocusEvent", "(Z)V");
-    gInputEventReceiverClassInfo.onPointerCaptureEvent =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onPointerCaptureEvent",
-                             "(Z)V");
-    gInputEventReceiverClassInfo.onDragEvent =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onDragEvent", "(ZFFIII)V");
-    gInputEventReceiverClassInfo.onTouchModeChanged =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onTouchModeChanged", "(Z)V");
-    gInputEventReceiverClassInfo.onBatchedInputEventPending =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onBatchedInputEventPending",
-                             "(I)V");
+    gInputEventReceiverClassInfo.dispatchInputEvent =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "dispatchInputEvent",
+                                   "(Ljava/lang/ref/WeakReference;ILandroid/view/InputEvent;)Z");
+    gInputEventReceiverClassInfo.dispatchFocusEvent =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "dispatchFocusEvent",
+                                   "(Ljava/lang/ref/WeakReference;IZ)Z");
+    gInputEventReceiverClassInfo.dispatchPointerCaptureEvent =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz,
+                                   "dispatchPointerCaptureEvent",
+                                   "(Ljava/lang/ref/WeakReference;IZ)Z");
+    gInputEventReceiverClassInfo.dispatchDragEvent =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "dispatchDragEvent",
+                                   "(Ljava/lang/ref/WeakReference;IZFFIII)Z");
+    gInputEventReceiverClassInfo.dispatchTouchModeChanged =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz,
+                                   "dispatchTouchModeChanged",
+                                   "(Ljava/lang/ref/WeakReference;IZ)Z");
+    gInputEventReceiverClassInfo.dispatchBatchedInputEventPending =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz,
+                                   "dispatchBatchedInputEventPending",
+                                   "(Ljava/lang/ref/WeakReference;I)Z");
 
     return res;
 }
