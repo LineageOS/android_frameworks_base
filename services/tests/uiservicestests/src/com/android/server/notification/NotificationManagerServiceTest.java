@@ -7023,6 +7023,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         uis.add(ui);
         ComponentName c = ComponentName.unflattenFromString("package/Component");
         when(mUm.getEnabledProfiles(ui.id)).thenReturn(uis);
+        when(mUm.getProfiles(ui.id)).thenReturn(uis);
 
         mBinderService.setNotificationAssistantAccessGrantedForUser(c, user.getIdentifier(), true);
 
@@ -7158,6 +7159,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         ui10.id = mContext.getUserId() + 10;
         uis.add(ui10);
         when(mUm.getEnabledProfiles(ui.id)).thenReturn(uis);
+        when(mUm.getProfiles(ui.id)).thenReturn(uis);
         ComponentName c = ComponentName.unflattenFromString("package/Component");
 
         mBinderService.setNotificationAssistantAccessGranted(c, true);
@@ -7232,6 +7234,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         componentList.add(c);
         when(mAssistants.getAllowedComponents(anyInt())).thenReturn(componentList);
         when(mUm.getEnabledProfiles(ui.id)).thenReturn(uis);
+        when(mUm.getProfiles(ui.id)).thenReturn(uis);
 
         mBinderService.setNotificationAssistantAccessGrantedForUser(
                 null, user.getIdentifier(), true);
@@ -7261,6 +7264,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         componentList.add(c);
         when(mAssistants.getAllowedComponents(anyInt())).thenReturn(componentList);
         when(mUm.getEnabledProfiles(ui.id)).thenReturn(uis);
+        when(mUm.getProfiles(ui.id)).thenReturn(uis);
 
         mBinderService.setNotificationAssistantAccessGrantedForUser(
                     null, user.getIdentifier(), true);

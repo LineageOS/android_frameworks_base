@@ -8197,7 +8197,7 @@ public class NotificationManagerService extends SystemService {
     @VisibleForTesting
     protected void setNotificationAssistantAccessGrantedForUserInternal(
             ComponentName assistant, int baseUserId, boolean granted, boolean userSet) {
-        List<UserInfo> users = mUm.getEnabledProfiles(baseUserId);
+        List<UserInfo> users = mUm.getProfiles(baseUserId);
         if (users != null) {
             for (UserInfo user : users) {
                 int userId = user.id;
