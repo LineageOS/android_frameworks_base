@@ -65,7 +65,7 @@ fun PrivacyChipContainer(
     /** Whether to use smaller padding */
     compressedPaddings: Boolean = false,
     /** Expandable to use for click animation. */
-    expandable: Expandable = remember { Expandable() },
+    expandable: Expandable = remember { Expandable.empty() },
 ) {
     if (privacyTypes.isEmpty()) {
         return

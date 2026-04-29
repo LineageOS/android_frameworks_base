@@ -278,7 +278,7 @@ constructor(
                         newTileMap
                             .filter { it.value is TileOrNotInstalled.Tile }
                             .map {
-                                val tileExpandable = Expandable()
+                                val tileExpandable = Expandable.empty()
                                 TileModel(
                                     it.key,
                                     (it.value as TileOrNotInstalled.Tile).tile,

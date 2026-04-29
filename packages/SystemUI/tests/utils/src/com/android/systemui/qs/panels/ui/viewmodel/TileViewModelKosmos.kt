@@ -23,4 +23,4 @@ import com.android.systemui.qs.pipeline.shared.TileSpec
 
 val Kosmos.fakeQsTile by Kosmos.Fixture { FakeQSTile(user = 0, available = true) }
 val Kosmos.tileViewModel by
-    Kosmos.Fixture { TileViewModel(fakeQsTile, TileSpec.Companion.create("test"), Expandable()) }
+    Kosmos.Fixture { TileViewModel(fakeQsTile, TileSpec.create("test"), Expandable.empty()) }

@@ -117,7 +117,7 @@ class AccessibilityTilesInteractorTest : SysuiTestCase() {
     private fun setTiles(tiles: List<TileSpec>) {
         currentTiles.tryEmit(
             tiles.mapNotNull {
-                qsFactory.createTile(it.spec)?.let { it1 -> TileModel(it, it1, Expandable()) }
+                qsFactory.createTile(it.spec)?.let { it1 -> TileModel(it, it1, Expandable.empty()) }
             }
         )
     }

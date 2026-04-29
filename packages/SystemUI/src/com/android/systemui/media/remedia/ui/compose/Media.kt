@@ -1606,7 +1606,7 @@ private fun DeviceChip(
     // The inner composable consumes the user events from the InteractionSource and feeds them into
     // its indication.
     val clickInteractionSource = remember { MutableInteractionSource() }
-    val expandable = remember { Expandable() }
+    val expandable = remember { Expandable.empty() }
     Box(
         modifier =
             modifier

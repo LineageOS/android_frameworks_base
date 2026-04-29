@@ -132,10 +132,10 @@ fun Expandable.withStateAwareness(
                 private val originalSet = delegate.transitionSources
 
                 override val size: Int
-                    get() = originalSet.value.size
+                    get() = originalSet.size
 
                 override fun iterator(): Iterator<TransitionSource> {
-                    val originalIterator = originalSet.value.iterator()
+                    val originalIterator = originalSet.iterator()
 
                     return object : Iterator<TransitionSource> {
                         override fun hasNext(): Boolean = originalIterator.hasNext()
@@ -153,10 +153,13 @@ fun Expandable.withStateAwareness(
                     }
                 }
             }
-        Expandable(liveWrappingSet)
+        object : Expandable by delegate {
+            override val transitionSources: Set<TransitionSource>
+                get() = liveWrappingSet
+        }
     } else {
         val transitionSources =
-            delegate.transitionSources.value.mapTo(mutableSetOf()) { source ->
+            delegate.transitionSources.mapTo(mutableSetOf()) { source ->
                 source.stateAwareTransitionSource(
                     onDialogDrawingStart,
                     onDialogDrawingEnd,
@@ -164,6 +167,9 @@ fun Expandable.withStateAwareness(
                     onActivityLaunchTransitionEnd,
                 )
             }
-        Expandable(transitionSources)
+        object : Expandable by delegate {
+            override val transitionSources: Set<TransitionSource>
+                get() = transitionSources
+        }
     }
 }
