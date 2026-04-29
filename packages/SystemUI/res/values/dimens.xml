@@ -284,7 +284,7 @@
     <dimen name="notification_validation_minimum_allowed_height">10dp</dimen>
 
     <!-- Minimum height for displaying notification content. -->
-    <dimen name="notification_content_min_height">48dp</dimen>
+    <dimen name="notification_2025_content_min_height">@*android:dimen/notification_2025_content_min_height</dimen>
 
     <!-- Reference width used when validating notification layouts -->
     <dimen name="notification_validation_reference_width">320dp</dimen>
@@ -393,9 +393,6 @@
 
     <!-- Shadows under the clock, date and other keyguard text fields -->
     <dimen name="keyguard_shadow_radius">5</dimen>
-
-    <!-- Minimum layouted height of a notification in the statusbar-->
-    <dimen name="min_notification_layout_height">48dp</dimen>
 
     <!-- Size of the space to place a notification menu item -->
     <dimen name="notification_menu_icon_size">120dp</dimen>
