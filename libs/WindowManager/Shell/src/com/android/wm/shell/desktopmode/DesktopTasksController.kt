@@ -99,6 +99,7 @@ import com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightP
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.util.LatencyTracker
 import com.android.window.flags.Flags
+import com.android.window.flags.Flags.enableHomeScreenPeeking
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
@@ -7232,6 +7233,9 @@ class DesktopTasksController(
                     wct.reorder(taskInfo.token, true /* onTop */, true /* includingParents */)
                     transitions.startTransition(TRANSIT_TO_FRONT, wct, null)
                 }
+            }
+            if (enableHomeScreenPeeking() && !desktopHomeScreenPeekController.isPeeking()) {
+                desktopHomeScreenPeekController.peek(displayId)
             }
         }
     }

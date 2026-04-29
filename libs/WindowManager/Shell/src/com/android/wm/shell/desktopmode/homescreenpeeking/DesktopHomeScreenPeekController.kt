@@ -118,7 +118,7 @@ class DesktopHomeScreenPeekController(
      * starts a [TRANSIT_CHANGE] transition to move them. If the feature flag is disabled or a peek
      * is already in progress, this method does nothing.
      */
-    fun peek() {
+    fun peek(displayId: Int? = null) {
         if (!Flags.enableHomeScreenPeeking()) {
             ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Unable to peek. Flag not enabled", TAG)
             return
@@ -133,6 +133,16 @@ class DesktopHomeScreenPeekController(
                 "%s: peek ignored, transition in progress: %s.",
                 TAG,
                 desktopHomeScreenPeekState.peekState.name,
+            )
+            return
+        }
+        val displayIdToPeek = displayId ?: desktopHomeScreenPeekState.getDisplayId()
+        if (displayIdToPeek != desktopHomeScreenPeekState.getDisplayId()) {
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: Unable to peek. Display ID %d not supported.",
+                TAG,
+                displayIdToPeek,
             )
             return
         }
