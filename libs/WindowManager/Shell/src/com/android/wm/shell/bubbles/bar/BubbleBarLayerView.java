@@ -449,6 +449,11 @@ public class BubbleBarLayerView extends FrameLayout
                     new DragListener() {
                         @Override
                         public void onReleased(boolean inDismiss) {
+                            BubbleLog.d("BubbleBarLayerView drag released inDismiss=%b", inDismiss);
+                            if (mExpandedBubble == null) {
+                                BubbleLog.e(
+                                    "BubbleBarLayerView drag released but mExpandedBubble is null");
+                            }
                             if (inDismiss && mExpandedBubble != null) {
                                 if (com.android.wm.shell.Flags.bugDontRemoveTaskBubble()) {
                                     if (mExpandedBubble instanceof Bubble) {
@@ -665,6 +670,7 @@ public class BubbleBarLayerView extends FrameLayout
             }
         };
         if (mDragController != null && mDragController.isStuckToDismiss()) {
+            BubbleLog.d("BubbleBarLayerView.collapse stuck to dismiss, so animate dismiss instead");
             mAnimationHelper.animateDismiss(endRunnable);
         } else {
             mAnimationHelper.animateCollapse(endRunnable);

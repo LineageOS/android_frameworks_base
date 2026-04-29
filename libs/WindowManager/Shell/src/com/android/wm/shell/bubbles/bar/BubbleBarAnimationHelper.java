@@ -477,10 +477,10 @@ public class BubbleBarAnimationHelper {
      * @param y the target vertical position of the dragged expanded view
      */
     public void animateStartDrag(float x, float y) {
-        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BBAnimationHelper.animateStartDrag()");
+        BubbleLog.d("BBAnimationHelper.animateStartDrag()");
         final BubbleBarExpandedView bbev = getExpandedView();
         if (bbev == null) {
-            Log.w(TAG, "Trying to animate start drag without a bubble");
+            BubbleLog.e("Trying to animate start drag without a bubble");
             return;
         }
         setDragPivot(bbev);
@@ -541,10 +541,10 @@ public class BubbleBarAnimationHelper {
      *                    canceled)
      */
     public void animateDismiss(Runnable endRunnable) {
-        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BBAnimationHelper.animateDismiss()");
+        BubbleLog.d("BBAnimationHelper.animateDismiss()");
         final BubbleBarExpandedView bbev = getExpandedView();
         if (bbev == null) {
-            Log.w(TAG, "Trying to animate dismiss without a bubble");
+            BubbleLog.e("Trying to animate dismiss without a bubble");
             return;
         }
 
@@ -640,7 +640,7 @@ public class BubbleBarAnimationHelper {
      *                    canceled)
      */
     public void animateIntoTarget(MagneticTarget target, @Nullable Runnable endRunnable) {
-        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BBAnimationHelper.animateIntoTarget()");
+        BubbleLog.d("BBAnimationHelper.animateIntoTarget()");
         BubbleBarExpandedView bbev = getExpandedView();
         if (bbev == null) {
             Log.w(TAG, "Trying to snap the expanded view to target without a bubble");
@@ -714,7 +714,7 @@ public class BubbleBarAnimationHelper {
      * Animate currently expanded view when it is released from dismiss view
      */
     public void animateUnstuckFromDismissView(MagneticTarget target) {
-        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BBAnimationHelper.animateUnstuckFromDismissView()");
+        BubbleLog.d("BBAnimationHelper.animateUnstuckFromDismissView()");
         BubbleBarExpandedView bbev = getExpandedView();
         if (bbev == null) {
             Log.w(TAG, "Trying to unsnap the expanded view from dismiss without a bubble");
