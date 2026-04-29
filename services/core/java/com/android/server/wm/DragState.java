@@ -182,9 +182,6 @@ class DragState {
         return mIsClosing;
     }
 
-    /**
-     * @return a future that completes after window info is sent.
-     */
     private void showInputSurface() {
         if (mInputSurface == null) {
             mInputSurface = mService.makeSurfaceBuilder()
