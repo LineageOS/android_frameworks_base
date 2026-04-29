@@ -561,17 +561,18 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected Interpolator createAppearAnimationInterpolator(boolean isAppearing) {
-        Interpolator baseInterpolator;
-        if (isAppearing) {
-            baseInterpolator = Interpolators.FAST_OUT_SLOW_IN;
-        } else {
-            baseInterpolator = Interpolators.FAST_OUT_SLOW_IN_REVERSE;
+        if (useNonLinearAnimation()) {
+            // In agreement with the legacy behavior, the appear animator uses a LINEAR interpolator
+            // if useNonLinearAnimation() is true
+            return Interpolators.LINEAR;
         }
-
         if (NotificationHeadsUpCycling.isEnabled() && !useNonLinearAnimation()) {
             return Interpolators.LINEAR;
+        }
+        if (isAppearing) {
+            return Interpolators.FAST_OUT_SLOW_IN;
         } else {
-            return baseInterpolator;
+            return Interpolators.FAST_OUT_SLOW_IN_REVERSE;
         }
     }
 
@@ -624,9 +625,13 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      */
     @VisibleForTesting
     public void updateAppearRect(ClipSide clipSide, int fullWidth, int fullHeight) {
-        // The appear animator animates a single value between 0 and +/- 1.
-        // This means that the animated value is already an interpolated value
-        float interpolatedFraction = mAppearAnimationFraction;
+        float interpolatedFraction;
+        if (useNonLinearAnimation()) {
+            interpolatedFraction =
+                    mCurrentAppearInterpolator.getInterpolation(mAppearAnimationFraction);
+        } else {
+            interpolatedFraction = mAppearAnimationFraction;
+        }
 
         // mAppearAnimationTranslation is used in dispatchDraw to translate the canvas
         mAppearAnimationTranslation = (1.0f - interpolatedFraction) * mAnimationTranslationY;

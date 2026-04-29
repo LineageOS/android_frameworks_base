@@ -3962,9 +3962,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         super.onAppearAnimationFinished(wasAppearing, cancelled);
         if (mAutomationNotificationBackground != null) {
             mAutomationNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
+            if (wasAppearing) {
+                onAutomationAppearAnimationChange(false);
+            }
         }
         if (wasAppearing) {
-            onAutomationAppearAnimationChange(false);
             // During the animation the visible view might have changed, so let's make sure all
             // alphas are reset
             resetAllContentAlphas();
