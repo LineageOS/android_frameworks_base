@@ -18,7 +18,8 @@ package android.processor.devicepolicy.test
 
 import android.processor.devicepolicy.protos.PolicyMetadataList
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.PackagePolicyMetadata
-import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.extensions.proto.ProtoTruth.assertThat
+import com.google.protobuf.TextFormat
 import org.junit.Test
 
 class PackageProcessorTest {
@@ -28,6 +29,63 @@ class PackageProcessorTest {
     companion object {
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+    }
+
+    @Test
+    fun test_simplePackagePolicy_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy for Package */
+                    @PackagePolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { 1 },
+                                    affectedResource = 1,
+                                    requiredPermission = "android.permission.MANAGE_POLICY_SIMPLE_PACKAGE",
+                                    requiredCrossUserPermission = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = DISALLOWED)
+                            ),
+                            resolutionMechanism = @PackageResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<PackageIdentifier> SIMPLE_PACKAGE_POLICY =
+                            new PolicyIdentifier<>("SIMPLE_PACKAGE_POLICY");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_PACKAGE_POLICY"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "PackageIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  documentation: "Test policy for Package"
+                  type_specific_metadata {
+                    package_metadata {
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                  required_permission: "android.permission.MANAGE_POLICY_SIMPLE_PACKAGE"
+                  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+                  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
     }
 
     @Test
@@ -166,4 +224,6 @@ class PackageProcessorTest {
             ?.getTypeSpecificMetadata()
             ?.getPackageMetadata()
             ?.getResolutionMechanism()
+
+    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
 }

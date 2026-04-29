@@ -94,7 +94,6 @@ class PolicyIdentifierCompiler() {
                 import android.annotation.FlaggedApi;
                 import android.processor.devicepolicy.AllowedDpcTypes;
                 import android.processor.devicepolicy.AllowedRoles;
-                import android.processor.devicepolicy.BooleanPolicyDefinition;
                 import android.processor.devicepolicy.EnumPolicyDefinition;
                 import android.processor.devicepolicy.EnumResolutionMechanism;
                 import android.processor.devicepolicy.IntegerPolicyDefinition;
