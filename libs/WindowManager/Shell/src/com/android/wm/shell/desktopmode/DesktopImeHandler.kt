@@ -25,7 +25,6 @@ import android.os.IBinder
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.animation.PathInterpolator
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
@@ -66,11 +65,9 @@ class DesktopImeHandler(
     }
 
     private fun onInit() {
-        if (DesktopExperienceFlags.ENABLE_DESKTOP_IME_BUGFIX.isTrue()) {
-            displayImeController.addPositionProcessor(this)
-            desktopModeWindowDecorViewModel.ifPresent { it ->
-                it.registerCaptionTouchStatusListener(this)
-            }
+        displayImeController.addPositionProcessor(this)
+        desktopModeWindowDecorViewModel.ifPresent { it ->
+            it.registerCaptionTouchStatusListener(this)
         }
     }
 

@@ -21,14 +21,12 @@ import android.app.WindowConfiguration
 import android.content.Context
 import android.graphics.Rect
 import android.os.IBinder
-import android.platform.test.annotations.EnableFlags
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
 import android.window.WindowContainerTransaction
-import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
@@ -124,7 +122,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun onImeStartPositioning_outsideOfDesktop_noOp() {
         setUpLandscapeDisplay()
         desktopUserRepositories.current.setDeskInactive(DEFAULT_DESK_ID)
@@ -143,7 +140,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun onImeStartPositioning_displayFocusEnabled_movesLargeTaskToTopAndBack() {
         setUpLandscapeDisplay()
         val wct = ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
@@ -189,7 +185,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun onImeStartPositioning_floatingIme_noOp() {
         setUpLandscapeDisplay()
         val wct = ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
@@ -211,7 +206,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun onImeStartPositioning_changeTaskPositionManually_doesNotRestorePreImeBounds() {
         setUpLandscapeDisplay()
         val wct = ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
@@ -258,7 +252,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun onImeStartPositioning_newTransitionOnTask_doesNotRestorePreImeBounds() {
         setUpLandscapeDisplay()
         val wct = ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
@@ -307,7 +300,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun onImeStartPositioning_taskAboveIme_noOp() {
         setUpLandscapeDisplay()
         val wct = ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
@@ -328,7 +320,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun onImeStartPositioning_whenCaptionIsPressed_doesNotMoveTask() {
         setUpLandscapeDisplay()
         val taskBounds = Rect(0, 400, 500, 1600)
@@ -351,7 +342,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun onImeStartPositioning_whenCaptionIsReleased_movesTask() {
         setUpLandscapeDisplay()
         val taskBounds = Rect(0, 400, 500, 1600)
@@ -376,7 +366,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun startAnimation_withValidTaskChange_executesAnimation() {
         // Set up a valid task that is part of the active desktop.
         val freeformTask = setUpFreeformTask(DEFAULT_DISPLAY, Rect(), focused = true)
@@ -398,7 +387,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun startAnimation_withInvalidTransitionMode_doesNotExecuteAnimation() {
         val freeformTask = setUpFreeformTask(DEFAULT_DISPLAY, Rect(), focused = true)
 
@@ -420,7 +408,6 @@ class DesktopImeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_IME_BUGFIX)
     fun startAnimation_withNonDesktopTask_doesNotExecuteAnimation() {
         // Task is not an active desktop task.
         val nonDesktopTask = createFreeformTask(DEFAULT_DISPLAY, Rect())
