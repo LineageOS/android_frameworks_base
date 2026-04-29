@@ -437,6 +437,18 @@ public class HdmiCecConfig {
                 R.bool.config_cecTvSendStandbyOnSleepDisabled_allowed,
                 R.bool.config_cecTvSendStandbyOnSleepDisabled_default);
 
+        Setting sourceAvoidWakeupIfInteractive = registerSetting(
+                HdmiControlManager.CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE,
+                R.bool.config_cecSourceAvoidWakeupIfInteractive_userConfigurable);
+        sourceAvoidWakeupIfInteractive.registerValue(
+                HdmiControlManager.SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_ENABLED,
+                R.bool.config_cecSourceAvoidWakeupIfInteractiveEnabled_allowed,
+                R.bool.config_cecSourceAvoidWakeupIfInteractiveEnabled_default);
+        sourceAvoidWakeupIfInteractive.registerValue(
+                HdmiControlManager.SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_DISABLED,
+                R.bool.config_cecSourceAvoidWakeupIfInteractiveDisabled_allowed,
+                R.bool.config_cecSourceAvoidWakeupIfInteractiveDisabled_default);
+
         Setting setMenuLanguage = registerSetting(
                 HdmiControlManager.CEC_SETTING_NAME_SET_MENU_LANGUAGE,
                 R.bool.config_cecSetMenuLanguage_userConfigurable);
@@ -967,6 +979,8 @@ public class HdmiCecConfig {
                 return STORAGE_SHARED_PREFS;
             case HdmiControlManager.SETTING_NAME_EARC_ENABLED:
                 return STORAGE_SHARED_PREFS;
+            case HdmiControlManager.CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE:
+                return STORAGE_SHARED_PREFS;
             default:
                 throw new VerificationException("Invalid CEC setting '" + setting.getName()
                         + "' storage.");
@@ -1045,6 +1059,8 @@ public class HdmiCecConfig {
             case HdmiControlManager.CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE:
                 return setting.getName();
             case HdmiControlManager.SETTING_NAME_EARC_ENABLED:
+                return setting.getName();
+            case HdmiControlManager.CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE:
                 return setting.getName();
             default:
                 throw new VerificationException("Invalid CEC setting '" + setting.getName()
