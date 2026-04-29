@@ -44,6 +44,20 @@ public interface AppIconProvider {
     public fun getOrFetchSkeletonAppIcon(packageName: String, userHandle: UserHandle): Drawable
 
     /**
+     * Loads the themed icon with a transparent background corresponding to [packageName] into
+     * cache, or fetches it from there if already present. The foreground coloring of the icon is
+     * determined by the light or dark setting of the device. This should only be called from the
+     * background.
+     */
+    @Throws(NameNotFoundException::class)
+    @WorkerThread
+    public fun getOrFetchTransparentAppIcon(
+        packageName: String,
+        userHandle: UserHandle,
+        instanceKey: String,
+    ): Drawable
+
+    /**
      * Mark all the entries in the cache that are NOT in [wantedPackages] to be cleared. If they're
      * still not needed on the next call of this method (made after a timeout of 1s, in case they
      * happen more frequently than that), they will be purged. This can be done from any thread.

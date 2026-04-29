@@ -38,6 +38,8 @@ val Kosmos.mockAppIconProvider by
         mock<AppIconProvider> {
             on { getOrFetchAppIcon(any(), any(), any()) } doReturn Color.RED.toDrawable()
             on { getOrFetchSkeletonAppIcon(any(), any()) } doReturn Color.BLUE.toDrawable()
+            on { getOrFetchTransparentAppIcon(any(), any(), any()) } doReturn
+                Color.GREEN.toDrawable()
         }
     }
 
@@ -115,6 +117,20 @@ class FallbackAppIconProvider(
         } catch (e: Exception) {
             Log.d("FallbackAppIconProvider", "Error for ${userHandle.identifier}|$packageName: $e")
             fallbackProvider.getOrFetchSkeletonAppIcon(packageName, userHandle)
+        }
+
+    override fun getOrFetchTransparentAppIcon(
+        packageName: String,
+        userHandle: UserHandle,
+        instanceKey: String,
+    ): Drawable =
+        try {
+            requireNotNull(
+                realProvider.getOrFetchTransparentAppIcon(packageName, userHandle, instanceKey)
+            )
+        } catch (e: Exception) {
+            Log.d("FallbackAppIconProvider", "Error for ${userHandle.identifier}|$packageName: $e")
+            fallbackProvider.getOrFetchTransparentAppIcon(packageName, userHandle, instanceKey)
         }
 
     override fun purgeCache(wantedPackages: Collection<String>) {

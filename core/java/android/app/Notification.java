@@ -7110,8 +7110,8 @@ public class Notification implements Parcelable
                 // notifications, meaning the icon of the app that the notification originates from.
                 // We still want to show the icon of the app that actually posted the notification
                 // in the top line though.
-                contentView.setInt(R.id.bridging_app_icon,
-                        "setIconTypeOverride", NotificationRowIconView.ICON_TYPE_LAUNCHER_ICON);
+                contentView.setInt(R.id.bridging_app_icon, "setIconTypeOverride",
+                        NotificationRowIconView.ICON_TYPE_TRANSPARENT_LAUNCHER_ICON);
             }
         }
 
