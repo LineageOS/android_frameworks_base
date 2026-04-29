@@ -16,7 +16,6 @@
 
 package com.android.wallpaperbackup;
 
-import static android.app.Flags.fixLargeScreenWallpaperCropsOnRestore;
 import static android.app.WallpaperManager.FLAG_LOCK;
 import static android.app.WallpaperManager.FLAG_SYSTEM;
 import static android.app.WallpaperManager.ORIENTATION_LANDSCAPE;
@@ -812,7 +811,7 @@ public class WallpaperBackupAgent extends BackupAgent {
                 == View.LAYOUT_DIRECTION_RTL;
 
         // No crops is equivalent to an overall crop of the whole bitmap
-        if (fixLargeScreenWallpaperCropsOnRestore() && cropHints.size() == 0) {
+        if (cropHints.size() == 0) {
             cropHints = new SparseArray<>();
             cropHints.put(ORIENTATION_UNKNOWN, new Rect(0, 0, bitmapSize.x, bitmapSize.y));
         }
@@ -821,13 +820,6 @@ public class WallpaperBackupAgent extends BackupAgent {
         // is specified. Interpret it as the crop for the largest screen of the source device.
         Rect totalCropHint = cropHints.get(ORIENTATION_UNKNOWN);
         if (totalCropHint != null) {
-            if (!fixLargeScreenWallpaperCropsOnRestore()) {
-                SparseArray<Rect> result = new SparseArray<>();
-                Rect adjustedTotalCropHint = findNewCropfromOldCrop(totalCropHint,
-                        sourceDeviceDimensions.first, getScreenDimensions(), bitmapSize, rtl);
-                result.put(ORIENTATION_UNKNOWN, adjustedTotalCropHint);
-                return result;
-            }
             cropHints = new SparseArray<>();
             cropHints.put(getOrientation(sourceDeviceDimensions.first), totalCropHint);
         }
@@ -892,7 +884,7 @@ public class WallpaperBackupAgent extends BackupAgent {
 
         // If we didn't manage to restore any crops, use the largest source crop and restore it
         // on the largest target display size. This is still better than left-aligning the bitmap.
-        if (fixLargeScreenWallpaperCropsOnRestore() && adjustedCropHints.size() == 0) {
+        if (adjustedCropHints.size() == 0) {
             Point newLargestScreenSize = getScreenDimensions();
             Rect newLargestCrop = findNewCropfromOldCrop(largestSourceCrop,
                     largestSourceCropDisplaySize, newLargestScreenSize, bitmapSize, rtl);
@@ -983,7 +975,7 @@ public class WallpaperBackupAgent extends BackupAgent {
         float cropRatio = (float) crop.width() / crop.height();
         float suggestedDisplayRatio = (float) displaySize.x / displaySize.y;
 
-        if (fixLargeScreenWallpaperCropsOnRestore()  && cropRatio < suggestedDisplayRatio) {
+        if (cropRatio < suggestedDisplayRatio) {
             // if the display is wider than the crop, remove height from crop to match display ratio
             int actualCropHeight = (int) (0.5f + crop.width() / suggestedDisplayRatio);
             int heightToRemove = crop.height() - actualCropHeight;
@@ -1099,8 +1091,8 @@ public class WallpaperBackupAgent extends BackupAgent {
             int widthToAdd = (int) (crop.height() * screenRatio - crop.width());
 
             // Unless the new display size is much wider, preserve the horizontal alignment.
-            boolean preserveHorizontalAlignment = !fixLargeScreenWallpaperCropsOnRestore()
-                    || screenRatio / cropRatio < SIGNIFICANT_ASPECT_RATIO_CHANGE_FACTOR;
+            boolean preserveHorizontalAlignment = screenRatio / cropRatio
+                    < SIGNIFICANT_ASPECT_RATIO_CHANGE_FACTOR;
             int availableWidth = preserveHorizontalAlignment
                     ? 2 * Math.min(crop.left, bitmapSize.x - crop.right)
                     : bitmapSize.x - crop.width();
