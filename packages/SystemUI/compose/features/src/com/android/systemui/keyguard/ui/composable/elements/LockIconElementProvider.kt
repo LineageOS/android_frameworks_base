@@ -29,7 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
@@ -182,7 +182,7 @@ constructor(
      */
     @Composable
     private fun rememberLockIconBounds(): IntRect {
-        val context = LocalContext.current
+        val localConfig = LocalConfiguration.current
         val isUdfpsSupported: Boolean by
             deviceEntryIconViewModel.get().isUdfpsSupported.collectAsStateWithLifecycle()
         val udfpsLocation: SensorLocation? by
@@ -192,10 +192,11 @@ constructor(
             with(LocalDensity.current) {
                 dimensionResource(clocksR.dimen.lock_icon_margin_bottom).roundToPx()
             }
-        val windowViewBounds = windowManager.currentWindowMetrics.bounds
+
+        val windowViewBounds = remember(localConfig) { windowManager.currentWindowMetrics.bounds }
 
         val bounds: IntRect by
-            remember(context, isUdfpsSupported, udfpsLocation, windowViewBounds) {
+            remember(isUdfpsSupported, udfpsLocation, windowViewBounds) {
                 derivedStateOf {
                     var widthPx = windowViewBounds.right.toFloat()
                     if (featureFlags.isEnabled(Flags.LOCKSCREEN_ENABLE_LANDSCAPE)) {
