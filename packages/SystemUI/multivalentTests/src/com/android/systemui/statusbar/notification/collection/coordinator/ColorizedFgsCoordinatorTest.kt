@@ -86,7 +86,7 @@ class ColorizedFgsCoordinatorTest : SysuiTestCase() {
     fun testIncludeFGSInSection_importanceDefault() {
         // GIVEN the notification represents a colorized foreground service with > min importance
         val entry = buildEntry {
-            setFlag(mContext, Notification.FLAG_FOREGROUND_SERVICE, true)
+            setFlag(mContext, FLAG_FOREGROUND_SERVICE, true)
             setImportance(NotificationManager.IMPORTANCE_DEFAULT)
             modifyNotification(mContext).setColorized(true).setColor(Color.WHITE)
         }
@@ -108,7 +108,7 @@ class ColorizedFgsCoordinatorTest : SysuiTestCase() {
     fun testDiscludeFGSInSection_importanceMin() {
         // GIVEN the notification represents a colorized foreground service with min importance
         val entry = buildEntry {
-            setFlag(mContext, Notification.FLAG_FOREGROUND_SERVICE, true)
+            setFlag(mContext, FLAG_FOREGROUND_SERVICE, true)
             setImportance(NotificationManager.IMPORTANCE_MIN)
             modifyNotification(mContext).setColorized(true).setColor(Color.WHITE)
         }
@@ -123,7 +123,7 @@ class ColorizedFgsCoordinatorTest : SysuiTestCase() {
         // is NOT a foreground service
         val entry = buildEntry {
             setImportance(NotificationManager.IMPORTANCE_HIGH)
-            setFlag(mContext, Notification.FLAG_FOREGROUND_SERVICE, false)
+            setFlag(mContext, FLAG_FOREGROUND_SERVICE, false)
             modifyNotification(mContext).setColorized(false)
         }
 

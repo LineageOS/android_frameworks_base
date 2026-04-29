@@ -36,6 +36,7 @@ import com.android.systemui.statusbar.notification.collection.ListEntry
 import com.android.systemui.statusbar.notification.collection.NotifPipeline
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.PipelineEntry
+import com.android.systemui.statusbar.notification.collection.coordinator.ColorizedFgsCoordinator.Companion.isRichOngoing
 import com.android.systemui.statusbar.notification.collection.coordinator.dagger.CoordinatorScope
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifPromoter
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
@@ -192,13 +193,11 @@ constructor(
                 }
                 .filter { it.importance >= NotificationManager.IMPORTANCE_DEFAULT }
         seenNotificationsInteractor.setTopOngoingNotification(
-            nonSummaryEntries
-                .filter { ColorizedFgsCoordinator.isRichOngoing(it) }
-                .minByOrNull { it.ranking.rank }
+            nonSummaryEntries.filter { it.isRichOngoing() }.minByOrNull { it.ranking.rank }
         )
         seenNotificationsInteractor.setTopUnseenNotification(
             nonSummaryEntries
-                .filter { !ColorizedFgsCoordinator.isRichOngoing(it) && it in unseenNotifications }
+                .filter { !it.isRichOngoing() && it in unseenNotifications }
                 .minByOrNull { it.ranking.rank }
         )
     }

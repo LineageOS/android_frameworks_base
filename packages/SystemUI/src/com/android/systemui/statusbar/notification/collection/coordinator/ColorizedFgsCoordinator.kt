@@ -13,163 +13,116 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.systemui.statusbar.notification.collection.coordinator
 
-package com.android.systemui.statusbar.notification.collection.coordinator;
-
-import static android.app.NotificationManager.IMPORTANCE_MIN;
-
-import android.app.Notification;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-
-import com.android.systemui.dagger.qualifiers.Application;
-import com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt;
-import com.android.systemui.statusbar.notification.collection.ListEntry;
-import com.android.systemui.statusbar.notification.collection.NotifPipeline;
-import com.android.systemui.statusbar.notification.collection.NotificationEntry;
-import com.android.systemui.statusbar.notification.collection.PipelineEntry;
-import com.android.systemui.statusbar.notification.collection.coordinator.dagger.CoordinatorScope;
-import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifComparator;
-import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifPromoter;
-import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner;
-import com.android.systemui.statusbar.notification.promoted.domain.interactor.PromotedNotificationsInteractor;
-import com.android.systemui.util.kotlin.JavaAdapterKt;
-
-import kotlinx.coroutines.CoroutineScope;
-
-import java.util.Collections;
-import java.util.List;
-
-import javax.inject.Inject;
+import android.app.Notification
+import android.app.NotificationManager
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.notifications.stack.shared.BUCKET_FOREGROUND_SERVICE
+import com.android.systemui.statusbar.notification.collection.NotifPipeline
+import com.android.systemui.statusbar.notification.collection.NotificationEntry
+import com.android.systemui.statusbar.notification.collection.PipelineEntry
+import com.android.systemui.statusbar.notification.collection.coordinator.dagger.CoordinatorScope
+import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifComparator
+import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifPromoter
+import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
+import com.android.systemui.statusbar.notification.promoted.domain.interactor.PromotedNotificationsInteractor
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
- * Handles sectioning for foreground service notifications.
- * Puts non-min colorized foreground service notifications into the FGS section. See
- * {@link NotifCoordinators} for section ordering priority.
+ * Handles sectioning for foreground service notifications. Puts non-min colorized foreground
+ * service notifications into the FGS section. See [NotifCoordinators] for section ordering
+ * priority.
  */
 @CoordinatorScope
-public class ColorizedFgsCoordinator implements Coordinator {
-    private static final String TAG = "ColorizedCoordinator";
-    private final PromotedNotificationsInteractor mPromotedNotificationsInteractor;
-    private final CoroutineScope mMainScope;
+class ColorizedFgsCoordinator
+@Inject
+constructor(
+    @Application private val mainScope: CoroutineScope,
+    private val promotedNotificationsInteractor: PromotedNotificationsInteractor,
+) : Coordinator {
+    private var orderedPromotedNotifKeys = emptyList<String>()
 
-    private List<String> mOrderedPromotedNotifKeys = Collections.emptyList();
+    override fun attach(pipeline: NotifPipeline) {
+        pipeline.addPromoter(promotedOngoingPromoter)
 
-    @Inject
-    public ColorizedFgsCoordinator(
-            @Application CoroutineScope mainScope,
-            PromotedNotificationsInteractor promotedNotificationsInteractor
-    ) {
-        mPromotedNotificationsInteractor = promotedNotificationsInteractor;
-        mMainScope = mainScope;
+        mainScope.launch {
+            promotedNotificationsInteractor.orderedChipNotificationKeys.collect { keys ->
+                orderedPromotedNotifKeys = keys
+                sectioner.invalidateList("updated orderedPromotedNotifKeys")
+            }
+        }
     }
 
-    @Override
-    public void attach(@NonNull NotifPipeline pipeline) {
-        pipeline.addPromoter(mPromotedOngoingPromoter);
-
-        JavaAdapterKt.collectFlow(mMainScope,
-                mPromotedNotificationsInteractor.getOrderedChipNotificationKeys(),
-                (List<String> keys) -> {
-                    mOrderedPromotedNotifKeys = keys;
-                    mNotifSectioner.invalidateList("updated mOrderedPromotedNotifKeys");
-                });
-    }
-
-    public NotifSectioner getSectioner() {
-        return mNotifSectioner;
-    }
-
-    private final NotifPromoter mPromotedOngoingPromoter = new NotifPromoter("PromotedOngoing") {
-        @Override
-        public boolean shouldPromoteToTopLevel(NotificationEntry child) {
-            return isPromotedOngoing(child);
-        }
-    };
-
-    /**
-     * Puts colorized foreground service and call notifications into its own section.
-     */
-    private final NotifSectioner mNotifSectioner = new NotifSectioner("ColorizedSectioner",
-            NotificationPriorityBucketKt.BUCKET_FOREGROUND_SERVICE) {
-        @Override
-        public boolean isInSection(PipelineEntry entry) {
-            final ListEntry listEntry = entry.asListEntry();
-            if (listEntry == null) {
-                return false;
-            }
-            NotificationEntry notifEntry = listEntry.getRepresentativeEntry();
-            if (notifEntry == null) {
-                return false;
-            }
-            if (BundleUtil.Companion.isClassified(notifEntry)) {
-                return false;
-            }
-            return isRichOngoing(notifEntry) || isPromotedNotifChip(notifEntry);
-        }
-
-        /** get the sort key for any entry in the ongoing section */
-        private int getSortKey(@Nullable NotificationEntry entry) {
-            if (entry == null) return Integer.MAX_VALUE;
-            // Order all promoted notif keys first, using their order in the list
-            final int index = mOrderedPromotedNotifKeys.indexOf(entry.getKey());
-            if (index >= 0) return index;
-            // Next, prioritize promoted ongoing over other notifications
-            return isPromotedOngoing(entry) ? Integer.MAX_VALUE - 1 : Integer.MAX_VALUE;
-        }
-
-        private int getSortKey(PipelineEntry pipelineEntry) {
-            final ListEntry listEntry = pipelineEntry.asListEntry();
-            if (listEntry == null) {
-                return Integer.MAX_VALUE;
-            } else {
-                return getSortKey(listEntry.getRepresentativeEntry());
+    private val promotedOngoingPromoter =
+        object : NotifPromoter("PromotedOngoing") {
+            override fun shouldPromoteToTopLevel(child: NotificationEntry?): Boolean {
+                return child?.isPromotedOngoing == true
             }
         }
 
-        private final NotifComparator mOngoingComparator = new NotifComparator(
-                "OngoingComparator") {
-            @Override
-            public int compare(@NonNull PipelineEntry o1, @NonNull PipelineEntry o2) {
-                return Integer.compare(
-                        getSortKey(o1),
-                        getSortKey(o2)
-                );
+    /** Puts colorized foreground service and call notifications into its own section. */
+    val sectioner =
+        object : NotifSectioner("ColorizedSectioner", BUCKET_FOREGROUND_SERVICE) {
+            override fun isInSection(entry: PipelineEntry): Boolean {
+                val notifEntry = entry.asListEntry()?.representativeEntry ?: return false
+
+                if (BundleUtil.isClassified(notifEntry)) {
+                    return false
+                }
+                return notifEntry.isRichOngoing() || notifEntry.isPromotedNotifChip()
             }
-        };
 
-        @Nullable
-        @Override
-        public NotifComparator getComparator() {
-            return mOngoingComparator;
+            /** get the sort key for any entry in the ongoing section */
+            private fun getSortKey(entry: NotificationEntry?): Int {
+                if (entry == null) return Int.MAX_VALUE
+                // Order all promoted notif keys first, using their order in the list
+                val index = orderedPromotedNotifKeys.indexOf(entry.key)
+                if (index >= 0) return index
+                // Next, prioritize promoted ongoing over other notifications
+                return if (entry.isPromotedOngoing) Int.MAX_VALUE - 1 else Int.MAX_VALUE
+            }
+
+            private fun getSortKey(pipelineEntry: PipelineEntry): Int {
+                return getSortKey(pipelineEntry.asListEntry()?.representativeEntry)
+            }
+
+            private val ongoingComparator =
+                object : NotifComparator("OngoingComparator") {
+                    override fun compare(o1: PipelineEntry, o2: PipelineEntry): Int {
+                        return getSortKey(o1).compareTo(getSortKey(o2))
+                    }
+                }
+
+            override fun getComparator(): NotifComparator {
+                return ongoingComparator
+            }
         }
-    };
 
-    /** Determines if the given notification is a colorized or call notification */
-    public static boolean isRichOngoing(NotificationEntry entry) {
-        return isPromotedOngoing(entry) || isColorizedForegroundService(entry) || isCall(entry);
+    private fun NotificationEntry.isPromotedNotifChip(): Boolean {
+        return this.importance > NotificationManager.IMPORTANCE_MIN &&
+            orderedPromotedNotifKeys.contains(this.key)
     }
 
-    private static boolean isColorizedForegroundService(NotificationEntry entry) {
-        Notification notification = entry.getSbn().getNotification();
-        return notification.isForegroundService()
-                && notification.isColorized()
-                && entry.getImportance() > IMPORTANCE_MIN;
-    }
+    companion object {
+        /** Determines if the given notification is a colorized or call notification */
+        fun NotificationEntry.isRichOngoing(): Boolean {
+            return this.isPromotedOngoing || isColorizedForegroundService() || isCall()
+        }
 
-    private static boolean isPromotedOngoing(NotificationEntry entry) {
-        return entry != null && entry.getSbn().getNotification().isPromotedOngoing();
-    }
+        private fun NotificationEntry.isColorizedForegroundService(): Boolean {
+            val notification = sbn.notification
+            return notification.isForegroundService &&
+                notification.isColorized &&
+                importance > NotificationManager.IMPORTANCE_MIN
+        }
 
-    private static boolean isCall(NotificationEntry entry) {
-        Notification notification = entry.getSbn().getNotification();
-        return entry.getImportance() > IMPORTANCE_MIN
-                && notification.isStyle(Notification.CallStyle.class);
-    }
-
-    private boolean isPromotedNotifChip(NotificationEntry entry) {
-        return entry.getImportance() > IMPORTANCE_MIN
-                && mOrderedPromotedNotifKeys.contains(entry.getKey());
+        private fun NotificationEntry.isCall(): Boolean {
+            val notification = sbn.notification
+            return importance > NotificationManager.IMPORTANCE_MIN &&
+                notification.isStyle(Notification.CallStyle::class.java)
+        }
     }
 }
