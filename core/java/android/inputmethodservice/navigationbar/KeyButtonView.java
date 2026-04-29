@@ -176,6 +176,14 @@ public class KeyButtonView extends ImageView implements ButtonInterface {
     }
 
     @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (visibility != VISIBLE && isPressed()) {
+            setPressed(false);
+        }
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent ev) {
         final boolean showSwipeUI = false; // mOverviewProxyService.shouldShowSwipeUpUI();
         final int action = ev.getAction();
