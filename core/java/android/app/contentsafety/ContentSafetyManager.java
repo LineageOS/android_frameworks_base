@@ -28,7 +28,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
-import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
@@ -568,6 +567,20 @@ public final class ContentSafetyManager {
     public static void clearCache() {
         IpcDataCache.invalidateCache(IpcDataCache.MODULE_SYSTEM, CACHE_MODULE);
         Log.d(TAG, "MIME types cache invalidated");
+    }
+
+    /**
+     * Called to cancel content classification for the provided {@link LocusId}s.
+     * @param locusIds list of content IDs for which classification should be cancelled
+     */
+    @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
+    @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
+    public void cancelClassification(@NonNull List<LocusId> locusIds) {
+        try {
+            mService.cancelClassification(locusIds);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**

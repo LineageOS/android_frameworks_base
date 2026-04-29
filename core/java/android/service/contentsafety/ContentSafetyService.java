@@ -33,6 +33,7 @@ import android.annotation.TestApi;
 import android.app.Service;
 import android.app.contentsafety.ContentSafetyManager;
 import android.content.Intent;
+import android.content.LocusId;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.IBinder;
@@ -139,6 +140,17 @@ public abstract class ContentSafetyService extends Service {
                 }
 
                 @Override
+                @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)
+                public void cancelClassification(List<LocusId> locusIds) {
+                    mHandler.executeOrSendMessage(
+                            obtainMessage(
+                                    ContentSafetyService::onCancelClassification,
+                                    ContentSafetyService.this,
+                                    locusIds));
+
+                }
+
+                @Override
                 public void notifySandboxedServiceConnected() {
                     mHandler.executeOrSendMessage(
                             obtainMessage(
@@ -241,6 +253,12 @@ public abstract class ContentSafetyService extends Service {
     public List<String> onGetSupportedMimeTypes() {
         return Collections.emptyList();
     }
+
+    /**
+     * Called to cancel content classification for the provided content {@link LocusId}s.
+     */
+    @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
+    public void onCancelClassification(@NonNull List<LocusId> locusIds) {};
 
     /**
      * Invoked when a new instance of the remote sandboxed service is created. This method should
