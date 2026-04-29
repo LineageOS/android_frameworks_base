@@ -420,14 +420,20 @@ RENDERTHREAD_TEST(RenderNodeDrawable, emptyReceiver) {
     EXPECT_EQ(2, canvas.getDrawCounter());
 }
 
+/*
+ * TODO(b/506208928): SkSurface_Base should not be extended directly. Tests using DeferLayer will
+ *  have to be rewritten without this dependency.
+ */
+
+/*
 RENDERTHREAD_TEST(RenderNodeDrawable, projectionHwLayer) {
-    /* R is backward projected on B and C is a layer.
-                A
-               / \
-              B   C
-                  |
-                  R
-    */
+    // R is backward projected on B and C is a layer.
+    //          A
+    //         / \
+    //        B   C
+    //            |
+    //            R
+
     static const int SCROLL_X = 5;
     static const int SCROLL_Y = 10;
     static const int CANVAS_WIDTH = 400;
@@ -551,6 +557,7 @@ RENDERTHREAD_TEST(RenderNodeDrawable, projectionHwLayer) {
     // clean up layer pointer, so we can safely destruct RenderNode
     child->setLayerSurface(nullptr);
 }
+ */
 
 RENDERTHREAD_TEST(RenderNodeDrawable, projectionChildScroll) {
     /* R is backward projected on B.
