@@ -17,8 +17,10 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
+import android.graphics.Rect
 import android.tools.Rotation
 import android.tools.device.apphelpers.BrowserAppHelper
+import android.tools.helpers.WindowUtils
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
@@ -27,6 +29,7 @@ import com.android.server.wm.flicker.helpers.AppToWebAppHelper
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.window.flags.Flags
 import com.android.wm.shell.Utils
+import com.android.wm.shell.flicker.utils.isCascadingEffectApplied
 import org.junit.After
 import org.junit.Assume
 import org.junit.Before
@@ -73,6 +76,16 @@ abstract class OpenAppInBrowser(val rotation: Rotation = Rotation.ROTATION_0) :
             .StateSyncBuilder()
             .withAppTransitionIdle()
             .withTopVisibleApp(browserApp)
+            .add("cascading effect applied at end") {
+                val newBounds = it.wmState.getTaskForActivity(browserApp)?.bounds ?: Rect()
+                val prevBounds = it.wmState.getTaskForActivity(testApp)?.bounds
+                isCascadingEffectApplied(
+                    newBounds,
+                    prevBounds,
+                    rotation,
+                    WindowUtils.defaultDisplayDpi,
+                )
+            }
             .waitForAndVerify()
     }
 
