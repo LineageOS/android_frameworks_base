@@ -197,4 +197,23 @@ class ListOfStringPolicyHandlerTest {
                 )
         }
     }
+
+    @Test
+    fun setPolicyUnchecked_maxListLength_shouldRejectLongerLists() {
+        val metadataWithMaxListLength = ListOfStringPolicy.metadata.copy(maxListLength = 2)
+        val handler = createHandler(metadata = metadataWithMaxListLength)
+
+        val exception =
+            assertFailsWith<IllegalArgumentException> {
+                handler.setPolicyUnchecked(
+                    anyCaller,
+                    anyScope,
+                    PolicyValueTransport.listOfStringField(listOf("a", "b", "c")),
+                )
+            }
+        assertThat(exception.message)
+            .contains(
+                "The list size is 3, which is larger than the maximum allowed list length 2 for policy ${ListOfStringPolicy.name}"
+            )
+    }
 }

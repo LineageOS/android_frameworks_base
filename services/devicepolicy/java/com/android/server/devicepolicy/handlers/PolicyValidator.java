@@ -226,6 +226,16 @@ public abstract class PolicyValidator<T> {
                         "Empty list is not allowed for policy " + policy.getId().getId());
             }
 
+            if (value.size() > listPolicy.getMaxListLength()) {
+                throw new IllegalArgumentException(
+                        "The list size is "
+                                + value.size()
+                                + ", which is larger than the maximum allowed list length "
+                                + listPolicy.getMaxListLength()
+                                + " for policy "
+                                + policy.getId().getId());
+            }
+
             var elementValidator = getInstance(listPolicy.getElementMetadata());
             for (T element : value) {
                 elementValidator.validate(element, listPolicy.getElementMetadata());
