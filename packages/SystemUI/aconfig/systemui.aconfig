@@ -171,6 +171,13 @@ flag {
 }
 
 flag {
+  name: "communal_floating_edit_menu"
+  namespace: "systemui"
+  description: "Fixes a accessibility bug with a floating menu when communal is in edit mode to reorder a widget, open widget settings and remove a widget"
+  bug: "431645179"
+}
+
+flag {
   name: "communal_responsive_grid"
   namespace: "systemui"
   description: "Enables responsive grid on glanceable hub"
