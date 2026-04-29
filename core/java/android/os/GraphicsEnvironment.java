@@ -726,9 +726,12 @@ public class GraphicsEnvironment {
                     // No persist choice, so check readonly
                     setupANGLE = SystemProperties.get(PROPERTY_RO_HARDWARE_EGL)
                                         .equals(ANGLE_DRIVER_NAME);
-                    if (!setupANGLE) {
-                        // We are using readonly choice and it is not ANGLE, inform the loader
-                        nativeSetAngleInfo("", true, packageName, null);
+
+                    if (!android.os.Flags.doNotSetNativeDriverOptionForDefaultAngleQueryResult()) {
+                        if (!setupANGLE) {
+                            // We are using readonly choice and it is not ANGLE, inform the loader
+                            nativeSetAngleInfo("", true, packageName, null);
+                        }
                     }
                 }
 
