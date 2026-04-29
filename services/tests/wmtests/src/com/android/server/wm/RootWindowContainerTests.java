@@ -334,11 +334,11 @@ public class RootWindowContainerTests extends WindowTestsBase {
         assertEquals(2, freeformTasks[1].mLayerRank);
         assertEquals(3, freeformTasks[0].mLayerRank);
         assertFalse("Top doesn't need perceptible hint", (processes[2].getActivityStateFlags()
-                & WindowProcessController.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
         assertTrue((processes[1].getActivityStateFlags()
-                & WindowProcessController.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
         assertTrue((processes[0].getActivityStateFlags()
-                & WindowProcessController.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
 
         // Make task2 occlude half of task0.
         clearInvocations(mAtm);
@@ -347,9 +347,9 @@ public class RootWindowContainerTests extends WindowTestsBase {
         // The process of task0 will demote from perceptible to visible.
         final int stateFlags0 = processes[0].getActivityStateFlags();
         assertTrue((stateFlags0
-                & WindowProcessController.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE) != 0);
         assertFalse((stateFlags0
-                & WindowProcessController.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
         verify(mAtm).updateOomAdj();
     }
 

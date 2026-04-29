@@ -372,24 +372,24 @@ public class WindowProcessControllerTests extends WindowTestsBase {
         mWpc.onStartActivity(0 /* topProcessState */, activity.info);
         int flags = mWpc.getActivityStateFlags();
         assertEquals(1 /* minTaskLayer */,
-                flags & WindowProcessController.ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER);
-        final int visibleFlags = WindowProcessController.ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | WindowProcessController.ACTIVITY_STATE_FLAG_IS_WINDOW_VISIBLE
-                | WindowProcessController.ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_TASK;
+                flags & ActivityStateFlags.ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER);
+        final int visibleFlags = ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE
+                | ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_WINDOW_VISIBLE
+                | ActivityStateFlags.ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_TASK;
         assertEquals(visibleFlags,
-                flags & ~WindowProcessController.ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER);
+                flags & ~ActivityStateFlags.ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER);
 
         activity.setVisibleRequested(false);
         activity.setState(PAUSED, "test");
-        final int exclusiveFlags = WindowProcessController.ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | WindowProcessController.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED
-                | WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING;
+        final int exclusiveFlags = ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE
+                | ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED
+                | ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
         flags = mWpc.getActivityStateFlags() & exclusiveFlags;
-        assertEquals(WindowProcessController.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED, flags);
+        assertEquals(ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED, flags);
 
         activity.setState(STOPPING, "test");
         flags = mWpc.getActivityStateFlags() & exclusiveFlags;
-        assertEquals(WindowProcessController.ACTIVITY_STATE_FLAG_IS_STOPPING, flags);
+        assertEquals(ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING, flags);
 
         activity.setState(STOPPED, "test");
         flags = mWpc.getActivityStateFlags() & exclusiveFlags;
@@ -399,7 +399,7 @@ public class WindowProcessControllerTests extends WindowTestsBase {
         activity.setState(RESUMED, "test");
         activity.makeInvisible();
         flags = mWpc.getActivityStateFlags() & exclusiveFlags;
-        assertEquals(WindowProcessController.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED, flags);
+        assertEquals(ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED, flags);
     }
 
     @Test
