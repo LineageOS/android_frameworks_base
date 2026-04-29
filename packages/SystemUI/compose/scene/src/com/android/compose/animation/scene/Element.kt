@@ -71,7 +71,7 @@ import com.android.compose.animation.scene.transformation.TransformationWithRang
 import com.android.compose.animation.scene.transformation.TransformedElementPropertyTransformation
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
-import com.android.systemui.Flags
+import com.android.systemui.Flags as SysUiFlags
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -172,7 +172,7 @@ internal fun Modifier.element(
     currentTransitionStates: () -> List<List<TransitionState>>,
 ): Modifier {
     val currentTransitionStates =
-        if (Flags.stlNoTransitionReadDuringElementComposition()) {
+        if (SysUiFlags.stlNoTransitionReadDuringElementComposition()) {
             currentTransitionStates
         } else {
             // Read the current transitions during composition. We use a TransitionStateProvider
@@ -625,7 +625,7 @@ internal class ElementNode(
                 )
             when (localTransition) {
                 is TransitionState.Idle ->
-                    assignState(ancestor.inContent, localTransition.currentScene)
+                    assignState(ancestor.inContent, localTransition.currentScene, true)
                 is TransitionState.Transition.ChangeScene ->
                     assignState(ancestor.inContent, localTransition.currentScene)
                 is TransitionState.Transition.ReplaceOverlay ->
@@ -641,11 +641,21 @@ internal class ElementNode(
         }
     }
 
-    private fun assignState(toContent: ContentKey, fromContent: ContentKey) {
+    private fun assignState(
+        toContent: ContentKey,
+        fromContent: ContentKey,
+        allowRemove: Boolean = false,
+    ) {
         val fromState = element.stateByContent[fromContent]
         if (fromState != null) {
             element.stateByContent[toContent] = fromState
-        } else {
+        } else if (!Flags.redesignElementState()) {
+            element.stateByContent.remove(toContent)
+        } else if (allowRemove) {
+            // We allow removal of the ancestor state only when we settle in Idle. This is because
+            // during transitions we still want to keep the state visible in the ancestor even
+            // when currentScene does not contain the element anymore, but it can still be present
+            // in one of the transitioning contents.
             element.stateByContent.remove(toContent)
         }
     }
