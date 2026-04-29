@@ -24,9 +24,12 @@ import android.content.ContentProvider;
 import android.content.Context;
 import android.content.IContentProvider;
 import android.content.pm.ApplicationInfo;
+import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.ServiceManager;
 import android.os.ServiceManager.ServiceNotFoundException;
+import android.os.SystemProperties;
 import android.platform.test.ravenwood.RavenwoodDriver;
 import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodErrorHandler;
@@ -35,6 +38,7 @@ import android.platform.test.ravenwood.RavenwoodSettingsProvider;
 import android.platform.test.ravenwood.RavenwoodSystemServer;
 import android.platform.test.ravenwood.RavenwoodUtils;
 import android.provider.Settings;
+import android.util.DisplayMetrics;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -130,6 +134,8 @@ public final class RavenwoodAppDriver {
 
         RavenwoodSystemServer.init(mSystemContextImpl);
 
+        initializeConfiguration();
+
         // We want to do it ASAP, but it depends on RavenwoodSystemServer.init(), so we can't
         // move it above.
         initializeCompatIds();
@@ -188,6 +194,11 @@ public final class RavenwoodAppDriver {
 
         mInstrumentation.onCreate(Bundle.EMPTY);
         mInstrumentation.callApplicationOnCreate(application);
+
+        Log.i(TAG, "RavenwoodAppDriver: global config="
+                + ResourcesManager.getInstance().getConfiguration());
+        Log.i(TAG, "RavenwoodAppDriver: system context config="
+                + mSystemContextImpl.getResources().getConfiguration());
 
         // Register a stub settings provider that always return nothing
         mSettingsProvider = new RavenwoodSettingsProvider();
@@ -381,5 +392,35 @@ public final class RavenwoodAppDriver {
     public void reset() {
         InstrumentationRegistry.registerInstance(mInstrumentation, Bundle.EMPTY);
         mSettingsProvider.reset();
+    }
+
+    public int getDisplayLogicalWidth() {
+        return SystemProperties.getInt("ro.ravenwood.display.logical_width", 100);
+    }
+
+    public int getDisplayLogicalHeight() {
+        return SystemProperties.getInt("ro.ravenwood.display.logical_height", 100);
+    }
+
+    public int getDisplayAppWidth() {
+        return SystemProperties.getInt("ro.ravenwood.display.app_width", 100);
+    }
+
+    public int getDisplayAppHeight() {
+        return SystemProperties.getInt("ro.ravenwood.display.app_height", 100);
+    }
+
+    private void initializeConfiguration() {
+        int w = getDisplayLogicalWidth();
+        int h = getDisplayLogicalHeight();
+
+        var config = new Configuration();
+        config.windowConfiguration.setBounds(new Rect(0, 0, w, h));
+        config.windowConfiguration.setAppBounds(new Rect(0, 0, w, h));
+        config.windowConfiguration.setMaxBounds(new Rect(0, 0, w, h));
+        config.densityDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
+        config.orientation = Configuration.ORIENTATION_PORTRAIT;
+
+        ResourcesManager.getInstance().applyConfigurationToResources(config, null);
     }
 }

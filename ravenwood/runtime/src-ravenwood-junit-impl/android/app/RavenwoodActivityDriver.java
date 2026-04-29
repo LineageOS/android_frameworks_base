@@ -21,6 +21,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.Looper;
 import android.platform.test.ravenwood.RavenwoodDriver;
 import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodExperimentalApiChecker;
@@ -124,6 +125,17 @@ public class RavenwoodActivityDriver {
         Log.i(TAG, "Activity: instantiating: id=#" + id + " class=" + clazz);
         T activity = (T) clazz.getConstructor().newInstance();
         mLiveActivities.put(activity, id);
+
+        // Create the ActivityClientRecord and add it to ActivityThread.
+        ActivityThread at = RavenwoodAppDriver.getInstance().getActivityThread();
+        ActivityThread.ActivityClientRecord r = new ActivityThread.ActivityClientRecord();
+        r.token = token;
+        r.activity = activity;
+        r.intent = intent;
+        r.activityInfo = activityInfo;
+        r.packageInfo = appImpl.mPackageInfo;
+        ActivityThread_ravenwood.addActivity(at, token, r);
+
         activity.attach(
                 activityContextImpl,
                 appImpl.mMainThread,
@@ -152,10 +164,16 @@ public class RavenwoodActivityDriver {
 
         Bundle savedInstanceState = null;
         activity.performCreate(savedInstanceState);
+        ActivityThread_ravenwood.setActivityState(r,
+                android.app.servertransaction.ActivityLifecycleItem.ON_CREATE);
         activity.performStart("Called by Ravenwood");
+        ActivityThread_ravenwood.setActivityState(r,
+                android.app.servertransaction.ActivityLifecycleItem.ON_START);
         activity.onPostCreate(savedInstanceState);
         activity.performResume(false, // Followed by pause
                 "Called by Ravenwood");
+        ActivityThread_ravenwood.setActivityState(r,
+                android.app.servertransaction.ActivityLifecycleItem.ON_RESUME);
         // ActivityController has
         // "emulate logic of ActivityThread#handleResumeActivity"
 
@@ -184,6 +202,33 @@ public class RavenwoodActivityDriver {
 
         return activity;
     }
+
+    /**
+     * Finish an activity.
+     */
+    public void finishActivity(android.os.IBinder token) {
+        Log.i(TAG, "finishActivity: token=" + token);
+        Runnable runnable = () -> {
+            ActivityThread at = ActivityThread.currentActivityThread();
+            if (at == null) {
+                Log.w(TAG, "finishActivity: ActivityThread.currentActivityThread() is null");
+                return;
+            }
+            ActivityThread.ActivityClientRecord r = at.getActivityClient(token);
+            if (r != null) {
+                Log.i(TAG, "finishActivity: destroying " + r.activity);
+                at.handleDestroyActivity(r, true, false, "Ravenwood:finishActivity");
+            } else {
+                Log.w(TAG, "finishActivity: ActivityClientRecord not found for token: " + token);
+            }
+        };
+        if (Looper.getMainLooper() == Looper.myLooper()) {
+            runnable.run();
+        } else {
+            RavenwoodUtils.runOnMainThreadAsAsyncAndWait(runnable::run);
+        }
+    }
+
 
     /**
      * Dump all live activities.
