@@ -356,7 +356,7 @@ public class RavenwoodSystemServer {
                             int resIdx = isRelayout2 ? 9 : 8;
                             fillWindowRelayoutResult((WindowRelayoutResult) args[resIdx],
                                     (int) args[2], (int) args[3]);
-                            if (isRelayout2) {
+                            if (isRelayout2 && args[8] != null) {
                                 SurfaceControl_ravenwood.setNativeObject(
                                         (SurfaceControl) args[8], 1);
                             }

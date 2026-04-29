@@ -302,6 +302,7 @@ public final class RavenwoodAppDriver {
         ai.uid = env.getUid();
         ai.targetSdkVersion = env.getTargetSdkLevel();
         ai.packageName = packageName;
+        ai.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
 
         ai.dataDir = env.getAppDataDir(packageName).getAbsolutePath();
         ai.credentialProtectedDataDir = ai.dataDir;
