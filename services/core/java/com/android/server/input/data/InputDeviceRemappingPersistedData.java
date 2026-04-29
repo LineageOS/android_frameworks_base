@@ -59,6 +59,11 @@ final class InputDeviceRemappingPersistedData extends PersistedData<InputDeviceR
     }
 
     @Override
+    public StorageType getStorageType() {
+        return StorageType.DEVICE_ENCRYPTED;
+    }
+
+    @Override
     @NonNull
     public List<InputDeviceRemappingData> readListFromXml(@NonNull TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {

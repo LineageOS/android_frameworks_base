@@ -220,4 +220,9 @@ public final class PeripheralCustomizationPersistedData
             serializer.endTag(null, TAG_PERIPHERAL);
         }
     }
+
+    @Override
+    public StorageType getStorageType() {
+        return StorageType.CREDENTIAL_ENCRYPTED;
+    }
 }

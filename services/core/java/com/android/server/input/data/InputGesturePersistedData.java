@@ -55,6 +55,11 @@ final class InputGesturePersistedData extends PersistedData<InputGestureData> {
         super("input_gestures");
     }
 
+    @Override
+    public StorageType getStorageType() {
+        return StorageType.DEVICE_ENCRYPTED;
+    }
+
     /**
      * Parses the given input and returns the list of {@link InputGestureData} objects.
      * This parsing happens on a best effort basis. If invalid data exists in the given payload

@@ -26,13 +26,30 @@ class TestDataStore {
 
     private class FakeFileInjector : InputDataStore.FileInjector() {
         private val fileMap: MutableMap<String, AtomicFile> = mutableMapOf()
+        private val storageTypeMap: MutableMap<String, PersistedData.StorageType> = mutableMapOf()
 
-        override fun getAtomicFileForUserId(userId: Int, fileName: String): AtomicFile {
-            val key = userId.toString() + "_" + fileName
-            if (!fileMap.containsKey(key)) {
-                fileMap[key] = AtomicFile(File.createTempFile(fileName, ".xml"))
+        override fun getAtomicFileForUserId(
+            userId: Int,
+            fileName: String,
+            storageType: PersistedData.StorageType,
+        ): AtomicFile {
+            val key = "${userId}_$fileName"
+
+            if (fileMap.containsKey(key)) {
+                val existingType = storageTypeMap[key]
+                if (existingType != storageType) {
+                    throw IllegalStateException(
+                        "Conflict: Filename '$fileName' is already cached with storage type " +
+                            "$existingType, but requested with $storageType"
+                    )
+                }
+                return fileMap[key]!!
             }
-            return fileMap[key]!!
+
+            val file = AtomicFile(File.createTempFile(fileName, ".xml"))
+            fileMap[key] = file
+            storageTypeMap[key] = storageType
+            return file
         }
 
         fun clear() {
@@ -40,6 +57,7 @@ class TestDataStore {
                 file.delete()
             }
             fileMap.clear()
+            storageTypeMap.clear()
         }
     }
 

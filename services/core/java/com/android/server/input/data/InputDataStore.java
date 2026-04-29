@@ -86,7 +86,8 @@ public final class InputDataStore {
     public <T> List<T> loadData(int userId, PersistedData<T> persistedData) {
         final String fileName = persistedData.getFileName();
         List<T> dataList;
-        try (final InputStream inputStream = mFileInjector.openRead(userId, fileName)) {
+        final PersistedData.StorageType storageType = persistedData.getStorageType();
+        try (InputStream inputStream = mFileInjector.openRead(userId, fileName, storageType)) {
             dataList = persistedData.readData(inputStream, false);
         } catch (FileNotFoundException exception) {
             // There are valid reasons for the file to be missing, such as shortcuts having not
@@ -95,15 +96,15 @@ public final class InputDataStore {
         } catch (IOException exception) {
             // In case we are unable to read from the file on disk or another IO operation error,
             // fail gracefully.
-            Slog.e(TAG,
-                    "Failed to read from " + mFileInjector.getAtomicFileForUserId(userId, fileName),
+            Slog.e(TAG, "Failed to read from "
+                    + mFileInjector.getAtomicFileForUserId(userId, fileName, storageType),
                     exception);
             return List.of();
         } catch (Exception exception) {
             // In the case of any other exception, we want it to bubble up as this would be due
             // to malformed trusted XML data.
-            throw new RuntimeException(
-                    "Failed to read from " + mFileInjector.getAtomicFileForUserId(userId, fileName),
+            throw new RuntimeException("Failed to read from "
+                    + mFileInjector.getAtomicFileForUserId(userId, fileName, storageType),
                     exception);
         }
         return dataList;
@@ -132,16 +133,17 @@ public final class InputDataStore {
     public <T> void saveData(int userId, List<T> dataList,
                              PersistedData<T> persistedData) {
         final String fileName = persistedData.getFileName();
+        final PersistedData.StorageType storageType = persistedData.getStorageType();
         FileOutputStream outputStream = null;
         try {
-            outputStream = mFileInjector.startWrite(userId, fileName);
+            outputStream = mFileInjector.startWrite(userId, fileName, storageType);
             persistedData.writeData(outputStream, false, dataList);
-            mFileInjector.finishWrite(userId, fileName, outputStream, true);
+            mFileInjector.finishWrite(userId, fileName, outputStream, true, storageType);
         } catch (IOException e) {
             Slog.e(TAG,
                     "Failed to write to file " + mFileInjector.getAtomicFileForUserId(
-                            userId, persistedData.getFileName()), e);
-            mFileInjector.finishWrite(userId, fileName, outputStream, false);
+                            userId, persistedData.getFileName(), storageType), e);
+            mFileInjector.finishWrite(userId, fileName, outputStream, false, storageType);
         }
     }
 
@@ -190,31 +192,50 @@ public final class InputDataStore {
     static class FileInjector {
         private final Map<String, AtomicFile> mAtomicFileMap = new HashMap<>();
 
-        private InputStream openRead(int userId, String fileName) throws FileNotFoundException {
-            return getAtomicFileForUserId(userId, fileName).openRead();
+        private InputStream openRead(int userId, String fileName,
+                PersistedData.StorageType storageType) throws FileNotFoundException {
+            return getAtomicFileForUserId(userId, fileName, storageType).openRead();
         }
 
-        private FileOutputStream startWrite(int userId, String fileName) throws IOException {
-            return getAtomicFileForUserId(userId, fileName).startWrite();
+        private FileOutputStream startWrite(int userId, String fileName,
+                PersistedData.StorageType storageType) throws IOException {
+            return getAtomicFileForUserId(userId, fileName, storageType).startWrite();
         }
 
-        private void finishWrite(int userId, String fileName, FileOutputStream os,
-                boolean success) {
+        private void finishWrite(int userId, String fileName, FileOutputStream stream,
+                boolean success, PersistedData.StorageType storageType) {
+            AtomicFile file = getAtomicFileForUserId(userId, fileName, storageType);
             if (success) {
-                getAtomicFileForUserId(userId, fileName).finishWrite(os);
+                file.finishWrite(stream);
             } else {
-                getAtomicFileForUserId(userId, fileName).failWrite(os);
+                file.failWrite(stream);
             }
         }
 
-        AtomicFile getAtomicFileForUserId(int userId, String fileName) {
+        AtomicFile getAtomicFileForUserId(int userId, String fileName,
+                PersistedData.StorageType storageType) {
             String key = userId + "_" + fileName;
-            if (!mAtomicFileMap.containsKey(key)) {
-                mAtomicFileMap.put(key, new AtomicFile(new File(
-                        Environment.buildPath(Environment.getDataSystemDeDirectory(userId),
-                                INPUT_MANAGER_DIRECTORY), fileName + ".xml")));
+            File expectedDirectory = (storageType == PersistedData.StorageType.CREDENTIAL_ENCRYPTED)
+                    ? Environment.getDataSystemCeDirectory(userId)
+                    : Environment.getDataSystemDeDirectory(userId);
+            File expectedFile = new File(
+                    Environment.buildPath(expectedDirectory, INPUT_MANAGER_DIRECTORY),
+                    fileName + ".xml");
+
+            if (mAtomicFileMap.containsKey(key)) {
+                AtomicFile cachedFile = mAtomicFileMap.get(key);
+                if (!cachedFile.getBaseFile().equals(expectedFile)) {
+                    throw new IllegalStateException("Conflict: Filename '" + fileName
+                        + "' is already cached in a different storage location. "
+                        + "Cached: " + cachedFile.getBaseFile().getAbsolutePath()
+                        + ", Requested: " + expectedFile.getAbsolutePath());
+                }
+                return cachedFile;
             }
-            return mAtomicFileMap.get(key);
+
+            AtomicFile atomicFile = new AtomicFile(expectedFile);
+            mAtomicFileMap.put(key, atomicFile);
+            return atomicFile;
         }
     }
 }
