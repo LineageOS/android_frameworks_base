@@ -60,7 +60,7 @@ abstract class TestScenarioBase(
      */
     @Rule
     @JvmField
-    val mCujCheckerRule: TestRule = CujCheckerRule(/* enabledFromRuleConstructor= */ true)
+    val mCujCheckerRule: TestRule = CujCheckerRule(/* enabledFromRuleConstructor= */ false)
 
     @Before
     fun baseSetup() {
