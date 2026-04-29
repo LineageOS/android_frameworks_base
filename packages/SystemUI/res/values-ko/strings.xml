@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"항상 허용"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"이번만 허용"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"취소"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"<xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>의 알 수 없는 기기"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"알 수 없는 기기 [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"보기"</string>
     <string name="always_use_device" msgid="210535878779644679">"<xliff:g id="USB_DEVICE">%2$s</xliff:g>이(가) 연결되면 항상 <xliff:g id="APPLICATION">%1$s</xliff:g> 열기"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"<xliff:g id="USB_ACCESSORY">%2$s</xliff:g>이(가) 연결되면 항상 <xliff:g id="APPLICATION">%1$s</xliff:g> 열기"</string>
@@ -222,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱 공유가 중지되었습니다. 화면이 누구와도 공유되지 않습니다."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"<xliff:g id="TAB_TITLE">%1$s</xliff:g> 탭 공유가 중지되었습니다. 화면이 누구와도 공유되지 않습니다."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g> 디스플레이 공유가 중지되었습니다. 화면이 누구와도 공유되지 않습니다."</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"공유 버튼입니다. 사용 중지되어 있습니다. 공유할 앱, 탭 또는 디스플레이를 선택하세요."</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"공유가 사용 설정되어 있습니다. <xliff:g id="ITEM">%1$s</xliff:g> 항목이 선택되었습니다. 공유를 시작하려면 Enter 키를 누르세요."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> 항목입니다. 선택되지 않았습니다. 선택하려면 Enter 키를 누르세요."</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> 항목이 선택되었습니다. 공유를 시작하려면 공유 버튼으로 이동하세요."</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"탭 오디오 사용 설정"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"탭 오디오 사용 중지"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"창 스크린샷 찍기"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"창 녹화"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"선택한 영역 스크린샷 찍기"</string>
@@ -707,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"충전하는 동안 즐겨 찾는 위젯과 화면 보호기를 표시하세요."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"시작"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"충전 중에 즐겨찾는 화면 보호기 표시"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"드림 선택"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"화면 보호기 선택"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> 수정"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱으로 이동"</string>
@@ -1705,7 +1698,7 @@
     <string name="shortcutHelper_category_split_screen" msgid="1159669813444812244">"화면 분할"</string>
     <string name="shortcutHelper_category_accessibility" msgid="8068337792277570938">"접근성"</string>
     <string name="shortcut_helper_category_input" msgid="8674018654124839566">"입력"</string>
-    <string name="shortcut_helper_category_app_shortcuts" msgid="8010249408308587117">"앱 단축키"</string>
+    <string name="shortcut_helper_category_app_shortcuts" msgid="8010249408308587117">"앱 바로가기"</string>
     <string name="shortcut_helper_category_current_app_shortcuts" msgid="4017840565974573628">"현재 앱"</string>
     <string name="shortcut_helper_category_a11y" msgid="6314444792641773464">"접근성"</string>
     <string name="shortcut_helper_title" msgid="8567500639300970049">"키보드 단축키"</string>

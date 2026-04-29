@@ -220,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"অ্যাপ শেয়ার করা বন্ধ করা হয়েছে: <xliff:g id="APP_NAME">%1$s</xliff:g>। কারও সাথে স্ক্রিন শেয়ার করা হয়নি।"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"ট্যাব শেয়ারিং বন্ধ করা হয়েছে: <xliff:g id="TAB_TITLE">%1$s</xliff:g>। কারও সাথে স্ক্রিন শেয়ার করা হয়নি।"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"ডিসপ্লে শেয়ারিং বন্ধ করা হয়েছে: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>। কারও সাথে স্ক্রিন শেয়ার করা হয়নি।"</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"\'শেয়ার করুন\' বোতাম বন্ধ আছে। শেয়ার করার জন্য অ্যাপ, ট্যাব বা ডিসপ্লে বেছে নিন।"</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"শেয়ারিং করা চালু আছে <xliff:g id="ITEM">%1$s</xliff:g> বেছে নেওয়া হয়েছে। শেয়ার করা শুরু করতে Enter প্রেস করুন।"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. বেছে নেওয়া হয়নি। বেছে নিতে Enter প্রেস করুন।"</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> বেছে নেওয়া হয়েছে। শেয়ার করা শুরু করতে \'শেয়ার করুন\' বোতামে নেভিগেট করুন।"</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"ট্যাব অডিও চালু আছে"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"ট্যাব অডিও বন্ধ আছে"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"উইন্ডোর স্ক্রিনশট নিন"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"উইন্ডো রেকর্ড করুন"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"বেছে নেওয়া অংশের স্ক্রিনশট নিন"</string>
@@ -705,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"চার্জ করার সময় আপনার পছন্দের উইজেট এবং স্ক্রিন সেভার অ্যাক্সেস করুন।"</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"শুরু করা যাক"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"চার্জিংয়ের সময় আপনার পছন্দের স্ক্রিন সেভার দেখুন"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"ড্রিম বেছে নিন"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"স্ক্রিন সেভার বেছে নিন"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> এডিট করুন"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g>-এ যান"</string>

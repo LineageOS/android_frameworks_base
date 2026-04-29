@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Permet sempre"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Només aquesta vegada"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Cancel·la"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"Dispositiu desconegut de <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"Dispositiu desconegut [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>: <xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"Mostra"</string>
     <string name="always_use_device" msgid="210535878779644679">"Obre sempre <xliff:g id="APPLICATION">%1$s</xliff:g> quan es connecti <xliff:g id="USB_DEVICE">%2$s</xliff:g>"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Obre sempre <xliff:g id="APPLICATION">%1$s</xliff:g> quan es connecti <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>"</string>
@@ -222,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"S\'ha deixat de compartir l\'aplicació <xliff:g id="APP_NAME">%1$s</xliff:g>. La pantalla no s\'ha compartit amb ningú."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"S\'ha deixat de compartir la pestanya <xliff:g id="TAB_TITLE">%1$s</xliff:g>. La pantalla no s\'ha compartit amb ningú."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"S\'ha deixat de compartir la pantalla <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. La pantalla no s\'ha compartit amb ningú."</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Botó Comparteix. Desactivat. Selecciona l\'aplicació, la pestanya o la pantalla que vols compartir."</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Compartició activada. S\'ha seleccionat <xliff:g id="ITEM">%1$s</xliff:g>. Prem Retorn per començar a compartir."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. No s\'ha seleccionat. Prem Retorn per seleccionar."</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"S\'ha seleccionat <xliff:g id="ITEM_NAME">%1$s</xliff:g>. Navega fins al botó de compartició per començar a compartir."</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"L\'àudio de la pestanya està activat"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"L\'àudio de la pestanya està desactivat"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Fes una captura de pantalla de la finestra"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Grava la finestra"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Fes una captura de pantalla de l\'àrea seleccionada"</string>
@@ -707,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"Accedeix als teus widgets i estalvis de pantalla preferits mentre es carrega."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Som-hi"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Mostra els teus estalvis de pantalla preferits durant la càrrega"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Selecciona un somni"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Tria un estalvi de pantalla"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Edita <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Ves a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>

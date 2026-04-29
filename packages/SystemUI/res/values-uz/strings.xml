@@ -220,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Ilova ulashuvi toʻxtatildi: <xliff:g id="APP_NAME">%1$s</xliff:g>. Ekran hech kim bilan ulashilmadi."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Varaq ulashuvi toʻxtatildi: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Ekran hech kim bilan ulashilmadi."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Displey ulashuvi toʻxtatildi: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Ekran hech kim bilan ulashilmadi."</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Ulashish tugmasi. Oʻchiq. Ulashish uchun ilova, varaq yoki displeyni tanlang."</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Ulashish yoniq. <xliff:g id="ITEM">%1$s</xliff:g> tanlandi. Ulashishni boshlash uchun Enter tugmasini bosing."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Tanlanmagan. Tanlash uchun Enter tugmasini bosing."</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> tanlandi. Ulashishni boshlash uchun ulashish tugmasiga kiring."</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"Varaq audiosi yoniq"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"Varaq audiosi oʻchiq"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Oynadan skrinshot olish"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Oynani yozib olish"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Tanlangan hududdan skrinshot olish"</string>
@@ -705,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"Quvvatlash paytida sevimli vidjetlar va ekran lavhalaridan foydalaning."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Boshlash"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Quvvatlash paytida sevimli ekran lavhalari koʻrsatilsin"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Orzuni tanlang"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Ekran lavhasini tanlang"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Tahrirlash: <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> sahifasini ochish"</string>

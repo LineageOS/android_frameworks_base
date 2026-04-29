@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Միշտ թույլատրել"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Միայն այս անգամ"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Չեղարկել"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"Անհայտ սարք <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>-ից"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"Անհայտ սարք [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"Դիտել"</string>
     <string name="always_use_device" msgid="210535878779644679">"Միշտ բացել <xliff:g id="APPLICATION">%1$s</xliff:g> հավելվածը, երբ <xliff:g id="USB_DEVICE">%2$s</xliff:g> լրասարքը միացված է"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Միշտ բացել <xliff:g id="APPLICATION">%1$s</xliff:g> հավելվածը, երբ <xliff:g id="USB_ACCESSORY">%2$s</xliff:g> լրասարքը միացված է"</string>
@@ -222,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"«<xliff:g id="APP_NAME">%1$s</xliff:g>» հավելվածի հասանելիությունը կանգնեցվել է։ Էկրանը ոչ ոք չի տեսնում։"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"«<xliff:g id="TAB_TITLE">%1$s</xliff:g>» ներդիրի հասանելիությունը կանգնեցվել է։ Էկրանը ոչ ոք չի տեսնում։"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"«<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>» էկրանի ցուցադրումը կանգնեցվել է։ Էկրանը ոչ ոք չի տեսնում։"</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Բովանդակությունը ցուցադրելու կոճակ։ Անջատված է։ Ընտրեք այն հավելվածը, ներդիրը կամ էկրանը, որը ցանկանում եք ցուցադրել։"</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Բովանդակության ցուցադրումը միացված է։ Ընտրված է <xliff:g id="ITEM">%1$s</xliff:g> տարրը։ Սեղմեք Enter՝ ցուցադրումը սկսելու համար։"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>։ Ընտրված չէ։ Ընտրելու համար սեղմեք Enter։"</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"Ընտրված է <xliff:g id="ITEM_NAME">%1$s</xliff:g> տարրը։ Ցուցադրումը սկսելու համար սեղմեք համապատասխան կոճակը։"</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"Ներդիրի ձայնը միացված է"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"Ներդիրի ձայնն անջատված է"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Պատուհանի սքրինշոթ անել"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Տեսագրել պատուհանը"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Ընտրված տարածքի սքրինշոթ անել"</string>
@@ -707,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"Օգտագործեք ձեր սիրած վիջեթները և էկրանապահները, մինչ ձեր սարքը լիցքավորվում է։"</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Սկսել"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Ցուցադրել էկրանապահներ լիցքավորման ժամանակ"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Ընտրեք էկրանապահ"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Ընտրեք էկրանապահ"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Փոփոխել «<xliff:g id="DREAM_NAME">%1$s</xliff:g>» էկրանապահը"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Անցնել <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>

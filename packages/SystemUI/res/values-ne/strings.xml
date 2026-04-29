@@ -220,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"यो एप सेयर गर्न छाडियो: <xliff:g id="APP_NAME">%1$s</xliff:g>। कसैसँग पनि स्क्रिन सेयर गरिएको छैन।"</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"यो ट्याब सेयर गर्न छाडियो: <xliff:g id="TAB_TITLE">%1$s</xliff:g>। कसैसँग पनि स्क्रिन सेयर गरिएको छैन।"</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"यो स्क्रिन सेयर गर्न छाडियो: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>। कसैसँग पनि स्क्रिन सेयर गरिएको छैन।"</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"सेयर गर्ने बटन। अफ छ। सेयर गर्न एप, ट्याब वा डिस्प्ले चयन गर्नुहोस्।"</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"सेयर गर्ने बटन अन छ। <xliff:g id="ITEM">%1$s</xliff:g> चयन गरिएको छ। सेयर गर्न थाल्न इन्टर थिच्नुहोस्।"</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>। चयन गरिएको छैन। चयन गर्न इन्टर थिच्नुहोस्।"</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> चयन गरिएको छ। सेयर गर्न थाल्न सेयर गर्ने बटनमा जानुहोस्।"</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"ट्याबको अडियो अन छ"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"ट्याबको अडियो अफ छ"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"विन्डोको स्क्रिनसट लिनुहोस्"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"विन्डो रेकर्ड गर्नुहोस्"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"चयन गरिएको भागको स्क्रिनसट लिनुहोस्"</string>
@@ -705,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"चार्ज गर्दै गर्दा आफूलाई मन पर्ने विजेट तथा स्क्रिन सेभर एक्सेस गर्नुहोस्।"</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"सुरु गरौँ"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"चार्ज भइरहेका बेला आफूलाई मन पर्ने स्क्रिनसेभरहरू देखाउनुहोस्"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Dream चयन गर्नुहोस्"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"स्क्रिन सेभर छनौट गर्नुहोस्"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> सम्पादन गर्नुहोस्"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"<xliff:g id="APP_NAME">%1$s</xliff:g> मा जानुहोस्"</string>

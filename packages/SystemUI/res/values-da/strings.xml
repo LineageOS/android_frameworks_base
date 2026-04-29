@@ -220,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Delingen af appen <xliff:g id="APP_NAME">%1$s</xliff:g> er stoppet. Skærmen deles ikke med nogen."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Delingen af fanen <xliff:g id="TAB_TITLE">%1$s</xliff:g> er stoppet. Skærmen deles ikke med nogen."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Delingen af skærmen <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> er stoppet. Skærmen deles ikke med nogen."</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Knappen Del. Fra. Vælg en app, en fane eller en skærm, du vil dele."</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Deling er aktiveret. <xliff:g id="ITEM">%1$s</xliff:g> er valgt. Tryk på Enter for at starte deling."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Ikke valgt. Tryk på Enter for at vælge."</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> er valgt. Gå til knappen Del for at begynde at dele."</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"Fanelyd er slået til"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"Fanelyd er slået fra"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Tag et screenshot af vinduet"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Optag vinduet"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Tag et screenshot af det valgte område"</string>
@@ -705,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"Få adgang til dine foretrukne widgets og pauseskærme under opladning."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Kom i gang"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Vis dine foretrukne pauseskærme under opladning"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Vælg drøm"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Vælg en pauseskærm"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"Rediger <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Gå til <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>

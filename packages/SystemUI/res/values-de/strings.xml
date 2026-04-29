@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Immer erlauben"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Nur dieses Mal"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Abbrechen"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"Unbekanntes Gerät von <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"Unbekanntes Gerät [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"Anzeigen"</string>
     <string name="always_use_device" msgid="210535878779644679">"Beim Anschließen von <xliff:g id="USB_DEVICE">%2$s</xliff:g> immer <xliff:g id="APPLICATION">%1$s</xliff:g> öffnen"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Beim Anschließen von <xliff:g id="USB_ACCESSORY">%2$s</xliff:g> immer <xliff:g id="APPLICATION">%1$s</xliff:g> öffnen"</string>
@@ -222,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Die Freigabe der App „<xliff:g id="APP_NAME">%1$s</xliff:g>“ wurde beendet. Der Bildschirm wurde mit niemandem geteilt."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Die Freigabe des Tabs „<xliff:g id="TAB_TITLE">%1$s</xliff:g>“ wurde beendet. Der Bildschirm wurde mit niemandem geteilt."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Die Freigabe des Bildschirms „<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>“ wurde beendet. Der Bildschirm wurde mit niemandem geteilt."</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Button „Teilen“. Aus. Wähle eine App, einen Tab oder ein Display zum Teilen aus."</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Freigabe aktiviert. <xliff:g id="ITEM">%1$s</xliff:g> ausgewählt. Drücke die Eingabetaste, um die Freigabe zu starten."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Nicht ausgewählt. Drücke zum Auswählen die Eingabetaste."</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> ausgewählt. Tippe auf den Button „Teilen“, um die Freigabe zu starten."</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"Tab-Audio an"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"Tab-Audio aus"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Screenshot des Fensters erstellen"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Fenster aufnehmen"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Screenshot des ausgewählten Bereichs erstellen"</string>
@@ -707,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"Du kannst während des Ladevorgangs auf deine bevorzugten Widgets und Bildschirmschoner zugreifen."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Los gehts"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Beim Laden werden deine Lieblings-Bildschirmschoner angezeigt"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Traum auswählen"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Bildschirmschoner auswählen"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> bearbeiten"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Zu <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>

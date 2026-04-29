@@ -49,10 +49,8 @@
     <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"אישור לתמיד"</string>
     <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"רק הפעם"</string>
     <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"ביטול"</string>
-    <!-- no translation found for usb_device_name_unknown_with_manufacturer_name (6217499089650554523) -->
-    <skip />
-    <!-- no translation found for usb_device_name_unknown_with_vendor_id_and_product_id (7020244994973618665) -->
-    <skip />
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"מכשיר לא ידוע של <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"מכשיר לא ידוע [<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>:‫<xliff:g id="VENDOR_ID">%1$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"הצגה"</string>
     <string name="always_use_device" msgid="210535878779644679">"תמיד לפתוח את האפליקציה <xliff:g id="APPLICATION">%1$s</xliff:g> כשההתקן <xliff:g id="USB_DEVICE">%2$s</xliff:g> מחובר"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"האפליקציה <xliff:g id="APPLICATION">%1$s</xliff:g> תמיד תיפתח כשההתקן <xliff:g id="USB_ACCESSORY">%2$s</xliff:g> יחובר"</string>
@@ -222,12 +220,8 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"הופסק השיתוף של האפליקציה: <xliff:g id="APP_NAME">%1$s</xliff:g>. תוכן המסך לא משותף עם אף אחד."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"הופסק השיתוף של הכרטיסייה: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. תוכן המסך לא משותף עם אף אחד."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"הופסק השיתוף של המסך: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. תוכן המסך לא משותף עם אף אחד."</string>
-    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"כפתור שיתוף. מושבת. צריך לבחור אפליקציה, כרטיסייה או מסך לשיתוף."</string>
-    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"‏השיתוף מופעל. הפריט <xliff:g id="ITEM">%1$s</xliff:g> נבחר. כדי להתחיל לשתף, צריך להקיש על Enter."</string>
     <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"‏הפריט <xliff:g id="ITEM_NAME">%1$s</xliff:g> לא נבחר. כדי לבחור אותו, צריך להקיש על Enter."</string>
     <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"הפריט <xliff:g id="ITEM_NAME">%1$s</xliff:g> נבחר. כדי להתחיל לשתף, צריך לעבור לכפתור השיתוף."</string>
-    <string name="screen_share_a11y_tab_audio_on" msgid="7240792268381508075">"האודיו בכרטיסייה מופעל"</string>
-    <string name="screen_share_a11y_tab_audio_off" msgid="8545238601433952854">"האודיו בכרטיסייה מושבת"</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"צילום מסך של החלון"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"חלון ההקלטה"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"צילום מסך של האזור שנבחר"</string>
@@ -707,7 +701,6 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"אפשר לגשת לווידג\'טים ולשומרי המסך בזמן הטעינה."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"שנתחיל?"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"בחירת שומרי המסך שיוצגו בזמן הטעינה"</string>
-    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"‏בחירת Dream"</string>
     <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"צריך לבחור שומר מסך"</string>
     <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"עריכת <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"כניסה אל <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
@@ -780,7 +773,7 @@
     <string name="accessibility_notification_section_header_gentle_clear_all" msgid="6490207897764933919">"ניקוי כל ההתראות השקטות"</string>
     <string name="accessibility_notification_section_header_open_settings" msgid="6235202417954844004">"פתיחה של הגדרת ההתראות"</string>
     <string name="modes_suppressing_shade_text" msgid="6037581130837903239">"{count,plural,offset:1 =0{אין התראות}=1{ההתראות הושהו על ידי {mode}}=2{ההתראות הושהו על ידי {mode} ועל ידי מצב אחד נוסף}one{ההתראות הושהו על ידי {mode} ועל ידי # מצבים נוספים}other{ההתראות הושהו על ידי {mode} ועל ידי # מצבים נוספים}}"</string>
-    <string name="caught_up_shade_text" msgid="8166221989384139659">"קראת את הכול"</string>
+    <string name="caught_up_shade_text" msgid="8166221989384139659">"קראת את הכל"</string>
     <string name="media_projection_action_text" msgid="3634906766918186440">"כן, אפשר להתחיל"</string>
     <string name="empty_shade_text" msgid="8935967157319717412">"אין התראות"</string>
     <string name="no_unseen_notif_text" msgid="395512586119868682">"אין התראות חדשות"</string>
@@ -836,7 +829,7 @@
     <string name="legacy_vpn_name" msgid="4174223520162559145">"VPN"</string>
     <string name="keyguard_indication_trust_unlocked" msgid="7395154975733744547">"הנעילה נמנעת על ידי סביבה מהימנה"</string>
     <string name="kg_prompt_after_adaptive_auth_lock" msgid="6065186971000690782">"המסך ננעל. עברת את מספר ניסיונות האימות המותר"</string>
-    <string name="keyguard_indication_after_adaptive_auth_lock" msgid="5240600662061340872">"המסך ננעל\nהאימות לא הצליח"</string>
+    <string name="keyguard_indication_after_adaptive_auth_lock" msgid="5240600662061340872">"המסך ננעל\nכי האימות לא הצליח"</string>
     <string name="keyguard_indication_after_watch_disconnected" msgid="8133476870585660478">"המכשיר ננעל על ידי השעון"</string>
     <string name="keyguard_indication_after_secure_lock_device" msgid="4358906300665255820">"נעול באמצעות אימות דו-שלבי"</string>
     <string name="zen_mode_and_condition" msgid="5043165189511223718">"<xliff:g id="ZEN_MODE">%1$s</xliff:g>‏. <xliff:g id="EXIT_CONDITION">%2$s</xliff:g>"</string>
