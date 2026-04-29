@@ -38,6 +38,7 @@ import com.android.internal.annotations.Keep;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.RingBuffer;
 
 import java.io.PrintWriter;
@@ -926,6 +927,7 @@ public class AnrTimer<V> implements AutoCloseable {
         // in this method.
         if (token == TOKEN_LONG_METHOD_TRACING) {
             trace("notifyEarly", timerId, pid, uid, mLabel, elapsedMs, token);
+            FrameworkStatsLog.write(FrameworkStatsLog.HALF_ANR_OCCURRED, pid, uid, elapsedMs);
             LongMethodTracer.trigger(pid,
                     (int) Math.max(MIN_LMT_DURATION_MS, elapsedMs * 1.5));
             return;

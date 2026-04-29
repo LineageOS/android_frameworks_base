@@ -36,6 +36,7 @@ import android.util.SparseArray;
 import android.view.InputApplicationHandle;
 
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.FgThread;
 import com.android.server.am.StackTracesDumpHelper;
 import com.android.server.criticalevents.CriticalEventLog;
@@ -152,12 +153,17 @@ class AnrController {
         }
 
         int targetPid;
+        int uid = Process.INVALID_UID;
         long remainingTimeMs = timeoutDurationMs - elapsedDurationMs;
         synchronized (mService.mGlobalLock) {
             // Try to resolve the real window:
             InputTarget target = mService.getInputTargetFromToken(inputToken);
             if (target != null) {
                 targetPid = target.getPid();
+                WindowState windowState = target.getWindowState();
+                if (windowState != null && windowState.mActivityRecord != null) {
+                    uid = windowState.mActivityRecord.getUid();
+                }
             } else if (pid.isPresent()) {
                 targetPid = pid.getAsInt();
             } else {
@@ -167,6 +173,8 @@ class AnrController {
                 return;
             }
         }
+        FrameworkStatsLog.write(FrameworkStatsLog.HALF_ANR_OCCURRED, targetPid,
+                uid, remainingTimeMs);
         LongMethodTracer.trigger(targetPid, (int) Math.max(LONG_METHOD_TRACING_DURATION_MS,
                 remainingTimeMs + LONG_METHOD_TRACING_BUFFER_MS));
     }
@@ -199,7 +207,9 @@ class AnrController {
                     : null;
         }
         if (Flags.enableInputDispatcherLongMethodTracing()) {
-            triggerTracingForActivity(activity, applicationHandle.name, focusTargetToBlame);
+            final long remainingTimeMs = timeoutDurationMs - elapsedDurationMs;
+            triggerTracingForActivity(activity, applicationHandle.name,
+                    focusTargetToBlame, remainingTimeMs);
         }
         if (activity.hasProcess()) {
             mService.mAmInternal.inputDispatchingTimedOutWarning(
@@ -219,7 +229,7 @@ class AnrController {
      * @param focusTargetToBlame The input target to blame, or null if no target should be blamed.
      */
     void triggerTracingForActivity(ActivityRecord activity, String name,
-            @Nullable InputTarget focusTargetToBlame) {
+            @Nullable InputTarget focusTargetToBlame, long remainingTimeMs) {
         int pid = Process.INVALID_PID;
         if (focusTargetToBlame != null) {
             pid = focusTargetToBlame.getPid();
@@ -228,6 +238,8 @@ class AnrController {
         }
         if (pid != Process.INVALID_PID) {
             Slog.i(TAG_WM, "Triggering tracing for pid " + pid);
+            FrameworkStatsLog.write(FrameworkStatsLog.HALF_ANR_OCCURRED,
+                    pid, activity.getUid(), remainingTimeMs);
             // Call the signalling code.
             LongMethodTracer.trigger(pid, LONG_METHOD_TRACING_DURATION_MS);
         } else {
