@@ -502,6 +502,49 @@ stubs_defaults {
     libs: non_updatable_api_deps_on_modules,
 }
 
+framework_non_updatable_visibility = [
+    "//frameworks/base/location",
+    "//frameworks/base/nfc",
+    "//frameworks/base/packages/CrashRecovery/framework",
+    "//frameworks/base/packages/NetworkSecurityConfig",
+    "//packages/modules/NeuralNetworks:__subpackages__",
+    // TODO(b/429127828): Clean this up along with RELEASE_TELEPHONY_MODULE
+    "//packages/modules/Telephony:__subpackages__",
+    "//packages/modules/Virtualization:__subpackages__",
+    "//frameworks/base",
+]
+
+java_defaults {
+    name: "framework-non-updatable-optimize-defaults",
+    optimize: {
+        enabled: select(release_flag("RELEASE_R8_FRAMEWORK_BASIC"), {
+            true: true,
+            default: false,
+        }),
+        shrink: false,
+        optimize: false,
+        obfuscate: false,
+        ignore_warnings: false,
+        protect_api_surface: true,
+        proguard_flags_files: [":framework-sdk-proguard-rules"],
+
+        // Speedup for eng builds.
+        d8_on_eng: true,
+
+        // Avoid cyclic framework deps for stub builds.
+        force_disabled_with_source_stubs: true,
+
+        // TODO(b/458084212): Refine implicit framework lib deps injection for framework targets.
+        ignore_library_extends_program: true,
+    },
+    dxflags: select(release_flag("RELEASE_R8_FRAMEWORK_BASIC"), {
+        // `--debug` is the default when using D8, so preserve for basic R8.
+        true: ["--debug"],
+        default: [],
+    }),
+    defaults_visibility: framework_non_updatable_visibility,
+}
+
 // Defaults for the java_sdk_libraries of unbundled jars from framework.
 // java_sdk_libraries using these defaults should also add themselves to the
 // non_updatable_modules list in frameworks/base/api/api.go
@@ -510,6 +553,8 @@ java_defaults {
     defaults: [
         "framework-non-updatable-lint-defaults",
         "non-updatable-framework-module-defaults",
+        // TODO(b/458084212): Add "framework-non-updatable-optimize-defaults"
+        // after resolving jarjar ordering issues with framework-location.
     ],
     public: {
         libs: ["android_module_lib_stubs_current"],
@@ -527,16 +572,7 @@ java_defaults {
     stub_only_libs: ["framework-protos"],
     impl_only_libs: ["framework-minus-apex-headers"], // the framework, including hidden API
     impl_library_visibility: ["//frameworks/base"],
-    defaults_visibility: [
-        "//frameworks/base/location",
-        "//frameworks/base/nfc",
-        "//frameworks/base/packages/CrashRecovery/framework",
-        "//frameworks/base/packages/NetworkSecurityConfig",
-        "//packages/modules/NeuralNetworks:__subpackages__",
-        // TODO(b/429127828): Clean this up along with RELEASE_TELEPHONY_MODULE
-        "//packages/modules/Telephony:__subpackages__",
-        "//packages/modules/Virtualization:__subpackages__",
-    ],
+    defaults_visibility: framework_non_updatable_visibility,
     plugins: ["error_prone_android_framework"],
     errorprone: {
         javacflags: [

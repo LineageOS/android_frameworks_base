@@ -548,6 +548,7 @@ java_library {
     defaults: [
         "framework-minus-apex-with-libs-defaults",
         "framework-non-updatable-lint-defaults",
+        "framework-non-updatable-optimize-defaults",
         "telecom_framework_minus_apex_visibility_default",
     ],
     installable: true,
