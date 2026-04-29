@@ -208,7 +208,7 @@
   </string-array>
   <string-array name="tile_states_ime">
     <item msgid="6561817736237563385">"לא זמין"</item>
-    <item msgid="1066087104657394367">"כבוי"</item>
+    <item msgid="1066087104657394367">"מצב מושבת"</item>
     <item msgid="176718350035680369">"מופעל"</item>
   </string-array>
 </resources>
