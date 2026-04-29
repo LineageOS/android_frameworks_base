@@ -935,8 +935,19 @@ public final class TransitionInfo implements Parcelable {
             return mFlags;
         }
 
-        /** Whether this change contains any of the given change flags. */
+        /**
+         * Whether this change contains at least one of the given change flags.
+         *
+         * @deprecated Use {@link #hasAnyFlag(int)} which is clearer about the check being done,
+         * or {@link #hasAllFlags(int)}, which requires all of the flags.
+         */
+        @Deprecated
         public boolean hasFlags(@ChangeFlags int flags) {
+            return (mFlags & flags) != 0;
+        }
+
+        /** Whether this change contains at least one of the given change flags. */
+        public boolean hasAnyFlag(@ChangeFlags int flags) {
             return (mFlags & flags) != 0;
         }
 
