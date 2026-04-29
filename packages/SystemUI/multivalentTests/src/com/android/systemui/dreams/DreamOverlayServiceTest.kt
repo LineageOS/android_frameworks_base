@@ -22,7 +22,6 @@ import android.os.RemoteException
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
-import android.service.dreams.Flags
 import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER
 import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED
 import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED
@@ -43,6 +42,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.logging.UiEventLogger
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
+import com.android.systemui.Flags.FLAG_DREAM_OCCLUSION_REFACTOR
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
@@ -69,6 +69,8 @@ import com.android.systemui.dreams.complication.HideComplicationTouchHandler
 import com.android.systemui.dreams.complication.dagger.DreamComplicationComponent
 import com.android.systemui.dreams.dagger.DreamOverlayComponent
 import com.android.systemui.dreams.domain.interactor.DreamInteractor
+import com.android.systemui.dreams.domain.interactor.dreamOcclusionInteractor
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.touch.CommunalTouchHandler
 import com.android.systemui.dreams.touch.DismissTouchHandler
 import com.android.systemui.dreams.touch.DreamSwipeDelegate
@@ -78,6 +80,7 @@ import com.android.systemui.dreams.ui.viewmodel.DreamOverlayContainerViewModel
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.gesture.domain.gestureInteractor
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -85,7 +88,9 @@ import com.android.systemui.navigationbar.gestural.data.gestureRepository
 import com.android.systemui.navigationbar.gestural.domain.GestureInteractor
 import com.android.systemui.navigationbar.gestural.domain.TaskInfo
 import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.sceneContainerRepository
+import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -97,6 +102,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.Before
@@ -266,6 +272,14 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         // it to testDispatcher.
         Dispatchers.setMain(kosmos.testDispatcher)
         onTeardown { Dispatchers.resetMain() }
+        if (DreamOcclusionRefactor.isEnabled) {
+            val hydrationJob =
+                kosmos.backgroundScope.launch {
+                    kosmos.dreamOcclusionInteractor.hydrateOcclusionReasons()
+                }
+            onTeardown { hydrationJob.cancel() }
+            kosmos.setSceneTransition(Idle(Scenes.Dream))
+        }
         with(kosmos) {
             mGestureInteractor = spy(gestureInteractor)
             mService =
@@ -298,6 +312,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
                     powerInteractor,
                     WINDOW_NAME,
                     mDreamOverlayContainerViewModelFactory,
+                    dreamOcclusionInteractor,
                 )
         }
     }
@@ -899,6 +914,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     // Tests that the bouncer closes when DreamOverlayService is told that the dream is coming to
     // the front.
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testBouncerRetractedWhenDreamComesToFront() {
         val client = client
 
@@ -920,6 +936,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     // Tests that glanceable hub is hidden when DreamOverlayService is told that the dream is
     // coming to the front.
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testGlanceableHubHiddenWhenDreamComesToFront() {
         val client = client
 
@@ -940,6 +957,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     // Tests that system dialogs (e.g. notification shade) closes when DreamOverlayService is told
     // that the dream is coming to the front.
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testSystemDialogsClosedWhenDreamComesToFront() {
         val client = client
 
@@ -1036,6 +1054,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testNotificationShadeShown_setsLifecycleState() {
         val client = client
 
@@ -1216,7 +1235,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_SCENE_CONTAINER)
+    @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testCommunalVisible_setsLifecycleState() =
         kosmos.runTest {
             val client = client
@@ -1252,7 +1271,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
 
     // Verifies the dream's lifecycle
     @Test
-    @DisableFlags(FLAG_SCENE_CONTAINER)
+    @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testLifecycleStarted_whenAnyOcclusion() =
         kosmos.runTest {
             val client = client
@@ -1365,6 +1384,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testDreamActivityGesturesNotBlockedWhenNotificationShadeShowing() =
         kosmos.runTest {
             val client = client
@@ -1568,6 +1588,41 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
             mMainExecutor.runAllReady()
 
             // Matcher is added again.
+            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun testOcclusion_setsLifecycleStateAndStopsGestureBlocking() =
+        kosmos.runTest {
+            val client = client
+
+            // Inform the overlay service of dream starting.
+            client.startDream(
+                mWindowParams,
+                mDreamOverlayCallback,
+                DREAM_COMPONENT,
+                false /*isPreview*/,
+                false, /*shouldShowComplication*/
+            )
+            mMainExecutor.runAllReady()
+            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+
+            // Occlude the dream by showing biometric prompt.
+            promptRepository.setIsShowing(true)
+            mMainExecutor.runAllReady()
+
+            // Lifecycle state goes to STARTED and gesture blocking stops.
+            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+
+            // Unocclude the dream.
+            promptRepository.setIsShowing(false)
+            mMainExecutor.runAllReady()
+
+            // Lifecycle state goes back to RESUMED and gesture blocking starts again.
+            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
             assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
         }
 
@@ -1851,7 +1906,10 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(FLAG_GLANCEABLE_HUB_V2)
+            return FlagsParameterization.allCombinationsOf(
+                    FLAG_GLANCEABLE_HUB_V2,
+                    FLAG_DREAM_OCCLUSION_REFACTOR,
+                )
                 .andSceneContainer()
         }
     }

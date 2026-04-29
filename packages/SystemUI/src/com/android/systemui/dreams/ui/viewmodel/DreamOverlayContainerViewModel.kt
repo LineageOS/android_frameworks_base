@@ -16,25 +16,25 @@
 
 package com.android.systemui.dreams.ui.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.android.app.tracing.coroutines.coroutineScopeTraced
-import com.android.systemui.dreams.domain.interactor.DreamInteractor
+import com.android.systemui.dreams.domain.interactor.DreamOcclusionInteractor
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.shared.model.AccessibilityActionModel
 import com.android.systemui.dreams.touch.DreamSwipeDelegate
 import com.android.systemui.dreams.ui.DreamSwitcherDialogDelegate
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.statusbar.phone.SystemUIDialog.registerDismissListener
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.launch
 
 /** View model for the [com.android.systemui.dreams.DreamOverlayContainerView] */
 class DreamOverlayContainerViewModel
 @AssistedInject
 constructor(
-    dreamInteractor: DreamInteractor,
+    private val dreamOcclusionInteractor: DreamOcclusionInteractor,
     private val dialogDelegateFactory: DreamSwitcherDialogDelegate.Factory,
     edgeSwipeViewModelFactory: DreamEdgeSwipeViewModel.Factory,
 ) : HydratedActivatable(enableEnqueuedActivations = true), DreamDialogController {
@@ -47,10 +47,6 @@ constructor(
     }
 
     private var currentDialog: SystemUIDialog? = null
-
-    /** Whether the dream switcher dialog is currently visible to the user. */
-    var dialogShowing: Boolean by mutableStateOf(false)
-        private set
 
     /**
      * An [AccessibilityActionModel] that provides an accessibility action for opening the dream
@@ -73,9 +69,11 @@ constructor(
         if (currentDialog == null) {
             currentDialog =
                 dialogDelegate.createDialog().apply {
-                    setOnShowListener { dialogShowing = true }
-                    setOnDismissListener {
-                        dialogShowing = false
+                    setOnShowListener {
+                        dreamOcclusionInteractor.setDreamSwitcherDialogShowing(true)
+                    }
+                    registerDismissListener(this) {
+                        dreamOcclusionInteractor.setDreamSwitcherDialogShowing(false)
                         currentDialog = null
                     }
                     show()
@@ -90,7 +88,12 @@ constructor(
     }
 
     override suspend fun onActivated() {
-        coroutineScopeTraced("$TAG#onActivated") { edgeSwipeViewModel.activate() }
+        coroutineScopeTraced("$TAG#onActivated") {
+            if (DreamOcclusionRefactor.isEnabled) {
+                launch { dreamOcclusionInteractor.hydrateOcclusionReasons() }
+            }
+            launch { edgeSwipeViewModel.activate() }
+        }
     }
 
     override suspend fun onDeactivated() {
