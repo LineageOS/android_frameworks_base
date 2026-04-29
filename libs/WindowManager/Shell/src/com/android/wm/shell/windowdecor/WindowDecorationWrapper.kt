@@ -265,6 +265,14 @@ private constructor(
             else -> error("Expected Non-null window decoration")
         }
 
+    fun createPropertyValuesHolderForAnimation(): SurfaceControlPropertyValuesHolder? =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor().createPropertyValuesHolderForAnimation()
+            }
+            else -> null
+        }
+
     /**
      * To be called when exclusion region is changed to allow the window decor to be updated
      * accordingly.

@@ -66,6 +66,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
+import com.android.wm.shell.desktopmode.isTaskMaximized
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
@@ -405,7 +406,6 @@ constructor(
                     shouldSetTaskVisibilityPositionAndCrop,
                     hasGlobalFocus,
                     displayExclusionRegion,
-                    /* shouldIgnoreCornerRadius= */ isRecentsTransitionRunning,
                     desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(targetTaskInfo),
                     desktopConfig,
                     inSyncWithTransition,
@@ -479,7 +479,6 @@ constructor(
         shouldSetTaskVisibilityPositionAndCrop: Boolean,
         hasGlobalFocus: Boolean,
         displayExclusionRegion: Region,
-        shouldIgnoreCornerRadius: Boolean,
         shouldExcludeCaptionFromAppBounds: Boolean,
         desktopConfig: DesktopConfig,
         inSyncWithTransition: Boolean,
@@ -627,7 +626,7 @@ constructor(
             insetSourceFlags = insetSourceFlags,
             displayExclusionRegion = Region.obtain(displayExclusionRegion),
             shadowRadiusId = getShadowRadiusId(captionType, hasGlobalFocus),
-            cornerRadiusId = getCornerRadiusId(captionType, shouldIgnoreCornerRadius),
+            cornerRadiusId = getCornerRadiusId(captionType, targetTaskInfo),
             borderSettingsId = getBorderSettingsId(captionType, targetTaskInfo, hasGlobalFocus),
             boxShadowSettingsIds = getShadowSettingsIds(captionType, hasGlobalFocus),
             isCaptionVisible = isCaptionVisible,
@@ -702,17 +701,26 @@ constructor(
 
     private fun getCornerRadiusId(
         captionType: CaptionController.CaptionType,
-        shouldIgnoreCornerRadius: Boolean,
-    ): Int =
-        if (
-            !shouldDecorateBorders(captionType) ||
-                !desktopConfig.useRoundedCorners ||
-                shouldIgnoreCornerRadius
-        ) {
-            ID_NULL
-        } else {
-            com.android.wm.shell.shared.R.dimen.desktop_windowing_freeform_rounded_corner_radius
+        targetTaskInfo: RunningTaskInfo,
+    ): Int {
+        if (!desktopConfig.useRoundedCorners || isRecentsTransitionRunning) {
+            return ID_NULL
         }
+
+        if (!shouldDecorateBorders(captionType) || inFullImmersive) {
+            return com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius
+        }
+
+        val displayLayout = displayController.getDisplayLayout(targetTaskInfo.displayId)
+        if (
+            Flags.enableRectMaximizedWindows() &&
+                displayLayout?.let { isTaskMaximized(targetTaskInfo, displayLayout) } ?: false
+        ) {
+            return com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius
+        }
+
+        return com.android.wm.shell.shared.R.dimen.desktop_windowing_freeform_rounded_corner_radius
+    }
 
     private fun shouldDecorateBorders(captionType: CaptionController.CaptionType) =
         when (captionType) {
@@ -884,9 +892,8 @@ constructor(
     }
 
     private fun getCornerRadius(): Int {
-        val shouldIgnoreCornerRadius = isRecentsTransitionRunning
         return decorWindowContext.resources.getDimensionPixelSize(
-            getCornerRadiusId(captionType, shouldIgnoreCornerRadius),
+            getCornerRadiusId(captionType, taskInfo),
             defaultValue = 0,
         )
     }

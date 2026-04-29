@@ -838,6 +838,17 @@ flag {
 }
 
 flag {
+    name: "enable_rect_maximized_windows"
+    namespace: "lse_desktop_experience"
+    description: "Enable rectangular maximized windows with animations between rounded corners /n"
+                 "and rectangular corners."
+    bug: "499304218"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_remembered_bounds"
     namespace: "lse_desktop_experience"
     description: "Enable the remembered launch bounds feature."
