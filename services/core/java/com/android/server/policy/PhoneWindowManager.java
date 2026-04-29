@@ -223,6 +223,7 @@ import android.view.autofill.AutofillManagerInternal;
 import android.widget.Toast;
 
 import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.AssistUtils;
@@ -396,6 +397,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     /**
      * Keyguard stuff
      */
+    @GuardedBy("mLock")
     private boolean mKeyguardDrawnOnce;
 
     /** Amount of time (in milliseconds) to wait for windows drawn before powering on. */
@@ -451,8 +453,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     InputManagerInternal mInputManagerInternal;
     DreamManagerInternal mDreamManagerInternal;
     PowerManagerInternal mPowerManagerInternal;
+    @GuardedBy("mServiceAcquireLock")
     IStatusBarService mStatusBarService;
+    @GuardedBy("mServiceAcquireLock")
     StatusBarManagerInternal mStatusBarManagerInternal;
+    @GuardedBy("mServiceAcquireLock")
     AudioManagerInternal mAudioManagerInternal;
     SensorPrivacyManager mSensorPrivacyManager;
     DisplayManager mDisplayManager;
@@ -466,6 +471,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     final Object mServiceAcquireLock = new Object();
     Vibrator mVibrator; // Vibrator for giving feedback of orientation changes
     AccessibilityManager mAccessibilityManager;
+    @GuardedBy("mServiceAcquireLock")
     AccessibilityManagerInternal mAccessibilityManagerInternal;
     BurnInProtectionHelper mBurnInProtectionHelper;
     private DisplayFoldController mDisplayFoldController;
@@ -491,6 +497,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     // This is for car dock and this is updated from resource.
     private boolean mEnableCarDockHomeCapture = true;
 
+    @GuardedBy("mLock")
     boolean mBootMessageNeedsHiding;
     volatile boolean mBootAnimationDismissable;
     @VisibleForTesting KeyguardServiceDelegate mKeyguardDelegate;
@@ -559,12 +566,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     int mCameraLensCoverState = CAMERA_LENS_COVER_ABSENT;
     boolean mHaveBuiltInKeyboard;
 
+    @GuardedBy("mLock")
     boolean mSystemReady;
     boolean mSystemBooted;
     HdmiControl mHdmiControl;
     IUiModeManager mUiModeManager;
     int mUiMode;
 
+    @GuardedBy("mLock")
     boolean mWakeGestureEnabledSetting;
     MyWakeGestureListener mWakeGestureListener;
 
@@ -621,6 +630,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     // support for activating the lock screen while the screen is on
     private HashSet<Integer> mAllowLockscreenWhenOnDisplays = new HashSet<>();
     int mLockScreenTimeout;
+    @GuardedBy("mScreenLockTimeout")
     boolean mLockScreenTimerActive;
 
     // Behavior of ENDCALL Button.  (See Settings.System.END_BUTTON_BEHAVIOR.)
@@ -651,6 +661,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     ComponentName mPrimaryShortPressTargetActivity;
 
     // Whether to lock the device after the next dreaming transition has finished.
+    @GuardedBy("mLock")
     private boolean mLockAfterDreamingTransitionFinished;
 
     // If true, the power button long press behavior will be invoked even if the default display is
@@ -695,6 +706,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     private GestureLauncherService mGestureLauncherService;
     private ButtonOverridePermissionChecker mButtonOverridePermissionChecker;
 
+    @GuardedBy("mScreenLockTimeout")
     private boolean mLockNowPending = false;
 
     // Timeout for showing the keyguard after the screen is on, in case no "ready" is received.
@@ -960,8 +972,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         if (mRingerToggleChord == VOLUME_HUSH_OFF) {
             return;
         }
-        getAudioManagerInternal();
-        mAudioManagerInternal.silenceRingerModeInternal("volume_hush");
+        AudioManagerInternal audioManager = getAudioManagerInternal();
+        audioManager.silenceRingerModeInternal("volume_hush");
         Settings.Secure.putInt(mContext.getContentResolver(), Settings.Secure.HUSH_GESTURE_USED, 1);
         mLogger.action(MetricsProto.MetricsEvent.ACTION_HUSH_GESTURE, mRingerToggleChord);
     }
@@ -3036,6 +3048,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         return mDreamManagerInternal;
     }
 
+    @GuardedBy("mLock")
     private void updateWakeGestureListenerLp() {
         if (shouldEnableWakeGestureLp()) {
             mWakeGestureListener.requestWakeUpTrigger();
@@ -3044,6 +3057,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
     }
 
+    @GuardedBy("mLock")
     private boolean shouldEnableWakeGestureLp() {
         return mWakeGestureEnabledSetting && !mDefaultDisplayPolicy.isAwake()
                 && (getLidBehavior() != LID_BEHAVIOR_SLEEP
@@ -6363,136 +6377,144 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
     @Override
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
-        final long token = proto.start(fieldId);
-        proto.write(ROTATION_MODE, mDefaultDisplayRotation.getUserRotationMode());
-        proto.write(ROTATION, mDefaultDisplayRotation.getUserRotation());
-        proto.write(ORIENTATION, mDefaultDisplayRotation.getCurrentAppOrientation());
-        proto.write(SCREEN_ON_FULLY, mDefaultDisplayPolicy.isScreenOnFully());
-        proto.write(KEYGUARD_DRAW_COMPLETE, mDefaultDisplayPolicy.isKeyguardDrawComplete());
-        proto.write(WINDOW_MANAGER_DRAW_COMPLETE,
-                mDefaultDisplayPolicy.isWindowManagerDrawComplete());
-        proto.write(KEYGUARD_OCCLUDED, isKeyguardOccluded());
-        proto.write(KEYGUARD_OCCLUDED_PENDING, mPendingKeyguardOccluded);
-        if (mKeyguardDelegate != null) {
-            mKeyguardDelegate.dumpDebug(proto, KEYGUARD_DELEGATE);
+        synchronized (mLock) {
+            final long token = proto.start(fieldId);
+            proto.write(ROTATION_MODE, mDefaultDisplayRotation.getUserRotationMode());
+            proto.write(ROTATION, mDefaultDisplayRotation.getUserRotation());
+            proto.write(ORIENTATION, mDefaultDisplayRotation.getCurrentAppOrientation());
+            proto.write(SCREEN_ON_FULLY, mDefaultDisplayPolicy.isScreenOnFully());
+            proto.write(KEYGUARD_DRAW_COMPLETE, mDefaultDisplayPolicy.isKeyguardDrawComplete());
+            proto.write(WINDOW_MANAGER_DRAW_COMPLETE,
+                    mDefaultDisplayPolicy.isWindowManagerDrawComplete());
+            proto.write(KEYGUARD_OCCLUDED, isKeyguardOccluded());
+            proto.write(KEYGUARD_OCCLUDED_PENDING, mPendingKeyguardOccluded);
+            if (mKeyguardDelegate != null) {
+                mKeyguardDelegate.dumpDebug(proto, KEYGUARD_DELEGATE);
+            }
+            proto.end(token);
         }
-        proto.end(token);
     }
 
     @Override
     public void dump(String prefix, PrintWriter pw, String[] args) {
-        pw.print(prefix); pw.print("mSafeMode="); pw.print(mSafeMode);
-                pw.print(" mSystemReady="); pw.print(mSystemReady);
-                pw.print(" mSystemBooted="); pw.println(mSystemBooted);
-        pw.print(prefix); pw.print("mCameraLensCoverState=");
-                pw.println(WindowManagerFuncs.cameraLensStateToString(mCameraLensCoverState));
-        pw.print(prefix); pw.print("mWakeGestureEnabledSetting=");
-                pw.println(mWakeGestureEnabledSetting);
+        synchronized (mLock) {
+            pw.print(prefix); pw.print("mSafeMode="); pw.print(mSafeMode);
+                    pw.print(" mSystemReady="); pw.print(mSystemReady);
+                    pw.print(" mSystemBooted="); pw.println(mSystemBooted);
+            pw.print(prefix); pw.print("mCameraLensCoverState=");
+                    pw.println(WindowManagerFuncs.cameraLensStateToString(mCameraLensCoverState));
+            pw.print(prefix); pw.print("mWakeGestureEnabledSetting=");
+                    pw.println(mWakeGestureEnabledSetting);
 
-        pw.print(prefix);
-                pw.print("mUiMode=");
-                pw.print(Configuration.uiModeToString(mUiMode));
-                pw.print("mEnableCarDockHomeCapture="); pw.println(mEnableCarDockHomeCapture);
-        pw.print(prefix); pw.print("mLidKeyboardAccessibility=");
-                pw.print(mLidKeyboardAccessibility);
-                pw.print(" mLidNavigationAccessibility="); pw.print(mLidNavigationAccessibility);
-                pw.print(" getLidBehavior="); pw.println(lidBehaviorToString(getLidBehavior()));
-        pw.print(prefix);
-                pw.print("mLongPressOnBackBehavior=");
-                pw.println(longPressOnBackBehaviorToString(mLongPressOnBackBehavior));
-        pw.print(prefix);
-                pw.print("mLongPressOnHomeBehavior=");
-                pw.println(longPressOnHomeBehaviorToString(mLongPressOnHomeBehavior));
-        pw.print(prefix);
-                pw.print("mDoubleTapOnHomeBehavior=");
-                pw.println(doubleTapOnHomeBehaviorToString(mDoubleTapOnHomeBehavior));
-        pw.print(prefix);
-                pw.print("mShortPressOnPowerBehavior=");
-                pw.println(shortPressOnPowerBehaviorToString(mShortPressOnPowerBehavior));
-        pw.print(prefix);
-                pw.print("mLongPressOnPowerBehavior=");
-                pw.println(longPressOnPowerBehaviorToString(mLongPressOnPowerBehavior));
-        pw.print(prefix);
-        pw.print("mLongPressOnPowerAssistantTimeoutMs=");
-        pw.println(mLongPressOnPowerAssistantTimeoutMs);
-        pw.print(prefix);
-                pw.print("mVeryLongPressOnPowerBehavior=");
-                pw.println(veryLongPressOnPowerBehaviorToString(mVeryLongPressOnPowerBehavior));
-        pw.print(prefix);
-                pw.print("mDoublePressOnPowerBehavior=");
-                pw.println(multiPressOnPowerBehaviorToString(mDoublePressOnPowerBehavior));
-        pw.print(prefix);
-                pw.print("mTriplePressOnPowerBehavior=");
-                pw.println(multiPressOnPowerBehaviorToString(mTriplePressOnPowerBehavior));
-        pw.print(prefix);
-                pw.print("mSupportShortPressPowerWhenDefaultDisplayOn=");
-                pw.println(mSupportShortPressPowerWhenDefaultDisplayOn);
-        pw.print(prefix);
-        pw.print(prefix);
-                pw.print("mShortPressOnSleepBehavior=");
-                pw.println(shortPressOnSleepBehaviorToString(mShortPressOnSleepBehavior));
-        pw.print(prefix);
-                pw.print("mShortPressOnWindowBehavior=");
-                pw.println(shortPressOnWindowBehaviorToString(mShortPressOnWindowBehavior));
-        pw.print(prefix);
-                pw.print("mShortPressOnStemPrimaryBehavior=");
-                pw.println(shortPressOnStemPrimaryBehaviorToString(
-                    mShortPressOnStemPrimaryBehavior));
-        pw.print(prefix);
-                pw.print("mDoublePressOnStemPrimaryBehavior=");
-                pw.println(doublePressOnStemPrimaryBehaviorToString(
-                    mDoublePressOnStemPrimaryBehavior));
-        pw.print(prefix);
-                pw.print("mTriplePressOnStemPrimaryBehavior=");
-                pw.println(triplePressOnStemPrimaryBehaviorToString(
-                    mTriplePressOnStemPrimaryBehavior));
-        pw.print(prefix);
-                pw.print("mLongPressOnStemPrimaryBehavior=");
-                pw.println(longPressOnStemPrimaryBehaviorToString(
-                    mLongPressOnStemPrimaryBehavior));
-        pw.print(prefix);
-                pw.print("mAllowStartActivityForLongPressOnPowerDuringSetup=");
-                pw.println(mAllowStartActivityForLongPressOnPowerDuringSetup);
-        pw.print(prefix);
-                pw.print("mHasSoftInput="); pw.println(mHasSoftInput);
-        pw.print(prefix);
-                pw.print("mDismissImeOnBackKeyPressed="); pw.print(mDismissImeOnBackKeyPressed);
-                pw.print(" mIncallPowerBehavior=");
-                pw.println(incallPowerBehaviorToString(mIncallPowerBehavior));
-        pw.print(prefix);
-                pw.print("mIncallBackBehavior=");
-                pw.print(incallBackBehaviorToString(mIncallBackBehavior));
-                pw.print(" mEndcallBehavior=");
-                pw.println(endcallBehaviorToString(mEndcallBehavior));
-        pw.print(prefix);
-        // TODO(b/117479243): handle it in InputPolicy
-        pw.println("mDisplayHomeButtonHandlers=");
-        for (int i = 0; i < mDisplayHomeButtonHandlers.size(); i++) {
-            final int key = mDisplayHomeButtonHandlers.keyAt(i);
-            pw.print(prefix); pw.print("  "); pw.println(mDisplayHomeButtonHandlers.get(key));
+            pw.print(prefix);
+                    pw.print("mUiMode=");
+                    pw.print(Configuration.uiModeToString(mUiMode));
+                    pw.print("mEnableCarDockHomeCapture="); pw.println(mEnableCarDockHomeCapture);
+            pw.print(prefix); pw.print("mLidKeyboardAccessibility=");
+                    pw.print(mLidKeyboardAccessibility);
+                    pw.print(" mLidNavigationAccessibility=");
+                    pw.print(mLidNavigationAccessibility);
+                    pw.print(" getLidBehavior="); pw.println(lidBehaviorToString(getLidBehavior()));
+            pw.print(prefix);
+                    pw.print("mLongPressOnBackBehavior=");
+                    pw.println(longPressOnBackBehaviorToString(mLongPressOnBackBehavior));
+            pw.print(prefix);
+                    pw.print("mLongPressOnHomeBehavior=");
+                    pw.println(longPressOnHomeBehaviorToString(mLongPressOnHomeBehavior));
+            pw.print(prefix);
+                    pw.print("mDoubleTapOnHomeBehavior=");
+                    pw.println(doubleTapOnHomeBehaviorToString(mDoubleTapOnHomeBehavior));
+            pw.print(prefix);
+                    pw.print("mShortPressOnPowerBehavior=");
+                    pw.println(shortPressOnPowerBehaviorToString(mShortPressOnPowerBehavior));
+            pw.print(prefix);
+                    pw.print("mLongPressOnPowerBehavior=");
+                    pw.println(longPressOnPowerBehaviorToString(mLongPressOnPowerBehavior));
+            pw.print(prefix);
+            pw.print("mLongPressOnPowerAssistantTimeoutMs=");
+            pw.println(mLongPressOnPowerAssistantTimeoutMs);
+            pw.print(prefix);
+                    pw.print("mVeryLongPressOnPowerBehavior=");
+                    pw.println(veryLongPressOnPowerBehaviorToString(mVeryLongPressOnPowerBehavior));
+            pw.print(prefix);
+                    pw.print("mDoublePressOnPowerBehavior=");
+                    pw.println(multiPressOnPowerBehaviorToString(mDoublePressOnPowerBehavior));
+            pw.print(prefix);
+                    pw.print("mTriplePressOnPowerBehavior=");
+                    pw.println(multiPressOnPowerBehaviorToString(mTriplePressOnPowerBehavior));
+            pw.print(prefix);
+                    pw.print("mSupportShortPressPowerWhenDefaultDisplayOn=");
+                    pw.println(mSupportShortPressPowerWhenDefaultDisplayOn);
+            pw.print(prefix);
+            pw.print(prefix);
+                    pw.print("mShortPressOnSleepBehavior=");
+                    pw.println(shortPressOnSleepBehaviorToString(mShortPressOnSleepBehavior));
+            pw.print(prefix);
+                    pw.print("mShortPressOnWindowBehavior=");
+                    pw.println(shortPressOnWindowBehaviorToString(mShortPressOnWindowBehavior));
+            pw.print(prefix);
+                    pw.print("mShortPressOnStemPrimaryBehavior=");
+                    pw.println(shortPressOnStemPrimaryBehaviorToString(
+                        mShortPressOnStemPrimaryBehavior));
+            pw.print(prefix);
+                    pw.print("mDoublePressOnStemPrimaryBehavior=");
+                    pw.println(doublePressOnStemPrimaryBehaviorToString(
+                        mDoublePressOnStemPrimaryBehavior));
+            pw.print(prefix);
+                    pw.print("mTriplePressOnStemPrimaryBehavior=");
+                    pw.println(triplePressOnStemPrimaryBehaviorToString(
+                        mTriplePressOnStemPrimaryBehavior));
+            pw.print(prefix);
+                    pw.print("mLongPressOnStemPrimaryBehavior=");
+                    pw.println(longPressOnStemPrimaryBehaviorToString(
+                        mLongPressOnStemPrimaryBehavior));
+            pw.print(prefix);
+                    pw.print("mAllowStartActivityForLongPressOnPowerDuringSetup=");
+                    pw.println(mAllowStartActivityForLongPressOnPowerDuringSetup);
+            pw.print(prefix);
+                    pw.print("mHasSoftInput="); pw.println(mHasSoftInput);
+            pw.print(prefix);
+                    pw.print("mDismissImeOnBackKeyPressed="); pw.print(mDismissImeOnBackKeyPressed);
+                    pw.print(" mIncallPowerBehavior=");
+                    pw.println(incallPowerBehaviorToString(mIncallPowerBehavior));
+            pw.print(prefix);
+                    pw.print("mIncallBackBehavior=");
+                    pw.print(incallBackBehaviorToString(mIncallBackBehavior));
+                    pw.print(" mEndcallBehavior=");
+                    pw.println(endcallBehaviorToString(mEndcallBehavior));
+            pw.print(prefix);
+            // TODO(b/117479243): handle it in InputPolicy
+            pw.println("mDisplayHomeButtonHandlers=");
+            for (int i = 0; i < mDisplayHomeButtonHandlers.size(); i++) {
+                final int key = mDisplayHomeButtonHandlers.keyAt(i);
+                pw.print(prefix); pw.print("  "); pw.println(mDisplayHomeButtonHandlers.get(key));
+            }
+            pw.print(prefix); pw.print("mKeyguardOccluded="); pw.print(isKeyguardOccluded());
+                    pw.print(" mPendingKeyguardOccluded="); pw.println(mPendingKeyguardOccluded);
+            pw.print(prefix); pw.print("mAllowLockscreenWhenOnDisplays=");
+                    pw.print(!mAllowLockscreenWhenOnDisplays.isEmpty());
+                    pw.print(" mLockScreenTimeout="); pw.print(mLockScreenTimeout);
+                    pw.print(" mLockScreenTimerActive=");
+            synchronized (mScreenLockTimeout) {
+                pw.println(mLockScreenTimerActive);
+            }
+            pw.print(prefix); pw.print("mKidsModeEnabled="); pw.println(mKidsModeEnabled);
+
+            mGlobalKeyManager.dump(prefix, pw);
+            mSingleKeyGestureDetector.dump(prefix, pw);
+            mDeferredKeyActionExecutor.dump(prefix, pw);
+
+            if (mWakeGestureListener != null) {
+                mWakeGestureListener.dump(pw, prefix);
+            }
+            if (mBurnInProtectionHelper != null) {
+                mBurnInProtectionHelper.dump(prefix, pw);
+            }
+            mKeyguardDelegate.dump(prefix, pw);
+
+            pw.print(prefix); pw.println("Looper state:");
+            mHandler.getLooper().dump(new PrintWriterPrinter(pw), prefix + "  ");
         }
-        pw.print(prefix); pw.print("mKeyguardOccluded="); pw.print(isKeyguardOccluded());
-                pw.print(" mPendingKeyguardOccluded="); pw.println(mPendingKeyguardOccluded);
-        pw.print(prefix); pw.print("mAllowLockscreenWhenOnDisplays=");
-                pw.print(!mAllowLockscreenWhenOnDisplays.isEmpty());
-                pw.print(" mLockScreenTimeout="); pw.print(mLockScreenTimeout);
-                pw.print(" mLockScreenTimerActive="); pw.println(mLockScreenTimerActive);
-        pw.print(prefix); pw.print("mKidsModeEnabled="); pw.println(mKidsModeEnabled);
-
-        mGlobalKeyManager.dump(prefix, pw);
-        mSingleKeyGestureDetector.dump(prefix, pw);
-        mDeferredKeyActionExecutor.dump(prefix, pw);
-
-        if (mWakeGestureListener != null) {
-            mWakeGestureListener.dump(pw, prefix);
-        }
-        if (mBurnInProtectionHelper != null) {
-            mBurnInProtectionHelper.dump(prefix, pw);
-        }
-        mKeyguardDelegate.dump(prefix, pw);
-
-        pw.print(prefix); pw.println("Looper state:");
-        mHandler.getLooper().dump(new PrintWriterPrinter(pw), prefix + "  ");
     }
 
     private static String endcallBehaviorToString(int behavior) {
