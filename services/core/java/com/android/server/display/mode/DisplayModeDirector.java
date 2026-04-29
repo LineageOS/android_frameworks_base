@@ -595,7 +595,7 @@ public class DisplayModeDirector {
      */
     @TestApi
     public void setAppRequestEnabledForTesting(boolean value) {
-        mSettingsObserver.setAppRequestEnabledForTesting(value);
+        mAppRequestObserver.setEnabledForTesting(value);
     }
 
     /**
@@ -1343,11 +1343,6 @@ public class DisplayModeDirector {
             }
         }
 
-        @TestApi
-        public void setAppRequestEnabledForTesting(boolean value) {
-            mAppRequestObserver.setEnabledForTesting(value);
-        }
-
         @GuardedBy("mLock")
         public void dumpLocked(PrintWriter pw) {
             pw.println("  SettingsObserver");
@@ -1378,9 +1373,11 @@ public class DisplayModeDirector {
                 float requestedMinRefreshRateRange, float requestedMaxRefreshRateRange) {
             Display.Mode requestedMode;
             boolean isExternalDisplay;
+            boolean enabledForTesting;
             synchronized (mLock) {
                 requestedMode = findModeLocked(displayId, modeId, requestedRefreshRate);
                 isExternalDisplay = isExternalDisplayLocked(displayId);
+                enabledForTesting = mEnabledForTesting;
             }
 
             Vote frameRateVote = getFrameRateVote(
@@ -1391,10 +1388,16 @@ public class DisplayModeDirector {
                     frameRateVote);
             mVotesStorage.updateVote(displayId, Vote.PRIORITY_APP_REQUEST_BASE_MODE_REFRESH_RATE,
                     baseModeRefreshRateVote);
-
-            if ((!isExternalDisplay && mEnableSizeVote) || mEnabledForTesting) {
+            if (mLoggingEnabled) {
+                Slog.d(TAG, "setAppRequest - values: isExternalDisplay=" + isExternalDisplay
+                        + ", mEnableSizeVote=" + mEnableSizeVote
+                        + ", enabledForTesting=" + enabledForTesting);
+            }
+            if ((!isExternalDisplay && mEnableSizeVote) || enabledForTesting) {
                 Vote sizeVote = getSizeVote(requestedMode);
                 mVotesStorage.updateVote(displayId, Vote.PRIORITY_APP_REQUEST_SIZE, sizeVote);
+            } else if (mLoggingEnabled) {
+                Slog.d(TAG, "Restricting vote due to an app resolution restriction config");
             }
         }
 
@@ -1457,12 +1460,19 @@ public class DisplayModeDirector {
 
         @TestApi
         void setEnabledForTesting(boolean value) {
-            mEnabledForTesting = value;
+            if (mLoggingEnabled) {
+                Slog.d(TAG, "AppRequestObserver - setEnabledForTesting; value=" + value);
+            }
+            synchronized (mLock) {
+                mEnabledForTesting = value;
+            }
         }
 
         @GuardedBy("mLock")
         private void dumpLocked(PrintWriter pw) {
             pw.println("  AppRequestObserver");
+            pw.println("    mEnableSizeVote=" + mEnableSizeVote);
+            pw.println("    mmEnabledForTesting=" + mEnabledForTesting);
         }
     }
 
