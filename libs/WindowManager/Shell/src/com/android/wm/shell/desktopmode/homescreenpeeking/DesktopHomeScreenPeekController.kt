@@ -224,6 +224,11 @@ class DesktopHomeScreenPeekController(
         existingTransition?.let { peekTransitionHandler.markTransition(it, isPeek = false) }
     }
 
+    /** Records the intent of a transition to identify it during animation. */
+    fun markTransition(transition: IBinder, isPeek: Boolean) {
+        peekTransitionHandler.markTransition(transition, isPeek)
+    }
+
     /**
      * Calculates the destination peek bounds for a task.
      *

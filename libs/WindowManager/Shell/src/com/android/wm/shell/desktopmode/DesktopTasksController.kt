@@ -2882,6 +2882,10 @@ class DesktopTasksController(
                     userId = userId,
                 )
             }
+        if (desktopHomeScreenPeekController.isPeeking()) {
+            logD("startLaunchTransition: is peeking home screen, adding unpeek to wct")
+            desktopHomeScreenPeekController.addUnpeekToWct(launchTransaction)
+        }
         val t =
             // If a desk is active and we are activating a new desk, start switch desk transition.
             if (repository.isAnyDeskActive(displayId) && shouldActivateDesk) {
@@ -2908,6 +2912,9 @@ class DesktopTasksController(
                     .startTransition(transitionType, launchTransaction, remoteTransitionHandler)
                     .also { remoteTransitionHandler.setTransition(it) }
             }
+        if (desktopHomeScreenPeekController.isPeeking()) {
+            desktopHomeScreenPeekController.markTransition(t, isPeek = false)
+        }
         if (deskId != null) {
             addPendingTaskLimitTransition(t, deskId, launchingTaskId)
 
