@@ -247,7 +247,7 @@ public class RavenwoodTestStats {
         }
         mOutputSymlinkFile = symlink.toFile();
 
-        Log.i(TAG, "Test result stats file: " + mOutputSymlinkFile);
+        Log.i(TAG, "Test result stats file: " + outputFile + " (" + mOutputSymlinkFile + ")");
 
         // Print the header.
         mOutputWriter.println(HEADER);
