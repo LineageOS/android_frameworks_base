@@ -599,10 +599,15 @@ private fun formatInt(value: Int): String {
  * performLog is separate from the inlined log function such that this logic is not copied
  * everywhere which bloats code and increases instruction cache pressure.
  */
-internal fun performLog(elementKey: ElementKey, contentKey: ContentKey? = null, msg: String) {
+internal fun performLog(
+    tag: String?,
+    elementKey: ElementKey,
+    contentKey: ContentKey? = null,
+    msg: String,
+) {
     Snapshot.withoutReadObservation {
         val context = getContextString(contentKey, elementKey)
-        Log.v(TAG, context + msg)
+        Log.v(tag ?: TAG, context + msg)
     }
 }
 
