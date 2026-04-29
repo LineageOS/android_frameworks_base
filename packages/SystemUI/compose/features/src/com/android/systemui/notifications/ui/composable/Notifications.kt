@@ -324,8 +324,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
      */
     val stackBoundsOnScreen = remember { mutableStateOf(Rect.Zero) }
 
-    val nestedScrollDispatcher =
-        shadeSession.rememberSession(key = "NestedScrollDispatcher") { NestedScrollDispatcher() }
+    val nestedScrollDispatcher = remember { NestedScrollDispatcher() }
 
     // The top y bound of the IME.
     val imeTop = remember { mutableFloatStateOf(0f) }
