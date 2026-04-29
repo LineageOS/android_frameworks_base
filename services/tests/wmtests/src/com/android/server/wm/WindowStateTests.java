@@ -261,6 +261,18 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
+    public void testSubWindowHiddenWhenSuspended() {
+        final WindowState parent = newWindowBuilder("parent", TYPE_APPLICATION_OVERLAY).build();
+        final WindowState subWindow = spy(
+                newWindowBuilder("subWindow", TYPE_APPLICATION_PANEL).setParent(parent).build());
+
+        subWindow.setHiddenWhileSuspended(true);
+        verify(subWindow).hide(true /* doAnimation */, true /* requestAnim */);
+        subWindow.setHiddenWhileSuspended(false);
+        verify(subWindow).show(true /* doAnimation */, true /* requestAnim */);
+    }
+
+    @Test
     @EnableFlags(android.security.Flags.FLAG_APP_LOCK_CORE)
     public void testOverlayWindowHiddenWhenLockedByAppLock() {
         final WindowState overlayWindow = spy(
@@ -269,6 +281,19 @@ public class WindowStateTests extends WindowTestsBase {
         verify(overlayWindow).hide(false /* doAnimation */, true /* requestAnim */);
         overlayWindow.setHiddenWhileLockedByAppLock(false);
         verify(overlayWindow).show(true /* doAnimation */, true /* requestAnim */);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_CORE)
+    public void testSubWindowHiddenWhenLockedByAppLock() {
+        final WindowState parent = newWindowBuilder("parent", TYPE_APPLICATION_OVERLAY).build();
+        final WindowState subWindow = spy(
+                newWindowBuilder("subWindow", TYPE_APPLICATION_PANEL).setParent(parent).build());
+
+        subWindow.setHiddenWhileLockedByAppLock(true);
+        verify(subWindow).hide(false /* doAnimation */, true /* requestAnim */);
+        subWindow.setHiddenWhileLockedByAppLock(false);
+        verify(subWindow).show(true /* doAnimation */, true /* requestAnim */);
     }
 
     @Test
