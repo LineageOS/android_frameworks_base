@@ -727,6 +727,195 @@ flag {
 }
 
 flag {
+  name: "policy_engine_v2"
+  namespace: "enterprise"
+  description: "Enable graph-based policy resolution engine (Engine V2)."
+  bug: "507369396"
+}
+
+flag {
+  name: "user_restrictions_in_engine_v2"
+  namespace: "enterprise"
+  description: "User restrictions handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "global_only_user_restrictions_in_engine_v2"
+  namespace: "enterprise"
+  description: "Global only user restrictions handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "permission_grant_in_engine_v2"
+  namespace: "enterprise"
+  description: "Permission grants handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "security_logging_in_engine_v2"
+  namespace: "enterprise"
+  description: "Security logging handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "audit_logging_in_engine_v2"
+  namespace: "enterprise"
+  description: "Audit logging handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "lock_task_in_engine_v2"
+  namespace: "enterprise"
+  description: "Lock task handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "user_control_disabled_packages_in_engine_v2"
+  namespace: "enterprise"
+  description: "User control disabled packages handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "persistent_preferred_activity_in_engine_v2"
+  namespace: "enterprise"
+  description: "Persistent preferred activity handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "package_uninstall_blocked_in_engine_v2"
+  namespace: "enterprise"
+  description: "Package uninstall blocked handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "application_restrictions_in_engine_v2"
+  namespace: "enterprise"
+  description: "Application restrictions handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "reset_password_token_in_engine_v2"
+  namespace: "enterprise"
+  description: "Reset password token handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "keyguard_disabled_features_in_engine_v2"
+  namespace: "enterprise"
+  description: "Keyguard disabled features handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "application_hidden_in_engine_v2"
+  namespace: "enterprise"
+  description: "Application hidden handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "account_management_disabled_in_engine_v2"
+  namespace: "enterprise"
+  description: "Account management disabled handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "permitted_input_methods_in_engine_v2"
+  namespace: "enterprise"
+  description: "Permitted input methods handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "screen_capture_disabled_in_engine_v2"
+  namespace: "enterprise"
+  description: "Screen capture disabled handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "personal_apps_suspended_in_engine_v2"
+  namespace: "enterprise"
+  description: "Personal apps suspended handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "usb_data_signaling_in_engine_v2"
+  namespace: "enterprise"
+  description: "USB data signaling handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "content_protection_in_engine_v2"
+  namespace: "enterprise"
+  description: "Content protection handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "app_functions_in_engine_v2"
+  namespace: "enterprise"
+  description: "App functions handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "password_complexity_in_engine_v2"
+  namespace: "enterprise"
+  description: "Password complexity handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "packages_suspended_in_engine_v2"
+  namespace: "enterprise"
+  description: "Packages suspended handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "memory_tagging_in_engine_v2"
+  namespace: "enterprise"
+  description: "Memory tagging handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "cross_profile_widget_provider_in_engine_v2"
+  namespace: "enterprise"
+  description: "Cross profile widget provider handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "common_criteria_mode_in_engine_v2"
+  namespace: "enterprise"
+  description: "Common criteria mode handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "all_policies_in_engine_v2"
+  namespace: "enterprise"
+  description: "All policies are handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
   name: "policy_streamlining_assist_content"
   namespace: "enterprise"
   description: "Policy streamlining for the ASSIST_CONTENT API."
