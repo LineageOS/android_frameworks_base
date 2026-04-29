@@ -1671,16 +1671,6 @@ flag {
 }
 
 flag {
-    name: "status_bar_chip_visibility_jank_fix"
-    namespace: "systemui"
-    description: "Fixes the notification icons hopping around when the chip shows/hides"
-    bug: "467677035"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "status_bar_chips_return_animations"
     namespace: "systemui"
     description: "Enables return animations for status bar chips"
