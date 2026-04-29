@@ -79,71 +79,34 @@ public final class InputRouteManager {
                 @Override
                 public void onAudioDevicesAdded(@NonNull AudioDeviceInfo[] addedDevices) {
                     Slog.v(TAG, "onAudioDevicesAdded");
-                    applyDefaultSelectedTypeToAllPresets();
-
-                    // Activate the last hot plugged valid input device, to match the output device
-                    // behavior.
-                    AudioDeviceAttributes deviceAttributesToActivate = mSelectedDeviceAttributes;
-                    for (AudioDeviceInfo info : addedDevices) {
+                    for (AudioDeviceInfo deviceInfo : addedDevices) {
+                        if (!deviceInfo.isSource()) continue;
                         Slog.v(TAG,
                                 "onAudioDevicesAdded: enumerating"
-                                + ": type=" + info.getType()
-                                + ", name=" + info.getProductName()
-                                + ", isSource=" + info.isSource()
-                                + ", isSink=" + info.isSink());
-
-                        if (!info.isSource()) {
-                            continue;
-                        }
-
-                        @AudioDeviceType int type = info.getType();
-                        String addr = info.getAddress();
-                        // Since onAudioDevicesAdded is called not only when new device is hot
-                        // plugged, but also when the switcher dialog is opened, make sure to check
-                        // against existing device list and only activate if the device does not
-                        // exist previously.
-                        if (InputMediaDevice.isSupportedInputDevice(type)
-                                && findDeviceByTypeAndAddress(type, addr) == null) {
-                            Slog.v(TAG,
-                                    "onAudioDevicesAdded: updated type=" + type + ", addr=" + addr);
-                            deviceAttributesToActivate = createInputDeviceAttributes(type, addr);
-                        }
-                    }
-
-                    // Only activate if we find a different valid input device. e.g. if none of the
-                    // addedDevices is supported input device, we don't need to activate anything.
-                    if (!mSelectedDeviceAttributes.equals(deviceAttributesToActivate)) {
-                        mSelectedDeviceAttributes = deviceAttributesToActivate;
-                        setPreferredDeviceForAllPresets(deviceAttributesToActivate);
+                                + ": type=" + deviceInfo.getType()
+                                + ", name=" + deviceInfo.getProductName()
+                                + ", isSource=" + deviceInfo.isSource()
+                                + ", isSink=" + deviceInfo.isSink());
+                        mSelectedDeviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
+                        dispatchInputDeviceListUpdate();
+                        break;
                     }
                 }
 
                 @Override
                 public void onAudioDevicesRemoved(@NonNull AudioDeviceInfo[] removedDevices) {
-                    for (AudioDeviceInfo info : removedDevices) {
+                    Slog.v(TAG, "onAudioDevicesRemoved");
+                    for (AudioDeviceInfo deviceInfo : removedDevices) {
+                        if (!deviceInfo.isSource()) continue;
                         Slog.v(TAG,
                                 "onAudioDevicesRemoved: enumerating"
-                                + ": type=" + info.getType()
-                                + ", name=" + info.getProductName()
-                                + ", isSource=" + info.isSource()
-                                + ", isSink=" + info.isSink());
-
-                        if (!info.isSource()) {
-                            continue;
-                        }
-
-                        @AudioDeviceType int type = info.getType();
-                        String addr = info.getAddress();
-                        // Only when the selected input got removed, apply default as fallback.
-                        if (InputMediaDevice.isSupportedInputDevice(type)
-                                && (mSelectedDeviceAttributes.getType() == type)
-                                && (mSelectedDeviceAttributes.getAddress().equals(addr))) {
-                            Slog.v(TAG,
-                                    "selected input is removed: updated type="
-                                    + type + ", addr=" + addr);
-                            applyDefaultSelectedTypeToAllPresets();
-                            break;
-                        }
+                                + ": type=" + deviceInfo.getType()
+                                + ", name=" + deviceInfo.getProductName()
+                                + ", isSource=" + deviceInfo.isSource()
+                                + ", isSink=" + deviceInfo.isSink());
+                        mSelectedDeviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
+                        dispatchInputDeviceListUpdate();
+                        break;
                     }
                 }
             };
@@ -163,7 +126,7 @@ public final class InputRouteManager {
                 new HandlerExecutor(handler),
                 this::onPreferredDevicesForCapturePresetChangedListener);
 
-        applyDefaultSelectedTypeToAllPresets();
+        mSelectedDeviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
     }
 
     /**
@@ -217,12 +180,6 @@ public final class InputRouteManager {
         return null;
     }
 
-    private void applyDefaultSelectedTypeToAllPresets() {
-        AudioDeviceAttributes deviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
-
-        mSelectedDeviceAttributes = deviceAttributes;
-        setPreferredDeviceForAllPresets(deviceAttributes);
-    }
 
     private AudioDeviceAttributes createInputDeviceAttributes(@AudioDeviceType int type,
             String address) {
@@ -354,20 +311,16 @@ public final class InputRouteManager {
                 + ", addr=" + mSelectedDeviceAttributes.getAddress());
         dispatchInputDeviceListUpdate();
         try {
-            setPreferredDeviceForAllPresets(mSelectedDeviceAttributes);
+            // The input routing via system setting takes effect on all capture presets.
+            for (int preset : PRESETS) {
+                mAudioManager.setPreferredDeviceForCapturePreset(preset, mSelectedDeviceAttributes);
+            }
         } catch (IllegalArgumentException e) {
             Slog.e(
                     TAG,
                     "Illegal argument exception while setPreferredDeviceForAllPreset: "
                             + device.getName(),
                     e);
-        }
-    }
-
-    private void setPreferredDeviceForAllPresets(@NonNull AudioDeviceAttributes deviceAttributes) {
-        // The input routing via system setting takes effect on all capture presets.
-        for (@MediaRecorder.Source int preset : PRESETS) {
-            mAudioManager.setPreferredDeviceForCapturePreset(preset, deviceAttributes);
         }
     }
 
