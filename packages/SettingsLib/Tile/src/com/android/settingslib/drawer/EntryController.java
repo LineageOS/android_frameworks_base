@@ -20,6 +20,7 @@ import static com.android.settingslib.drawer.SwitchesProvider.METHOD_GET_DYNAMIC
 import static com.android.settingslib.drawer.SwitchesProvider.METHOD_GET_DYNAMIC_TITLE;
 import static com.android.settingslib.drawer.TileUtils.EXTRA_CATEGORY_KEY;
 import static com.android.settingslib.drawer.TileUtils.META_DATA_KEY_ORDER;
+import static com.android.settingslib.drawer.TileUtils.META_DATA_PREFERENCE_GROUP_KEY;
 import static com.android.settingslib.drawer.TileUtils.META_DATA_PREFERENCE_ICON;
 import static com.android.settingslib.drawer.TileUtils.META_DATA_PREFERENCE_ICON_BACKGROUND_ARGB;
 import static com.android.settingslib.drawer.TileUtils.META_DATA_PREFERENCE_ICON_BACKGROUND_HINT;
@@ -133,6 +134,7 @@ public abstract class EntryController {
         private int mSummaryId;
         private String mSummary;
         private PendingIntent mPendingIntent;
+        private String mGroupKey;
 
         /**
          * @param category the category of the switch. This value must be from {@link CategoryKey}.
@@ -203,6 +205,14 @@ public abstract class EntryController {
             return this;
         }
 
+        /**
+         * Set the key of the {@code PreferenceGroup} this item should belong to.
+         */
+        public MetaData setGroupKey(String groupKey) {
+            mGroupKey = groupKey;
+            return this;
+        }
+
         protected Bundle build() {
             final Bundle bundle = new Bundle();
             bundle.putString(EXTRA_CATEGORY_KEY, mCategory);
@@ -238,6 +248,10 @@ public abstract class EntryController {
 
             if (mPendingIntent != null) {
                 bundle.putParcelable(META_DATA_PREFERENCE_PENDING_INTENT, mPendingIntent);
+            }
+
+            if (mGroupKey != null) {
+                bundle.putString(META_DATA_PREFERENCE_GROUP_KEY, mGroupKey);
             }
 
             return bundle;
