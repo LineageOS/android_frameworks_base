@@ -430,6 +430,12 @@ public abstract class OomAdjuster {
         void onOomAdjustChanged(@OomAdjust int oldAdj, @OomAdjust int newAdj,
                 ProcessRecordInternal appInternal);
 
+        /** Sets the OOM adjustment scores for a list of processes in a single batch operation. */
+        void batchSetOomAdj(ArrayList<ProcessRecordInternal> procsToOomAdj);
+
+        /** Sets the OOM adjustment score for a single process. */
+        void setOomAdj(int pid, int uid, @OomAdjust int adj, boolean forLmkdOnly);
+
         /**
          * Notifies the client component to evaluate and apply process freeze state changes.
          *
@@ -580,19 +586,6 @@ public abstract class OomAdjuster {
         /** Returns the number of milliseconds since boot, including time spent in sleep. */
         public long getElapsedRealtimeMillis() {
             return SystemClock.elapsedRealtime();
-        }
-
-        /**
-         * Sets the OOM adjustment scores for a list of processes in a single batch operation
-         * to improve performance.
-         */
-        public void batchSetOomAdj(ArrayList<ProcessRecordInternal> procsToOomAdj) {
-            ProcessList.batchSetOomAdj(procsToOomAdj);
-        }
-
-        /** Sets the OOM adjustment score for a single process. */
-        public void setOomAdj(int pid, int uid, @OomAdjust int adj, boolean forLmkdOnly) {
-            ProcessList.setOomAdj(pid, uid, adj, forLmkdOnly);
         }
 
         /** Sets the priority of a specific thread. */
@@ -1398,7 +1391,7 @@ public abstract class OomAdjuster {
         }
 
         if (!mProcsToOomAdj.isEmpty()) {
-            mInjector.batchSetOomAdj(mProcsToOomAdj);
+            mCallback.batchSetOomAdj(mProcsToOomAdj);
             mProcsToOomAdj.clear();
         }
 
@@ -2190,7 +2183,7 @@ public abstract class OomAdjuster {
                 if (state.isZramWrittenBack()) {
                     forLmkdOnly = true;
                 }
-                mInjector.setOomAdj(state.getPid(), state.uid, state.getCurAdj(), forLmkdOnly);
+                mCallback.setOomAdj(state.getPid(), state.uid, state.getCurAdj(), forLmkdOnly);
             }
 
             if (reportDebugMsgs) {

@@ -20574,6 +20574,16 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
+        public void batchSetOomAdj(ArrayList<ProcessRecordInternal> procsToOomAdj) {
+            ProcessList.batchSetOomAdj(procsToOomAdj);
+        }
+
+        @Override
+        public void setOomAdj(int pid, int uid, @OomAdjust int adj, boolean forLmkdOnly) {
+            ProcessList.setOomAdj(pid, uid, adj, forLmkdOnly);
+        }
+
+        @Override
         public void onProcessFreezabilityChanged(@NonNull ProcessRecordInternal appInternal,
                 boolean freezePolicy, @OomAdjReason int oomAdjReason, boolean immediate,
                 @OomAdjust int oldOomAdj, @OomAdjust int newOomAdj) {

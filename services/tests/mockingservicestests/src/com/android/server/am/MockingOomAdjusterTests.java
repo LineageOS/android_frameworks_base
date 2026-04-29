@@ -119,6 +119,7 @@ import static org.mockito.Mockito.anyBoolean;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -346,6 +347,30 @@ public class MockingOomAdjusterTests {
 
         mCallback = spy(mService.new OomAdjusterCallback());
         doNothing().when(mCallback).enqueuePendingTopAppIfNecessaryLocked();
+
+        doAnswer(invocation -> {
+            ArrayList<ProcessRecordInternal> procs = invocation.getArgument(0);
+            for (ProcessRecordInternal proc : procs) {
+                final int pid = proc.getPid();
+                if (pid <= 0) continue;
+                mInjector.mLastSetOomAdj.put(pid, proc.getOomAdj());
+                mInjector.mSetOomAdjAppliedAt.put(pid, mInjector.mLastAppliedAt++);
+            }
+            return null;
+        }).when(mCallback).batchSetOomAdj(any());
+
+        doAnswer(invocation -> {
+            int pid = invocation.getArgument(0);
+            int uid = invocation.getArgument(1);
+            int adj = invocation.getArgument(2);
+            boolean forLmkdOnly = invocation.getArgument(3);
+            if (pid <= 0) return null;
+            mInjector.mLastSetOomAdj.put(pid, adj);
+            mInjector.mSetOomAdjAppliedAt.put(pid, mInjector.mLastAppliedAt++);
+            mInjector.mLastSetForLmkdOnly.put(pid, forLmkdOnly);
+            return null;
+        }).when(mCallback).setOomAdj(anyInt(), anyInt(), anyInt(), anyBoolean());
+
         mProcessStateController = new ProcessStateController.Builder(
                 mService.mProcessList, mActiveUids, mService.mConstants.createOomConstants(),
                 mCallback)
@@ -5241,24 +5266,6 @@ public class MockingOomAdjusterTests {
         @Override
         public long getElapsedRealtimeMillis() {
             return SystemClock.elapsedRealtime() + mTimeOffsetMillis;
-        }
-
-        @Override
-        public void batchSetOomAdj(ArrayList<ProcessRecordInternal> procsToOomAdj) {
-            for (ProcessRecordInternal proc : procsToOomAdj) {
-                final int pid = proc.getPid();
-                if (pid <= 0) continue;
-                mLastSetOomAdj.put(pid, proc.getOomAdj());
-                mSetOomAdjAppliedAt.put(pid, mLastAppliedAt++);
-            }
-        }
-
-        @Override
-        public void setOomAdj(int pid, int uid, @OomAdjust int adj, boolean forLmkdOnly) {
-            if (pid <= 0) return;
-            mLastSetOomAdj.put(pid, adj);
-            mSetOomAdjAppliedAt.put(pid, mLastAppliedAt++);
-            mLastSetForLmkdOnly.put(pid, forLmkdOnly);
         }
 
         @Override
