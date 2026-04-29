@@ -19,6 +19,8 @@ package android.processor.devicepolicy.test
 import android.processor.devicepolicy.protos.PolicyMetadataList
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.StringPolicyMetadata
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.extensions.proto.ProtoTruth.assertThat
+import com.google.protobuf.TextFormat
 import org.junit.Test
 
 class StringProcessorTest {
@@ -28,6 +30,63 @@ class StringProcessorTest {
     companion object {
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+    }
+
+    @Test
+    fun test_simpleStringPolicy_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** String policy */
+                    @StringPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { 1 },
+                                    affectedResource = 1,
+                                    requiredPermission = "android.permission.MANAGE_POLICY_SIMPLE_STRING",
+                                    requiredCrossUserPermission = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = DISALLOWED)
+                            ),
+                            resolutionMechanism = @StringResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY =
+                            new PolicyIdentifier<>("SIMPLE_STRING_POLICY");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_STRING_POLICY"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "String"
+                    package_name: "java.lang"
+                  }
+                  documentation: "String policy"
+                  type_specific_metadata {
+                    string_metadata {
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                  required_permission: "android.permission.MANAGE_POLICY_SIMPLE_STRING"
+                  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+                  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
     }
 
     @Test
@@ -164,6 +223,153 @@ class StringProcessorTest {
         assertThat(generatedStringMetadata?.pureWhitespaceAllowed).isTrue()
     }
 
+    @Test
+    fun test_simpleStringPolicyWithUnprintableCharactersAllowed_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy verifying a string policy with unprintable characters allowed. */
+                    @StringPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            unprintableCharactersAllowed = true,
+                            resolutionMechanism = @StringResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED =
+                            new PolicyIdentifier<>("SIMPLE_STRING_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_STRING_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "String"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test policy verifying a string policy with unprintable characters allowed."
+                  type_specific_metadata {
+                    string_metadata {
+                      unprintable_characters_allowed: true
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+    }
+
+    @Test
+    fun test_stringPolicyWithMaxLength_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy verifying a string policy with max length. */
+                    @StringPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            maxLength = 10,
+                            resolutionMechanism = @StringResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<String> STRING_POLICY_WITH_MAX_LENGTH =
+                            new PolicyIdentifier<>("STRING_POLICY_WITH_MAX_LENGTH");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "STRING_POLICY_WITH_MAX_LENGTH"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "String"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test policy verifying a string policy with max length."
+                  type_specific_metadata {
+                    string_metadata {
+                      max_length: 10
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+    }
+
+    @Test
+    fun test_simpleStringPolicyWithPureWhitespaceAllowed_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy verifying a string policy with pure whitespace allowed. */
+                    @StringPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            pureWhitespaceAllowed = true,
+                            resolutionMechanism = @StringResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED =
+                            new PolicyIdentifier<>("SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "String"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test policy verifying a string policy with pure whitespace allowed."
+                  type_specific_metadata {
+                    string_metadata {
+                      pure_whitespace_allowed: true
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+    }
+
     private fun PolicyMetadataList.getStringMetadata(): StringPolicyMetadata? =
         this.getPolicyMetadataList()?.getOrNull(0)?.getTypeSpecificMetadata()?.getStringMetadata()
 
@@ -174,4 +380,6 @@ class StringProcessorTest {
             ?.getTypeSpecificMetadata()
             ?.getStringMetadata()
             ?.getResolutionMechanism()
+
+    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
 }

@@ -41,14 +41,7 @@ class DevicePolicyAnnotationProcessorTest {
         const val POLICY_IDENTIFIER_LOCATION = "android/app/admin/PolicyIdentifier"
         const val POLICY_IDENTIFIER_TEXTPROTO = "$RESOURCE_ROOT/ExpectedPolicyIdentifier.textproto"
         val POLICY_DEFINITION_FILE_NAMES =
-            listOf(
-                "BooleanPolicy.java",
-                "IntegerPolicy.java",
-                "ListOfPackagePolicy.java",
-                "ListOfStringPolicy.java",
-                "PackagePolicy.java",
-                "StringPolicy.java",
-            )
+            listOf("BooleanPolicy.java", "ListOfPackagePolicy.java", "PackagePolicy.java")
 
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
@@ -502,6 +495,110 @@ class DevicePolicyAnnotationProcessorTest {
             """,
             expectedError = "the argument to the constructor should be \"INVALID_KEY_POLICY\"",
         )
+    }
+
+    @Test
+    fun test_flaggedPolicy_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy that is flagged. */
+                    @FlaggedApi("my.flagged.api")
+                    @IntegerPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Integer> FLAGGED_POLICY =
+                            new PolicyIdentifier<>("FLAGGED_POLICY");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "FLAGGED_POLICY"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "Integer"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test policy that is flagged."
+                  type_specific_metadata {
+                    integer_metadata {
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                  flag: "my.flagged.api"
+                }
+            """
+
+        assertThat(generatedProto)
+            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class))
+    }
+
+    @Test
+    fun test_deviceControllerRoleAllowed_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy verifying processing of DEVICE_CONTROLLER role allowed. */
+                    @IntegerPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = ALLOWED)
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Integer> TEST_DEVICE_CONTROLLER_ROLE_ALLOWED =
+                            new PolicyIdentifier<>("TEST_DEVICE_CONTROLLER_ROLE_ALLOWED");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "TEST_DEVICE_CONTROLLER_ROLE_ALLOWED"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "Integer"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test policy verifying processing of DEVICE_CONTROLLER role allowed."
+                  type_specific_metadata {
+                    integer_metadata {
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                  allowed_roles: ROLE_DEVICE_CONTROLLER
+                }
+            """
+
+        assertThat(generatedProto)
+            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class))
     }
 
     private fun <T : Message> CharSequence.parseProto(kClass: KClass<T>) =

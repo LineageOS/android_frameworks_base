@@ -18,7 +18,8 @@ package android.processor.devicepolicy.test
 
 import android.processor.devicepolicy.protos.PolicyMetadataList
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.IntegerPolicyMetadata
-import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.extensions.proto.ProtoTruth.assertThat
+import com.google.protobuf.TextFormat
 import org.junit.Test
 
 class IntegerProcessorTest {
@@ -28,6 +29,63 @@ class IntegerProcessorTest {
     companion object {
         const val ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET =
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+    }
+
+    @Test
+    fun test_simpleIntegerPolicy_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy for Integer */
+                    @IntegerPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { 1 },
+                                    affectedResource = 1,
+                                    requiredPermission = "android.permission.MANAGE_POLICY_SIMPLE_INTEGER",
+                                    requiredCrossUserPermission = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = DISALLOWED)
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Integer> SIMPLE_INTEGER_POLICY =
+                            new PolicyIdentifier<>("SIMPLE_INTEGER_POLICY");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_INTEGER_POLICY"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "Integer"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test policy for Integer"
+                  type_specific_metadata {
+                    integer_metadata {
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                  required_permission: "android.permission.MANAGE_POLICY_SIMPLE_INTEGER"
+                  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+                  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
     }
 
     @Test
@@ -159,6 +217,57 @@ class IntegerProcessorTest {
         assertThat(generatedResolutionMechanism).isEqualTo(expectedResolutionMechanism)
     }
 
+    @Test
+    fun test_simpleIntegerPolicyWithRange_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                    /** Test policy with an integer range. */
+                    @IntegerPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            minValue = -100,
+                            maxValue = 100,
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Integer> SIMPLE_INTEGER_POLICY_WITH_RANGE =
+                            new PolicyIdentifier<>("SIMPLE_INTEGER_POLICY_WITH_RANGE");
+                """
+            )
+
+        val expectedProtoText =
+            """
+                policy_metadata {
+                  identifier {
+                    field_name: "SIMPLE_INTEGER_POLICY_WITH_RANGE"
+                    class_name: "PolicyIdentifier"
+                    package_name: "android.app.admin"
+                  }
+                  type {
+                    class_name: "Integer"
+                    package_name: "java.lang"
+                  }
+                  documentation: "Test policy with an integer range."
+                  type_specific_metadata {
+                    integer_metadata {
+                      min_value: -100
+                      max_value: 100
+                      resolution_mechanism {
+                        custom: true
+                      }
+                    }
+                  }
+                  allowed_scopes: POLICY_SCOPE_USER
+                  affected_resource: RESOURCE_DEVICE_WIDE
+                }
+            """
+
+        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+    }
+
     private fun PolicyMetadataList.getResolutionMechanism():
         IntegerPolicyMetadata.ResolutionMechanism? =
         this.getPolicyMetadataList()
@@ -166,4 +275,6 @@ class IntegerProcessorTest {
             ?.getTypeSpecificMetadata()
             ?.getIntegerMetadata()
             ?.getResolutionMechanism()
+
+    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
 }
