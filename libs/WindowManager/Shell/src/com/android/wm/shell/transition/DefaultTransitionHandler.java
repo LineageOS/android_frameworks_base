@@ -641,9 +641,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                 clipRect.offsetTo(0, 0);
 
                 final TransitionInfo.Root animRoot = TransitionUtil.getRootFor(change, info);
-                final Rect boundsForOffset =
-                        com.android.window.flags.Flags.refineAncestorSearchAndBounds()
-                                && TransitionUtil.isClosingType(change.getMode())
+                final Rect boundsForOffset = TransitionUtil.isClosingType(change.getMode())
                                 ? change.getStartAbsBounds() : change.getEndAbsBounds();
                 final Point animRelOffset = new Point(
                         boundsForOffset.left - animRoot.getOffset().x,

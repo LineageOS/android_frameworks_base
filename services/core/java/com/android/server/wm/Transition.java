@@ -3835,9 +3835,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             }
             // Do not escalate if other container is a descendant of the initial break container.
             // (e.g. TaskFragment belongs to a Task.)
-            if (com.android.window.flags.Flags.refineAncestorSearchAndBounds()
-                    && reparentedClosingTarget != null
-                    && wc.isDescendantOf(reparentedClosingTarget)) {
+            if (reparentedClosingTarget != null && wc.isDescendantOf(reparentedClosingTarget)) {
                 continue;
             }
             while (!wc.isDescendantOf(ancestor)) {

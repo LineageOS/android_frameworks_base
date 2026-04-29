@@ -3576,7 +3576,6 @@ public class TransitionTests extends WindowTestsBase {
 
 
     @Test
-    @EnableFlags(Flags.FLAG_REFINE_ANCESTOR_SEARCH_AND_BOUNDS)
     public void testCommonAncestor_afterReparentToDisplay() {
         final Task rootTask = createTask(mDisplayContent);
         final Task toBackNestedTask = createTaskInRootTask(rootTask, 0);
