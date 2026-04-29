@@ -50,6 +50,7 @@ android_app {
         profile_guided: true,
         //TODO: b/312357299 - Update baseline profile
         profile: "profile.txt.prof",
+        enable_profile_rewriting: true,
     },
 
     // Do not add new dependencies here. Add to CredentialManager-handheld instead.
@@ -64,5 +65,8 @@ android_app {
 
     optimize: {
         proguard_compatibility: false,
+        enabled: true,
+        optimize: true,
+        shrink_resources: true,
     },
 }
