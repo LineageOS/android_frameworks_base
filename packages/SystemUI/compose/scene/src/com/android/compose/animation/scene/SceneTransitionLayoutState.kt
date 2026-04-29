@@ -21,6 +21,10 @@ package com.android.compose.animation.scene
 import android.util.Log
 import android.view.ViewRootImpl
 import androidx.annotation.VisibleForTesting
+import androidx.collection.MutableScatterMap
+import androidx.collection.MutableScatterSet
+import androidx.collection.ScatterMap
+import androidx.collection.ScatterSet
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -530,6 +534,12 @@ internal class MutableSceneTransitionLayoutStateImpl(
     private val creationThread: Thread = Thread.currentThread()
 
     /**
+     * A state can be bound to multiple STL. This debugName currently reflects the last STL it was
+     * bound to.
+     */
+    var debugName: String = "UnboundState"
+
+    /**
      * The current [TransitionState]. This list will either be:
      * 1. A list with a single [TransitionState.Idle] element, when we are idle.
      * 2. A list with one or more [TransitionState.Transition], when we are transitioning.
@@ -557,6 +567,14 @@ internal class MutableSceneTransitionLayoutStateImpl(
                 return transitionStates as List<TransitionState.Transition>
             }
         }
+
+    /**
+     * For each NestedSTL the state is stored under the [ContentKey] it appears in. This makes this
+     * state effectively a tree and therefore represents the full state of this STL including all of
+     * it's NestedSTLs.
+     */
+    var childrenInContent: ScatterMap<ContentKey, NestedStatesImpl> by
+        mutableStateOf(MutableScatterMap())
 
     /** The transitions that are finished, i.e. for which [finishTransition] was called. */
     @VisibleForTesting internal val finishedTransitions = mutableSetOf<TransitionState.Transition>()
@@ -936,6 +954,38 @@ internal class MutableSceneTransitionLayoutStateImpl(
 
         animate()
     }
+
+    override fun toString(): String {
+        return buildString { buildStringTree(sb = this, depth = 0) }
+    }
+
+    private fun buildStringTree(sb: StringBuilder, depth: Int) {
+        sb.append("  ".repeat(depth))
+        sb.append("$debugName(currentScene=${currentScene.debugName}")
+        sb.append(", currentOverlays=${currentOverlays.map { it.debugName + ", " }}")
+        sb.append(", transitionStates=$transitionStates)")
+
+        childrenInContent.forEach { content, nestedNode ->
+            sb.appendLine()
+            sb.append("  ".repeat(depth))
+            sb.append("└─ In content: ${content.debugName}")
+
+            nestedNode.states.forEach { state ->
+                sb.appendLine()
+                state.buildStringTree(sb, depth + 2)
+                sb.appendLine()
+                sb.append("  ".repeat(depth + 2))
+                sb.append("Child has content: ")
+                nestedNode.childContentToChild.forEach { key, value ->
+                    if (state === value) {
+                        sb.append(key.debugName)
+                        sb.append(", ")
+                    }
+                }
+                sb.setLength(sb.length - 2)
+            }
+        }
+    }
 }
 
 /**
@@ -1066,7 +1116,23 @@ internal class HoistedSceneTransitionLayoutStateImpl(
     override fun snapTo(scene: SceneKey, overlays: Set<OverlayKey>) {
         return mutableDelegate.snapTo(scene, overlays)
     }
+
+    override fun toString(): String {
+        return "HoistedSceneTransitionLayoutState(delegate=$mutableDelegate)"
+    }
 }
+
+internal class NestedStatesImpl(
+    /** A set of all child states (NestedSTLs) */
+    val states: ScatterSet<MutableSceneTransitionLayoutStateImpl> = MutableScatterSet(),
+
+    /**
+     * A map from a *child's* [ContentKey] to the state of the child. This is required such that we
+     * can know which [Content] appears in which nestedSTL without searching all of them.
+     */
+    val childContentToChild: ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl> =
+        MutableScatterMap(),
+)
 
 private const val TAG = "SceneTransitionLayoutState"
 
