@@ -152,6 +152,9 @@ import android.os.UserManager;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -246,6 +249,8 @@ import platform.test.runner.parameterized.Parameters;
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4.class)
 public class DisplayManagerServiceTest {
+    @Rule public final CheckFlagsRule mCheckFlagsRule =
+            DeviceFlagsValueProvider.createCheckFlagsRule();
     private static final int MSG_REGISTER_DEFAULT_DISPLAY_ADAPTERS = 1;
     private static final int MSG_REGISTER_ADDITIONAL_DISPLAY_ADAPTERS = 2;
     private static final long SHORT_DEFAULT_DISPLAY_TIMEOUT_MILLIS = 10;
@@ -497,7 +502,8 @@ public class DisplayManagerServiceTest {
         return FlagsParameterization.progressionOf(
                 // Progressive order, add new flags to the end of this list so older flags are
                 // enabled first and newer flags are only tested against enabled older flags.
-                Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE);
+                Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
+                com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY);
     }
 
     public DisplayManagerServiceTest(FlagsParameterization flags) {
@@ -4265,6 +4271,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @RequiresFlagsEnabled(
+            com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
     public void testSetGlobalUserPreferredDisplayMode() throws Exception {
         mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
@@ -6223,6 +6231,7 @@ public class DisplayManagerServiceTest {
                         preferredMode.getPhysicalHeight(),
                         preferredMode.getRefreshRate())) {
                     mPreferredMode = mode;
+                    mDisplayDeviceInfo.userPreferredModeId = mode.getModeId();
                     return true;
                 }
             }

@@ -588,10 +588,8 @@ public class ModeRequestManager {
     }
 
     void cancelAndRollback() {
-        synchronized (mLock) {
-            if (!hasActiveRequests()) {
+        if (!hasActiveRequests()) {
                 return;
-            }
         }
         mHandlerWrapper.rollbackNow();
     }
