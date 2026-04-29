@@ -19,6 +19,8 @@ package android.media.quality;
 import android.media.quality.AmbientBacklightSettings;
 import android.media.quality.DolbyAudioProcessingCapabilities;
 import android.media.quality.DolbyAudioProcessingSettings;
+import android.media.quality.DtsVirtualXCapabilities;
+import android.media.quality.DtsVirtualXSettings;
 import android.media.quality.EqualizerCapabilities;
 import android.media.quality.EqualizerSettings;
 import android.media.quality.IActiveProcessingPictureListener;
@@ -110,4 +112,8 @@ interface IMediaQualityManager {
     DolbyAudioProcessingCapabilities getDolbyAudioProcessingCapabilities(int userId);
     DolbyAudioProcessingSettings getDolbyAudioProcessingSettings(int userId);
     void setDolbyAudioProcessingSettings(in DolbyAudioProcessingSettings settings, int userId);
+
+    DtsVirtualXCapabilities getDtsVirtualXCapabilities(int userId);
+    DtsVirtualXSettings getDtsVirtualXSettings(int userId);
+    void setDtsVirtualXSettings(in DtsVirtualXSettings settings, int userId);
 }

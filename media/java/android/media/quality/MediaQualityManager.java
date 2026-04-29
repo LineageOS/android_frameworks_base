@@ -568,6 +568,70 @@ public final class MediaQualityManager {
     }
 
     /**
+     * Gets the static DTS Virtual:X capabilities of the device.
+     *
+     * <p>This includes information about supported features like TbHdx, Limiter,
+     * TruSurroundX, and others. This information is static and is not expected
+     * to change at runtime.
+     *
+     * @return A {@link DtsVirtualXCapabilities} object describing the hardware's
+     * DTS Virtual:X capabilities, or {@code null} if the information is not available.
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+    @Nullable
+    public DtsVirtualXCapabilities getDtsVirtualXCapabilities() {
+        try {
+            return mService.getDtsVirtualXCapabilities(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets the current DTS Virtual:X settings.
+     *
+     * <p>This returns the current enabled state of features like TbHdx, Limiter,
+     * TruSurroundX, etc.
+     *
+     * @return A {@link DtsVirtualXSettings} object containing the current settings for
+     * DTS Virtual:X, or {@code null} if the settings are not available.
+     *
+     * @hide
+     */
+    @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+    @Nullable
+    public DtsVirtualXSettings getDtsVirtualXSettings() {
+        try {
+            return mService.getDtsVirtualXSettings(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets the current DTS Virtual:X settings.
+     *
+     * <p>This updates the enabled state of DTS Virtual:X features for the device.
+     *
+     * @param settings A {@link DtsVirtualXSettings} object containing the desired
+     * configurations, or {@code null} to use default settings.
+     *
+     * @hide
+     */
+    @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+    public void setDtsVirtualXSettings(@Nullable DtsVirtualXSettings settings) {
+        try {
+            mService.setDtsVirtualXSettings(settings, mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Checks if a specific display panel technology is supported by the device.
      * <p>
      * This is a blocking call and should not be called on the main thread.
