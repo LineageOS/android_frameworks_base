@@ -29,7 +29,6 @@ import android.util.Log
 import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
-import com.android.media.flags.Flags.fixOutputSwitcherMultiuserSupport
 import com.android.settingslib.bluetooth.LocalBluetoothManager
 import com.android.settingslib.flags.Flags.enableLeAudioSharing
 import com.android.settingslib.media.LocalMediaManager
@@ -137,16 +136,11 @@ constructor(
                 return
             }
             val controller = data.token?.let { controllerFactory.create(it) }
-            val localMediaManager =
-                if (fixOutputSwitcherMultiuserSupport()) {
-                    localMediaManagerFactory.createForAppRouting(
-                        UserHandle.getUserHandleForUid(data.appUid),
-                        data.packageName,
-                        controller?.sessionToken,
-                    )
-                } else {
-                    localMediaManagerFactory.create(data.packageName, controller?.sessionToken)
-                }
+            val localMediaManager = localMediaManagerFactory.createForAppRouting(
+                UserHandle.getUserHandleForUid(data.appUid),
+                data.packageName,
+                controller?.sessionToken,
+            )
             val muteAwaitConnectionManager =
                 muteAwaitConnectionManagerFactory.create(localMediaManager)
             val suggestedDeviceManager = suggestedDeviceManagerFactory.create(localMediaManager)
@@ -312,10 +306,8 @@ constructor(
                 println("    volumeControlId=$volumeControlId cached= $playbackVolumeControlId")
                 println("    routingSession=$routingSession")
                 println("    selectedRoutes=$selectedRoutes")
-                if (fixOutputSwitcherMultiuserSupport()) {
-                    val selectedDevices = localMediaManager.mediaDevices.filter { it.isSelected }
-                    println("    selectedDevices=$selectedDevices")
-                }
+                val selectedDevices = localMediaManager.mediaDevices.filter { it.isSelected }
+                println("    selectedDevices=$selectedDevices")
                 println("    currentConnectedDevice=${localMediaManager.currentConnectedDevice}")
             }
         }
@@ -418,41 +410,9 @@ constructor(
             val connectedDevice = localMediaManager.currentConnectedDevice?.toMediaDeviceData()
             val newCurrent =
                 if (controller?.playbackInfo?.playbackType == PlaybackInfo.PLAYBACK_TYPE_REMOTE) {
-                    if (fixOutputSwitcherMultiuserSupport()) {
-                        val sessionName = localMediaManager.getSessionName()
-                        (getRemoteDevice(connectedDevice, sessionName) ?: getRemoteDeviceFallback())
-                            .also { logger.logRemoteDevice(sessionName, connectedDevice) }
-                    } else {
-                        val routingSession =
-                            mr2manager.get().getRoutingSessionForMediaController(controller)
-
-                        routingSession?.let {
-                            val icon =
-                                if (it.selectedRoutes.size > 1) {
-                                    MediaControlDrawables.getGroupDevice(context)
-                                } else {
-                                    connectedDevice?.icon // Single route. We don't change the icon.
-                                }
-                            // For a remote session, always use the current device from
-                            // LocalMediaManager. Override with routing session information
-                            // if available:
-                            //   - Name: To show the dynamic group name.
-                            //   - Icon: To show the group icon if there's more than one
-                            // selected route.
-                            connectedDevice?.copy(
-                                name = it.name ?: connectedDevice.name,
-                                icon = icon,
-                            )
-                        }
-                            ?: MediaDeviceData(
-                                    enabled = false,
-                                    icon = MediaControlDrawables.getHomeDevices(context),
-                                    name = context.getString(R.string.media_seamless_other_device),
-                                )
-                                .also {
-                                    logger.logRemoteDevice(routingSession?.name, connectedDevice)
-                                }
-                    }
+                    val sessionName = localMediaManager.getSessionName()
+                    (getRemoteDevice(connectedDevice, sessionName) ?: getRemoteDeviceFallback())
+                        .also { logger.logRemoteDevice(sessionName, connectedDevice) }
                 } else {
                     // Prefer broadcast, then SASS, if available when playback is local.
                     val localDevice =

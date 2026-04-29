@@ -22,7 +22,6 @@ import android.view.Gravity
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import com.android.internal.jank.InteractionJankMonitor
-import com.android.media.flags.Flags.fixOutputSwitcherMultiuserSupport
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
@@ -104,46 +103,27 @@ constructor(
         coroutineScope.launch {
             if (model is MediaOutputComponentModel.MediaSession) {
                 suspendCancellableCoroutine { continuation ->
-                    if (fixOutputSwitcherMultiuserSupport()) {
-                        mediaOutputDialogManager.createAndShowWithController(
-                            packageName = model.session.packageName,
-                            aboveStatusBar = false,
-                            controller = expandable?.dialogController(),
-                            userHandle =
-                                UserHandle.getUserHandleForUid(model.session.sessionToken.uid),
-                            token = model.session.sessionToken,
-                            onDialogEventListener = onDialogEventListener,
-                            mediaSwitchingType = mediaSwitchingType,
-                            useSystemColors = true,
-                        )
-                    } else {
-                        mediaOutputDialogManager.createAndShowWithController(
-                            packageName = model.session.packageName,
-                            aboveStatusBar = false,
-                            controller = expandable?.dialogController(),
-                            onDialogEventListener = onDialogEventListener,
-                            mediaSwitchingType = mediaSwitchingType,
-                            useSystemColors = true,
-                        )
-                    }
+                    mediaOutputDialogManager.createAndShowWithController(
+                        packageName = model.session.packageName,
+                        aboveStatusBar = false,
+                        controller = expandable?.dialogController(),
+                        userHandle =
+                            UserHandle.getUserHandleForUid(model.session.sessionToken.uid),
+                        token = model.session.sessionToken,
+                        onDialogEventListener = onDialogEventListener,
+                        mediaSwitchingType = mediaSwitchingType,
+                        useSystemColors = true,
+                    )
                     continuation.invokeOnCancellation { mediaOutputDialogManager.dismiss() }
                 }
             } else {
                 suspendCancellableCoroutine { continuation ->
-                    if (fixOutputSwitcherMultiuserSupport()) {
-                        mediaOutputDialogManager.createAndShowForSystemRouting(
-                            expandable?.dialogController(),
-                            onDialogEventListener,
-                            mediaSwitchingType,
-                            userHandle = userTracker.userHandle,
-                        )
-                    } else {
-                        mediaOutputDialogManager.createAndShowForSystemRouting(
-                            expandable?.dialogController(),
-                            onDialogEventListener,
-                            mediaSwitchingType,
-                        )
-                    }
+                    mediaOutputDialogManager.createAndShowForSystemRouting(
+                        expandable?.dialogController(),
+                        onDialogEventListener,
+                        mediaSwitchingType,
+                        userHandle = userTracker.userHandle,
+                    )
                     continuation.invokeOnCancellation { mediaOutputDialogManager.dismiss() }
                 }
             }
