@@ -1181,7 +1181,10 @@ constructor(
             keyguardShowWhileAwakeInteractor.showWhileAwakeEvents
                 .filter { it == ShowWhileAwakeReason.FOLDED_WITH_SWIPE_UP_TO_CONTINUE }
                 .collect {
-                    if (!occlusionInteractor.isKeyguardOccluded.value) {
+                    if (
+                        !occlusionInteractor.isKeyguardOccluded.value &&
+                            deviceProvisioningInteractor.isDeviceProvisioned()
+                    ) {
                         switchToScene(Scenes.Lockscreen, "folded with swipe up to continue")
                     }
                 }
