@@ -431,13 +431,6 @@ public final class RavenwoodEnvironment {
         return getIntEnvVar("RAVENWOOD_DUMP_TIMEOUT_SECONDS", 2);
     }
 
-    /**
-     * Whether to register all system services / binder services or not.
-     */
-    public boolean shouldRegisterAllBinderServices() {
-        return getBoolEnvVar("RAVENWOOD_REGISTER_ALL_BINDER_SERVICES");
-    }
-
     /** Reads a per-module environmental int variable. */
     public int getIntEnvVar(String keyName, int defValue) {
         var v = getEnvVar(keyName, "");
