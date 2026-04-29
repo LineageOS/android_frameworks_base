@@ -384,6 +384,40 @@ public final class AdbWifiNetworkMonitorTest {
                 any(ConnectivityManager.NetworkCallback.class));
     }
 
+    @Test
+    public void unregister_resetsLastSsid_allowsReconnect() {
+        // given
+        WifiInfo wifiInfo = new WifiInfo.Builder()
+                .setNetworkId(1)
+                .setBssid("bssid")
+                .setSsid("ssid".getBytes(StandardCharsets.UTF_8))
+                .build();
+        NetworkCapabilities networkCapabilities = new NetworkCapabilities.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .setTransportInfo(wifiInfo)
+                .build();
+
+        // when
+        mAdbWifiNetworkMonitor.onCapabilitiesChanged(mNetwork, networkCapabilities);
+
+        // then
+        verify(mAdbDebuggingHandler, times(1))
+                .sendMessageAtTime(mHandlerMessageCaptor.capture(), anyLong());
+        assertEquals(AdbDebuggingManager.AdbDebuggingHandler.MSG_START_TLS_SERVICE,
+                mHandlerMessageCaptor.getValue().what);
+
+        // when
+        mAdbWifiNetworkMonitor.unregister();
+        mAdbWifiNetworkMonitor.register();
+        mAdbWifiNetworkMonitor.onCapabilitiesChanged(mNetwork, networkCapabilities);
+
+        // then
+        verify(mAdbDebuggingHandler, times(2))
+                .sendMessageAtTime(mHandlerMessageCaptor.capture(), anyLong());
+        assertEquals(AdbDebuggingManager.AdbDebuggingHandler.MSG_START_TLS_SERVICE,
+                mHandlerMessageCaptor.getValue().what);
+    }
+
     private void assertAdbWifiStopped() {
         verify(mAdbDebuggingHandler, times(1))
                 .sendMessageAtTime(mHandlerMessageCaptor.capture(), anyLong());
