@@ -13878,7 +13878,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     pw.println(memUsageStats.totalPss - memUsageStats.cachedPss);
                 }
             }
-            final long dmabufMapped = Debug.getDmabufMappedSizeKb();
+            final long dmabufMapped = memUsageStats.getDmabufMappedSizeKb();
             final long totalExportedDmabuf = Debug.getDmabufTotalExportedKb();
             if (totalExportedDmabuf >= 0) {
                 final long dmabufUnmapped = totalExportedDmabuf - dmabufMapped;

@@ -51,12 +51,11 @@ public final class MemoryUsageStats {
     long totalMappedBitmapCount;
     long totalMappedBitmapSize;
 
-    public MemoryUsageStats() {
-        // Cache this value since it's expensive to calculate.
-        mDmabufMapped = Debug.getDmabufMappedSizeKb();
-    }
-
     public long getDmabufMappedSizeKb() {
+        if (mDmabufMapped == 0) {
+            // Cache this value since it's expensive to calculate.
+            mDmabufMapped = Debug.getDmabufMappedSizeKb();
+        }
         return mDmabufMapped;
     }
 
@@ -64,7 +63,7 @@ public final class MemoryUsageStats {
         long kernelUsedKb = memInfo.getKernelUsedSizeKb();
         final long totalExportedDmabuf = Debug.getDmabufTotalExportedKb();
         if (totalExportedDmabuf >= 0) {
-            kernelUsedKb += totalExportedDmabuf - mDmabufMapped;
+            kernelUsedKb += totalExportedDmabuf - getDmabufMappedSizeKb();
         }
 
         return kernelUsedKb;
@@ -72,12 +71,13 @@ public final class MemoryUsageStats {
 
     private long getTotalPss() {
         long val = totalPss;
-        if (mDmabufMapped > 0) {
+        long dmabufMapped = getDmabufMappedSizeKb();
+        if (dmabufMapped > 0) {
             // Note: mapped DMA-BUF memory is not accounted in PSS due to VM_PFNMAP flag being
             // set on those VMAs. However it might be included by the memtrack HAL.
             // Replace memtrack HAL reported Graphics category with mapped dmabufs.
             val -= totalMemtrackGraphics;
-            val += mDmabufMapped;
+            val += dmabufMapped;
         }
 
         if (Debug.getGpuTotalUsageKb() >= 0) {
