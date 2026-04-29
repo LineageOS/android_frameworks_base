@@ -87,7 +87,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/notification_2025_additional_margin"
-                android:minHeight="@dimen/notification_headerless_line_height"
                 android:clipChildren="false"
                 >
 
@@ -123,7 +122,7 @@
                 <com.android.internal.widget.NotificationVanishingFrameLayout
                     android:layout_width="match_parent"
                     android:layout_marginBottom="@dimen/notification_2025_additional_margin"
-                    android:layout_height="@dimen/notification_headerless_line_height"
+                    android:layout_height="wrap_content"
                     >
                     <include layout="@layout/notification_2025_text" />
                 </com.android.internal.widget.NotificationVanishingFrameLayout>
@@ -131,7 +130,7 @@
                 <include
                     layout="@layout/notification_template_progress"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/notification_headerless_line_height"
+                    android:layout_height="@dimen/notification_progress_bar_height"
                     />
 
             </LinearLayout>

@@ -433,9 +433,6 @@
     <!-- The difference between the usual margin and the reduced margin -->
     <dimen name="notification_2025_additional_margin">4dp</dimen>
 
-    <!-- The height of each of the 1 or 2 lines in the headerless notification template -->
-    <dimen name="notification_headerless_line_height">24dp</dimen>
-
     <!-- The minimum height of the notification content (even when there's only one line of text) -->
     <dimen name="notification_2025_content_min_height">40dp</dimen>
 
