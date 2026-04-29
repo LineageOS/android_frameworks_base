@@ -246,7 +246,7 @@ flag {
     name: "enable_bubble_swipe_down_to_collapse"
     namespace: "multitasking"
     description: "Enables swipe down gesture on bubble bar expanded view to collapse it, and delays drag until threshold is met."
-    bug: "399910368"
+    bug: "371210640"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
