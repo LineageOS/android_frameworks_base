@@ -163,6 +163,8 @@ public class MediaQualityService extends SystemService {
     private final HashMap<String, PictureProfile> mBaseProfiles = new HashMap<>();
     private final HashMap<String, Runnable> mPendingUpdates = new HashMap<>();
     private static final int UPDATE_DELAY_MS = 1000; // Delay in milliseconds for debouncing
+    private static final int RETRY_DELAY_MS = 3000;
+    private static final int MAX_RETRY_COUNT = 5;
 
     public MediaQualityService(Context context) {
         super(context);
@@ -195,50 +197,38 @@ public class MediaQualityService extends SystemService {
                 soundProfilePrefs, Context.MODE_PRIVATE);
     }
 
-    @GuardedBy("mPictureProfileLock")
-    @Override
-    public void onStart() {
+    private void connectAndRegisterHal(int retryCount) {
         IBinder binder = ServiceManager.getService(IMediaQuality.DESCRIPTOR + "/default");
         if (binder == null) {
-            Slogf.d(TAG, "Binder is null");
+            if (retryCount >= MAX_RETRY_COUNT) {
+                Slog.e(TAG, "Failed to connect to MediaQuality HAL after " + MAX_RETRY_COUNT
+                        + " retries. Giving up.");
+                return;
+            }
+            Slogf.d(TAG, "Binder is null, retrying in " + RETRY_DELAY_MS + "ms (attempt "
+                    + (retryCount + 1) + "/" + MAX_RETRY_COUNT + ")");
+            mHandler.postDelayed(() -> connectAndRegisterHal(retryCount + 1), RETRY_DELAY_MS);
             return;
         }
         Slogf.d(TAG, "Binder is not null");
 
-        mSurfaceControlActivePictureListener = new SurfaceControlActivePictureListener() {
-            @Override
-            public void onActivePicturesChanged(SurfaceControlActivePicture[] activePictures) {
-                handleOnActivePicturesChanged(activePictures);
-            }
-        };
-        mSurfaceControlActivePictureListener.startListening(); // TODO: stop listening
+        try {
+            binder.linkToDeath(new IBinder.DeathRecipient() {
+                @Override
+                public void binderDied() {
+                    Slog.e(TAG, "MediaQuality HAL died! Attempting to reconnect...");
+                    binder.unlinkToDeath(this, 0);
+                    mMediaQuality = null;
+                    mHandler.post(() -> connectAndRegisterHal(0));
+                }
+            }, 0);
 
-        mMediaQuality = IMediaQuality.Stub.asInterface(binder);
-        if (mMediaQuality != null) {
-            try {
-                mMediaQuality.setAmbientBacklightCallback(mHalAmbientBacklightCallback);
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to set ambient backlight callback", e);
-            }
-
-            try {
-                mPpChangedListener = mMediaQuality.getPictureProfileListener();
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to get picture profile listener", e);
-            }
-
-            try {
-                mSpChangedListener = mMediaQuality.getSoundProfileListener();
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to get sound profile listener", e);
-            }
-
-            try {
-                mMediaQuality.setPictureProfileAdjustmentListener(mPictureProfileAdjListener);
-                mMediaQuality.setSoundProfileAdjustmentListener(mSoundProfileAdjListener);
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to set profile adjustment listeners", e);
-            }
+            mMediaQuality = IMediaQuality.Stub.asInterface(binder);
+            mMediaQuality.setAmbientBacklightCallback(mHalAmbientBacklightCallback);
+            mPpChangedListener = mMediaQuality.getPictureProfileListener();
+            mSpChangedListener = mMediaQuality.getSoundProfileListener();
+            mMediaQuality.setPictureProfileAdjustmentListener(mPictureProfileAdjListener);
+            mMediaQuality.setSoundProfileAdjustmentListener(mSoundProfileAdjListener);
 
             synchronized (mPictureProfileLock) {
                 String selection = BaseParameters.PARAMETER_TYPE + " = ? AND ("
@@ -260,7 +250,29 @@ public class MediaQualityService extends SystemService {
                     }
                 }
             }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to register listeners, HAL might have died during setup.", e);
+            mMediaQuality = null;
+            if (retryCount < MAX_RETRY_COUNT) {
+                mHandler.postDelayed(() -> connectAndRegisterHal(retryCount + 1), RETRY_DELAY_MS);
+            } else {
+                Slog.e(TAG, "Max retries reached during listener registration. Giving up.");
+            }
         }
+    }
+
+    @GuardedBy("mPictureProfileLock")
+    @Override
+    public void onStart() {
+        mSurfaceControlActivePictureListener = new SurfaceControlActivePictureListener() {
+            @Override
+            public void onActivePicturesChanged(SurfaceControlActivePicture[] activePictures) {
+                handleOnActivePicturesChanged(activePictures);
+            }
+        };
+        mSurfaceControlActivePictureListener.startListening(); // TODO: stop listening
+
+        connectAndRegisterHal(0);
 
         publishBinderService(Context.MEDIA_QUALITY_SERVICE, mBinderService);
     }
