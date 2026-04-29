@@ -25,6 +25,9 @@
 
 #include <filesystem>
 #include <string>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <errno.h>
 
 #include <android-base/properties.h>
 
@@ -44,8 +47,6 @@ typedef void (*FN_PTR)(void);
 
 #define LIBRARY_PATH_PROPERTY "graphics.gpu.profiler.counter_producer_lib"
 #define DEFAULT_LIBRARY_PATH "libgpudataproducer.so"
-
-const char* kPidFileName = "/data/local/tmp/gpu_counter_producer.pid";
 
 #if defined(__LP64__)
 #define VENDOR_LIB_DIR "/vendor/lib64"
@@ -72,48 +73,38 @@ static FN_PTR loadLibrary(const char* lib) {
     return startFunc;
 }
 
-static void killExistingProcess() {
-    int fd = open(kPidFileName, O_RDONLY);
-    if (fd == -1) {
-        return;
-    }
-    char pidString[10];
-    if (read(fd, pidString, 10) > 0) {
-        int pid = -1;
-        sscanf(pidString, "%d", &pid);
-        if (pid > 0) {
-            kill(pid, SIGINT);
-        }
-    }
-    close(fd);
-}
-
-static bool writeToPidFile() {
-    killExistingProcess();
-    int fd = open(kPidFileName, O_CREAT | O_WRONLY | O_TRUNC,
-                  S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
-    if (fd == -1) {
+static bool lockInstance() {
+    int lockSock = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (lockSock < 0) {
+        LOG_ERR("Could not create socket for lock");
         return false;
     }
-    pid_t pid = getpid();
-    char pidString[10];
-    sprintf(pidString, "%d", pid);
-    write(fd, pidString, strlen(pidString));
-    close(fd);
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    // Abstract socket name starts with \0
+    strncpy(addr.sun_path + 1, "gpu_counter_producer.lock", sizeof(addr.sun_path) - 2);
+    if (bind(lockSock, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
+        if (errno == EADDRINUSE) {
+            LOG_ERR("Another instance is already running");
+        } else {
+            LOG_ERR("Could not bind socket for lock: %s", strerror(errno));
+        }
+        close(lockSock);
+        return false;
+    }
     return true;
-}
-
-static void clearPidFile() {
-    unlink(kPidFileName);
 }
 
 std::string getLdLibraryPath(const std::string& libPath) {
     namespace fs = std::filesystem;
-    if (fs::exists(libPath)) {
-        if (fs::is_symlink(libPath)) {
-            return fs::canonical(libPath).parent_path().string() + ":" VENDOR_LIB_DIR;
-        } else {
-            return fs::path(libPath).parent_path().string() + ":" VENDOR_LIB_DIR;
+    if (libPath.size() > 0 && libPath[0] == '/') {
+        if (fs::exists(libPath)) {
+            if (fs::is_symlink(libPath)) {
+                return fs::canonical(libPath).parent_path().string() + ":" VENDOR_LIB_DIR;
+            } else {
+                return fs::path(libPath).parent_path().string() + ":" VENDOR_LIB_DIR;
+            }
         }
     }
 
@@ -169,8 +160,7 @@ int main(int argc, char** argv) {
         execvpe(pname, argv, environ);
     }
 
-    if (!writeToPidFile()) {
-        LOG_ERR("Could not open %s", kPidFileName);
+    if (!lockInstance()) {
         return 1;
     }
 
@@ -180,7 +170,6 @@ int main(int argc, char** argv) {
     if (startFunc == nullptr) {
         LOG_ERR("Did not find the producer library");
         LOG_ERR("LD_LIBRARY_PATH=%s", getenv("LD_LIBRARY_PATH"));
-        clearPidFile();
         return 1;
     }
 
@@ -188,6 +177,5 @@ int main(int argc, char** argv) {
     (*startFunc)();
     LOG_WARN("Producer has exited.");
 
-    clearPidFile();
     return 0;
 }
