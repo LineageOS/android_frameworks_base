@@ -188,6 +188,52 @@ class ListOfPackageIdentifierPolicyHandlerTest {
     }
 
     @Test
+    fun setPolicyUnchecked_maxListLength_shouldRejectLongerLists() {
+        val listOfPackages =
+            listOf(
+                PackageIdentifier("test.package.name1"),
+                PackageIdentifier("test.package.name2"),
+                PackageIdentifier("test.package.name3"),
+            )
+        val metadataWithMaxListLength = ListOfPackagePolicy.metadata.copy(maxListLength = 2)
+        val handler = createHandler(metadata = metadataWithMaxListLength)
+
+        val exception =
+            assertFailsWith<IllegalArgumentException> {
+                handler.setPolicyUnchecked(
+                    anyCaller,
+                    anyScope,
+                    PolicyValueTransport.listOfPackageField(
+                        listOfPackages.map { it.createTransport() }
+                    ),
+                )
+            }
+        assertThat(exception.message)
+            .contains(
+                "The list size is 3, which is larger than the maximum allowed list length 2 for policy ${ListOfPackagePolicy.name}"
+            )
+    }
+
+    @Test
+    fun setPolicyUnchecked_maxListLength_shouldNotRejectShorterLists() {
+        val listOfPackages =
+            listOf(PackageIdentifier("test.package.name1"), PackageIdentifier("test.package.name2"))
+        val metadataWithMaxListLength = ListOfPackagePolicy.metadata.copy(maxListLength = 3)
+        val handler = createHandler(metadata = metadataWithMaxListLength)
+
+        handler.setPolicyUnchecked(
+            anyCaller,
+            anyScope,
+            PolicyValueTransport.listOfPackageField(listOfPackages.map { it.createTransport() }),
+        )
+
+        val expectedValue = PackageSetPolicyValue(listOfPackages.map { it.packageName }.toSet())
+        verify(mockDelegate, times(1))
+            .storePolicy<Set<String>>(any(), any(), any(), eq(expectedValue))
+        verify(mockDelegate, never()).clearPolicy<Set<String>>(any(), any(), any())
+    }
+
+    @Test
     fun setPolicyUnchecked_shouldHandleNull() {
         val handler = createHandler()
 
