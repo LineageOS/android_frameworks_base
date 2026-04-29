@@ -26,6 +26,8 @@ import android.annotation.NonNull;
  */
 final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
 
+    private static final float ACCUMULATION_VELOCITY_STABILITY_DELTA = 10f;
+
     // Deceleration parameters
     private final float mLaminarDecelerationFactor;
     private final float mFinalApproachDeceleration;
@@ -88,7 +90,8 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
         float timeDeltaSec = (timeMillis - mCurrentTimeMillis) / 1000f;
         float currentVelocityAbs = Math.abs(mCurrentVelocity);
         float nextVelocityAbs = getNextAccumulatedVelocityAbs(timeDeltaSec);
-        if (Math.abs(nextVelocityAbs - currentVelocityAbs) <= 10f) {
+        if (Math.abs(nextVelocityAbs - currentVelocityAbs)
+                <= ACCUMULATION_VELOCITY_STABILITY_DELTA) {
             mTargetAccumulationVelocity = 0f;
             mCurrentMaxAccumulatedVelocity = 0f;
             return false;
@@ -222,11 +225,42 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
 
     @Override
     public float estimateStablePosition() {
-        if (Math.abs(mCurrentVelocity) <= mVelocityDecelerationThreshold) {
-            return getStablePositionBelowThreshold(mCurrentPosition, mCurrentVelocity);
+        float startingPosition;
+        float startingVelocity;
+        if (isAccumulating()) {
+            long stableTimeMillis =
+                    getStableAccumulationTimeMillis(mCurrentTimeMillis, mCurrentVelocity);
+            startingPosition =
+                    getStableAccumulationPosition(
+                            stableTimeMillis, mCurrentPosition, mCurrentVelocity);
+            float direction = Math.signum(mCurrentVelocity);
+            startingVelocity =
+                    direction
+                            * (mTargetAccumulationVelocity - ACCUMULATION_VELOCITY_STABILITY_DELTA);
         } else {
-            return getStablePositionAboveThreshold(mCurrentPosition, mCurrentVelocity);
+            startingPosition = mCurrentPosition;
+            startingVelocity = mCurrentVelocity;
         }
+
+        if (Math.abs(startingVelocity) <= mVelocityDecelerationThreshold) {
+            return getStablePositionBelowThreshold(startingPosition, startingVelocity);
+        } else {
+            return getStablePositionAboveThreshold(startingPosition, startingVelocity);
+        }
+    }
+
+    private float getStableAccumulationPosition(
+            long stableAccumulationTimeMillis, float startPosition, float startVelocity) {
+        float timeDeltaSec = (stableAccumulationTimeMillis - mCurrentTimeMillis) / 1000f;
+        float currentVelocityAbs = Math.abs(startVelocity);
+        float direction = Math.signum(startVelocity);
+        float stableVelocityAbs =
+                mTargetAccumulationVelocity - ACCUMULATION_VELOCITY_STABILITY_DELTA;
+        float step =
+                timeDeltaSec * mTargetAccumulationVelocity
+                        - mAccumulationTimeConstant * (stableVelocityAbs - currentVelocityAbs);
+
+        return startPosition + direction * step;
     }
 
     private float getStablePositionBelowThreshold(float startPosition, float startVelocity) {
@@ -253,16 +287,39 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
                         + direction
                                 * (startVelocityAbs - mVelocityDecelerationThreshold)
                                 / mLaminarDecelerationFactor;
-        return getStablePositionBelowThreshold(positionAtThreshold, mVelocityDecelerationThreshold);
+        return getStablePositionBelowThreshold(
+                positionAtThreshold, direction * mVelocityDecelerationThreshold);
     }
 
     @Override
     public long estimateStableTimeMillis() {
-        if (Math.abs(mCurrentVelocity) <= mVelocityDecelerationThreshold) {
-            return getStableTimeMillisBelowThreshold(mCurrentTimeMillis, mCurrentVelocity);
+        long startingTimeMillis;
+        float startingVelocity;
+        if (isAccumulating()) {
+            startingTimeMillis =
+                    getStableAccumulationTimeMillis(mCurrentTimeMillis, mCurrentVelocity);
+            float direction = Math.signum(mCurrentVelocity);
+            startingVelocity =
+                    direction
+                            * (mTargetAccumulationVelocity - ACCUMULATION_VELOCITY_STABILITY_DELTA);
         } else {
-            return getStableTimeMillisAboveThreshold(mCurrentTimeMillis, mCurrentVelocity);
+            startingTimeMillis = mCurrentTimeMillis;
+            startingVelocity = mCurrentVelocity;
         }
+
+        if (Math.abs(startingVelocity) <= mVelocityDecelerationThreshold) {
+            return getStableTimeMillisBelowThreshold(startingTimeMillis, startingVelocity);
+        } else {
+            return getStableTimeMillisAboveThreshold(startingTimeMillis, startingVelocity);
+        }
+    }
+
+    public long getStableAccumulationTimeMillis(long startTimeMillis, float startVelocity) {
+        double expTerm =
+                Math.log(
+                        (mTargetAccumulationVelocity - Math.abs(startVelocity))
+                                / ACCUMULATION_VELOCITY_STABILITY_DELTA);
+        return startTimeMillis + (long) (mAccumulationTimeConstant * expTerm * 1000);
     }
 
     private long getStableTimeMillisBelowThreshold(long startTimeMillis, float startVelocity) {
