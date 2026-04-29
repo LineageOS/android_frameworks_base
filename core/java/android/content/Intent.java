@@ -4549,7 +4549,9 @@ public class Intent implements Parcelable, Cloneable {
             "android.intent.action.QUICK_CLOCK";
 
     /**
-     * Activity Action: Shows the brightness setting dialog.
+     * Broadcast Action: Shows the brightness setting dialog.
+     *
+     * Activity Action: Shows the legacy brightness setting dialog.
      * @hide
      */
     public static final String ACTION_SHOW_BRIGHTNESS_DIALOG =
