@@ -37,6 +37,7 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.table.logcatTableLogBuffer
+import com.android.systemui.securelockdevice.data.repository.fakeSecureLockDeviceRepository
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fake
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileConnectionsRepository
 import com.android.systemui.testKosmos
@@ -110,6 +111,7 @@ class AuthenticationRepositoryTest : SysuiTestCase() {
                 devicePolicyManager = devicePolicyManager,
                 broadcastDispatcher = fakeBroadcastDispatcher,
                 mobileConnectionsRepository = mobileConnectionsRepository,
+                secureLockDeviceRepository = kosmos.fakeSecureLockDeviceRepository,
                 tableLogBuffer = logcatTableLogBuffer(kosmos, "sceneFrameworkTableLogBuffer"),
                 context = context,
             )
@@ -137,6 +139,23 @@ class AuthenticationRepositoryTest : SysuiTestCase() {
                 KeyguardSecurityModel.SecurityMode.SecureLockDeviceBiometricAuth
             )
             assertThat(authMethod).isEqualTo(AuthenticationMethodModel.Biometric)
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun authenticationMethod_reEvaluatesOnSecureLockDeviceStateChange() =
+        testScope.runTest {
+            val authMethod by collectLastValue(underTest.authenticationMethod)
+            runCurrent()
+            dispatchBroadcast()
+            assertThat(authMethod).isEqualTo(AuthenticationMethodModel.Pin)
+
+            currentSecurityMode = KeyguardSecurityModel.SecurityMode.Pattern
+
+            kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+            runCurrent()
+
+            assertThat(authMethod).isEqualTo(AuthenticationMethodModel.Pattern)
         }
 
     @Test

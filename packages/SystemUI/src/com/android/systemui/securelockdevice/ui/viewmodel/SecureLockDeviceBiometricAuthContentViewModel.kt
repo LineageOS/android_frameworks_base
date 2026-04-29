@@ -543,6 +543,7 @@ constructor(
             secureLockDeviceInteractor.onBiometricAuthUiHidden()
         }
         isVisible = false
+        secureLockDeviceInteractor.onExitStatusChanged(false)
     }
 
     /**
@@ -571,6 +572,7 @@ constructor(
      * finished playing and the biometric auth screen can be dismissed
      */
     private fun onReadyToDismissBiometricAuth() {
+        secureLockDeviceInteractor.onExitStatusChanged(isExiting = true)
         _isReadyToDismissBiometricAuth.value = true
     }
 
