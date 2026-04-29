@@ -1094,7 +1094,8 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"正確！"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"再試一次"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"再試一次"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"按一下解鎖"</string>
+    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
+    <skip />
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"按下 Enter 鍵即可解鎖"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"按下任意鍵解鎖"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"解鎖即可使用所有功能和資料"</string>

@@ -1094,7 +1094,8 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"맞습니다."</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"다시 시도"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"다시 시도"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"잠금 해제하려면 클릭하세요."</string>
+    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
+    <skip />
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"잠금 해제하려면 Enter 키를 누르세요."</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"잠금 해제하려면 아무 키나 누르세요."</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"모든 기능 및 데이터 잠금 해제"</string>

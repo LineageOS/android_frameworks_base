@@ -1094,7 +1094,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Correct!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Try again"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Try again"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Click to unlock"</string>
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Click or swipe to unlock"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Press Enter to unlock"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Press any key to unlock"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Unlock for all features and data"</string>

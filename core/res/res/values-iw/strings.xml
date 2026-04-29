@@ -1095,7 +1095,8 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"נכון!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"כדאי לנסות שוב"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"כדאי לנסות שוב"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"צריך ללחוץ כדי לפתוח את הנעילה"</string>
+    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
+    <skip />
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"‏כדי לפתוח את הנעילה צריך ללחוץ על Enter."</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"צריך ללחוץ על מקש כלשהו כדי לפתוח את הנעילה"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"צריך לבטל את הנעילה כדי שכל התכונות והנתונים יהיו זמינים"</string>
@@ -2178,7 +2179,7 @@
     <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"פתיחה בטביעת אצבע, פתיחה בזיהוי פנים"</string>
     <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"סיסמה"</string>
     <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"קו פתיחת נעילה"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"קוד אימות"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"קוד סודי"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"התמונות שלך עדיין יכולות להופיע באפליקציות אחרות"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"אפליקציות עם הרשאת גישה לתמונות שלך"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"הקבצים שלך עדיין יכולים להופיע באפליקציות אחרות"</string>

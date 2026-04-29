@@ -1094,7 +1094,8 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Riktig!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Prøv på nytt"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Prøv på nytt"</string>
-    <string name="lockscreen_click_to_unlock_hint" msgid="6056691847669178119">"Klikk for å låse opp"</string>
+    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
+    <skip />
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Trykk på Enter for å låse opp"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Trykk på en tast for å låse opp"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Lås opp for å få alle funksjoner og data"</string>
