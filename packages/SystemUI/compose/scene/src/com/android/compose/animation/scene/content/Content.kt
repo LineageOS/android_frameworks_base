@@ -83,7 +83,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.effect.GestureEffect
 import com.android.compose.animation.scene.element
 import com.android.compose.animation.scene.elementAlpha
-import com.android.compose.animation.scene.elementState
+import com.android.compose.animation.scene.elementStateWithInterruption
 import com.android.compose.animation.scene.getAllNestedTransitionStates
 import com.android.compose.animation.scene.getScale
 import com.android.compose.gesture.NestedScrollControlState
@@ -460,8 +460,11 @@ internal class ContentScopeImpl(
         val element = layoutImpl.elements[this] ?: return null
         val stateInContent = element.stateByContent[contentKey] ?: return null
         val elementState =
-            elementState(layoutImpl, element, getAllNestedTransitionStates(layoutImpl))
-                ?: return null
+            elementStateWithInterruption(
+                layoutImpl,
+                element,
+                getAllNestedTransitionStates(layoutImpl),
+            ) ?: return null
         val transition = elementState as? TransitionState.Transition
         return elementAlpha(layoutImpl, element, transition, stateInContent)
     }
@@ -470,8 +473,11 @@ internal class ContentScopeImpl(
         val element = layoutImpl.elements[this] ?: return null
         val stateInContent = element.stateByContent[contentKey] ?: return null
         val elementState =
-            elementState(layoutImpl, element, getAllNestedTransitionStates(layoutImpl))
-                ?: return null
+            elementStateWithInterruption(
+                layoutImpl,
+                element,
+                getAllNestedTransitionStates(layoutImpl),
+            ) ?: return null
         val transition = elementState as? TransitionState.Transition
         return getScale(layoutImpl, element, transition, stateInContent)
     }

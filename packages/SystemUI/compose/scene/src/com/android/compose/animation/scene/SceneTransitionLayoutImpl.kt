@@ -885,6 +885,10 @@ internal class SceneTransitionLayoutImpl(
     }
 
     @VisibleForTesting internal fun overlaysOrNullForTest(): Map<OverlayKey, Overlay>? = _overlays
+
+    internal fun getRootState(): MutableSceneTransitionLayoutStateImpl {
+        return ancestors.firstOrNull()?.layoutImpl?.state ?: state
+    }
 }
 
 private data class LayoutElement(
