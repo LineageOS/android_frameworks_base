@@ -1388,6 +1388,12 @@ public final class AppStartInfoTracker {
                 }
             }
             proto.end(token);
+            if (android.app.Flags.appStartInfoTruncateAfterRead()
+                    && mInfos.size() > getMaxCapacity()) {
+                // Prune the list only after loading everything so that mMonitoringModeEnabled is
+                // correctly restored and the size is calculated correctly.
+                mInfos.subList(getMaxCapacity(), mInfos.size()).clear();
+            }
             return mUid;
         }
     }

@@ -65,3 +65,13 @@ flag {
          purpose: PURPOSE_BUGFIX
      }
 }
+
+flag {
+     name: "app_start_info_truncate_after_read"
+     namespace: "system_performance"
+     description: "Truncate the list of start info records after reading to respect the max capacity."
+     bug: "507147160"
+     metadata {
+         purpose: PURPOSE_BUGFIX
+     }
+}

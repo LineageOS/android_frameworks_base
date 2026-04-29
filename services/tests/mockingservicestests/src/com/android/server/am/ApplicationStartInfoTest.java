@@ -662,6 +662,60 @@ public class ApplicationStartInfoTest {
         assertTrue(startInfo.equals(startInfoFromParcel));
     }
 
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_TRUNCATE_AFTER_READ)
+    public void testTruncateAfterRead() throws Exception {
+        // Make sure we can write to the file.
+        assertTrue(FileUtils.createDir(mAppStartInfoTracker.mProcStartStoreDir));
+
+        // 1. Set history list size to 5 to allow adding multiple records in memory.
+        mAppStartInfoTracker.mAppStartInfoHistoryListSize = 5;
+
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1,
+                APP_1_UID,
+                APP_1_UID,
+                null,
+                APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME,
+                false);
+
+        // 2. Add 3 records.
+        mAppStartInfoTracker.handleProcessBroadcastStart(100L, app, buildIntent(COMPONENT), false);
+        mAppStartInfoTracker.handleProcessBroadcastStart(200L, app, buildIntent(COMPONENT), false);
+        mAppStartInfoTracker.handleProcessBroadcastStart(300L, app, buildIntent(COMPONENT), false);
+
+        // 3. Verify 3 records added in memory.
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
+        assertEquals(3, list.size());
+
+        // 4. Persist the records to storage.
+        mAppStartInfoTracker.persistProcessStartInfo();
+        assertTrue(mAppStartInfoTracker.mProcStartInfoFile.exists());
+
+        // 5. Clear memory datastore.
+        mAppStartInfoTracker.clearProcessStartInfo(false);
+        list.clear();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
+        assertEquals(0, list.size());
+
+        // 6. Set history list size to 2.
+        mAppStartInfoTracker.mAppStartInfoHistoryListSize = 2;
+
+        // 7. Load existing process start info.
+        mAppStartInfoTracker.loadExistingProcessStartInfo();
+
+        // 8. Verify that the number of items in mInfos was reduced to respect getMaxCapacity.
+        list.clear();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
+        assertEquals(2, list.size());
+
+        // The newest records are kept (timestamps 300 and 200), the oldest (100) is removed.
+        assertEquals(300L, list.get(0).getStartupTimestamps().get(0).longValue());
+        assertEquals(200L, list.get(1).getStartupTimestamps().get(0).longValue());
+    }
+
     /** Test that new timestamps are added to the correct record (the most recently created one). */
     @Test
     public void testTimestampAddedToCorrectRecord() throws Exception {
