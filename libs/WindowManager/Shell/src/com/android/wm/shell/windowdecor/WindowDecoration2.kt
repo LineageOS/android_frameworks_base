@@ -705,6 +705,7 @@ abstract class WindowDecoration2<T>(
         val cornerRadiusId: Int = Resources.ID_NULL,
         val borderSettingsId: Int = Resources.ID_NULL,
         val boxShadowSettingsIds: IntArray? = null,
+        @Deprecated("Use CaptionController#shouldShowCaption")
         val isCaptionVisible: Boolean = false,
         val windowDecorConfig: Configuration? = null,
         val asyncViewHost: Boolean = false,
@@ -717,6 +718,8 @@ abstract class WindowDecoration2<T>(
         val inSyncWithTransition: Boolean = false,
         val isDecorationSurfaceNeeded: Boolean = true,
         val shouldUpdateCaptionView: Boolean = true,
+        // If true, caption controllers must show captions, regardless of state
+        val shouldForceShowCaption: Boolean = false,
     )
 
     /** Data calculated and retrieved during a [relayout] call. */

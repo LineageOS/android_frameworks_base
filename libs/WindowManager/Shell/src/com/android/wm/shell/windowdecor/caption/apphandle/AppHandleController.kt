@@ -30,6 +30,7 @@ import android.view.Display
 import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
+import android.window.DesktopExperienceFlags
 import android.window.TaskSnapshot
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
@@ -42,11 +43,11 @@ import com.android.wm.shell.apptoweb.OpenByDefaultDialog
 import com.android.wm.shell.apptoweb.canShowAppLinks
 import com.android.wm.shell.apptoweb.isBrowserApp
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.desktopmode.CaptionState
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopTasksController
-import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
@@ -96,7 +97,6 @@ class AppHandleController(
     private val displayController: DisplayController,
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
     private val splitScreenController: SplitScreenController,
-    private val desktopUserRepositories: DesktopUserRepositories,
     taskOrganizer: ShellTaskOrganizer,
     private val taskSurface: SurfaceControl,
     private val decorationSurface: SurfaceControl,
@@ -117,6 +117,9 @@ class AppHandleController(
     private val focusTransitionObserver: FocusTransitionObserver,
     private val pinnedLayerController: PinnedLayerController?,
     private val desktopTasksController: DesktopTasksController,
+    private val statusBarVisibilityFunction: () -> Boolean,
+    private val lockTaskChangeListener: LockTaskChangeListener,
+    private val keyguardVisibleAndOccludedFunction: () -> Boolean,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
     private val handleMenuFactory: HandleMenuFactory = HandleMenuFactory,
     private val appHandleViewHolderFactory: AppHandleViewHolder.Factory =
@@ -159,7 +162,7 @@ class AppHandleController(
         // Don't show the input layer during the recents transition, otherwise it could become
         // touchable while in overview, during quick-switch or even for a short moment after
         // going home.
-        get() = isCaptionVisible && !isRecentsTransitionRunning
+        get() = isVisibleInRecentLayout() && !isRecentsTransitionRunning
 
     override fun relayout(
         params: RelayoutParams,
@@ -217,7 +220,7 @@ class AppHandleController(
                 closeManageWindowsMenu()
             }
 
-            notifyCaptionStateChanged(captionLayout)
+            notifyCaptionStateChanged()
             return captionLayout
         }
 
@@ -225,8 +228,8 @@ class AppHandleController(
         windowDecorHandleRepository.notifyCaptionChanged(CaptionState.NoCaption(taskInfo.taskId))
     }
 
-    private fun notifyCaptionStateChanged(captionLayoutResult: CaptionRelayoutResult) {
-        if (!isCaptionVisible) {
+    private fun notifyCaptionStateChanged() {
+        if (!isVisibleInRecentLayout()) {
             notifyNoCaption()
             return
         }
@@ -332,7 +335,7 @@ class AppHandleController(
                     captionLayoutResult.captionWidth,
                     captionLayoutResult.captionHeight,
                     showInputLayer,
-                    isCaptionVisible,
+                    isVisibleInRecentLayout(),
                 )
             )
         }
@@ -358,6 +361,19 @@ class AppHandleController(
                 desktopModeUiEventLogger,
             )
     }
+
+    override fun shouldShowCaption() =
+        if (
+            !DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+                (lockTaskChangeListener.isTaskLocked ||
+                    keyguardVisibleAndOccludedFunction() ||
+                    !taskInfo.isVisible)
+        ) {
+            false
+        } else {
+            // Hide caption if status bar is hidden, signaling that the task is in immersive mode
+            statusBarVisibilityFunction()
+        }
 
     /** Updates app info and creates and displays handle menu window. */
     override fun createHandleMenu(minimumInstancesFound: Boolean) {
@@ -447,7 +463,7 @@ class AppHandleController(
                         forceShowSystemBars = true,
                     )
                 }
-        notifyCaptionStateChanged(captionLayoutResult)
+        notifyCaptionStateChanged()
     }
 
     /** Close the handle menu window. */
@@ -456,7 +472,7 @@ class AppHandleController(
         viewHolder.onHandleMenuClosed()
         handleMenu?.close()
         handleMenu = null
-        notifyCaptionStateChanged(captionLayoutResult)
+        notifyCaptionStateChanged()
     }
 
     /** Checks if a [MotionEvent] occurs in caption. */

@@ -276,8 +276,13 @@ class FullscreenHeaderController(
         return systemBarInsets.top
     }
 
+    override fun shouldShowCaption(): Boolean {
+        // TODO: b/503763965 - Move fullscreen caption visibility logic here
+        return super.shouldShowCaption()
+    }
+
     private fun notifyCaptionStateChanged() {
-        if (!isCaptionVisible || !hasGlobalFocus) {
+        if (!isVisibleInRecentLayout() || !hasGlobalFocus) {
             notifyNoCaption()
             return
         }
@@ -593,7 +598,9 @@ class FullscreenHeaderController(
         traceSection("FullscreenHeaderController#updateViewHolder") {
             val displayId = taskInfo.displayId
             val displayLayout = displayController.getDisplayLayout(displayId) ?: return@traceSection
-            viewHolder.bindData(HeaderData(taskInfo, hasGlobalFocus, true, isCaptionVisible))
+            viewHolder.bindData(
+                HeaderData(taskInfo, hasGlobalFocus, true, isVisibleInRecentLayout())
+            )
         }
 
     override fun createCaptionView(): WindowDecorationViewHolder<HeaderData> {

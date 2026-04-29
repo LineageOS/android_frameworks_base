@@ -112,7 +112,8 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun shouldCreateCaption_lockTask_returnsFalse() {
-        val task = createFullscreenTaskWithBaseActivity(DEFAULT_DISPLAY_ID)
+        val task =
+            createFullscreenTaskWithBaseActivity(displayId = DEFAULT_DISPLAY_ID, isVisible = true)
         whenever(mockLockTaskChangeListener.isTaskLocked).thenReturn(true)
 
         val shouldCreateCaption =
@@ -127,8 +128,8 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun shouldCreateCaption_onKeyguardVisAndOccluded_returnsFalse() {
-        val task = createFullscreenTaskWithBaseActivity(DEFAULT_DISPLAY_ID)
-
+        val task =
+            createFullscreenTaskWithBaseActivity(displayId = DEFAULT_DISPLAY_ID, isVisible = true)
         val shouldCreateCaption =
             captionVisibilityHelper.shouldCreateCaption(
                 taskInfo = task,
@@ -155,7 +156,7 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
 
     @Test
     fun shouldCreateCaption_freeformTask_returnsTrue() {
-        val task = createFreeformTask()
+        val task = createFreeformTask().apply { isVisible = true }
 
         val shouldCreateCaption =
             captionVisibilityHelper.shouldCreateCaption(
@@ -168,7 +169,8 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
 
     @Test
     fun shouldCreateCaption_disableEntryPoints_returnsFalse() {
-        val task = createFullscreenTaskWithBaseActivity(DEFAULT_DISPLAY_ID)
+        val task =
+            createFullscreenTaskWithBaseActivity(displayId = DEFAULT_DISPLAY_ID, isVisible = true)
         whenever(mockDesktopModeCompatPolicy.shouldDisableDesktopEntryPoints(any()))
             .thenReturn(true)
 
@@ -186,7 +188,8 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
         // Set display to smaller than min display width to be considered a large display
         whenever(mockDisplay.minSizeDimensionDp)
             .thenReturn(WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP - 10f)
-        val task = createFullscreenTaskWithBaseActivity(DEFAULT_DISPLAY_ID)
+        val task =
+            createFullscreenTaskWithBaseActivity(displayId = DEFAULT_DISPLAY_ID, isVisible = true)
         desktopState.canEnterDesktopMode = false
         desktopState.overridesShowAppHandle = true
 
@@ -201,7 +204,8 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
 
     @Test
     fun shouldCreateCaption_cannotEnterDesktopModeOrShowAppHandle_returnsFalse() {
-        val task = createFullscreenTaskWithBaseActivity(DEFAULT_DISPLAY_ID)
+        val task =
+            createFullscreenTaskWithBaseActivity(displayId = DEFAULT_DISPLAY_ID, isVisible = true)
         desktopState.overrideDesktopModeSupportPerDisplay[task.displayId] = false
         desktopState.overridesShowAppHandle = false
 
@@ -254,7 +258,7 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
 
     @Test
     fun shouldCreateCaption_isPipTask_returnsFalse() {
-        val task = createPinnedTask()
+        val task = createPinnedTask().apply { isVisible = true }
 
         val shouldCreateCaption =
             captionVisibilityHelper.shouldCreateCaption(
@@ -267,7 +271,7 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
 
     @Test
     fun shouldCreateCaption_nonDefaultAndNonInternalDisplay_returnsFalse() {
-        val task = createFreeformTask(DEFAULT_DISPLAY_ID)
+        val task = createFreeformTask(DEFAULT_DISPLAY_ID).apply { isVisible = true }
         whenever(mockDisplay.type).thenReturn(Display.TYPE_OVERLAY)
         whenever(mockDisplayController.isDisplayInTopology(DEFAULT_DISPLAY_ID)).thenReturn(false)
 
@@ -282,13 +286,31 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
 
     @Test
     fun shouldCreateCaption_desktopModeNotSupportedOnDisplay_returnsFalse() {
-        val task = createFreeformTask(DEFAULT_DISPLAY_ID)
+        val task = createFreeformTask(DEFAULT_DISPLAY_ID).apply { isVisible = true }
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY_ID] = false
 
         val shouldCreateCaption =
             captionVisibilityHelper.shouldCreateCaption(
                 taskInfo = task,
                 isKeyguardVisAndOccluded = DEFAULT_KEYGUARD_VIS_AND_OCCLUDED,
+            )
+
+        assertFalse(shouldCreateCaption)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER,
+    )
+    fun shouldCreateCaption_onTaskNotVisible_returnsFalse() {
+        val task =
+            createFullscreenTaskWithBaseActivity(displayId = DEFAULT_DISPLAY_ID, isVisible = false)
+
+        val shouldCreateCaption =
+            captionVisibilityHelper.shouldCreateCaption(
+                taskInfo = task,
+                isKeyguardVisAndOccluded = true,
             )
 
         assertFalse(shouldCreateCaption)

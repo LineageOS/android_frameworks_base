@@ -28,9 +28,11 @@ import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
+import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
@@ -70,9 +72,9 @@ abstract class CaptionController<T>(
     private var windowDecorationInsets: WindowDecorationInsets? = null
     protected lateinit var display: Display
 
+    @Deprecated("Use shouldShowCaption or CaptionLayoutResult.isCaptionVisible instead")
     protected var isCaptionVisible = false
     var hasGlobalFocus = false
-    var isDragging = false
     var setExcludeLayerJob: Job? = null
 
     /**
@@ -114,6 +116,22 @@ abstract class CaptionController<T>(
 
     /** Called when a task is animating after being repositioned or resized. */
     open fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {}
+
+    /** Defines caption visibility, deferring to [forceCaptionShow] regardless of task state. */
+    private fun shouldShowCaptionProtected(forceCaptionShow: Boolean): Boolean =
+        if (Flags.enableDelegateShouldShowCaptionToController()) {
+            forceCaptionShow || shouldShowCaption()
+        } else {
+            isCaptionVisible
+        }
+
+    /** Defines caption visibility. */
+    protected open fun shouldShowCaption(): Boolean {
+        // If window decoration for all tasks flag is enabled, task visibility check happens
+        // in CaptionVisibilityHelper.
+        return DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue ||
+            taskInfo.isVisible
+    }
 
     /**
      * Called by [WindowDecoration2] to trigger a new relayout to update the caption and its views.
@@ -220,6 +238,7 @@ abstract class CaptionController<T>(
                     captionY = captionY,
                     captionTopPadding = captionTopPadding,
                     customizableCaptionRegion = customizableCaptionRegion,
+                    isCaptionVisible = shouldShowCaptionProtected(params.shouldForceShowCaption),
                 )
             return captionLayoutResult
         }
@@ -256,7 +275,7 @@ abstract class CaptionController<T>(
             // TODO (b/458497344): See if we can get around not using this to unblock
             // touch inputs getting consumed by the ViewHost's RootView
             val flags =
-                if (isCaptionVisible) {
+                if (shouldShowCaptionProtected(params.shouldForceShowCaption)) {
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 } else {
                     WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -317,10 +336,24 @@ abstract class CaptionController<T>(
             }
     }
 
+    /**
+     * A temporary function to get cached caption visibility from either
+     * [captionLayoutResult.isCaptionVisible] if [Flags.enableDelegateShouldShowCaptionToController]
+     * is enabled and [isCaptionVisible] otherwise.
+     *
+     * TODO: b/503763965 - remove function once flag is removed
+     */
+    protected fun isVisibleInRecentLayout() =
+        if (Flags.enableDelegateShouldShowCaptionToController()) {
+            captionLayoutResult.isCaptionVisible
+        } else {
+            isCaptionVisible
+        }
+
     /** Adds caption inset source to a WCT */
     fun addCaptionInset(wct: WindowContainerTransaction) {
         val captionHeight = getCaptionHeight()
-        if (captionHeight == 0 || !isCaptionVisible) {
+        if (captionHeight == 0 || !isVisibleInRecentLayout()) {
             return
         }
 
@@ -351,7 +384,7 @@ abstract class CaptionController<T>(
         taskBounds: Rect,
         localCaptionBounds: Rect,
     ) {
-        if (!isCaptionVisible || !params.isInsetSource) {
+        if (!shouldShowCaptionProtected(params.shouldForceShowCaption) || !params.isInsetSource) {
             captionInsets?.remove(wct)
             captionInsets = null
         }
@@ -528,6 +561,8 @@ abstract class CaptionController<T>(
         // The region within the caption that is allowed to be customized by the app, in display
         // coordinates.
         val customizableCaptionRegion: Region,
+        // Whether the caption is visible
+        val isCaptionVisible: Boolean,
     )
 
     /** The type of caption added by this controller. */

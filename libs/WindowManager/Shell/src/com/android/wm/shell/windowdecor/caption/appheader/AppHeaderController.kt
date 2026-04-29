@@ -269,7 +269,7 @@ class AppHeaderController(
     }
 
     private fun notifyCaptionStateChanged() {
-        if (!isCaptionVisible || !hasGlobalFocus) {
+        if (!isVisibleInRecentLayout() || !hasGlobalFocus) {
             notifyNoCaption()
             return
         }
@@ -616,7 +616,7 @@ class AppHeaderController(
                     inFullImmersive,
                     hasGlobalFocus,
                     canOpenLayoutMenu(animatingTaskResizeOrReposition),
-                    isCaptionVisible,
+                    isVisibleInRecentLayout(),
                 )
             )
         }
