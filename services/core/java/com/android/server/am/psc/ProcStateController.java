@@ -219,6 +219,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateActiveInstrumentationPolicy(edge));
         result = Math.min(result, evaluateForegroundServicePolicy(edge, globalArgs));
         result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
+        result = Math.min(result, evaluateHasOverlayUiPolicy(edge));
         result = Math.min(result, evaluateHasExecutingServicesPolicy(edge));
         result = Math.min(result, evaluateReceivingBroadcastPolicy(edge));
         result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
@@ -341,6 +342,22 @@ final class ProcStateController {
         return MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getHasExternalProcessHandles)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process has any overlay UI.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_IMPORTANT_FOREGROUND} if the target has
+     *         overlay UI, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasOverlayUiPolicy)
+    static @ProcessState int evaluateHasOverlayUiPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasOverlayUi()
+                ? PROCESS_STATE_IMPORTANT_FOREGROUND
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getHasOverlayUi)
 
     /**
      * Evaluates the {@link ProcessState} based on whether the process is currently executing a

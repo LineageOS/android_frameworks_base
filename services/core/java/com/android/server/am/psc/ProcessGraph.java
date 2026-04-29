@@ -527,6 +527,10 @@ final class ProcessGraph {
             return mProc.hasActiveInstrumentation();
         }
 
+        boolean hasOverlayUi() {
+            return mProc.getHasOverlayUi();
+        }
+
         boolean hasForegroundServices() {
             return mProc.getServices().hasForegroundServices();
         }
