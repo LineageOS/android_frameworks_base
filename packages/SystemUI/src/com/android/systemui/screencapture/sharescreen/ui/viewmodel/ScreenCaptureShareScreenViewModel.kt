@@ -174,6 +174,7 @@ constructor(
         when (val currentModel = currentTargetsModel) {
             is RecentTasksViewModel -> {
                 currentModel.selectedTarget.value?.let {
+                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED)
                     enqueueOnActivatedScope {
                         shareScreenUiInteractor.onAppSharingApproved(it.model.taskId)
                     }
@@ -185,6 +186,17 @@ constructor(
             }
             is AppContentsViewModel -> {
                 currentModel.selectedTarget.value?.let {
+                    if (currentModel.captureAudio.value) {
+                        uiEventLogger.log(
+                            ShareScreenEvent
+                                .LARGE_SCREEN_SHARING_APP_CONTENT_SHARING_APPROVED_WITH_AUDIO
+                        )
+                    } else {
+                        uiEventLogger.log(
+                            ShareScreenEvent
+                                .LARGE_SCREEN_SHARING_APP_CONTENT_SHARING_APPROVED_WITHOUT_AUDIO
+                        )
+                    }
                     val callback = currentModel.projectionCallback.value?.get()
                     // The callback is retrieved from a [WeakReference] and may be null if it was
                     // garbage collected.
@@ -205,6 +217,9 @@ constructor(
             }
             is DisplaysViewModel -> {
                 currentModel.selectedTarget.value?.let {
+                    uiEventLogger.log(
+                        ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SHARING_APPROVED
+                    )
                     shareScreenUiInteractor.onDisplaySharingApproved(it.model.displayId)
                     sharingLabel = it.label?.getOrNull()?.toString() ?: ""
                     sharingType = ShareScreenPrivacyIndicatorInteractor.SharingType.DISPLAY

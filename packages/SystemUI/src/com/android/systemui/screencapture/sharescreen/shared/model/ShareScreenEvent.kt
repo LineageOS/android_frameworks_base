@@ -26,7 +26,13 @@ enum class ShareScreenEvent(private val id: Int) : UiEventEnum {
     @UiEvent(doc = "Selected app sharing in the share screen UI")
     LARGE_SCREEN_SHARING_APP_SELECTED(2728),
     @UiEvent(doc = "Selected entire screen sharing in the share screen UI")
-    LARGE_SCREEN_SHARING_DISPLAY_SELECTED(2729);
+    LARGE_SCREEN_SHARING_DISPLAY_SELECTED(2729),
+    @UiEvent(doc = "Shared a Tab with audio enabled")
+    LARGE_SCREEN_SHARING_APP_CONTENT_SHARING_APPROVED_WITH_AUDIO(2716),
+    @UiEvent(doc = "Shared a Tab with audio disabled")
+    LARGE_SCREEN_SHARING_APP_CONTENT_SHARING_APPROVED_WITHOUT_AUDIO(2734),
+    @UiEvent(doc = "Shared an App") LARGE_SCREEN_SHARING_APP_SHARING_APPROVED(2735),
+    @UiEvent(doc = "Shared Entire Screen") LARGE_SCREEN_SHARING_DISPLAY_SHARING_APPROVED(2736);
 
     override fun getId(): Int = id
 }
