@@ -53,6 +53,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.android.hardware.input.Flags.enableCloseWindowMetaWBugfix
 import com.android.server.wm.flicker.helpers.MotionEventHelper.InputMethod.TOUCH
 import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
@@ -426,7 +427,11 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
     ) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val keyEventHelper = KeyEventHelper(getInstrumentation())
-        keyEventHelper.press(KEYCODE_W, META_META_ON)
+        if (enableCloseWindowMetaWBugfix()) {
+            keyEventHelper.press(KEYCODE_W, META_META_ON)
+        } else {
+            keyEventHelper.press(KEYCODE_W, META_META_ON or META_CTRL_ON)
+        }
 
         wmHelper
             .StateSyncBuilder()
