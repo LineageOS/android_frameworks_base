@@ -774,6 +774,7 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
                     i--;
                 }
             }
+            mShouldFilterCache.compact();
         }
     }
 
