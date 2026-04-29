@@ -72,9 +72,9 @@ constructor(
                 result.map { appContentResult ->
                     SingleAppContent(
                         contents =
-                            appContentResult.contents.map {
-                                ScreenCaptureAppContent(packageName, it)
-                            },
+                            appContentResult.contents
+                                .map { ScreenCaptureAppContent(packageName, it) }
+                                .sortedByDescending { it.contentId },
                         projectionCallback = appContentResult.projectionCallback,
                     )
                 }
