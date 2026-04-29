@@ -21,8 +21,10 @@ import static com.android.settingslib.media.InputRouteManager.PRESETS;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -56,6 +58,7 @@ import java.util.List;
 @RunWith(RobolectricTestRunner.class)
 @Config(shadows = {ShadowRouter2Manager.class})
 public class InputRouteManagerTest {
+
     private static final int BUILTIN_MIC_ID = 1;
     private static final int INPUT_WIRED_HEADSET_ID = 2;
     private static final int INPUT_USB_DEVICE_ID = 3;
@@ -320,6 +323,34 @@ public class InputRouteManagerTest {
     }
 
     @Test
+    public void selectDeviceById_selectsDevice() {
+        final AudioDeviceInfo usbHeadsetInfo = mockUsbHeadsetInfo();
+        AudioDeviceInfo[] devices = {usbHeadsetInfo};
+        when(mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)).thenReturn(devices);
+
+        final MediaDevice usbHeadsetDevice =
+                InputMediaDevice.create(
+                        mContext,
+                        String.valueOf(INPUT_USB_HEADSET_ID),
+                        "",
+                        AudioDeviceInfo.TYPE_USB_HEADSET,
+                        MAX_VOLUME,
+                        CURRENT_VOLUME,
+                        VOLUME_FIXED_TRUE,
+                        /* isSelected= */ false,
+                        PRODUCT_NAME_USB_HEADSET);
+        mInputRouteManager.mInputMediaDevices.add(usbHeadsetDevice);
+        clearInvocations(mAudioManager);
+
+        mInputRouteManager.selectDeviceById(String.valueOf(INPUT_USB_HEADSET_ID));
+
+        for (@MediaRecorder.Source int preset : PRESETS) {
+            verify(mAudioManager, atLeastOnce())
+                    .setPreferredDeviceForCapturePreset(preset, getUsbHeadsetDeviceAttributes());
+        }
+    }
+
+    @Test
     public void selectDevice() {
         final MediaDevice builtinMicDevice =
                 InputMediaDevice.create(
@@ -529,6 +560,15 @@ public class InputRouteManagerTest {
     @Test
     public void isInputGainFixed() {
         assertThat(mInputRouteManager.isInputGainFixed()).isTrue();
+    }
+
+    @Test
+    public void destroy_unregistersCallbacks() {
+        mInputRouteManager.destroy();
+
+        verify(mAudioManager)
+                .unregisterAudioDeviceCallback(mInputRouteManager.mAudioDeviceCallback);
+        verify(mAudioManager).removeOnPreferredDevicesForCapturePresetChangedListener(any());
     }
 
     @Test

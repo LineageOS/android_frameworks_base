@@ -166,6 +166,16 @@ public final class InputRouteManager {
         applyDefaultSelectedTypeToAllPresets();
     }
 
+    /**
+     * Unregisters all callbacks and listeners. Should be called when this manager is no longer
+     * needed.
+     */
+    public void destroy() {
+        mAudioManager.unregisterAudioDeviceCallback(mAudioDeviceCallback);
+        mAudioManager.removeOnPreferredDevicesForCapturePresetChangedListener(
+                this::onPreferredDevicesForCapturePresetChangedListener);
+    }
+
     @VisibleForTesting
     void onPreferredDevicesForCapturePresetChangedListener(
             @MediaRecorder.SystemSource int capturePreset,
@@ -300,6 +310,21 @@ public final class InputRouteManager {
             return null;
         }
         return productNameString;
+    }
+
+    /**
+     * Selects an input device by its unique ID.
+     *
+     * @param deviceId The unique ID of the device to select.
+     */
+    public void selectDeviceById(@NonNull String deviceId) {
+        for (MediaDevice device : mInputMediaDevices) {
+            if (TextUtils.equals(device.getId(), deviceId)) {
+                selectDevice(device);
+                return;
+            }
+        }
+        Slog.w(TAG, "selectDeviceById: Device not found: " + deviceId);
     }
 
     public void selectDevice(@NonNull MediaDevice device) {
