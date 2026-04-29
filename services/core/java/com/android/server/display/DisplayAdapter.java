@@ -17,7 +17,6 @@
 package com.android.server.display;
 
 import android.content.Context;
-import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.util.Slog;
@@ -147,7 +146,12 @@ public abstract class DisplayAdapter {
         }
     }
 
-    public void applyBatchDisplayModeUpdatesLocked(
+    /**
+     * Sends a batch of desired display mode specs to surface flinger.
+     * @param applyToken The token to use for applying the batch display mode updates.
+     * @param specs The map of display devices to their desired display mode specs.
+     */
+    public void applyBatchDisplayModeUpdatesLocked(IBinder applyToken,
             Map<DisplayDevice, DisplayModeDirector.DesiredDisplayModeSpecs> specs) {
         List<SurfaceControl.DesiredDisplayModeSpecs> localSpecs = new ArrayList<>();
         for (var entry : specs.entrySet()) {
@@ -164,7 +168,6 @@ public abstract class DisplayAdapter {
                         .applyDisplayModeUpdateLocked(entry.getValue().baseModeId);
             }
         }
-        IBinder applyToken = new Binder();
         if ((this instanceof LocalDisplayAdapter) && (!localSpecs.isEmpty())) {
             Slog.i(ModeRequestManager.TAG, "Applying batch display mode updates.");
             getHandler().sendMessage(PooledLambda.obtainMessage(
