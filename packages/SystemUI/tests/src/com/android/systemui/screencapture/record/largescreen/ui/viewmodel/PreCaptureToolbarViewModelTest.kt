@@ -20,7 +20,6 @@ import android.graphics.Rect
 import android.net.Uri
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.view.WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLoggerFake
@@ -29,7 +28,10 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.res.R
 import com.android.systemui.screencapture.ScreenCaptureEvent
+import com.android.systemui.screencapture.data.repository.fakeScreenCaptureDeviceStateRepository
+import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.largescreen.domain.interactor.largeScreenCaptureParametersInteractor
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
 import com.android.systemui.testKosmosNew
@@ -48,10 +50,12 @@ class PreCaptureToolbarViewModelTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        assumeTrue(
-            context.resources.configuration.smallestScreenWidthDp >=
-                LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP
+        kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(
+            context.resources.getBoolean(R.bool.config_enableLargeScreenScreencapture)
         )
+
+        assumeTrue(kosmos.screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled)
+
         viewModel = kosmos.preCaptureToolbarViewModel
         viewModel.activateIn(kosmos.testScope)
     }
