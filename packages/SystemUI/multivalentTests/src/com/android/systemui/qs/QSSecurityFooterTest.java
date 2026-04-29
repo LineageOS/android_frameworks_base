@@ -14,6 +14,8 @@
 
 package com.android.systemui.qs;
 
+import static android.platform.test.flag.junit.FlagsParameterization.allCombinationsOf;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static junit.framework.Assert.assertEquals;
@@ -39,6 +41,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.FlagsParameterization;
 import android.provider.Settings;
 import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
@@ -48,7 +51,6 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.systemui.Flags;
@@ -69,6 +71,7 @@ import com.android.systemui.statusbar.policy.SecurityController;
 import com.android.systemui.supervision.data.model.SupervisionModel;
 import com.android.systemui.supervision.data.repository.FakeSupervisionRepository;
 
+import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -76,6 +79,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
 
 /*
  * Compile and run the whole SystemUI test suite:
@@ -87,9 +93,16 @@ import org.mockito.MockitoAnnotations;
 */
 
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(ParameterizedAndroidJunit4.class)
 @RunWithLooper
 public class QSSecurityFooterTest extends SysuiTestCase {
+
+    @Parameters(name = "{0}")
+    public static List<FlagsParameterization> getParams() {
+        return allCombinationsOf(
+            Flags.FLAG_QS_SECURITY_DIALOG_USE_THEMED_CONTEXT
+        );
+    }
 
     private final String MANAGING_ORGANIZATION = "organization";
     private final String DEVICE_OWNER_PACKAGE = "TestDPC";
@@ -114,6 +127,11 @@ public class QSSecurityFooterTest extends SysuiTestCase {
     private ShadeDialogContextInteractor mShadeDialogContextInteractor;
 
     private TestableLooper mTestableLooper;
+
+    public QSSecurityFooterTest(FlagsParameterization flagsParameterization) {
+        super();
+        mSetFlagsRule.setFlagsParameterization(flagsParameterization);
+    }
 
     @Before
     public void setUp() {
@@ -871,6 +889,8 @@ public class QSSecurityFooterTest extends SysuiTestCase {
 
         dialog.dismiss();
     }
+
+
 
     private CharSequence addLink(CharSequence description) {
         final SpannableStringBuilder message = new SpannableStringBuilder();
