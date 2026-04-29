@@ -119,6 +119,22 @@ std::string getDispatchInputEventTraceDescription(const InputEvent& inputEvent) 
         }
     }
 }
+
+class ScopedGlobalRef {
+public:
+    ScopedGlobalRef(JNIEnv* env, jobject object) : mObject(env->NewGlobalRef(object)) {}
+    jobject get() {
+        return mObject;
+    }
+    ~ScopedGlobalRef() {
+        JNIEnv* env = AndroidRuntime::getJNIEnv();
+        env->DeleteGlobalRef(mObject);
+    }
+
+private:
+    jobject mObject;
+};
+
 } // namespace
 
 class NativeInputEventReceiver;
@@ -189,7 +205,6 @@ public:
     std::string dump(const char* prefix) const;
 
 protected:
-    ~NativeInputEventReceiver() override;
     void onFirstRef() override;
 
 private:
@@ -204,7 +219,7 @@ private:
     };
     typedef std::variant<Finish, Timeline> OutboundEvent;
 
-    jobject mReceiverWeakGlobal;
+    ScopedGlobalRef mReceiverWeakGlobal;
 
     // The consumer is created in the constructor, and set to null when the receiver is disposed.
     // This provides the guarantee to the users of receiver that when the receiver is disposed,
@@ -234,7 +249,7 @@ template <typename... Args>
 bool NativeInputEventReceiver::CallStaticMethodWithWeakReceiver(jmethodID methodID, Args... args) {
     JNIEnv* env = AndroidRuntime::getJNIEnv();
     const bool success = env->CallStaticBooleanMethod(gInputEventReceiverClassInfo.clazz, methodID,
-                                                      mReceiverWeakGlobal, args...);
+                                                      mReceiverWeakGlobal.get(), args...);
     if (env->ExceptionCheck()) {
         mMessageQueue->raiseAndClearException(env, "NativeInputEventReceiver");
         return false;
@@ -249,7 +264,7 @@ bool NativeInputEventReceiver::CallStaticMethodWithWeakReceiver(jmethodID method
 NativeInputEventReceiver::NativeInputEventReceiver(JNIEnv* env, jobject receiverWeak,
                                                    std::unique_ptr<InputChannel> inputChannel,
                                                    const sp<MessageQueue>& messageQueue)
-      : mReceiverWeakGlobal(env->NewGlobalRef(receiverWeak)),
+      : mReceiverWeakGlobal(env, receiverWeak),
         mInputConsumer(std::make_unique<InputConsumer>(std::move(inputChannel))),
         mMessageQueue(messageQueue),
         mBatchedInputEventPending(false),
@@ -263,11 +278,6 @@ NativeInputEventReceiver::NativeInputEventReceiver(JNIEnv* env, jobject receiver
 
 void NativeInputEventReceiver::onFirstRef() {
     setFdEvents(ALOOPER_EVENT_INPUT);
-}
-
-NativeInputEventReceiver::~NativeInputEventReceiver() {
-    JNIEnv* env = AndroidRuntime::getJNIEnv();
-    env->DeleteGlobalRef(mReceiverWeakGlobal);
 }
 
 void NativeInputEventReceiver::dispose() {
