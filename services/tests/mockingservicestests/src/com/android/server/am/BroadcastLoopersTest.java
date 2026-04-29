@@ -37,6 +37,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.lang.ref.WeakReference;
 
 /**
@@ -71,7 +73,7 @@ public class BroadcastLoopersTest {
         BroadcastLoopers.addLooper(looper);
         assertTrue(BroadcastLoopers.containsLooper(looper));
 
-        thread.quitSafely();
+        thread.quit();
         thread.join();
 
         assertTrue("Dead looper should be retained",
@@ -83,7 +85,7 @@ public class BroadcastLoopersTest {
      */
     @EnableFlags(Flags.FLAG_CLEANUP_INACTIVE_BROADCAST_LOOPERS)
     @Test
-    public void testPruning_FlagEnabled() throws Exception {
+    public void testPruning() throws Exception {
         final HandlerThread thread = new HandlerThread("testPruning_FlagEnabled");
         thread.start();
         final Looper looper = thread.getLooper();
@@ -91,7 +93,7 @@ public class BroadcastLoopersTest {
         BroadcastLoopers.addLooper(looper);
         assertTrue(BroadcastLoopers.containsLooper(looper));
 
-        thread.quitSafely();
+        thread.quit();
         thread.join();
 
         BroadcastLoopers.pruneInactiveLoopers();
@@ -104,19 +106,13 @@ public class BroadcastLoopersTest {
      */
     @EnableFlags(Flags.FLAG_CLEANUP_INACTIVE_BROADCAST_LOOPERS)
     @Test
-    public void testPruning_FlagEnabled_GCedLooper() throws Exception {
-        WeakReference<Looper> weakRef = createAndRegisterDeadLooper();
+    public void testPruning_GCedLooper() throws Exception {
+        final WeakReference<Looper> weakRef = createAndRegisterDeadLooperRef("testGC");
 
-        // Wait for GC to reclaim the object
-        int retries = 0;
-        while (weakRef.get() != null && retries < GC_RETRY_COUNT) {
-            Runtime.getRuntime().gc();
-            Runtime.getRuntime().runFinalization();
-            SystemClock.sleep(GC_RETRY_SLEEP_MS);
-            retries++;
-        }
+        waitForGc(weakRef);
 
         assertNull("GC failed to reclaim looper", weakRef.get());
+
         assertEquals("GC'd looper should be gone",
                 0, BroadcastLoopers.getLoopersCount());
     }
@@ -126,7 +122,7 @@ public class BroadcastLoopersTest {
      */
     @EnableFlags(Flags.FLAG_CLEANUP_INACTIVE_BROADCAST_LOOPERS)
     @Test
-    public void testPruning_MixedStates_FlagEnabled() throws Exception {
+    public void testPruning_MixedStates() throws Exception {
         final Looper mainLooper = Looper.getMainLooper();
         BroadcastLoopers.addLooper(mainLooper);
 
@@ -135,7 +131,7 @@ public class BroadcastLoopersTest {
         final Looper deadLooper = deadThread.getLooper();
         BroadcastLoopers.addLooper(deadLooper);
 
-        deadThread.quitSafely();
+        deadThread.quit();
         deadThread.join();
 
         BroadcastLoopers.pruneInactiveLoopers();
@@ -144,15 +140,101 @@ public class BroadcastLoopersTest {
     }
 
     /**
-     * Helper method to ensure local variables don't act as strong roots
+     * Verifies that waitForIdle returns eventually even when the system has a mix of
+     * active, dead, and garbage-collected loopers.
      */
-    private WeakReference<Looper> createAndRegisterDeadLooper() throws Exception {
-        HandlerThread thread = new HandlerThread("testGC");
+    @EnableFlags(Flags.FLAG_CLEANUP_INACTIVE_BROADCAST_LOOPERS)
+    @Test
+    public void testWaitForIdle_MultipleStates() throws Exception {
+        final HandlerThread liveThread = new HandlerThread("liveThread");
+        liveThread.start();
+        try {
+            final Looper liveLooper = liveThread.getLooper();
+            BroadcastLoopers.addLooper(liveLooper);
+
+            final Looper deadLooper = createAndRegisterDeadLooper("deadThread");
+
+            final WeakReference<Looper> gcedLooperRef =
+                    createAndRegisterDeadLooperRef("gcedThread");
+
+            waitForGc(gcedLooperRef);
+            assertNull("GC failed to reclaim looper", gcedLooperRef.get());
+
+            final PrintWriter pw = new PrintWriter(new StringWriter());
+            BroadcastLoopers.waitForIdle(pw);
+
+            assertFalse("Dead looper should be pruned",
+                    BroadcastLoopers.containsLooper(deadLooper));
+            assertEquals("Only live looper should remain", 1, BroadcastLoopers.getLoopersCount());
+        } finally {
+            liveThread.quit();
+            liveThread.join();
+        }
+    }
+
+    /**
+     * Verifies that waitForBarrier returns eventually even when the system has a mix of
+     * active, dead, and garbage-collected loopers.
+     */
+    @EnableFlags(Flags.FLAG_CLEANUP_INACTIVE_BROADCAST_LOOPERS)
+    @Test
+    public void testWaitForBarrier_MultipleStates() throws Exception {
+        final HandlerThread liveThread = new HandlerThread("liveThread");
+        liveThread.start();
+        try {
+            BroadcastLoopers.addLooper(liveThread.getLooper());
+
+            final Looper deadLooper = createAndRegisterDeadLooper("deadThread");
+
+            final WeakReference<Looper> gcedLooperRef =
+                    createAndRegisterDeadLooperRef("gcedThread");
+            waitForGc(gcedLooperRef);
+            assertNull("GC failed to reclaim looper", gcedLooperRef.get());
+
+            final PrintWriter pw = new PrintWriter(new StringWriter());
+            BroadcastLoopers.waitForBarrier(pw);
+
+            assertFalse("Dead looper should be pruned",
+                    BroadcastLoopers.containsLooper(deadLooper));
+            assertEquals("Only live looper should remain", 1, BroadcastLoopers.getLoopersCount());
+        } finally {
+            liveThread.quit();
+            liveThread.join();
+        }
+    }
+
+    /**
+     * Helper method to create a looper from a dead thread and register it.
+     */
+    private Looper createAndRegisterDeadLooper(String threadName) throws Exception {
+        HandlerThread thread = new HandlerThread(threadName);
         thread.start();
         Looper looper = thread.getLooper();
         BroadcastLoopers.addLooper(looper);
-        thread.quitSafely();
+        thread.quit();
         thread.join();
-        return new WeakReference<>(looper);
+        return looper;
+    }
+
+    /**
+     * Helper method to create a looper from a dead thread, register it, and return a WeakReference.
+     * This helps to avoid keeping a strong reference on the stack.
+     */
+    private WeakReference<Looper> createAndRegisterDeadLooperRef(String threadName)
+            throws Exception {
+        return new WeakReference<>(createAndRegisterDeadLooper(threadName));
+    }
+
+    /**
+     * Helper method to wait for an object to be reclaimed by GC.
+     */
+    private void waitForGc(WeakReference<?> ref) {
+        int retries = 0;
+        while (ref.get() != null && retries < GC_RETRY_COUNT) {
+            Runtime.getRuntime().gc();
+            Runtime.getRuntime().runFinalization();
+            SystemClock.sleep(GC_RETRY_SLEEP_MS);
+            retries++;
+        }
     }
 }
