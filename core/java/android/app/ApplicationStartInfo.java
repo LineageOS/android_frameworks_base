@@ -744,11 +744,36 @@ public final class ApplicationStartInfo implements Parcelable {
         dest.writeString(mPackageName);
         dest.writeString(mProcessName);
         dest.writeInt(mReason);
-        dest.writeInt(mStartupTimestampsNs == null ? 0 : mStartupTimestampsNs.size());
-        if (mStartupTimestampsNs != null) {
-            for (int i = 0; i < mStartupTimestampsNs.size(); i++) {
-                dest.writeInt(mStartupTimestampsNs.keyAt(i));
-                dest.writeLong(mStartupTimestampsNs.valueAt(i));
+        if (Flags.appStartInfoTimestampNpeFix()) {
+            // Verify that only non-null key and timestamp pairs are written to the parcel to avoid
+            // a potential NPE.
+            int count = 0;
+            if (mStartupTimestampsNs != null) {
+                for (int i = 0; i < mStartupTimestampsNs.size(); i++) {
+                    if (mStartupTimestampsNs.keyAt(i) != null
+                            && mStartupTimestampsNs.valueAt(i) != null) {
+                        count++;
+                    }
+                }
+            }
+            dest.writeInt(count);
+            if (count > 0) {
+                for (int i = 0; i < mStartupTimestampsNs.size(); i++) {
+                    Integer key = mStartupTimestampsNs.keyAt(i);
+                    Long val = mStartupTimestampsNs.valueAt(i);
+                    if (key != null && val != null) {
+                        dest.writeInt(key);
+                        dest.writeLong(val);
+                    }
+                }
+            }
+        } else {
+            dest.writeInt(mStartupTimestampsNs == null ? 0 : mStartupTimestampsNs.size());
+            if (mStartupTimestampsNs != null) {
+                for (int i = 0; i < mStartupTimestampsNs.size(); i++) {
+                    dest.writeInt(mStartupTimestampsNs.keyAt(i));
+                    dest.writeLong(mStartupTimestampsNs.valueAt(i));
+                }
             }
         }
         dest.writeInt(mStartType);

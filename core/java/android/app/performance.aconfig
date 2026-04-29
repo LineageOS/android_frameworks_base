@@ -55,3 +55,13 @@ flag {
     description: "The memory limiter kills with an explicit exit-info reason."
     bug: "502575138"
 }
+
+flag {
+     name: "app_start_info_timestamp_npe_fix"
+     namespace: "system_performance"
+     description: "Defensively handle null keys and values in ApplicationStartInfo timestamps when writing to Parcel."
+     bug: "483877307"
+     metadata {
+         purpose: PURPOSE_BUGFIX
+     }
+}
