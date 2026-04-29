@@ -86,6 +86,9 @@ constructor(
     val isAudioRequested: Boolean
         get() = shareScreenUiInteractor.config?.isAudioRequested ?: false
 
+    val requesterHint: CharSequence?
+        get() = shareScreenUiInteractor.config?.requesterHint
+
     private val initialSource = shareScreenUiInteractor.config?.initiallySelectedSource ?: -1
 
     var currentTargetsModel by

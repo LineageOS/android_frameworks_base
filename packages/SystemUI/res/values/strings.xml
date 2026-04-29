@@ -501,10 +501,16 @@
     <string name="screen_share_audio_sharing_text">Share audio</string>
     <!-- Text for app sharing title [CHAR LIMIT=35] -->
     <string name="screen_share_app_window_sharing_title">Share app window</string>
+    <!-- Text for app sharing title with app name hint [CHAR LIMIT=50] -->
+    <string name="screen_share_app_window_sharing_title_with_hint">Share app window with <xliff:g id="app_name">%1$s</xliff:g></string>
     <!-- Text for tab sharing title [CHAR LIMIT=35] -->
     <string name="screen_share_tab_sharing_title">Share tab</string>
-    <!-- Title for the screen prompting the user to begin sharing their entire screen [CHAR LIMIT=NONE]-->
+    <!-- Text for tab sharing title with app name hint [CHAR LIMIT=50] -->
+    <string name="screen_share_tab_sharing_title_with_hint">Share tab with <xliff:g id="app_name">%1$s</xliff:g></string>
+    <!-- Title for the screen prompting the user to begin sharing their entire screen [CHAR LIMIT=50]-->
     <string name="screen_share_entire_screen_sharing_title">Share entire screen</string>
+    <!-- Title for the screen prompting the user to begin sharing their entire screen with app name hint [CHAR LIMIT=50] -->
+    <string name="screen_share_entire_screen_sharing_title_with_hint">Share entire screen with <xliff:g id="app_name">%1$s</xliff:g></string>
     <!-- Text disclaimer that tells a user that they're currently sharing an app [CHAR LIMIT=100] -->
     <string name="screen_share_disclaimer_app_sharing">When you’re sharing an app, anything shown or played in that app is visible to <xliff:g id="app_name">%1$s</xliff:g>. So be careful with sensitive information.</string>
     <!-- Text disclaimer that tells a user that they're currently sharing a tab [CHAR LIMIT=100] -->
