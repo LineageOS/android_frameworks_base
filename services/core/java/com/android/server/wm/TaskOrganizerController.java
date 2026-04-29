@@ -417,7 +417,7 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
             mInterceptBackPressedOnRootTasks.remove(t.mTaskId);
             final boolean taskAppearedSent = t.mTaskAppearedSent;
             if (taskAppearedSent) {
-                if (t.getSurfaceControl() != null) {
+                if (t.getSurfaceControl() != null && !t.isRemoving()) {
                     t.migrateToNewSurfaceControl(t.getSyncTransaction());
                 }
                 t.mTaskAppearedSent = false;

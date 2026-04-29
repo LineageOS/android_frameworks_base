@@ -2986,6 +2986,14 @@ class Task extends TaskFragment {
         mRemoving = false;
     }
 
+    /**
+     * Returns {@code true} if this task is in the process of being removed from the system.
+     * This can be used to skip unnecessary or redundant operations during teardown.
+     */
+    boolean isRemoving() {
+        return mRemoving;
+    }
+
     // TODO: Consolidate this with Task.reparent()
     void reparent(Task rootTask, int position, boolean moveParents, String reason) {
         if (DEBUG_ROOT_TASK) Slog.i(TAG, "reParentTask: removing taskId=" + mTaskId
