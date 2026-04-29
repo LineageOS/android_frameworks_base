@@ -745,6 +745,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_cellular_data_usage"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the CELLULAR_DATA_USAGE API."
+  bug: "503243285"
+}
+
+flag {
   name: "policy_streamlining_safe_boot"
   is_exported: true
   namespace: "enterprise"
