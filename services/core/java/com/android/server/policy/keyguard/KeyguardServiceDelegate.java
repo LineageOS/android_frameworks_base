@@ -37,6 +37,7 @@ import android.util.Log;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.policy.IKeyguardDismissCallback;
 import com.android.internal.policy.IKeyguardDrawnCallback;
 import com.android.internal.policy.IKeyguardExitCallback;
@@ -102,6 +103,14 @@ public class KeyguardServiceDelegate {
     /** Event listener for PhoneWindowManager */
     @NonNull
     private final StateCallback mCallback;
+
+    /** Lock protecting internal state. */
+    @NonNull
+    private final Object mLock = new Object();
+
+    /** Whether the binding to {@link IKeyguardService} was created (or attempted). */
+    @GuardedBy("mLock")
+    private boolean mBindingCreated;
 
     /**
      * Whether the Keyguard timeout was reached but not handled yet. This is an inactivity
@@ -226,6 +235,12 @@ public class KeyguardServiceDelegate {
      * @param handler the handler to run the ServiceConnection callbacks on.
      */
     public void bindService(@NonNull Context context, @NonNull Handler handler) {
+        synchronized (mLock) {
+            if (mBindingCreated) {
+                return;
+            }
+            mBindingCreated = true;
+        }
         Intent intent = new Intent();
         final Resources resources = context.getApplicationContext().getResources();
 

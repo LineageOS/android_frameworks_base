@@ -493,7 +493,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     boolean mBootMessageNeedsHiding;
     volatile boolean mBootAnimationDismissable;
     @VisibleForTesting KeyguardServiceDelegate mKeyguardDelegate;
-    private boolean mKeyguardBound;
 
     private Supplier<GlobalActions> mGlobalActionsFactory;
     private GlobalActions mGlobalActions;
@@ -5824,12 +5823,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     }
 
     private void bindKeyguard() {
-        synchronized (mLock) {
-            if (mKeyguardBound) {
-                return;
-            }
-            mKeyguardBound = true;
-        }
         mKeyguardDelegate.bindService(mContext, mHandler);
     }
 
