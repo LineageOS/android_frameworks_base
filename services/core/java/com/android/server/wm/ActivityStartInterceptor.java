@@ -63,6 +63,7 @@ import android.content.pm.UserPackage;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
@@ -217,14 +218,6 @@ class ActivityStartInterceptor {
         return TaskFragment.fromTaskFragmentToken(taskFragToken, mService);
     }
 
-    // TODO: consolidate this method with the one below since this is used for test only.
-    boolean intercept(Intent intent, ResolveInfo rInfo, ActivityInfo aInfo, String resolvedType,
-            Task inTask, TaskFragment inTaskFragment, int callingPid, int callingUid,
-            ActivityOptions activityOptions, TaskDisplayArea presumableLaunchDisplayArea) {
-        return intercept(intent, rInfo, aInfo, resolvedType, inTask, inTaskFragment, callingPid,
-                callingUid, activityOptions, presumableLaunchDisplayArea, false);
-    }
-
     /**
      * Intercept the launch intent based on various signals. If an interception happened the
      * internal variables get assigned and need to be read explicitly by the caller.
@@ -235,6 +228,20 @@ class ActivityStartInterceptor {
             Task inTask, TaskFragment inTaskFragment, int callingPid, int callingUid,
             ActivityOptions activityOptions, TaskDisplayArea presumableLaunchDisplayArea,
             boolean componentSpecified) {
+        Trace.traceBegin(Trace.TRACE_TAG_WINDOW_MANAGER, "ActivityStartInterceptor#intercept");
+        try {
+            return interceptInternal(intent, rInfo, aInfo, resolvedType, inTask, inTaskFragment,
+                    callingPid, callingUid, activityOptions, presumableLaunchDisplayArea,
+                    componentSpecified);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_WINDOW_MANAGER);
+        }
+    }
+
+    private boolean interceptInternal(Intent intent, ResolveInfo rInfo, ActivityInfo aInfo,
+            String resolvedType, Task inTask, TaskFragment inTaskFragment, int callingPid,
+            int callingUid, ActivityOptions activityOptions,
+            TaskDisplayArea presumableLaunchDisplayArea, boolean componentSpecified) {
         mUserManager = UserManager.get(mServiceContext);
 
         mIntent = intent;

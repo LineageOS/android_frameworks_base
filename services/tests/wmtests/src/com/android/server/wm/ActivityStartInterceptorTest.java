@@ -225,7 +225,8 @@ public class ActivityStartInterceptorTest {
                 .thenReturn(UserPackage.of(TEST_USER_ID, PLATFORM_PACKAGE_NAME));
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the admin support intent
         assertEquals(ACTION_SHOW_SUSPENDED_PACKAGE_ADMIN_SUPPORT_DETAILS,
@@ -242,7 +243,8 @@ public class ActivityStartInterceptorTest {
                 .thenReturn(UserPackage.of(TEST_USER_ID, PLATFORM_PACKAGE_NAME));
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the admin support intent
         assertEquals(ADMIN_SUPPORT_INTENT, mInterceptor.mIntent);
@@ -253,7 +255,8 @@ public class ActivityStartInterceptorTest {
         final String suspendingPackage = "com.test.suspending.package";
         final SuspendDialogInfo dialogInfo = suspendPackage(suspendingPackage);
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // Check intent parameters
         assertEquals(dialogInfo,
@@ -289,7 +292,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+                0, null, null, false);
 
         // THEN the launch is intercepted and the intent is replaced with the locked app intent.
         assertTrue(intercepted);
@@ -310,7 +313,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null);
+                null, null, 0, 0, null, null, false);
 
         // THEN the launch is not intercepted.
         assertFalse(intercepted);
@@ -332,7 +335,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null);
+                null, null, 0, 0, null, null, false);
 
         // THEN the launch is not intercepted.
         assertFalse(intercepted);
@@ -353,7 +356,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+                0, null, null, false);
 
         // THEN the launch is intercepted.
         assertTrue(intercepted);
@@ -371,7 +374,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null);
+                null, null, 0, 0, null, null, false);
 
         // THEN the launch is not intercepted.
         assertFalse(intercepted);
@@ -389,7 +392,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+                0, null, null, false);
 
         // THEN the launch is intercepted by the quiet mode logic, which has higher priority.
         assertTrue(intercepted);
@@ -408,7 +411,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null);
+                0, null, null, false);
 
         // THEN the launch is intercepted by the App Lock logic, which has higher priority.
         assertTrue(intercepted);
@@ -426,7 +429,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null);
+                null, null, 0, 0, null, null, false);
 
         // THEN the launch is not intercepted.
         assertFalse(intercepted);
@@ -452,7 +455,8 @@ public class ActivityStartInterceptorTest {
                 TEST_USER_ID, TEST_PACKAGE_NAME, LOCK_TASK_LAUNCH_MODE_DEFAULT))
                 .thenReturn(false);
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         assertTrue(BlockedAppActivity.createIntent(TEST_USER_ID, TEST_PACKAGE_NAME)
                 .filterEquals(mInterceptor.mIntent));
@@ -464,7 +468,8 @@ public class ActivityStartInterceptorTest {
         when(mUserManager.isQuietModeEnabled(eq(UserHandle.of(TEST_USER_ID)))).thenReturn(true);
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the quiet mode intent
         assertTrue(UnlaunchableAppActivity.createInQuietModeDialogIntent(TEST_USER_ID)
@@ -478,7 +483,8 @@ public class ActivityStartInterceptorTest {
         when(mUserManager.isQuietModeEnabled(eq(UserHandle.of(TEST_USER_ID)))).thenReturn(true);
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the quiet mode intent
         assertTrue(UnlaunchableAppActivity.createInQuietModeDialogIntent(TEST_USER_ID)
@@ -491,7 +497,7 @@ public class ActivityStartInterceptorTest {
         when(mAmInternal.shouldConfirmCredentials(TEST_USER_ID)).thenReturn(true);
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null);
+        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the returned intent is the confirm credentials intent
         assertTrue(CONFIRM_CREDENTIALS_INTENT.filterEquals(mInterceptor.mIntent));
@@ -507,7 +513,8 @@ public class ActivityStartInterceptorTest {
         mAInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0, null, null);
+        mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0, null, null,
+                false);
 
         // THEN the returned intent is original intent
         assertSame(originalIntent, mInterceptor.mIntent);
@@ -523,7 +530,7 @@ public class ActivityStartInterceptorTest {
         mAInfo.directBootAware = false;
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null);
+        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the returned intent is the confirm credentials intent
         assertTrue(CONFIRM_CREDENTIALS_INTENT.filterEquals(mInterceptor.mIntent));
@@ -540,7 +547,8 @@ public class ActivityStartInterceptorTest {
         mAInfo.directBootAware = true;
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0, null, null);
+        mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0, null, null,
+                false);
 
         // THEN the returned intent is original intent
         assertSame(originalIntent, mInterceptor.mIntent);
@@ -553,7 +561,8 @@ public class ActivityStartInterceptorTest {
                 .thenReturn("This app is bad");
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the harmful app warning intent
         assertEquals(HarmfulAppWarningActivity.class.getName(),
@@ -583,7 +592,7 @@ public class ActivityStartInterceptorTest {
 
         // THEN calling intercept returns true
         assertTrue(mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0,
-                null, mTaskDisplayArea));
+                null, mTaskDisplayArea, false));
 
         // THEN the returned intent is the secondary home intent
         assertSame(expectedIntent, mInterceptor.mIntent);
@@ -607,7 +616,7 @@ public class ActivityStartInterceptorTest {
 
         // THEN calling intercept returns true
         assertTrue(mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0,
-                null, mTaskDisplayArea));
+                null, mTaskDisplayArea, false));
 
         // THEN the returned intent is the replacement intent
         assertSame(expectedIntent, mInterceptor.mIntent);
@@ -672,7 +681,8 @@ public class ActivityStartInterceptorTest {
         // GIVEN that none of the interception conditions are met
 
         // THEN calling intercept returns false
-        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
     }
 
     @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
@@ -695,7 +705,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the launch is intercepted
         assertThat(intercepted).isTrue();
@@ -733,7 +743,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the launch is intercepted and has NEW_TASK flag
         assertThat(intercepted).isTrue();
@@ -767,7 +777,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -793,7 +803,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -815,7 +825,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -842,7 +852,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -878,7 +888,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3));
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
     }
@@ -887,7 +898,8 @@ public class ActivityStartInterceptorTest {
     public void testInterceptionCallback_singleCallbackReturnsNull() {
         addMockInterceptorCallback(null, null);
 
-        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
     }
 
     @Test
@@ -895,7 +907,8 @@ public class ActivityStartInterceptorTest {
         addMockInterceptorCallback(null, null);
         addMockInterceptorCallback(new Intent("android.test.second"), null);
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
         assertEquals("android.test.second", mInterceptor.mIntent.getAction());
     }
 
@@ -905,7 +918,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3), true);
         ActivityInfo aInfo = mAInfo;
-        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null,
+                false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
         assertEquals(aInfo, mInterceptor.mAInfo); // mAInfo should not be resolved
@@ -917,7 +931,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3));
         ActivityInfo aInfo = mAInfo;
-        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null,
+                false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
         assertNotEquals(aInfo, mInterceptor.mAInfo); // mAInfo should be resolved after intercept
