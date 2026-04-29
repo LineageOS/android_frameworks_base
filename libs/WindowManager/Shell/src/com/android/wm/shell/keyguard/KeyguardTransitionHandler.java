@@ -172,7 +172,7 @@ public class KeyguardTransitionHandler
     }
 
     private void onInit() {
-        mTransitions.addHandler(this);
+        mTransitions.setKeyguardTransitionHandler(this);
         mShellController.addKeyguardChangeListener(this);
         mShellTaskOrganizer.addKeyguardOccludingTaskListener(this);
         if (dismissDreamOnKeyguardDismiss()) {
@@ -600,5 +600,25 @@ public class KeyguardTransitionHandler
                 @NonNull ShellTaskOrganizer.KeyguardOccludingTaskListener listener) {
             mShellTaskOrganizer.removeKeyguardOccludingTaskListener(listener);
         }
+    }
+
+    IRemoteTransition getExitTransition() {
+        return mExitTransition;
+    }
+
+    IRemoteTransition getAppearTransition() {
+        return mAppearTransition;
+    }
+
+    IRemoteTransition getOccludeTransition() {
+        return mOccludeTransition;
+    }
+
+    IRemoteTransition getOccludeByDreamTransition() {
+        return mOccludeByDreamTransition;
+    }
+
+    IRemoteTransition getUnoccludeTransition() {
+        return mUnoccludeTransition;
     }
 }
