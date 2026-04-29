@@ -84,6 +84,7 @@ import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.widget.Toast
 import android.window.DisplayAreaInfo
+import android.window.IRemoteTransition
 import android.window.IWindowContainerToken
 import android.window.RemoteTransition
 import android.window.TaskSnapshotManager
@@ -4769,6 +4770,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
     fun handleRequest_fullscreenTask_deskActive_launchInFullscreenByAllowlist_returnNull() {
         val deskId = 0
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
@@ -4779,6 +4781,28 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val wct = controller.handleRequest(Binder(), createTransition(fullscreenTask))
 
         assertThat(wct).isNull()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun handleRequest_fullscreenTask_deskActive_launchInFullscreenByAllowlist_withFlag_slideIn() {
+        val deskId = 0
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val fullscreenTask = createFullscreenTask()
+        val baseActivity = fullscreenTask.baseActivity
+        whenever(desktopModeCompatPolicy.isPackageLaunchInFullscreen(baseActivity)).thenReturn(true)
+
+        val transition = Binder()
+        val wct = controller.handleRequest(transition, createTransition(fullscreenTask))
+
+        assertThat(wct).isNotNull()
+        verify(desktopMixedTransitionHandler)
+            .addPendingMixedTransition(
+                argThat { pending ->
+                    pending is PendingMixedTransition.SlideFromDeskToFullscreen &&
+                        pending.transition == transition
+                }
+            )
     }
 
     @Test
@@ -5705,6 +5729,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_BASED_DEFAULT_TO_DESKTOP_BUGFIX)
+    @DisableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
     fun handleRequest_backgroundFullscreenTaskRelaunch_desktopFirst_returnNull() {
         val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
         tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
@@ -5713,6 +5738,102 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val result = controller.handleRequest(Binder(), createTransition(task, type = TRANSIT_OPEN))
 
         assertNull(result, "Should not handle request")
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun handleRequest_backgroundFullscreenTaskRelaunch_slideIn() {
+        // Setup default display to be desktop-first that doesn't force fullscreen tasks into
+        // desktop mode by policy.
+        rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
+
+        // Pretend there's a task in recents.
+        val fullscreenTask = setUpFullscreenTask(visible = false)
+
+        // Now bring the task from recents to front.
+        val transition = Binder()
+        val request = createTransition(fullscreenTask, type = TRANSIT_TO_FRONT)
+        val wct = controller.handleRequest(transition, request)
+
+        // The task should slide in.
+        assertThat(wct).isNotNull()
+        verify(desktopMixedTransitionHandler)
+            .addPendingMixedTransition(
+                argThat { pending ->
+                    pending is PendingMixedTransition.SlideFromDeskToFullscreen &&
+                        pending.transition == transition
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun handleRequest_fullscreenTaskLaunch_slideIn() {
+        // Setup default display to be desktop-first that doesn't force fullscreen tasks into
+        // desktop mode by policy.
+        rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
+
+        // Pretend there's a task that is not visible and not in the recents.
+        val fullscreenTask = setUpFullscreenTask(visible = false)
+        whenever(shellTaskOrganizer.getRunningTasks(fullscreenTask.taskId)).thenReturn(null)
+        runningTasks -= fullscreenTask
+
+        // Now bring the task to front.
+        val transition = Binder()
+        val request = createTransition(fullscreenTask, type = TRANSIT_OPEN)
+        val wct = controller.handleRequest(transition, request)
+
+        // The task should slide in.
+        assertThat(wct).isNotNull()
+        verify(desktopMixedTransitionHandler)
+            .addPendingMixedTransition(
+                argThat { pending ->
+                    pending is PendingMixedTransition.SlideFromDeskToFullscreen &&
+                        pending.transition == transition
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun handleRequest_backgroundFullscreenTaskRelaunch_remoteWantsToAnimate_returnsNull() {
+        // Setup default display to be desktop-first that doesn't force fullscreen tasks into
+        // desktop mode by policy.
+        rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
+
+        // Pretend there's a task in recents.
+        val fullscreenTask = setUpFullscreenTask(visible = false)
+
+        // Bring the task to front.
+        val transition = Binder()
+        val remoteTransition = mock(IRemoteTransition::class.java)
+        val request =
+            createTransition(fullscreenTask, type = TRANSIT_TO_FRONT).apply {
+                setRemoteTransition(RemoteTransition(remoteTransition))
+            }
+
+        val wct = controller.handleRequest(transition, request)
+
+        assertThat(wct).isNull()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
+    fun handleRequest_backgroundFullscreenTaskRelaunch_noActiveDesk_returnsNull() {
+        // Setup default display to be desktop-first that doesn't force fullscreen tasks into
+        // desktop mode by policy.
+        rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
+        taskRepository.getActiveDeskId(DEFAULT_DISPLAY)?.let { taskRepository.setDeskInactive(it) }
+
+        // Pretend there's a task in recents.
+        val fullscreenTask = setUpFullscreenTask(visible = false)
+
+        // Move the task to front.
+        val transition = Binder()
+        val request = createTransition(fullscreenTask, type = TRANSIT_TO_FRONT)
+        val wct = controller.handleRequest(transition, request)
+
+        assertThat(wct).isNull()
     }
 
     @Test

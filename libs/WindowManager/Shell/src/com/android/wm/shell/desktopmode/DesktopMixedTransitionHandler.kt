@@ -71,6 +71,7 @@ class DesktopMixedTransitionHandler(
     private val deskSwitchTransitionHandler: DeskSwitchTransitionHandler,
     private val slideToDeskFromFullscreenTransitionHandler:
         SlideToDeskFromFullscreenTransitionHandler,
+    private val slideInFromDeskToFullscreenHandler: SlideInFromDeskToFullscreenHandler,
 ) : MixedTransitionHandler, FreeformTaskTransitionStarter {
 
     init {
@@ -270,6 +271,14 @@ class DesktopMixedTransitionHandler(
             is PendingMixedTransition.ClientExitFullscreenToDesktop ->
                 animateClientExitFullscreenToDesktopTransition(
                     pending,
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
+            is PendingMixedTransition.SlideFromDeskToFullscreen ->
+                slideInFromDeskToFullscreenHandler.startAnimation(
                     transition,
                     info,
                     startTransaction,
@@ -794,6 +803,10 @@ class DesktopMixedTransitionHandler(
             val toDesktopTask: Int,
             val closingTopTransparentTask: Int?,
         ) : PendingMixedTransition()
+
+        /** A transition to slide in a fullscreen task onto the desk place. */
+        data class SlideFromDeskToFullscreen(override val transition: IBinder) :
+            PendingMixedTransition()
     }
 
     // TODO(b/478792808): Remove suppression
