@@ -25,6 +25,9 @@ import android.graphics.Insets
 import android.graphics.Outline
 import android.graphics.Rect
 import android.os.Bundle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -37,6 +40,7 @@ import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.Flags
 import com.android.wm.shell.bubbles.Bubble
 import com.android.wm.shell.bubbles.BubbleExpandedViewManager
 import com.android.wm.shell.bubbles.BubbleOverflow
@@ -73,6 +77,7 @@ import org.mockito.kotlin.verify
 class BubbleBarAnimationHelperTest {
 
     @get:Rule val animatorTestRule: AnimatorTestRule = AnimatorTestRule(this)
+    @get:Rule val setFlagsRule = SetFlagsRule()
     private lateinit var activityScenario: ActivityScenario<TestActivity>
 
     companion object {
@@ -450,6 +455,24 @@ class BubbleBarAnimationHelperTest {
     }
 
     @Test
+    fun animateSwipeDownRestoration() {
+        val bubble = createBubble(key = "b1").initialize(container)
+        val bbev = bubble.bubbleBarExpandedView!!
+
+        activityScenario.onActivity {
+            bbev.translationY = 100f
+            bbev.swipeDownClip = 100
+
+            animationHelper.animateSwipeDownRestoration(bbev, 0f)
+            animatorTestRule.advanceTimeBy(1000)
+        }
+        getInstrumentation().waitForIdleSync()
+
+        assertThat(bbev.translationY).isEqualTo(0f)
+        assertThat(bbev.swipeDownClip).isEqualTo(0)
+    }
+
+    @Test
     fun onImeTopChanged_noOverlap() {
         val bubble = createBubble(key = "b1").initialize(container)
         val bbev = bubble.bubbleBarExpandedView!!
@@ -501,6 +524,83 @@ class BubbleBarAnimationHelperTest {
         val outline = Outline()
         bbev.outlineProvider.getOutline(bbev, outline)
         assertThat(outline.mRect.bottom).isEqualTo(bbev.height - 10)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
+    fun animateStartDrag_flagEnabled_runsDragStartAnimator() {
+        val bubble = createBubble(key = "b1").initialize(container)
+        val bbev = bubble.bubbleBarExpandedView!!
+
+        val semaphore = Semaphore(0)
+        val after = Runnable { semaphore.release() }
+
+        activityScenario.onActivity {
+            bbev.onTaskCreated()
+            animationHelper.animateExpansion(bubble, after)
+            animatorTestRule.advanceTimeBy(1000)
+        }
+        getInstrumentation().waitForIdleSync()
+        assertThat(semaphore.tryAcquire(5, TimeUnit.SECONDS)).isTrue()
+
+        activityScenario.onActivity { animationHelper.animateStartDrag(100f, 200f) }
+        getInstrumentation().waitForIdleSync()
+        getInstrumentation().runOnMainSync { animatorTestRule.advanceTimeBy(1000) }
+        getInstrumentation().waitForIdleSync()
+
+        assertThat(animationHelper.isDragStartAnimating).isFalse()
+        assertThat(bbev.translationX).isEqualTo(100f)
+        assertThat(bbev.translationY).isEqualTo(200f)
+        assertThat(bbev.swipeDownClip).isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
+    fun animateStartDrag_updateDragEndPosition_updatesPosition() {
+        val bubble = createBubble(key = "b1").initialize(container)
+        val bbev = bubble.bubbleBarExpandedView!!
+
+        val semaphore = Semaphore(0)
+        val after = Runnable { semaphore.release() }
+
+        activityScenario.onActivity {
+            bbev.onTaskCreated()
+            animationHelper.animateExpansion(bubble, after)
+            animatorTestRule.advanceTimeBy(1000)
+        }
+        getInstrumentation().waitForIdleSync()
+        assertThat(semaphore.tryAcquire(5, TimeUnit.SECONDS)).isTrue()
+
+        activityScenario.onActivity { animationHelper.animateStartDrag(100f, 200f) }
+        getInstrumentation().waitForIdleSync()
+
+        // Call updateDragEndPosition during animation
+        activityScenario.onActivity { animationHelper.updateDragEndPosition(300f, 400f) }
+        getInstrumentation().waitForIdleSync()
+
+        getInstrumentation().runOnMainSync { animatorTestRule.advanceTimeBy(1000) }
+        getInstrumentation().waitForIdleSync()
+
+        assertThat(animationHelper.isDragStartAnimating).isFalse()
+        assertThat(bbev.translationX).isEqualTo(300f)
+        assertThat(bbev.translationY).isEqualTo(400f)
+    }
+
+    @DisableFlags(Flags.FLAG_ENABLE_BUBBLE_SWIPE_DOWN_TO_COLLAPSE)
+    fun animateStartDrag_flagDisabled_usesDefaultLogic() {
+        val bubble = createBubble(key = "b1").initialize(container)
+        val bbev = bubble.bubbleBarExpandedView!!
+
+        activityScenario.onActivity {
+            bbev.onTaskCreated()
+            animationHelper.animateStartDrag(100f, 200f)
+        }
+        getInstrumentation().waitForIdleSync()
+
+        assertThat(animationHelper.isDragStartAnimating).isFalse()
+        // Default logic scales and fades handle, doesn't set translation to dx, dy
+        assertThat(bbev.translationX).isNotEqualTo(100f)
+        assertThat(bbev.translationY).isNotEqualTo(200f)
     }
 
     private fun createBubble(key: String): Bubble {

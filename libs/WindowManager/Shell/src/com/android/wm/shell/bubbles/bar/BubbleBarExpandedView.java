@@ -18,8 +18,6 @@ package com.android.wm.shell.bubbles.bar;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
-import static java.lang.Math.max;
-
 import android.annotation.CallbackExecutor;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -43,6 +41,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.Bubble;
 import com.android.wm.shell.bubbles.BubbleExpandedViewManager;
@@ -182,6 +181,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     private boolean mIsClipping = false;
     private int mBottomClip = 0;
     private int mImeTop = 0;
+    private int mSwipeDownClip = 0;
 
     // Ideally this would be package private, but we have to set this in a fake for test and we
     // don't yet have dagger set up for tests, so have to set manually
@@ -749,22 +749,42 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         return mTempBounds.bottom;
     }
 
-    /** Notifies the expanded view that the IME top changed. */
-    public void onImeTopChanged(int imeTop) {
+    /** Sets the clip amount from the swipe down gesture. */
+    public void setSwipeDownClip(int clip) {
+        if (!Flags.enableBubbleSwipeDownToCollapse()) return;
+        mSwipeDownClip = Math.max(clip, 0);
+        mBottomClip = pickMaxBottomClip();
+        onClipUpdate();
+    }
+
+    /** Returns the clip amount from the swipe down gesture. */
+    public int getSwipeDownClip() {
+        return mSwipeDownClip;
+    }
+
+    /** Provide the expanded view that the IME top to recalculate bottom clip. */
+    public void updateImeBottomClip(int imeTop) {
         mImeTop = imeTop;
-        mBottomClip = max(getContentBottomOnScreen() - mImeTop, 0);
+        mBottomClip = pickMaxBottomClip();
         onClipUpdate();
     }
 
     void updateBottomClip() {
         if (mIsClipping) {
-            onImeTopChanged(mImeTop);
+            updateImeBottomClip(mImeTop);
         }
     }
 
     void resetBottomClip() {
         mBottomClip = 0;
         onClipUpdate();
+    }
+
+    private int pickMaxBottomClip() {
+        int imeClip = mImeTop > 0 ? Math.max(getContentBottomOnScreen() - mImeTop, 0) : 0;
+        return Flags.enableBubbleSwipeDownToCollapse()
+                ? Math.max(imeClip, mSwipeDownClip)
+                : imeClip;
     }
 
     private void onClipUpdate() {

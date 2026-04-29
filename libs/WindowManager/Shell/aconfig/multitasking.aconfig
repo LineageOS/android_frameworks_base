@@ -243,6 +243,16 @@ flag {
 }
 
 flag {
+    name: "enable_bubble_swipe_down_to_collapse"
+    namespace: "multitasking"
+    description: "Enables swipe down gesture on bubble bar expanded view to collapse it, and delays drag until threshold is met."
+    bug: "399910368"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "consolidate_split_keyboard_shortcut_controllers"
     namespace: "multitasking"
     description: "Consolidate split desktop keyboard shortcuts handling on shell and launcher side"

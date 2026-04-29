@@ -36,6 +36,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.Rect;
@@ -112,6 +113,13 @@ public class BubbleBarAnimationHelper {
 
     @Nullable
     private Animator mRunningAnimator;
+
+    /**
+     * Separate field used to detect an active swipe-to-drag transition and redirect subsequent user
+     * gestures to the animator while animation is playing.
+     */
+    @Nullable
+    private CollapseToDragAnimator mCollapseToDragAnimator;
 
     private final BubblePositioner mPositioner;
     private final int[] mTmpLocation = new int[2];
@@ -232,26 +240,35 @@ public class BubbleBarAnimationHelper {
         startNewAnimator(alphaAnim);
         PhysicsAnimator.getInstance(mExpandedViewContainerMatrix).cancel();
         PhysicsAnimator.getInstance(mExpandedViewContainerMatrix)
-                .spring(AnimatableScaleMatrix.SCALE_X,
+                .spring(
+                        AnimatableScaleMatrix.SCALE_X,
                         AnimatableScaleMatrix.getAnimatableValueForScaleFactor(
                                 EXPANDED_VIEW_ANIMATE_OUT_SCALE_AMOUNT),
                         mScaleOutSpringConfig)
-                .spring(AnimatableScaleMatrix.SCALE_Y,
+                .spring(
+                        AnimatableScaleMatrix.SCALE_Y,
                         AnimatableScaleMatrix.getAnimatableValueForScaleFactor(
                                 EXPANDED_VIEW_ANIMATE_OUT_SCALE_AMOUNT),
                         mScaleOutSpringConfig)
-                .addUpdateListener((target, values) -> {
-                    bbev.setAnimationMatrix(mExpandedViewContainerMatrix);
-                })
-                .withEndOrCancelActions(() -> {
-                    bbev.setAnimationMatrix(null);
-                    bbev.resetBottomClip();
-                    ProtoLog.d(WM_SHELL_BUBBLES_NOISY,
-                            "BBAnimationHelper.animateCollapse.withEndOrCancelActions()");
-                    if (endRunnable != null) {
-                        endRunnable.run();
-                    }
-                })
+                .addUpdateListener(
+                        (target, values) -> {
+                            bbev.setAnimationMatrix(mExpandedViewContainerMatrix);
+                        })
+                .withEndOrCancelActions(
+                        () -> {
+                            bbev.setAnimationMatrix(null);
+                            bbev.resetBottomClip();
+                            if (Flags.enableBubbleSwipeDownToCollapse()) {
+                                bbev.setTranslationY(0);
+                                bbev.setSwipeDownClip(0);
+                            }
+                            ProtoLog.d(
+                                    WM_SHELL_BUBBLES_NOISY,
+                                    "BBAnimationHelper.animateCollapse.withEndOrCancelActions()");
+                            if (endRunnable != null) {
+                                endRunnable.run();
+                            }
+                        })
                 .start();
     }
 
@@ -454,9 +471,12 @@ public class BubbleBarAnimationHelper {
     }
 
     /**
-     * Animate the expanded bubble when it is being dragged
+     * Animates the expanded bubble while it is being dragged.
+     *
+     * @param x the target horizontal position of the dragged expanded view
+     * @param y the target vertical position of the dragged expanded view
      */
-    public void animateStartDrag() {
+    public void animateStartDrag(float x, float y) {
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BBAnimationHelper.animateStartDrag()");
         final BubbleBarExpandedView bbev = getExpandedView();
         if (bbev == null) {
@@ -480,9 +500,38 @@ public class BubbleBarAnimationHelper {
                 .setDuration(HANDLE_ALPHA_ANIMATION_DURATION);
 
         AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.playTogether(contentAnim, handleAnim);
+        CollapseToDragAnimator dragStartAnim = null;
+        if (Flags.enableBubbleSwipeDownToCollapse()) {
+            dragStartAnim = new CollapseToDragAnimator(bbev, x, y);
+            dragStartAnim
+                    .setDuration(EXPANDED_VIEW_DRAG_ANIMATION_DURATION)
+                    .setInterpolator(EMPHASIZED);
+            animatorSet.playTogether(contentAnim, handleAnim, dragStartAnim);
+        } else {
+            animatorSet.playTogether(contentAnim, handleAnim);
+        }
+
         animatorSet.addListener(new DragAnimatorListenerAdapter(bbev));
         startNewAnimator(animatorSet);
+        mCollapseToDragAnimator = dragStartAnim;
+    }
+
+    /** Returns true if drag transition animation is still playing. */
+    public boolean isDragStartAnimating() {
+        return mCollapseToDragAnimator != null && mCollapseToDragAnimator.isRunning();
+    }
+
+    /** Updates the position of the dragged expanded view. */
+    public void updateDragEndPosition(float x, float y) {
+        if (mCollapseToDragAnimator != null) {
+            mCollapseToDragAnimator.updateEndPosition(x, y);
+        } else {
+            final BubbleBarExpandedView expandedView = getExpandedView();
+            if (expandedView != null) {
+                expandedView.setTranslationX(x);
+                expandedView.setTranslationY(y);
+            }
+        }
     }
 
     /**
@@ -565,6 +614,22 @@ public class BubbleBarAnimationHelper {
             }
         });
         startNewAnimator(animatorSet);
+    }
+
+    /** Animates the expanded view restoration after a cancelled swipe down gesture. */
+    public void animateSwipeDownRestoration(BubbleBarExpandedView bbev, float targetTranslationY) {
+        float startTranslationY = bbev.getTranslationY();
+        ValueAnimator animator = ValueAnimator.ofFloat(startTranslationY, targetTranslationY);
+        animator.setInterpolator(EMPHASIZED);
+        animator.setDuration(EXPANDED_VIEW_ANIMATE_TO_REST_DURATION);
+        animator.addUpdateListener(
+                animation -> {
+                    float translationY = (float) animation.getAnimatedValue();
+                    float swipeDownClip = translationY - targetTranslationY;
+                    bbev.setTranslationY(translationY);
+                    bbev.setSwipeDownClip((int) swipeDownClip);
+                });
+        startNewAnimator(animator);
     }
 
     /**
@@ -748,6 +813,7 @@ public class BubbleBarAnimationHelper {
                 mRunningAnimator.cancel();
             }
             mRunningAnimator = null;
+            mCollapseToDragAnimator = null;
         }
         cancelPendingAnimation();
     }
@@ -786,7 +852,7 @@ public class BubbleBarAnimationHelper {
             Log.w(TAG, "Bubble bar expanded view was null when IME top changed");
             return;
         }
-        bbev.onImeTopChanged(imeTop);
+        bbev.updateImeBottomClip(imeTop);
     }
 
     /**
@@ -890,7 +956,49 @@ public class BubbleBarAnimationHelper {
         bbev.setPivotY(bbev.getHeight() / 2f);
     }
 
-    private static class DragAnimatorListenerAdapter extends AnimatorListenerAdapter {
+    /**
+     * Handles the transition animation when a vertical drag exceeds the threshold. It restores the
+     * expanded view's height by removing swipe-down clipping and animates the view toward the
+     * user's gesture. The target position can be updated dynamically via {@link
+     * #updateEndPosition(float, float)}.
+     */
+    private static class CollapseToDragAnimator extends ValueAnimator {
+        private final BubbleBarExpandedView mBbev;
+        private final float mInitialTx;
+        private final float mInitialTy;
+        private final int mInitialClip;
+        private float mEndTx;
+        private float mEndTy;
+
+        CollapseToDragAnimator(BubbleBarExpandedView bbev, float endTx, float endTy) {
+            mBbev = bbev;
+            mInitialTx = bbev.getTranslationX();
+            mInitialTy = bbev.getTranslationY();
+            mInitialClip = bbev.getSwipeDownClip();
+            mEndTx = endTx;
+            mEndTy = endTy;
+
+            setFloatValues(0f, 1f);
+            addUpdateListener(
+                    animation -> {
+                        float fraction = animation.getAnimatedFraction();
+                        float currentTx = mInitialTx + (mEndTx - mInitialTx) * fraction;
+                        float currentTy = mInitialTy + (mEndTy - mInitialTy) * fraction;
+                        mBbev.setTranslationX(currentTx);
+                        mBbev.setTranslationY(currentTy);
+
+                        int currentClip = (int) (mInitialClip * (1f - fraction));
+                        mBbev.setSwipeDownClip(currentClip);
+                    });
+        }
+
+        void updateEndPosition(float dx, float dy) {
+            mEndTx = dx;
+            mEndTy = dy;
+        }
+    }
+
+    private class DragAnimatorListenerAdapter extends AnimatorListenerAdapter {
 
         private final BubbleBarExpandedView mBubbleBarExpandedView;
 
@@ -905,6 +1013,7 @@ public class BubbleBarAnimationHelper {
         @Override
         public void onAnimationEnd(Animator animation) {
             mBubbleBarExpandedView.setAnimating(false);
+            mCollapseToDragAnimator = null;
         }
     }
 }
