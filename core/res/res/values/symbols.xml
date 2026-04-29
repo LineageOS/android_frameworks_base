@@ -3376,6 +3376,8 @@
   <java-symbol type="dimen" name="notification_2025_content_margin_end" />
   <java-symbol type="dimen" name="notification_2025_content_margin_top" />
   <java-symbol type="dimen" name="notification_2025_content_margin_start" />
+  <java-symbol type="dimen" name="notification_2025_min_height" />
+  <java-symbol type="dimen" name="notification_2025_content_min_height" />
   <java-symbol type="dimen" name="notification_2025_content_margin_start_summarization" />
   <java-symbol type="dimen" name="notification_text_message_start_padding_summarization" />
   <java-symbol type="dimen" name="notification_text_message_start_padding" />
@@ -4758,8 +4760,6 @@
 
   <!-- For Auto-Brightness -->
   <java-symbol type="string" name="config_displayLightSensorType" />
-
-  <java-symbol type="dimen" name="notification_min_height" />
 
   <java-symbol type="drawable" name="iconfactory_adaptive_icon_drawable_wrapper"/>
   <java-symbol type="attr" name="iconfactoryIconSize"/>

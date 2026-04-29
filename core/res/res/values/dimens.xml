@@ -443,10 +443,6 @@
     <!-- 14 * 2 (reduced margins) + 48 (max collapsed content height) = 72 (notification) -->
     <dimen name="notification_2025_min_height">72dp</dimen>
 
-    <!-- Max height of a collapsed two-line notification -->
-    <!-- 20 * 2 (margins) + 24 * 2 (2 lines) = 88 (notification) -->
-    <dimen name="notification_min_height">88dp</dimen>
-
     <!-- The width of the big icons in notifications. -->
     <dimen name="notification_large_icon_width">64dp</dimen>
 
