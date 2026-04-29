@@ -525,8 +525,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
 
                     continue;
                 }
-
-                if (Flags.portWindowSizeAnimation() && isTask
+                if (isTask
                         && TransitionInfo.isIndependent(change, info)
                         && change.getSnapshot() != null) {
                     startBoundsChangeAnimation(startTransaction, change, onAnimFinish,
