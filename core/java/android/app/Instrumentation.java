@@ -2496,7 +2496,7 @@ public class Instrumentation {
     }
 
     @RavenwoodKeep
-    private void validateNotAppThread() {
+    static void validateNotAppThread() {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             throw new RuntimeException(
                 "This method can not be called from the main application thread");

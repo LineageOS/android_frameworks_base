@@ -40,7 +40,7 @@ public class RavenwoodMainThreadTest {
     @Test
     public void testRunOnMainThread() {
         AtomicReference<Thread> thr = new AtomicReference<>();
-        RavenwoodUtils.runOnMainThreadSync(() -> {
+        RavenwoodUtils.runOnMainThreadAsAsyncAndWait(() -> {
             thr.set(Thread.currentThread());
         });
         var th = thr.get();
@@ -59,7 +59,7 @@ public class RavenwoodMainThreadTest {
     public void testMainThreadSlow() {
         assumeTrue(RUN_SLOW_TESTS);
 
-        RavenwoodUtils.runOnMainThreadSync(() -> {
+        RavenwoodUtils.runOnMainThreadAsAsyncAndWait(() -> {
             try {
                 Thread.sleep(12_000);
             } catch (InterruptedException e) {
@@ -79,7 +79,7 @@ public class RavenwoodMainThreadTest {
     @Test
     public void testRunOnMainThreadSync() {
         var th = assertThrows(AssertionError.class, () -> {
-            RavenwoodUtils.runOnMainThreadSync(() -> {
+            RavenwoodUtils.runOnMainThreadAsAsyncAndWait(() -> {
                 fail("Assertion failure on main thread!");
             });
         });

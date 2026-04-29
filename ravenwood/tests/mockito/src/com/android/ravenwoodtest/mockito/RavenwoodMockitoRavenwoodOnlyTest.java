@@ -37,7 +37,7 @@ public class RavenwoodMockitoRavenwoodOnlyTest {
 
             // Mockito's static mocking only works on the current thread.
             // (unlike ExtendedMockito's)
-            RavenwoodUtils.runOnMainThreadSync(() -> {
+            RavenwoodUtils.runOnMainThreadAsAsyncAndWait(() -> {
                 assertThat(ActivityManager.isUserAMonkey()).isEqualTo(false);
             });
         }

@@ -82,7 +82,7 @@ public class RavenwoodActivityTest {
             WindowUtil.waitForFocus(act);
 
         } finally {
-            RavenwoodUtils.runOnMainThreadSync(act::finish);
+            RavenwoodUtils.runOnMainThreadAsAsyncAndWait(act::finish);
         }
     }
 
@@ -102,7 +102,7 @@ public class RavenwoodActivityTest {
 
             sInstrumentation.waitForIdleSync();
         } finally {
-            RavenwoodUtils.runOnMainThreadSync(act::finish);
+            RavenwoodUtils.runOnMainThreadAsAsyncAndWait(act::finish);
         }
     }
 }

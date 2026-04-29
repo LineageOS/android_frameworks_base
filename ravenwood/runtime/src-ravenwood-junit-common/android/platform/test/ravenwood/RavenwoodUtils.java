@@ -71,23 +71,37 @@ public class RavenwoodUtils {
 
     /**
      * Run a Callable on Handler and wait for it to complete.
+     *
+     * This method uses an "async" message internally (hence the method name), so this gets
+     * executed even if the message queue has a sync barrier.
      */
     @Nullable
-    public static <T> T runOnHandlerSync(@NonNull Handler h, @NonNull Callable<T> c) {
-        return runOnHandlerSync(h, c, DEFAULT_TIMEOUT_SECONDS * 1000);
+    public static <T> T runOnHandlerAsAsyncAndWait(@NonNull Handler h, @NonNull Callable<T> c) {
+        return runOnHandlerAsAsyncAndWait(h, c, DEFAULT_TIMEOUT_SECONDS * 1000);
     }
 
+    /**
+     * Run a Callable on Handler and wait for it to complete.
+     *
+     * This method uses an "async" message internally (hence the method name), so this gets
+     * executed even if the message queue has a sync barrier.
+     */
     @Nullable
-    public static <T> T runOnHandlerSync(@NonNull Handler h,
+    public static <T> T runOnHandlerAsAsyncAndWait(@NonNull Handler h,
             @NonNull Callable<T> c,
             int timeoutMillis) {
+        if (h.getLooper().isCurrentThread()) {
+            throw new IllegalStateException(
+                    "Tried to post a message and wait on the same thread. Current thread="
+                            + Thread.currentThread());
+        }
         var result = new AtomicReference<T>();
         var thrown = new AtomicReference<Throwable>();
         var latch = new CountDownLatch(1);
         var tooLate = new AtomicBoolean(false);
 
         var postedHere = new MessageWasPostedHereStackTrace();
-        h.post(() -> {
+        var message = android.os.Message.obtain(h, () -> {
             try {
                 if (tooLate.get()) {
                     return;
@@ -99,6 +113,8 @@ public class RavenwoodUtils {
                 latch.countDown();
             }
         });
+        message.setAsynchronous(true);
+        h.sendMessage(message);
         try {
             var success = latch.await(timeoutMillis, TimeUnit.MILLISECONDS);
             if (!success) {
@@ -122,8 +138,8 @@ public class RavenwoodUtils {
     /**
      * Run a Runnable on Handler and wait for it to complete.
      */
-    public static void runOnHandlerSync(@NonNull Handler h, @NonNull Runnable r) {
-        runOnHandlerSync(h, () -> {
+    public static void runOnHandlerAsAsyncAndWait(@NonNull Handler h, @NonNull Runnable r) {
+        runOnHandlerAsAsyncAndWait(h, () -> {
             r.run();
             return null;
         });
@@ -133,15 +149,15 @@ public class RavenwoodUtils {
      * Run a Callable on main thread and wait for it to complete.
      */
     @Nullable
-    public static <T> T runOnMainThreadSync(@NonNull Callable<T> c) {
-        return runOnHandlerSync(getMainHandler(), c);
+    public static <T> T runOnMainThreadAsAsyncAndWait(@NonNull Callable<T> c) {
+        return runOnHandlerAsAsyncAndWait(getMainHandler(), c);
     }
 
     /**
      * Run a Runnable on main thread and wait for it to complete.
      */
-    public static void runOnMainThreadSync(@NonNull ThrowingRunnable r) {
-        runOnHandlerSync(getMainHandler(), () -> {
+    public static void runOnMainThreadAsAsyncAndWait(@NonNull ThrowingRunnable r) {
+        runOnHandlerAsAsyncAndWait(getMainHandler(), () -> {
             r.run();
             return null;
         });
@@ -192,7 +208,7 @@ public class RavenwoodUtils {
         }
     }
 
-    /** Used by {@link #runOnMainThreadSync(ThrowingRunnable)}}  */
+    /** Used by {@link #runOnMainThreadAsAsyncAndWait(ThrowingRunnable)}}  */
     public interface ThrowingRunnable {
         /** run the code. */
         void run() throws Exception;

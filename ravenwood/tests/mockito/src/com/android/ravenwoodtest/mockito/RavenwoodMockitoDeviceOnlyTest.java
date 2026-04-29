@@ -43,7 +43,7 @@ public class RavenwoodMockitoDeviceOnlyTest {
 
             // Extended mockito's static mocking works on any threads on a real device.
             // On Ravenwood, however, it's thread-local.
-            RavenwoodUtils.runOnMainThreadSync(() -> {
+            RavenwoodUtils.runOnMainThreadAsAsyncAndWait(() -> {
                 if (RavenwoodRule.isOnRavenwood()) {
                     assertThat(ActivityManager.isUserAMonkey()).isEqualTo(false);
                 } else {

@@ -39,7 +39,8 @@ public class Instrumentation_ravenwood {
             @NonNull Intent intent,
             @Nullable Bundle options) {
         onExperimentalApiCalled(2);
-        return RavenwoodUtils.runOnMainThreadSync(
+        Instrumentation.validateNotAppThread();
+        return RavenwoodUtils.runOnMainThreadAsAsyncAndWait(
                 () -> startActivitySyncOnMain(inst, intent, options));
     }
 

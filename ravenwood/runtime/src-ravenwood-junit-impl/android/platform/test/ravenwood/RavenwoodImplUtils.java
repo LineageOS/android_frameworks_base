@@ -15,12 +15,12 @@
  */
 package android.platform.test.ravenwood;
 
+import static android.platform.test.ravenwood.RavenwoodUtils.getMainHandler;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.util.Singleton;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.ravenwood.common.StackTrace;
@@ -137,17 +137,6 @@ public class RavenwoodImplUtils {
     }
 
     /**
-     * Async handler on the main thread. Used to call a dump() method without getting blocked
-     * by sync barriers.
-     */
-    private static final Singleton<Handler> sMainAsyncHandler = new Singleton<>() {
-        @Override
-        protected Handler create() {
-            return new Handler(Looper.getMainLooper(), null, true);
-        }
-    };
-
-    /**
      * Use this to call a dump() method on the main thread. If the calling method is _not_
      * the main thread, we can apply a timeout. But if the calling thread is the main thread,
      * the timeout won't apply.
@@ -161,7 +150,7 @@ public class RavenwoodImplUtils {
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 dumper.accept(pst);
             } else {
-                RavenwoodUtils.runOnHandlerSync(sMainAsyncHandler.get(), () -> {
+                RavenwoodUtils.runOnHandlerAsAsyncAndWait(getMainHandler(), () -> {
                     dumper.accept(pst);
                     return null;
                 }, timeoutMillis);
