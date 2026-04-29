@@ -148,7 +148,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     fun isShakeGestureDetected_shakeTooLong_remainsFalse() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
-            simulateCursorMovement(pointsSimple, timeStepMs = 150)
+            simulateCursorMovement(pointsSimple, timeStepMs = 300)
             verify(mockListener, never()).onShakeGestureDetected(any())
         }
 
@@ -177,7 +177,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             verify(mockListener, never()).onShakeGestureDetected(any())
 
             // Third shake attempt: Should be detected as cooldown has passed
-            systemClock.advanceTime(500)
+            systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS * 2)
             simulateCursorMovement(pointsSimple)
 
             verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)

@@ -69,6 +69,12 @@ constructor(
 
     private fun startDetection() {
         if (DEBUG) Log.d(TAG, "Starting detection")
+        if (DEBUG) Log.d(TAG, "Window size: $WINDOW_SIZE_MS")
+        if (DEBUG) Log.d(TAG, "Num reverses: $MIN_SHARP_TURN_COUNT")
+        if (DEBUG) Log.d(TAG, "Turn angle cos: $MAX_TURN_ANGLE_COS")
+        if (DEBUG) Log.d(TAG, "Path length: $MIN_PATH_LENGTH_DP")
+        if (DEBUG) Log.d(TAG, "Speed: $MIN_AVERAGE_SPEED_PXMS")
+
         if (!enableContextualCursorDesktopEntrypoints()) {
             return
         }
@@ -274,7 +280,7 @@ constructor(
         private const val MIN_SAMPLE_COUNT_IN_WINDOW = 3
 
         // Size of the window in ms.
-        private const val WINDOW_SIZE_MS = 400L
+        private const val WINDOW_SIZE_MS = 600L
 
         // Average speed over the window.
         private const val MIN_AVERAGE_SPEED_PXMS = 0.1f
@@ -290,7 +296,7 @@ constructor(
         private const val MIN_TURN_SPEED_PXMS = MIN_AVERAGE_SPEED_PXMS
 
         // Number of sufficiently sharp turns.
-        private const val MIN_SHARP_TURN_COUNT = 2
+        private const val MIN_SHARP_TURN_COUNT = 3
 
         // Cooldown between the last positive trigger event and next detection cycle.
         const val COOLDOWN_MS = 1000L
