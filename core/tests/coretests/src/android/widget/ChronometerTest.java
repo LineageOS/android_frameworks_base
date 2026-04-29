@@ -117,7 +117,7 @@ public class ChronometerTest extends ActivityInstrumentationTestCase2<Chronomete
     }
 
     @UiThreadTest
-    public void testChronometerStartingFromPausedDuration() {
+    public void testChronometerWithPausedDurationNeverChanges() {
         var clocks = new Object() {
             public Instant systemNow = Instant.ofEpochMilli(1748615185000L);
             public long elapsedRealtime = 10_000L;
@@ -131,10 +131,10 @@ public class ChronometerTest extends ActivityInstrumentationTestCase2<Chronomete
         chronometer.setPausedDuration(Duration.ofSeconds(5));
         assertThat(chronometer.getText().toString()).isEqualTo("00:05");
 
-        // "Continue countdown" for 3 seconds.
+        // Advance clocks by 3 seconds.
         clocks.elapsedRealtime = clocks.elapsedRealtime + Duration.ofSeconds(3).toMillis();
         chronometer.updateText();
-        assertThat(chronometer.getText().toString()).isEqualTo("00:02");
+        assertThat(chronometer.getText().toString()).isEqualTo("00:05");
     }
 
     public void testChronometerTicksSequentially() throws Throwable {
@@ -374,6 +374,90 @@ public class ChronometerTest extends ActivityInstrumentationTestCase2<Chronomete
             chronometer.setUseAdaptiveFormat(true);
             chronometer.setCountDown(false);
         }, testCases);
+    }
+
+    @UiThreadTest
+    public void testFormatSettersUpdateTextImmediately_withCustomBase() {
+        var clocks = new Object() {
+            public Instant systemNow = Instant.ofEpochMilli(1748615185000L);
+            public long elapsedRealtime = 1000L;
+        };
+        Chronometer chronometer = new Chronometer(mActivity, () -> clocks.elapsedRealtime,
+                () -> clocks.systemNow, null, 0, 0);
+        mActivity.setContentView(chronometer);
+
+        // Starts at 2 minutes elapsed
+        Instant base = clocks.systemNow.minus(2, MINUTES);
+        chronometer.setBase(base);
+        assertThat(chronometer.getText().toString()).isEqualTo("02:00");
+
+        // Change format and verify instant update
+        chronometer.setFormat("Elapsed: %s");
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 02:00");
+
+        // Enable adaptive format
+        chronometer.setUseAdaptiveFormat(true);
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 2m 0s");
+
+        // Enable low frequency mode
+        chronometer.setLowFrequency(true);
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 2m");
+
+        // Disable adaptive format
+        chronometer.setUseAdaptiveFormat(false);
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 02:--");
+
+        // Change to CountDown mode
+        chronometer.setCountDown(true);
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: −02:--");
+
+        // Change format and verify instant update
+        chronometer.setFormat("Remaining: %s");
+        assertThat(chronometer.getText().toString()).isEqualTo("Remaining: −02:--");
+    }
+
+    @UiThreadTest
+    public void testFormatSettersUpdateTextImmediately_withPausedDuration() {
+        var clocks = new Object() {
+            public Instant systemNow = Instant.ofEpochMilli(1748615185000L);
+            public long elapsedRealtime = 1000L;
+        };
+        Chronometer chronometer = new Chronometer(mActivity, () -> clocks.elapsedRealtime,
+                () -> clocks.systemNow, null, 0, 0);
+        mActivity.setContentView(chronometer);
+
+        // Starts at 5 minutes elapsed
+        Instant base = clocks.systemNow.minus(5, MINUTES);
+        chronometer.setBase(base);
+        assertThat(chronometer.getText().toString()).isEqualTo("05:00");
+
+        // Set paused duration of 2 minutes
+        chronometer.setPausedDuration(Duration.ofMinutes(2));
+        assertThat(chronometer.getText().toString()).isEqualTo("02:00");
+
+        // Change format and verify instant update
+        chronometer.setFormat("Elapsed: %s");
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 02:00");
+
+        // Enable adaptive format
+        chronometer.setUseAdaptiveFormat(true);
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 2m 0s");
+
+        // Enable low frequency mode
+        chronometer.setLowFrequency(true);
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 2m");
+
+        // Disable adaptive format
+        chronometer.setUseAdaptiveFormat(false);
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 02:--");
+
+        // Change to CountDown mode (note the displayed time stays positive)
+        chronometer.setCountDown(true);
+        assertThat(chronometer.getText().toString()).isEqualTo("Elapsed: 02:--");
+
+        // Change format and verify instant update (and time still positive)
+        chronometer.setFormat("Remaining: %s");
+        assertThat(chronometer.getText().toString()).isEqualTo("Remaining: 02:--");
     }
 
     private void verifyNextTickScheduledIn(boolean adaptive, boolean countdown, long base, long now,
