@@ -2037,31 +2037,29 @@ public class MediaQualityService extends SystemService {
             int callingUid = Binder.getCallingUid();
             int callingPid = Binder.getCallingPid();
 
-            mHandler.post(() -> {
-                if (!hasGlobalSoundQualityServicePermission(callingUid, callingPid)) {
-                    Slog.e(TAG, "setEqualizerSettings: no permission to set equalizer settings");
-                    return;
-                }
+            if (!hasGlobalSoundQualityServicePermission(callingUid, callingPid)) {
+                Slog.e(TAG, "setEqualizerSettings: no permission to set equalizer settings");
+                return;
+            }
 
-                if (settings == null) {
-                    Slog.e(TAG, "setEqualizerSettings: provided detail is null");
-                    return;
-                }
+            if (settings == null) {
+                Slog.e(TAG, "setEqualizerSettings: provided detail is null");
+                return;
+            }
 
-                synchronized (mSoundProfileLock) {
-                    if (mMediaQuality != null) {
-                        try {
-                            android.hardware.tv.mediaquality.EqualizerDetail halDetail =
-                                    MediaQualityUtils.convertToHalEqualizerDetail(settings);
-                            if (halDetail != null) {
-                                mMediaQuality.setEqualizerSettings(halDetail);
-                            }
-                        } catch (RemoteException e) {
-                            Slog.e(TAG, "Failed to set equalizer settings to HAL", e);
+            synchronized (mSoundProfileLock) {
+                if (mMediaQuality != null) {
+                    try {
+                        android.hardware.tv.mediaquality.EqualizerDetail halDetail =
+                                MediaQualityUtils.convertToHalEqualizerDetail(settings);
+                        if (halDetail != null) {
+                            mMediaQuality.setEqualizerSettings(halDetail);
                         }
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to set equalizer settings to HAL", e);
                     }
                 }
-            });
+            }
         }
 
         @Override
@@ -2128,34 +2126,32 @@ public class MediaQualityService extends SystemService {
             int callingUid = Binder.getCallingUid();
             int callingPid = Binder.getCallingPid();
 
-            mHandler.post(() -> {
-                if (!hasGlobalSoundQualityServicePermission(callingUid, callingPid)) {
-                    Slog.e(TAG, "setDolbyAudioProcessingSettings: "
-                            + "no permission to set dolby settings");
-                    mMqManagerNotifier.notifyOnSoundProfileError(
-                            null, SoundProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
-                    return;
-                }
+            if (!hasGlobalSoundQualityServicePermission(callingUid, callingPid)) {
+                Slog.e(TAG, "setDolbyAudioProcessingSettings: "
+                        + "no permission to set dolby settings");
+                mMqManagerNotifier.notifyOnSoundProfileError(
+                        null, SoundProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
+                return;
+            }
 
-                if (settings == null) {
-                    Slog.e(TAG, "setDolbyAudioProcessingSettings: provided settings is null");
-                    return;
-                }
+            if (settings == null) {
+                Slog.e(TAG, "setDolbyAudioProcessingSettings: provided settings is null");
+                return;
+            }
 
-                synchronized (mSoundProfileLock) {
-                    if (mMediaQuality != null) {
-                        try {
-                            android.hardware.tv.mediaquality.DolbyAudioProcessing halSettings =
-                                    MediaQualityUtils.convertToHalDolbyAudioProcessing(settings);
-                            if (halSettings != null) {
-                                mMediaQuality.setDolbyAudioProcessingSettings(halSettings);
-                            }
-                        } catch (RemoteException e) {
-                            Slog.e(TAG, "Failed to set dolby settings to HAL", e);
+            synchronized (mSoundProfileLock) {
+                if (mMediaQuality != null) {
+                    try {
+                        android.hardware.tv.mediaquality.DolbyAudioProcessing halSettings =
+                                MediaQualityUtils.convertToHalDolbyAudioProcessing(settings);
+                        if (halSettings != null) {
+                            mMediaQuality.setDolbyAudioProcessingSettings(halSettings);
                         }
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to set dolby settings to HAL", e);
                     }
                 }
-            });
+            }
         }
 
         @GuardedBy("mAmbientBacklightLock")

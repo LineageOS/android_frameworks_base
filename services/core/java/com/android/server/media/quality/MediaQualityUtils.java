@@ -2813,6 +2813,12 @@ public final class MediaQualityUtils {
         if (halDetail.bands != null) {
             for (android.hardware.tv.mediaquality.EqualizerBand halBand : halDetail.bands) {
                 if (halBand != null) {
+                    if (halBand.frequencyHz < 1 || halBand.qFactor <= 0.0f) {
+                        Log.e(TAG, "Invalid EqualizerBand from HAL: freq="
+                                + halBand.frequencyHz + ", qFactor=" + halBand.qFactor
+                                + ". Returning null for EqualizerSettings.");
+                        return null;
+                    }
                     frameworkBands.add(new EqualizerBand(
                             halBand.frequencyHz,
                             halBand.gainDb,
