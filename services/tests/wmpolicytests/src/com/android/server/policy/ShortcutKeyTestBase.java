@@ -129,7 +129,7 @@ class ShortcutKeyTestBase {
     }
 
     /**
-     * Same as {@link setUpPhoneWindowManager(boolean, String)}, without supporting settings update
+     * Same as {@link #setUpPhoneWindowManager(boolean, String)}, without supporting settings update
      * and feature.
      */
     protected final void setUpPhoneWindowManager() {

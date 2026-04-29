@@ -134,8 +134,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 class TestPhoneWindowManager {
-    private static final long TEST_SINGLE_KEY_DELAY_MILLIS
-            = SingleKeyGestureDetector.MULTI_PRESS_TIMEOUT + 1000L * HW_TIMEOUT_MULTIPLIER;
+    private static final long TEST_SINGLE_KEY_DELAY_MILLIS =
+            SingleKeyGestureDetector.MULTI_PRESS_TIMEOUT + 1000L * HW_TIMEOUT_MULTIPLIER;
     private static final String TEST_BROWSER_ROLE_PACKAGE_NAME = "com.browser";
     private static final String TEST_SMS_ROLE_PACKAGE_NAME = "com.sms";
 

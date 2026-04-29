@@ -4,30 +4,6 @@
       "name": "WmTests-CatchAll"
     },
     {
-      "name": "WmTests-policy-DeferredKeyActionExecutorTests"
-    },
-    {
-      "name": "WmTests-policy-KeyGestureEventTests"
-    },
-    {
-      "name": "WmTests-policy-KeyGestureEventTvTests"
-    },
-    {
-      "name": "WmTests-policy-PhoneWindowManagerTests"
-    },
-    {
-      "name": "WmTests-policy-PowerKeyGestureTests"
-    },
-    {
-      "name": "WmTests-policy-SingleKeyGestureTests"
-    },
-    {
-      "name": "WmTests-policy-StemKeyGestureTests"
-    },
-    {
-      "name": "WmTests-policy-WindowWakeUpPolicyTests"
-    },
-    {
       "name": "WmTests-wm-ActivityInterceptorCallbackRegistryTest"
     },
     {
