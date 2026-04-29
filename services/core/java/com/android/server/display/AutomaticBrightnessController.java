@@ -1445,6 +1445,13 @@ public class AutomaticBrightnessController {
             if (mLightSensorEnabled) {
                 // The time received from the sensor is in nano seconds, hence changing it to ms
                 final long time = TimeUnit.NANOSECONDS.toMillis(event.timestamp);
+                final long currentTime = mClock.getSensorEventScaleTime();
+                // Warn, if sensor timestamp is too far in the future.
+                if (time > currentTime + 100) {
+                    Slog.e(TAG, "Future timestamp detected: " + time
+                            + ", currentTime: " + currentTime
+                            + ", max time difference: " + 100);
+                }
                 final float lux = event.values[0];
                 if (Float.isNaN(lux)) {
                     Slog.e(TAG, "Light sensor reported NaN lux value, ignoring.");

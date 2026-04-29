@@ -34,18 +34,25 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
+import org.junit.runner.RunWith
+
+import com.google.testing.junit.testparameterinjector.TestParameter
+import com.google.testing.junit.testparameterinjector.TestParameterInjector
 
 private const val LIGHT_SENSOR_RATE: Int = 10
 private const val DISPLAY_ID: Int = 3
 private const val NOW: Long = 3_000
 
 @SmallTest
+@RunWith(TestParameterInjector::class)
 class LightSensorControllerTest {
 
     private val mockSensorManager: SensorManager = mock()
@@ -165,7 +172,7 @@ class LightSensorControllerTest {
     }
 
     @Test
-    fun ignoresNaNLuxValues() {
+    fun ignoresInvalidLuxValues(@TestParameter testCase: InvalidLuxTestCase) {
         val eventTime = 60L
         val listenerCaptor = argumentCaptor<SensorEventListener>()
         testInjector.lightSensor = createSensor(Sensor.TYPE_LIGHT, Sensor.STRING_TYPE_LIGHT)
@@ -177,23 +184,30 @@ class LightSensorControllerTest {
 
         val listener = listenerCaptor.lastValue
 
+        reset(mockAmbientFilter, mockLightSensorListener)
+        val expectedLux = 40f
+        whenever(mockAmbientFilter.getEstimate(NOW)).thenReturn(expectedLux)
+
         // Send a valid event
-        val validLux1 = 50f
-        val expectedLux1 = 40f
-        whenever(mockAmbientFilter.getEstimate(NOW)).thenReturn(expectedLux1)
+        val validLux = 50f
         listener.onSensorChanged(createSensorEvent(testInjector.lightSensor!!,
-            validLux1, eventTime * 1_000_000))
-        verify(mockAmbientFilter).addValue(eventTime, validLux1)
-        verify(mockLightSensorListener).onAmbientLuxChange(expectedLux1)
+            validLux, eventTime * 1_000_000))
 
-        // Send a NaN event
-        org.mockito.Mockito.reset(mockAmbientFilter, mockLightSensorListener)
-        val nanLux = Float.NaN
+        verify(mockAmbientFilter).addValue(eventTime, validLux)
+        verify(mockLightSensorListener).onAmbientLuxChange(expectedLux)
+        clearInvocations(mockAmbientFilter, mockLightSensorListener)
+
+        // Send an invalid event
         listener.onSensorChanged(createSensorEvent(testInjector.lightSensor!!,
-            nanLux, (eventTime + 10) * 1_000_000))
+            testCase.luxValue, (eventTime + 10) * 1_000_000))
 
-        // Verify NaN was ignored - No interactions on the mocks after reset
         verifyNoMoreInteractions(mockAmbientFilter, mockLightSensorListener)
+    }
+
+    enum class InvalidLuxTestCase(val luxValue: Float) {
+        NAN(Float.NaN),
+        NEGATIVE(-50f),
+        INVALID_LUX(LightSensorController.INVALID_LUX)
     }
 
     private inner class TestInjector : Injector() {
