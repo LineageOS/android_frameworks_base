@@ -299,6 +299,9 @@ public final class NotificationAttentionHelper {
                             || Notification.CATEGORY_CAR_WARNING.equals(category)) {
                         return true;
                     }
+                    if (record.getNotification().isStyle(Notification.CallStyle.class)) {
+                        return true;
+                    }
                     return mPackageManager.checkPermission(
                         permission.RECEIVE_EMERGENCY_BROADCAST,
                         record.getSbn().getPackageName()) == PERMISSION_GRANTED;
