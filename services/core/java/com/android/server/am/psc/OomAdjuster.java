@@ -35,6 +35,7 @@ import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
+import static android.app.ActivityManager.procStateToString;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ACTIVITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ALLOWLIST;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BACKUP;
@@ -98,13 +99,6 @@ import static com.android.server.am.ActivityManagerService.TAG_LRU;
 import static com.android.server.am.ActivityManagerService.TAG_OOM_ADJ;
 import static com.android.server.am.ActivityManagerService.TAG_UID_OBSERVERS;
 import static com.android.server.am.AppProfiler.TAG_PSS;
-import static com.android.server.am.HostingRecord.HOSTING_TYPE_ADDED_APPLICATION;
-import static com.android.server.am.HostingRecord.HOSTING_TYPE_BACKUP;
-import static com.android.server.am.HostingRecord.HOSTING_TYPE_BROADCAST;
-import static com.android.server.am.HostingRecord.HOSTING_TYPE_LINK_FAIL;
-import static com.android.server.am.HostingRecord.HOSTING_TYPE_ON_HOLD;
-import static com.android.server.am.HostingRecord.HOSTING_TYPE_RESTART;
-import static com.android.server.am.HostingRecord.HOSTING_TYPE_SYSTEM;
 import static com.android.server.am.psc.Constants.BACKUP_APP_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_IMPORTANCE_LEVELS;
 import static com.android.server.am.psc.Constants.CACHED_APP_MAX_ADJ;
@@ -128,6 +122,13 @@ import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_LAYER_MAX;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_MAX_ADJ;
+import static com.android.server.am.psc.HostingTypes.HOSTING_TYPE_ADDED_APPLICATION;
+import static com.android.server.am.psc.HostingTypes.HOSTING_TYPE_BACKUP;
+import static com.android.server.am.psc.HostingTypes.HOSTING_TYPE_BROADCAST;
+import static com.android.server.am.psc.HostingTypes.HOSTING_TYPE_LINK_FAIL;
+import static com.android.server.am.psc.HostingTypes.HOSTING_TYPE_ON_HOLD;
+import static com.android.server.am.psc.HostingTypes.HOSTING_TYPE_RESTART;
+import static com.android.server.am.psc.HostingTypes.HOSTING_TYPE_SYSTEM;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_LEGACY;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NONE;
 import static com.android.server.am.psc.ProcessStateController.FOLLOW_UP_UPDATE_MSG;
@@ -149,7 +150,6 @@ import android.app.ActivityManagerInternal.OomAdjReason;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.ServiceInfo;
 import android.net.NetworkPolicyManager;
 import android.os.Handler;
 import android.os.Process;
@@ -181,7 +181,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 /**
  * All of the code required to compute proc states and oom_adj values.
@@ -2322,8 +2321,8 @@ public abstract class OomAdjuster {
             forceUpdatePssTime = true;
             if (DEBUG_PSS) {
                 Slog.d(TAG_PSS, "Process state change from "
-                        + ProcessList.makeProcStateString(state.getSetProcState()) + " to "
-                        + ProcessList.makeProcStateString(state.getCurProcState()) + " next pss in "
+                        + procStateToString(state.getSetProcState()) + " to "
+                        + procStateToString(state.getCurProcState()) + " next pss in "
                         + (state.getNextPssTime() - now) + ": " + state);
             }
         }

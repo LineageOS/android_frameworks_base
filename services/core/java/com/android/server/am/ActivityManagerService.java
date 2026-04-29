@@ -54,7 +54,6 @@ import static android.app.ActivityManagerInternal.ALLOW_FULL_ONLY;
 import static android.app.ActivityManagerInternal.ALLOW_NON_FULL;
 import static android.app.ActivityManagerInternal.MEDIA_PROJECTION_TOKEN_EVENT_CREATED;
 import static android.app.ActivityManagerInternal.MEDIA_PROJECTION_TOKEN_EVENT_DESTROYED;
-import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BACKUP;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PROCESS_BEGIN;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PROCESS_END;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_SHELL;
@@ -513,7 +512,6 @@ import com.android.internal.util.MemInfoReader;
 import com.android.internal.util.NamedLock;
 import com.android.internal.util.Preconditions;
 import com.android.internal.util.function.pooled.PooledLambda;
-import com.android.os.privatecompute.PrivateComputeAtomsLog;
 import com.android.server.AlarmManagerInternal;
 import com.android.server.BootReceiver;
 import com.android.server.DeviceIdleInternal;
@@ -4281,7 +4279,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 reportUidInfoMessageLocked(TAG,
                         "Process " + app.processName + " (pid " + pid + ") has died: "
                         + ProcessList.makeOomAdjString(setAdj, true) + " "
-                        + ProcessList.makeProcStateString(setProcState), app.info.uid);
+                        + ActivityManager.procStateToString(setProcState), app.info.uid);
                 mAppProfiler.setAllowLowerMemLevelLocked(true);
             } else {
                 // Note that we always want to do oom adj to update our state with the
@@ -12076,8 +12074,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                             }
                             if (amt != 0) {
                                 pw.print(" ");
-                                pw.print(ProcessList.makeProcStateString(
-                                            i + ActivityManager.MIN_PROCESS_STATE));
+                                pw.print(ActivityManager.procStateToString(
+                                        i + ActivityManager.MIN_PROCESS_STATE));
                                 pw.print("=");
                                 TimeUtils.formatDuration(amt, pw);
                                 if ((ass.mLastState-ActivityManager.MIN_PROCESS_STATE) == i) {
@@ -14503,7 +14501,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         sb.append("  ");
         sb.append(ProcessList.makeOomAdjString(oomAdj, false));
         sb.append(' ');
-        sb.append(ProcessList.makeProcStateString(procState));
+        sb.append(ActivityManager.procStateToString(procState));
         sb.append(' ');
         ProcessList.appendRamKb(sb, pss);
         sb.append(' ');
@@ -20702,7 +20700,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             if (oldProcState != newProcState) {
                 if (reportDebugMsgs) {
                     String msg = "Proc state change of " + app.processName
-                            + " to " + ProcessList.makeProcStateString(newProcState)
+                            + " to " + ActivityManager.procStateToString(newProcState)
                             + " (" + newProcState + ")" + ": " + app.getAdjType();
                     Slog.d(TAG_OOM_ADJ, msg);
                     reportOomAdjMessageLocked(msg);

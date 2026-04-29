@@ -19,6 +19,8 @@ package com.android.server.am;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_NONE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
+import static android.app.ActivityManager.procStateToString;
+import static android.app.ActivityManager.processStateAmToProto;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PROCESS_END;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_RESTRICTION_CHANGE;
 import static android.app.ActivityThread.PROC_START_SEQ_IDENT;
@@ -101,7 +103,6 @@ import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityThread;
 import android.app.AppGlobals;
-import android.app.AppProtoEnums;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
@@ -1176,63 +1177,6 @@ public final class ProcessList extends ProcessListInternal
             return buildOomTag("ntv", "ntv", setAdj, NATIVE_ADJ, compact);
         } else {
             return Integer.toString(setAdj);
-        }
-    }
-
-    /** Returns a readable string representation of the given process state. */
-    public static String makeProcStateString(@ProcessState int curProcState) {
-        return ActivityManager.procStateToString(curProcState);
-    }
-
-    /** Maps a process state integer to its corresponding AppProtoEnums value. */
-    public static int makeProcStateProtoEnum(@ProcessState int curProcState) {
-        switch (curProcState) {
-            case ActivityManager.PROCESS_STATE_PERSISTENT:
-                return AppProtoEnums.PROCESS_STATE_PERSISTENT;
-            case ActivityManager.PROCESS_STATE_PERSISTENT_UI:
-                return AppProtoEnums.PROCESS_STATE_PERSISTENT_UI;
-            case ActivityManager.PROCESS_STATE_TOP:
-                return AppProtoEnums.PROCESS_STATE_TOP;
-            case ActivityManager.PROCESS_STATE_BOUND_TOP:
-                return AppProtoEnums.PROCESS_STATE_BOUND_TOP;
-            case ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE:
-                return AppProtoEnums.PROCESS_STATE_FOREGROUND_SERVICE;
-            case ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE:
-                return AppProtoEnums.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
-            case ActivityManager.PROCESS_STATE_TOP_SLEEPING:
-                return AppProtoEnums.PROCESS_STATE_TOP_SLEEPING;
-            case ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND:
-                return AppProtoEnums.PROCESS_STATE_IMPORTANT_FOREGROUND;
-            case ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND:
-                return AppProtoEnums.PROCESS_STATE_IMPORTANT_BACKGROUND;
-            case ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND:
-                return AppProtoEnums.PROCESS_STATE_TRANSIENT_BACKGROUND;
-            case ActivityManager.PROCESS_STATE_BACKUP:
-                return AppProtoEnums.PROCESS_STATE_BACKUP;
-            case ActivityManager.PROCESS_STATE_HEAVY_WEIGHT:
-                return AppProtoEnums.PROCESS_STATE_HEAVY_WEIGHT;
-            case ActivityManager.PROCESS_STATE_SERVICE:
-                return AppProtoEnums.PROCESS_STATE_SERVICE;
-            case ActivityManager.PROCESS_STATE_RECEIVER:
-                return AppProtoEnums.PROCESS_STATE_RECEIVER;
-            case ActivityManager.PROCESS_STATE_HOME:
-                return AppProtoEnums.PROCESS_STATE_HOME;
-            case ActivityManager.PROCESS_STATE_LAST_ACTIVITY:
-                return AppProtoEnums.PROCESS_STATE_LAST_ACTIVITY;
-            case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY:
-                return AppProtoEnums.PROCESS_STATE_CACHED_ACTIVITY;
-            case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT:
-                return AppProtoEnums.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
-            case ActivityManager.PROCESS_STATE_CACHED_RECENT:
-                return AppProtoEnums.PROCESS_STATE_CACHED_RECENT;
-            case ActivityManager.PROCESS_STATE_CACHED_EMPTY:
-                return AppProtoEnums.PROCESS_STATE_CACHED_EMPTY;
-            case ActivityManager.PROCESS_STATE_NONEXISTENT:
-                return AppProtoEnums.PROCESS_STATE_NONEXISTENT;
-            case ActivityManager.PROCESS_STATE_UNKNOWN:
-                return AppProtoEnums.PROCESS_STATE_UNKNOWN;
-            default:
-                return AppProtoEnums.PROCESS_STATE_UNKNOWN_TO_PROTO;
         }
     }
 
@@ -4571,7 +4515,7 @@ public final class ProcessList extends ProcessListInternal
         pw.print(": ");
         pw.print(makeOomAdjString(proc.getSetAdj(), false));
         pw.print(' ');
-        pw.print(makeProcStateString(proc.getProcState()));
+        pw.print(procStateToString(proc.getProcState()));
         pw.print(' ');
         ActivityManager.printCapabilitiesSummary(pw, proc.getCurCapability());
         pw.print(' ');
@@ -4954,8 +4898,7 @@ public final class ProcessList extends ProcessListInternal
             } else if (psr.hasForegroundServices()) {
                 proto.write(ProcessOomProto.SERVICES, true);
             }
-            proto.write(ProcessOomProto.STATE,
-                    makeProcStateProtoEnum(state.getProcState()));
+            proto.write(ProcessOomProto.STATE, processStateAmToProto(state.getProcState()));
             proto.write(ProcessOomProto.TRIM_MEMORY_LEVEL, r.mProfile.getTrimMemoryLevel());
             r.dumpDebug(proto, ProcessOomProto.PROC);
             proto.write(ProcessOomProto.ADJ_TYPE, state.getAdjType());
@@ -5052,7 +4995,6 @@ public final class ProcessList extends ProcessListInternal
             } else {
                 foreground = ' ';
             }
-            String procState = makeProcStateString(state.getProcState());
             pw.print(r.isPersistent() ? persistentLabel : normalLabel);
             pw.print(" #");
             int num = (origList.size() - 1) - list.get(i).second;
@@ -5067,7 +5009,7 @@ public final class ProcessList extends ProcessListInternal
             pw.print('/');
             pw.print(foreground);
             pw.print('/');
-            pw.print(procState);
+            pw.print(procStateToString(state.getProcState()));
             pw.print(' ');
             ActivityManager.printCapabilitiesSummary(pw, state.getCurCapability());
             pw.print(' ');
@@ -5105,8 +5047,8 @@ public final class ProcessList extends ProcessListInternal
                 if (inclDetails) {
                     state.dumpDetailedAdj(pw);
                     pw.print("state: ");
-                    pw.print("cur", makeProcStateString(state.getProcState()));
-                    pw.print("set", makeProcStateString(state.getSetProcState()));
+                    pw.print("cur", procStateToString(state.getProcState()));
+                    pw.print("set", procStateToString(state.getSetProcState()));
                     // These values won't be collected if the flag is enabled.
                     if (service.mAppProfiler.isProfilingPss()) {
                         pw.print(" lastPss=");

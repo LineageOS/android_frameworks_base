@@ -9469,7 +9469,7 @@ public final class ActiveServices {
         final String debugInfo =
                 "[callingPackage: " + callingPackage
                         + "; callingUid: " + callingUid
-                        + "; uidState: " + ProcessList.makeProcStateString(uidState)
+                        + "; uidState: " + ActivityManager.procStateToString(uidState)
                         + "; uidBFSL: " + (uidBfsl ? "[BFSL]" : "n/a")
                         + "; BFGS denied: " + (ret == REASON_DENIED)
                         + "; intent: " + intent

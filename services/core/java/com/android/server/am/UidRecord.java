@@ -247,7 +247,7 @@ public final class UidRecord extends UidRecordInternal {
     void dumpDebug(ProtoOutputStream proto, long fieldId) {
         long token = proto.start(fieldId);
         proto.write(UidRecordProto.UID, mUid);
-        proto.write(UidRecordProto.CURRENT, ProcessList.makeProcStateProtoEnum(mCurProcState));
+        proto.write(UidRecordProto.CURRENT, ActivityManager.processStateAmToProto(mCurProcState));
         proto.write(UidRecordProto.EPHEMERAL, mEphemeral);
         proto.write(UidRecordProto.FG_SERVICES, mHasForegroundServices);
         proto.write(UidRecordProto.WHILELIST, mCurAllowList);
@@ -275,7 +275,7 @@ public final class UidRecord extends UidRecordInternal {
         sb.append(' ');
         UserHandle.formatUid(sb, mUid);
         sb.append(' ');
-        sb.append(ProcessList.makeProcStateString(mCurProcState));
+        sb.append(ActivityManager.procStateToString(mCurProcState));
         if (mEphemeral) {
             sb.append(" ephemeral");
         }
