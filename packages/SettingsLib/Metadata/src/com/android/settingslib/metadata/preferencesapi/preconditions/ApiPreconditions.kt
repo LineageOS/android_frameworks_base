@@ -18,6 +18,7 @@ package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import android.content.Context
 import androidx.annotation.StringRes
+import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import com.android.settingslib.metadata.preferencesapi.resolveString
 
 sealed interface ApiPreconditions
@@ -36,7 +37,9 @@ sealed class Disallowed private constructor(
     val stability: PreconditionStability
 ) : ApiPreconditions {
     init {
-        require(reasonRes != null || reason != null)
+        if (reasonRes == null && reason == null) {
+            throw ApiDslValidationException("A reason (either string or resource) must be provided for Disallowed preconditions.")
+        }
     }
 
     constructor(@StringRes reason: Int, stability: PreconditionStability) : this(reasonRes = reason, reason = null, stability = stability)

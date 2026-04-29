@@ -96,7 +96,7 @@ class ParameterizationConfig {
         type: FiniteOptionsType<*, *>,
     ) {
         if (parameters.containsKey(name)) {
-            throw IllegalArgumentException("Parameter '$name' is already defined.")
+            throw ApiDslValidationException("Parameter '$name' is already defined.")
         }
         parameters[name] = ApiParameterDefinition(name, purpose, required, type)
     }
@@ -107,7 +107,7 @@ class ParameterizationConfig {
      */
     fun prepareScreenExtras(lambda: suspend ApiOperationContext.(Bundle) -> Unit) {
         if (prepareScreenExtras != null) {
-            throw IllegalStateException(getExceptionMessageMultipleDefines("prepareScreenExtras"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("prepareScreenExtras"))
         }
         prepareScreenExtras = lambda
     }
@@ -115,7 +115,7 @@ class ParameterizationConfig {
     /** Declares how to generate the SPA route from the API-First parameters. */
     fun prepareSpaRoute(lambda: (ValidatedKeyParameters) -> String) {
         if (prepareSpaRoute != null) {
-            throw IllegalStateException(getExceptionMessageMultipleDefines("prepareSpaRoute"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("prepareSpaRoute"))
         }
         prepareSpaRoute = lambda
     }
@@ -147,10 +147,10 @@ private constructor(
     val spaRoutePrefix: String?,
 ) : PreferenceScreenMetadata, ProvidesParametersNonStatically {
     init {
-        if (alreadyPartiallyMigrated != null) {
-            require(key.startsWith(PARTIALLY_MIGRATED_PREFIX)) {
+        if (alreadyPartiallyMigrated != null && !key.startsWith(PARTIALLY_MIGRATED_PREFIX)) {
+            throw ApiDslValidationException(
                 "The key '$key' must start with '$PARTIALLY_MIGRATED_PREFIX' because it has an already migrated class."
-            }
+            )
         }
     }
 
@@ -223,7 +223,7 @@ private constructor(
 
         // Otherwise, the developer used the dynamic SPA constructor but didn't define parameters,
         // or didn't define a destination block.
-        throw IllegalStateException(
+        throw ApiDslValidationException(
             "Screen '$key' is missing a destination. It must either be a Fragment screen, define a `spaRoutePrefix` for a static SPA screen, use the `parameters` block to define a `prepareSpaRoute` for a dynamic SPA screen, or define an `intent` block."
         )
     }
@@ -411,6 +411,8 @@ private constructor(
         try {
             builder.lambda()
             preferences.add(builder.build())
+        } catch (e: ApiDslValidationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Failed to build preference: $key for screen: $key", e)
         }
@@ -457,10 +459,10 @@ private constructor(
      */
     protected fun intent(lambda: (Context) -> Intent) {
         if (intentProvider != null) {
-            throw IllegalStateException(getExceptionMessageMultipleDefines("intent"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("intent"))
         }
         if (fragment != null || spaRoutePrefix != null || prepareSpaRoute != null) {
-            throw IllegalStateException(
+            throw ApiDslValidationException(
                 "Cannot define an `intent` block when a Fragment or SPA route is already defined."
             )
         }
@@ -479,7 +481,7 @@ private constructor(
 
     protected fun flag(lambda: () -> Boolean) {
         if (flag != null) {
-            error(getExceptionMessageMultipleDefines("flag"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("flag"))
         }
 
         if (
@@ -490,7 +492,7 @@ private constructor(
                 screenTags != null ||
                 screenSensitivityLevel != null
         ) {
-            error(getExceptionMessageWrongOrder("flag"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("flag"))
         }
 
         flag = FlagConfig {
@@ -526,7 +528,7 @@ private constructor(
      */
     protected fun parameters(lambda: ParameterizationConfig.() -> Unit) {
         if (parametersSchema != null) {
-            throw IllegalStateException(getExceptionMessageMultipleDefines("parameters"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("parameters"))
         }
 
         if (preferences.isEmpty() && screenPermissions == null && screenPreconditions == null) {
@@ -538,23 +540,23 @@ private constructor(
 
             val parametersSize = scope.parameters.size
             if (parametersSize == 0) {
-                throw IllegalStateException(EXCEPTION_MESSAGE_NO_PARAMETER_DEFINED)
+                throw ApiDslValidationException(EXCEPTION_MESSAGE_NO_PARAMETER_DEFINED)
             }
             if (parametersSize > 1) {
-                throw IllegalStateException(
+                throw ApiDslValidationException(
                     getExceptionMessageMultipleParametersDefined(parametersSize)
                 )
             }
 
             if (spaRoutePrefix != null && prepareSpaRoute != null) {
-                throw IllegalStateException(
+                throw ApiDslValidationException(
                     "A screen cannot have both a static `spaRoutePrefix` and a dynamic `prepareSpaRoute`."
                 )
             }
 
             // A screen with a dynamic SPA route must define how to prepare it.
             if (fragment == null && spaRoutePrefix == null && prepareSpaRoute == null) {
-                throw IllegalStateException(
+                throw ApiDslValidationException(
                     "A screen with a dynamic SPA route must define a `prepareSpaRoute`."
                 )
             }
@@ -571,7 +573,7 @@ private constructor(
                 }
             }
         } else {
-            throw IllegalStateException(getExceptionMessageWrongOrder("parameters"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("parameters"))
         }
     }
 
@@ -583,10 +585,10 @@ private constructor(
      */
     protected fun sensitivityLevel(sensitivityLevel: @SensitivityLevel Int) {
         if (screenSensitivityLevel != null) {
-            error(getExceptionMessageMultipleDefines("sensitivityLevel"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("sensitivityLevel"))
         }
         if (preferences.isNotEmpty()) {
-            error(getExceptionMessageWrongOrder("sensitivityLevel"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("sensitivityLevel"))
         }
         screenSensitivityLevel = sensitivityLevel
     }
@@ -599,11 +601,11 @@ private constructor(
      */
     protected fun tags(vararg tags: String) {
         if (screenTags != null) {
-            error(getExceptionMessageMultipleDefines("tags"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("tags"))
         }
 
         if (preferences.isNotEmpty()) {
-            error(getExceptionMessageWrongOrder("tags"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("tags"))
         }
 
         screenTags = tags.toList()
@@ -612,11 +614,11 @@ private constructor(
     /** Declares the permissions for this preference screen. */
     protected fun permissions(permissions: Permissions) {
         if (screenPermissions != null) {
-            error(getExceptionMessageMultipleDefines("permissions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("permissions"))
         }
 
         if (preferences.isNotEmpty() || screenPreconditions != null) {
-            error(getExceptionMessageWrongOrder("permissions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("permissions"))
         }
 
         screenPermissions = permissions
@@ -655,11 +657,11 @@ private constructor(
 
     private fun setPreconditions(config: PreconditionsConfig) {
         if (screenPreconditions != null) {
-            error(getExceptionMessageMultipleDefines("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("preconditions"))
         }
 
         if (preferences.isNotEmpty()) {
-            error(getExceptionMessageWrongOrder("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
 
         screenPreconditions = config

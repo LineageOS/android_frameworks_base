@@ -81,7 +81,9 @@ class PreconditionsConfig private constructor(
     val check: suspend ApiOperationContext.() -> ApiPreconditions,
 ) {
     init {
-        require(descriptionRes != null || description != null)
+        if (descriptionRes == null && description == null) {
+            throw ApiDslValidationException("A description (either string or resource) must be provided for preconditions.")
+        }
     }
 
     constructor(
@@ -113,7 +115,9 @@ class ValuePreconditionsConfig<V : Any> private constructor(
     val check: suspend (ApiOperationContext.(V) -> ApiPreconditions),
 ) {
     init {
-        require(descriptionRes != null || description != null)
+        if (descriptionRes == null && description == null) {
+            throw ApiDslValidationException("A description (either string or resource) must be provided for value preconditions.")
+        }
     }
 
     constructor(
@@ -142,7 +146,9 @@ class WarningConfig<V : Any> private constructor(
     val valuePreconditions: ValuePreconditionsConfig<V>?,
 ) {
     init {
-        require(warningRes != null || warning != null)
+        if (warningRes == null && warning == null) {
+            throw ApiDslValidationException("A warning message (either string or resource) must be provided for warnings.")
+        }
     }
 
     constructor(
@@ -460,11 +466,11 @@ class WarningConfigBuilder<V : Any> {
 
     private fun setPreconditions(config: PreconditionsConfig) {
         if (preconditionsConfig != null || valuePreconditionsConfig != null) {
-            error(getExceptionMessageAlreadyDefined("preconditions or valuePreconditions"))
+            throw ApiDslValidationException(getExceptionMessageAlreadyDefined("preconditions or valuePreconditions"))
         }
 
         if (warning != null || warningRes != null) {
-            error(getExceptionMessageWrongOrder("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
 
         preconditionsConfig = config
@@ -494,11 +500,11 @@ class WarningConfigBuilder<V : Any> {
 
     private fun setValuePreconditions(config: ValuePreconditionsConfig<V>) {
         if (preconditionsConfig != null || valuePreconditionsConfig != null) {
-            error(getExceptionMessageAlreadyDefined("preconditions or valuePreconditions"))
+            throw ApiDslValidationException(getExceptionMessageAlreadyDefined("preconditions or valuePreconditions"))
         }
 
         if (warning != null || warningRes != null) {
-            error(getExceptionMessageWrongOrder("valuePreconditions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("valuePreconditions"))
         }
 
         valuePreconditionsConfig = config
@@ -510,7 +516,7 @@ class WarningConfigBuilder<V : Any> {
      */
     fun warn(@StringRes message: Int) {
         if (warning != null || warningRes != null) {
-            error(getExceptionMessageMultipleDefines("warn"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("warn"))
         }
         warningRes = message
     }
@@ -518,7 +524,7 @@ class WarningConfigBuilder<V : Any> {
     /** Sets the warning message as a string to display when triggered before setting a value. */
     fun warn(message: String) {
         if (warning != null || warningRes != null) {
-            error(getExceptionMessageMultipleDefines("warn"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("warn"))
         }
         warning = message
     }
@@ -531,7 +537,7 @@ class WarningConfigBuilder<V : Any> {
             warningRes != null ->
                 WarningConfig(warning = warningRes!!, preconditions = preconditionsConfig, valuePreconditions = valuePreconditionsConfig)
 
-            else -> error("warning 'warn' block is required")
+            else -> throw ApiDslValidationException("warning 'warn' block is required")
         }
     }
 }
@@ -560,11 +566,11 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
     /** Sets permissions for the get. */
     fun permissions(permissions: Permissions) {
         if (permissionsConfig != null) {
-            error(getExceptionMessageMultipleDefines("permissions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("permissions"))
         }
 
         if (preconditionsConfig != null || executeBlock != null) {
-            error(getExceptionMessageWrongOrder("permissions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("permissions"))
         }
 
         permissionsConfig = permissions
@@ -611,11 +617,11 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
 
     private fun setPreconditions(config: PreconditionsConfig) {
         if (preconditionsConfig != null) {
-            error(getExceptionMessageMultipleDefines("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("preconditions"))
         }
 
         if (executeBlock != null) {
-            error(getExceptionMessageWrongOrder("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
 
         preconditionsConfig = config
@@ -624,7 +630,7 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
     /** Declare the execute block of the get. */
     fun execute(lambda: suspend ApiOperationContext.() -> InternalType) {
         if (executeBlock != null) {
-            error(getExceptionMessageMultipleDefines("execute"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("execute"))
         }
 
         executeBlock = {
@@ -636,7 +642,7 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
         return GetConfig(
             permissions = permissionsConfig,
             preconditions = preconditionsConfig,
-            execute = executeBlock ?: error("get 'execute' block is required")
+            execute = executeBlock ?: throw ApiDslValidationException("get 'execute' block is required")
         )
     }
 }
@@ -664,11 +670,11 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
     /** Sets permissions for the set. */
     fun permissions(permissions: Permissions) {
         if (permissionsConfig != null) {
-            error(getExceptionMessageMultipleDefines("permissions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("permissions"))
         }
 
         if (preconditionsConfig != null || valuePreconditionsConfig != null || warningConfig != null || executeBlock != null) {
-            error(getExceptionMessageWrongOrder("permissions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("permissions"))
         }
 
         permissionsConfig = permissions
@@ -712,11 +718,11 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
 
     private fun setPreconditions(config: PreconditionsConfig) {
         if (preconditionsConfig != null) {
-            error(getExceptionMessageMultipleDefines("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("preconditions"))
         }
 
         if (valuePreconditionsConfig != null || warningConfig != null || executeBlock != null) {
-            error(getExceptionMessageWrongOrder("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
 
         preconditionsConfig = config
@@ -746,11 +752,11 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
 
     private fun setValuePreconditions(config: ValuePreconditionsConfig<ExternalType>) {
         if (valuePreconditionsConfig != null) {
-            error(getExceptionMessageMultipleDefines("valuePreconditions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("valuePreconditions"))
         }
 
         if (warningConfig != null || executeBlock != null) {
-            error(getExceptionMessageWrongOrder("valuePreconditions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("valuePreconditions"))
         }
 
         valuePreconditionsConfig = config
@@ -759,11 +765,11 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
     /** Defines a warning to be triggered before setting the value. */
     fun warning(lambda: WarningConfigBuilder<ExternalType>.() -> Unit) {
         if (warningConfig != null) {
-            error(getExceptionMessageMultipleDefines("warning"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("warning"))
         }
 
         if (executeBlock != null) {
-            error(getExceptionMessageWrongOrder("warning"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("warning"))
         }
 
         val builder = WarningConfigBuilder<ExternalType>()
@@ -774,7 +780,7 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
     /** Declare the execute block of the set. */
     fun execute(lambda: suspend ApiOperationContext.(InternalType) -> Unit) {
         if (executeBlock != null) {
-            error(getExceptionMessageMultipleDefines("execute"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("execute"))
         }
 
         executeBlock = { value -> lambda(type.convertExternalToInternal(value)) }
@@ -786,7 +792,7 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
             preconditions = preconditionsConfig,
             valuePreconditions = valuePreconditionsConfig,
             warning = warningConfig,
-            execute = executeBlock ?: error("Set 'execute' block is required")
+            execute = executeBlock ?: throw ApiDslValidationException("Set 'execute' block is required")
         )
     }
 }
@@ -832,11 +838,11 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
      */
     fun flag(lambda: () -> Boolean) {
         if (flagConfig != null) {
-            error(getExceptionMessageMultipleDefines("flag"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("flag"))
         }
 
         if (permissionsConfig != null || preconditionsConfig != null || tagsList != null || getConfig != null || setConfig != null) {
-            error(getExceptionMessageWrongOrder("flag"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("flag"))
         }
 
         flagConfig = FlagConfig {
@@ -852,7 +858,7 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
      */
     fun sensitivityLevel(level: @SensitivityLevel Int) {
         if (sensitivityLevelValue != null) {
-            error(getExceptionMessageMultipleDefines("sensitivityLevel"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("sensitivityLevel"))
         }
 
         sensitivityLevelValue = level
@@ -863,11 +869,11 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
      */
     fun tags(vararg tags: String) {
         if (tagsList != null) {
-            error(getExceptionMessageMultipleDefines("tags"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("tags"))
         }
 
         if (getConfig != null || setConfig != null) {
-            error(getExceptionMessageWrongOrder("tags"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("tags"))
         }
 
         tagsList = tags.toList()
@@ -878,11 +884,11 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
      */
     fun permissions(permissions: Permissions) {
         if (permissionsConfig != null) {
-            error(getExceptionMessageMultipleDefines("permissions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("permissions"))
         }
 
         if (preconditionsConfig != null || getConfig != null || setConfig != null) {
-            error(getExceptionMessageWrongOrder("permissions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("permissions"))
         }
 
         permissionsConfig = permissions
@@ -924,11 +930,11 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
 
     private fun setPreconditions(config: PreconditionsConfig) {
         if (preconditionsConfig != null) {
-            error(getExceptionMessageMultipleDefines("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("preconditions"))
         }
 
         if (getConfig != null || setConfig != null) {
-            error(getExceptionMessageWrongOrder("preconditions"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
 
         preconditionsConfig = config
@@ -939,11 +945,11 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
      */
     fun get(lambda: GetConfigBuilder<InternalType, ExternalType>.() -> Unit) {
         if (getConfig != null) {
-            error(getExceptionMessageMultipleDefines("get"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("get"))
         }
 
         if (setConfig != null) {
-            error(getExceptionMessageWrongOrder("get"))
+            throw ApiDslValidationException(getExceptionMessageWrongOrder("get"))
         }
 
         val builder = GetConfigBuilder<InternalType, ExternalType>(type)
@@ -956,7 +962,7 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
      */
     fun set(lambda: SetConfigBuilder<InternalType, ExternalType>.() -> Unit) {
         if (setConfig != null) {
-            error(getExceptionMessageMultipleDefines("set"))
+            throw ApiDslValidationException(getExceptionMessageMultipleDefines("set"))
         }
 
         val builder = SetConfigBuilder<InternalType, ExternalType>(type)
@@ -975,7 +981,7 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
         override fun tags(context: Context): Array<String> =
             (tagsList?.toTypedArray() ?: emptyArray()) + "api-first"
 
-        override val get: GetConfig<ExternalType> = getConfig ?: error("'get' block is required")
+        override val get: GetConfig<ExternalType> = getConfig ?: throw ApiDslValidationException("'get' block is required")
         override val set: SetConfig<ExternalType>? = setConfig
         override val supportsWrite: Boolean = setConfig != null
         override val type: ApiType<InternalType, ExternalType> = this@ApiPreferenceConfigBuilder.type

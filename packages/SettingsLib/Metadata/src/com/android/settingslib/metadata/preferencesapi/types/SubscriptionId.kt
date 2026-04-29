@@ -19,6 +19,7 @@ package com.android.settingslib.metadata.preferencesapi.types
 import android.content.Context
 import android.telephony.SubscriptionManager
 import com.android.settingslib.metadata.KeyParametersSchema
+import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
 import com.android.settingslib.metadata.preferencesapi.types.DirectFiniteOptionsType
 import com.android.settingslib.metadata.preferencesapi.types.EType
@@ -33,8 +34,8 @@ open class SubscriptionId(
     private val includeInactive: Boolean = false,
 ) : DirectFiniteOptionsType<Int> {
     init {
-        require(includeActive && !includeInactive) {
-            "SubscriptionId currently only supports active subscriptions."
+        if (!includeActive || includeInactive) {
+            throw ApiDslValidationException("SubscriptionId currently only supports active subscriptions.")
         }
     }
 

@@ -70,6 +70,15 @@ internal fun resolveString(
          * This case should be unreachable if callers perform a `require` check in their init
          * blocks.
          */
-        else -> error("Both stringRes and string cannot be null.")
+        else -> throw ApiDslValidationException("Both stringRes and string cannot be null.")
     }
 }
+
+/**
+ * Exception thrown when a DSL validation error occurs in the Catalyst preferences API.
+ *
+ * This exception is used to distinguish developer errors (like incorrect block order or
+ * multiple definitions) from other runtime exceptions, allowing validation errors to fail fast
+ * during development and testing while maintaining production stability for partner code errors.
+ */
+class ApiDslValidationException(message: String) : IllegalStateException(message)
