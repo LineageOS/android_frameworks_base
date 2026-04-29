@@ -104,6 +104,13 @@ class DesktopHomeScreenPeekController(
     /** Returns whether currently peeking the home screen. */
     fun isPeeking() = desktopHomeScreenPeekState.isPeeking()
 
+    /** Returns whether a peek or unpeek is in progress. */
+    private fun isPeekTransitionInProgress() =
+        desktopHomeScreenPeekState.peekState ==
+            DesktopHomeScreenPeekState.PeekState.PEEK_REQUESTED ||
+            desktopHomeScreenPeekState.peekState ==
+                DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED
+
     /**
      * Initiates the "Home Screen Peek" transition.
      *
@@ -118,6 +125,15 @@ class DesktopHomeScreenPeekController(
         }
         if (isPeeking()) {
             ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: Unable to peek. Already peeking.", TAG)
+            return
+        }
+        if (isPeekTransitionInProgress()) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: peek ignored, transition in progress: %s.",
+                TAG,
+                desktopHomeScreenPeekState.peekState.name,
+            )
             return
         }
         val desktopTasks = getVisibleDesktopTasks()
@@ -151,6 +167,15 @@ class DesktopHomeScreenPeekController(
     fun unpeek() {
         if (!isPeeking()) {
             ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: Unable to unpeek. Not currently peeking.", TAG)
+            return
+        }
+        if (isPeekTransitionInProgress()) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: unpeek ignored, transition in progress: %s.",
+                TAG,
+                desktopHomeScreenPeekState.peekState.name,
+            )
             return
         }
         val desktopTasks = getVisibleDesktopTasks()

@@ -399,6 +399,26 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             ?.windowConfiguration
             ?.bounds
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun isPeekInProgress_peekRequested_doesNotPeek() {
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEK_REQUESTED
+
+        peekController.peek()
+
+        verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun isPeekInProgress_unpeekRequested_doesNotUnpeek() {
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED
+
+        peekController.unpeek()
+
+        verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull())
+    }
+
     companion object {
         private const val TASK_ID = 123
         private const val PEEK_AMOUNT = 100
