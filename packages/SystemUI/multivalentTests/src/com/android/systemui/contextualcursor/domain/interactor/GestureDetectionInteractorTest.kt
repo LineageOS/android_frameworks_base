@@ -19,6 +19,7 @@ package com.android.systemui.contextualcursor.domain.interactor
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
+import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowMetrics
@@ -47,6 +48,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -90,7 +92,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     fun isShakeGestureDetected_initialStateIsFalse() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
-            verify(mockListener, never()).onShakeGestureDetected()
+            verify(mockListener, never()).onShakeGestureDetected(any())
         }
 
     // Negative case: still cursor.
@@ -99,7 +101,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsStill)
-            verify(mockListener, never()).onShakeGestureDetected()
+            verify(mockListener, never()).onShakeGestureDetected(any())
         }
 
     // Negative case: small movements.
@@ -108,7 +110,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsSmall)
-            verify(mockListener, never()).onShakeGestureDetected()
+            verify(mockListener, never()).onShakeGestureDetected(any())
         }
 
     // Positive case: simple shaking pattern.
@@ -117,7 +119,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsSimple)
-            verify(mockListener).onShakeGestureDetected()
+            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
         }
 
     // Positive case: pencil scribble pattern.
@@ -126,7 +128,19 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsScribble)
-            verify(mockListener).onShakeGestureDetected()
+            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+        }
+
+    @Test
+    fun isShakeGestureDetected_secondaryDisplay_reportsSecondaryDisplayId() =
+        kosmos.runTest {
+            val secondaryDisplayId = 1
+            displayRepository.insert(createDisplayWindowProperties(secondaryDisplayId))
+            underTest.addShakeGestureListener(mockListener)
+
+            simulateCursorMovement(pointsSimple, displayId = secondaryDisplayId)
+
+            verify(mockListener).onShakeGestureDetected(secondaryDisplayId)
         }
 
     // Negative case: pattern similar to positive simple shaking case, except it's too slow.
@@ -135,7 +149,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsSimple, timeStepMs = 150)
-            verify(mockListener, never()).onShakeGestureDetected()
+            verify(mockListener, never()).onShakeGestureDetected(any())
         }
 
     // Once a trigger is detected, there is a cooldown before detection starts again.
@@ -147,44 +161,119 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // First shake: Should be detected
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener).onShakeGestureDetected()
+            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
             clearInvocations(mockListener)
 
             // Make a non-shake move
             systemClock.advanceTime(10)
             newCursorPosition(200f, 200f)
 
-            verify(mockListener, never()).onShakeGestureDetected()
+            verify(mockListener, never()).onShakeGestureDetected(any())
 
             // Second shake: Advance time by less than COOLDOWN_MS, shake not detected.
             systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS / 2)
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener, never()).onShakeGestureDetected()
+            verify(mockListener, never()).onShakeGestureDetected(any())
 
             // Third shake attempt: Should be detected as cooldown has passed
             systemClock.advanceTime(500)
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener).onShakeGestureDetected()
+            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
         }
 
-    private fun createDisplayWindowProperties() =
+    // After a long idle period, initial movement should be ignored for WINDOW_SIZE_MS.
+    @Test
+    fun isShakeGestureDetected_afterLongIdle_ignoresInitialMovement() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // Initial movement
+            simulateCursorMovement(pointsSmall)
+
+            // Wait for more than IDLE_THRESHOLD_MS
+            systemClock.advanceTime(70_000L)
+
+            // First point after idle at T=70000. This should trigger ignore window until 70000 +
+            // 400.
+            newCursorPosition(0f, 0f)
+
+            // Movement within ignore window (400ms)
+            systemClock.advanceTime(100)
+            // This shake happens within [70100, 70160], which is < 70400
+            simulateCursorMovement(pointsSimple)
+
+            verify(mockListener, never()).onShakeGestureDetected(any())
+
+            // Movement after ignore window
+            systemClock.advanceTime(500) // Now T = 70160 + 10 + 500 = 70670 > 70400
+            simulateCursorMovement(pointsSimple)
+
+            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+        }
+
+    @Test
+    fun isShakeGestureDetected_duringDrag_isFalse() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // ACTION_BUTTON_PRESS
+            newCursorPosition(0f, 0f, action = MotionEvent.ACTION_BUTTON_PRESS)
+
+            // ACTION_MOVE (drag) shaking
+            simulateCursorMovement(pointsSimple, action = MotionEvent.ACTION_MOVE)
+
+            verify(mockListener, never()).onShakeGestureDetected(any())
+        }
+
+    @Test
+    fun isShakeGestureDetected_afterButtonRelease_ignoresInitialMovement() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // ACTION_BUTTON_RELEASE
+            newCursorPosition(0f, 0f, action = MotionEvent.ACTION_BUTTON_RELEASE)
+
+            // Movement within 300ms
+            systemClock.advanceTime(100)
+            simulateCursorMovement(pointsSimple)
+
+            verify(mockListener, never()).onShakeGestureDetected(any())
+
+            // Movement after 300ms
+            systemClock.advanceTime(300)
+            simulateCursorMovement(pointsSimple)
+
+            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+        }
+
+    private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =
         DisplayWindowProperties(
-            Display.DEFAULT_DISPLAY,
+            displayId,
             WindowManager.LayoutParams.TYPE_BASE_APPLICATION,
             context,
             windowManager,
             kosmos.layoutInflater,
         )
 
-    private fun newCursorPosition(x: Float, y: Float) {
-        cursorPositionRepository.addCursorPosition(CursorPosition(x, y, Display.DEFAULT_DISPLAY))
+    private fun newCursorPosition(
+        x: Float,
+        y: Float,
+        displayId: Int = Display.DEFAULT_DISPLAY,
+        action: Int = MotionEvent.ACTION_HOVER_MOVE,
+    ) {
+        cursorPositionRepository.addCursorPosition(CursorPosition(x, y, displayId, action = action))
     }
 
-    fun simulateCursorMovement(points: List<Pair<Float, Float>>, timeStepMs: Long = 10) {
+    fun simulateCursorMovement(
+        points: List<Pair<Float, Float>>,
+        timeStepMs: Long = 10,
+        displayId: Int = Display.DEFAULT_DISPLAY,
+        action: Int = MotionEvent.ACTION_HOVER_MOVE,
+    ) {
         points.forEach { point ->
-            newCursorPosition(point.first, point.second)
+            newCursorPosition(point.first, point.second, displayId, action)
             systemClock.advanceTime(timeStepMs)
         }
     }

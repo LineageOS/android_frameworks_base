@@ -17,6 +17,7 @@
 package com.android.systemui.contextualcursor.domain.interactor
 
 import android.util.Log
+import android.view.MotionEvent
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.cursorposition.domain.interactor.MultiDisplayCursorPositionInteractor
@@ -26,6 +27,7 @@ import com.android.systemui.util.time.SystemClock
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -46,7 +48,7 @@ constructor(
 ) {
     interface OnShakeGestureListener {
         /** Notifies that a shake gesture has been detected. */
-        fun onShakeGestureDetected()
+        fun onShakeGestureDetected(displayId: Int)
     }
 
     private val listeners = ConcurrentHashMap.newKeySet<OnShakeGestureListener>()
@@ -83,23 +85,55 @@ constructor(
                     .map { pos: CursorPosition ->
                         TimedPosition(pos, systemClock.currentTimeMillis())
                     }
-                    .scan(emptyList<TimedPosition>()) { recentPositions, newTimedPosition ->
-                        val currentTime = newTimedPosition.timestamp
-                        (recentPositions.filter { currentTime - it.timestamp <= WINDOW_SIZE_MS } +
-                            newTimedPosition)
+                    .scan(DetectionState()) { state, newTimedPos ->
+                        val currentTime = newTimedPos.timestamp
+                        val action = newTimedPos.pos.action
+
+                        val isIdleLongEnough =
+                            state.lastPositionTime != 0L &&
+                                currentTime - state.lastPositionTime >= IDLE_THRESHOLD_MS
+
+                        var newIgnoreUntil = state.ignoreUntil
+                        if (isIdleLongEnough) {
+                            newIgnoreUntil = max(newIgnoreUntil, currentTime + WINDOW_SIZE_MS)
+                        }
+                        if (action == MotionEvent.ACTION_BUTTON_RELEASE) {
+                            newIgnoreUntil = max(newIgnoreUntil, currentTime + POST_CLICK_IGNORE_MS)
+                        }
+
+                        val newRecentPositions =
+                            if (
+                                CLICK_OR_DRAG_ACTIONS.contains(action) ||
+                                    currentTime < newIgnoreUntil
+                            ) {
+                                emptyList()
+                            } else {
+                                (state.recentPositions.filter {
+                                    currentTime - it.timestamp <= WINDOW_SIZE_MS
+                                } + newTimedPos)
+                            }
+
+                        DetectionState(
+                            lastPositionTime = currentTime,
+                            ignoreUntil = newIgnoreUntil,
+                            recentPositions = newRecentPositions,
+                        )
                     }
-                    .map(::isCursorShaking)
+                    .map { state ->
+                        val positions = state.recentPositions
+                        if (isCursorShaking(positions)) positions.last().pos.displayId else null
+                    }
                     .distinctUntilChanged()
-                    .scan(CooldownState(0L, false)) { state, startToShake ->
+                    .scan(CooldownState(0L, false)) { state, displayId ->
                         val currentTime = systemClock.currentTimeMillis()
-                        if (startToShake && currentTime - state.lastShakeTime >= COOLDOWN_MS) {
-                            CooldownState(currentTime, true)
+                        if (displayId != null && currentTime - state.lastShakeTime >= COOLDOWN_MS) {
+                            CooldownState(currentTime, true, displayId)
                         } else {
-                            CooldownState(state.lastShakeTime, false)
+                            CooldownState(state.lastShakeTime, false, state.displayId)
                         }
                     }
                     .filter { it.isShaking }
-                    .collect { notifyListeners() }
+                    .collect { notifyListeners(it.displayId) }
             }
     }
 
@@ -108,8 +142,8 @@ constructor(
         detectionJob = null
     }
 
-    private fun notifyListeners() {
-        listeners.forEach { it.onShakeGestureDetected() }
+    private fun notifyListeners(displayId: Int) {
+        listeners.forEach { it.onShakeGestureDetected(displayId) }
     }
 
     // TODO b/484184229 - Improve trigger detection.
@@ -223,7 +257,17 @@ constructor(
 
     private data class TimedPosition(val pos: CursorPosition, val timestamp: Long)
 
-    private data class CooldownState(val lastShakeTime: Long, val isShaking: Boolean)
+    private data class DetectionState(
+        val lastPositionTime: Long = 0L,
+        val ignoreUntil: Long = 0L,
+        val recentPositions: List<TimedPosition> = emptyList(),
+    )
+
+    private data class CooldownState(
+        val lastShakeTime: Long,
+        val isShaking: Boolean,
+        val displayId: Int = android.view.Display.DEFAULT_DISPLAY,
+    )
 
     // TODO b/484184229 - Create flags for trigger parameters.
     companion object {
@@ -251,9 +295,24 @@ constructor(
         // Cooldown between the last positive trigger event and next detection cycle.
         const val COOLDOWN_MS = 1000L
 
+        // Idle threshold after which the first movement window is ignored.
+        private const val IDLE_THRESHOLD_MS = 60_000L
+
+        // Ignore window after a click release.
+        private const val POST_CLICK_IGNORE_MS = 300L
+
         // Ensure log strings are only computed in debug.
         private const val DEBUG = false
 
         private const val TAG = "CtxCursorGesture"
+
+        private val CLICK_OR_DRAG_ACTIONS =
+            setOf(
+                MotionEvent.ACTION_DOWN,
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_MOVE,
+                MotionEvent.ACTION_BUTTON_PRESS,
+                MotionEvent.ACTION_BUTTON_RELEASE,
+            )
     }
 }
