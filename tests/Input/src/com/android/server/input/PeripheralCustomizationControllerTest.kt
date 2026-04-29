@@ -135,7 +135,7 @@ class PeripheralCustomizationControllerTest {
 
         val identifier = mInputDevice1.identifier
         verify(mInputDeviceRemapper)
-            .remapKey(
+            .remapPeripheralKey(
                 eq(USER_ID),
                 eq(identifier),
                 eq(KeyEvent.KEYCODE_F1),
@@ -176,7 +176,7 @@ class PeripheralCustomizationControllerTest {
 
         val identifier1 = mInputDevice1.identifier
         verify(mInputDeviceRemapper)
-            .remapKey(
+            .remapPeripheralKey(
                 eq(USER_ID),
                 eq(identifier1),
                 eq(KeyEvent.KEYCODE_F2),
@@ -184,7 +184,7 @@ class PeripheralCustomizationControllerTest {
             )
         val identifier2 = mInputDevice2.identifier
         verify(mInputDeviceRemapper)
-            .remapKey(
+            .remapPeripheralKey(
                 eq(USER_ID),
                 eq(identifier2),
                 eq(KeyEvent.KEYCODE_F2),
@@ -319,7 +319,7 @@ class PeripheralCustomizationControllerTest {
 
         val identifier = mInputDevice1.identifier
         verify(mInputDeviceRemapper)
-            .removeKeyRemapping(eq(USER_ID), eq(identifier), eq(KeyEvent.KEYCODE_F1))
+            .removePeripheralKeyRemapping(eq(USER_ID), eq(identifier), eq(KeyEvent.KEYCODE_F1))
     }
 
     @Test
@@ -330,7 +330,7 @@ class PeripheralCustomizationControllerTest {
             TEST_PRODUCT_ID,
         )
         val identifier = mInputDevice1.identifier
-        verify(mInputDeviceRemapper).clearAllKeyRemappings(eq(USER_ID), eq(identifier))
+        verify(mInputDeviceRemapper).clearAllPeripheralKeyRemappings(eq(USER_ID), eq(identifier))
     }
 
     @Test
@@ -374,7 +374,7 @@ class PeripheralCustomizationControllerTest {
 
         val identifier = mInputDevice1.identifier
         verify(mInputDeviceRemapper)
-            .remapKey(
+            .remapPeripheralKey(
                 eq(USER_ID),
                 eq(identifier),
                 eq(KeyEvent.KEYCODE_F1),
@@ -411,7 +411,7 @@ class PeripheralCustomizationControllerTest {
 
         val identifier = mInputDevice1.identifier
         verify(mInputDeviceRemapper)
-            .remapKey(
+            .remapPeripheralKey(
                 eq(USER_ID),
                 eq(identifier),
                 eq(KeyEvent.KEYCODE_F1),

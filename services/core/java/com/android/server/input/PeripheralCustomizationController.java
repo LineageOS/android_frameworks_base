@@ -178,8 +178,8 @@ final class PeripheralCustomizationController {
                         new SystemAction(data.systemAction.actionType));
             }
             for (InputDevice device : devices) {
-                mInputDeviceRemapper.remapKey(userId, device.getIdentifier(),
-                        aidlTrigger.mCode,
+                mInputDeviceRemapper.remapPeripheralKey(userId, device.getIdentifier(),
+                        trigger.getKeyCode(),
                         toKey);
             }
         } else {
@@ -239,7 +239,8 @@ final class PeripheralCustomizationController {
         }
 
         for (InputDevice device : devices) {
-            mInputDeviceRemapper.removeKeyRemapping(userId, device.getIdentifier(), trigger.mCode);
+            mInputDeviceRemapper.removePeripheralKeyRemapping(userId, device.getIdentifier(),
+                    trigger.mCode);
         }
     }
 
@@ -264,7 +265,7 @@ final class PeripheralCustomizationController {
         }
 
         for (InputDevice device : devices) {
-            mInputDeviceRemapper.clearAllKeyRemappings(userId, device.getIdentifier());
+            mInputDeviceRemapper.clearAllPeripheralKeyRemappings(userId, device.getIdentifier());
         }
     }
 
