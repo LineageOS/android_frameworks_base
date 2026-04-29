@@ -446,10 +446,6 @@
     <!-- 14 * 2 (reduced margins) + 48 (max collapsed content height) = 72 (notification) -->
     <dimen name="notification_2025_min_height">72dp</dimen>
 
-    <!-- Height of a headerless notification with one line -->
-    <!-- 16 * 2 (margins) + 24 (1 line) = 56 (notification) -->
-    <dimen name="notification_headerless_min_height">56dp</dimen>
-
     <!-- Max height of a collapsed two-line notification -->
     <!-- 20 * 2 (margins) + 24 * 2 (2 lines) = 88 (notification) -->
     <dimen name="notification_min_height">88dp</dimen>

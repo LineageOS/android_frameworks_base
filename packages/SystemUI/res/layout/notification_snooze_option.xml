@@ -18,7 +18,7 @@
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
         android:layout_width="match_parent"
-        android:layout_height="@*android:dimen/notification_headerless_min_height"
+        android:layout_height="@dimen/snooze_snackbar_min_height"
         android:layout_marginStart="@*android:dimen/notification_2025_margin"
         android:layout_marginEnd="@*android:dimen/notification_2025_margin"
         android:gravity="center_vertical"
