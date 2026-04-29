@@ -59,6 +59,7 @@ import java.util.List;
  */
 public class CollapsingToolbarDelegate {
     private static final String TAG = "CTBdelegate";
+
     /** Interface to be implemented by the host of the Collapsing Toolbar. */
     public interface HostCallback {
         /**
@@ -82,28 +83,17 @@ public class CollapsingToolbarDelegate {
 
     private static final float TOOLBAR_LINE_SPACING_MULTIPLIER = 1.1f;
 
-    @Nullable
-    private CoordinatorLayout mCoordinatorLayout;
-    @Nullable
-    private CollapsingToolbarLayout mCollapsingToolbarLayout;
-    @Nullable
-    private AppBarLayout mAppBarLayout;
-    @NonNull
-    private Toolbar mToolbar;
-    @Nullable
-    private View mToolbarButtonsContainer;
-    @Nullable
-    private MaterialButton mPrimaryButton;
-    @Nullable
-    private MaterialButton mSecondaryButton;
-    @Nullable
-    private MaterialButton mActionButton;
-    @Nullable
-    private MaterialButton mActionIconOnlyButton;
-    @NonNull
-    private FrameLayout mContentFrameLayout;
-    @NonNull
-    private final HostCallback mHostCallback;
+    @Nullable private CoordinatorLayout mCoordinatorLayout;
+    @Nullable private CollapsingToolbarLayout mCollapsingToolbarLayout;
+    @Nullable private AppBarLayout mAppBarLayout;
+    @NonNull private Toolbar mToolbar;
+    @Nullable private View mToolbarButtonsContainer;
+    @Nullable private MaterialButton mPrimaryButton;
+    @Nullable private MaterialButton mSecondaryButton;
+    @Nullable private MaterialButton mActionButton;
+    @Nullable private MaterialButton mActionIconOnlyButton;
+    @NonNull private FrameLayout mContentFrameLayout;
+    @NonNull private final HostCallback mHostCallback;
 
     private boolean mUseCollapsingToolbar;
 
@@ -115,8 +105,8 @@ public class CollapsingToolbarDelegate {
         this(hostCallback, /* useCollapsingToolbar= */ true);
     }
 
-    public CollapsingToolbarDelegate(@NonNull HostCallback hostCallback,
-            boolean useCollapsingToolbar) {
+    public CollapsingToolbarDelegate(
+            @NonNull HostCallback hostCallback, boolean useCollapsingToolbar) {
         mHostCallback = hostCallback;
         mUseCollapsingToolbar = useCollapsingToolbar;
     }
@@ -129,8 +119,8 @@ public class CollapsingToolbarDelegate {
 
     /** Method to call that creates the root view of the collapsing toolbar. */
     @SuppressWarnings("RestrictTo")
-    View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-            Activity activity) {
+    View onCreateView(
+            @NonNull LayoutInflater inflater, @Nullable ViewGroup container, Activity activity) {
         int layoutId;
         boolean useCollapsingToolbar =
                 mUseCollapsingToolbar || Build.VERSION.SDK_INT < Build.VERSION_CODES.S;
@@ -161,8 +151,10 @@ public class CollapsingToolbarDelegate {
             // In the non-collapsing toolbar layout, we need to set the background of the app bar to
             // the same as the activity background so that it covers the items extending above the
             // bounds of the list for edge-to-edge.
-            TypedArray ta = container.getContext().obtainStyledAttributes(new int[] {
-                    android.R.attr.windowBackground});
+            TypedArray ta =
+                    container
+                            .getContext()
+                            .obtainStyledAttributes(new int[] {android.R.attr.windowBackground});
             Drawable background = ta.getDrawable(0);
             ta.recycle();
             mAppBarLayout.setBackground(background);
@@ -205,21 +197,24 @@ public class CollapsingToolbarDelegate {
 
     /**
      * Initialize the collapsing toolbar layout.
+     *
      * @param collapsingToolbarLayout
      * @param appBarLayout
      */
-    public void initCollapsingToolbar(CollapsingToolbarLayout collapsingToolbarLayout,
-            AppBarLayout appBarLayout) {
+    public void initCollapsingToolbar(
+            CollapsingToolbarLayout collapsingToolbarLayout, AppBarLayout appBarLayout) {
         if (collapsingToolbarLayout != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             collapsingToolbarLayout.setLineSpacingMultiplier(TOOLBAR_LINE_SPACING_MULTIPLIER);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 collapsingToolbarLayout.setHyphenationFrequency(HYPHENATION_FREQUENCY_NORMAL_FAST);
-                collapsingToolbarLayout.setStaticLayoutBuilderConfigurer(builder ->
-                        builder.setLineBreakConfig(
-                                new LineBreakConfig.Builder()
-                                        .setLineBreakWordStyle(
-                                                LineBreakConfig.LINE_BREAK_WORD_STYLE_PHRASE)
-                                        .build()));
+                collapsingToolbarLayout.setStaticLayoutBuilderConfigurer(
+                        builder ->
+                                builder.setLineBreakConfig(
+                                        new LineBreakConfig.Builder()
+                                                .setLineBreakWordStyle(
+                                                        LineBreakConfig
+                                                                .LINE_BREAK_WORD_STYLE_PHRASE)
+                                                .build()));
             }
         }
         autoSetCollapsingToolbarLayoutScrolling(appBarLayout);
@@ -252,11 +247,12 @@ public class CollapsingToolbarDelegate {
 
     /**
      * Initialize the floating toolbar.
+     *
      * @param context
      * @param floatingToolbarLayout
      */
-    public void initFloatingToolbar(@NonNull Context context,
-            @NonNull FloatingToolbarLayout floatingToolbarLayout) {
+    public void initFloatingToolbar(
+            @NonNull Context context, @NonNull FloatingToolbarLayout floatingToolbarLayout) {
         mFloatingToolbarLayout = floatingToolbarLayout;
     }
 
@@ -298,6 +294,7 @@ public class CollapsingToolbarDelegate {
 
     /**
      * Sets the visibility of the floating toolbar.
+     *
      * @param visible
      */
     public void setFloatingToolbarVisibility(boolean visible) {
@@ -308,7 +305,8 @@ public class CollapsingToolbarDelegate {
     }
 
     /**
-     * Sets the toolbar items  for the floating toolbar.
+     * Sets the toolbar items for the floating toolbar.
+     *
      * @param itemList
      */
     public void setToolbarItems(List<ScrollableToolbarItemLayout.ToolbarItem> itemList) {
@@ -316,8 +314,8 @@ public class CollapsingToolbarDelegate {
             return;
         }
 
-        ScrollableToolbarItemLayout layout = mFloatingToolbarLayout.findViewById(
-                R.id.floating_toolbar_items);
+        ScrollableToolbarItemLayout layout =
+                mFloatingToolbarLayout.findViewById(R.id.floating_toolbar_items);
         if (layout == null) {
             return;
         }
@@ -332,9 +330,7 @@ public class CollapsingToolbarDelegate {
         return mFloatingToolbarLayout.findViewById(R.id.floating_toolbar_items);
     }
 
-    /**
-     * Sets the item selected listener for the floating toolbar.
-     */
+    /** Sets the item selected listener for the floating toolbar. */
     public void setOnItemSelectedListener(
             ScrollableToolbarItemLayout.OnItemSelectedListener listener) {
         var layout = getToolbarItemsLayout();
@@ -343,9 +339,7 @@ public class CollapsingToolbarDelegate {
         }
     }
 
-    /**
-     * Removes the item selected listener for the floating toolbar.
-     */
+    /** Removes the item selected listener for the floating toolbar. */
     public void removeOnItemSelectedListener() {
         var layout = getToolbarItemsLayout();
         if (layout != null) {
@@ -353,9 +347,7 @@ public class CollapsingToolbarDelegate {
         }
     }
 
-    /**
-     * Sets the selected toolbar item by its zero-based index.
-     */
+    /** Sets the selected toolbar item by its zero-based index. */
     public void setSelectedItem(int position) {
         var layout = getToolbarItemsLayout();
         if (layout != null) {
@@ -406,6 +398,7 @@ public class CollapsingToolbarDelegate {
 
     /**
      * Show/Hide the primary button on the Toolbar.
+     *
      * @param enabled true to show the button, otherwise it's hidden.
      */
     public void setPrimaryButtonEnabled(boolean enabled) {
@@ -422,8 +415,7 @@ public class CollapsingToolbarDelegate {
         if (mPrimaryButton == null) {
             return;
         }
-        mPrimaryButton.setIcon(
-                context.getResources().getDrawable(drawableRes, context.getTheme()));
+        mPrimaryButton.setIcon(context.getResources().getDrawable(drawableRes, context.getTheme()));
     }
 
     /** Set the OnClick listener to the primary button */
@@ -444,6 +436,7 @@ public class CollapsingToolbarDelegate {
 
     /**
      * Show/Hide the secondary button on the Toolbar.
+     *
      * @param enabled true to show the button, otherwise it's hidden.
      */
     public void setSecondaryButtonEnabled(boolean enabled) {
@@ -482,6 +475,7 @@ public class CollapsingToolbarDelegate {
 
     /**
      * Show/Hide the action button on the Toolbar.
+     *
      * @param enabled true to show the button, otherwise it's hidden.
      */
     public void setActionButtonEnabled(boolean enabled) {
@@ -496,6 +490,7 @@ public class CollapsingToolbarDelegate {
 
     /**
      * Enable/Disable the action button on the Toolbar (being clickable or not).
+     *
      * @param clickable true to enable the button, otherwise it's disabled.
      */
     public void setActionButtonClickable(boolean clickable) {
@@ -567,25 +562,29 @@ public class CollapsingToolbarDelegate {
         }
         FragmentManager fragmentManager = ((FragmentActivity) activity).getSupportFragmentManager();
         fragmentManager.registerFragmentLifecycleCallbacks(
-            new FragmentManager.FragmentLifecycleCallbacks() {
-                @Override
-                public void onFragmentViewCreated(@NonNull FragmentManager fm, @NonNull Fragment f,
-                        @NonNull View v, @Nullable Bundle savedInstanceState) {
-                    super.onFragmentViewCreated(fm, f, v, savedInstanceState);
-                    if (!SettingsThemeHelper.isExpressiveTheme(activity)) {
-                        return;
-                    }
-                    // Check if multiple fragments use the same activity
-                    if (fm.getBackStackEntryCount() > 0) {
-                        AppBarLayout appBarLayout = getAppBarLayout();
-                        if (appBarLayout != null) {
-                            appBarLayout.post(() -> appBarLayout.setExpanded(false, true));
-                        } else {
-                            Log.e(TAG, "AppBarLayout is null, can't collapse toolbar.");
+                new FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentViewCreated(
+                            @NonNull FragmentManager fm,
+                            @NonNull Fragment f,
+                            @NonNull View v,
+                            @Nullable Bundle savedInstanceState) {
+                        super.onFragmentViewCreated(fm, f, v, savedInstanceState);
+                        if (!SettingsThemeHelper.isExpressiveTheme(activity)) {
+                            return;
+                        }
+                        // Check if multiple fragments use the same activity
+                        if (fm.getBackStackEntryCount() > 0) {
+                            AppBarLayout appBarLayout = getAppBarLayout();
+                            if (appBarLayout != null) {
+                                appBarLayout.post(() -> appBarLayout.setExpanded(false, true));
+                            } else {
+                                Log.e(TAG, "AppBarLayout is null, can't collapse toolbar.");
+                            }
                         }
                     }
-                }
-            }, false);
+                },
+                false);
     }
 
     private void autoSetCollapsingToolbarLayoutScrolling(AppBarLayout appBarLayout) {
@@ -602,7 +601,7 @@ public class CollapsingToolbarDelegate {
                         // Header can be scrolling while device in landscape mode and SDK > 33
                         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.TIRAMISU
                                 || SettingsThemeHelper.isExpressiveTheme(
-                                appBarLayout.getContext())) {
+                                        appBarLayout.getContext())) {
                             return false;
                         } else {
                             return appBarLayout.getResources().getConfiguration().orientation
