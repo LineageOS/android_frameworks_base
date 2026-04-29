@@ -19,11 +19,15 @@ package com.android.systemui.statusbar.phone
 import android.annotation.IntDef
 import android.content.pm.PackageManager
 import android.content.res.Resources
+import android.database.ContentObserver
 import android.hardware.biometrics.BiometricSourceType
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import com.android.app.tracing.ListenersTracing.forEachTraced
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.DejankUtils
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -41,7 +45,7 @@ import com.android.systemui.statusbar.policy.DevicePostureController
 import com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POSTURE_UNKNOWN
 import com.android.systemui.statusbar.policy.DevicePostureController.DevicePostureInt
 import com.android.systemui.statusbar.policy.KeyguardStateController
-import com.android.systemui.tuner.TunerService
+import com.android.systemui.util.settings.SecureSettings
 import com.google.common.collect.Sets
 import dagger.Lazy
 import java.io.PrintWriter
@@ -57,7 +61,7 @@ constructor(
     @Main resources: Resources,
     packageManager: PackageManager,
     @Application private val applicationScope: CoroutineScope,
-    tunerService: TunerService,
+    private val secureSettings: SecureSettings,
     private val statusBarStateController: StatusBarStateController,
     lockscreenUserManager: NotificationLockscreenUserManager,
     private val keyguardStateController: KeyguardStateController,
@@ -148,16 +152,26 @@ constructor(
                 }
             )
             val dismissByDefault =
-                if (
-                    resources.getBoolean(
-                        com.android.internal.R.bool.config_faceAuthDismissesKeyguard
-                    )
+                resources.getBoolean(com.android.internal.R.bool.config_faceAuthDismissesKeyguard)
+            val uri = secureSettings.getUriFor(Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD)
+            bypassEnabled = DejankUtils.whitelistIpcs<Boolean> {
+                secureSettings.getBool(
+                    Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
+                    dismissByDefault
                 )
-                    1
-                else 0
-            tunerService.addTunable(
-                { key, _ -> bypassEnabled = tunerService.getValue(key, dismissByDefault) != 0 },
-                Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
+            }
+            secureSettings.registerContentObserverAsync(
+                uri,
+                object : ContentObserver(Handler(Looper.getMainLooper())) {
+                    override fun onChange(selfChange: Boolean) {
+                        bypassEnabled = DejankUtils.whitelistIpcs<Boolean> {
+                            secureSettings.getBool(
+                                Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
+                                dismissByDefault
+                            )
+                        }
+                    }
+                },
             )
             lockscreenUserManager.addUserChangedListener(
                 object : NotificationLockscreenUserManager.UserChangedListener {
