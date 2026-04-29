@@ -194,7 +194,7 @@ class DesktopDisplayEventHandler(
                 stableBoundsChangedByDisplayId.add(displayId)
             }
         }
-        resizeTasksIfPreconditionsSatisfied(displayId, config)
+        resizeTasksIfPreconditionsSatisfied(displayId, config, oldDisplayLayout = oldLayout)
     }
 
     private fun reconnectOrCreateDefaultDesk(
@@ -226,11 +226,17 @@ class DesktopDisplayEventHandler(
         displayId: Int,
         config: Configuration?,
         boundsChangeReady: Boolean = false,
+        oldDisplayLayout: DisplayLayout? = null,
     ) {
         when {
-            config == null -> {}
-            dpiChangedAndInsetsReadyForDisplay(displayId) -> {
-                desktopTasksController.onDisplayResolutionOrSizeChanging(
+            // Case where DisplayLayout changed but no actual display resolution/size change.
+            // No new configuration is expected.
+            noNewDisplayConfigurationAndInsetsReadyForDisplay(displayId, config) -> {
+                desktopTasksController.onDisplayLayoutChanging(displayId, null, oldDisplayLayout)
+                stableBoundsChangedByDisplayId.remove(displayId)
+            }
+            dpiChangedAndInsetsReadyForDisplay(displayId, config) -> {
+                desktopTasksController.onDisplayLayoutChanging(
                     displayId,
                     config,
                     oldDpiLayoutByDisplayId[displayId],
@@ -238,8 +244,8 @@ class DesktopDisplayEventHandler(
                 oldDpiLayoutByDisplayId.remove(displayId)
                 stableBoundsChangedByDisplayId.remove(displayId)
             }
-            resolutionChangedAndInsetsReadyForDisplay(displayId, boundsChangeReady) -> {
-                desktopTasksController.onDisplayResolutionOrSizeChanging(
+            resolutionChangedAndInsetsReadyForDisplay(displayId, boundsChangeReady, config) -> {
+                desktopTasksController.onDisplayLayoutChanging(
                     displayId,
                     config,
                     oldDpiLayoutByDisplayId[displayId],
@@ -251,14 +257,29 @@ class DesktopDisplayEventHandler(
         }
     }
 
-    private fun dpiChangedAndInsetsReadyForDisplay(displayId: Int): Boolean =
-        displayId in oldDpiLayoutByDisplayId && displayId in stableBoundsChangedByDisplayId
+    private fun noNewDisplayConfigurationAndInsetsReadyForDisplay(
+        displayId: Int,
+        config: Configuration?,
+    ): Boolean =
+        config == null &&
+            displayId !in oldDpiLayoutByDisplayId &&
+            displayId in stableBoundsChangedByDisplayId
+
+    private fun dpiChangedAndInsetsReadyForDisplay(
+        displayId: Int,
+        config: Configuration?,
+    ): Boolean =
+        config != null &&
+            displayId in oldDpiLayoutByDisplayId &&
+            displayId in stableBoundsChangedByDisplayId
 
     private fun resolutionChangedAndInsetsReadyForDisplay(
         displayId: Int,
         transitionReady: Boolean,
+        config: Configuration?,
     ): Boolean =
-        displayId in oldDpiLayoutByDisplayId &&
+        config != null &&
+            displayId in oldDpiLayoutByDisplayId &&
             displayId in boundsChangedByDisplayId &&
             transitionReady
 

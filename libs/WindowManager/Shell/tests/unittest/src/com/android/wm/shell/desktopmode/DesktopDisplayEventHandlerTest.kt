@@ -18,10 +18,14 @@ package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.KeyguardManager
+import android.content.res.Configuration
+import android.graphics.Rect
+import android.os.IBinder
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.DisplayAreaInfo
 import android.window.TransitionInfo
@@ -33,6 +37,7 @@ import com.android.wm.shell.RootTaskDisplayAreaOrganizer.RootTaskDisplayAreaList
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
+import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.data.DesktopDisplay
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -190,7 +195,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         handler.onTransitionReady(mock(), info, mock(), mock())
 
         verify(mockDesktopTasksController, never())
-            .onDisplayResolutionOrSizeChanging(any(), anyOrNull(), anyOrNull())
+            .onDisplayLayoutChanging(any(), anyOrNull(), anyOrNull())
         verify(transitions, never()).unregisterObserver(any())
     }
 
@@ -204,7 +209,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         handler.onTransitionReady(mock(), info, mock(), mock())
 
         verify(mockDesktopTasksController, never())
-            .onDisplayResolutionOrSizeChanging(any(), anyOrNull(), anyOrNull())
+            .onDisplayLayoutChanging(any(), anyOrNull(), anyOrNull())
         verify(transitions, never()).unregisterObserver(any())
     }
 
@@ -537,6 +542,151 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun onStableInsetsChanging_noChange_doesNothing() {
+        val displayId = DEFAULT_DISPLAY
+        val oldLayout = mock<DisplayLayout>()
+        val newLayout = mock<DisplayLayout>()
+
+        // No change in stable bounds
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(oldLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(stableBounds)
+        }
+        whenever(newLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(stableBounds)
+        }
+        whenever(displayController.getDisplayLayout(displayId)).thenReturn(newLayout)
+
+        handler.onStableInsetsChanging(displayId, oldLayout)
+
+        verify(mockDesktopTasksController, never())
+            .onDisplayLayoutChanging(any(), anyOrNull(), anyOrNull())
+    }
+
+    @Test
+    fun onStableInsetsChanging_taskbarInsetsUpdated_callsOnDisplayLayoutChanging() {
+        val displayId = DEFAULT_DISPLAY
+        val oldLayout = mock<DisplayLayout>()
+        val newLayout = mock<DisplayLayout>()
+
+        // taskbarInsetsUpdated depends on oldStableBounds.bottom != newStableBounds.bottom
+        whenever(oldLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1000, 1000)
+        }
+        whenever(newLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1000, 900)
+        }
+        whenever(displayController.getDisplayLayout(displayId)).thenReturn(newLayout)
+
+        handler.onStableInsetsChanging(displayId, oldLayout)
+
+        verify(mockDesktopTasksController)
+            .onDisplayLayoutChanging(eq(displayId), eq(null), eq(oldLayout))
+    }
+
+    @Test
+    fun onStableInsetsChanging_resolutionChanged_addsToBoundsChanged() {
+        val displayId = DEFAULT_DISPLAY
+        val oldLayout = mock<DisplayLayout>()
+        val newLayout = mock<DisplayLayout>()
+
+        // resolutionChanged depends on width or height change
+        whenever(oldLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1000, 1000)
+        }
+        whenever(newLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1200, 1200)
+        }
+        whenever(oldLayout.width()).thenReturn(1000)
+        whenever(oldLayout.height()).thenReturn(1000)
+        whenever(newLayout.width()).thenReturn(1200)
+        whenever(newLayout.height()).thenReturn(1200)
+        whenever(displayController.getDisplayLayout(displayId)).thenReturn(newLayout)
+
+        handler.onStableInsetsChanging(displayId, oldLayout)
+
+        // It should NOT call onDisplayLayoutChanging yet, because resolution change needs
+        // config and transitionReady.
+        verify(mockDesktopTasksController, never())
+            .onDisplayLayoutChanging(any(), anyOrNull(), anyOrNull())
+    }
+
+    @Test
+    fun onStableInsetsChanging_resolutionChanged_thenTransitionReady_callsOnDisplayLayoutChanging() {
+        val displayId = DEFAULT_DISPLAY
+        val oldLayout = mock<DisplayLayout>()
+        val newLayout = mock<DisplayLayout>()
+        val config = Configuration()
+
+        // 1. Initial configuration change
+        whenever(oldLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1000, 1000)
+        }
+        whenever(newLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1200, 1200)
+        }
+        whenever(oldLayout.width()).thenReturn(1000)
+        whenever(oldLayout.height()).thenReturn(1000)
+        whenever(newLayout.width()).thenReturn(1200)
+        whenever(newLayout.height()).thenReturn(1200)
+        whenever(displayController.getDisplayLayout(displayId)).thenReturn(newLayout)
+
+        handler.onDisplayConfigurationChanged(displayId, config, oldLayout)
+
+        // 2. Stable insets changing
+        handler.onStableInsetsChanging(displayId, oldLayout)
+
+        verify(mockDesktopTasksController, never())
+            .onDisplayLayoutChanging(any(), anyOrNull(), anyOrNull())
+
+        // 3. Transition ready
+        val transition = mock<IBinder>()
+        val info = TransitionInfo(TRANSIT_CHANGE, 0)
+        val change = TransitionInfo.Change(null, mock<SurfaceControl>())
+        change.setDisplayId(displayId, displayId)
+        info.addChange(change)
+
+        handler.onTransitionReady(transition, info, mock(), mock())
+
+        verify(mockDesktopTasksController)
+            .onDisplayLayoutChanging(eq(displayId), eq(config), eq(oldLayout))
+    }
+
+    @Test
+    fun onStableInsetsChanging_dpiChanged_callsOnDisplayLayoutChanging() {
+        val displayId = DEFAULT_DISPLAY
+        val oldLayout = mock<DisplayLayout>()
+        val newLayout = mock<DisplayLayout>()
+        val config = Configuration()
+
+        // 1. Initial configuration change with DPI change
+        whenever(oldLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1000, 1000)
+        }
+        whenever(newLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1000, 1000)
+        }
+        whenever(oldLayout.densityDpi()).thenReturn(320)
+        whenever(newLayout.densityDpi()).thenReturn(480)
+        whenever(oldLayout.width()).thenReturn(1000)
+        whenever(oldLayout.height()).thenReturn(1000)
+        whenever(newLayout.width()).thenReturn(1000)
+        whenever(newLayout.height()).thenReturn(1000)
+        whenever(displayController.getDisplayLayout(displayId)).thenReturn(newLayout)
+
+        handler.onDisplayConfigurationChanged(displayId, config, oldLayout)
+
+        // 2. Stable insets changing (e.g. taskbar shown/hidden)
+        whenever(newLayout.getStableBounds(any())).then {
+            (it.arguments[0] as Rect).set(0, 0, 1000, 900)
+        }
+        handler.onStableInsetsChanging(displayId, oldLayout)
+
+        verify(mockDesktopTasksController)
+            .onDisplayLayoutChanging(eq(displayId), eq(config), eq(oldLayout))
+    }
+
+    @Test
     @EnableFlags(DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     fun testDesktopModeEligibleChanged() {
         onDisplaysChangedListenerCaptor.lastValue.onDesktopModeEligibleChanged(externalDisplayId)
@@ -555,8 +705,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         val preservedFocusedTaskIds = listOf(1)
         whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
             .thenReturn(preservedFocusedTaskIds)
-        whenever(mockDesktopUserRepositories.getProfile(anyInt()))
-            .thenReturn(mockDesktopRepository)
+        whenever(mockDesktopUserRepositories.getProfile(anyInt())).thenReturn(mockDesktopRepository)
         whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
             .thenReturn(emptyList())
 

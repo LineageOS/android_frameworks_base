@@ -1279,9 +1279,9 @@ class DesktopTasksController(
         )
     }
 
-    fun onDisplayResolutionOrSizeChanging(
+    fun onDisplayLayoutChanging(
         displayId: Int,
-        newConfig: Configuration,
+        newConfig: Configuration?,
         oldDisplayLayout: DisplayLayout?,
     ) {
         if (!DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue) return
