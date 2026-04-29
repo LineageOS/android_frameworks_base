@@ -20,16 +20,17 @@ import android.content.ComponentName
 import android.os.UserHandle
 import com.android.systemui.dreams.shared.model.DreamItemModel
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
+import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.user.data.repository.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FakeDreamRepository(userRepository: UserRepository) : DreamRepository {
@@ -38,9 +39,6 @@ class FakeDreamRepository(userRepository: UserRepository) : DreamRepository {
 
     private val _activeDreamStateCollectors = MutableStateFlow(0)
     val activeDreamStateCollectors: Flow<Int> = _activeDreamStateCollectors
-
-    private val _dreamSwitcherDialogShowing = MutableStateFlow(false)
-    override val dreamSwitcherDialogShowing = _dreamSwitcherDialogShowing.asStateFlow()
 
     private var _isDreamSwitcherEnabled: Boolean = false
 
@@ -73,8 +71,11 @@ class FakeDreamRepository(userRepository: UserRepository) : DreamRepository {
         return true
     }
 
-    override fun setSwitcherDialogShowing(showing: Boolean) {
-        _dreamSwitcherDialogShowing.update { showing }
+    private val _occlusionReasons = MutableStateFlow<Set<OcclusionReason>>(emptySet())
+    override val occlusionReasons: StateFlow<Set<OcclusionReason>> = _occlusionReasons.asStateFlow()
+
+    override suspend fun setDreamOcclusionReasons(reasons: Set<OcclusionReason>) {
+        _occlusionReasons.value = reasons
     }
 
     fun setDreamSwitcherEnabled(enabled: Boolean) {

@@ -22,6 +22,7 @@ import com.android.server.notification.Flags.politeNotifications
 import com.android.server.notification.Flags.vibrateWhileUnlocked
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import javax.inject.Inject
@@ -36,6 +37,7 @@ class FlagDependencies @Inject constructor(featureFlags: FeatureFlagsClassic, ha
 
         // DualShade dependencies
         DualShadeFlag.token dependsOn sceneContainer
+        DreamOcclusionRefactor.token dependsOn sceneContainer
     }
 
     private inline val politeNotifications
