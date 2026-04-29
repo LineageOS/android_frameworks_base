@@ -28,12 +28,12 @@ class DesktopHomeScreenPeekState {
     var peekState: PeekState by
         Delegates.observable(PeekState.UNPEEKING) { _, _, newState ->
             ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: %s", TAG, newState.name)
-            val displayId = getDisplayId()
+            val displayId = getSupportedDisplayId()
             listeners.forEach { newState.notify(it, displayId) }
         }
 
-    fun isPeeking(displayId: Int = getDisplayId()) =
-        peekState != PeekState.UNPEEKING && displayId == getDisplayId()
+    fun isPeeking(displayId: Int = getSupportedDisplayId()) =
+        peekState != PeekState.UNPEEKING && displayId == getSupportedDisplayId()
 
     /** The bounds of desktop tasks before they were peeked. */
     private var _taskBoundsBeforePeek: MutableMap<Int, Rect> = mutableMapOf()
@@ -108,7 +108,7 @@ class DesktopHomeScreenPeekState {
 
     // Currently we only peek the default display, as Launcher is not present on other displays,
     // but define this as a function here for future expansion.
-    internal fun getDisplayId(): Int = DEFAULT_DISPLAY
+    internal fun getSupportedDisplayId(): Int = DEFAULT_DISPLAY
 
     /** Listener for home screen peek state changes. */
     interface OnPeekStateChangeListener {
