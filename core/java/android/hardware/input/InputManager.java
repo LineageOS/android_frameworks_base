@@ -2076,6 +2076,32 @@ public final class InputManager {
     }
 
     /**
+     * Retrieves a specific peripheral customization action for a given trigger.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @return action or null if none exists.
+     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
+     *                                  connected.
+     */
+    @Nullable
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public CustomizationAction getPeripheralCustomization(int vendorId, int productId,
+            @NonNull CustomizationTrigger trigger) {
+        try {
+            AidlPeripheralCustomizationData data =
+                    mIm.getPeripheralCustomization(vendorId, productId, trigger.getAidlTrigger());
+            if (data == null || data.systemAction == null) {
+                return null;
+            }
+            return new SystemAction(data.systemAction.actionType);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Resets locked modifier state (i.e.. Caps Lock, Num Lock, Scroll Lock state)
      *
      * @hide

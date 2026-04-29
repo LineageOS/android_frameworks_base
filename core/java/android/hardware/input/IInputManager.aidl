@@ -413,4 +413,10 @@ interface IInputManager {
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
             + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
     boolean isKeyAllowedForCustomization(int vendorId, int productId, int keyCode);
+
+    @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+            + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
+    AidlPeripheralCustomizationData getPeripheralCustomization(int vendorId, int productId,
+            in AidlCustomizationTrigger trigger);
 }
