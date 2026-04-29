@@ -33,11 +33,13 @@ import static org.mockito.Mockito.when;
 
 import android.hardware.display.DisplayManagerInternal;
 import android.util.StatsEvent;
+import android.util.StatsEventTestUtils;
 import android.util.StatsLog;
 import android.view.Display;
 
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.os.AtomsProto.Atom;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -47,13 +49,13 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.lang.reflect.Method;
-
 public class DisplayOffloadSessionImplTest {
 
     @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this).mockStatic(StatsLog.class).build();
+            new ExtendedMockitoRule.Builder(this)
+                .mockStatic(StatsLog.class)
+                .build();
 
     @Mock
     private DisplayManagerInternal.DisplayOffloader mDisplayOffloader;
@@ -91,15 +93,13 @@ public class DisplayOffloadSessionImplTest {
         assertFalse(mSession.isActive());
 
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), atLeast(1));
-        StatsEvent statsEvent = mStatsEventCaptor.getValue();
-
-        // Use reflection to access hidden API on StatsEvent.
-        // Normally we would use StatsEventTestUtils however this doesn't
-        // work for empty atoms b/287773614.
-        Class<?> statsEventClass = Class.forName("android.util.StatsEvent");
-        Method getAtomIdMethod = statsEventClass.getMethod("getAtomId");
-        int atomId = (int) getAtomIdMethod.invoke(statsEvent);
-        assertThat(atomId).isEqualTo(FrameworkStatsLog.DISPLAY_SWITCH_TO_AP_ISSUED);
+        Atom atom = StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
+        Atom expectedAtom = StatsEventTestUtils.convertToAtom(
+                StatsEvent.newBuilder()
+                        .setAtomId(FrameworkStatsLog.DISPLAY_SWITCH_TO_AP_ISSUED)
+                        .writeBoolean(true)
+                        .build());
+        assertThat(atom).isEqualTo(expectedAtom);
 
         // An inactive session shouldn't be stopped again
         mSession.stopOffload(Display.STATE_ON);
