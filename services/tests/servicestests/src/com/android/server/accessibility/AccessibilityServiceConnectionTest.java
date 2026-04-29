@@ -52,6 +52,7 @@ import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.hardware.display.DisplayManager;
+import android.hardware.display.DisplayManagerGlobal;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
 import android.os.Bundle;
@@ -72,6 +73,8 @@ import android.provider.Settings;
 import android.test.mock.MockContentResolver;
 import android.testing.DexmakerShareClassLoaderRule;
 import android.view.Display;
+import android.view.DisplayInfo;
+import android.view.DisplayAdjustments;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 
@@ -359,7 +362,10 @@ public class AccessibilityServiceConnectionTest {
         mConnection.bindLocked();
         mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
 
-        verify(mMockWindowManagerInternal).addWindowToken(
+        DisplayManager displayManager =
+                (DisplayManager) mMockContext.getSystemService(Context.DISPLAY_SERVICE);
+        int displayCount = displayManager.getDisplays().length;
+        verify(mMockWindowManagerInternal, times(displayCount)).addWindowToken(
                 any(), eq(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY),
                 anyInt(), eq(null));
     }

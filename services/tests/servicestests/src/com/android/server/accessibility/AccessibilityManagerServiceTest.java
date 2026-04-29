@@ -2800,6 +2800,8 @@ public class AccessibilityManagerServiceTest {
 
     @Test
     public void displayListReturnsDisplays_excludesVirtualPrivate() {
+        DisplayManager dm = mTestableContext.getSystemService(DisplayManager.class);
+        assumeTrue("Skipping test on multi-display target", dm.getDisplays().length <= 1);
         // Add a private virtual display whose uid is different from systemui.
         final List<Display> displays = createFakeDisplayList(Display.TYPE_INTERNAL,
                 Display.TYPE_EXTERNAL);
@@ -2819,6 +2821,8 @@ public class AccessibilityManagerServiceTest {
 
     @Test
     public void displayListReturnsDisplays_includesVirtualSystemUIPrivate() {
+        DisplayManager dm = mTestableContext.getSystemService(DisplayManager.class);
+        assumeTrue("Skipping test on multi-display target", dm.getDisplays().length <= 1);
         // Add a private virtual display whose uid is systemui.
         final List<Display> displays = createFakeDisplayList(Display.TYPE_INTERNAL,
                 Display.TYPE_EXTERNAL);
@@ -3566,7 +3570,7 @@ public class AccessibilityManagerServiceTest {
 
     // Performs the additional setup required to successfully switch users in the test environment.
     private void switchUser(int newUserId) {
-        when(mMockSecurityPolicy.resolveProfileParentLocked(anyInt())).thenReturn(newUserId);
+        doReturn(newUserId).when(mMockSecurityPolicy).resolveProfileParentLocked(anyInt());
         mA11yms.switchUser(newUserId);
         mTestableLooper.processAllMessages();
     }
