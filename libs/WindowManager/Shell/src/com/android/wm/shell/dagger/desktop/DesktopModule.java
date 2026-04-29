@@ -207,10 +207,11 @@ public class DesktopModule {
             DesktopHomeScreenPeekTouchMonitor.PeekTouchMonitorFactory touchMonitorFactory,
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             @ShellMainThread ShellExecutor mainExecutor,
+            ShellDesktopState shellDesktopState,
             ShellInit shellInit,
-            ShellDesktopState shellDesktopState) {
+            ShellController shellController) {
         return new DesktopHomeScreenPeekTouchMonitorManager(displayController,
                 rootTaskDisplayAreaOrganizer, touchMonitorFactory, desktopUserRepositories,
-                mainExecutor, shellDesktopState, shellInit);
+                mainExecutor, shellDesktopState, shellInit, shellController);
     }
 }
