@@ -1082,12 +1082,12 @@ public class Notifier {
         pw.println("Notifier:");
 
         IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
-        ipw.println("Partial Wakelock Log:");
-        mPartialWakeLockLog.dump(ipw);
-
-        ipw.println("");
         ipw.println("Full Wakelock Log:");
         mFullWakeLockLog.dump(ipw);
+
+        ipw.println("");
+        ipw.println("Partial Wakelock Log:");
+        mPartialWakeLockLog.dump(ipw);
 
         ipw.println("");
         mWakefulnessSessionObserver.dump(ipw);
