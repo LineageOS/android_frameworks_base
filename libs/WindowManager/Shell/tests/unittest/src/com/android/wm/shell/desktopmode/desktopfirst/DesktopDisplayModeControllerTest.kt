@@ -36,6 +36,8 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.IWindowManager
 import android.view.InputDevice
 import android.view.WindowManager.TRANSIT_CHANGE
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
 import android.view.accessibility.AccessibilityManager
 import android.window.DisplayAreaInfo
 import android.window.WindowContainerToken
@@ -123,6 +125,9 @@ class DesktopDisplayModeControllerTest(
     private val touchpadDevice = mock<InputDevice>()
     private val keyboardDevice = mock<InputDevice>()
     private val connectedDeviceIds = mutableListOf<Int>()
+    private val tabletModeListenerCaptor =
+        ArgumentCaptor.forClass(InputManager.OnTabletModeChangedListener::class.java)
+    private lateinit var tabletModeListener: InputManager.OnTabletModeChangedListener
     private lateinit var desktopState: FakeDesktopState
 
     private lateinit var extendedDisplaySettingsRestoreSession:
@@ -178,6 +183,10 @@ class DesktopDisplayModeControllerTest(
         whenever(inputManager.inputDeviceIds).thenAnswer { connectedDeviceIds.toIntArray() }
         setTouchpadConnected(false)
         setKeyboardConnected(false)
+
+        verify(inputManager)
+            .registerOnTabletModeChangedListener(tabletModeListenerCaptor.capture(), any())
+        tabletModeListener = tabletModeListenerCaptor.value
     }
 
     @After
@@ -393,6 +402,18 @@ class DesktopDisplayModeControllerTest(
             .isEqualTo(WINDOWING_MODE_FREEFORM)
         assertThat(arg.allValues[1].changes[externalTDA.token.asBinder()]?.windowingMode)
             .isEqualTo(WINDOWING_MODE_FREEFORM)
+    }
+
+    @Test
+    fun onTabletModeChanged_accessibilityEventFired() {
+        whenever(mockAccessibilityManager.isEnabled).thenReturn(true)
+
+        tabletModeListener.onTabletModeChanged(0, true)
+
+        val argumentCaptor = ArgumentCaptor.forClass(AccessibilityEvent::class.java)
+        verify(mockAccessibilityManager).sendAccessibilityEvent(argumentCaptor.capture())
+        val a11yEvent = argumentCaptor.value
+        assertThat(a11yEvent.eventType).isEqualTo(TYPE_NOTIFICATION_STATE_CHANGED)
     }
 
     private fun connectExternalDisplay() {
