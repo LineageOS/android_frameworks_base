@@ -164,6 +164,11 @@ abstract class WindowDecoration2<T>(
         displayExclusionRegion: Region,
     )
 
+    /**
+     * Returns a [SurfaceControlPropertyValuesHolder] that contains any animation of the task
+     * surface properties. Callers are responsible to run it synchronously with the pending
+     * animation, a task resize animation in most cases.
+     */
     fun createPropertyValuesHolderForAnimation(): SurfaceControlPropertyValuesHolder? =
         if (Flags.enableRectMaximizedWindows()) {
             cornerRadiusPropertyAnimator.createPropertyValuesHolder()
