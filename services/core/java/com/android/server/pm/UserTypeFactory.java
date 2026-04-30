@@ -452,6 +452,18 @@ public final class UserTypeFactory {
      * configuration.
      */
     private static UserTypeDetails.Builder getDefaultTypeFullRestricted() {
+        final Bundle restrictions = new Bundle();
+        if (android.multiuser.Flags.hsuDeniedLocation()) {
+            restrictions.putBoolean(UserManager.DISALLOW_MODIFY_ACCOUNTS, true);
+            restrictions.putBoolean(UserManager.DISALLOW_SHARE_LOCATION, true);
+        }
+
+        final Bundle secureSettings = new Bundle();
+        if (android.multiuser.Flags.hsuDeniedLocation()) {
+            secureSettings.putString(android.provider.Settings.Secure.LOCATION_MODE,
+                    String.valueOf(android.provider.Settings.Secure.LOCATION_MODE_OFF));
+        }
+
         // NB: Even if enabled here, note that whether Restricted Profiles are actually available
         // via UI is dictated by com.android.settings.R.bool.config_offer_restricted_profiles.
         return new UserTypeDetails.Builder()
@@ -460,8 +472,8 @@ public final class UserTypeFactory {
                 .setDefaultUserInfoPropertyFlags(FLAG_RESTRICTED)
                 .setMaxAllowed(getDefaultMaxAllowedForSwitchableTypes())
                 .setProfileParentRequired(false) // they have a "parent", but not a profile parent
-                // NB: UserManagerService.createRestrictedProfile() applies hardcoded restrictions.
-                .setDefaultRestrictions(null)
+                .setDefaultRestrictions(restrictions)
+                .setDefaultSecureSettings(secureSettings)
                 .setIsSubjectToSwitchableUserMax(true);
     }
 
@@ -483,13 +495,28 @@ public final class UserTypeFactory {
      * configuration.
      */
     private static UserTypeDetails.Builder getDefaultTypeSystemHeadless() {
+        final Bundle restrictions = getDefaultSystemUserRestrictions();
+        restrictions.putBoolean(UserManager.DISALLOW_MODIFY_ACCOUNTS, true);
+        if (android.multiuser.Flags.hsuDeniedLocation()) {
+            // DISALLOW_SHARE_LOCATION blocks callers getting location and also prevents them from
+            // enabling LOCATION_MODE.
+            restrictions.putBoolean(UserManager.DISALLOW_SHARE_LOCATION, true);
+        }
+
+        final Bundle secureSettings = new Bundle();
+        if (android.multiuser.Flags.hsuDeniedLocation()) {
+            secureSettings.putString(android.provider.Settings.Secure.LOCATION_MODE,
+                    String.valueOf(android.provider.Settings.Secure.LOCATION_MODE_OFF));
+        }
+
         final UserTypeDetails.Builder builder = new UserTypeDetails.Builder()
                 .setName(USER_TYPE_SYSTEM_HEADLESS)
                 .setBaseType(FLAG_SYSTEM)
                 .setDefaultUserInfoPropertyFlags(FLAG_PRIMARY
                         | (android.multiuser.Flags.hsuNotAdmin() ? 0 : FLAG_ADMIN))
                 .setMaxAllowed(1)
-                .setDefaultRestrictions(getDefaultHeadlessSystemUserRestrictions());
+                .setDefaultRestrictions(restrictions)
+                .setDefaultSecureSettings(secureSettings);
 
         if (android.multiuser.Flags.hsuAllowlistActivities()) {
             builder.setActivitiesAllowlist(
@@ -534,11 +561,6 @@ public final class UserTypeFactory {
         return restrictions;
     }
 
-    private static Bundle getDefaultHeadlessSystemUserRestrictions() {
-        final Bundle restrictions = getDefaultSystemUserRestrictions();
-        restrictions.putBoolean(UserManager.DISALLOW_MODIFY_ACCOUNTS, true);
-        return restrictions;
-    }
 
     private static Bundle getDefaultSecondaryUserRestrictions() {
         final Bundle restrictions = new Bundle();
@@ -601,6 +623,16 @@ public final class UserTypeFactory {
         return settings;
     }
 
+    /** Gets a default bundle, keyed by Settings.Secure String names, for non-managed profiles. */
+    private static Bundle getDefaultNonManagedProfileSecureSettings() {
+        final Bundle settings = new Bundle();
+        // Non-managed profiles go through neither SetupWizard nor DPC flows, so we automatically
+        // mark them as setup.
+        settings.putString(android.provider.Settings.Secure.USER_SETUP_COMPLETE, "1");
+        return settings;
+    }
+
+
     private static List<DefaultCrossProfileIntentFilter>
             getDefaultManagedCrossProfileIntentFilter() {
         return DefaultCrossProfileIntentFiltersUtils.getDefaultManagedProfileFilters();
@@ -613,15 +645,6 @@ public final class UserTypeFactory {
     private static List<DefaultCrossProfileIntentFilter> getDefaultPrivateCrossProfileIntentFilter()
     {
         return DefaultCrossProfileIntentFiltersUtils.getDefaultPrivateProfileFilters();
-    }
-
-    /** Gets a default bundle, keyed by Settings.Secure String names, for non-managed profiles. */
-    private static Bundle getDefaultNonManagedProfileSecureSettings() {
-        final Bundle settings = new Bundle();
-        // Non-managed profiles go through neither SetupWizard nor DPC flows, so we automatically
-        // mark them as setup.
-        settings.putString(android.provider.Settings.Secure.USER_SETUP_COMPLETE, "1");
-        return settings;
     }
 
     /**

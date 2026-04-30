@@ -133,6 +133,23 @@ public class UserManagerServiceUserTypeTest {
                         com.android.internal.R.integer.config_hsuActivitiesAllowlistMode));
     }
 
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_HSU_DENIED_LOCATION)
+    public void testUserTypeBuilder_systemHeadless_locationDenied() throws Exception {
+        UserTypeDetails type = UserTypeFactory.getUserTypes().get(USER_TYPE_SYSTEM_HEADLESS);
+
+        final Bundle restrictions = type.getDefaultRestrictions();
+        expect.withMessage("DISALLOW_MODIFY_ACCOUNTS")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_MODIFY_ACCOUNTS)).isTrue();
+        expect.withMessage("DISALLOW_SHARE_LOCATION")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_SHARE_LOCATION)).isTrue();
+
+        final Bundle secureSettings = type.getDefaultSecureSettings();
+        expect.withMessage("LOCATION_MODE")
+                .that(secureSettings.getString(android.provider.Settings.Secure.LOCATION_MODE))
+                .isEqualTo(String.valueOf(android.provider.Settings.Secure.LOCATION_MODE_OFF));
+    }
+
     /**
      * Tests the basic configuration of the full kiosk user type.
      *
@@ -171,6 +188,26 @@ public class UserManagerServiceUserTypeTest {
         expect.withMessage("areItemsRestrictedOnHomeScreen()")
                 .that(type.getDefaultUserPropertiesReference().areItemsRestrictedOnHomeScreen())
                 .isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_HSU_DENIED_LOCATION)
+    public void testUserTypeBuilder_fullRestricted() {
+        UserTypeDetails type = UserTypeFactory.getUserTypes().get(USER_TYPE_FULL_RESTRICTED);
+
+        expect.withMessage("getName()").that(type.getName()).isEqualTo(USER_TYPE_FULL_RESTRICTED);
+        expect.withMessage("isFull()").that(type.isFull()).isTrue();
+
+        final Bundle restrictions = type.getDefaultRestrictions();
+        expect.withMessage("DISALLOW_MODIFY_ACCOUNTS")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_MODIFY_ACCOUNTS)).isTrue();
+        expect.withMessage("DISALLOW_SHARE_LOCATION")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_SHARE_LOCATION)).isTrue();
+
+        final Bundle secureSettings = type.getDefaultSecureSettings();
+        expect.withMessage("LOCATION_MODE")
+                .that(secureSettings.getString(android.provider.Settings.Secure.LOCATION_MODE))
+                .isEqualTo(String.valueOf(android.provider.Settings.Secure.LOCATION_MODE_OFF));
     }
 
     @Test
