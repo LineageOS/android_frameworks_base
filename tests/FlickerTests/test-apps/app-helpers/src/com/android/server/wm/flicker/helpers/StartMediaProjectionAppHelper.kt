@@ -41,6 +41,16 @@ constructor(
     component: ComponentNameMatcher =
         ActivityOptions.StartMediaProjectionActivity.COMPONENT.toFlickerComponent()
 ) : StandardAppHelper(instr, launcherName, component) {
+    val isComposeUI: Boolean = try {
+        val systemUiContext = instr.context.createPackageContext(SYSTEMUI_PACKAGE, 0)
+        val resId = systemUiContext.resources.getIdentifier(
+            "config_enableLargeScreenScreencapture", "bool", SYSTEMUI_PACKAGE)
+        if (resId != 0) systemUiContext.resources.getBoolean(resId) else false
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to check large screen UI resource", e)
+        false
+    }
+
     fun startEntireScreenMediaProjection(wmHelper: WindowManagerStateHelper) {
         clickStartMediaProjectionButton()
         chooseEntireScreenOption()
