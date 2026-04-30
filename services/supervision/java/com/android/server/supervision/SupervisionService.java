@@ -81,6 +81,7 @@ import android.util.ArrayMap;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.notification.SystemNotificationChannels;
@@ -89,6 +90,7 @@ import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.FunctionalUtils.RemoteExceptionIgnoringConsumer;
 import com.android.internal.util.IndentingPrintWriter;
+import com.android.server.LockGuard;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.SystemService;
@@ -128,8 +130,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
     static final List<String> SYSTEM_ENTITIES =
             List.of(SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
 
-    // TODO(b/362756788): Does this need to be a LockGuard lock?
-    private final Object mLockDoNoUseDirectly = new Object();
+    @SystemServerLock(LockGuard.INDEX_SUPERVISION)
+    private final Object mLockDoNoUseDirectly = Flags.appBindingServiceRefinement()
+            ? LockGuard.installNewLock(LockGuard.INDEX_SUPERVISION)
+            : new Object();
 
     private final Injector mInjector;
     final SupervisionManagerInternal mInternal = new SupervisionManagerInternalImpl();
@@ -937,6 +941,9 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private Object getLockObject() {
+        if (Flags.appBindingServiceRefinement()) {
+            LockGuard.guard(LockGuard.INDEX_SUPERVISION);
+        }
         return mLockDoNoUseDirectly;
     }
 

@@ -107,8 +107,12 @@ public class LockGuard {
     public static final int INDEX_VIRTUAL_DEVICE_MANAGER = 17;
     /** {@link com.android.server.companion.virtual.VirtualDeviceImpl#mVirtualDeviceLock} */
     public static final int INDEX_VIRTUAL_DEVICE_MANAGER_DEVICE = 18;
+    /** {@link com.android.server.appbinding.AppBindingService#mLock} */
+    public static final int INDEX_APP_BINDING = 19;
+    /** {@link com.android.server.supervision.SupervisionService#mLockDoNoUseDirectly} */
+    public static final int INDEX_SUPERVISION = 20;
 
-    private static final int INDEX_LAST = INDEX_VIRTUAL_DEVICE_MANAGER_DEVICE;
+    private static final int INDEX_LAST = INDEX_SUPERVISION;
 
     private static Object[] sKnownFixed = new Object[INDEX_LAST + 1];
 
@@ -274,6 +278,8 @@ public class LockGuard {
             case INDEX_APP_OPS: return "APP_OPS";
             case INDEX_VIRTUAL_DEVICE_MANAGER: return "VIRTUAL_DEVICE_MANAGER";
             case INDEX_VIRTUAL_DEVICE_MANAGER_DEVICE: return "VIRTUAL_DEVICE_MANAGER_DEVICE";
+            case INDEX_APP_BINDING: return "APP_BINDING";
+            case INDEX_SUPERVISION: return "SUPERVISION";
             default: return Integer.toString(index);
         }
     }

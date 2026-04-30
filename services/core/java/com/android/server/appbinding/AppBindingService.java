@@ -39,9 +39,11 @@ import android.util.Slog;
 import android.util.SparseBooleanArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
+import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.am.PersistentConnection;
 import com.android.server.appbinding.finders.AllowlistProviderServiceFinder;
@@ -74,23 +76,33 @@ public class AppBindingService extends Binder {
 
     public static final boolean DEBUG = false; // DO NOT SUBMIT WITH TRUE
 
-    private final Object mLock = new Object();
+    @SystemServerLock(LockGuard.INDEX_APP_BINDING)
+    private final Object mLock = Flags.appBindingServiceRefinement()
+            ? LockGuard.installNewLock(LockGuard.INDEX_APP_BINDING)
+            : new Object();
+
+    private Object getLockObject() {
+        if (Flags.appBindingServiceRefinement()) {
+            LockGuard.guard(LockGuard.INDEX_APP_BINDING);
+        }
+        return mLock;
+    }
 
     private final Injector mInjector;
     private final Context mContext;
     private final Handler mHandler;
     private final IPackageManager mIPackageManager;
 
-    @GuardedBy("mLock")
+    @GuardedBy("getLockObject()")
     private AppBindingConstants mConstants;
 
-    @GuardedBy("mLock")
+    @GuardedBy("getLockObject()")
     private final SparseBooleanArray mRunningUsers = new SparseBooleanArray(2);
 
-    @GuardedBy("mLock")
+    @GuardedBy("getLockObject()")
     private final ArrayList<AppServiceFinder> mApps = new ArrayList<>();
 
-    @GuardedBy("mLock")
+    @GuardedBy("getLockObject()")
     private final ArrayList<AppServiceConnection> mConnections = new ArrayList<>();
 
     static class Injector {
@@ -157,7 +169,7 @@ public class AppBindingService extends Binder {
             return;
         }
         List<AppServiceConnection> serviceConnections = new ArrayList<>();
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             for (int i = 0; i < mApps.size(); i++) {
                 final AppServiceFinder app = mApps.get(i);
                 if (app.getClass() != finderClass) {
@@ -203,7 +215,7 @@ public class AppBindingService extends Binder {
             return;
         }
 
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             int connectionsCount = 0;
             for (AppServiceFinder finder : mApps) {
                 if (finder.getClass() != finderClass) {
@@ -221,7 +233,7 @@ public class AppBindingService extends Binder {
 
     /**
      * Finds or creates all connections for a finder and binds them while registering the callback.
-     * Must be called while holding {@code mLock}.
+     * Must be called while holding {@code getLockObject()}.
      * @return the number of connections successfully initiated or retrieved.
      */
     private int bindConnectionsWithCallbackLocked(
@@ -249,7 +261,7 @@ public class AppBindingService extends Binder {
             Consumer<AppServiceConnection> action,
             long timeoutMillis) {
         List<AppServiceConnection> serviceConnections = new ArrayList<>();
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             for (int i = 0; i < mApps.size(); i++) {
                 final AppServiceFinder app = mApps.get(i);
                 if (app.getClass() != finderClass) {
@@ -368,7 +380,7 @@ public class AppBindingService extends Binder {
         final String newSetting = mInjector.getGlobalSettingString(
                 mContext.getContentResolver(), Global.APP_BINDING_CONSTANTS);
 
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             if (TextUtils.equals(mConstants.sourceSettings, newSetting)) {
                 return;
             }
@@ -439,7 +451,7 @@ public class AppBindingService extends Binder {
      * Handle boot phase PHASE_THIRD_PARTY_APPS_CAN_START.
      */
     private void onPhaseThirdPartyAppsCanStart() {
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             forAllAppsLocked(AppServiceFinder::startMonitoring);
         }
     }
@@ -449,7 +461,7 @@ public class AppBindingService extends Binder {
         if (DEBUG) {
             Slog.d(TAG, "onStartUser: u" + userId);
         }
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             mRunningUsers.append(userId, true);
             bindAllServicesLocked(userId, "user start");
         }
@@ -460,7 +472,7 @@ public class AppBindingService extends Binder {
         if (DEBUG) {
             Slog.d(TAG, "onUnlockUser: u" + userId);
         }
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             bindAllServicesLocked(userId, "user start");
         }
     }
@@ -470,7 +482,7 @@ public class AppBindingService extends Binder {
         if (DEBUG) {
             Slog.d(TAG, "onStopUser: u" + userId);
         }
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             unbindAndRemoveConnectionsLocked(userId, "user stop");
             mRunningUsers.delete(userId);
         }
@@ -480,7 +492,7 @@ public class AppBindingService extends Binder {
         if (DEBUG) {
             Slog.d(TAG, "onUserRemoved: u" + userId);
         }
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             forAllAppsLocked((app) -> app.onUserRemoved(userId));
             mRunningUsers.delete(userId);
         }
@@ -490,7 +502,7 @@ public class AppBindingService extends Binder {
         if (DEBUG) {
             Slogf.d(TAG, "onPackageRemoved: u%s package=%s", userId, packageName);
         }
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             unbindAndRemoveConnectionsLocked(userId, packageName, "package removed");
         }
     }
@@ -503,7 +515,7 @@ public class AppBindingService extends Binder {
             Slog.d(TAG, "onAppChanged: u" + userId + " " + finder.getAppDescription());
         }
 
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             final String reason = finder.getAppDescription() + " changed";
             unbindAndRemoveInvalidConnectionsLocked(userId, finder, reason);
             bindServicesForFinderLocked(userId, finder, reason);
@@ -546,7 +558,7 @@ public class AppBindingService extends Binder {
         if (DEBUG) {
             Slogf.d(TAG, "onPackageUpdated: u%s package=%s", userId, packageName);
         }
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             unbindAndRemoveInvalidConnectionsLocked(userId, packageName, "package update");
             bindServicesForPackageLocked(userId, packageName, "package update");
         }
@@ -556,7 +568,7 @@ public class AppBindingService extends Binder {
         if (DEBUG) {
             Slogf.d(TAG, "onPackageChanged: u%s package=%s", userId, packageName);
         }
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             removeInvalidConnectionsLocked(userId, packageName, "package update");
             bindServicesForPackageLocked(userId, packageName, "package update");
         }
@@ -630,7 +642,7 @@ public class AppBindingService extends Binder {
 
     public void unbindAndRemoveInvalidConnections(int userId,
             Class<? extends AppServiceFinder<?, ?>> finderClass) {
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             mConnections.removeIf(conn -> {
                 if (conn.getUserId() == userId
                         && finderClass.equals(conn.getFinder().getClass())
@@ -720,7 +732,7 @@ public class AppBindingService extends Binder {
             return;
         }
 
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             mConstants.dump("  ", pw);
 
             pw.println();
@@ -756,7 +768,7 @@ public class AppBindingService extends Binder {
      * Print simple output for CTS.
      */
     private void dumpSimple(PrintWriter pw) {
-        synchronized (mLock) {
+        synchronized (getLockObject()) {
             for (int i = 0; i < mConnections.size(); i++) {
                 final AppServiceConnection conn = mConnections.get(i);
 
