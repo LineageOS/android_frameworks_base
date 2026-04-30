@@ -601,7 +601,10 @@ public abstract class InsightSurfaceVisualizerService extends Service {
             final int newMeasuredHeight = getMeasuredHeight();
 
             if (newMeasuredWidth != prevMeasuredWidth || newMeasuredHeight != prevMeasuredHeight) {
-                mHost.relayout(newMeasuredWidth, newMeasuredHeight);
+                mHost.relayout(new SurfaceControlViewHost.LayoutParams(
+                                newMeasuredWidth,
+                                newMeasuredHeight,
+                                /* focusable= */ false));
                 mClientInfo.onSizeChanged(newMeasuredWidth, newMeasuredHeight);
             }
         }
