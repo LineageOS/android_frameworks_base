@@ -1990,6 +1990,31 @@ public final class InputManager {
     }
 
     /**
+     * Removes a peripheral customization for a given vendor ID and product ID.
+     * <p>
+     * This will remove a specific customization on all connected peripheral devices matching the
+     * vendor and product ID. If the specified customization does not exist,
+     * this method does nothing.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @param trigger   the trigger of the customization to remove
+     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
+     *                                  connected.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void removePeripheralCustomization(int vendorId, int productId,
+            @NonNull CustomizationTrigger trigger) {
+        try {
+            mIm.removePeripheralCustomization(mContext.getUserId(), vendorId, productId,
+                    trigger.getAidlTrigger());
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Gets whether a keycode can be customized on a device.
      *
      * @param vendorId  the vendor ID for the device.

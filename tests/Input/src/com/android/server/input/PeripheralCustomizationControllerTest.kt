@@ -270,4 +270,21 @@ class PeripheralCustomizationControllerTest {
             )
         }
     }
+
+    @Test
+    fun testRemovePeripheralCustomization() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+        mPeripheralCustomizationController.removePeripheralCustomization(
+            UserHandle.USER_SYSTEM,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+            trigger.getAidlTrigger(),
+        )
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .removeKeyRemapping(eq(UserHandle.USER_SYSTEM), eq(identifier), eq(KeyEvent.KEYCODE_F1))
+    }
 }

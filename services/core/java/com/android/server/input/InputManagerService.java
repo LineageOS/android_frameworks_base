@@ -49,6 +49,7 @@ import android.hardware.SensorPrivacyManagerInternal;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
+import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.HostUsiVersion;
@@ -3581,6 +3582,16 @@ public class InputManagerService extends IInputManager.Stub
         super.addPeripheralCustomization_enforcePermission();
         Objects.requireNonNull(customizationData);
         mPeripheralCustomizationController.addPeripheralCustomization(customizationData);
+    }
+
+    @Override
+    @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void removePeripheralCustomization(@UserIdInt int userId, int vendorId, int productId,
+            @NonNull AidlCustomizationTrigger trigger) {
+        super.removePeripheralCustomization_enforcePermission();
+        Objects.requireNonNull(trigger);
+        mPeripheralCustomizationController.removePeripheralCustomization(userId, vendorId,
+                productId, trigger);
     }
 
     @Override
