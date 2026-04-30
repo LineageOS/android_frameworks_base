@@ -24,6 +24,7 @@ import static com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -69,6 +70,15 @@ public final class ProcessNodeTest {
         final ProcessEdge processEdge = new ProcessEdge(mProcessNode);
         when(mProc.getProcessNode()).thenReturn(mProcessNode);
         when(mProc.getProcessEdge()).thenReturn(processEdge);
+    }
+
+    @Test
+    public void testIsBackupProcess() {
+        when(mGlobalState.getBackupTarget(anyInt())).thenReturn(mProc);
+        assertThat(mProcessNode.isBackupProcess(mArgs)).isTrue();
+
+        when(mGlobalState.getBackupTarget(anyInt())).thenReturn(mock(ProcessRecordInternal.class));
+        assertThat(mProcessNode.isBackupProcess(mArgs)).isFalse();
     }
 
     @Test

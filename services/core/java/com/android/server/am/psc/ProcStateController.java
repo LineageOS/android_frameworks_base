@@ -17,6 +17,7 @@
 package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
+import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
@@ -222,6 +223,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
         result = Math.min(result, evaluateHasOverlayUiPolicy(edge));
         result = Math.min(result, evaluateForceToImportantPolicy(edge));
+        result = Math.min(result, evaluateBackupProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluateHasExecutingServicesPolicy(edge));
         result = Math.min(result, evaluateReceivingBroadcastPolicy(edge));
         result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
@@ -373,6 +375,24 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getForcingToImportant)
+
+    /**
+     * Evaluates the {@link ProcessState} for a backup process.
+     *
+     * @param edge The process edge to evaluate.
+     * @param globalArgs The global arguments for the evaluation.
+     * @return {@link ActivityManager#PROCESS_STATE_BACKUP} if the process is a backup target,
+     *         otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateBackupProcessPolicy)
+    static @ProcessState int evaluateBackupProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        return edge.getTarget().isBackupProcess(globalArgs)
+                ? PROCESS_STATE_BACKUP
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isBackupProcess)
 
     /**
      * Evaluates the {@link ProcessState} based on whether the process is currently executing a

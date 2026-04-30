@@ -57,6 +57,7 @@ final class TestGraphElements {
     static class TestProcessNode extends ProcessNode {
         private final boolean mIsHeavyWeightProcess;
         private final boolean mIsHomeProcess;
+        private final boolean mIsBackupProcess;
         private final boolean mIsProcessRunning;
         private final boolean mHasActiveInstrumentation;
         private final boolean mHasOverlayUi;
@@ -81,6 +82,7 @@ final class TestGraphElements {
 
         private TestProcessNode(@NonNull Builder builder) {
             super(mock(ProcessRecordInternal.class));
+            mIsBackupProcess = builder.mIsBackupProcess;
             mIsProcessRunning = builder.mIsProcessRunning;
             mIsHeavyWeightProcess = builder.mIsHeavyWeightProcess;
             mIsHomeProcess = builder.mIsHomeProcess;
@@ -122,6 +124,11 @@ final class TestGraphElements {
 
         void addOutgoingEdge(@NonNull GraphEdge edge) {
             mOutgoingEdges.add(edge);
+        }
+
+        @Override
+        boolean isBackupProcess(@NonNull GlobalArgs args) {
+            return mIsBackupProcess;
         }
 
         @Override
@@ -252,6 +259,7 @@ final class TestGraphElements {
         }
 
         static class Builder {
+            private boolean mIsBackupProcess = false;
             private boolean mIsHeavyWeightProcess = false;
             private boolean mIsHomeProcess = false;
             private boolean mIsProcessRunning = true;
@@ -276,6 +284,11 @@ final class TestGraphElements {
 
             Builder withProcessRunning(boolean isProcessRunning) {
                 mIsProcessRunning = isProcessRunning;
+                return this;
+            }
+
+            Builder withIsBackupProcess(boolean isBackupProcess) {
+                mIsBackupProcess = isBackupProcess;
                 return this;
             }
 
