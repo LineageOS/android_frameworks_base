@@ -22,8 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -62,7 +64,6 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButtonDefaults.SpacingBetweenTooltipAndAnchor
 import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButtonDefaults.TooltipMaxWidth
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.EditModeButtonViewModel
-import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import kotlinx.coroutines.launch
 
@@ -75,8 +76,10 @@ fun EditModeButton(
     if (!viewModel.isEditButtonVisible) {
         return
     }
+    // TODO(b/507561771): The M3 focus ring config will be removed after the flag is enabled
     CompositionLocalProvider(
-        value = LocalContentColor provides MaterialTheme.colorScheme.onSurface
+        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+        LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration,
     ) {
         val tooltipState = rememberTooltipState(isPersistent = true)
         val showTooltip = isVisible && viewModel.showTooltip
@@ -147,12 +150,7 @@ fun EditModeButton(
             IconButton(
                 onClick = viewModel::onButtonClick,
                 shape = RoundedCornerShape(CornerSize(28.dp)),
-                modifier =
-                    Modifier.sysuiResTag("qs_edit_mode_button")
-                        .borderOnFocus(
-                            color = MaterialTheme.colorScheme.secondary,
-                            cornerSize = CornerSize(24.dp),
-                        ),
+                modifier = Modifier.sysuiResTag("qs_edit_mode_button"),
             ) {
                 Icon(
                     imageVector = Dashboard2Edit,
