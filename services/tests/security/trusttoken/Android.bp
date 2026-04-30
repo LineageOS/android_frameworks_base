@@ -46,7 +46,6 @@ java_defaults {
         "libstaticjvmtiagent",
     ],
     platform_apis: true,
-    certificate: "platform",
     use_resource_processor: true,
     // Required for TestParameterInjector
     javacflags: ["-parameters"],
