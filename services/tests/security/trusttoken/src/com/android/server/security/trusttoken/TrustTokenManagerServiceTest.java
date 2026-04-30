@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
@@ -496,6 +497,14 @@ public final class TrustTokenManagerServiceTest {
         verify(mProvider)
                 .requestVerifiedDeviceTokens(
                         argThat((keys) -> keys.size() == 3), notNull(), notNull());
+    }
+
+    @Test
+    public void refillTokens_keystoreError() {
+        // This may happen when RPK is not available yet.
+        doThrow(new IllegalStateException()).when(mMasterKey).attest(any(), any());
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
+        verify(mCallback).onError(any(IllegalStateException.class));
     }
 
     @Test

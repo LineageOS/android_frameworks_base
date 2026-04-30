@@ -447,6 +447,10 @@ public class TrustTokenManagerService extends SystemService {
                         Slog.i(TAG, "Refill cancelled");
                         callback.onError(e);
                         return;
+                    } catch (IllegalStateException e) {
+                        Slog.i(TAG, "Invalid system state when refilling tokens: " + e);
+                        callback.onError(e);
+                        return;
                     }
                     CancellationSignal remoteCancellation =
                             provider.requestVerifiedDeviceTokens(
