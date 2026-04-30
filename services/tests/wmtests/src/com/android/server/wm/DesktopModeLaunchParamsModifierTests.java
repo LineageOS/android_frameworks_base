@@ -2382,27 +2382,8 @@ public class DesktopModeLaunchParamsModifierTests extends
         assertFalse(mResult.mIsTaskMoveDisallowed);
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
-    public void testCalculate_desktopFirstPolicy_taskNull_forcesFreeform() {
-        setupDesktopModeLaunchParamsModifier();
-
-        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
-                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
-        final ActivityOptions options = ActivityOptions.makeBasic();
-        options.setLaunchDisplayId(dc.getDisplayId());
-
-        // When task is null, getPreferredLaunchTaskDisplayArea will use the display from options.
-        // Then forceFreeformByDesktopFirstPolicy will be true.
-        // Because task is null, it should return RESULT_DONE.
-        assertEquals(RESULT_DONE,
-                new CalculateRequestBuilder().setTask(null).setOptions(options).calculate());
-        assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
-        assertFalse(mResult.mIsTaskMoveDisallowed);
-    }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
     public void testCalculate_desktopFirstPolicy_taskNull_activeDeskInvisibleHome_forceFreeform() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
@@ -2423,7 +2404,6 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
     public void testCalculate_desktopFirstPolicy_taskNull_activeDeskVisibleHome_forceFreeform() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
@@ -2446,7 +2426,6 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
     public void testCalculate_desktopFirstPolicy_taskNull_inactiveDeskVisibleHome_forceFreeform() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
@@ -2464,7 +2443,6 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
     public void testCalculate_desktopFirstPolicy_inactiveDeskInvisibleHome_crossApp_fullscreen() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
@@ -2481,8 +2459,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX,
-            Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_NO_ACTIVE_DESK_BUGFIX})
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_NO_ACTIVE_DESK_BUGFIX)
     public void testCalculate_desktopFirstPolicy_inactiveDeskInvisibleHome_nonCrossApp_freeform() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
@@ -2533,24 +2510,6 @@ public class DesktopModeLaunchParamsModifierTests extends
         assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
     }
 
-    @Test
-    @DisableFlags({Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX,
-            Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_FULLSCREEN_REFOCUS_BUGFIX})
-    public void testCalculate_desktopFirstPolicy_fullscreenSourceTask_forcesFreeform() {
-        setupDesktopModeLaunchParamsModifier();
-        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
-
-        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
-                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
-        final Task launchingTask = createFullscreenTask(dc);
-        final Task sourceTask = createStandardTask(dc, WINDOWING_MODE_FREEFORM);
-        final ActivityRecord source = new ActivityBuilder(mAtm).setTask(sourceTask).build();
-
-        // The task is launched by a different task on a desktop-first display.
-        assertEquals(RESULT_DONE,
-                new CalculateRequestBuilder().setTask(launchingTask).setSource(source).calculate());
-        assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
-    }
 
     @Test
     public void testCalculate_desktopFirstPolicy_taskNull_requestFullscreen_bypassesPolicy() {
@@ -2621,7 +2580,6 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
     public void testCalculate_desktopFirstPolicy_taskNull_multipleLaunchRoots_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
@@ -2647,7 +2605,6 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX)
     public void testCalculate_desktopFirstPolicy_multipleLaunchRoots_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
         when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();

@@ -459,45 +459,43 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             }
         }
 
-        if (DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX.isTrue()) {
-            final Task launchRootCandidateFreeform = taskDisplayArea.getLaunchRootTask(
-                    WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD,
-                    /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
-            );
+        final Task launchRootCandidateFreeform = taskDisplayArea.getLaunchRootTask(
+                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD,
+                /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
+        );
 
-            final Task launchRootCandidateUndefined = taskDisplayArea.getLaunchRootTask(
-                    WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_STANDARD,
-                    /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
-            );
-            if (launchRootCandidateFreeform != launchRootCandidateUndefined
-                    && launchRootCandidateUndefined != null
-                    && launchRootCandidateUndefined.mCreatedByOrganizer) {
-                // If a different launch root for WINDOWING_MODE_UNDEFINED is available, use it.
-                // This usually happens on CTS runs with TestTaskOrganizer.
-                Slog.w(TAG, "Multiple launch root detected. Skip entering desktop for " + task
-                        + ", launchRootCandidateUndefined=" + launchRootCandidateUndefined
-                        + ", launchRootCandidateFreeform=" + launchRootCandidateFreeform);
-                appendLog("desktop-first-but-undefined-launch-root-exists");
-                return WINDOWING_MODE_UNDEFINED;
+        final Task launchRootCandidateUndefined = taskDisplayArea.getLaunchRootTask(
+                WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_STANDARD,
+                /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
+        );
+        if (launchRootCandidateFreeform != launchRootCandidateUndefined
+                && launchRootCandidateUndefined != null
+                && launchRootCandidateUndefined.mCreatedByOrganizer) {
+            // If a different launch root for WINDOWING_MODE_UNDEFINED is available, use it.
+            // This usually happens on CTS runs with TestTaskOrganizer.
+            Slog.w(TAG, "Multiple launch root detected. Skip entering desktop for " + task
+                    + ", launchRootCandidateUndefined=" + launchRootCandidateUndefined
+                    + ", launchRootCandidateFreeform=" + launchRootCandidateFreeform);
+            appendLog("desktop-first-but-undefined-launch-root-exists");
+            return WINDOWING_MODE_UNDEFINED;
+        }
+
+        final boolean isAnyDeskActive = launchRootCandidateFreeform != null
+                && launchRootCandidateFreeform.mCreatedByOrganizer
+                && launchRootCandidateFreeform.getWindowingMode() == WINDOWING_MODE_FREEFORM;
+        final boolean isHomeVisible = taskDisplayArea.getDisplayContent()
+                .getTask(t -> t.isActivityTypeHome() && t.isVisibleRequested()) != null;
+        if (Flags.enableDesktopFirstPolicyNoActiveDeskBugfix()) {
+            final boolean isCrossAppLaunch = activity != null
+                    && !activity.launchedFromSystemSurface();
+            if (!isAnyDeskActive && !isHomeVisible && isCrossAppLaunch) {
+                appendLog("desktop-first-but-fullscreen-cross-app-launch");
+                return WINDOWING_MODE_FULLSCREEN;
             }
-
-            final boolean isAnyDeskActive = launchRootCandidateFreeform != null
-                    && launchRootCandidateFreeform.mCreatedByOrganizer
-                    && launchRootCandidateFreeform.getWindowingMode() == WINDOWING_MODE_FREEFORM;
-            final boolean isHomeVisible = taskDisplayArea.getDisplayContent()
-                    .getTask(t -> t.isActivityTypeHome() && t.isVisibleRequested()) != null;
-            if (Flags.enableDesktopFirstPolicyNoActiveDeskBugfix()) {
-                final boolean isCrossAppLaunch = activity != null
-                        && !activity.launchedFromSystemSurface();
-                if (!isAnyDeskActive && !isHomeVisible && isCrossAppLaunch) {
-                    appendLog("desktop-first-but-fullscreen-cross-app-launch");
-                    return WINDOWING_MODE_FULLSCREEN;
-                }
-            } else {
-                if (!isAnyDeskActive && !isHomeVisible) {
-                    appendLog("desktop-first-but-fullscreen-visible");
-                    return WINDOWING_MODE_FULLSCREEN;
-                }
+        } else {
+            if (!isAnyDeskActive && !isHomeVisible) {
+                appendLog("desktop-first-but-fullscreen-visible");
+                return WINDOWING_MODE_FULLSCREEN;
             }
         }
 

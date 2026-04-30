@@ -5204,29 +5204,27 @@ class DesktopTasksController(
             return false
         }
 
-        if (DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_TOP_FULLSCREEN_BUGFIX.isTrue) {
-            val anyDeskActive = repository.isAnyDeskActive(targetDisplayId)
-            val focusedTask =
-                shellTaskOrganizer.getRunningTaskInfo(
-                    focusTransitionObserver.getFocusedTaskIdOnDisplay(targetDisplayId)
-                )
-            val isFullscreenFocused = focusedTask?.isFullscreen == true
-            val isNonHomeFocused = focusedTask?.activityType != ACTIVITY_TYPE_HOME
-            logV(
-                "shouldForceEnterDesktopByDesktopFirstPolicy: anyDeskActive=%b " +
-                    "isFullscreenFocused=%b isNonHomeFocused=%b",
-                anyDeskActive,
-                isFullscreenFocused,
-                isNonHomeFocused,
+        val anyDeskActive = repository.isAnyDeskActive(targetDisplayId)
+        val focusedTask =
+            shellTaskOrganizer.getRunningTaskInfo(
+                focusTransitionObserver.getFocusedTaskIdOnDisplay(targetDisplayId)
             )
-            if (isDesktopFirst && !anyDeskActive && isFullscreenFocused && isNonHomeFocused) {
-                logV(
-                    "shouldForceEnterDesktopByDesktopFirstPolicy: no switch as the other " +
-                        "fullscreen task is focused on desktop-first display#%d",
-                    targetDisplayId,
-                )
-                return false
-            }
+        val isFullscreenFocused = focusedTask?.isFullscreen == true
+        val isNonHomeFocused = focusedTask?.activityType != ACTIVITY_TYPE_HOME
+        logV(
+            "shouldForceEnterDesktopByDesktopFirstPolicy: anyDeskActive=%b " +
+                "isFullscreenFocused=%b isNonHomeFocused=%b",
+            anyDeskActive,
+            isFullscreenFocused,
+            isNonHomeFocused,
+        )
+        if (isDesktopFirst && !anyDeskActive && isFullscreenFocused && isNonHomeFocused) {
+            logV(
+                "shouldForceEnterDesktopByDesktopFirstPolicy: no switch as the other " +
+                    "fullscreen task is focused on desktop-first display#%d",
+                targetDisplayId,
+            )
+            return false
         }
 
         if (isDesktopFirst && isFullscreenRelaunch(openingTask, requestType)) {

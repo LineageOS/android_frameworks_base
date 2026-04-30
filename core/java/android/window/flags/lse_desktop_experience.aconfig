@@ -348,16 +348,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_first_top_fullscreen_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Fix desktop-first policy for the case where any fullscreen app is focused."
-    bug: "431066262"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_focus_observer_pipeline_fix"
     namespace: "lse_desktop_experience"
     description: "Fixes focus transition observer event pipeline for non-desktop builds."
