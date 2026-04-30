@@ -860,14 +860,19 @@ class DesktopTilingWindowDecoration(
         desktopTilingDividerWindowManager?.onThemeChange()
     }
 
-    fun onDensityChanged(
-        newConfig: Configuration,
+    fun onDisplayLayoutChanged(
+        newConfig: Configuration?,
         oldStableBounds: Rect,
         newToOldDpiRatio: Double,
     ) {
         updateTiledAppsBounds(oldStableBounds, newToOldDpiRatio)
         desktopTilingDividerWindowManager?.release()
-        desktopTilingDividerWindowManager = initTilingManagerForDisplay(displayId, newConfig)
+        // If there is a new configuration, use it. If not, it's possible no display change -
+        // re-use what we had.
+        val config = newConfig ?: leftTaskResizingHelper?.taskInfo?.configuration
+        if (config != null) {
+            desktopTilingDividerWindowManager = initTilingManagerForDisplay(displayId, config)
+        }
     }
 
     override fun onDisplayConfigurationChanged(displayId: Int, config: Configuration?) {
