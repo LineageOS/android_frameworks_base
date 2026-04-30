@@ -54,7 +54,7 @@ abstract class TabTearingDesktopWindowingLimit(val rotation: Rotation = Rotation
     fun setup() {
         Assume.assumeTrue(desktopConfig.maxTaskLimit > 0)
 
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
 
         mailAppDesktopHelper.enterDesktopMode(wmHelper, device)
         calculatorHelper.launchViaIntent(wmHelper)

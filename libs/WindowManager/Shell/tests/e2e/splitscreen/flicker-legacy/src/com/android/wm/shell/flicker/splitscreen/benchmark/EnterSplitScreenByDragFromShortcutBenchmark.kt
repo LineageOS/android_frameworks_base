@@ -39,12 +39,12 @@ abstract class EnterSplitScreenByDragFromShortcutBenchmark(override val flicker:
     SplitScreenBase(flicker) {
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isLargeScreen)
+        Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
     }
 
     @After
     fun after() {
-        tapl.enableBlockTimeout(false)
+        tapl.launcherProcessInfo.enableBlockTimeout(false)
     }
 
     protected val thisTransition: FlickerBuilder.() -> Unit = {
@@ -52,10 +52,10 @@ abstract class EnterSplitScreenByDragFromShortcutBenchmark(override val flicker:
             tapl.goHome()
             SplitScreenUtils.createShortcutOnHotseatIfNotExist(tapl, secondaryApp.appName)
             primaryApp.launchViaIntent(wmHelper)
-            tapl.enableBlockTimeout(true)
+            tapl.launcherProcessInfo.enableBlockTimeout(true)
         }
         transitions {
-            tapl.showTaskbarIfHidden()
+            tapl.launcherProcessInfo.showTaskbarIfHidden()
             tapl.launchedAppState.taskbar
                 .getAppIcon(secondaryApp.appName)
                 .openDeepShortcutMenu()

@@ -105,7 +105,7 @@ internal object BubbleFlickerTestHelper {
                     }
                 }
                 FROM_TASK_BAR -> {
-                    tapl.showTaskbarIfHidden()
+                    tapl.launcherProcessInfo.showTaskbarIfHidden()
                     tapl.launchedAppState.assertTaskbarVisible()
                     tapl.launchedAppState.taskbar.getAppIcon(appName)
                 }
@@ -135,7 +135,7 @@ internal object BubbleFlickerTestHelper {
         taskBarAppIcon.dragToBubbleBarLocation(false /* isBubbleBarLeftDropTarget */)
 
         waitAndAssertBubbleAppInExpandedState(testApp, wmHelper)
-        if (tapl.isTransientTaskbar) {
+        if (tapl.launcherProcessInfo.isTransientTaskbar) {
             // Transient taskbar is stashed when bubble bar expands
             tapl.launchedAppState.assertTaskbarHidden()
         }
@@ -267,7 +267,7 @@ internal object BubbleFlickerTestHelper {
         uiDevice: UiDevice,
         wmHelper: WindowManagerStateHelper,
     ) {
-        if (tapl.isLargeScreen) {
+        if (tapl.launcherProcessInfo.isLargeScreen) {
             expandBubbleAppViaBubbleBar(testApp, uiDevice, wmHelper)
         } else {
             expandBubbleAppViaTapOnBubbleStack(testApp, wmHelper)
@@ -387,7 +387,7 @@ internal object BubbleFlickerTestHelper {
      */
     fun dismissAllBubbles(tapl: LauncherInstrumentation, wmHelper: WindowManagerStateHelper) {
         Root.get().verifyNoExpandedBubbleIsVisible()
-        if (tapl.isLargeScreen) {
+        if (tapl.launcherProcessInfo.isLargeScreen) {
             Root.get().bubbleBar.dragToDismiss()
         } else {
             Root.get().selectedBubble.dismiss()
@@ -497,7 +497,7 @@ internal object BubbleFlickerTestHelper {
                 .bubbles
                 .stream()
                 .mapToInt { bubbleIcon: Bubble ->
-                    if (tapl.isLargeScreen && !Flags.enableBubbleBar()) {
+                    if (tapl.launcherProcessInfo.isLargeScreen && !Flags.enableBubbleBar()) {
                         // For large screen devices without bubble bar, the bubble icons are aligned
                         // vertically.
                         bubbleIcon.visibleCenter.x

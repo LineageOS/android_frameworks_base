@@ -52,7 +52,9 @@ abstract class DragDividerToResizeBenchmark(override val flicker: FlickerTest) :
 
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isLargeScreen || !flicker.scenario.isLandscapeOrSeascapeAtStart)
+        Assume.assumeTrue(
+            tapl.launcherProcessInfo.isLargeScreen || !flicker.scenario.isLandscapeOrSeascapeAtStart
+        )
     }
 
     companion object {

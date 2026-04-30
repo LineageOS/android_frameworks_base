@@ -49,7 +49,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
     fun setup() {
         // TODO: b/349075982 - Remove once launcher rotation and checks are stable.
         tapl.expectedRotationCheckEnabled = false
-        tapl.setEnableRotation(true)
+        tapl.launcherProcessInfo.setEnableRotation(true)
         tapl.setExpectedRotation(rotation.value)
 
         SplitScreenUtils.enterSplit(wmHelper, tapl, device, primaryApp, secondaryApp, rotation)
@@ -57,7 +57,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
     @Test
     open fun dismissSplitScreenByDivider() {
-        if (tapl.isLargeScreen) {
+        if (tapl.launcherProcessInfo.isLargeScreen) {
             SplitScreenUtils.dragDividerToDismissSplit(
                 device,
                 wmHelper,

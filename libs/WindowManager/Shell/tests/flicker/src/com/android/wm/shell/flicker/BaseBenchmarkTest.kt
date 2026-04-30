@@ -42,7 +42,7 @@ constructor(
     @FlickerBuilderProvider
     open fun buildFlicker(): FlickerBuilder {
         return FlickerBuilder(instrumentation).apply {
-            setup { flicker.scenario.setIsTablet(tapl.isLargeScreen) }
+            setup { flicker.scenario.setIsTablet(tapl.launcherProcessInfo.isLargeScreen) }
             transition()
         }
     }

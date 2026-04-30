@@ -87,7 +87,7 @@ class ExpandBubbleViaBubbleStackTest(navBar: NavBar) :
     @get:Rule(order = 1)
     val assumptionRule =
         AssumptionRule(
-            condition = { !tapl.isLargeScreen },
+            condition = { !tapl.launcherProcessInfo.isLargeScreen },
             message = "This test is for compact phones",
         )
 

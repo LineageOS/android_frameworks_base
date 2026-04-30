@@ -50,7 +50,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
     @Before
     fun setup() {
-        Assume.assumeTrue(tapl.isLargeScreen)
+        Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
 
         MultiWindowUtils.executeShellCommand(
             instrumentation,
@@ -63,7 +63,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
         // TODO: b/349075982 - Remove once launcher rotation and checks are stable.
         tapl.expectedRotationCheckEnabled = false
-        tapl.setEnableRotation(true)
+        tapl.launcherProcessInfo.setEnableRotation(true)
         tapl.setExpectedRotation(rotation.value)
 
         primaryApp.launchViaIntent(wmHelper)

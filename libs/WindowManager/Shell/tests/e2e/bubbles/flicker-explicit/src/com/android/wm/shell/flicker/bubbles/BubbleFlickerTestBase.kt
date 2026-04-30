@@ -92,7 +92,7 @@ abstract class BubbleFlickerTestBase : BubbleFlickerSubjects {
     override val isGesturalNavBar = tapl.navigationModel == NavigationModel.ZERO_BUTTON
 
     /** Indicates whether the device has a large screen. */
-    override val isLargeScreen = tapl.isLargeScreen
+    override val isLargeScreen = tapl.launcherProcessInfo.isLargeScreen
 
     /**
      * The app used in flicker tests to verify with.

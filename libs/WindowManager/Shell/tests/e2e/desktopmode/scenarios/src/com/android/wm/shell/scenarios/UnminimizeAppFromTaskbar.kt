@@ -45,7 +45,7 @@ abstract class UnminimizeAppFromTaskbar(val rotation: Rotation = Rotation.ROTATI
     @Before
     fun setup() {
         testApp.enterDesktopMode(wmHelper, device)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         calculatorApp.launchViaIntent(wmHelper)
         calculatorApp.minimizeDesktopApp(wmHelper, device)
     }

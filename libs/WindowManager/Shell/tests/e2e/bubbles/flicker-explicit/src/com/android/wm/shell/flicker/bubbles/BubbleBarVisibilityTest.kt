@@ -95,7 +95,7 @@ class BubbleBarVisibilityTest : BubbleFlickerTestBase(), BubbleAlwaysVisibleTest
                     Root.get().verifyBubbleBarIsHidden()
                 },
                 transition = {
-                    tapl.showTaskbarIfHidden()
+                    tapl.launcherProcessInfo.showTaskbarIfHidden()
                     // Checks the bubble bar is visible
                     Root.get().bubbleBar
 
@@ -120,7 +120,10 @@ class BubbleBarVisibilityTest : BubbleFlickerTestBase(), BubbleAlwaysVisibleTest
         AssumptionRule(
             // Bubble and task bar are only enabled on large screen devices.
             // Only transient task bar can show/hide.
-            condition = { tapl.isLargeScreen && tapl.isTransientTaskbar },
+            condition = {
+                tapl.launcherProcessInfo.isLargeScreen &&
+                    tapl.launcherProcessInfo.isTransientTaskbar
+            },
             message = "This test is for large screen devices with transient taskbar",
         )
 

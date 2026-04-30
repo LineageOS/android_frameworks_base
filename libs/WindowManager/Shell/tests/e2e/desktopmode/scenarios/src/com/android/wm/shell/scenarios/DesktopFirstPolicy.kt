@@ -214,7 +214,7 @@ abstract class DesktopFirstPolicy(
     private fun triggerLaunchFromSource() {
         when (launchSource) {
             LaunchSource.TASKBAR_ICON -> {
-                tapl.showTaskbarIfHidden()
+                tapl.launcherProcessInfo.showTaskbarIfHidden()
                 tapl.launchedAppState.taskbar
                     .getAppIcon(targetApp.appName)
                     .launch(targetApp.packageName)
@@ -231,7 +231,7 @@ abstract class DesktopFirstPolicy(
                         .getAppIcon(targetApp.appName)
                         .launch(targetApp.packageName)
                 } else {
-                    tapl.showTaskbarIfHidden()
+                    tapl.launcherProcessInfo.showTaskbarIfHidden()
                     tapl.launchedAppState.taskbar
                         .openAllApps()
                         .getAppIcon(targetApp.appName)

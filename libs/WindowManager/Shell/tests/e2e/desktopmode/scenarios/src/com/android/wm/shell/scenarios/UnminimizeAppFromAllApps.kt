@@ -45,7 +45,7 @@ abstract class UnminimizeAppFromAllApps(val rotation: Rotation = Rotation.ROTATI
     @Before
     fun setup() {
         testApp.enterDesktopMode(wmHelper, device)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         mailApp.launchViaIntent(wmHelper)
         mailApp.minimizeDesktopApp(wmHelper, device)
     }

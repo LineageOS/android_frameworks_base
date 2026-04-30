@@ -58,7 +58,7 @@ abstract class MinimizeWindowOnAppOpen : TestScenarioBase() {
     @Before
     fun setup() {
         Assume.assumeTrue(maxNum > 0)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         testAppDesktopHelper.enterDesktopMode(wmHelper, device)
     }
 

@@ -50,7 +50,9 @@ abstract class TransparentBaseAppCompat(flicker: FlickerTest) : BaseTest(flicker
 
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isLargeScreen && letterboxRule.isIgnoreOrientationRequest)
+        Assume.assumeTrue(
+            tapl.launcherProcessInfo.isLargeScreen && letterboxRule.isIgnoreOrientationRequest
+        )
     }
 
     protected fun FlickerTestData.waitAndGetLaunchTransparent(): UiObject2? =

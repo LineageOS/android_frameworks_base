@@ -47,7 +47,7 @@ abstract class FocusAppFromTaskbar(val rotation: Rotation = Rotation.ROTATION_0)
         browserApp.launchViaIntent(wmHelper)
         browserAppHelper.closePopupsIfNeeded(device)
         browserApp.enterDesktopMode(wmHelper, device)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         testApp.launchViaIntent(wmHelper)
     }
 
