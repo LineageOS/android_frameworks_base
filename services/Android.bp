@@ -507,6 +507,8 @@ non_updatable_exportable_droidstubs {
     defaults: [
         "services-stubs-default",
     ],
+    aconfig_declarations: ["framework-minus-apex-aconfig-declarations"],
+    annotations_enabled: true,
     check_api: {
         // Use the compatibility check properties to supply the previously released API to which
         // flagged APIs can be reverted but disable the compatibility check as it is not required.
