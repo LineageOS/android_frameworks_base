@@ -333,6 +333,11 @@ public final class NotificationRecord {
     private boolean mShouldBreakthroughAllModes = false;
     private int mBreakthroughAllModesReason = 0;
 
+    // The set of mode IDs that this rule should be permitted to break through, and the rule(s)
+    // that provided the corresponding adjustment(s).
+    private ArraySet<String> mModeBreakthroughIds;
+    private List<Integer> mModeBreakthroughIdsReasons;
+
     public NotificationRecord(Context context, StatusBarNotification sbn,
             NotificationChannel channel) {
         this.sbn = sbn;
@@ -742,6 +747,11 @@ public final class NotificationRecord {
         pw.println(prefix + "bundleType=" + getBundleType());
         pw.println(prefix + "mShouldBreakthroughAllModes=" + mShouldBreakthroughAllModes);
         pw.println(prefix + "mBreakthroughAllModesReason=" + mBreakthroughAllModesReason);
+        if (getModeBreakthroughIds() != null && mModeBreakthroughIdsReasons != null) {
+            pw.println(prefix + "mModeBreakthroughIds=" + TextUtils.join(",",
+                    getModeBreakthroughIds()));
+            pw.println(prefix + "mModeBreakthroughIdsReasons=" + mModeBreakthroughIdsReasons);
+        }
     }
 
     private void dumpNotification(PrintWriter pw, String prefix, Notification notification,
@@ -904,7 +914,8 @@ public final class NotificationRecord {
         mLight = calculateLights();
         mShouldBreakthroughAllModes = false;
         mBreakthroughAllModesReason = 0;
-        // TODO(b/479575690): implement modes integration for specific mode IDs
+        mModeBreakthroughIds = null;
+        mModeBreakthroughIdsReasons = null;
     }
 
     public Adjustment getMatchingRulesAdjustment() {
@@ -1137,7 +1148,11 @@ public final class NotificationRecord {
                 if (nmContextualDisplayLaunch()
                         && signals.containsKey(KEY_MODE_BREAKTHROUGH_LIST)
                         && !keysToSkip.contains(KEY_MODE_BREAKTHROUGH_LIST)) {
-                    // TODO(b/479575690): implement modes integration
+                    List<String> modeIds = signals.getStringArrayList(KEY_MODE_BREAKTHROUGH_LIST);
+                    mergeModeBreakthroughIds(modeIds, adjustment.getOriginatingRuleId());
+                    EventLogTags.writeNotificationAdjusted(getKey(), KEY_MODE_BREAKTHROUGH_LIST,
+                            modeIds.toString());
+                    signals.remove(KEY_MODE_BREAKTHROUGH_LIST);
                 }
                 if (nmContextualDisplayLaunch()
                         && signals.containsKey(KEY_SOUND)
@@ -1337,6 +1352,46 @@ public final class NotificationRecord {
      */
     public boolean shouldBreakthroughAllModes() {
         return mShouldBreakthroughAllModes;
+    }
+
+    /**
+     * Merge the given list of mode IDs into the list of modes that this record can break through.
+     * This list contains all modes specified by any of the NotificationRules this record matches.
+     */
+    @VisibleForTesting
+    public void mergeModeBreakthroughIds(List<String> modeIds, int ruleId) {
+        // initialize if not already
+        if (mModeBreakthroughIds == null) {
+            mModeBreakthroughIds = new ArraySet<>();
+        }
+        mModeBreakthroughIds.addAll(modeIds);
+
+        if (mModeBreakthroughIdsReasons == null) {
+            mModeBreakthroughIdsReasons = new ArrayList<>();
+        }
+        mModeBreakthroughIdsReasons.add(ruleId);
+    }
+
+    // Get the set of modes this record should be permitted to break through.
+    ArraySet<String> getModeBreakthroughIds() {
+        return mModeBreakthroughIds;
+    }
+
+    /**
+     * Returns whether this notification should break through the provided list of active mode IDs.
+     * This will be true if *all* of the currently-active modes are in the list of modes this
+     * notification should break through. This method does not take into account whether the
+     * record should break through all modes; for that, use {@link #shouldBreakthroughAllModes}.
+     *
+     * Returns false if either specified mode breakthrough IDs or activeModes is null or empty:
+     * given insufficient information, the modes list should not be used to factor into whether a
+     * record should break through or be intercepted.
+     */
+    public boolean shouldBreakthroughActiveModes(@Nullable List<String> activeModes) {
+        if (mModeBreakthroughIds == null || activeModes == null || activeModes.isEmpty()) {
+            return false;
+        }
+        return mModeBreakthroughIds.containsAll(activeModes);
     }
 
     public CharSequence getImportanceExplanation() {

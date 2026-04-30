@@ -69,6 +69,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 
+import java.util.List;
+
 @SmallTest
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
@@ -189,7 +191,7 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
         when(r.getSbn().getPackageName()).thenReturn("bananas");
         Policy policy = new Policy(0, 0, 0, Policy.getAllSuppressedVisualEffects());
 
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_OFF, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_OFF, policy, r, null));
     }
 
     @Test
@@ -199,10 +201,10 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
         when(r.getSbn().getPackageName()).thenReturn("bananas");
         Policy policy = new Policy(0, 0, 0, Policy.getAllSuppressedVisualEffects(), 0);
 
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_NO_INTERRUPTIONS, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_NO_INTERRUPTIONS, policy, r, null));
 
         r.setCriticality(CRITICALITY_LOW);
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_NO_INTERRUPTIONS, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_NO_INTERRUPTIONS, policy, r, null));
     }
 
     @Test
@@ -220,7 +222,8 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
         Policy policy = new Policy(
                 PRIORITY_CATEGORY_CONVERSATIONS, 0, 0, 0, CONVERSATION_SENDERS_ANYONE);
 
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
     }
 
     @Test
@@ -238,7 +241,8 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
         Policy policy = new Policy(
                 PRIORITY_CATEGORY_CONVERSATIONS, 0, 0, 0, CONVERSATION_SENDERS_IMPORTANT);
 
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
     }
 
     @Test
@@ -255,7 +259,8 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
         Policy policy = new Policy(
                 PRIORITY_CATEGORY_CONVERSATIONS, 0, 0, 0, CONVERSATION_SENDERS_IMPORTANT);
 
-        assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
     }
 
     @Test
@@ -272,7 +277,8 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
         Policy policy =
                 new Policy(PRIORITY_CATEGORY_CONVERSATIONS, 0, 0, 0, CONVERSATION_SENDERS_NONE);
 
-        assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
     }
 
     @Test
@@ -291,7 +297,8 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
                 new Policy(PRIORITY_CATEGORY_CALLS,
                         PRIORITY_SENDERS_ANY, 0, 0, CONVERSATION_SENDERS_NONE);
 
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
     }
 
     @Test
@@ -310,7 +317,8 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
                 new Policy(PRIORITY_CATEGORY_MESSAGES,
                         0, PRIORITY_SENDERS_ANY, 0, CONVERSATION_SENDERS_NONE);
 
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
     }
 
     @Test
@@ -328,19 +336,21 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
 
         // make sure that a record with the phone number in extras is correctly allowed through
         NotificationRecord r = getCallRecordWithPeopleInfo(callNumber, null);
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
 
         // make sure that a record with the phone number in the phone numbers array is also
         // allowed through
         NotificationRecord r2 = getCallRecordWithPeopleInfo(new String[]{"some_contact_uri"},
                 new ArraySet<>(new String[]{"12345678910"}));
         assertFalse(mZenModeFiltering.shouldIntercept(
-                ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r2));
+                ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r2, null));
 
         // A record with the phone number in neither of the above should be intercepted
         NotificationRecord r3 = getCallRecordWithPeopleInfo(new String[]{"tel:10987654321"},
                 new ArraySet<>(new String[]{"15555555555"}));
-        assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r3));
+        assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r3,
+                null));
     }
 
     @Test
@@ -500,13 +510,15 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
         Policy policy = config.toNotificationPolicy(new ZenPolicy.Builder()
                 .allowPriorityChannels(true)
                 .build());
-        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertFalse(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
 
         // Now create a policy which does not allow priority channels:
         policy = config.toNotificationPolicy(new ZenPolicy.Builder()
                 .allowPriorityChannels(false)
                 .build());
-        assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r));
+        assertTrue(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy, r,
+                null));
     }
 
     @Test
@@ -520,6 +532,24 @@ public class ZenModeFilteringTest extends ModeBaseTestCase {
 
         // record should still not be intercepted
         assertThat(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy,
-                r)).isFalse();
+                r, null)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testRecordModeBreakthroughList() {
+        NotificationRecord r = getNotificationRecord();
+        r.mergeModeBreakthroughIds(List.of("mode_name", "another_mode"), 101);
+
+        // Policy that doesn't allow anything through
+        Policy policy = new Policy(0, 0, 0, Policy.getAllSuppressedVisualEffects());
+
+        // list of active modes is contained in the list: allow breakthrough
+        assertThat(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy,
+                r, List.of("mode_name"))).isFalse();
+
+        // other modes also active: intercept (don't allow breakthrough)
+        assertThat(mZenModeFiltering.shouldIntercept(ZEN_MODE_IMPORTANT_INTERRUPTIONS, policy,
+                r, List.of("yet_another_mode"))).isTrue();
     }
 }
