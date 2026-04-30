@@ -5742,8 +5742,14 @@
     <!-- If the sensor that silences alerts is available or not. -->
     <bool name="config_silenceSensorAvailable">false</bool>
 
-    <!-- Enable Zram writeback feature to allow unused pages in zram be written to flash. -->
+    <!-- Enable Zram writeback feature to allow unused pages in zram be written to flash.
+         This toggle is for the per-page idle page writeback feature. -->
     <bool name="config_zramWriteback">false</bool>
+
+    <!-- Force enable Zram writeback feature.
+         This toggle is for the "per-process" zram writeback feature.
+         This allows OEMs to enable the feature without relying on server-side phenotype flags. -->
+    <bool name="config_zramWritebackPerProcessForceEnabled">false</bool>
 
     <!-- Whether cbrs is supported on the device or not -->
     <bool translatable="false" name="config_cbrs_supported">false</bool>

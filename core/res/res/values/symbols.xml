@@ -4665,6 +4665,7 @@
   <java-symbol type="bool" name="config_silenceSensorAvailable" />
 
   <java-symbol type="bool" name="config_zramWriteback" />
+  <java-symbol type="bool" name="config_zramWritebackPerProcessForceEnabled" />
 
   <!-- For CBRS -->
   <java-symbol type="bool" name="config_cbrs_supported" />

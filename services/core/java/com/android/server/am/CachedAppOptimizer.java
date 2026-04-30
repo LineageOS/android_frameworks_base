@@ -570,6 +570,7 @@ public class CachedAppOptimizer {
             DEFAULT_COMPACT_THROTTLE_MAX_OOM_ADJ;
     @GuardedBy("mPhenotypeFlagLock")
     @VisibleForTesting volatile boolean mZramWritebackEnabled = DEFAULT_ZRAM_WRITEBACK_ENABLED;
+    @VisibleForTesting final boolean mZramWritebackPerProcessForceEnabled;
     @GuardedBy("mPhenotypeFlagLock")
     @VisibleForTesting volatile long mZramWritebackWaitSeconds =
             DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS;
@@ -671,6 +672,8 @@ public class CachedAppOptimizer {
         mDefaultFreezerDebounceTimeout = res.getInteger(
             com.android.internal.R.integer.config_defaultFreezerDebounceTimeout);
         mFreezerDebounceTimeout = mDefaultFreezerDebounceTimeout;
+        mZramWritebackPerProcessForceEnabled = res.getBoolean(
+                com.android.internal.R.bool.config_zramWritebackPerProcessForceEnabled);
 
         // This must be done exactly once, and as early as possible so that system_server can open
         // the singleton binder netlink socket.  mBinderMonitorEnabled will be false in test
@@ -783,6 +786,8 @@ public class CachedAppOptimizer {
             pw.println("  " + KEY_COMPACT_PROC_STATE_THROTTLE + "="
                     + Arrays.toString(mProcStateThrottle.toArray(new Integer[0])));
         }
+        pw.println("  config_zramWritebackPerProcessForceEnabled="
+                + mZramWritebackPerProcessForceEnabled);
 
         if (mCompactStatsManager != null) {
             // Compaction stats manager only exists when compaction is enabled.
@@ -1797,7 +1802,14 @@ public class CachedAppOptimizer {
 
     private void maybeWritebackZram(ProcessRecord app, int pid, String processName,
             String packageName, int uid, long zramUsedDeltaKb, boolean hasActivities) {
-        final boolean zramWritebackEnabled = Flags.enableZramWriteback() && mZramWritebackEnabled;
+        // The per-process zram writeback feature is controlled by a few toggles:
+        // 1. Flags.enableZramWriteback: aconfig flag for trunk stable rollout
+        // 2. mZramWritebackEnabled: phenotype flag for server controlled experiment
+        // Both of the above need to be enabled for the feature to be turned on,
+        // alternatively OEMs could force enabling the feature via the 3rd
+        // toggle: resource overlay named mPerProcessZramWritebackForceEnabled.
+        final boolean zramWritebackEnabled = mZramWritebackPerProcessForceEnabled
+                || (Flags.enableZramWriteback() && mZramWritebackEnabled);
         if (DEBUG_WRITEBACK) {
             Slog.i(
                 TAG_AM,
@@ -1806,6 +1818,8 @@ public class CachedAppOptimizer {
                         + Flags.enableZramWriteback()
                         + " enableZramWriteback(deviceConfig): "
                         + mZramWritebackEnabled
+                        + " enableZramWriteback(resourceOverlay): "
+                        + mZramWritebackPerProcessForceEnabled
                         + " processName: "
                         + processName
                         + " pid: "
@@ -3044,7 +3058,8 @@ public class CachedAppOptimizer {
         if (reason != UNFREEZE_REASON_ACTIVITY) {
             return;
         }
-        final boolean zramWritebackEnabled = Flags.enableZramWriteback() && mZramWritebackEnabled;
+        final boolean zramWritebackEnabled = mZramWritebackPerProcessForceEnabled
+                || (Flags.enableZramWriteback() && mZramWritebackEnabled);
         if (!zramWritebackEnabled) {
             return;
         }

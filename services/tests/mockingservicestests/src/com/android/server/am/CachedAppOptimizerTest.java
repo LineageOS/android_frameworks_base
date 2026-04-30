@@ -207,6 +207,7 @@ public final class CachedAppOptimizerTest {
                     CachedAppOptimizer.DEFAULT_COMPACT_THROTTLE_MAX_OOM_ADJ);
             assertThat(mCachedAppOptimizerUnderTest.mZramWritebackEnabled).isEqualTo(
                     CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_ENABLED);
+            assertThat(mCachedAppOptimizerUnderTest.mZramWritebackPerProcessForceEnabled).isFalse();
         }
 
 
@@ -869,6 +870,23 @@ public final class CachedAppOptimizerTest {
                 new long[]{/*totalRSS*/ 9000, /*fileRSS*/ 9000, /*anonRSS*/ 11000, /*swap*/9000};
         verifyZramWriteback(rssAfter, /*hasActivities*/ true, /*supportsZramOps*/ true,
                 /*shouldBeCalled*/ false);
+    }
+
+    @Test
+    public void zramWritebackEnabledByForceConfig() throws Exception {
+        initActivityManagerService();
+
+        // Use reflection to set the final private field for testing
+        java.lang.reflect.Field field = CachedAppOptimizer.class.getDeclaredField(
+                "mZramWritebackPerProcessForceEnabled");
+        field.setAccessible(true);
+        field.set(mCachedAppOptimizerUnderTest, true);
+
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_ENABLED, "false", true);
+        long[] rssAfter =
+                new long[]{/*totalRSS*/ 9000, /*fileRSS*/ 9000, /*anonRSS*/ 11000, /*swap*/9000};
+        verifyZramWriteback(rssAfter, /*hasActivities*/ true, /*supportsZramOps*/ true,
+                /*shouldBeCalled*/ true);
     }
 
     @SuppressWarnings("GuardedBy")
