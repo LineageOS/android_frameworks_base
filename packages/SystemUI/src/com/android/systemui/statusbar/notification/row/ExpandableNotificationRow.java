@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.notification.row;
 
-import static android.app.Flags.enableAutomationNotificationUi;
 import static android.app.Notification.Action.SEMANTIC_ACTION_MARK_CONVERSATION_AS_PRIORITY;
 import static android.view.accessibility.AccessibilityEvent.CONTENT_CHANGE_TYPE_EXPANDED;
 import static android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
@@ -118,6 +117,7 @@ import com.android.systemui.statusbar.notification.SourceType;
 import com.android.systemui.statusbar.notification.collection.BundleEntryAdapter;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.AnyAnimatedNotificationBackgroundUi;
 import com.android.systemui.statusbar.notification.collection.provider.NotificationDismissibilityProvider;
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManager;
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
@@ -272,7 +272,6 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private String mLoggingKey;
     private String mKey;
     private NotificationGuts mGuts;
-    private NotificationEntry mEntry;
     private EntryAdapter mEntryAdapter;
     private boolean mIsBundle;
     private String mAppName;
@@ -371,9 +370,6 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     // indicates when this view was first attached to a window
     // this value will reset when the view is completely removed from the shade (ie: filtered out)
     private long initializationTime = -1;
-
-    // Checks whether this notification is eligible for the animated background.
-    private NotificationUiEligibilityChecker mNotificationUiEligibilityChecker;
     // Used to create a {@link AnimatedNotificationBackground}
     private Optional<AnimatedNotificationBackgroundProvider>
             mAnimatedNotificationBackgroundProvider;
@@ -565,8 +561,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @VisibleForTesting
     void setAnimatedBackgroundEnabled(boolean enabled) {
-        // TODO: b/484385195 - Also check if the animation notification UI flag is enabled.
-        if (!enableAutomationNotificationUi()) {
+        if (!AnyAnimatedNotificationBackgroundUi.isEnabled()) {
             return;
         }
 
@@ -727,9 +722,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mUpdateSelfBackgroundOnUpdate = false;
             updateBackgroundColorsOfSelf();
         }
-        setAnimatedBackgroundEnabled(
-                mNotificationUiEligibilityChecker.eligibleForAnimatedBackgroundUi(
-                        mEntryAdapter.getSbn()));
+        setAnimatedBackgroundEnabled(mEntryAdapter.isEligibleForAnimatedBackground());
         Trace.endSection();
     }
 
@@ -2294,7 +2287,6 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             NotificationRebindingTracker notificationRebindingTracker,
             BundleInteractionLogger bundleInteractionLogger,
             NotificationActivityStarter notificationActivityStarter,
-            NotificationUiEligibilityChecker notificationUiEligibilityChecker,
             Optional<AnimatedNotificationBackgroundProvider>
                     animatedNotificationBackgroundProvider) {
         mEntryAdapter = entryAdapter;
@@ -2348,7 +2340,6 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mColorUpdateLogger = colorUpdateLogger;
         mDismissibilityProvider = dismissibilityProvider;
         mBundleInteractionLogger = bundleInteractionLogger;
-        mNotificationUiEligibilityChecker = notificationUiEligibilityChecker;
         mAnimatedNotificationBackgroundProvider = animatedNotificationBackgroundProvider;
         // Haptics are handled in the ExpandableNotificationRowController
         setHapticFeedbackEnabled(false);
@@ -4338,8 +4329,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     protected boolean hideBackground() {
+        boolean hasAnimatedBackground =
+                AnyAnimatedNotificationBackgroundUi.isEnabled()
+                        && mAnimatedNotificationBackground != null;
         return mShowNoBackground
-                || (enableAutomationNotificationUi() && mAnimatedNotificationBackground != null)
+                || hasAnimatedBackground
                 || super.hideBackground();
     }
 

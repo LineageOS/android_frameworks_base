@@ -16,7 +16,16 @@
 
 package com.android.systemui.statusbar.notification.row
 
+import android.service.notification.StatusBarNotification
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.notificationUiEligibilityChecker by
-    Kosmos.Fixture { NotificationUiEligibilityCheckerImpl() }
+val Kosmos.fakeNotificationUiEligibilityChecker by
+    Kosmos.Fixture { FakeNotificationUiEligibilityChecker() }
+
+class FakeNotificationUiEligibilityChecker : NotificationUiEligibilityChecker {
+    var isEligible = false
+
+    override fun eligibleForAnimatedBackgroundUi(sbn: StatusBarNotification): Boolean {
+        return isEligible
+    }
+}

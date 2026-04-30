@@ -76,6 +76,7 @@ import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.statusbar.InflationTask;
 import com.android.systemui.statusbar.notification.NmSummarizationAllFlag;
 import com.android.systemui.statusbar.notification.collection.NotifCollection.CancellationReason;
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.AnyAnimatedNotificationBackgroundUi;
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifFilter;
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifPromoter;
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifDismissInterceptor;
@@ -205,6 +206,10 @@ public final class NotificationEntry extends ListEntry {
      * Whether this notification has ever been a non-sticky HUN.
      */
     private boolean mIsDemoted = false;
+
+    /** Whether this notification is eligible to get an animated background. */
+    private boolean mIsEligibleForAnimatedBackground = false;
+
 
     // TODO(b/377565433): maybe store these in NotificationContentModel now that
     //  NotificationRowContentBinderRefactor has been inlined.
@@ -1045,6 +1050,22 @@ public final class NotificationEntry extends ListEntry {
 
     public boolean isHeadsUpEntry() {
         return mIsHeadsUpEntry;
+    }
+
+    /** Returns whether this notification is eligible to get an animated background. */
+    public boolean isEligibleForAnimatedBackground() {
+        if (AnyAnimatedNotificationBackgroundUi.isEnabled()) {
+            return mIsEligibleForAnimatedBackground;
+        } else {
+            return false;
+        }
+    }
+
+    /** Sets whether this notification is eligible to get an animated background. */
+    public void setEligibleForAnimatedBackground(boolean eligible) {
+        if (AnyAnimatedNotificationBackgroundUi.isEnabled()) {
+            mIsEligibleForAnimatedBackground = eligible;
+        }
     }
 
     /** Set whether this notification is currently used to animate a launch. */

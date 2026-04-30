@@ -15,6 +15,8 @@
  */
 package com.android.systemui.statusbar.notification.collection.coordinator
 
+import android.app.Flags.FLAG_ENABLE_ANIMATED_NOTIFICATION_UI
+import android.app.Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI
 import android.app.Notification
 import android.app.Notification.FLAG_FOREGROUND_SERVICE
 import android.app.NotificationChannel.SYSTEM_RESERVED_IDS
@@ -23,6 +25,8 @@ import android.app.PendingIntent
 import android.app.Person
 import android.content.Intent
 import android.graphics.Color
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -44,14 +48,20 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.plugga
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
 import com.android.systemui.statusbar.notification.collection.makeClassifiedConversation
 import com.android.systemui.statusbar.notification.collection.notifPipeline
+import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
 import com.android.systemui.statusbar.notification.domain.interactor.renderNotificationListInteractor
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.promotedNotificationsInteractor
+import com.android.systemui.statusbar.notification.row.DisableAnimatedNotificationUi
+import com.android.systemui.statusbar.notification.row.EnableAnimatedNotificationUi
+import com.android.systemui.statusbar.notification.row.fakeNotificationUiEligibilityChecker
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
-import org.mockito.kotlin.argumentCaptor
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 @SmallTest
@@ -75,10 +85,87 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
             OngoingNotifsCoordinator(
                 kosmos.applicationCoroutineScope,
                 kosmos.promotedNotificationsInteractor,
+                kosmos.fakeNotificationUiEligibilityChecker,
             )
         ongoingNotifsCoordinator.attach(notifPipeline)
         sectioner = ongoingNotifsCoordinator.sectioner
     }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun automationAndAnimationFlagsOff_collectionListenerNotAdded() =
+        kosmos.runTest { verify(notifPipeline, never()).addCollectionListener(any()) }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun automationFlagOn_animatedFlagOff_collectionListenerAdded() =
+        kosmos.runTest { verify(notifPipeline).addCollectionListener(any()) }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    @EnableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun automationFlagOff_animatedFlagOn_collectionListenerNotAdded() =
+        kosmos.runTest { verify(notifPipeline, never()).addCollectionListener(any()) }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun automationAndAnimationFlagsOn_collectionListenerAdded() =
+        kosmos.runTest { verify(notifPipeline).addCollectionListener(any()) }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun animatedBackgroundCollectionListener_onlyAutomationFlagOn_usesChecker_false() =
+        kosmos.runTest {
+            val collectionListener = getNotifListener()
+
+            fakeNotificationUiEligibilityChecker.isEligible = false
+            val entry = buildEntry {}
+            collectionListener.onEntryBind(entry, entry.sbn)
+
+            assertThat(entry.isEligibleForAnimatedBackground).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun animatedBackgroundCollectionListener_onlyAutomationFlagOn_usesChecker_true() =
+        kosmos.runTest {
+            val collectionListener = getNotifListener()
+
+            fakeNotificationUiEligibilityChecker.isEligible = true
+            val entry = buildEntry {}
+            collectionListener.onEntryBind(entry, entry.sbn)
+
+            assertThat(entry.isEligibleForAnimatedBackground).isTrue()
+        }
+
+    @Test
+    @EnableAnimatedNotificationUi
+    fun animatedBackgroundCollectionListener_animationFlagOn_usesChecker_false() =
+        kosmos.runTest {
+            val collectionListener = getNotifListener()
+
+            fakeNotificationUiEligibilityChecker.isEligible = false
+            val entry = buildEntry {}
+            collectionListener.onEntryBind(entry, entry.sbn)
+
+            assertThat(entry.isEligibleForAnimatedBackground).isFalse()
+        }
+
+    @Test
+    @EnableAnimatedNotificationUi
+    fun animatedBackgroundCollectionListener_animationFlagOn_usesChecker_true() =
+        kosmos.runTest {
+            val collectionListener = getNotifListener()
+
+            fakeNotificationUiEligibilityChecker.isEligible = true
+            val entry = buildEntry {}
+            collectionListener.onEntryBind(entry, entry.sbn)
+
+            assertThat(entry.isEligibleForAnimatedBackground).isTrue()
+        }
 
     @Test
     fun testIncludeFGSInSection_importanceDefault() {
@@ -215,6 +302,48 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun animatedAndAutomationFlagOff_doesNotIncludeAnimatedBackgroundInSection() {
+        val entry = buildEntry {}.apply { isEligibleForAnimatedBackground = true }
+
+        assertThat(sectioner.isInSection(entry)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun onlyAutomationFlagOn_includesAnimatedBackgroundInSection() {
+        val entry = buildEntry {}.apply { isEligibleForAnimatedBackground = true }
+
+        assertThat(sectioner.isInSection(entry)).isTrue()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    @EnableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun onlyAnimatedFlagOn_doesNotIncludeAnimatedBackgroundInSection() {
+        val entry = buildEntry {}.apply { isEligibleForAnimatedBackground = true }
+
+        assertThat(sectioner.isInSection(entry)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun bothFlagsOn_includesAnimatedBackgroundInSection() {
+        val entry = buildEntry {}.apply { isEligibleForAnimatedBackground = true }
+
+        assertThat(sectioner.isInSection(entry)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    fun bothFlagsOn_doesNotIncludeNoBackgroundNotificationInSection() {
+        val entry = buildEntry {}.apply { isEligibleForAnimatedBackground = false }
+
+        assertThat(sectioner.isInSection(entry)).isFalse()
+    }
+
+    @Test
     fun promoterSelectsPromotedOngoing() {
         val promoter = getPromoter()
 
@@ -233,6 +362,36 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
         val entry = buildEntry { setFlag(mContext, Notification.FLAG_PROMOTED_ONGOING, false) }
 
         // THEN the entry is NOT promoted to top level
+        assertThat(promoter.shouldPromoteToTopLevel(entry)).isFalse()
+    }
+
+    @Test
+    @EnableAnimatedNotificationUi
+    fun animatedFlagOn_promoterSelectsAnimatedBackgroundEntry() {
+        val promoter = getPromoter()
+
+        val entry = buildEntry {}.apply { isEligibleForAnimatedBackground = true }
+
+        assertThat(promoter.shouldPromoteToTopLevel(entry)).isTrue()
+    }
+
+    @Test
+    @EnableAnimatedNotificationUi
+    fun animatedFlagOn_promoterDoesNotSelectNonAnimatedBackgroundEntry() {
+        val promoter = getPromoter()
+
+        val entry = buildEntry {}.apply { isEligibleForAnimatedBackground = false }
+
+        assertThat(promoter.shouldPromoteToTopLevel(entry)).isFalse()
+    }
+
+    @Test
+    @DisableAnimatedNotificationUi
+    fun animatedFlagOff_promoterIgnoresAnimatedBackgroundEntry() {
+        val promoter = getPromoter()
+
+        val entry = buildEntry {}.apply { isEligibleForAnimatedBackground = true }
+
         assertThat(promoter.shouldPromoteToTopLevel(entry)).isFalse()
     }
 
@@ -260,6 +419,39 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
             assertThat(sectioner.comparator!!.compare(ronEntry, otherEntry)).isLessThan(0)
         }
 
+    @Test
+    fun comparatorPutsOngoingBeforeFgs() =
+        kosmos.runTest {
+            // GIVEN a promoted ongoing notif and a colorized FGS notif
+            val ongoingEntry = buildEntry {
+                setFlag(mContext, Notification.FLAG_PROMOTED_ONGOING, true)
+            }
+            val fgsEntry = buildEntry {
+                setFlag(mContext, FLAG_FOREGROUND_SERVICE, true)
+                setImportance(NotificationManager.IMPORTANCE_DEFAULT)
+                modifyNotification(mContext).setColorized(true).setColor(Color.WHITE)
+            }
+
+            // VERIFY that the comparator puts the ongoing before the fgs
+            assertThat(sectioner.comparator!!.compare(ongoingEntry, fgsEntry)).isLessThan(0)
+        }
+
+    @Test
+    @EnableAnimatedNotificationUi
+    fun comparatorPutsFgsBeforeAnimatedBackground() =
+        kosmos.runTest {
+            // GIVEN a colorized FGS notif and an animated background notif
+            val fgsEntry = buildEntry {
+                setFlag(mContext, FLAG_FOREGROUND_SERVICE, true)
+                setImportance(NotificationManager.IMPORTANCE_DEFAULT)
+                modifyNotification(mContext).setColorized(true).setColor(Color.WHITE)
+            }
+            val animatedEntry = buildEntry {}.apply { isEligibleForAnimatedBackground = true }
+
+            // VERIFY that the comparator puts the fgs before the animated background
+            assertThat(sectioner.comparator!!.compare(fgsEntry, animatedEntry)).isLessThan(0)
+        }
+
     private fun makeCallStyle(): Notification.CallStyle {
         val pendingIntent =
             PendingIntent.getBroadcast(mContext, 0, Intent("action"), PendingIntent.FLAG_IMMUTABLE)
@@ -270,6 +462,12 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
     private fun getPromoter(): NotifPromoter {
         val captor = argumentCaptor<NotifPromoter>()
         verify(notifPipeline).addPromoter(captor.capture())
+        return captor.firstValue
+    }
+
+    private fun getNotifListener(): NotifCollectionListener {
+        val captor = argumentCaptor<NotifCollectionListener>()
+        verify(notifPipeline).addCollectionListener(captor.capture())
         return captor.firstValue
     }
 }

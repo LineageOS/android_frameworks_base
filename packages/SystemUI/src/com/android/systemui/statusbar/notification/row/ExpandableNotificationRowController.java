@@ -125,7 +125,6 @@ public class ExpandableNotificationRowController implements NotifViewController 
     private final EntryAdapterFactory mEntryAdapterFactory;
     private final WindowRootViewBlurInteractor mWindowRootViewBlurInteractor;
     private final NotificationActivityStarter mNotificationActivityStarter;
-    private final NotificationUiEligibilityChecker mNotificationUiEligibilityChecker;
     private final Optional<AnimatedNotificationBackgroundProvider>
             mAnimatedNotificationBackgroundProvider;
     private final Context mContext;
@@ -294,7 +293,6 @@ public class ExpandableNotificationRowController implements NotifViewController 
             WindowRootViewBlurInteractor windowRootViewBlurInteractor,
             BundleInteractionLogger bundleInteractionLogger,
             NotificationActivityStarter notificationActivityStarter,
-            NotificationUiEligibilityChecker notificationUiEligibilityChecker,
             Optional<AnimatedNotificationBackgroundProvider>
                     animatedNotificationBackgroundProvider) {
         mView = view;
@@ -335,7 +333,6 @@ public class ExpandableNotificationRowController implements NotifViewController 
         mWindowRootViewBlurInteractor = windowRootViewBlurInteractor;
         mBundleInteractionLogger = bundleInteractionLogger;
         mNotificationActivityStarter = notificationActivityStarter;
-        mNotificationUiEligibilityChecker = notificationUiEligibilityChecker;
         mAnimatedNotificationBackgroundProvider = animatedNotificationBackgroundProvider;
     }
 
@@ -401,7 +398,6 @@ public class ExpandableNotificationRowController implements NotifViewController 
                 mNotificationRebindingTracker,
                 mBundleInteractionLogger,
                 mNotificationActivityStarter,
-                mNotificationUiEligibilityChecker,
                 mAnimatedNotificationBackgroundProvider);
         mView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         if (mAllowLongPress) {

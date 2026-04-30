@@ -145,6 +145,14 @@ flag {
 }
 
 flag {
+  name: "enable_animated_notification_ui"
+  namespace: "notifications"
+  description: "Whether animated notification visual treatment is enabled."
+  bug: "484385195"
+}
+
+
+flag {
   name: "status_bar_headline"
   namespace: "notifications"
   description: "[prototype] Replaces ongoing activity chips with Headline."
