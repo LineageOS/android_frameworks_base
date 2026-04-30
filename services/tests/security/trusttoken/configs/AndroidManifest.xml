@@ -36,6 +36,4 @@
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
          android:targetPackage="com.android.server.security.trusttoken"
          android:label="TrustToken Tests"/>
-    <uses-permission android:name="android.permission.ACQUIRE_VERIFIED_DEVICE_TOKEN"/>
-    <uses-permission android:name="android.permission.SIGN_WITH_TRUST_TOKEN"/>
 </manifest>

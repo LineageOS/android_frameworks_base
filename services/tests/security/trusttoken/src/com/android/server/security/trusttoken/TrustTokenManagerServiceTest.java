@@ -16,6 +16,7 @@
 
 package com.android.server.security.trusttoken;
 
+import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.security.trusttoken.TrustTokenManager.VERIFICATION_FAILURE_CHALLENGE_INCORRECT;
 import static android.security.trusttoken.TrustTokenManager.VERIFICATION_FAILURE_SIGNATURE_INVALID;
 import static android.security.trusttoken.TrustTokenManager.VERIFICATION_SUCCESS;
@@ -42,6 +43,7 @@ import static org.mockito.Mockito.when;
 import android.app.StatsManager;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
+import android.os.PermissionEnforcer;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -180,6 +182,12 @@ public final class TrustTokenManagerServiceTest {
         doReturn(TRUST_TOKEN_KEY_1, TRUST_TOKEN_KEY_2).when(mMasterKey).generatePerTokenKey();
         mContext.getOrCreateTestableResources()
                 .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1000);
+        mContext.addMockSystemService(PermissionEnforcer.class, new PermissionEnforcer(mContext));
+        var permissions = mContext.getTestablePermissions();
+        permissions.setPermission(
+                android.Manifest.permission.ACQUIRE_VERIFIED_DEVICE_TOKEN, PERMISSION_GRANTED);
+        permissions.setPermission(
+                android.Manifest.permission.SIGN_WITH_TRUST_TOKEN, PERMISSION_GRANTED);
         mService = new TrustTokenManagerService(mContext, mMasterKey, mDatabase, mClock);
         mManager = new TrustTokenManager(ITrustTokenManager.Stub.asInterface(mService.getBinder()));
         mInternal = mService.getInternal();
