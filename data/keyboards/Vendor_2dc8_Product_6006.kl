@@ -43,12 +43,12 @@ key 318   BUTTON_THUMBR
 # report for these axes, indicating the driver-suggested dead zone.
 axis 0x00 X flat 15  # ABS_X
 axis 0x01 Y flat 15  # ABS_Y
-axis 0x09 Z flat 15  # ABS_Z
-axis 0x0a RZ flat 15 # ABS_RZ
+axis 0x02 Z flat 15  # ABS_Z
+axis 0x05 RZ flat 15 # ABS_RZ
 
 # Analog Triggers
-axis 0x02 LTRIGGER     # ABS_BRAKE
-axis 0x05 RTRIGGER     # ABS_GAS
+axis 0x0a LTRIGGER     # ABS_BRAKE
+axis 0x09 RTRIGGER     # ABS_GAS
 
 # D-Pad
 axis 0x10 HAT_X
