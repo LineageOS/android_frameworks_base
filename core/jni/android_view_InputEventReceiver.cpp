@@ -251,7 +251,6 @@ bool NativeInputEventReceiver::CallStaticMethodWithWeakReceiver(jmethodID method
     const bool success = env->CallStaticBooleanMethod(gInputEventReceiverClassInfo.clazz, methodID,
                                                       mReceiverWeakGlobal.get(), args...);
     if (env->ExceptionCheck()) {
-        mMessageQueue->raiseAndClearException(env, "NativeInputEventReceiver");
         return false;
     }
     if (!success) {
