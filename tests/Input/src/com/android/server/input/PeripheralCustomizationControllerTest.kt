@@ -287,4 +287,16 @@ class PeripheralCustomizationControllerTest {
         verify(mInputDeviceRemapper)
             .removeKeyRemapping(eq(UserHandle.USER_SYSTEM), eq(identifier), eq(KeyEvent.KEYCODE_F1))
     }
+
+    @Test
+    fun testRemoveAllPeripheralCustomizations() {
+        mPeripheralCustomizationController.removeAllPeripheralCustomizations(
+            UserHandle.USER_SYSTEM,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+        )
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .clearAllKeyRemappings(eq(UserHandle.USER_SYSTEM), eq(identifier))
+    }
 }

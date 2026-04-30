@@ -22133,6 +22133,7 @@ package android.hardware.input {
     method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public boolean isKeyAllowedForCustomization(int, int, int);
     method public boolean isStylusPointerIconEnabled();
     method public void registerInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener, android.os.Handler);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void removeAllPeripheralCustomizations(int, int);
     method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void removePeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger);
     method public void unregisterInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener);
     method @Nullable public android.view.VerifiedInputEvent verifyInputEvent(@NonNull android.view.InputEvent);

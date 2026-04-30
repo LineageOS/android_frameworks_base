@@ -2015,6 +2015,27 @@ public final class InputManager {
     }
 
     /**
+     * Remove all peripheral customizations for a given vendor ID and product ID.
+     * <p>
+     * This will remove all customizations on all connected peripheral devices matching the
+     * vendor and product ID. If no customizations exist, this method does nothing.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
+     *                                  connected
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void removeAllPeripheralCustomizations(int vendorId, int productId) {
+        try {
+            mIm.removeAllPeripheralCustomizations(mContext.getUserId(), vendorId, productId);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Gets whether a keycode can be customized on a device.
      *
      * @param vendorId  the vendor ID for the device.
