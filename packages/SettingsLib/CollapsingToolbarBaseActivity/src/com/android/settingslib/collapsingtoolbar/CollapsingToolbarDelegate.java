@@ -17,6 +17,7 @@
 package com.android.settingslib.collapsingtoolbar;
 
 import static android.text.Layout.HYPHENATION_FREQUENCY_NORMAL_FAST;
+import static androidx.core.view.ViewCompat.setAccessibilityDelegate;
 
 import android.app.ActionBar;
 import android.app.Activity;
@@ -39,6 +40,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -216,6 +219,16 @@ public class CollapsingToolbarDelegate {
                                                                 .LINE_BREAK_WORD_STYLE_PHRASE)
                                                 .build()));
             }
+            setAccessibilityDelegate(
+                    collapsingToolbarLayout,
+                    new AccessibilityDelegateCompat() {
+                        @Override
+                        public void onInitializeAccessibilityNodeInfo(
+                                View host, AccessibilityNodeInfoCompat info) {
+                            super.onInitializeAccessibilityNodeInfo(host, info);
+                            info.setHeading(true);
+                        }
+                    });
         }
         autoSetCollapsingToolbarLayoutScrolling(appBarLayout);
     }
