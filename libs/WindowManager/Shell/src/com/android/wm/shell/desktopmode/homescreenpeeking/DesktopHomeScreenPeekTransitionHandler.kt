@@ -179,7 +179,7 @@ class DesktopHomeScreenPeekTransitionHandler(
         info.changes.find {
             it.taskInfo?.token ==
                 desktopWallpaperActivityTokenProvider.getToken(
-                    desktopHomeScreenPeekState.getDisplayId()
+                    desktopHomeScreenPeekState.getSupportedDisplayId()
                 )
         }
 
