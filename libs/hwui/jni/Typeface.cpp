@@ -15,7 +15,9 @@
  */
 
 #define ATRACE_TAG ATRACE_TAG_VIEW
+#include <com_android_text_flags.h>
 #include <gui/TraceUtils.h>
+#include <hwui/MinikinSkia.h>
 #include <hwui/Typeface.h>
 #include <minikin/FontCollection.h>
 #include <minikin/FontFamily.h>
@@ -30,6 +32,7 @@
 #include <mutex>
 #include <unordered_map>
 
+#include "FeatureFlags.h"
 #include "FontUtils.h"
 #include "GraphicsJNI.h"
 #include "MinikinFontSkiaFactory.h"
@@ -231,6 +234,31 @@ std::shared_ptr<minikin::MinikinFont> MinikinFontSkiaFactory::create(
         expectedFontRevision = reader.read<uint32_t>();
         expectedPostScriptName = reader.readString();
     }
+    std::vector<minikin::FontVariation> axes(axesPtr, axesPtr + axesCount);
+
+    if (text_feature::lazy_font_loading()) {
+        auto loader = [path = std::string(fontPath), hasVerity, expectedFontRevision,
+                       expectedPostScriptName = std::string(expectedPostScriptName),
+                       fontIndex]() -> sk_sp<SkData> {
+            sk_sp<SkData> data = makeSkDataCached(path, hasVerity);
+            if (!data) return nullptr;
+            if (hasVerity) {
+                minikin::FontFileParser parser(data->data(), data->size(), fontIndex);
+                std::optional<uint32_t> revision = parser.getFontRevision();
+                if (!revision.has_value() || revision.value() != expectedFontRevision) {
+                    LOG_ALWAYS_FATAL("Wrong font revision: %s", path.c_str());
+                }
+                std::optional<std::string> psName = parser.getPostScriptName();
+                if (!psName.has_value() || psName.value() != expectedPostScriptName) {
+                    LOG_ALWAYS_FATAL("Wrong PostScript name: %s", path.c_str());
+                }
+            }
+            return data;
+        };
+        return std::make_shared<MinikinFontSkia>(fonts::getNewSourceId(), fontPath, fontIndex, axes,
+                                                 std::move(loader));
+    }
+
     sk_sp<SkData> data = makeSkDataCached(path, hasVerity);
     if (data.get() == nullptr) {
         // This may happen if:
@@ -255,14 +283,8 @@ std::shared_ptr<minikin::MinikinFont> MinikinFontSkiaFactory::create(
             return nullptr;
         }
     }
-    std::vector<minikin::FontVariation> axes(axesPtr, axesPtr + axesCount);
-    std::shared_ptr<minikin::MinikinFont> minikinFont = fonts::createMinikinFontSkia(
-            std::move(data), fontPath, fontPtr, fontSize, fontIndex, axes);
-    if (minikinFont == nullptr) {
-        ALOGE("Failed to create MinikinFontSkia: %s", path.c_str());
-        return nullptr;
-    }
-    return minikinFont;
+    return fonts::createMinikinFontSkia(std::move(data), fontPath, fontPtr, fontSize, fontIndex,
+                                        axes);
 }
 
 void MinikinFontSkiaFactory::write(minikin::BufferWriter* writer,
