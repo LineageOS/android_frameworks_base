@@ -28,7 +28,6 @@ import org.junit.Test;
 @Presubmit
 @SmallTest
 public class WindowParamsTest {
-
     @Test
     public void testParamsForRotation() {
         final WindowManager.LayoutParams paramsA = new WindowManager.LayoutParams();
@@ -96,5 +95,12 @@ public class WindowParamsTest {
                 params.setFitInsetsIgnoringVisibility(!params.isFitInsetsIgnoringVisibility());
                 break;
         }
+    }
+
+    @Test
+    public void testDefaultFocusOnTouch_enabled() {
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams();
+        assertEquals(WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH,
+                params.inputFeatures & WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH);
     }
 }

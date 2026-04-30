@@ -6432,6 +6432,12 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     }
 
     public boolean receiveFocusFromTapOutside() {
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            if ((mAttrs.inputFeatures
+                    & WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH) == 0) {
+                return false;
+            }
+        }
         return canReceiveKeys(true);
     }
 

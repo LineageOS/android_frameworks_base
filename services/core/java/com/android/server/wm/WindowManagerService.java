@@ -20,6 +20,7 @@ import static android.Manifest.permission.ACCESS_SURFACE_FLINGER;
 import static android.Manifest.permission.INPUT_CONSUMER;
 import static android.Manifest.permission.INTERNAL_SYSTEM_WINDOW;
 import static android.Manifest.permission.MANAGE_APP_TOKENS;
+import static android.Manifest.permission.MANAGE_ACTIVITY_TASKS;
 import static android.Manifest.permission.MODIFY_TOUCH_MODE_STATE;
 import static android.Manifest.permission.READ_FRAME_BUFFER;
 import static android.Manifest.permission.REGISTER_WINDOW_MANAGER_LISTENERS;
@@ -10081,6 +10082,17 @@ public class WindowManagerService extends IWindowManager.Stub
      */
     private int sanitizeInputFeatures(int inputFeatures, String windowName, int callingUid,
             int callingPid, boolean isTrustedOverlay) {
+        // Restrict un-setting INPUT_FEATURE_FOCUS_ON_TOUCH to callers with MANAGE_ACTIVITY_TASKS
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            if ((inputFeatures & WindowManager.LayoutParams.INPUT_FEATURE_FOCUS_ON_TOUCH) == 0) {
+                if (!hasPermission(MANAGE_ACTIVITY_TASKS, callingPid, callingUid)) {
+                    throw new SecurityException("Cannot unset INPUT_FEATURE_FOCUS_ON_TOUCH from '"
+                            + windowName + "' because it doesn't have MANAGE_ACTIVITY_TASKS "
+                            + "permission");
+                }
+            }
+        }
+
         // You need MONITOR_INPUT permission to be able to set INPUT_FEATURE_SPY.
         if ((inputFeatures & INPUT_FEATURE_SPY) != 0) {
             final int permissionResult = mContext.checkPermission(
