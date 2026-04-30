@@ -16,3 +16,11 @@ flag {
     bug: "485957176"
     is_exported: true
 }
+
+flag {
+    name: "content_restriction_api"
+    namespace: "content_restriction"
+    description: "Flag to enable the ContentRestrictionService and ContentSafetyAppService"
+    bug: "441599653"
+    is_exported: true
+}
