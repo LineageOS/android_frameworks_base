@@ -46,9 +46,9 @@ public class VolumeCtrl {
             + "\t\t--get           outputs the current volume\n"
             + "\t\t--show          shows the UI during the volume change\n"
             + "\texamples:\n"
-            + "\t\tadb shell media volume --show --stream 3 --set 11\n"
-            + "\t\tadb shell media volume --stream 0 --adj lower\n"
-            + "\t\tadb shell media volume --stream 3 --get\n"
+            + "\t\tadb shell cmd media_session volume --show --stream 3 --set 11\n"
+            + "\t\tadb shell cmd media_session volume --stream 0 --adj lower\n"
+            + "\t\tadb shell cmd media_session volume --stream 3 --get\n"
     );
 
     private static final int VOLUME_CONTROL_MODE_SET = 1;
