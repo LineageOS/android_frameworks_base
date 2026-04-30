@@ -30,6 +30,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceInteractor
 import com.android.systemui.user.data.repository.userSwitcherRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
@@ -55,5 +56,9 @@ val Kosmos.deviceUnlockedInteractor by Fixture {
             lockAfterDelayInteractor = lockAfterDelayInteractor,
             userSwitcherRepository = userSwitcherRepository,
         )
-        .apply { activateIn(testScope) }
+        .apply {
+            if (SceneContainerFlag.isEnabled) {
+                activateIn(testScope)
+            }
+        }
 }

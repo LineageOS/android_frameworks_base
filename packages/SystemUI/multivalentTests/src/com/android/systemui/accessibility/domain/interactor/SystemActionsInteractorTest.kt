@@ -126,7 +126,6 @@ class SystemActionsInteractorTest : SysuiTestCase() {
     @DisableSceneContainer
     fun sceneDisabled_shadeOverHome_doesNotRegister() =
         kosmos.runTest {
-            setDeviceEntered()
             shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 1f, qsExpansion = 0f)
 
             verify(accessibilityManager, never())
