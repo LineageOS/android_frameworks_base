@@ -4495,10 +4495,8 @@ public class DevicePolicyManager {
     /**
      * Sets the content protection policy which controls scanning for deceptive apps.
      * <p>
-     * This function can only be called by the device owner, a profile owner of an affiliated user
-     * or profile, or the profile owner when no device owner is set or holders of the permission
-     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_CONTENT_PROTECTION}. See
-     * {@link #isAffiliatedUser}.
+     * This policy can be set by a device owner, a profile owner, or holders of the permission
+     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_CONTENT_PROTECTION}.
      * Any policy set via this method will be cleared if the user becomes unaffiliated.
      * <p>
      * After the content protection policy has been set,
@@ -4524,10 +4522,9 @@ public class DevicePolicyManager {
      * @param policy The content protection policy to set. One of {@link
      *               #CONTENT_PROTECTION_NOT_CONTROLLED_BY_POLICY},
      *               {@link #CONTENT_PROTECTION_DISABLED} or {@link #CONTENT_PROTECTION_ENABLED}.
-     * @throws SecurityException if {@code admin} is not the device owner, the profile owner of an
-     * affiliated user or profile, or the profile owner when no device owner is set or holder of the
-     * permission {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_CONTENT_PROTECTION}.
-     * @see #isAffiliatedUser
+     * @throws SecurityException if {@code admin} is not the device owner, a profile owner, or a
+     * holder of the permission
+     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_CONTENT_PROTECTION}.
      */
     @RequiresPermission(value = MANAGE_DEVICE_POLICY_CONTENT_PROTECTION, conditional = true)
     @SupportsCoexistence
@@ -4552,10 +4549,9 @@ public class DevicePolicyManager {
      *
      * @param admin Which {@link DeviceAdminReceiver} this request is associated with. Null if the
      *              caller is not a device admin.
-     * @throws SecurityException if {@code admin} is not the device owner, the profile owner of an
-     * affiliated user or profile, or the profile owner when no device owner is set or holder of the
-     * permission {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_CONTENT_PROTECTION}.
-     * @see #isAffiliatedUser
+     * @throws SecurityException if {@code admin} is not the device owner, a profile owner, or a
+     * holder of the permission
+     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_CONTENT_PROTECTION}.
      * @see #setContentProtectionPolicy
      */
     @RequiresPermission(value = MANAGE_DEVICE_POLICY_CONTENT_PROTECTION, conditional = true)
