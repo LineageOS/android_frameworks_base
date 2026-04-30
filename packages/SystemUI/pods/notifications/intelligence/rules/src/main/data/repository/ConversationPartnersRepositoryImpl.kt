@@ -25,8 +25,8 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.notifications.intelligence.rules.data.repository.InstalledAppHelper.fetchAppModel
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.user.data.repository.UserRepository
 import javax.inject.Inject
@@ -56,7 +56,7 @@ constructor(
     }
 
     override suspend fun fetchRecentConversationPartners(): List<PersonModel.ConversationPartner> {
-        if (!NmContextualDisplayLaunch.isEnabled) {
+        if (!NotificationRulesUi.isEnabled) {
             return emptyList()
         }
 

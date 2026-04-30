@@ -94,7 +94,7 @@ import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.NestedScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
@@ -182,7 +182,7 @@ constructor(
                 notificationsPlaceholderViewModelFactory.create(Scenes.Shade)
             }
         val notificationRulesParentViewModel =
-            if (NmContextualDisplayLaunch.isEnabled) {
+            if (NotificationRulesUi.isEnabled) {
                 rememberViewModel("ShadeScene-notifRulesParentViewModel") {
                     notificationRulesParentViewModelFactory.create()
                 }

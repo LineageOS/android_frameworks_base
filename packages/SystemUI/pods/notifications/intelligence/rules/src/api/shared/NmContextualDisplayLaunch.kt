@@ -22,17 +22,17 @@ import com.android.systemui.flags.RefactorFlagUtils
 
 /** Helper for reading or using the nm contextual display launch flag state. */
 @Suppress("NOTHING_TO_INLINE")
-public object NmContextualDisplayLaunch {
+object NmContextualDisplayLaunch {
     /** The aconfig flag name */
-    public const val FLAG_NAME: String = Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    const val FLAG_NAME: String = Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
 
     /** A token used for dependency declaration */
-    public val token: FlagToken
+    val token: FlagToken
         get() = FlagToken(FLAG_NAME, isEnabled)
 
     /** Is the refactor enabled */
     @JvmStatic
-    public inline val isEnabled: Boolean
+    inline val isEnabled: Boolean
         get() = Flags.nmContextualDisplayLaunch()
 
     /**
@@ -41,7 +41,7 @@ public object NmContextualDisplayLaunch {
      * on an eng build to ensure that the refactor author catches issues in testing.
      */
     @JvmStatic
-    public inline fun isUnexpectedlyInLegacyMode(): Boolean =
+    inline fun isUnexpectedlyInLegacyMode(): Boolean =
         RefactorFlagUtils.isUnexpectedlyInLegacyMode(isEnabled, FLAG_NAME)
 
     /**
@@ -54,7 +54,7 @@ public object NmContextualDisplayLaunch {
      * early return with `if (isUnexpectedlyInLegacyMode()) return`.
      */
     @JvmStatic
-    public inline fun expectInNewMode() {
+    inline fun expectInNewMode() {
         RefactorFlagUtils.isUnexpectedlyInLegacyMode(isEnabled, FLAG_NAME)
     }
 
@@ -63,6 +63,6 @@ public object NmContextualDisplayLaunch {
      * the flag is enabled to ensure that the refactor author catches issues in testing.
      */
     @JvmStatic
-    public inline fun assertInLegacyMode(): Unit =
+    inline fun assertInLegacyMode(): Unit =
         RefactorFlagUtils.assertInLegacyMode(isEnabled, FLAG_NAME)
 }

@@ -19,8 +19,6 @@ package com.android.systemui.statusbar.notification.collection.coordinator
 import android.app.NotificationChannel
 import android.app.NotificationChannel.PROMOTIONS_ID
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.util.Pair
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MotionScheme
@@ -33,7 +31,8 @@ import com.android.systemui.kosmos.currentValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.notifications.intelligence.rules.data.repository.fakeNotificationRulesRepository
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.notificationRulesInteractor
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.DisableNotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.shared.EnableNotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
 import com.android.systemui.notifications.ui.composable.row.BundleHeader
@@ -565,7 +564,7 @@ class BundleCoordinatorTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @DisableNotificationRulesUi
     fun bundleSpecs_rulesFlagOff_onlyHasSystemBundles() =
         kosmos.runTest {
             val bundleRule1 =
@@ -595,7 +594,7 @@ class BundleCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun bundleSpecs_hasSystemBundlesAndInitialRuleBundles() =
         kosmos.runTest {
             val bundleRule1 =
@@ -636,7 +635,7 @@ class BundleCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun bundleSpecs_addBundleRule() =
         kosmos.runTest {
             // Verify we start with 4 static bundles
@@ -670,7 +669,7 @@ class BundleCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun bundleSpecs_addBundleRule_ignoresSystemRules() =
         kosmos.runTest {
             // Verify we start with 4 static bundles
@@ -699,7 +698,7 @@ class BundleCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun bundleSpecs_addBundleRule_ignoresNonBundleRules() =
         kosmos.runTest {
             // Verify we start with 4 static bundles
@@ -728,7 +727,7 @@ class BundleCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun bundleSpecs_addBundleRule_ruleBundleNameAndEmojiNull() =
         kosmos.runTest {
             // Verify we start with 4 static bundles
@@ -761,7 +760,7 @@ class BundleCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun bundleSpecs_removeBundleRule() =
         kosmos.runTest {
             val bundleRule1 =

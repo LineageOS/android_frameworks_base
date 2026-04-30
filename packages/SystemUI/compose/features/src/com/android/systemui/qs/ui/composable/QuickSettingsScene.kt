@@ -80,7 +80,7 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
@@ -145,7 +145,7 @@ constructor(
                 notificationsPlaceholderViewModelFactory.create(Scenes.QuickSettings)
             }
         val notificationRulesParentViewModel =
-            if (NmContextualDisplayLaunch.isEnabled) {
+            if (NotificationRulesUi.isEnabled) {
                 rememberViewModel("QuickSettingsScene-notifRulesParentViewModel") {
                     notificationRulesParentViewModelFactory.create()
                 }

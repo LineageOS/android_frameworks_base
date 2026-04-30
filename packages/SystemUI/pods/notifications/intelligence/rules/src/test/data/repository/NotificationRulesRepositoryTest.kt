@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.intelligence.rules.data.repository
 
-import android.annotation.FlaggedApi
 import android.app.NotificationManager
 import android.app.NotificationRule
 import android.app.NotificationRule.Action.PRIMARY_ACTION_BLOCK
@@ -27,8 +26,6 @@ import android.app.NotificationRule.Action.PRIMARY_ACTION_LOW
 import android.app.notificationManager
 import android.graphics.drawable.Icon
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,7 +35,8 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.assertLogsWtf
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.DisableNotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.shared.EnableNotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftConditionsModel
@@ -69,7 +67,6 @@ import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@FlaggedApi(NmContextualDisplayLaunch.FLAG_NAME)
 class NotificationRulesRepositoryTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
@@ -109,7 +106,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @DisableNotificationRulesUi
     fun fetchInitialRules_flagOff_isEmpty() =
         kosmos.runTest {
             val rule = createRule(id = 23)
@@ -122,7 +119,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_id() =
         kosmos.runTest {
             val rule = createRule(id = 23)
@@ -136,7 +133,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_systemRule_isSystemRuleTrue() =
         kosmos.runTest {
             val rule = createRule(id = NotificationRule.RESERVED_ID_PROMOTED)
@@ -150,7 +147,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_systemRule_isSystemRuleFalse() =
         kosmos.runTest {
             val rule = createRule(id = 101)
@@ -164,7 +161,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_unknownAction_filteredOut() =
         kosmos.runTest {
             val rule = createRule(action = NotificationRule.Action.Builder(100).build())
@@ -177,7 +174,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_highlightAndAlertAction() =
         kosmos.runTest {
             val rule =
@@ -195,7 +192,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_highlightAction() =
         kosmos.runTest {
             val rule =
@@ -212,7 +209,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_silenceAction() =
         kosmos.runTest {
             val rule =
@@ -227,7 +224,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_bundleAction_noNameOrEmoji() =
         kosmos.runTest {
             val rule =
@@ -243,7 +240,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_bundleAction_withNameAndEmoji() =
         kosmos.runTest {
             val rule =
@@ -265,7 +262,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_blockAction() =
         kosmos.runTest {
             val rule =
@@ -280,7 +277,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_noFilters_filterIsNull() =
         kosmos.runTest {
             val rule =
@@ -295,7 +292,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_emptyFilter_filterIsNull() =
         kosmos.runTest {
             val rule =
@@ -315,7 +312,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_keywords() =
         kosmos.runTest {
             val filter =
@@ -344,7 +341,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_contacts_hasOnlyFoundContacts() =
         kosmos.runTest {
             val filter =
@@ -375,7 +372,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_shortcuts_hasOnlyFoundShortcuts() =
         kosmos.runTest {
             val filter =
@@ -424,7 +421,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_contactsAndShortcuts() =
         kosmos.runTest {
             val filter =
@@ -471,7 +468,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_includedApps_hasOnlyFoundApps() =
         kosmos.runTest {
             val filter =
@@ -499,7 +496,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_includedApps_multipleAppsForSameUid() =
         kosmos.runTest {
             val app1 = AppModel(uid = FAKE_APP_UID, label = "app label", packageName = "app.name")
@@ -529,7 +526,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_noKeywords_isNull() =
         kosmos.runTest {
             // WHEN there's apps & contacts but no keywords
@@ -558,7 +555,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_noContactsOrShortcuts_peopleIsNull() =
         kosmos.runTest {
             // WHEN there's apps but not contacts or shortcuts
@@ -584,7 +581,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_noIncludedApps_isNull() =
         kosmos.runTest {
             // WHEN there's contacts but not apps
@@ -608,7 +605,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_recurringTimeCondition() =
         kosmos.runTest {
             val recurringTimeCondition =
@@ -645,7 +642,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_multipleRecurringTimeConditions() =
         kosmos.runTest {
             val recurringTimeCondition1 =
@@ -698,7 +695,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_recurringTimeCondition_emptyDays_notProcessed() =
         kosmos.runTest {
             val recurringTimeCondition =
@@ -726,7 +723,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_recurringTimeCondition_invalidDay_notProcessed() =
         kosmos.runTest {
             val recurringTimeCondition =
@@ -754,7 +751,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_recurringTimeCondition_validAndInvalidDays_hasOnlyValidDays() =
         kosmos.runTest {
             val recurringTimeCondition =
@@ -785,7 +782,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_recurringTimeCondition_startTimeAfterEndTime_notProcessed() =
         kosmos.runTest {
             val recurringTimeCondition =
@@ -813,7 +810,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_locationCondition_notProcessed() =
         kosmos.runTest {
             val locationCondition =
@@ -835,7 +832,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchInitialRules_multipleRules_inOrder() =
         kosmos.runTest {
             putRulesIntoNotificationManager(
@@ -852,7 +849,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchCurrentRules_invokedTwice_hasOnlySecondSetOfRules() =
         kosmos.runTest {
             putRulesIntoNotificationManager(listOf(createRule(id = 12), createRule(id = 34)))
@@ -879,7 +876,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @DisableNotificationRulesUi
     fun saveRule_flagDisabled_logsWtf() =
         kosmos.runTest {
             underTest.start()
@@ -891,7 +888,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_newRule_savesAndAddsToList() =
         kosmos.runTest {
             underTest.start()
@@ -989,7 +986,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_preExistingRule_updatesAndReplaces() =
         kosmos.runTest {
             putRulesIntoNotificationManager(listOf(createRule(id = 12), createRule(id = 34)))
@@ -1074,7 +1071,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_withBundleAction() =
         kosmos.runTest {
             underTest.start()
@@ -1122,7 +1119,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
     // This should never happen, but if NotificationManager returns a different rule than
     // what was passed in, we should treat NotificationManager as the source of truth
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_newRule_usesReturnedRuleValues() =
         kosmos.runTest {
             underTest.start()
@@ -1174,7 +1171,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
     // This should never happen, but if NotificationManager returns a different rule than
     // what was passed in, we should treat NotificationManager as the source of truth
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_preExistingRule_usesReturnedRuleValues() =
         kosmos.runTest {
             putRulesIntoNotificationManager(listOf(createRule(id = 12), createRule(id = 34)))
@@ -1228,7 +1225,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_newRules_addedToFront_withIncreasingIds() =
         kosmos.runTest {
             underTest.start()
@@ -1289,7 +1286,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_newRule_usesFirstAvailableId() =
         kosmos.runTest {
             putRulesIntoNotificationManager(
@@ -1334,7 +1331,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_newRuleSaveFails_nextNewRuleGetsFirstAvailableId() =
         kosmos.runTest {
             putRulesIntoNotificationManager(
@@ -1373,7 +1370,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_newRule_allIdsTaken_throws() =
         kosmos.runTest {
             val rules = (100..125).map { createRule(id = it) }
@@ -1389,7 +1386,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_someNullFilterValues() =
         kosmos.runTest {
             putRulesIntoNotificationManager(listOf(createRule(id = 34)))
@@ -1424,7 +1421,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_noFilterValues() =
         kosmos.runTest {
             underTest.start()
@@ -1447,7 +1444,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_newRule_notificationManagerReturnsNull_notAdded() =
         kosmos.runTest {
             whenever(notificationManager.addNotificationRule(any(), any())).thenReturn(null)
@@ -1471,7 +1468,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun saveRule_preExistingRule_notificationManagerReturnsNull_notUpdated() =
         kosmos.runTest {
             whenever(notificationManager.updateNotificationRule(any())).thenReturn(null)
@@ -1502,7 +1499,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @DisableNotificationRulesUi
     fun deleteRule_flagDisabled_logsWtf() =
         kosmos.runTest {
             putRulesIntoNotificationManager(listOf(createRule(id = 100)))
@@ -1512,7 +1509,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun deleteRule_notificationManagerReturnsTrue_returnsTrue_andRuleDeleted() =
         kosmos.runTest {
             putRulesIntoNotificationManager(
@@ -1530,7 +1527,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun deleteRule_notificationManagerReturnsFalse_returnsFalse_andRuleNotDeleted() =
         kosmos.runTest {
             putRulesIntoNotificationManager(
@@ -1549,7 +1546,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun deleteRule_forRuleThatDoesNotExist_noOp() =
         kosmos.runTest {
             putRulesIntoNotificationManager(listOf(createRule(id = 100), createRule(id = 101)))
@@ -1564,7 +1561,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchCurrentRules_usesCurrentNotificationManager() =
         kosmos.runTest {
             val oldNotificationManager = notificationManager
@@ -1593,7 +1590,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun notificationManagerChanges_rulesRefetched() =
         kosmos.runTest {
             val oldNotificationManager = notificationManager
@@ -1620,7 +1617,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun notificationManagerChanges_deletesAreThroughNewManager() =
         kosmos.runTest {
             val oldNotificationManager = notificationManager
@@ -1652,7 +1649,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun notificationManagerChanges_updatesAreThroughNewManager() =
         kosmos.runTest {
             val oldNotificationManager = notificationManager
@@ -1704,7 +1701,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun notificationManagerChanges_addsAreThroughNewManager_andFirstAvailableIdResets() =
         kosmos.runTest {
             putRulesIntoNotificationManager(

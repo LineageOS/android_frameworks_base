@@ -33,8 +33,8 @@ import com.android.systemui.notifications.intelligence.rules.data.repository.Not
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleActionConversionHelper.validPrimaryActionValues
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleTimeConditionConversionHelper.toInternalModel
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleToExternalHelpers.toExternalRuleFormat
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel.Companion.toFullRule
@@ -74,7 +74,7 @@ constructor(
     private val availableRuleIds = mutableStateListOf<Int>()
 
     override fun start() {
-        if (!NmContextualDisplayLaunch.isEnabled) {
+        if (!NotificationRulesUi.isEnabled) {
             return
         }
 
@@ -88,7 +88,7 @@ constructor(
     }
 
     override fun fetchCurrentRules() {
-        if (!NmContextualDisplayLaunch.isEnabled) {
+        if (!NotificationRulesUi.isEnabled) {
             return
         }
 
@@ -139,7 +139,7 @@ constructor(
     }
 
     override suspend fun saveRule(rule: DraftRuleModel): Boolean {
-        if (NmContextualDisplayLaunch.isUnexpectedlyInLegacyMode()) {
+        if (NotificationRulesUi.isUnexpectedlyInLegacyMode()) {
             return false
         }
 
@@ -202,7 +202,7 @@ constructor(
     }
 
     override suspend fun deleteRule(ruleId: Int): Boolean {
-        NmContextualDisplayLaunch.expectInNewMode()
+        NotificationRulesUi.expectInNewMode()
 
         val currentNotificationManager = perUserServicesRepository.notificationManager
         if (currentNotificationManager == null) {
