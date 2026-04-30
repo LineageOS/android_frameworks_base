@@ -3737,7 +3737,7 @@ public class InputManagerService extends IInputManager.Stub
          *
          * @param token the token that can be used to look up the window
          * @param pid the pid of the window owner, if known
-         * @param eventId The ID of the input event that could not be dispatched.
+         * @param eventId The ID of the input event currently being processed.
          * @param elapsedDurationMs The time elapsed since the input event was first considered for
          *     dispatch.
          * @param timeoutDurationMs The total time after which a "Window Not Responsive" ANR will be
