@@ -146,7 +146,6 @@ public class AssociationStore {
 
     @GuardedBy("mLocalListeners")
     private final Set<OnChangeListener> mLocalListeners = new LinkedHashSet<>();
-    @GuardedBy("mRemoteListeners")
     private final RemoteCallbackList<IOnAssociationsChangedListener> mRemoteListeners =
             new RemoteCallbackList<>();
 
@@ -591,32 +590,32 @@ public class AssociationStore {
     private void broadcastChange(@ChangeType int changeType, AssociationInfo association) {
         Slog.i(TAG, "Broadcasting association changes - changeType=[" + changeType + "]...");
 
+        final Set<OnChangeListener> localListeners;
         synchronized (mLocalListeners) {
-            for (OnChangeListener listener : mLocalListeners) {
-                listener.onAssociationChanged(changeType, association);
-            }
+            localListeners = new LinkedHashSet<>(mLocalListeners);
         }
-        synchronized (mRemoteListeners) {
-            // Notify listeners if ADDED, REMOVED or UPDATED_ADDRESS_CHANGED.
-            // Do NOT notify when UPDATED_ADDRESS_UNCHANGED, which means a minor tweak in
-            // association's configs, which "listeners" won't (and shouldn't) be able to see.
-            if (changeType != CHANGE_TYPE_UPDATED_ADDRESS_UNCHANGED) {
-                final int userId = association.getUserId();
-                List<AssociationInfo> associationsForCurrentUser =
-                        getActiveAssociationsByUser(userId);
-                List<AssociationInfo> allAssociations = getActiveAssociations();
-                mRemoteListeners.broadcast((listener, callbackUserId) -> {
-                    int listenerUserId = (int) callbackUserId;
-                    try {
-                        if (listenerUserId == userId) {
-                            listener.onAssociationsChanged(associationsForCurrentUser);
-                        } else if (listenerUserId == UserHandle.USER_ALL) {
-                            listener.onAssociationsChanged(allAssociations);
-                        }
-                    } catch (RemoteException ignored) {
+        for (OnChangeListener listener : localListeners) {
+            listener.onAssociationChanged(changeType, association);
+        }
+        // Notify listeners if ADDED, REMOVED or UPDATED_ADDRESS_CHANGED.
+        // Do NOT notify when UPDATED_ADDRESS_UNCHANGED, which means a minor tweak in
+        // association's configs, which "listeners" won't (and shouldn't) be able to see.
+        if (changeType != CHANGE_TYPE_UPDATED_ADDRESS_UNCHANGED) {
+            final int userId = association.getUserId();
+            List<AssociationInfo> associationsForCurrentUser =
+                    getActiveAssociationsByUser(userId);
+            List<AssociationInfo> allAssociations = getActiveAssociations();
+            mRemoteListeners.broadcast((listener, callbackUserId) -> {
+                int listenerUserId = (int) callbackUserId;
+                try {
+                    if (listenerUserId == userId) {
+                        listener.onAssociationsChanged(associationsForCurrentUser);
+                    } else if (listenerUserId == UserHandle.USER_ALL) {
+                        listener.onAssociationsChanged(allAssociations);
                     }
-                });
-            }
+                } catch (RemoteException ignored) {
+                }
+            });
         }
     }
 }
