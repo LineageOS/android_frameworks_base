@@ -793,6 +793,12 @@ public class OomAdjusterImpl extends OomAdjuster {
         computeConnectionsLSP();
 
         if (Flags.enableProcstateControllerComputation()) {
+            final ArrayList<? extends ProcessRecordInternal> processes =
+                    mProcessList.getLruProcessesLOSP();
+            for (int i = processes.size() - 1; i >= 0; i--) {
+                processes.get(i).getProcessNode().updateCachedFields();
+            }
+
             mGraphGlobalArgs.updateArgs(mProcessStateCurTop, topApp.getProcessNode(), now);
             mProcStateController.fullUpdate(SystemNode.getInstance());
         }
@@ -943,7 +949,12 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
 
         for (int i = 0, size = targets.size(); i < size; i++) {
-            targets.valueAt(i).getProcessNode().forEachIncomingEdge(mAddEdgeToUpdateConsumer);
+            final ProcessNode node = targets.valueAt(i).getProcessNode();
+            node.forEachIncomingEdge(mAddEdgeToUpdateConsumer);
+
+            if (Flags.enableProcstateControllerComputation()) {
+                node.updateCachedFields();
+            }
         }
         for (int i = 0, size = reachables.size(); i < size; i++) {
             mReachableNodes.add(reachables.get(i).getProcessNode());
@@ -1707,6 +1718,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                         || procState > PROCESS_STATE_TOP);
                 is--) {
             ServiceRecordInternal s = psr.getRunningServiceInternalAt(is);
+
+            // LINT.IfChange(computeOomAdjLSP_isStartRequested)
             if (s.isStartRequested()) {
                 app.setHasStartedServices(true);
                 if (procState > PROCESS_STATE_SERVICE) {
@@ -1752,6 +1765,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                     }
                 }
             }
+            // LINT.ThenChange(
+            //     ProcStateController.java:ProcessEdge_evaluateStartRequestedServicePolicy)
 
             // LINT.IfChange(getForegroundServiceCapability)
             if (s.isForeground()) {

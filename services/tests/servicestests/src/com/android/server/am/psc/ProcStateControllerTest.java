@@ -489,6 +489,30 @@ public class ProcStateControllerTest {
     }
 
     @Test
+    public void testEvaluateStartRequestedServicePolicy_StartRequested() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasStartedServices(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateStartRequestedServicePolicy(edge))
+                .isEqualTo(PROCESS_STATE_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_SERVICE);
+    }
+
+    @Test
+    public void testEvaluateStartRequestedServicePolicy_StartNotRequested() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasStartedServices(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateStartRequestedServicePolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
     public void testEvaluateHasExecutingServicesPolicy_HasExecutingServices() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasExecutingServices(true)

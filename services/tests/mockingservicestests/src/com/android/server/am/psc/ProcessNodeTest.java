@@ -156,4 +156,30 @@ public final class ProcessNodeTest {
         // Verify that the consumer was never called with any ProviderBindingEdge.
         verify(mConsumer, never()).accept(any(ProviderBindingEdge.class));
     }
+
+    @Test
+    public void testUpdateCachedFields_HasStartedService_SetsFlagTrue() {
+        final ServiceRecordInternal s = mock(ServiceRecordInternal.class);
+        when(s.isStartRequested()).thenReturn(true);
+
+        when(mPsr.numberOfRunningServices()).thenReturn(1);
+        when(mPsr.getRunningServiceInternalAt(0)).thenReturn(s);
+
+        mProcessNode.updateCachedFields();
+
+        assertThat(mProcessNode.hasStartedServices()).isTrue();
+    }
+
+    @Test
+    public void testUpdateCachedFields_NoStartedService_SetsFlagFalse() {
+        final ServiceRecordInternal s = mock(ServiceRecordInternal.class);
+        when(s.isStartRequested()).thenReturn(false);
+
+        when(mPsr.numberOfRunningServices()).thenReturn(1);
+        when(mPsr.getRunningServiceInternalAt(0)).thenReturn(s);
+
+        mProcessNode.updateCachedFields();
+
+        assertThat(mProcessNode.hasStartedServices()).isFalse();
+    }
 }

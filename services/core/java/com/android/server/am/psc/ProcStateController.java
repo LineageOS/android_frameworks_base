@@ -224,6 +224,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateHasOverlayUiPolicy(edge));
         result = Math.min(result, evaluateForceToImportantPolicy(edge));
         result = Math.min(result, evaluateBackupProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateStartRequestedServicePolicy(edge));
         result = Math.min(result, evaluateHasExecutingServicesPolicy(edge));
         result = Math.min(result, evaluateReceivingBroadcastPolicy(edge));
         result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
@@ -393,6 +394,23 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isBackupProcess)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the process has any services that have
+     * been requested to start.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_SERVICE} if at least one service has been
+     *         requested to start, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateStartRequestedServicePolicy)
+    static @ProcessState int evaluateStartRequestedServicePolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasStartedServices()
+                ? PROCESS_STATE_SERVICE
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isStartRequested)
 
     /**
      * Evaluates the {@link ProcessState} based on whether the process is currently executing a

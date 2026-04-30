@@ -304,6 +304,15 @@ final class ProcessGraph {
         //                     oomadj.
         private boolean mHasIntrinsicImplicitCpuTime;
 
+        /**
+         * The cached flag that whether this process node has any services that have been requested
+         * to start.
+         *
+         * TODO: b/485393520 - Replace {@link ProcessRecordInternal#mHasStartedServices} field
+         *                     after rolling out ProcStateController.
+         */
+        private boolean mHasStartedServices;
+
         /** The process state of this process, calculated by {@link ProcStateController}. */
         private @ProcessState int mProcState = PROCESS_STATE_UNKNOWN;
 
@@ -492,6 +501,31 @@ final class ProcessGraph {
 
         void setHasIntrinsicImplicitCpuTime(boolean hasIntrinsicImplicitCpuTime) {
             mHasIntrinsicImplicitCpuTime = hasIntrinsicImplicitCpuTime;
+        }
+
+        /**
+         * Updates the cached state of this process node by evaluating the state of its underlying
+         * process record.
+         *
+         * <p>Currently, this method updates the {@link #hasStartedServices()} flag.</p>
+         */
+        void updateCachedFields() {
+            boolean hasStartedServices = false;
+            for (int index = getNumberOfRunningServices() - 1; index >= 0; index--) {
+                if (getRunningServiceAt(index).isStartRequested()) {
+                    hasStartedServices = true;
+                    break;
+                }
+            }
+            setHasStartedServices(hasStartedServices);
+        }
+
+        boolean hasStartedServices() {
+            return mHasStartedServices;
+        }
+
+        void setHasStartedServices(boolean hasStartedServices) {
+            mHasStartedServices = hasStartedServices;
         }
 
         @Override
