@@ -183,9 +183,6 @@ public class MessengerImpl implements Messenger {
                     return;
                 }
                 final long now = mClock.elapsedRealtime();
-                if (now < mNextInvalidationTime) {
-                    return;
-                }
                 if (DEBUG) {
                     Log.d(TAG, "doInvalidation: now=" + now);
                 }
