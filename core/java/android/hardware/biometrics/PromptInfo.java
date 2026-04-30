@@ -66,6 +66,8 @@ public class PromptInfo implements Parcelable {
     private boolean mIsSystemCaller = false;
     private boolean mIsEmbeddedPrompt = false;
     private int mDisplayId = Display.DEFAULT_DISPLAY;
+    private int mPreviousTranslationOffset = -1;
+    private int mNextTranslationOffset = -1;
     private boolean mNotifyVdmAuthenticationRequested = false;
     private int mEmbeddedPromptStartMode = 0;
 
@@ -116,6 +118,8 @@ public class PromptInfo implements Parcelable {
         mIsEmbeddedPrompt = in.readBoolean();
         mEmbeddedPromptStartMode = in.readInt();
         mAuthenticationPurpose = in.readInt();
+        mPreviousTranslationOffset = in.readInt();
+        mNextTranslationOffset = in.readInt();
     }
 
     public static final Creator<PromptInfo> CREATOR = new Creator<PromptInfo>() {
@@ -171,6 +175,8 @@ public class PromptInfo implements Parcelable {
         dest.writeBoolean(mIsEmbeddedPrompt);
         dest.writeInt(mEmbeddedPromptStartMode);
         dest.writeInt(mAuthenticationPurpose);
+        dest.writeInt(mPreviousTranslationOffset);
+        dest.writeInt(mNextTranslationOffset);
     }
 
     // LINT.IfChange
@@ -430,6 +436,14 @@ public class PromptInfo implements Parcelable {
         mDisplayId = displayId;
     }
 
+    public void setPreviousTranslationOffset(int offset) {
+        mPreviousTranslationOffset = offset;
+    }
+
+    public void setNextTranslationOffset(int offset) {
+        mNextTranslationOffset = offset;
+    }
+
     public void notifyVdmAuthenticationRequested() {
         mNotifyVdmAuthenticationRequested = true;
     }
@@ -627,5 +641,13 @@ public class PromptInfo implements Parcelable {
 
     public boolean isDeviceCredentialAndIdentityCheckRequested() {
         return mIdentityCheckInfo.isDeviceCredentialAndIdentityCheckRequested();
+    }
+
+    public int getPreviousTranslationOffset() {
+        return mPreviousTranslationOffset;
+    }
+
+    public int getNextTranslationOffset() {
+        return mNextTranslationOffset;
     }
 }

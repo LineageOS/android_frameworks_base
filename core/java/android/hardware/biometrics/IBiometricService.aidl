@@ -159,4 +159,8 @@ interface IBiometricService {
     // Sets whether authentication is delayed for the given session.
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")
     void setIsAuthenticationDelayed(long sessionId, boolean isDelayed);
+
+    // Updates the next translation offset for the given requestId.
+    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
+    void updateNextTranslationOffset(long requestId, int offset);
 }

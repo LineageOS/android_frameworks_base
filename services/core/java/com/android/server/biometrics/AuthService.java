@@ -417,6 +417,20 @@ public class AuthService extends SystemService {
         }
 
         @Override
+        public void updateNextTranslationOffset(long requestId, int offset)
+                throws RemoteException {
+            checkPermission();
+            checkSessionOwner(requestId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mBiometricService.updateNextTranslationOffset(requestId, offset);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
         public long getCurrentAuthenticationRequestId() throws RemoteException {
             checkPermission();
 

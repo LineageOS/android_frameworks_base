@@ -921,6 +921,7 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     private AuthenticationCallback mAuthenticationCallback;
     @Nullable
     private EmbeddedBiometricPrompt.AuthenticationCallback mEmbeddedPromptCallback;
+    private BiometricPromptStyleSpec mBiometricPromptStyleSpec;
     private CryptoObject mCryptoObject;
     private Executor mExecutor;
     private long mExistingAuthSessionId = BIOMETRIC_REQUEST_ID_UNSET;
@@ -1313,6 +1314,55 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     @Nullable
     Executor getAuthenticationExecutorInternal() {
         return mExecutor;
+    }
+
+    /**
+     * Gets the translation offset for a screen shown prior to BiometricPrompt. BiometricPrompt
+     * will animate from this offset to its default position when shown.
+     * @return The translation offset for a screen shown prior to BiometricPrompt.
+     */
+    int getPreviousTranslationOffsetInternal() {
+        return mPromptInfo != null ? mPromptInfo.getPreviousTranslationOffset() : 0;
+    }
+
+    /**
+     * Gets the translation offset for the screen following a completed BiometricPrompt
+     * authentication. BiometricPrompt will animate from its default position to this offset after
+     * authentication completes.
+     * @return The translation offset for the screen following a completed BiometricPrompt
+     * authentication.
+     */
+    int getNextTranslationOffsetInternal() {
+        return mPromptInfo != null ? mPromptInfo.getNextTranslationOffset() : 0;
+    }
+
+    /**
+     * Sets the translation offset for the screen following a completed BiometricPrompt
+     * authentication. BiometricPrompt will animate from its default position to this translation
+     * offset when dismissed.
+     * @param offset The translation offset for the screen following a completed BiometricPrompt
+     *               authentication.
+     */
+    void setNextTranslationOffsetInternal(int offset) {
+        if (mPromptInfo != null) {
+            mPromptInfo.setNextTranslationOffset(offset);
+        }
+        if (mService != null && mExistingAuthSessionId != BIOMETRIC_REQUEST_ID_UNSET) {
+            try {
+                mService.updateNextTranslationOffset(mExistingAuthSessionId, offset);
+            } catch (RemoteException e) {
+                Log.e(TAG, "Unable to update next translation offset", e);
+            }
+        }
+    }
+
+    /**
+     * Returns the style specifications for the prompt, otherwise null.
+     * @return The style specification for the prompt, or null if no style spec was set.
+     */
+    @Nullable
+    BiometricPromptStyleSpec getStyleSpecInternal() {
+        return mBiometricPromptStyleSpec;
     }
 
     /**

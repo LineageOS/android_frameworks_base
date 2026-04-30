@@ -1116,6 +1116,13 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     }
 
     @Override
+    public void onNextTranslationOffsetUpdated(long requestId, int offset) {
+        enforceBiometricDialog();
+        enforceValidCallingUser();
+        runWithStatusBarIfPresent(bar -> bar.onNextTranslationOffsetUpdated(requestId, offset));
+    }
+
+    @Override
     public void setBiometicContextListener(IBiometricContextListener listener) {
         enforceStatusBarService();
         enforceValidCallingUser();

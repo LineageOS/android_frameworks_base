@@ -1284,4 +1284,13 @@ public final class AuthSession implements IBinder.DeathRecipient {
             Slog.e(TAG, "RemoteException in pauseAuthentication", e);
         }
     }
+
+    void updateNextTranslationOffset(int offset) {
+        mPromptInfo.setNextTranslationOffset(offset);
+        try {
+            mStatusBarService.onNextTranslationOffsetUpdated(mRequestId, offset);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "RemoteException updateNextTranslationOffset", e);
+        }
+    }
 }
