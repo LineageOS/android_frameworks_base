@@ -2741,7 +2741,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_DRAG_AND_DROP_WHEN_INTERACTIVE_BUGFIX)
     public void testSetInteractive_leafTask_setsAndUnsetsAsInteractive() {
         final Task rootTask = createTask(mDisplayContent);
         final Task leafTask = createTaskInRootTask(rootTask, 0 /* userId */);
@@ -2754,7 +2753,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_DRAG_AND_DROP_WHEN_INTERACTIVE_BUGFIX)
     public void testSetInteractive_leafTask_updatesParentInteractiveState() {
         final Task rootTask = createTask(mDisplayContent);
         final Task leafTask = createTaskInRootTask(rootTask, 0 /* userId */);
@@ -2767,7 +2765,6 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_DRAG_AND_DROP_WHEN_INTERACTIVE_BUGFIX)
     public void testSetInteractive_multipleChildren_oneChildKeepsParentInteractive() {
         final Task rootTask = createTask(mDisplayContent);
         final Task leafTask1 = createTaskInRootTask(rootTask, 0 /* userId */);

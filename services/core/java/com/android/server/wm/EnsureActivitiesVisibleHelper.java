@@ -23,8 +23,6 @@ import static com.android.server.wm.Task.TAG_VISIBILITY;
 import android.annotation.Nullable;
 import android.util.Slog;
 
-import com.android.window.flags.Flags;
-
 import java.util.ArrayList;
 
 /** Helper class to ensure activities are in the right visible state for a container. */
@@ -144,7 +142,7 @@ class EnsureActivitiesVisibleHelper {
         }
 
         // Visibility should be updated by now, so let's update resumed state too.
-        if (Flags.allowDragAndDropWhenInteractiveBugfix() && mTaskFragment.asTask() != null) {
+        if (mTaskFragment.asTask() != null) {
             final Task task = mTaskFragment.asTask();
             // The task should 1) be visible; 2) an activity would resume if put into the task.
             final boolean isTaskResumed = canTopActivityResume && task.isVisibleRequested();

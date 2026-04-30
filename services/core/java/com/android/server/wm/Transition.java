@@ -2690,10 +2690,6 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
     /** Collects lifecycle changes from candidates if there's a change. */
     private void collectLifecycleChanges() {
-        if (!Flags.allowDragAndDropWhenInteractiveBugfix()) {
-            return;
-        }
-
         if (mLifecycleChangingContainers == null || mLifecycleChangingContainers.isEmpty()) {
             return;
         }
@@ -4459,8 +4455,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         /** @see Task#isInteractive */
         public boolean isInteractive() {
             final Task task = mContainer.asTask();
-            return Flags.allowDragAndDropWhenInteractiveBugfix()
-                    && task != null && task.isInteractive()
+            return task != null && task.isInteractive()
                     // Lie about interactivity when in transient hide, because the task is actually
                     // not interactive, but it's reported so for the animation's duration.
                     && (mFlags & ChangeInfo.FLAG_TRANSIENT_HIDE) == 0;

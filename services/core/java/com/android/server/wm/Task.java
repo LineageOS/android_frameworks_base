@@ -3501,7 +3501,7 @@ class Task extends TaskFragment {
                 ? parentTask.mTaskId
                 : INVALID_TASK_ID;
         info.isFocused = isFocused();
-        info.isInteractive = Flags.allowDragAndDropWhenInteractiveBugfix() && isInteractive();
+        info.isInteractive = isInteractive();
         info.isVisible = hasVisibleChildren();
         info.isVisibleRequested = isVisibleRequested();
         info.isTopActivityNoDisplay = top != null && top.isNoDisplay();
