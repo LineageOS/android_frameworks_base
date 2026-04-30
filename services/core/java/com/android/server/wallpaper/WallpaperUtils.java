@@ -17,7 +17,6 @@
 package com.android.server.wallpaper;
 
 import android.os.Environment;
-import android.os.UserHandle;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -33,6 +32,7 @@ class WallpaperUtils {
     static final String DEFAULT_WALLPAPER_CROP_PREFIX = "default_wallpaper_crop_";
     static final String RECORD_FILE = "decode_record";
     static final String RECORD_LOCK_FILE = "decode_lock_record";
+    static final String DEFAULT_CROP_DIR = "wallpapers";
 
     // All the various per-user state files we need to be aware of
     private static final String[] sPerUserFiles = new String[] {
@@ -56,7 +56,7 @@ class WallpaperUtils {
      * (or should be) stored.
      */
     static File getDefaultCropFile(int maxSide) {
-        return new File(getWallpaperDir(UserHandle.USER_SYSTEM),
+        return new File(new File(Environment.getDataSystemDirectory(), DEFAULT_CROP_DIR),
                 DEFAULT_WALLPAPER_CROP_PREFIX + maxSide);
     }
 
@@ -64,7 +64,7 @@ class WallpaperUtils {
      * Returns all cached cropped versions of the default wallpaper.
      */
     static File[] getDefaultCropFiles() {
-        File wallpaperDir = getWallpaperDir(UserHandle.USER_SYSTEM);
+        File wallpaperDir = new File(Environment.getDataSystemDirectory(), DEFAULT_CROP_DIR);
         return wallpaperDir.listFiles((dir, name) ->
                 name.startsWith(DEFAULT_WALLPAPER_CROP_PREFIX));
     }

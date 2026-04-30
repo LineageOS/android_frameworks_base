@@ -3156,6 +3156,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 }
             }
 
+            final long ident = Binder.clearCallingIdentity();
             try {
                 Context context = mContext.createPackageContextAsUser(
                         callingPackage, 0, UserHandle.SYSTEM);
@@ -3170,6 +3171,8 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 return ParcelFileDescriptor.open(cropFile, MODE_READ_ONLY);
             } catch (PackageManager.NameNotFoundException | IOException e) {
                 Slog.w(TAG, "Failed to get cropped default wallpaper", e);
+            } finally {
+                Binder.restoreCallingIdentity(ident);
             }
             return null;
         }
