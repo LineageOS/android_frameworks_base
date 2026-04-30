@@ -29,6 +29,9 @@
     <!-- Animation duration for PIP when exiting. -->
     <integer name="config_pipExitAnimationDuration">250</integer>
 
+    <!-- Animation duration for PIP when exiting into Desktop. -->
+    <integer name="config_pipExitToDesktopAnimationDuration">300</integer>
+
     <!-- Animation duration for resizing of PIP. -->
     <integer name="config_pipResizeAnimationDuration">425</integer>
 
