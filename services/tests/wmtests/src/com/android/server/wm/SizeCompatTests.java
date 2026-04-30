@@ -5519,10 +5519,21 @@ public class SizeCompatTests extends WindowTestsBase {
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_LOCKED, mActivity.getOverrideOrientation());
         assertEquals("Must not be a specific orientation", Configuration.ORIENTATION_UNDEFINED,
                 mActivity.getRequestedConfigurationOrientation());
+        // If FORCE_NON_RESIZE_APP is not set, size compat mode is ignored by default.
         final Rect resizeBounds = new Rect(mActivity.getTask().getBounds());
         resizeBounds.scale(0.8f);
-        mActivity.getTask().setBounds(resizeBounds);
+        mActivity.getDisplayArea().setBounds(resizeBounds);
         assertFitted();
+
+        // If FORCE_NON_RESIZE_APP is enabled, size compat mode should take effect.
+        final AppCompatResizeOverrides resizeOverrides =
+                mActivity.mAppCompatController.getResizeOverrides();
+        spyOn(resizeOverrides);
+        doReturn(true).when(resizeOverrides).shouldOverrideForceNonResizeApp();
+        mActivity.mAppCompatController.getSizeCompatModePolicy().updateAppCompatDisplayInsets();
+        resizeBounds.scale(1.2f);
+        mActivity.getDisplayArea().setBounds(resizeBounds);
+        assertUpScaled();
     }
 
     @Test
