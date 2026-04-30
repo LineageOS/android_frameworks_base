@@ -2141,6 +2141,34 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun moveTaskToDesk_movingTaskBetweenDesks_triggersDeskSwitchTransition() {
+        val desk1 = 1
+        val desk2 = 2
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = desk1)
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = desk2)
+
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = desk1)
+        task.isVisible = true
+
+        val transition = Binder()
+        whenever(
+                deskSwitchTransitionHandler.startTransition(
+                    any(),
+                    anyInt(),
+                    anyInt(),
+                    anyInt(),
+                    anyInt(),
+                )
+            )
+            .thenReturn(transition)
+
+        controller.moveTaskToDesk(taskId = task.taskId, deskId = desk2, transitionSource = UNKNOWN)
+
+        verify(deskSwitchTransitionHandler)
+            .startTransition(any(), eq(task.userId), eq(DEFAULT_DISPLAY), eq(desk1), eq(desk2))
+    }
+
+    @Test
     fun moveTaskToDesk_nonDefaultDesk_activatesDesk() {
         val transition = Binder()
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenReturn(transition)
