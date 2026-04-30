@@ -108,7 +108,7 @@ class DevicePolicyAnnotationProcessorTest {
             expectedError =
                 "@PolicyDefinition can only be applied to fields in " +
                     "android.app.admin.PolicyIdentifier<T> or classes in " +
-                    "android.app.admin.policies.*, it was applied to a field " +
+                    "android.app.admin.policy.*, it was applied to a field " +
                     "in android.app.admin.OtherClass (package: android.app.admin)",
         )
     }
@@ -117,9 +117,9 @@ class DevicePolicyAnnotationProcessorTest {
     fun test_policiesNamespace_compilesSuccessfully() {
         val policiesClass =
             JavaFileObjects.forSourceLines(
-                "android.app.admin.policies.SomeGroup",
+                "android.app.admin.policy.SomeGroup",
                 """
-                    package android.app.admin.policies;
+                    package android.app.admin.policy;
 
                     import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
                     import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
@@ -133,7 +133,7 @@ class DevicePolicyAnnotationProcessorTest {
 
                     public final class SomeGroup {
                         /**
-                        * Policies can be defined in android.app.admin.policies.*
+                        * Policies can be defined in android.app.admin.policy.*
                         */
                         @IntegerPolicyDefinition(
                                 base = @PolicyDefinition(
@@ -182,7 +182,7 @@ class DevicePolicyAnnotationProcessorTest {
                     public static final PolicyIdentifier<Integer> MY_POLICY =
                         new PolicyIdentifier<>("MY_POLICY");
                 """,
-                packageName = "android.app.admin.policies",
+                packageName = "android.app.admin.policy",
                 className = "ClassA",
             )
         val classB =
@@ -202,7 +202,7 @@ class DevicePolicyAnnotationProcessorTest {
                     public static final PolicyIdentifier<Integer> MY_POLICY =
                         new PolicyIdentifier<>("MY_POLICY");
                 """,
-                packageName = "android.app.admin.policies",
+                packageName = "android.app.admin.policy",
                 className = "ClassB",
             )
         val policyIdentifier =
@@ -219,8 +219,8 @@ class DevicePolicyAnnotationProcessorTest {
             policyIdentifier,
             *requiredSources,
             expectedError =
-                "Duplicate policy names found: android.app.admin.policies.ClassA.MY_POLICY, " +
-                    "android.app.admin.policies.ClassB.MY_POLICY",
+                "Duplicate policy names found: android.app.admin.policy.ClassA.MY_POLICY, " +
+                    "android.app.admin.policy.ClassB.MY_POLICY",
         )
     }
 

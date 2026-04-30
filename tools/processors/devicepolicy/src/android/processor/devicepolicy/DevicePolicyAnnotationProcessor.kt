@@ -155,8 +155,8 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
             // Cannot have duplicate policy names even across different
             // namespaces.
             //
-            // e.g. `android.app.admin.policies.MyGroupA.MY_POLICY` and
-            // `android.app.admin.policies.MyGroupB.MY_POLICY` are not allowed.
+            // e.g. `android.app.admin.policy.MyGroupA.MY_POLICY` and
+            // `android.app.admin.policy.MyGroupB.MY_POLICY` are not allowed.
             if (!policyNames.add(policy.identifier.fieldName)) {
                 val duplicates = policies.filter {
                     it.identifier.fieldName == policy.identifier.fieldName
