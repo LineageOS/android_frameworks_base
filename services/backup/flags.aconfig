@@ -114,3 +114,13 @@ flag {
     bug: "448353634"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "enable_skip_restore_finished_when_null_agent"
+    namespace: "onboarding"
+    description: "Skip calling doRestoreFinished when agent is null during full restore to prevent NPE."
+    bug: "500932642"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
