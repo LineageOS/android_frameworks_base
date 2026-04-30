@@ -1316,6 +1316,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     @Override
+    public void notifySuspend() {
+        mLifecycle.updateLifecycleState((config) -> {
+            config.mCallerInitiatedSuspend = true;
+        });
+    }
+
+    @Override
     public void requestUnblock() {
         mLifecycle.exitBlockedState();
     }

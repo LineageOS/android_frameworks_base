@@ -198,6 +198,30 @@ public final class ComputerControlSession implements AutoCloseable {
             android.companion.virtual.computercontrol.ComputerControlSession
                     .BLOCK_REASON_CALLER_INITIATED;
 
+    /**
+     * Reason indicating that the session was blocked due to the automation requiring biometric
+     * authentication.
+     */
+    public static final int BLOCK_REASON_AUTHENTICATION_PROMPT_REQUESTED =
+            android.companion.virtual.computercontrol.ComputerControlSession
+                    .BLOCK_REASON_AUTHENTICATION_PROMPT_REQUESTED;
+
+    /**
+     * Reason indicating that the session was suspended due to a {@link #notifySuspend()} request
+     * from the caller.
+     *
+     * <p>This is a special blocked state indicating that the caller has suspended the session.
+     * While suspended, the system may change to UI so that it no longer appears as though the
+     * caller is actively automating the target applications. It is intended to be used when the
+     * automation task for this session is complete and the caller is waiting for additional
+     * commands from the user.
+     *
+     * @see #notifySuspend()
+     */
+    public static final int BLOCK_REASON_SUSPENDED =
+            android.companion.virtual.computercontrol.ComputerControlSession
+                    .BLOCK_REASON_SUSPENDED;
+
     /** @hide */
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "BLOCK_REASON_", value = {
@@ -205,6 +229,8 @@ public final class ComputerControlSession implements AutoCloseable {
             BLOCK_REASON_SECURE_CONTENT,
             BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH,
             BLOCK_REASON_CALLER_INITIATED,
+            BLOCK_REASON_AUTHENTICATION_PROMPT_REQUESTED,
+            BLOCK_REASON_SUSPENDED,
     })
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface SessionBlockReason {
@@ -855,6 +881,22 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public void notifyBlocked() {
         mSession.notifyBlocked();
+    }
+
+    /**
+     * Notifies the system that the caller has completed the task successfully and is waiting for
+     * additional commands from the user, so the caller is suspending the session. If the
+     * request is successful, the session will enter the blocked lifecycle state
+     * ({@link LifecycleCallback#onBlocked(int, String)}), with
+     * {@link #BLOCK_REASON_SUSPENDED}.
+     *
+     * <p>When the session is blocked due to this suspend request, the system will treat the target
+     * applications for this session as no longer being automated. For example, the user will be
+     * allowed to launch the target applications from the launcher without any warnings
+     * about the app being actively used by the caller.
+     */
+    public void notifySuspend() {
+        mSession.notifySuspend();
     }
 
     /**

@@ -24,6 +24,7 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_DEFAULT_
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_RECENTS;
 import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_AUTHENTICATION_PROMPT_REQUESTED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_CALLER_INITIATED;
+import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_SUSPENDED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH;
 import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_SECURE_CONTENT;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
@@ -1628,6 +1629,31 @@ public class ComputerControlSessionImplTest {
         waitForIdle();
 
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_CALLER_INITIATED, null);
+    }
+
+    @Test
+    public void notifySuspend_entersBlockedState() throws RemoteException {
+        createComputerControlSession(mDefaultParams);
+
+        mSession.notifySuspend();
+        waitForIdle();
+
+        verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SUSPENDED, null);
+    }
+
+    @Test
+    public void requestUnblock_afterNotifySuspend_returnsToActive() throws RemoteException {
+        createComputerControlSession(mDefaultParams);
+
+        mSession.notifySuspend();
+        waitForIdle();
+        verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SUSPENDED, null);
+        clearInvocations(mLifecycleCallback);
+
+        mSession.requestUnblock();
+        waitForIdle();
+
+        verify(mLifecycleCallback).onActive();
     }
 
     @Test
