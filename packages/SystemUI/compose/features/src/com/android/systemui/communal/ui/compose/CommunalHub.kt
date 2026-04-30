@@ -185,6 +185,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.internal.R.dimen.system_app_widget_background_radius
+import com.android.systemui.Flags.communalFloatingEditMenu
 import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.Flags.communalWidgetPopulationOptimization
 import com.android.systemui.communal.domain.model.CommunalContentModel
@@ -518,6 +519,14 @@ fun CommunalHub(
                     removeEnabled = removeButtonEnabled,
                     cancelAddEnabled = addingWidgetDragAction,
                     setCancelButtonCoordinates = { cancelButtonCoordinates = it },
+                )
+            }
+
+            if (communalFloatingEditMenu()) {
+                CommunalFloatingBottomToolbar(
+                    shouldShowEditModeLayout = shouldShowEditModeLayout,
+                    isCommunalContentVisible = isCommunalContentVisible,
+                    viewModel = viewModel,
                 )
             }
         }
@@ -2063,6 +2072,52 @@ fun AccessibilityContainer(viewModel: BaseCommunalViewModel, content: @Composabl
     }
 }
 
+@Composable
+private fun BoxScope.CommunalFloatingBottomToolbar(
+    shouldShowEditModeLayout: Boolean,
+    isCommunalContentVisible: Boolean,
+    viewModel: BaseCommunalViewModel,
+) {
+    val selectedKey by viewModel.selectedKey.collectAsStateWithLifecycle()
+    val reorderingWidgets by viewModel.reorderingWidgets.collectAsStateWithLifecycle()
+
+    AnimatedVisibility(
+        visible =
+            shouldShowEditModeLayout &&
+                isCommunalContentVisible &&
+                selectedKey != null &&
+                !reorderingWidgets,
+        enter =
+            fadeIn(animationSpec = tween(durationMillis = 250, easing = LinearEasing)) +
+                slideInVertically(
+                    animationSpec = tween(durationMillis = 1000, easing = Emphasized),
+                    initialOffsetY = { it },
+                ),
+        exit =
+            fadeOut(
+                animationSpec = tween(durationMillis = 167, easing = LinearEasing)
+            ) +
+                slideOutVertically(
+                    animationSpec = tween(durationMillis = 1000, easing = Emphasized),
+                    targetOffsetY = { it },
+                ),
+        modifier =
+            Modifier.align(Alignment.BottomCenter)
+                .padding(bottom = floatingMenuBottomPadding()),
+    ) {
+        CommunalFloatingMenu(
+            onPrevClick = { /* Placeholder */ },
+            onNextClick = { /* Placeholder */ },
+            onSettingsClick = { /* Placeholder */ },
+            onRemoveClick = { /* Placeholder */ },
+            showPrev = true, // Placeholder condition
+            showNext = true, // Placeholder condition
+            showSettings = true, // Placeholder condition
+        )
+    }
+}
+
+
 /**
  * Text size converted from dp value to the equivalent sp value using the current screen density,
  * ensuring it does not scale with the font size setting.
@@ -2086,7 +2141,14 @@ private fun gridContentPadding(isEditMode: Boolean, toolbarHeight: Dp): PaddingV
         // For compact windows, allow the bottom spacing to be minimum so that all items shift
         // down. For medium and large windows, use top padding for both vertical directions to
         // ensure items are centered vertically.
-        val editModeBottomPadding = if (isCompactWindow()) itemSpacing else editModeTopPadding
+        val editModeBottomPadding =
+            if (communalFloatingEditMenu()) {
+                floatingMenuBottomPadding() +
+                    CommunalFloatingMenuDimens.Height +
+                    itemSpacing
+            } else {
+                if (isCompactWindow()) itemSpacing else editModeTopPadding
+            }
 
         val finalTopPadding: Dp
         val finalBottomPadding: Dp
@@ -2236,6 +2298,17 @@ private fun toolbarPadding(): PaddingValues {
     }
 }
 
+@Composable
+private fun floatingMenuBottomPadding(): Dp {
+    if (!communalResponsiveGrid()) {
+        return Dimensions.FloatingMenuPaddingBottom
+    }
+    val displayCutoutPaddings = WindowInsets.displayCutout.asPaddingValues()
+    return displayCutoutPaddings
+        .calculateBottomPadding()
+        .coerceAtLeast(Dimensions.FloatingMenuPaddingBottom)
+}
+
 private fun firstIndexAtOffset(gridState: LazyGridState, offset: Offset): Int? =
     gridState.layoutInfo.visibleItemsInfo.firstItemAtOffset(offset)?.index
 
@@ -2351,6 +2424,10 @@ class Dimensions(val context: Context, val config: Configuration) {
             PaddingValues(vertical = 0.dp, horizontal = ToolbarButtonPaddingHorizontal)
         val IconSize = 40.adjustedDp
         val SlideOffsetY = 30.adjustedDp
+
+        // The sizing/padding of the floating menu in glanceable hub edit mode
+        val FloatingMenuPaddingBottom
+            get() = if (communalResponsiveGrid()) 12.adjustedDp else 27.adjustedDp
     }
 }
 
