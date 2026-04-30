@@ -14600,6 +14600,7 @@ package android.service.contentcapture {
     method public void onDestroyContentCaptureSession(@NonNull android.view.contentcapture.ContentCaptureSessionId);
     method public void onDisconnected();
     method public final void setContentCaptureConditions(@NonNull String, @Nullable java.util.Set<android.view.contentcapture.ContentCaptureCondition>);
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public final void setContentCaptureVersions(@Nullable java.util.Map<String, Integer>, @Nullable java.util.Map<android.content.ComponentName, Integer>);
     method public final void setContentCaptureWhitelist(@Nullable java.util.Set<String>, @Nullable java.util.Set<android.content.ComponentName>);
     field public static final String SERVICE_INTERFACE = "android.service.contentcapture.ContentCaptureService";
     field public static final String SERVICE_META_DATA = "android.content_capture";

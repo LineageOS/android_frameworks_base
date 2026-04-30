@@ -34,6 +34,7 @@ import android.os.DeadSystemRuntimeException;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.util.ArrayMap;
 import android.view.WindowManager;
 
 import com.android.internal.util.RingBuffer;
@@ -260,7 +261,9 @@ public class ContentCaptureManagerTest {
                 /* textChangeFlushingFrequencyMs= */ 0,
                 /* logHistorySize= */ 0,
                 /* enableReceiver= */ true,
+                ContentCaptureSession.VERSION_1,
                 contentProtectionOptions,
-                /* whitelistedComponents= */ null);
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
     }
 }

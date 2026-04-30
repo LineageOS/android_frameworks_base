@@ -12968,7 +12968,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             final ContentCaptureManager cm = mContext.getSystemService(ContentCaptureManager.class);
             if (cm != null && cm.isContentCaptureEnabled()) {
                 final ContentCaptureSession session = getContentCaptureSession();
-                if (session != null) {
+                if (session != null && session.isContentCaptureVersion1()) {
                     // TODO(b/111276913): pass flags when edited by user / add CTS test
                     session.notifyViewTextChanged(getAutofillId(), getText());
                 }

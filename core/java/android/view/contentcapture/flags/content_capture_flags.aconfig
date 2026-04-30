@@ -85,3 +85,11 @@ flag {
     bug: "460569434"
     is_exported: true
 }
+
+flag {
+    name: "ccapi_next_enabled"
+    namespace: "toolkit"
+    description: "Feature flag to enable the next iteration of Content Capture API and implementation."
+    bug: "483309078"
+    is_exported: true
+}

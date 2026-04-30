@@ -83,6 +83,7 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
@@ -93,6 +94,7 @@ import android.service.contentcapture.ContentCaptureServiceInfo;
 import android.service.contentcapture.IDataShareCallback;
 import android.service.contentcapture.IDataShareReadAdapter;
 import android.service.voice.VoiceInteractionManagerInternal;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.LocalLog;
 import android.util.Pair;
@@ -103,6 +105,7 @@ import android.view.contentcapture.ContentCaptureCondition;
 import android.view.contentcapture.ContentCaptureEvent;
 import android.view.contentcapture.ContentCaptureHelper;
 import android.view.contentcapture.ContentCaptureManager;
+import android.view.contentcapture.ContentCaptureSession;
 import android.view.contentcapture.DataRemovalRequest;
 import android.view.contentcapture.DataShareRequest;
 import android.view.contentcapture.IContentCaptureManager;
@@ -133,6 +136,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -1535,6 +1539,14 @@ public class ContentCaptureManagerService extends
         @GuardedBy("mGlobalWhitelistStateLock")
         private final SparseBooleanArray mTemporaryServices = new SparseBooleanArray();
 
+        /**
+         * Granular version rules for packages and activities.
+         */
+        @GuardedBy("mGlobalWhitelistStateLock")
+        public final GlobalWhitelistState mVersion2State = new GlobalWhitelistState();
+        @GuardedBy("mGlobalWhitelistStateLock")
+        public final GlobalWhitelistState mVersion1State = new GlobalWhitelistState();
+
         private void setServiceInfo(@UserIdInt int userId, @Nullable String serviceName,
                 boolean isTemporary) {
             synchronized (mGlobalWhitelistStateLock) {
@@ -1558,6 +1570,71 @@ public class ContentCaptureManagerService extends
             }
         }
 
+        /**
+         * Sets the Content Capture API versions for packages and activities for a given user.
+         *
+         * <p>This method parses the provided maps, updates the internal version states
+         * (mVersion1State and mVersion2State), and triggers an update for the options
+         * of all whitelisted packages.
+         *
+         * @param userId The user ID for which to set the versions.
+         * @param packages A map of package names to their desired version.
+         * @param activities A map of component names to their desired version.
+         */
+        public void setContentCaptureVersions(@UserIdInt int userId,
+                @Nullable Map<String, Integer> packages,
+                @Nullable Map<ComponentName, Integer> activities) {
+
+            ArrayList<String> version2Packages = new ArrayList<>();
+            ArrayList<ComponentName> version2ComponentNames = new ArrayList<>();
+            ArrayList<String> version1Packages = new ArrayList<>();
+            ArrayList<ComponentName> version1ComponentNames = new ArrayList<>();
+
+            if (packages != null) {
+                for (Map.Entry<String, Integer> entry : packages.entrySet()) {
+                    String pkg = entry.getKey();
+                    Integer value = entry.getValue();
+                    if (value == ContentCaptureSession.VERSION_2) {
+                        version2Packages.add(pkg);
+                    } else if (value == ContentCaptureSession.VERSION_1) {
+                        version1Packages.add(pkg);
+                    }
+                }
+            }
+
+            if (activities != null) {
+                for (Map.Entry<ComponentName, Integer> entry : activities.entrySet()) {
+                    ComponentName cmp = entry.getKey();
+                    Integer value = entry.getValue();
+                    if (value == ContentCaptureSession.VERSION_2) {
+                        version2ComponentNames.add(cmp);
+                    } else if (value == ContentCaptureSession.VERSION_1) {
+                        version1ComponentNames.add(cmp);
+                    }
+                }
+            }
+
+            synchronized (mGlobalWhitelistStateLock) {
+                mVersion2State.setWhitelist(userId,
+                        version2Packages.isEmpty() ? null : version2Packages,
+                        version2ComponentNames.isEmpty() ? null : version2ComponentNames);
+                mVersion1State.setWhitelist(userId,
+                        version1Packages.isEmpty() ? null : version1Packages,
+                        version1ComponentNames.isEmpty() ? null : version1ComponentNames);
+
+                ArraySet<String> allowListedPackages = getWhitelistedPackages(userId);
+
+                if (allowListedPackages != null) {
+                    int count = allowListedPackages.size();
+                    for (int i = 0; i < count; i++) {
+                        String packageName = allowListedPackages.valueAt(i);
+                        ContentCaptureOptions options = getOptions(userId, packageName);
+                        updateOptions(packageName, options);
+                    }
+                }
+            }
+        }
+
         @Nullable
         @GuardedBy("mGlobalWhitelistStateLock")
         public ContentCaptureOptions getOptions(@UserIdInt int userId,
@@ -1566,10 +1643,21 @@ public class ContentCaptureManagerService extends
             boolean isContentProtectionReceiverEnabled =
                     isContentProtectionReceiverEnabled(userId, packageName);
             ArraySet<ComponentName> whitelistedComponents = null;
+            ArraySet<ComponentName> version2Components = null;
+            ArraySet<ComponentName> version1Components = null;
+            int packageVersion = SystemProperties.getInt("debug.contentcapture.version",
+                    ContentCaptureManager.DEFAULT_CONTENT_CAPTURE_VERSION);
 
             synchronized (mGlobalWhitelistStateLock) {
                 isContentCaptureReceiverEnabled =
                         isContentCaptureReceiverEnabled(userId, packageName);
+                version2Components = mVersion2State.getWhitelistedComponents(userId, packageName);
+                version1Components = mVersion1State.getWhitelistedComponents(userId, packageName);
+                if (mVersion2State.isWhitelisted(userId, packageName)) {
+                    packageVersion = ContentCaptureSession.VERSION_2;
+                } else if (mVersion1State.isWhitelisted(userId, packageName)) {
+                    packageVersion = ContentCaptureSession.VERSION_1;
+                }
                 if (!isContentCaptureReceiverEnabled) {
                     // Full package is not allowlisted: check individual components next
                     whitelistedComponents = getWhitelistedComponents(userId, packageName);
@@ -1616,6 +1704,17 @@ public class ContentCaptureManagerService extends
             }
 
             synchronized (mLock) {
+                ArrayMap<ComponentName, Integer> componentNameVersionMapping = new ArrayMap<>();
+                if (version2Components != null) {
+                    for (ComponentName cn : version2Components) {
+                        componentNameVersionMapping.put(cn, ContentCaptureSession.VERSION_2);
+                    }
+                }
+                if (version1Components != null) {
+                    for (ComponentName cn : version1Components) {
+                        componentNameVersionMapping.put(cn, ContentCaptureSession.VERSION_1);
+                    }
+                }
                 final ContentCaptureOptions options =
                         new ContentCaptureOptions(
                                 mDevCfgLoggingLevel,
@@ -1624,13 +1723,15 @@ public class ContentCaptureManagerService extends
                                 mDevCfgTextChangeFlushingFrequencyMs,
                                 mDevCfgLogHistorySize,
                                 isContentCaptureReceiverEnabled || whitelistedComponents != null,
+                                packageVersion,
                                 new ContentCaptureOptions.ContentProtectionOptions(
                                         isContentProtectionReceiverEnabled,
                                         mDevCfgContentProtectionBufferSize,
                                         mDevCfgContentProtectionRequiredGroups,
                                         mDevCfgContentProtectionOptionalGroups,
                                         mDevCfgContentProtectionOptionalGroupsThreshold),
-                                whitelistedComponents);
+                                whitelistedComponents,
+                                componentNameVersionMapping);
                 if (verbose) Slog.v(TAG, "getOptionsForPackage(" + packageName + "): " + options);
                 return options;
             }

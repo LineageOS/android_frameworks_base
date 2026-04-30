@@ -35,12 +35,14 @@ import android.content.ContentCaptureOptions;
 import android.content.Context;
 import android.content.pm.ParceledListSlice;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+import android.util.ArrayMap;
 import android.util.SparseArray;
 import android.view.View;
 import android.view.autofill.AutofillId;
@@ -561,13 +563,15 @@ public class MainContentCaptureSessionTest {
                 textChangeFlushFrequencyMs,
                 /* logHistorySize= */ 0,
                 /* enableContentCaptureReceiver= */ true,
+                ContentCaptureSession.VERSION_1,
                 new ContentCaptureOptions.ContentProtectionOptions(
                         /* enableReceiver= */ false,
                         BUFFER_SIZE,
                         /* requiredGroups= */ Collections.emptyList(),
                         /* optionalGroups= */ Collections.emptyList(),
                         /* optionalGroupsThreshold= */ 0),
-                /* whitelistedComponents= */  null);
+                /* whitelistedComponents= */  null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
         MainContentCaptureSession session = createSession(options);
         session.mDirectServiceInterface = mMockContentCaptureDirectManager;
         session.onSessionStarted(0x2, null);
@@ -603,6 +607,85 @@ public class MainContentCaptureSessionTest {
         assertThat(flushEvent.getSessionId()).isEqualTo(session.getId());
     }
 
+    @Test
+    public void flush_version1Disabled() {
+        MainContentCaptureSession session = createSession(
+                createApiVersionOptions(ContentCaptureSession.VERSION_2)
+        );
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+
+        session.flush(REASON);
+
+        mTestableLooper.processAllMessages();
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
+    }
+
+    @Test
+    public void flush_version1Enabled() throws Exception {
+        ContentCaptureOptions options = createApiVersionOptions(ContentCaptureSession.VERSION_1);
+        MainContentCaptureSession session = createSession(options);
+        session.mEvents = new ArrayList<>(Arrays.asList(EVENT));
+        session.mDirectServiceInterface = mMockContentCaptureDirectManager;
+
+        session.flush(REASON);
+        mTestableLooper.processAllMessages();
+
+        verifyNoMoreInteractions(mMockContentProtectionEventProcessor);
+        assertThat(session.mEvents).isEmpty();
+        assertEventFlushedContentCapture(options);
+    }
+
+    @Test
+    public void notifyWindowBoundsChanged_version1Disabled() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_2));
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+
+        session.notifyWindowBoundsChanged(session.getId(), new Rect());
+
+        mTestableLooper.processAllMessages();
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
+    }
+
+    @Test
+    public void notifyWindowBoundsChanged_version1Enabled() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_1));
+        session.mDirectServiceInterface = mMockContentCaptureDirectManager;
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+
+        session.notifyWindowBoundsChanged(session.getId(), new Rect());
+
+        mTestableLooper.processAllMessages();
+        assertThat(session.mEventProcessQueue).hasSize(1);
+    }
+
+    @Test
+    public void getContentCaptureVersion_defaultToV1() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_1));
+        assertThat(session.getContentCaptureVersion() == ContentCaptureSession.VERSION_1).isTrue();
+    }
+
+    @Test
+    public void getContentCaptureVersion_v2DisabledByDefault() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_1));
+        assertThat(session.getContentCaptureVersion() == ContentCaptureSession.VERSION_2).isFalse();
+    }
+
+    @Test
+    public void notifyContentCaptureEvents_version1Disabled() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_2));
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+
+        notifyContentCaptureEvents(session);
+
+        mTestableLooper.processAllMessages();
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
+    }
+
     private void notifyContentCaptureEvents(final MainContentCaptureSession session) {
         final ArrayList<Object> events = new ArrayList<>(
                 List.of(
@@ -636,8 +719,29 @@ public class MainContentCaptureSessionTest {
                 /* textChangeFlushingFrequencyMs= */ 0,
                 /* logHistorySize= */ 0,
                 enableContentCaptureReceiver,
+                ContentCaptureSession.VERSION_1,
                 contentProtectionOptions,
-                /* whitelistedComponents= */ null);
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
+    }
+
+    private static ContentCaptureOptions createApiVersionOptions(int version) {
+        return new ContentCaptureOptions(
+                /* loggingLevel= */ 0,
+                BUFFER_SIZE,
+                /* idleFlushingFrequencyMs= */ 0,
+                /* textChangeFlushingFrequencyMs= */ 0,
+                /* logHistorySize= */ 0,
+                /* enableReceiver= */ true,
+                version,
+                new ContentCaptureOptions.ContentProtectionOptions(
+                        /* enableContentProtectionReceiver= */ true,
+                        BUFFER_SIZE,
+                        /* requiredGroups= */ List.of(List.of("a")),
+                        /* optionalGroups= */ Collections.emptyList(),
+                        /* optionalGroupsThreshold= */ 0),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
     }
 
     private static ContentCaptureOptions createOptions(

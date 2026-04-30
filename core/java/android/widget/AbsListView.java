@@ -6959,7 +6959,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
 
         ContentCaptureSession session = getContentCaptureSession();
-        if (session != null) {
+        if (session != null && session.isContentCaptureVersion1()) {
             ViewStructure structure = session.newViewStructure(this);
             onProvideContentCaptureStructure(structure, /* flags= */ 0);
             session.notifyViewAppeared(structure);

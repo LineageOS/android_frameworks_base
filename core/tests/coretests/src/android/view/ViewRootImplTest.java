@@ -72,7 +72,9 @@ import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.app.UiModeManager;
 import android.compat.testing.PlatformCompatChangeRule;
+import android.content.ContentCaptureOptions;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.ForceDarkType;
@@ -92,6 +94,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.sysprop.ViewProperties;
 import android.testing.TestableContext;
+import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.MergedConfiguration;
@@ -2610,5 +2613,23 @@ public class ViewRootImplTest {
         } else {
             assertThat(thrown.get()).isNull();
         }
+    }
+
+    @Test
+    public void isContentCaptureReallyEnabled_version1Disabled_returnsFalse() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                1, 0, 0, 0, 0, false, android.view.contentcapture.ContentCaptureSession.VERSION_2,
+                new ContentCaptureOptions.ContentProtectionOptions(), null, new ArrayMap<>());
+        ContextWrapper contextWrapper = new ContextWrapper(sContext) {
+            @Override
+            public ContentCaptureOptions getContentCaptureOptions() {
+                return options;
+            }
+        };
+
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl =
+                new ViewRootImpl(contextWrapper, sContext.getDisplayNoVerify()));
+
+        assertThat(mViewRootImpl.isContentCaptureEnabled()).isFalse();
     }
 }

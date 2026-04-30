@@ -58369,6 +58369,7 @@ package android.view.contentcapture {
     method @FlaggedApi("android.view.contentcapture.flags.ccapi_baklava_enabled") public void flush();
     method @Nullable public final android.view.contentcapture.ContentCaptureContext getContentCaptureContext();
     method @NonNull public final android.view.contentcapture.ContentCaptureSessionId getContentCaptureSessionId();
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public abstract int getContentCaptureVersion();
     method @NonNull public android.view.autofill.AutofillId newAutofillId(@NonNull android.view.autofill.AutofillId, long);
     method @NonNull public final android.view.ViewStructure newViewStructure(@NonNull android.view.View);
     method @NonNull public final android.view.ViewStructure newVirtualViewStructure(@NonNull android.view.autofill.AutofillId, long);
@@ -58382,6 +58383,8 @@ package android.view.contentcapture {
     method public final void notifyViewsAppeared(@NonNull java.util.List<android.view.ViewStructure>);
     method public final void notifyViewsDisappeared(@NonNull android.view.autofill.AutofillId, @NonNull long[]);
     method public final void setContentCaptureContext(@Nullable android.view.contentcapture.ContentCaptureContext);
+    field @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public static final int VERSION_1 = 1; // 0x1
+    field @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public static final int VERSION_2 = 2; // 0x2
   }
 
   public final class ContentCaptureSessionId implements android.os.Parcelable {
