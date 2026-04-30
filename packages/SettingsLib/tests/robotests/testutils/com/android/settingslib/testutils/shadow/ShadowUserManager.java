@@ -70,14 +70,6 @@ public class ShadowUserManager extends org.robolectric.shadows.ShadowUserManager
         return getProfiles();
     }
 
-    @Implementation
-    protected UserInfo getUserInfo(int userId) {
-        return mUserInfos.stream()
-                .filter(userInfo -> userInfo.id == userId)
-                .findFirst()
-                .orElse(super.getUserInfo(userId));
-    }
-
     /**
      * @return {@code false} by default, or the value specified via {@link #setIsAdminUser(boolean)}
      */

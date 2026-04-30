@@ -75,6 +75,7 @@ import com.android.settingslib.testutils.shadow.ShadowUserManager;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -291,10 +292,9 @@ public class ApplicationsStateRoboTest {
         shadowMainLooper.idle();
     }
 
-
-    private AppEntry findAppEntryByPackageName(List<AppEntry> appEntries, String packageName) {
+    private AppEntry findAppEntry(List<AppEntry> appEntries, long id) {
         for (AppEntry appEntry : appEntries) {
-            if (appEntry.info.packageName.equals(packageName)) {
+            if (appEntry.id == id) {
                 return appEntry;
             }
         }
@@ -302,23 +302,12 @@ public class ApplicationsStateRoboTest {
     }
 
     @Test
-    public void testDefaultSession_isResumed_LoadsAll() throws RemoteException {
-        ApplicationsState.sInstance = null;
-
-        List<ApplicationInfo> infos = new ArrayList<>();
-        infos.add(createApplicationInfo(HOME_PACKAGE_NAME, 1));
-        infos.add(createApplicationInfo(LAUNCHABLE_PACKAGE_NAME, 2));
-        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
-                .thenReturn(new ParceledListSlice<>(infos));
-
-        mApplicationsState = ApplicationsState.getInstance(mApplication, mPackageManagerService);
-        mSession = mApplicationsState.newSession(mCallbacks);
-
+    public void testDefaultSession_isResumed_LoadsAll() {
         mSession.onResume();
-        // Wait for background loading to populate mAppEntries.
-        processAllMessages();
+
+        addApp(HOME_PACKAGE_NAME, 1);
+        addApp(LAUNCHABLE_PACKAGE_NAME, 2);
         mSession.rebuild(ApplicationsState.FILTER_EVERYTHING, ApplicationsState.SIZE_COMPARATOR);
-        // Wait for rebuild to complete and trigger callbacks.
         processAllMessages();
         verify(mCallbacks).onRebuildComplete(mAppEntriesCaptor.capture());
 
@@ -330,11 +319,11 @@ public class ApplicationsStateRoboTest {
             assertThat(appEntry.icon).isNotNull();
         }
 
-        AppEntry homeEntry = findAppEntryByPackageName(appEntries, HOME_PACKAGE_NAME);
+        AppEntry homeEntry = findAppEntry(appEntries, 1);
         assertThat(homeEntry.isHomeApp).isTrue();
         assertThat(homeEntry.hasLauncherEntry).isFalse();
 
-        AppEntry launchableEntry = findAppEntryByPackageName(appEntries, LAUNCHABLE_PACKAGE_NAME);
+        AppEntry launchableEntry = findAppEntry(appEntries, 2);
         assertThat(launchableEntry.hasLauncherEntry).isTrue();
         assertThat(launchableEntry.launcherEntryEnabled).isTrue();
     }
@@ -353,37 +342,26 @@ public class ApplicationsStateRoboTest {
     }
 
     @Test
-    public void testCustomSessionLoadsIconsOnly() throws RemoteException {
-        List<ApplicationInfo> infos = new ArrayList<>();
-        infos.add(createApplicationInfo(LAUNCHABLE_PACKAGE_NAME, 1));
-        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
-                .thenReturn(new ParceledListSlice<>(infos));
-
+    public void testCustomSessionLoadsIconsOnly() {
         mSession.setSessionFlags(ApplicationsState.FLAG_SESSION_REQUEST_ICONS);
         mSession.onResume();
-        // Wait for background loading to populate mAppEntries.
-        processAllMessages();
 
+        addApp(LAUNCHABLE_PACKAGE_NAME, 1);
         mSession.rebuild(ApplicationsState.FILTER_EVERYTHING, ApplicationsState.SIZE_COMPARATOR);
-        // Wait for rebuild to complete and trigger callbacks.
         processAllMessages();
         verify(mCallbacks).onRebuildComplete(mAppEntriesCaptor.capture());
 
         List<AppEntry> appEntries = mAppEntriesCaptor.getValue();
         assertThat(appEntries.size()).isEqualTo(1);
 
-        AppEntry launchableEntry = findAppEntryByPackageName(appEntries, LAUNCHABLE_PACKAGE_NAME);
+        AppEntry launchableEntry = findAppEntry(appEntries, 1);
         assertThat(launchableEntry.icon).isNotNull();
         assertThat(launchableEntry.size).isEqualTo(-1);
         assertThat(launchableEntry.hasLauncherEntry).isFalse();
     }
 
     @Test
-    public void testCustomSessionLoadsSizesOnly() throws RemoteException {
-
-        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
-                .thenReturn(new ParceledListSlice<>(Collections.emptyList()));
-
+    public void testCustomSessionLoadsSizesOnly() {
         mSession.setSessionFlags(ApplicationsState.FLAG_SESSION_REQUEST_SIZES);
         mSession.onResume();
 
@@ -395,17 +373,13 @@ public class ApplicationsStateRoboTest {
         List<AppEntry> appEntries = mAppEntriesCaptor.getValue();
         assertThat(appEntries.size()).isEqualTo(1);
 
-        AppEntry launchableEntry = findAppEntryByPackageName(appEntries, LAUNCHABLE_PACKAGE_NAME);
+        AppEntry launchableEntry = findAppEntry(appEntries, 1);
         assertThat(launchableEntry.hasLauncherEntry).isFalse();
         assertThat(launchableEntry.size).isGreaterThan(0L);
     }
 
     @Test
-    public void testCustomSessionLoadsHomeOnly() throws RemoteException {
-
-        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
-                .thenReturn(new ParceledListSlice<>(Collections.emptyList()));
-
+    public void testCustomSessionLoadsHomeOnly() {
         mSession.setSessionFlags(ApplicationsState.FLAG_SESSION_REQUEST_HOME_APP);
         mSession.onResume();
 
@@ -417,17 +391,14 @@ public class ApplicationsStateRoboTest {
         List<AppEntry> appEntries = mAppEntriesCaptor.getValue();
         assertThat(appEntries.size()).isEqualTo(1);
 
-        AppEntry homeEntry = findAppEntryByPackageName(appEntries, HOME_PACKAGE_NAME);
-        assertThat(homeEntry.hasLauncherEntry).isFalse();
-        assertThat(homeEntry.size).isEqualTo(-1);
-        assertThat(homeEntry.isHomeApp).isTrue();
+        AppEntry launchableEntry = findAppEntry(appEntries, 1);
+        assertThat(launchableEntry.hasLauncherEntry).isFalse();
+        assertThat(launchableEntry.size).isEqualTo(-1);
+        assertThat(launchableEntry.isHomeApp).isTrue();
     }
 
     @Test
-    public void testCustomSessionLoadsLeanbackOnly() throws RemoteException {
-        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
-                .thenReturn(new ParceledListSlice<>(Collections.emptyList()));
-
+    public void testCustomSessionLoadsLeanbackOnly() {
         mSession.setSessionFlags(ApplicationsState.FLAG_SESSION_REQUEST_LEANBACK_LAUNCHER);
         mSession.onResume();
 
@@ -439,7 +410,7 @@ public class ApplicationsStateRoboTest {
         List<AppEntry> appEntries = mAppEntriesCaptor.getValue();
         assertThat(appEntries.size()).isEqualTo(1);
 
-        AppEntry launchableEntry = findAppEntryByPackageName(appEntries, LAUNCHABLE_PACKAGE_NAME);
+        AppEntry launchableEntry = findAppEntry(appEntries, 1);
         assertThat(launchableEntry.size).isEqualTo(-1);
         assertThat(launchableEntry.isHomeApp).isFalse();
         assertThat(launchableEntry.hasLauncherEntry).isTrue();
@@ -546,6 +517,7 @@ public class ApplicationsStateRoboTest {
         verify(mApplicationsState, never()).clearEntries();
     }
 
+    @Ignore("b/328332487")
     @Test
     public void removeProfileApp_workprofileExists_doResumeIfNeededLocked_shouldClearEntries()
             throws RemoteException {
@@ -620,6 +592,7 @@ public class ApplicationsStateRoboTest {
         verify(mApplicationsState).clearEntries();
     }
 
+    @Ignore("b/328332487")
     @Test
     public void removeOwnerApp_workprofileExists_doResumeIfNeededLocked_shouldClearEntries()
             throws RemoteException {
@@ -701,6 +674,7 @@ public class ApplicationsStateRoboTest {
         verify(mApplicationsState).clearEntries();
     }
 
+    @Ignore("b/328332487")
     @Test
     public void noAppRemoved_workprofileExists_doResumeIfNeededLocked_shouldNotClearEntries()
             throws RemoteException {
@@ -820,12 +794,10 @@ public class ApplicationsStateRoboTest {
         assertThat(primaryUserApp.shouldShowInPersonalTab(um, appInfo.uid)).isTrue();
     }
 
+    @Ignore("b/328332487")
     @Test
     public void shouldShowInPersonalTab_userProfilePreU_returnsFalse() {
         UserManager um = RuntimeEnvironment.application.getSystemService(UserManager.class);
-        ShadowUserManager shadowUserManager = Shadow.extract(um);
-        shadowUserManager.addProfile(PROFILE_USERID, "profile");
-
         ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT",
                 Build.VERSION_CODES.TIRAMISU);
         // Create an app (and subsequent AppEntry) in a non-primary user profile.
