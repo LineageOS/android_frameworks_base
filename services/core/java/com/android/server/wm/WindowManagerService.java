@@ -1785,6 +1785,7 @@ public class WindowManagerService extends IWindowManager.Stub
             final int rootType = hasParent ? parentWindow.mAttrs.type : type;
 
             boolean addToastWindowRequiresToken = false;
+            boolean addedNewWindowToken = false;
 
             final IBinder windowContextToken = attrs.mWindowContextToken;
 
@@ -1808,6 +1809,7 @@ public class WindowManagerService extends IWindowManager.Stub
                             .setOptions(options)
                             .build();
                     displayContent.addWindowToken(token);
+                    addedNewWindowToken = true;
                 } else {
                     final IBinder binder = attrs.token != null ? attrs.token : client.asBinder();
                     token = new WindowToken.Builder(this, binder, type)
@@ -1815,6 +1817,7 @@ public class WindowManagerService extends IWindowManager.Stub
                             .setRoundedCornerOverlay(isRoundedCornerOverlay)
                             .build();
                     displayContent.addWindowToken(token);
+                    addedNewWindowToken = true;
                 }
             } else if (rootType >= FIRST_APPLICATION_WINDOW
                     && rootType <= LAST_APPLICATION_WINDOW) {
@@ -1889,6 +1892,7 @@ public class WindowManagerService extends IWindowManager.Stub
                         .setOwnerCanManageAppTokens(session.mCanAddInternalSystemWindow)
                         .build();
                 displayContent.addWindowToken(token);
+                addedNewWindowToken = true;
             }
 
             final WindowState win = new WindowState(this, session, client, token, parentWindow,
@@ -1910,7 +1914,10 @@ public class WindowManagerService extends IWindowManager.Stub
             }
 
             res = displayPolicy.validateAddingWindowLw(attrs, callingPid, callingUid);
-            if (res != ADD_OKAY) {
+            if (res < ADD_OKAY) {
+                if (addedNewWindowToken) {
+                    token.removeIfPossible();
+                }
                 return res;
             }
 
@@ -1935,12 +1942,18 @@ public class WindowManagerService extends IWindowManager.Stub
             if (type == TYPE_TOAST) {
                 if (!displayContent.canAddToastWindowForUid(callingUid)) {
                     ProtoLog.w(WM_ERROR, "Adding more than one toast window for UID at a time.");
+                    if (addedNewWindowToken) {
+                        token.removeIfPossible();
+                    }
                     return WindowManagerGlobal.ADD_DUPLICATE_ADD;
                 }
                 // Because a WindowToken of TYPE_TOAST only allows one toast window, block the
                 // addition of any other toast window to this token.
                 if (addToastWindowRequiresToken && !token.isEmpty()) {
                     ProtoLog.w(WM_ERROR, "Adding toast window with non-empty token.");
+                    if (addedNewWindowToken) {
+                        token.removeIfPossible();
+                    }
                     return WindowManagerGlobal.ADD_BAD_APP_TOKEN;
                 }
                 // Make sure this happens before we moved focus as one can make the
@@ -1976,6 +1989,9 @@ public class WindowManagerService extends IWindowManager.Stub
                     // but the WindowProviderService won't be associated with the window's
                     // WindowToken.
                     if (!isWindowProviderService(options)) {
+                        if (addedNewWindowToken) {
+                            token.removeIfPossible();
+                        }
                         return WindowManagerGlobal.ADD_INVALID_TYPE;
                     }
                 } else {

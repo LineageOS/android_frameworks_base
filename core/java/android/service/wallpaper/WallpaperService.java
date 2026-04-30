@@ -1330,7 +1330,7 @@ public abstract class WallpaperService extends Service {
                                 mTempControls);
                         if (mSession.addToDisplay(mWindow, mLayout, View.VISIBLE,
                                 mDisplay.getDisplayId(), WindowInsets.Type.defaultVisible(),
-                                inputChannel, addRes) < 0) {
+                                inputChannel, addRes) < WindowManagerGlobal.ADD_OKAY) {
                             Log.w(TAG, "Failed to add window while updating wallpaper surface.");
                             return;
                         }

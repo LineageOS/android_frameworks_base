@@ -2713,4 +2713,26 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                         new WindowRelayoutResult());
         assertThat(res2).isEqualTo(WindowManagerGlobal.ADD_BAD_APP_TOKEN);
     }
+
+    /**
+     * Verifies that, when addWindow fails the validation, any added WindowTokens are removed.
+     */
+    @Test
+    public void testAddWindow_validateFails_removesWindowToken() {
+        final WindowManager.LayoutParams params =
+                new WindowManager.LayoutParams(TYPE_APPLICATION_OVERLAY);
+        params.token = new Binder();
+        final Session session = createTestSession(mAtm, 1234 /* pid */, Process.SYSTEM_UID);
+
+        final DisplayPolicy displayPolicy = mDisplayContent.getDisplayPolicy();
+        spyOn(displayPolicy);
+        doReturn(WindowManagerGlobal.ADD_PERMISSION_DENIED).when(displayPolicy)
+                .validateAddingWindowLw(eq(params), anyInt(), anyInt());
+        final int result = mWm.addWindow(session, new TestIWindow(), params, View.VISIBLE,
+                DEFAULT_DISPLAY, UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(), null,
+                new WindowRelayoutResult());
+        assertThat(result).isEqualTo(WindowManagerGlobal.ADD_PERMISSION_DENIED);
+
+        assertNull(mDisplayContent.getWindowToken(params.token));
+    }
 }

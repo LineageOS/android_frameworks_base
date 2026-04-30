@@ -559,3 +559,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "add_window_return_permission_denied"
+    namespace: "windowing_frontend"
+    description: "Modify WindowManagerService#addWindow to return ADD_PERMISSION_DENIED instead of throwing a SecurityException."
+    bug: "507508261"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

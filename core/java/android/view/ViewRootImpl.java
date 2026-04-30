@@ -1811,27 +1811,31 @@ public final class ViewRootImpl implements ViewParent,
                         attrs.restore();
                     }
                 }
-
-                handleInsetsControlChanged(mTempInsets, addResult.activeControls);
-                final InsetsState state = mInsetsController.getState();
-                final Rect displayCutoutSafe = mTempRect;
-                state.getDisplayCutoutSafe(displayCutoutSafe);
-                final WindowConfiguration winConfig = getCompatWindowConfiguration();
-                final Rect bounds = winConfig.getBounds();
-                mWindowLayout.computeFrames(mWindowAttributes, state,
-                        displayCutoutSafe, bounds, winConfig.getWindowingMode(),
-                        UNSPECIFIED_LENGTH, UNSPECIFIED_LENGTH,
-                        mInsetsController.getRequestedVisibleTypes(), 1f /* compactScale */,
-                        mTmpFrames);
-                setFrame(mTmpFrames.frame);
-                mLastLayoutFrame.set(mTmpFrames.frame);
-                mLastLayoutParentFrame.set(mTmpFrames.attachedFrame != null
-                        ? mTmpFrames.attachedFrame
-                        : getCompatWindowConfiguration().getBounds());
-                mInsetsController.onBoundsChanged(bounds);
-                registerBackCallbackOnWindow();
-                if (DEBUG_LAYOUT) Log.v(mTag, "Added window " + mWindow);
+                if (!com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
+                    handleInsetsControlChanged(mTempInsets, addResult.activeControls);
+                    final InsetsState state = mInsetsController.getState();
+                    final Rect displayCutoutSafe = mTempRect;
+                    state.getDisplayCutoutSafe(displayCutoutSafe);
+                    final WindowConfiguration winConfig = getCompatWindowConfiguration();
+                    final Rect bounds = winConfig.getBounds();
+                    mWindowLayout.computeFrames(mWindowAttributes, state,
+                            displayCutoutSafe, bounds, winConfig.getWindowingMode(),
+                            UNSPECIFIED_LENGTH, UNSPECIFIED_LENGTH,
+                            mInsetsController.getRequestedVisibleTypes(), 1f /* compactScale */,
+                            mTmpFrames);
+                    setFrame(mTmpFrames.frame);
+                    mLastLayoutFrame.set(mTmpFrames.frame);
+                    mLastLayoutParentFrame.set(mTmpFrames.attachedFrame != null
+                            ? mTmpFrames.attachedFrame
+                            : getCompatWindowConfiguration().getBounds());
+                    mInsetsController.onBoundsChanged(bounds);
+                    registerBackCallbackOnWindow();
+                    if (DEBUG_LAYOUT) Log.v(mTag, "Added window " + mWindow);
+                }
                 if (res < WindowManagerGlobal.ADD_OKAY) {
+                    if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
+                        mView = null;
+                    }
                     mAttachInfo.mRootView = null;
                     mFallbackEventHandler.setView(null);
                     unscheduleTraversals();
@@ -1881,6 +1885,27 @@ public final class ViewRootImpl implements ViewParent,
                             "Unable to add window -- unknown error code " + res);
                 }
 
+                if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
+                    handleInsetsControlChanged(mTempInsets, addResult.activeControls);
+                    final InsetsState state = mInsetsController.getState();
+                    final Rect displayCutoutSafe = mTempRect;
+                    state.getDisplayCutoutSafe(displayCutoutSafe);
+                    final WindowConfiguration winConfig = getCompatWindowConfiguration();
+                    final Rect bounds = winConfig.getBounds();
+                    mWindowLayout.computeFrames(mWindowAttributes, state,
+                            displayCutoutSafe, bounds, winConfig.getWindowingMode(),
+                            UNSPECIFIED_LENGTH, UNSPECIFIED_LENGTH,
+                            mInsetsController.getRequestedVisibleTypes(), 1f /* compactScale */,
+                            mTmpFrames);
+                    setFrame(mTmpFrames.frame);
+                    mLastLayoutFrame.set(mTmpFrames.frame);
+                    mLastLayoutParentFrame.set(mTmpFrames.attachedFrame != null
+                            ? mTmpFrames.attachedFrame
+                            : getCompatWindowConfiguration().getBounds());
+                    mInsetsController.onBoundsChanged(bounds);
+                    registerBackCallbackOnWindow();
+                    if (DEBUG_LAYOUT) Log.v(mTag, "Added window " + mWindow);
+                }
                 registerListeners();
                 // We should update mAttachInfo.mDisplayState after registerDisplayListener
                 // because displayState might be changed before registerDisplayListener.

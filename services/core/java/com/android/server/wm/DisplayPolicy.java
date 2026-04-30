@@ -84,8 +84,10 @@ import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
 import static android.view.WindowManager.LayoutParams.TYPE_VOICE_INTERACTION;
 import static android.view.WindowManager.LayoutParams.TYPE_VOICE_INTERACTION_STARTING;
 import static android.view.WindowManager.LayoutParams.TYPE_WALLPAPER;
+import static android.view.WindowManagerGlobal.ADD_INVALID_TYPE;
 import static android.view.WindowManagerGlobal.ADD_MULTIPLE_SINGLETON;
 import static android.view.WindowManagerGlobal.ADD_OKAY;
+import static android.view.WindowManagerGlobal.ADD_PERMISSION_DENIED;
 import static android.view.WindowManagerPolicyConstants.ACTION_HDMI_PLUGGED;
 import static android.view.WindowManagerPolicyConstants.EXTRA_HDMI_PLUGGED_STATE;
 import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
@@ -109,6 +111,7 @@ import android.app.ResourcesManager;
 import android.app.WindowConfiguration;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Insets;
@@ -1132,19 +1135,32 @@ public class DisplayPolicy {
      *
      * @param attrs Information about the window to be added.
      *
-     * @return If ok, WindowManagerImpl.ADD_OKAY.  If too many singletons,
-     * WindowManagerImpl.ADD_MULTIPLE_SINGLETON
+     * @return {@link WindowManagerGlobal#ADD_OKAY} if the window can be added. Otherwise, a
+     * negative error code (e.g. {@link WindowManagerGlobal#ADD_PERMISSION_DENIED}).
      */
     int validateAddingWindowLw(WindowManager.LayoutParams attrs, int callingPid, int callingUid) {
-        if ((attrs.privateFlags & PRIVATE_FLAG_TRUSTED_OVERLAY) != 0) {
-            mContext.enforcePermission(
-                    android.Manifest.permission.INTERNAL_SYSTEM_WINDOW, callingPid, callingUid,
-                    "DisplayPolicy");
-        }
-        if ((attrs.privateFlags & PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP) != 0) {
-            mContext.enforcePermission(
-                    android.Manifest.permission.MANAGE_ACTIVITY_TASKS, callingPid, callingUid,
-                    "DisplayPolicy");
+        if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
+            if ((attrs.privateFlags & PRIVATE_FLAG_TRUSTED_OVERLAY) != 0
+                    && mContext.checkPermission(android.Manifest.permission.INTERNAL_SYSTEM_WINDOW,
+                    callingPid, callingUid) != PackageManager.PERMISSION_GRANTED) {
+                return ADD_PERMISSION_DENIED;
+            }
+            if ((attrs.privateFlags & PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP) != 0
+                    && mContext.checkPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS,
+                    callingPid, callingUid) != PackageManager.PERMISSION_GRANTED) {
+                return ADD_PERMISSION_DENIED;
+            }
+        } else {
+            if ((attrs.privateFlags & PRIVATE_FLAG_TRUSTED_OVERLAY) != 0) {
+                mContext.enforcePermission(
+                        android.Manifest.permission.INTERNAL_SYSTEM_WINDOW, callingPid, callingUid,
+                        "DisplayPolicy");
+            }
+            if ((attrs.privateFlags & PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP) != 0) {
+                mContext.enforcePermission(
+                        android.Manifest.permission.MANAGE_ACTIVITY_TASKS, callingPid, callingUid,
+                        "DisplayPolicy");
+            }
         }
 
         final String systemUiPermission =
@@ -1156,8 +1172,10 @@ public class DisplayPolicy {
 
         final int windowType = attrs.type;
 
-        if (assertDisplaySingletonPolicy(windowType, systemUiPermission, callingPid, callingUid)) {
-            return ADD_MULTIPLE_SINGLETON;
+        final int singletonRes = checkDisplaySingletonPolicy(windowType, systemUiPermission,
+                callingPid, callingUid);
+        if (singletonRes < ADD_OKAY) {
+            return singletonRes;
         }
 
         switch (windowType) {
@@ -1165,16 +1183,28 @@ public class DisplayPolicy {
             case TYPE_STATUS_BAR_ADDITIONAL:
             case TYPE_STATUS_BAR_SUB_PANEL:
             case TYPE_VOICE_INTERACTION_STARTING:
-                mContext.enforcePermission(systemUiPermission, callingPid, callingUid,
-                        "DisplayPolicy");
+                if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
+                    if (mContext.checkPermission(systemUiPermission, callingPid, callingUid)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        return ADD_PERMISSION_DENIED;
+                    }
+                } else {
+                    mContext.enforcePermission(systemUiPermission, callingPid, callingUid,
+                            "DisplayPolicy");
+                }
                 break;
             case TYPE_STATUS_BAR_PANEL:
-                return WindowManagerGlobal.ADD_INVALID_TYPE;
+                return ADD_INVALID_TYPE;
         }
 
-        if (attrs.providedInsets != null) {
+        if (attrs.providedInsets != null && !mService.mAtmService.isCallerRecents(callingUid)) {
             // Recents component is allowed to add inset types.
-            if (!mService.mAtmService.isCallerRecents(callingUid)) {
+            if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
+                if (mContext.checkPermission(systemUiPermission, callingPid, callingUid)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    return ADD_PERMISSION_DENIED;
+                }
+            } else {
                 mContext.enforcePermission(systemUiPermission, callingPid, callingUid,
                         "DisplayPolicy");
             }
@@ -1183,45 +1213,50 @@ public class DisplayPolicy {
     }
 
     /**
-     * Returns {@code true} if the given {@code windowType} violates the display singleton policy,
-     * which means there has been an existing window with {@code windowType} attached to
-     * this display.
+     * Returns the result code for checking whether adding a window with {@code windowType} violates
+     * the display singleton policy, which means there is an existing window with {@code windowType}
+     * attached to this display.
      *
      * @param windowType the window type to check
+     * @param systemUiPermission the SystemUI permission to check
      * @param callingPid the caller PID
      * @param callingUid the caller UID
-     * @return {@code true} if there has been an existing window with {@code windowType} attached
-     * to this display
+     * @return {@link WindowManagerGlobal#ADD_OKAY} if the window respects the singleton policy.
+     * Otherwise, a negative error code (e.g. {@link WindowManagerGlobal#ADD_PERMISSION_DENIED}).
      */
-    boolean assertDisplaySingletonPolicy(
-            @LayoutParams.WindowType int windowType,
-            @NonNull String systemUiPermission,
-            int callingPid,
-            int callingUid) {
+    private int checkDisplaySingletonPolicy(@LayoutParams.WindowType int windowType,
+            @NonNull String systemUiPermission, int callingPid, int callingUid) {
         if (!isSingletonPerDisplay(windowType)) {
-            return false;
+            return ADD_OKAY;
         }
-        mContext.enforcePermission(systemUiPermission, callingPid, callingUid,
-                "DisplayPolicy");
+        if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
+            if (mContext.checkPermission(systemUiPermission,
+                    callingPid, callingUid) != PackageManager.PERMISSION_GRANTED) {
+                return ADD_PERMISSION_DENIED;
+            }
+        } else {
+            mContext.enforcePermission(systemUiPermission, callingPid, callingUid,
+                    "DisplayPolicy");
+        }
 
         switch (windowType) {
             case TYPE_STATUS_BAR:
                 if (mStatusBar != null && mStatusBar.isAlive()) {
-                    return true;
+                    return ADD_MULTIPLE_SINGLETON;
                 }
                 break;
             case TYPE_NOTIFICATION_SHADE:
                 if (mNotificationShade != null && mNotificationShade.isAlive()) {
-                    return true;
+                    return ADD_MULTIPLE_SINGLETON;
                 }
                 break;
             case TYPE_NAVIGATION_BAR:
                 if (mNavigationBar != null && mNavigationBar.isAlive()) {
-                    return true;
+                    return ADD_MULTIPLE_SINGLETON;
                 }
                 break;
         }
-        return false;
+        return ADD_OKAY;
     }
 
     private boolean isSingletonPerDisplay(@LayoutParams.WindowType int windowType) {
