@@ -60,7 +60,7 @@ class DesktopHandleManageWindowsMenu(
             snapshotList,
             onIconClickListener,
             onOutsideClickListener,
-            onCloseInstanceListener
+            onCloseInstanceListener,
         )
         animateOpen()
     }
@@ -78,6 +78,7 @@ class DesktopHandleManageWindowsMenu(
             captionWidth,
             menuView.menuWidth,
             context.isRtl(),
+            alignToStart = callerTaskInfo.isFreeform,
         )
     }
 

@@ -60,9 +60,29 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2), result.x)
         assertEquals(CAPTION_Y + MARGIN_TOP, result.y)
+    }
+
+    @Test
+    fun testAppHeaderPositionCalculation() {
+        val task = setupTaskInfo(WINDOWING_MODE_FULLSCREEN)
+        val result =
+            calculateMenuPosition(
+                splitScreenController = mockSplitScreenController,
+                taskInfo = task,
+                MARGIN_TOP,
+                CAPTION_X,
+                CAPTION_Y,
+                CAPTION_WIDTH,
+                MENU_WIDTH,
+                isRtl = false,
+                alignToStart = true,
+            )
+        assertEquals(task.configuration.windowConfiguration.bounds.left, result.x)
+        assertEquals(task.configuration.windowConfiguration.bounds.top + MARGIN_TOP, result.y)
     }
 
     @Test
@@ -82,6 +102,7 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2), result.x)
         assertEquals(CAPTION_Y + MARGIN_TOP, result.y)
@@ -104,6 +125,7 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(
             CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2) + SPLIT_LEFT_BOUNDS.width(),
@@ -129,6 +151,7 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2), result.x)
         assertEquals(CAPTION_Y + MARGIN_TOP, result.y)
@@ -151,6 +174,7 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2), result.x)
         assertEquals(CAPTION_Y + MARGIN_TOP + SPLIT_TOP_BOUNDS.height(), result.y)

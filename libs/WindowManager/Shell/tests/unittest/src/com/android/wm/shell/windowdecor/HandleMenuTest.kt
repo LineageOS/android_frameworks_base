@@ -328,6 +328,21 @@ class HandleMenuTest : ShellTestCase() {
         )
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_INPUT_FIX, Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun testFullscreenHeaderMenu_positionsAtEdge() = runTest {
+        createTaskInfo(WINDOWING_MODE_FULLSCREEN, SPLIT_POSITION_UNDEFINED)
+        val handleMenu =
+            createAndShowHandleMenu(
+                splitPosition = SPLIT_POSITION_UNDEFINED,
+                layoutResId = R.layout.desktop_mode_fullscreen_header,
+            )
+        // Verify menu is created at coordinates that, when added to WindowManager,
+        // show at the top-start of display (0 for LTR).
+        val expected = Point(0, MENU_TOP_MARGIN)
+        assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
+    }
+
     private suspend fun createTaskInfo(
         windowingMode: Int,
         splitPosition: Int? = null,
@@ -372,13 +387,15 @@ class HandleMenuTest : ShellTestCase() {
         splitPosition: Int? = null,
         forceShowSystemBars: Boolean = false,
         shouldShowWindowingPill: Boolean = true,
+        layoutResId: Int? = null,
     ): HandleMenu {
         val layoutId =
-            if (mockDesktopWindowDecoration.mTaskInfo.isFreeform) {
-                R.layout.desktop_mode_app_header
-            } else {
-                R.layout.desktop_mode_app_handle
-            }
+            layoutResId
+                ?: if (mockDesktopWindowDecoration.mTaskInfo.isFreeform) {
+                    R.layout.desktop_mode_app_header
+                } else {
+                    R.layout.desktop_mode_app_handle
+                }
         val captionX =
             when (mockDesktopWindowDecoration.mTaskInfo.windowingMode) {
                 WINDOWING_MODE_FULLSCREEN -> (DISPLAY_BOUNDS.width() / 2) - (HANDLE_WIDTH / 2)
