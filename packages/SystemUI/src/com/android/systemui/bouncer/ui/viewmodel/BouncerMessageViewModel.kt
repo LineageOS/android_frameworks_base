@@ -183,6 +183,9 @@ constructor(
                         showConfirmButton,
                         _ ->
                         when {
+                            secureLockDeviceFlexiglass() &&
+                                secureLockDeviceInteractor.suppressBouncerMessageUpdates.value ->
+                                message.value
                             lockoutMsg != null -> lockoutMsg
                             showConfirmButton && secureLockDeviceFlexiglass() ->
                                 BouncerMessageStrings
