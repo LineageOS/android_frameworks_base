@@ -55,7 +55,7 @@ constructor(
                 addUpdateListener {
                     setTaskPosition(mostRecentInput.x, mostRecentInput.y)
                     if (Flags.enableRectMaximizedWindows()) {
-                        windowDecor.commitTaskCornerRadius(t, cornerRadius)
+                        windowDecor.commitTaskCornerRadius(t, cornerRadius = cornerRadius)
                     } else {
                         t.setCornerRadius(taskSurface, cornerRadius)
                     }

@@ -108,14 +108,10 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
                     PointF(STARTING_BOUNDS.left.toFloat(), STARTING_BOUNDS.top.toFloat()),
                 rotation = 0,
                 desktopRepository = mockDesktopRepository,
+                transaction = mockTransaction,
             )
 
-        taskMover =
-            MultiDisplayTaskMover(
-                mockDisplayController,
-                { mockTransaction },
-                mockIndicatorController,
-            )
+        taskMover = MultiDisplayTaskMover(mockDisplayController, mockIndicatorController)
     }
 
     @Test

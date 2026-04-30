@@ -1477,10 +1477,7 @@ public abstract class WMShellModule {
     static MultiDisplayTaskMover provideMultiDisplayTaskMover(
             DisplayController displayController,
             MultiDisplayDragMoveIndicatorController indicatorController) {
-        return new MultiDisplayTaskMover(
-                displayController,
-                SurfaceControl.Transaction::new,
-                indicatorController);
+        return new MultiDisplayTaskMover(displayController, indicatorController);
     }
 
     @WMSingleton

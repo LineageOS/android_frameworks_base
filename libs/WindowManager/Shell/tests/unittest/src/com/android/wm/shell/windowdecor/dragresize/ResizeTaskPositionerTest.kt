@@ -301,6 +301,25 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         assertTrue(result.violatingSizeConstraints)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun testOnDragPositioningMove_callsCommitTaskCornerRadius() = runOnUiThread {
+        taskPositioner.onDragPositioningStart(
+            DragPositioningCallback.CTRL_TYPE_RIGHT,
+            0,
+            100f,
+            100f,
+            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        val displayId = 1
+        taskPositioner.onDragPositioningMove(displayId, 200f, 200f)
+
+        val expectedBounds = Rect(STARTING_BOUNDS.left, STARTING_BOUNDS.top, 200, 200)
+        verify(mockWindowDecoration)
+            .commitTaskCornerRadius(any(), eq(displayId), eq(expectedBounds), eq(null))
+    }
+
     companion object {
         private const val TASK_ID = 5
         private val STARTING_BOUNDS = Rect(100, 100, 200, 200)

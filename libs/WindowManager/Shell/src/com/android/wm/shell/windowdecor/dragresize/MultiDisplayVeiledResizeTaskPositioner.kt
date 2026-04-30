@@ -264,6 +264,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
             desktopState.canEnterDesktopMode,
             changeBoundsResult,
         )
+        val t = transactionSupplier()
         if (isResizing && changeBoundsResult.boundsChanged) {
             if (!isResizingOrAnimatingResize) {
                 for (dragEventListener in dragEventListeners) {
@@ -288,7 +289,6 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 )
             }
 
-            val t = transactionSupplier()
             val startDisplayLayout = displayController.getDisplayLayout(startDisplayId)
             val currentDisplayLayout = displayController.getDisplayLayout(displayId)
 
@@ -389,7 +389,6 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 }
             }
             t.setFrameTimeline(Choreographer.getInstance().vsyncId)
-            t.apply()
         }
         if (!hasMoved) {
             logD(
@@ -411,6 +410,13 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 )
             hasMoved = true
         }
+
+        windowDecoration.commitTaskCornerRadius(
+            t,
+            displayId = displayId,
+            taskBounds = repositionTaskBounds,
+        )
+        t.apply()
         onDragPositioningResult.violatingSizeConstraints =
             changeBoundsResult.violatingSizeConstraints
         return onDragPositioningResult

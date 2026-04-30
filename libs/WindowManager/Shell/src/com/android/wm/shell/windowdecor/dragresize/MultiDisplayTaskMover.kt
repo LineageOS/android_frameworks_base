@@ -19,7 +19,6 @@ package com.android.wm.shell.windowdecor.dragresize
 import android.graphics.Rect
 import android.hardware.display.DisplayTopology
 import android.view.Choreographer
-import android.view.SurfaceControl
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.common.DisplayController
@@ -33,7 +32,6 @@ import com.android.wm.shell.windowdecor.logD
  */
 class MultiDisplayTaskMover(
     private val displayController: DisplayController,
-    private val transactionSupplier: () -> SurfaceControl.Transaction,
     private val indicatorController: MultiDisplayDragMoveIndicatorController,
 ) : TaskMover, DisplayController.OnDisplaysChangedListener {
     private val displayIds = mutableSetOf<Int>()
@@ -105,7 +103,6 @@ class MultiDisplayTaskMover(
             return wct
         }
 
-        val t = transactionSupplier()
         val startDisplayLayout =
             displayController.getDisplayLayout(session.windowDecoration.taskInfo.displayId)
         val currentDisplayLayout = displayController.getDisplayLayout(displayId)
@@ -125,7 +122,7 @@ class MultiDisplayTaskMover(
                 session.repositionTaskBounds,
                 session.taskBoundsAtDragStart,
                 session.repositionStartPoint,
-                t,
+                session.transaction,
                 x,
                 y,
             )
@@ -155,7 +152,7 @@ class MultiDisplayTaskMover(
                 session.windowDecoration.taskSurface,
                 session.windowDecoration.taskInfo,
                 displayIds,
-                t,
+                session.transaction,
             )
             // Move the original task surface off-screen to hide it. A mirrored surface is
             // used for the drag indicator on all displays, including the start display.
@@ -163,15 +160,14 @@ class MultiDisplayTaskMover(
             // capped by its source.
             if (!session.hasMovedTaskSurfaceOffScreen) {
                 session.hasMovedTaskSurfaceOffScreen = true
-                t.setPosition(
+                session.transaction.setPosition(
                     session.windowDecoration.taskSurface,
                     startDisplayLayout.width().toFloat(),
                     startDisplayLayout.height().toFloat(),
                 )
             }
         }
-        t.setFrameTimeline(Choreographer.getInstance().vsyncId)
-        t.apply()
+        session.transaction.setFrameTimeline(Choreographer.getInstance().vsyncId)
         return null
     }
 

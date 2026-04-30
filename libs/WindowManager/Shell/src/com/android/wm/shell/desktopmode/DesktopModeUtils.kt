@@ -279,14 +279,25 @@ fun calculateAspectRatio(taskInfo: TaskInfo): Float {
 }
 
 /** Returns whether the task is maximized. */
-fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Boolean {
+fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Boolean =
+    isTaskMaximized(
+        taskInfo.configuration.windowConfiguration.bounds,
+        taskInfo.isResizeable,
+        displayLayout,
+    )
+
+/** Returns whether the task is maximized. */
+fun isTaskMaximized(
+    taskBounds: Rect,
+    isResizeable: Boolean,
+    displayLayout: DisplayLayout,
+): Boolean {
     val stableBounds = Rect()
     displayLayout.getStableBounds(stableBounds)
-    val currentTaskBounds = taskInfo.configuration.windowConfiguration.bounds
-    return if (taskInfo.isResizeable) {
-        isTaskBoundsEqual(currentTaskBounds, stableBounds)
+    return if (isResizeable) {
+        isTaskBoundsEqual(taskBounds, stableBounds)
     } else {
-        isTaskWidthOrHeightEqual(currentTaskBounds, stableBounds)
+        isTaskWidthOrHeightEqual(taskBounds, stableBounds)
     }
 }
 

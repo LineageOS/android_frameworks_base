@@ -632,7 +632,13 @@ constructor(
             insetSourceFlags = insetSourceFlags,
             displayExclusionRegion = Region.obtain(displayExclusionRegion),
             shadowRadiusId = getShadowRadiusId(captionType, hasGlobalFocus),
-            cornerRadiusId = getCornerRadiusId(captionType, targetTaskInfo),
+            cornerRadiusId =
+                getCornerRadiusId(
+                    captionType,
+                    targetTaskInfo.displayId,
+                    targetTaskInfo.configuration.windowConfiguration.bounds,
+                    targetTaskInfo.isResizeable,
+                ),
             borderSettingsId = getBorderSettingsId(captionType, targetTaskInfo, hasGlobalFocus),
             boxShadowSettingsIds = getShadowSettingsIds(captionType, hasGlobalFocus),
             isCaptionVisible = isCaptionVisible,
@@ -708,7 +714,9 @@ constructor(
 
     private fun getCornerRadiusId(
         captionType: CaptionController.CaptionType,
-        targetTaskInfo: RunningTaskInfo,
+        displayId: Int,
+        taskBounds: Rect,
+        isResizeable: Boolean,
     ): Int {
         if (!desktopConfig.useRoundedCorners || isRecentsTransitionRunning) {
             return ID_NULL
@@ -718,10 +726,11 @@ constructor(
             return com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius
         }
 
-        val displayLayout = displayController.getDisplayLayout(targetTaskInfo.displayId)
+        val displayLayout = displayController.getDisplayLayout(displayId)
         if (
             Flags.enableRectMaximizedWindows() &&
-                displayLayout?.let { isTaskMaximized(targetTaskInfo, displayLayout) } ?: false
+                displayLayout?.let { isTaskMaximized(taskBounds, isResizeable, displayLayout) }
+                    ?: false
         ) {
             return com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius
         }
@@ -898,9 +907,29 @@ constructor(
         dragResizeListener = listener
     }
 
-    private fun getCornerRadius(): Int {
+    /**
+     * Sets the latest target corner radius to the given transaction. If [taskBounds] is given,
+     * update the target corner radius according to [taskBounds] and [displayId] before sets the
+     * given transaction. If [cornerRadius] is given, update the target corner radius to it before
+     * sets the given transaction.
+     */
+    fun commitTaskCornerRadius(
+        t: SurfaceControl.Transaction,
+        displayId: Int? = null,
+        taskBounds: Rect? = null,
+        cornerRadius: Float? = null,
+    ) =
+        if (taskBounds == null) {
+            super.commitTaskCornerRadius(t, cornerRadius)
+        } else {
+            super.commitTaskCornerRadius(t, getCornerRadius(displayId, taskBounds).toFloat())
+        }
+
+    private fun getCornerRadius(displayId: Int? = null, taskBounds: Rect? = null): Int {
+        val curDisplayId = displayId ?: taskInfo.displayId
+        val curTaskBounds = taskBounds ?: taskInfo.configuration.windowConfiguration.bounds
         return decorWindowContext.resources.getDimensionPixelSize(
-            getCornerRadiusId(captionType, taskInfo),
+            getCornerRadiusId(captionType, curDisplayId, curTaskBounds, taskInfo.isResizeable),
             defaultValue = 0,
         )
     }
