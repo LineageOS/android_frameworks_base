@@ -360,4 +360,24 @@ class SecureLockDeviceInteractorTest : SysuiTestCase() {
             assertThat(showingError).isFalse()
             assertThat(suppressBouncerMessageUpdates).isFalse()
         }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    @Test
+    fun shouldShowBiometricAuth_isTrueWhenIsExitingIsTrue() =
+        kosmos.runTest {
+            val shouldShowBiometricAuth by collectLastValue(underTest.shouldShowBiometricAuth)
+            runCurrent()
+
+            assertThat(shouldShowBiometricAuth).isFalse()
+
+            underTest.onExitStatusChanged(true)
+            runCurrent()
+
+            assertThat(shouldShowBiometricAuth).isTrue()
+
+            underTest.onExitStatusChanged(false)
+            runCurrent()
+
+            assertThat(shouldShowBiometricAuth).isFalse()
+        }
 }

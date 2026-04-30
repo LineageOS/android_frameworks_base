@@ -117,6 +117,8 @@ constructor(
             false,
         )
 
+    private val isExiting = MutableStateFlow<Boolean>(false)
+
     private val _isBiometricAuthVisible = MutableStateFlow<Boolean>(false)
     /** Whether the secure lock device biometric auth has been requested. */
     val isBiometricAuthVisible: StateFlow<Boolean> = _isBiometricAuthVisible.asStateFlow()
@@ -127,8 +129,9 @@ constructor(
             isSecureLockDeviceEnabled,
             requiresStrongBiometricAuthForSecureLockDevice,
             isBiometricAuthVisible,
-        ) { isEnabled, requiresStrongBiometricAuth, isBiometricAuthVisible ->
-            (isEnabled && requiresStrongBiometricAuth) || isBiometricAuthVisible
+            isExiting,
+        ) { isEnabled, requiresStrongBiometricAuth, isBiometricAuthVisible, isExiting ->
+            (isEnabled && requiresStrongBiometricAuth) || isBiometricAuthVisible || isExiting
         }
 
     /**
@@ -430,6 +433,12 @@ constructor(
     fun onDisappearAnimationFinished() {
         SceneContainerFlag.assertInLegacyMode()
         disappearAnimationFinishedRunnable?.run()
+    }
+
+    fun onExitStatusChanged(isExiting: Boolean) {
+        if (secureLockDeviceFlexiglass()) {
+            this.isExiting.value = isExiting
+        }
     }
 
     private fun getBiometricModalities(

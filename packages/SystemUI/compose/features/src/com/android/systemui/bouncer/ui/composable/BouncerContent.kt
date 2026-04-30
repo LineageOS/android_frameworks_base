@@ -349,30 +349,39 @@ private fun ContentScope.SplitLayout(
 
         // Right side (in left-to-right locales).
         Box(modifier = Modifier.fillMaxHeight().weight(1f)) {
-            when (viewModel.authMethodViewModel) {
-                is PinBouncerViewModel,
-                is PatternBouncerViewModel -> {
-                    InputArea(
-                        viewModel = viewModel,
-                        pinButtonRowVerticalSpacing = 8.dp,
-                        centerPatternDotsVertically = true,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                }
-                is PasswordBouncerViewModel -> {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth().align(Alignment.Center),
-                    ) {
-                        StatusMessage(viewModel = viewModel.message)
-                        OutputArea(
+            if (viewModel.shouldShowSecureLockDeviceBiometricAuth) {
+                SecureLockDeviceContent(
+                    viewModelFactory = viewModel.secureLockDeviceViewModelFactory,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                when (viewModel.authMethodViewModel) {
+                    is PinBouncerViewModel,
+                    is PatternBouncerViewModel -> {
+                        InputArea(
                             viewModel = viewModel,
-                            modifier =
-                                Modifier.padding(top = 24.dp).sysuiResTag("bouncer_text_entry"),
+                            pinButtonRowVerticalSpacing = 8.dp,
+                            centerPatternDotsVertically = true,
+                            modifier = Modifier.align(Alignment.Center),
                         )
                     }
+
+                    is PasswordBouncerViewModel -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth().align(Alignment.Center),
+                        ) {
+                            StatusMessage(viewModel = viewModel.message)
+                            OutputArea(
+                                viewModel = viewModel,
+                                modifier =
+                                    Modifier.padding(top = 24.dp).sysuiResTag("bouncer_text_entry"),
+                            )
+                        }
+                    }
+
+                    else -> Unit
                 }
-                else -> Unit
             }
         }
     }
@@ -514,23 +523,31 @@ private fun ContentScope.BesideUserSwitcherLayout(
                 }
             },
             belowFold = {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        InputArea(
+                if (viewModel.shouldShowSecureLockDeviceBiometricAuth) {
+                    SecureLockDeviceContent(
+                        viewModelFactory = viewModel.secureLockDeviceViewModelFactory,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            InputArea(
+                                viewModel = viewModel,
+                                pinButtonRowVerticalSpacing = 12.dp,
+                                centerPatternDotsVertically = true,
+                                modifier =
+                                    Modifier.padding(top = 24.dp).align(Alignment.BottomCenter),
+                            )
+                        }
+
+                        ActionArea(
                             viewModel = viewModel,
-                            pinButtonRowVerticalSpacing = 12.dp,
-                            centerPatternDotsVertically = true,
-                            modifier = Modifier.padding(top = 24.dp).align(Alignment.BottomCenter),
+                            modifier = Modifier.padding(top = 48.dp).testTag("ActionArea"),
                         )
                     }
-
-                    ActionArea(
-                        viewModel = viewModel,
-                        modifier = Modifier.padding(top = 48.dp).testTag("ActionArea"),
-                    )
                 }
             },
             useWeightedAboveFold = false,
@@ -564,16 +581,23 @@ private fun ContentScope.BelowUserSwitcherLayout(
 
         Spacer(Modifier.weight(1f))
 
-        InputArea(
-            viewModel = viewModel,
-            pinButtonRowVerticalSpacing = 12.dp,
-            centerPatternDotsVertically = true,
-            modifier = Modifier.padding(top = 24.dp),
-        )
+        if (viewModel.shouldShowSecureLockDeviceBiometricAuth) {
+            SecureLockDeviceContent(
+                viewModelFactory = viewModel.secureLockDeviceViewModelFactory,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            InputArea(
+                viewModel = viewModel,
+                pinButtonRowVerticalSpacing = 12.dp,
+                centerPatternDotsVertically = true,
+                modifier = Modifier.padding(top = 24.dp),
+            )
 
-        Spacer(Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
 
-        ActionArea(viewModel = viewModel, modifier = Modifier.padding(top = 48.dp))
+            ActionArea(viewModel = viewModel, modifier = Modifier.padding(top = 48.dp))
+        }
 
         Spacer(Modifier.weight(1f))
     }

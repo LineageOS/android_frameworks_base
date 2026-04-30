@@ -50,6 +50,7 @@ import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.scene.domain.SceneFrameworkTableLog
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.securelockdevice.data.repository.SecureLockDeviceRepository
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepository
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.kotlin.onSubscriberAdded
@@ -255,6 +256,7 @@ constructor(
     broadcastDispatcher: BroadcastDispatcher,
     mobileConnectionsRepository: MobileConnectionsRepository,
     @SceneFrameworkTableLog private val tableLogBuffer: TableLogBuffer,
+    secureLockDeviceRepository: SecureLockDeviceRepository,
 ) : AuthenticationRepository {
 
     override val hintedPinLength: Int = 6
@@ -273,9 +275,11 @@ constructor(
         )
 
     override val authenticationMethod: StateFlow<AuthenticationMethodModel> =
-        combine(userRepository.selectedUserInfo, mobileConnectionsRepository.isAnySimSecure) {
-                selectedUserInfo,
-                _ ->
+        combine(
+                userRepository.selectedUserInfo,
+                mobileConnectionsRepository.isAnySimSecure,
+                secureLockDeviceRepository.isSecureLockDeviceEnabled,
+            ) { selectedUserInfo, _, _ ->
                 selectedUserInfo.id
             }
             .flatMapLatest { selectedUserId ->
