@@ -128,22 +128,22 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
                 // First pointer in a clean state starts the valid gesture.
                 validPointerIds.add(pointerId)
                 return true
-            }
-
-            if (validPointerIds.contains(pointerId)) {
-                Log.w(TAG, "Dropping duplicate DOWN for pointer $pointerId")
+            } else if (!validPointerIds.contains(pointerId)) {
+                Log.w(TAG, "Reset tracking. Pointer $pointerId, was not in $validPointerIds")
+                validPointerIds.clear()
+                validPointerIds.add(pointerId)
+                return true
             } else {
-                Log.w(TAG, "Multiple gesture streams detected [START], pointer $pointerId")
+                Log.w(TAG, "Dropping duplicate DOWN for pointer $pointerId")
+                return false
             }
-
-            return false
         }
 
         val hasValidPointer =
             (0 until ev.pointerCount).any { ev.getPointerId(it) in validPointerIds }
         if (!hasValidPointer) {
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                Log.i(TAG, "Multiple gesture streams detected [STOP]")
+                Log.w(TAG, "Stopped a multiple gesture streams")
             }
 
             return false
