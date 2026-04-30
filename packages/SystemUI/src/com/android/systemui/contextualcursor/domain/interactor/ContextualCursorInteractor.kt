@@ -22,10 +22,10 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
-import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import java.util.Optional
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -69,8 +69,17 @@ constructor(
                     secureSettingsRepository
                         .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_MOUSE_ENTRYPOINT, 0)
                         .map { it == 1 },
-                ) { isUserSetup, isLoggedIn, isDeviceProvisioned, isDeviceEntered, isMouseEntrypointEnabled ->
-                    isUserSetup && isLoggedIn && isDeviceProvisioned && isDeviceEntered && isMouseEntrypointEnabled
+                ) {
+                    isUserSetup,
+                    isLoggedIn,
+                    isDeviceProvisioned,
+                    isDeviceEntered,
+                    isMouseEntrypointEnabled ->
+                    isUserSetup &&
+                        isLoggedIn &&
+                        isDeviceProvisioned &&
+                        isDeviceEntered &&
+                        isMouseEntrypointEnabled
                 }
                 .distinctUntilChanged()
                 .collect { shouldListen ->
@@ -86,8 +95,8 @@ constructor(
     private class ShakeGestureListener(
         private val contextualCursorLauncher: ContextualCursorLauncher
     ) : GestureDetectionInteractor.OnShakeGestureListener {
-        override fun onShakeGestureDetected() {
-            contextualCursorLauncher.launch(EntryPointType.CURSOR_SHAKE)
+        override fun onShakeGestureDetected(displayId: Int) {
+            contextualCursorLauncher.launch(EntryPointType.CURSOR_SHAKE, displayId)
         }
     }
 }

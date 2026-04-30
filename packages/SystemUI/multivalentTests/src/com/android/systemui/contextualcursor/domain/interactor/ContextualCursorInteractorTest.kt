@@ -20,6 +20,7 @@ import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.view.Display
+import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowMetrics
@@ -79,7 +80,7 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
         kosmos.fakeSettings.putIntForUser(
             Settings.Secure.CONTEXTUAL_CURSOR_MOUSE_ENTRYPOINT,
             1,
-            kosmos.fakeUserRepository.getSelectedUserInfo().id
+            kosmos.fakeUserRepository.getSelectedUserInfo().id,
         )
         kosmos.underTest.start()
     }
@@ -131,7 +132,7 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
             fakeSettings.putIntForUser(
                 Settings.Secure.CONTEXTUAL_CURSOR_MOUSE_ENTRYPOINT,
                 0,
-                fakeUserRepository.getSelectedUserInfo().id
+                fakeUserRepository.getSelectedUserInfo().id,
             )
 
             simulateShake()
@@ -148,9 +149,14 @@ class ContextualCursorInteractorTest : SysuiTestCase() {
                 .launch(eq(EntryPointType.CURSOR_SHAKE), eq(Display.DEFAULT_DISPLAY))
         }
 
-    private fun newCursorPosition(x: Float, y: Float) {
+    private fun newCursorPosition(
+        x: Float,
+        y: Float,
+        displayId: Int = Display.DEFAULT_DISPLAY,
+        action: Int = MotionEvent.ACTION_HOVER_MOVE,
+    ) {
         kosmos.multiDisplayCursorPositionRepository.addCursorPosition(
-            CursorPosition(x, y, Display.DEFAULT_DISPLAY)
+            CursorPosition(x, y, displayId, action = action)
         )
     }
 
