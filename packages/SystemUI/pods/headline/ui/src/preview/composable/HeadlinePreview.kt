@@ -151,6 +151,9 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
         // Brief item (is full width with no dots visible).
         FakeStaticHeadline(rememberViewModel(list = rememberListWithBriefItem()))
 
+        // Brief item with short text (is right aligned).
+        FakeStaticHeadline(rememberViewModel(list = rememberListWithBriefItem()), targetIndex = 1)
+
         // Chips shouldn't show brief as dots
         FakeStaticHeadline(rememberViewModel(list = rememberListWithBriefItem()), targetIndex = 2)
     }
@@ -440,7 +443,7 @@ fun rememberListWithBriefItem(): List<HeadlineItemViewModel> {
                 createHeadlineBriefItem(
                     key = "second_brief",
                     icon = R.drawable.directions_car,
-                    text = "Some important information",
+                    text = "Ok",
                 )
             )
             add(HeadlineChipItemViewModel(HeadlineChipItemKey("empty"), emptyList(), emptyList()))
