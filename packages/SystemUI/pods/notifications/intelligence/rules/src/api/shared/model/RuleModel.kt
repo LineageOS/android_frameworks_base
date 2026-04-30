@@ -54,7 +54,12 @@ data class FilterModel(
      * The apps that this rule applies to. Null if included apps are not part of the rule filter.
      * See [android.app.NotificationRule.Filter.getIncludedPackageUids].
      */
-    val includedApps: IncludedAppsModel? = null,
+    val includedApps: AppsListModel? = null,
+    /**
+     * The apps that this rule should *not* apply to. Null if excluded apps are not part of the rule
+     * filter. See [android.app.NotificationRule.Filter.getExcludedPackageUids].
+     */
+    val excludedApps: AppsListModel? = null,
     /**
      * The keywords that this rule applies to. Null if keywords are not part of the rule filter. See
      * [android.app.NotificationRule.Filter.getKeywords].
@@ -63,5 +68,5 @@ data class FilterModel(
 ) {
     /** Returns true if at least one field in the filter is filled in with content. */
     val hasContent: Boolean
-        get() = people != null || includedApps != null || keywords != null
+        get() = people != null || includedApps != null || excludedApps != null || keywords != null
 }

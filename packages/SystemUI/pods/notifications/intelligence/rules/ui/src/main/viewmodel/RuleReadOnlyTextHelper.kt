@@ -19,7 +19,7 @@ package com.android.systemui.notifications.intelligence.rules.ui.viewmodel
 import android.content.res.Resources
 import com.android.systemui.log.core.Logger
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
-import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppsListModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.KeywordsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -38,6 +38,7 @@ internal fun buildReadOnlyRuleText(
     locale: Locale,
     logger: Logger,
 ): RuleDisplayModel {
+    // TODO: b/509545059 - support excluded apps as well
     val appsText: TextModel.SingleFieldTextModel<AppModel>? =
         rule.filter?.includedApps?.let {
             createReadOnlyIncludedAppsText(
@@ -85,7 +86,7 @@ internal fun buildReadOnlyRuleText(
 
 /** Creates text representation for the included apps filter field. */
 private fun createReadOnlyIncludedAppsText(
-    selectedIncludedApps: IncludedAppsModel,
+    selectedIncludedApps: AppsListModel,
     resources: Resources,
     logger: Logger,
 ): TextModel.SingleFieldTextModel<AppModel> {

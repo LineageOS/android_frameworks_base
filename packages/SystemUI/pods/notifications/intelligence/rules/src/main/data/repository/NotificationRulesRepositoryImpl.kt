@@ -37,10 +37,10 @@ import com.android.systemui.notifications.intelligence.rules.shared.NmContextual
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppsListModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel.Companion.toFullRule
 import com.android.systemui.notifications.intelligence.rules.shared.model.FilterModel
-import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.KeywordsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.ResponseModel
@@ -292,7 +292,8 @@ constructor(
                         contacts = this.contacts,
                         conversationPartnerIds = this.shortcutIds,
                     ),
-                includedApps = this.includedPackageUids.toIncludedAppsModel(),
+                includedApps = this.includedPackageUids.toAppsListModel(),
+                excludedApps = this.excludedPackageUids.toAppsListModel(),
                 keywords = this.keywords.toKeywordsModel(),
             )
         return if (filterModel.hasContent) {
@@ -317,13 +318,12 @@ constructor(
         return PeopleModel(contacts + conversationPartners)
     }
 
-    private suspend fun List<Int>.toIncludedAppsModel(): IncludedAppsModel? {
-        val includedApps =
-            this.flatMap { installedAppsRepository.lookupApp(it, applicationContext) }
-        if (includedApps.isEmpty()) {
+    private suspend fun List<Int>.toAppsListModel(): AppsListModel? {
+        val apps = this.flatMap { installedAppsRepository.lookupApp(it, applicationContext) }
+        if (apps.isEmpty()) {
             return null
         }
-        return IncludedAppsModel(includedApps)
+        return AppsListModel(apps)
     }
 
     private fun List<String>.toKeywordsModel(): KeywordsModel? {

@@ -39,8 +39,8 @@ import com.android.systemui.notifications.intelligence.rules.domain.interactor.N
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppsListModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
-import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.InstalledAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.KeywordsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
@@ -101,12 +101,13 @@ constructor(
         )
     }
 
+    // TODO: b/509545059 - support excluded apps as well
     override fun onAppsSaved(newApps: List<AppModel>, onExitEditField: () -> Unit) {
         val newFilter =
             rule.filter.copy(
                 includedApps =
                     if (newApps.isNotEmpty()) {
-                        RuleValue.Specified(IncludedAppsModel(newApps))
+                        RuleValue.Specified(AppsListModel(newApps))
                     } else {
                         // Saving with no selected apps is effectively removing apps from the
                         // filter.

@@ -28,10 +28,10 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.notifications.content.icon.mockAppIconProvider
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppsListModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftConditionsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftFilterModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
-import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.KeywordsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -231,7 +231,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                         filter =
                             DraftFilterModel(
                                 people = null,
-                                includedApps = RuleValue.Specified(IncludedAppsModel(listOf(app))),
+                                includedApps = RuleValue.Specified(AppsListModel(listOf(app))),
                             ),
                     ),
                     onNavigateToCurrentRulesScreen = {},
@@ -410,7 +410,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                             DraftFilterModel(
                                 includedApps =
                                     RuleValue.Specified(
-                                        IncludedAppsModel(listOf(app, APP_CHAT_CAT, APP_POST_CAT))
+                                        AppsListModel(listOf(app, APP_CHAT_CAT, APP_POST_CAT))
                                     ),
                                 people = null,
                             ),
@@ -673,7 +673,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                                 people = RuleValue.Specified(PeopleModel(listOf(contact))),
                                 includedApps =
                                     RuleValue.Specified(
-                                        IncludedAppsModel(listOf(app, APP_CHAT_CAT, APP_POST_CAT))
+                                        AppsListModel(listOf(app, APP_CHAT_CAT, APP_POST_CAT))
                                     ),
                                 keywords = KeywordsModel(listOf("cat", "dog", "pet", "animal")),
                             ),
@@ -748,9 +748,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
             underTest.onAppsSaved(listOf(APP_CHAT_CAT, APP_POST_CAT)) { onExitInvoked = true }
 
             assertThat(underTest.rule.filter.includedApps)
-                .isEqualTo(
-                    RuleValue.Specified(IncludedAppsModel(listOf(APP_CHAT_CAT, APP_POST_CAT)))
-                )
+                .isEqualTo(RuleValue.Specified(AppsListModel(listOf(APP_CHAT_CAT, APP_POST_CAT))))
             assertThat(onExitInvoked).isTrue()
         }
 
@@ -766,7 +764,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                             DraftFilterModel(
                                 includedApps =
                                     RuleValue.Specified(
-                                        IncludedAppsModel(listOf(APP_CHAT_CAT, APP_POST_CAT))
+                                        AppsListModel(listOf(APP_CHAT_CAT, APP_POST_CAT))
                                     )
                             ),
                     ),
@@ -930,7 +928,7 @@ class NotificationRuleEditViewModelTest : SysuiTestCase() {
                             DraftFilterModel(
                                 people = null,
                                 includedApps =
-                                    RuleValue.Specified(IncludedAppsModel(listOf(APP_CHAT_CAT))),
+                                    RuleValue.Specified(AppsListModel(listOf(APP_CHAT_CAT))),
                             ),
                     ),
                     onNavigateToCurrentRulesScreen = {},

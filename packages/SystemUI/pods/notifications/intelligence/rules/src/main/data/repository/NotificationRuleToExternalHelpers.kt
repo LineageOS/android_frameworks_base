@@ -53,6 +53,9 @@ object NotificationRuleToExternalHelpers {
                         internalFilter.includedApps?.let { apps ->
                             apps.apps.forEach { addIncludedPackageUid(it.uid) }
                         }
+                        internalFilter.excludedApps?.let { apps ->
+                            apps.apps.forEach { addExcludedPackageUid(it.uid) }
+                        }
                         internalFilter.keywords?.let { keywords ->
                             keywords.keywords.forEach { addKeyword(it) }
                         }
