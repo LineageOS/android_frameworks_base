@@ -181,12 +181,19 @@ class PhysicsAnimator<T> private constructor(target: T) {
         startVelocity: Float = 0f,
         stiffness: Float = defaultSpring.stiffness,
         dampingRatio: Float = defaultSpring.dampingRatio,
+        minimumVisibleChange: Float = defaultSpring.minimumVisibleChange,
     ): PhysicsAnimator<T> {
         if (verboseLogging) {
             Log.d(TAG, "Springing ${getReadablePropertyName(property)} to $toPosition.")
         }
 
-        springConfigs[property] = SpringConfig(stiffness, dampingRatio, startVelocity, toPosition)
+        springConfigs[property] = SpringConfig(
+            stiffness,
+            dampingRatio,
+            startVelocity,
+            toPosition,
+            minimumVisibleChange,
+        )
         return this
     }
 
@@ -202,7 +209,14 @@ class PhysicsAnimator<T> private constructor(target: T) {
         startVelocity: Float,
         config: SpringConfig = defaultSpring,
     ): PhysicsAnimator<T> {
-        return spring(property, toPosition, startVelocity, config.stiffness, config.dampingRatio)
+        return spring(
+            property,
+            toPosition,
+            startVelocity,
+            config.stiffness,
+            config.dampingRatio,
+            config.minimumVisibleChange,
+        )
     }
 
     /**
@@ -873,6 +887,7 @@ class PhysicsAnimator<T> private constructor(target: T) {
         internal var dampingRatio: Float,
         internal var startVelocity: Float = 0f,
         internal var finalPosition: Float = UNSET,
+        internal var minimumVisibleChange: Float = UNSET,
     ) {
 
         constructor() : this(globalDefaultSpring.stiffness, globalDefaultSpring.dampingRatio)
@@ -880,7 +895,23 @@ class PhysicsAnimator<T> private constructor(target: T) {
         constructor(
             stiffness: Float,
             dampingRatio: Float,
-        ) : this(stiffness = stiffness, dampingRatio = dampingRatio, startVelocity = 0f)
+        ) : this(
+            stiffness = stiffness,
+            dampingRatio = dampingRatio,
+            startVelocity = 0f,
+            minimumVisibleChange = UNSET,
+        )
+
+        constructor(
+            stiffness: Float,
+            dampingRatio: Float,
+            minimumVisibleChange: Float = UNSET,
+        ) : this(
+            stiffness = stiffness,
+            dampingRatio = dampingRatio,
+            startVelocity = 0f,
+            minimumVisibleChange = minimumVisibleChange,
+        )
 
         /** Apply these configuration settings to the given SpringAnimation. */
         internal fun applyToAnimation(anim: SpringAnimation) {
@@ -893,6 +924,7 @@ class PhysicsAnimator<T> private constructor(target: T) {
                 }
 
             if (startVelocity != 0f) anim.setStartVelocity(startVelocity)
+            if (minimumVisibleChange != UNSET) anim.setMinimumVisibleChange(minimumVisibleChange)
         }
     }
 
