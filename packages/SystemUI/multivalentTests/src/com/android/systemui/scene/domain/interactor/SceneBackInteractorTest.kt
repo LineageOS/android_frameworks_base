@@ -271,6 +271,37 @@ class SceneBackInteractorTest : SysuiTestCase() {
                 .isEqualTo(listOf(Scenes.Shade, Scenes.Lockscreen))
         }
 
+    @Test
+    fun removeFromBackStack_removesMultipleScenes() =
+        kosmos.runTest {
+            enableSingleShade()
+            underTest.onSceneChange(from = Scenes.Lockscreen, to = Scenes.Dream)
+            underTest.onSceneChange(from = Scenes.Dream, to = Scenes.Occluded)
+            underTest.onSceneChange(from = Scenes.Occluded, to = Scenes.Shade)
+
+            assertThat(underTest.backStack.value.asIterable().toList())
+                .isEqualTo(listOf(Scenes.Occluded, Scenes.Dream, Scenes.Lockscreen))
+
+            underTest.removeFromBackStack("test", Scenes.Occluded, Scenes.Dream)
+
+            assertThat(underTest.backStack.value.asIterable().toList())
+                .isEqualTo(listOf(Scenes.Lockscreen))
+        }
+
+    @Test
+    fun removeFromBackStack_nothingToDo() =
+        kosmos.runTest {
+            enableSingleShade()
+            underTest.onSceneChange(from = Scenes.Lockscreen, to = Scenes.Shade)
+            assertThat(underTest.backStack.value.asIterable().toList())
+                .isEqualTo(listOf(Scenes.Lockscreen))
+
+            underTest.removeFromBackStack("test", Scenes.Occluded, Scenes.Dream)
+
+            assertThat(underTest.backStack.value.asIterable().toList())
+                .isEqualTo(listOf(Scenes.Lockscreen))
+        }
+
     private fun Kosmos.assertRoute(vararg route: RouteNode) {
         val currentScene by collectLastValue(sceneInteractor.currentScene)
         val backScene by collectLastValue(underTest.backScene)
