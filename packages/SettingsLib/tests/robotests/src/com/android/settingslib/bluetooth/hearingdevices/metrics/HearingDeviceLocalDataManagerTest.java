@@ -44,6 +44,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowSettings;
 
 import java.util.HashMap;
@@ -113,6 +114,7 @@ public class HearingDeviceLocalDataManagerTest {
         assertThat(oldData.ambient()).isEqualTo(TEST_AMBIENT);
 
         mLocalDataManager.updateAmbient(mDevice, TEST_UPDATED_AMBIENT);
+        ShadowLooper.shadowMainLooper().idle();
 
         HearingDeviceLocalDataManager.Data newData = mLocalDataManager.get(mDevice);
         assertThat(newData.ambient()).isEqualTo(TEST_UPDATED_AMBIENT);
@@ -125,6 +127,7 @@ public class HearingDeviceLocalDataManagerTest {
         assertThat(oldData.ambient()).isEqualTo(TEST_AMBIENT);
 
         mLocalDataManager.updateAmbient(mDevice, TEST_AMBIENT);
+        ShadowLooper.shadowMainLooper().idle();
 
         HearingDeviceLocalDataManager.Data newData = mLocalDataManager.get(mDevice);
         assertThat(newData.ambient()).isEqualTo(TEST_AMBIENT);
@@ -137,6 +140,7 @@ public class HearingDeviceLocalDataManagerTest {
         assertThat(oldData.groupAmbient()).isEqualTo(TEST_GROUP_AMBIENT);
 
         mLocalDataManager.updateGroupAmbient(mDevice, TEST_UPDATED_GROUP_AMBIENT);
+        ShadowLooper.shadowMainLooper().idle();
 
         HearingDeviceLocalDataManager.Data newData = mLocalDataManager.get(mDevice);
         assertThat(newData.groupAmbient()).isEqualTo(TEST_UPDATED_GROUP_AMBIENT);
@@ -149,6 +153,7 @@ public class HearingDeviceLocalDataManagerTest {
         assertThat(oldData.groupAmbient()).isEqualTo(TEST_GROUP_AMBIENT);
 
         mLocalDataManager.updateGroupAmbient(mDevice, TEST_GROUP_AMBIENT);
+        ShadowLooper.shadowMainLooper().idle();
 
         HearingDeviceLocalDataManager.Data newData = mLocalDataManager.get(mDevice);
         assertThat(newData.groupAmbient()).isEqualTo(TEST_GROUP_AMBIENT);
@@ -162,6 +167,7 @@ public class HearingDeviceLocalDataManagerTest {
 
         mLocalDataManager.updateAmbientControlExpanded(mDevice,
                 TEST_UPDATED_AMBIENT_CONTROL_EXPANDED);
+        ShadowLooper.shadowMainLooper().idle();
 
         HearingDeviceLocalDataManager.Data newData = mLocalDataManager.get(mDevice);
         assertThat(newData.ambientControlExpanded()).isEqualTo(
@@ -175,6 +181,7 @@ public class HearingDeviceLocalDataManagerTest {
         assertThat(oldData.ambientControlExpanded()).isEqualTo(TEST_AMBIENT_CONTROL_EXPANDED);
 
         mLocalDataManager.updateAmbientControlExpanded(mDevice, TEST_AMBIENT_CONTROL_EXPANDED);
+        ShadowLooper.shadowMainLooper().idle();
 
         HearingDeviceLocalDataManager.Data newData = mLocalDataManager.get(mDevice);
         assertThat(newData.ambientControlExpanded()).isEqualTo(TEST_AMBIENT_CONTROL_EXPANDED);
@@ -190,6 +197,7 @@ public class HearingDeviceLocalDataManagerTest {
 
         prepareUpdatedDataInSettings();
         mLocalDataManager.getLocalDataFromSettings();
+        ShadowLooper.shadowMainLooper().idle();
 
         HearingDeviceLocalDataManager.Data newData = mLocalDataManager.get(mDevice);
         assertThat(newData.ambient()).isEqualTo(TEST_UPDATED_AMBIENT);
