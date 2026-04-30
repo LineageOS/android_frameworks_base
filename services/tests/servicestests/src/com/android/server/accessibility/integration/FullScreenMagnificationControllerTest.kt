@@ -25,13 +25,13 @@ import android.app.Activity
 import android.app.UiAutomation
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.Settings
 import android.testing.PollingCheck
 import android.util.Log
-import android.content.pm.PackageManager
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
@@ -47,8 +47,10 @@ import com.google.common.truth.Truth.assertWithMessage
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assume.assumeFalse
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -128,11 +130,6 @@ class FullScreenMagnificationControllerTest {
             android.Manifest.permission.START_ANY_ACTIVITY,
             android.Manifest.permission.MANAGE_ACCESSIBILITY)
 
-        // Disables showing a dialog to prevent it interfering with the test.
-        uiAutomation
-            .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 1")
-            .close()
-
         activityScenario = ActivityScenario.launch(TestActivity::class.java)
 
         service = magnificationAccessibilityServiceRule.enableService()
@@ -143,10 +140,6 @@ class FullScreenMagnificationControllerTest {
     @After
     fun cleanUp() {
         activityScenario?.close()
-
-        uiAutomation
-            .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 0")
-            .close()
         uiAutomation.dropShellPermissionIdentity()
     }
 
@@ -205,7 +198,8 @@ class FullScreenMagnificationControllerTest {
                 windowStateCondition = {
                     uiAutomation.windows.any {
                         it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
-                                it.root?.packageName?.toString() == ShortcutConstants.CHOOSER_PACKAGE_NAME
+                                it.root?.packageName?.toString() == ShortcutConstants.CHOOSER_PACKAGE_NAME &&
+                                it.isFocused
                     }
                 },
                 description = "Shortcut Chooser to appear"
@@ -341,5 +335,23 @@ class FullScreenMagnificationControllerTest {
 
     companion object {
         private val MAGNIFICATION_TIMEOUT = 3.seconds
+
+        @BeforeClass
+        @JvmStatic
+        fun setupBeforeClass() {
+            // Disables showing an SDK version dialog to prevent it from interfering with the test.
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 1")
+                .close()
+        }
+
+        @AfterClass
+        @JvmStatic
+        fun teardownAfterClass() {
+            // Re-enable SDK version dialog.
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 0")
+                .close()
+        }
     }
 }
