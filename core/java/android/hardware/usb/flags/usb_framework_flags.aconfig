@@ -82,6 +82,13 @@ flag {
 }
 
 flag {
+    name: "enable_uaoa_p9"
+    namespace: "usb"
+    description: "Enables AOA userspace implementation only for pixel 9 series devices"
+    bug: "508344955"
+}
+
+flag {
     name: "enable_uaoa_p10"
     namespace: "usb"
     description: "Enables AOA userspace implementation only for pixel 10 series devices"
