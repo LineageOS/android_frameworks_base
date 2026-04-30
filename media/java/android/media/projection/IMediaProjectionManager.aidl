@@ -74,7 +74,7 @@ interface IMediaProjectionManager {
      *
      * @param processUid the process UID as returned by {@link android.os.Process.myUid()}.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     IMediaProjection getProjection(int processUid, String packageName);
@@ -151,7 +151,7 @@ interface IMediaProjectionManager {
      * Creates a new projection for app content, by setting the callback and notifying it that
      * the projection has started.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)")
     IMediaProjection createProjectionForAppContent(int uid, String packageName,
             in IAppContentProjectionSession session, int contentId,
@@ -173,7 +173,7 @@ interface IMediaProjectionManager {
      * @param projection The projection associated with the consent result. Must be the current
      * projection instance, unless the given result is RECORD_CANCEL.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     void setUserReviewGrantedConsentResult(ReviewGrantedConsentResult consentResult,
@@ -191,7 +191,7 @@ interface IMediaProjectionManager {
      *                              a valid state defined
      *                              in the SessionCreationSource enum.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyPermissionRequestInitiated(int hostProcessUid, int sessionCreationSource);
@@ -204,7 +204,7 @@ interface IMediaProjectionManager {
      * @param hostProcessUid The uid of the process requesting consent to capture, may be an app or
      *                       SystemUI.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyPermissionRequestDisplayed(int hostProcessUid);
@@ -217,7 +217,7 @@ interface IMediaProjectionManager {
      * @param hostProcessUid The uid of the process requesting consent to capture, may be an app or
      *                       SystemUI.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyPermissionRequestCancelled(int hostProcessUid);
@@ -230,7 +230,7 @@ interface IMediaProjectionManager {
      * @param hostProcessUid The uid of the process requesting consent to capture, may be an app or
      *                       SystemUI.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyAppSelectorDisplayed(int hostProcessUid);
@@ -245,4 +245,9 @@ interface IMediaProjectionManager {
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyCaptureBoundsChanged(int contentToRecord, int targetProcessUid,
             in Rect captureBounds);
+
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
+            + ".permission.MANAGE_MEDIA_PROJECTION)")
+    oneway void notifyShareScreenDisplaySelected(int hostProcessUid);
 }

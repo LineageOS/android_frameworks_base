@@ -142,9 +142,13 @@ constructor(
                     )
                     recentTasksViewModel
                 }
-                // TODO(b/471059930) Extend metrics for large screen sharing.
                 is ScreenCaptureTarget.AppContent -> appContentsViewModel
-                is ScreenCaptureTarget.Fullscreen -> displaysViewModel
+                is ScreenCaptureTarget.Fullscreen -> {
+                    mediaProjectionMetricsLogger.notifyShareScreenDisplaySelected(
+                        shareScreenUiInteractor.uid
+                    )
+                    displaysViewModel
+                }
                 else ->
                     throw IllegalArgumentException("Unsupported ScreenCaptureTarget type: $type")
             }
