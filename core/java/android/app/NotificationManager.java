@@ -83,6 +83,7 @@ import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.notification.NotificationChannelGroupsHelper;
+import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.ArrayUtils;
 
 import java.lang.annotation.Retention;
@@ -3816,15 +3817,17 @@ public class NotificationManager {
 
         Objects.requireNonNull(sbn, "sbn cannot be null");
         INotificationManager service = service();
-        try {
+        BackgroundThread.getExecutor().execute(() -> {
             // TODO(b/414326600): it would be more efficient to create a smaller parcel instead of
             // passing the whole StatusBarNotification, so it might be changed once the design is
             // finalized (for example, right now the StatusBarNotification is converted to a
             // MultiuserNonComplianceLogger.HsuNotification in the server; in the long term, we
             // should create that DTO here).
-            service.logHsuNotificationPostStatus(sbn, status);
-        } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
-        }
+            try {
+                service.logHsuNotificationPostStatus(sbn, status);
+            } catch (RemoteException e) {
+                e.rethrowFromSystemServer();
+            }
+        });
     }
 }

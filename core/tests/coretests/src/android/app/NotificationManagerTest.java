@@ -24,6 +24,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atMost;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
@@ -35,12 +36,15 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
+import android.os.Looper;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.notification.StatusBarNotification;
+import android.util.Log;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -60,6 +64,9 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -67,6 +74,9 @@ import java.util.regex.Pattern;
 @SmallTest
 @Presubmit
 public class NotificationManagerTest {
+
+    private static final String TAG = NotificationManagerTest.class.getSimpleName();
+
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -675,6 +685,29 @@ public class NotificationManagerTest {
         mContext.setPackageManager(pm);
 
         assertThat(mNotificationManager.areAutomaticZenRulesUserManaged()).isFalse();
+    }
+
+    @Test
+    public void logHsuNotificationPostStatus_isNotOnMainThread() throws Exception {
+        AtomicBoolean calledFromBgThread = new AtomicBoolean(false);
+        CountDownLatch latch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            boolean isMain = Looper.getMainLooper().isCurrentThread();
+            Log.d(TAG, "Called from " + Thread.currentThread().getName() + "; isMain=" + isMain);
+            calledFromBgThread.set(!isMain);
+            latch.countDown();
+            return null;
+        }).when(mNotificationManager.mBackendService).logHsuNotificationPostStatus(any(), anyInt());
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
+                mNotificationManager
+                    .logHsuNotificationPostStatus(mock(StatusBarNotification.class), 42)
+        );
+
+        assertWithMessage("service called ")
+                .that(latch.await(5, TimeUnit.SECONDS)).isTrue();
+        assertWithMessage("called from background thread")
+                .that(calledFromBgThread.get()).isTrue();
     }
 
     @Test
