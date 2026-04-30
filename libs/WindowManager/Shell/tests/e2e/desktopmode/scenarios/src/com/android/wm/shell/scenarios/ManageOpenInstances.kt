@@ -57,6 +57,7 @@ abstract class ManageOpenInstances(val rotation: Rotation = Rotation.ROTATION_0)
         browserDesktopAppHelper.enterDesktopMode(wmHelper, device)
         tapl.launcherProcessInfo.showTaskbarIfHidden()
         openNewWindowFromTaskbarMenu()
+        wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
         openNewWindowFromTaskbarMenu()
         wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
     }
