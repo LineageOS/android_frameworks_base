@@ -85,6 +85,7 @@ import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 import java.io.IOException;
+import java.security.ProviderException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -221,30 +222,28 @@ public final class TrustTokenManagerServiceTest {
 
     // Sets the mock TrustTokenProvider to succeed with the given result.
     void setProviderResult(TrustConfiguration configuration, List<byte[]> tokens) {
-        doAnswer(
-                    new Answer<Void>() {
-                        public Void answer(InvocationOnMock invocation) {
-                            mProviderOutcomeCaptor
-                                    .getValue()
-                                    .onResult(new Pair(configuration, tokens));
-                            return null;
-                        }
-                    })
+        var answer =
+                new Answer<Void>() {
+                    public Void answer(InvocationOnMock invocation) {
+                        mProviderOutcomeCaptor.getValue().onResult(new Pair(configuration, tokens));
+                        return null;
+                    }
+                };
+        doAnswer(answer)
                 .when(mProvider)
                 .requestVerifiedDeviceTokens(any(), any(), mProviderOutcomeCaptor.capture());
     }
 
     // Sets the mock TrustTokenProvider to fail.
     void setProviderError(Throwable throwable) {
-        doAnswer(
-                    new Answer<Void>() {
-                        public Void answer(InvocationOnMock invocation) {
-                            mProviderOutcomeCaptor.getValue().onError(throwable);
-                            return null;
-                        }
-                    })
-                .when(mProvider)
-                .requestVerifiedDeviceTokens(any(), any(), any());
+        var answer =
+                new Answer<Void>() {
+                    public Void answer(InvocationOnMock invocation) {
+                        mProviderOutcomeCaptor.getValue().onError(throwable);
+                        return null;
+                    }
+                };
+        doAnswer(answer).when(mProvider).requestVerifiedDeviceTokens(any(), any(), any());
     }
 
     @Test
@@ -502,9 +501,9 @@ public final class TrustTokenManagerServiceTest {
     @Test
     public void refillTokens_keystoreError() {
         // This may happen when RPK is not available yet.
-        doThrow(new IllegalStateException()).when(mMasterKey).attest(any(), any());
+        doThrow(new ProviderException()).when(mMasterKey).attest(any(), any());
         mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
-        verify(mCallback).onError(any(IllegalStateException.class));
+        verify(mCallback).onError(any(ProviderException.class));
     }
 
     @Test
