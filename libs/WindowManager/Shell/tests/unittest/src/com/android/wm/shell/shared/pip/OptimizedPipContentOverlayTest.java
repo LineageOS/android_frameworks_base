@@ -115,6 +115,19 @@ public class OptimizedPipContentOverlayTest {
     }
 
     @Test
+    public void constructor_withZeroIconSize_doesNotCrash() {
+        // This should not throw IllegalArgumentException: width and height must be > 0
+        OptimizedPipAppIconOverlay overlay = new OptimizedPipAppIconOverlay(
+                mContext, new Rect(0, 0, 100, 100), new Rect(0, 0, 50, 50),
+                mock(Drawable.class), 0 /* appIconSizePx */,
+                mMockBuilderFactory, mMockTransactionFactory) {
+        };
+
+        // Verify only mLeash is created, not mIconLayer
+        verify(mMockBuilder, times(1)).build();
+    }
+
+    @Test
     public void getOverlaySize_roundsUpToEven() {
         Rect appBounds = new Rect(0, 0, 100, 100);
         Rect destinationBounds = new Rect(0, 0, 50, 50);

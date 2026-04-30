@@ -208,9 +208,10 @@ class SecondaryActivityEnterPipTest(flicker: FlickerTest) :
                     // TODO(b/340992001): replace coverAtLeast with coverExactly
                     overlayVisibleRegion.coversAtLeast(secondaryVisibleRegion.region)
                 }
-                .then()
-                .isInvisible(ComponentNameMatcher.PIP_CONTENT_OVERLAY)
-                .isVisible(ActivityEmbeddingAppHelper.SECONDARY_ACTIVITY_COMPONENT)
+                // Overlay fully covers the Activity at the end of transition.
+                .then().isVisible(ComponentNameMatcher.PIP_CONTENT_OVERLAY, true /* isOptional */)
+                // Activity should be visible when the overlay animates out.
+                .then().isVisible(ActivityEmbeddingAppHelper.SECONDARY_ACTIVITY_COMPONENT)
         }
     }
 

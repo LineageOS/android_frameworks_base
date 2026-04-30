@@ -83,9 +83,20 @@ public abstract class OptimizedPipAppIconOverlay extends PipContentOverlay {
                 .setColorLayer()
                 .build();
 
+        final SurfaceControl.Transaction tx = transactionFactory.get();
+        // Background (mLeash itself)
+        tx.show(mLeash);
+        tx.setColor(mLeash, bgColor);
+        tx.setWindowCrop(mLeash, overlaySize, overlaySize);
+
+        if (mAppIconSizePx <= 0) {
+            tx.apply();
+            return;
+        }
+
         mIconLayer = builderFactory.get()
                 .setCallsite(TAG)
-                .setName(LAYER_NAME + "Icon")
+                .setName(TAG)
                 .setParent(mLeash)
                 .build();
 
@@ -100,12 +111,6 @@ public abstract class OptimizedPipAppIconOverlay extends PipContentOverlay {
         appIcon.draw(canvas);
         final Bitmap hwBitmap = bitmap.copy(Bitmap.Config.HARDWARE, false /* mutable */);
         bitmap.recycle();
-
-        final SurfaceControl.Transaction tx = transactionFactory.get();
-        // Background (mLeash itself)
-        tx.show(mLeash);
-        tx.setColor(mLeash, bgColor);
-        tx.setWindowCrop(mLeash, overlaySize, overlaySize);
 
         // Icon child
         tx.show(mIconLayer);
