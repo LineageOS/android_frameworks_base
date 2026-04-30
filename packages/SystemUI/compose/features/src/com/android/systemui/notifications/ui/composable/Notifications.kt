@@ -324,6 +324,10 @@ fun ContentScope.NestedScrollingNotificationPanel(
      */
     val stackBoundsOnScreen = remember { mutableStateOf(Rect.Zero) }
 
+    /**
+     * This connection is only needed to dispatch on-demand scroll events upwards in the nested
+     * scrolling hierarchy.
+     */
     val nestedScrollDispatcher = remember { NestedScrollDispatcher() }
 
     // The top y bound of the IME.
@@ -530,7 +534,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 Modifier.nestedScroll(swipeToExpandNotificationScrollConnection)
                             }
                             .nestedScroll(
-                                connection = object : NestedScrollConnection {},
+                                connection = remember { object : NestedScrollConnection {} },
                                 dispatcher = nestedScrollDispatcher,
                             )
                             // Scroll vertically when content exceeds available height.
