@@ -19,7 +19,11 @@ package com.android.systemui.qs.ui.composable
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.gesture.gesturesDisabled
@@ -140,6 +145,7 @@ fun ContentScope.QuickSettingsContent(
             },
         ordering = shadeComponentsViewModel?.qsShadeComponents,
         mediaInRow = mediaInRow,
+        showMedia = viewModel.showMedia,
         modifier =
             modifier
                 .element(Elements.QuickSettingsContent)
@@ -150,11 +156,12 @@ fun ContentScope.QuickSettingsContent(
 
 @Composable
 private fun QuickSettingsPanelLayout(
-    brightness: @Composable () -> Unit,
-    tiles: @Composable () -> Unit,
-    media: @Composable () -> Unit,
+    brightness: @Composable ColumnScope.() -> Unit,
+    tiles: @Composable ColumnScope.() -> Unit,
+    media: @Composable ColumnScope.() -> Unit,
     ordering: QsShadeComponentOrdering?,
     mediaInRow: Boolean,
+    showMedia: Boolean,
     modifier: Modifier = Modifier,
 ) {
     if (mediaInRow) {
@@ -168,32 +175,84 @@ private fun QuickSettingsPanelLayout(
                 horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(modifier = Modifier.weight(1f)) { tiles() }
-                Box(modifier = Modifier.weight(1f)) { media() }
+                Column(modifier = Modifier.weight(1f)) { tiles() }
+                Column(modifier = Modifier.weight(1f)) { media() }
             }
         }
     } else {
-        Column(
-            verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = modifier,
-        ) {
-            // ordering is null if layout mode is off
-            if (ordering != null) {
-                ordering.elements.forEach {
-                    key(it) {
-                        when (it) {
-                            QsShadeComponent.BRIGHTNESS -> brightness()
-                            QsShadeComponent.TILES_GRID -> tiles()
-                            QsShadeComponent.MEDIA -> media()
-                        }
-                    }
-                }
-            } else {
+        // ordering is null if layout mode is off
+        if (ordering != null) {
+            OrderedQuickSettingsLayoutContent(
+                ordering = ordering,
+                showMedia = showMedia,
+                media = media,
+                sliders = brightness,
+                tiles = tiles,
+                modifier = modifier,
+            )
+        } else {
+            Column(
+                verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = modifier,
+            ) {
                 brightness()
                 tiles()
                 media()
             }
         }
     }
+}
+
+@Composable
+fun OrderedQuickSettingsLayoutContent(
+    ordering: QsShadeComponentOrdering,
+    showMedia: Boolean,
+    media: @Composable ColumnScope.() -> Unit,
+    sliders: @Composable ColumnScope.() -> Unit,
+    tiles: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    footerBar: (@Composable ColumnScope.() -> Unit)? = null,
+    bottomContentPadding: Dp? = null,
+) {
+    val elements = ordering.elements
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth()) {
+        val lastVisibleIndex = elements.indexOfLast { it.isVisible(showMedia) }
+
+        elements.forEachIndexed { index, component ->
+            // Include padding under the component if it's visible AND has any visible components
+            // following it
+            val includeBottomPadding = index < lastVisibleIndex && component.isVisible(showMedia)
+            key(component) {
+                when (component) {
+                    QsShadeComponent.MEDIA -> media()
+                    QsShadeComponent.BRIGHTNESS -> sliders()
+                    QsShadeComponent.TILES_GRID -> tiles()
+                }
+
+                if (includeBottomPadding) {
+                    VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+                }
+            }
+        }
+
+        if (footerBar != null) {
+            footerBar()
+        }
+
+        if (bottomContentPadding != null) {
+            VerticalSeparator(bottomContentPadding)
+        }
+    }
+}
+
+private fun QsShadeComponent.isVisible(showMedia: Boolean): Boolean {
+    // Components are always visible except Media
+    return this != QsShadeComponent.MEDIA || showMedia
+}
+
+@Composable
+fun VerticalSeparator(height: Dp) {
+    Spacer(Modifier.height(height = height).fillMaxWidth())
 }

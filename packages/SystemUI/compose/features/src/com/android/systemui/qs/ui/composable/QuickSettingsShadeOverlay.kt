@@ -25,10 +25,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
@@ -528,9 +528,9 @@ private fun ContentScope.QuickSettingsLayoutContent(
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     showMedia: Boolean,
     shadeComponentsViewModel: QsShadeComponentsViewModel?,
-    media: @Composable () -> Unit,
-    sliders: @Composable () -> Unit,
-    tiles: @Composable () -> Unit,
+    media: @Composable ColumnScope.() -> Unit,
+    sliders: @Composable ColumnScope.() -> Unit,
+    tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val buildNumberViewModel =
@@ -539,7 +539,7 @@ private fun ContentScope.QuickSettingsLayoutContent(
         }
 
     if (shadeComponentsViewModel != null) {
-        OrderedQuickSettingsLayoutContent(
+        QuickSettingsLayoutWithAdaptiveScrolling(
             buildNumberViewModel = buildNumberViewModel,
             ordering = shadeComponentsViewModel.qsShadeComponents,
             showMedia = showMedia,
@@ -561,13 +561,13 @@ private fun ContentScope.QuickSettingsLayoutContent(
 }
 
 @Composable
-private fun ContentScope.OrderedQuickSettingsLayoutContent(
+private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
     buildNumberViewModel: BuildNumberViewModel,
     ordering: QsShadeComponentOrdering,
     showMedia: Boolean,
-    media: @Composable () -> Unit,
-    sliders: @Composable () -> Unit,
-    tiles: @Composable () -> Unit,
+    media: @Composable ColumnScope.() -> Unit,
+    sliders: @Composable ColumnScope.() -> Unit,
+    tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val elements = ordering.elements
@@ -579,74 +579,52 @@ private fun ContentScope.OrderedQuickSettingsLayoutContent(
     // Make the column scrollable if the tiles grid's height is unlimited
     val scrollModifier =
         if (limitTilesGridHeight) {
-            Modifier
+            modifier
         } else {
-            Modifier.verticalScroll(rememberScrollState())
-        }
-    Column(modifier = modifier.fillMaxWidth().then(scrollModifier)) {
-        val lastVisibleIndex = elements.indexOfLast { it.isVisible(showMedia) }
-
-        elements.forEachIndexed { index, component ->
-            // Include padding under the component if it has any visible components following it
-            val includeBottomPadding = index < lastVisibleIndex
-            key(component) {
-                when (component) {
-                    QsShadeComponent.MEDIA -> {
-                        media()
-                    }
-                    QsShadeComponent.BRIGHTNESS -> {
-                        sliders()
-                    }
-                    QsShadeComponent.TILES_GRID -> {
-                        if (limitTilesGridHeight) {
-                            // Important: Only one vertical scroll should be applied at once.
-                            // We apply it to the grid when its height is limited, otherwise we
-                            // apply it to the quick settings container.
-                            Box(
-                                Modifier.weight(1f, fill = false)
-                                    .verticalScroll(rememberScrollState())
-                            ) {
-                                tiles()
-                            }
-                            HorizontalDivider(thickness = 1.dp)
-                        } else {
-                            tiles()
-                        }
-                    }
-                }
-
-                if (includeBottomPadding) {
-                    VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
-                }
-            }
+            modifier.verticalScroll(rememberScrollState())
         }
 
-        if (buildNumberViewModel.buildNumber != null) {
-            VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
-            BuildNumber(
-                viewModel = buildNumberViewModel,
-                modifier =
-                    Modifier.align(Alignment.Start)
-                        .padding(start = QuickSettingsShade.Dimensions.HorizontalPadding),
-            )
-        }
-
-        VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+    val footerBarContent: @Composable ColumnScope.() -> Unit = {
+        VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
+        BuildNumber(
+            viewModel = buildNumberViewModel,
+            modifier =
+                Modifier.align(Alignment.Start)
+                    .padding(start = QuickSettingsShade.Dimensions.HorizontalPadding),
+        )
     }
-}
 
-private fun QsShadeComponent.isVisible(showMedia: Boolean): Boolean {
-    // Components are always visible except Media
-    return this != QsShadeComponent.MEDIA || showMedia
+    OrderedQuickSettingsLayoutContent(
+        ordering = ordering,
+        showMedia = showMedia,
+        media = media,
+        sliders = sliders,
+        tiles = {
+            if (limitTilesGridHeight) {
+                // Important: Only one vertical scroll should be applied at once.
+                // We apply it to the grid when its height is limited, otherwise we
+                // apply it to the quick settings container.
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    tiles()
+                }
+                HorizontalDivider(thickness = 1.dp)
+            } else {
+                tiles()
+            }
+        },
+        footerBar = if (buildNumberViewModel.buildNumber != null) footerBarContent else null,
+        bottomContentPadding = QuickSettingsShade.Dimensions.VerticalPadding,
+        modifier = scrollModifier,
+    )
 }
 
 @Composable
 private fun ContentScope.LegacyQuickSettingsLayoutContent(
     buildNumberViewModel: BuildNumberViewModel,
     showMedia: Boolean,
-    media: @Composable () -> Unit,
-    sliders: @Composable () -> Unit,
-    tiles: @Composable () -> Unit,
+    media: @Composable ColumnScope.() -> Unit,
+    sliders: @Composable ColumnScope.() -> Unit,
+    tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -674,11 +652,6 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
 
         VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
     }
-}
-
-@Composable
-private fun VerticalSeparator(height: Dp) {
-    Spacer(Modifier.height(height = height))
 }
 
 object QuickSettingsShade {
