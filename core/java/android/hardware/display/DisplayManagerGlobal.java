@@ -2159,10 +2159,8 @@ public final class DisplayManagerGlobal {
             baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_REFRESH_RATE;
         }
 
-        if (Flags.displayListenerPerformanceImprovements()) {
-            if ((eventFlags & DisplayManager.EVENT_TYPE_DISPLAY_STATE) != 0) {
-                baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_STATE;
-            }
+        if ((eventFlags & DisplayManager.EVENT_TYPE_DISPLAY_STATE) != 0) {
+            baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_STATE;
         }
 
         if ((eventFlags & DisplayManager.EVENT_TYPE_DISPLAY_BRIGHTNESS) != 0) {

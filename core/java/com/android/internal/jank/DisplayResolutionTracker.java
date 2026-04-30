@@ -144,8 +144,6 @@ public class DisplayResolutionTracker {
         static DisplayInterface getDefault(@Nullable Handler handler) {
             long displayEventsToBeSubscribed;
             if (com.android.server.display.feature.flags.Flags
-                    .displayListenerPerformanceImprovements()
-                    && com.android.server.display.feature.flags.Flags
                     .delayImplicitRrRegistrationUntilRrAccessed()) {
                 displayEventsToBeSubscribed = DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_ADDED
                         | DisplayManagerGlobal.INTERNAL_EVENT_FLAG_DISPLAY_BASIC_CHANGED;

@@ -1689,8 +1689,6 @@ public abstract class WallpaperService extends Service {
 
             mLayout.packageName = getPackageName();
             if (com.android.server.display.feature.flags.Flags
-                    .displayListenerPerformanceImprovements()
-                    && com.android.server.display.feature.flags.Flags
                     .committedStateSeparateEvent()) {
                 mIWallpaperEngine.mDisplayManager.registerDisplayListener(mDisplayListener,
                         mCaller.getHandler(), DisplayManager.EVENT_TYPE_DISPLAY_CHANGED,

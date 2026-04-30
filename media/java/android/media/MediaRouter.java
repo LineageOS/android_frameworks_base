@@ -184,8 +184,6 @@ public class MediaRouter {
                     new IntentFilter(AudioManager.VOLUME_CHANGED_ACTION));
 
             if (com.android.server.display.feature.flags.Flags
-                    .displayListenerPerformanceImprovements()
-                    && com.android.server.display.feature.flags.Flags
                     .delayImplicitRrRegistrationUntilRrAccessed()) {
                 mDisplayService.registerDisplayListener(this, mHandler,
                         DisplayManager.EVENT_TYPE_DISPLAY_ADDED
