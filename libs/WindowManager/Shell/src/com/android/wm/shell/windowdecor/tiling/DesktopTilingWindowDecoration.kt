@@ -590,7 +590,7 @@ class DesktopTilingWindowDecoration(
 
         if (leftTaskBroughtToFront && rightTaskBroughtToFront) {
             logD("Tiled tasks brought to front")
-            desktopTilingDividerWindowManager?.showDividerBar(hiddenByOverviewAnimation)
+            showDividerBar(hiddenByOverviewAnimation)
             hiddenByOverviewAnimation = false
         }
 
@@ -847,7 +847,7 @@ class DesktopTilingWindowDecoration(
     }
 
     fun onRecentsAnimationEndedToSameDesk() {
-        desktopTilingDividerWindowManager?.showDividerBar(hiddenByOverviewAnimation)
+        showDividerBar(hiddenByOverviewAnimation)
         hiddenByOverviewAnimation = false
     }
 
