@@ -236,7 +236,7 @@ object Generator {
             add("/* requiredCrossUserPermission= */ \$S,\n", policy.requiredCrossUserPermission)
         }
         add(
-            "/* allowedDpcTypes= */ \$L",
+            "/* allowedDpcTypes= */ \$L,\n",
             generateTaggedSetBuilder(
                 policy.allowedDpcTypesList.map {
                     // Remove the DPC_TYPE_ prefix that is present in the proto but
@@ -246,8 +246,13 @@ object Generator {
             ),
         )
 
+        add("/* featureFlag= */ \$L", generateFeatureFlag(policy.featureFlag))
+
         return this
     }
+
+    private fun generateFeatureFlag(featureFlag: String): CodeBlock =
+        if (featureFlag.isEmpty()) CodeBlock.of("null") else CodeBlock.of("\$S", featureFlag)
 
     private fun CodeBlock.Builder.addPolicyArguments(
         policy: PolicyMetadata,
@@ -558,7 +563,8 @@ object Generator {
                 .add(",\n")
                 .add("/* resolutionMechanism= */ \$L,\n", generateResolutionMechanism(elementType))
                 .add("/* emptyListAllowed= */ \$L,\n", metadata.emptyListAllowed)
-                .add("/* maxListLength= */ \$L\n", generateMaxListLength(metadata))
+                .add("/* maxListLength= */ \$L,\n", generateMaxListLength(metadata))
+                .add("/* featureFlag= */ \$L\n", generateFeatureFlag(policy.featureFlag))
                 .unindent()
                 .add(")")
                 .build()

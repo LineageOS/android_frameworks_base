@@ -37,6 +37,7 @@ public class PackagePolicyMetadata extends PolicyMetadata<PackageIdentifier> {
             @Nullable String requiredPermission,
             @Nullable String requiredCrossUserPermission,
             @NonNull Set<Integer> allowedDpcTypes,
+            @Nullable String featureFlag,
             @Nullable ResolutionMechanismMetadata resolutionMechanism) {
         super(
                 id,
@@ -45,6 +46,7 @@ public class PackagePolicyMetadata extends PolicyMetadata<PackageIdentifier> {
                 requiredPermission,
                 requiredCrossUserPermission,
                 allowedDpcTypes,
+                featureFlag,
                 resolutionMechanism);
     }
 }

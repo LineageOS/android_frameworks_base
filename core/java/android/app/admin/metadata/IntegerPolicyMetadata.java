@@ -38,6 +38,7 @@ public class IntegerPolicyMetadata extends PolicyMetadata<Integer> {
             @Nullable String requiredPermission,
             @Nullable String requiredCrossUserPermission,
             @NonNull Set<Integer> allowedDpcTypes,
+            @Nullable String featureFlag,
             @Nullable ResolutionMechanismMetadata resolutionMechanism,
             int minValue,
             int maxValue) {
@@ -48,6 +49,7 @@ public class IntegerPolicyMetadata extends PolicyMetadata<Integer> {
                 requiredPermission,
                 requiredCrossUserPermission,
                 allowedDpcTypes,
+                featureFlag,
                 resolutionMechanism);
         mMinValue = minValue;
         mMaxValue = maxValue;

@@ -76,7 +76,8 @@ message PolicyMetadata {
   }
   // LINT.ThenChange(/core/java/android/app/admin/DevicePolicyManager.java:dpc_type)
   repeated DpcType allowed_dpc_types = 9;
-  optional string flag = 10;
+  optional string flag = 10 [deprecated = true];
+  optional string feature_flag = 12;
 
   enum Role {
     // UNSPECIFIED should not be used.

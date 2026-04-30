@@ -310,7 +310,7 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
             builder.setRequiredCrossUserPermission(requiredCrossUserPermission)
         }
         if (flaggedApi != null) {
-            builder.setFlag(flaggedApi)
+            builder.setFeatureFlag(flaggedApi)
         }
 
         return builder.build()

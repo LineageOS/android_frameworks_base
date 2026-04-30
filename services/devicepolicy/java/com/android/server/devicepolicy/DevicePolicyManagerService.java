@@ -24180,6 +24180,31 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     class PolicyHandlerDelegate implements PolicyHandler.Delegate {
+        private String substringBeforeLast(String str, char separator, String defaultValue) {
+            int index = str.lastIndexOf(separator);
+            return (index == -1) ? defaultValue : str.substring(0, index);
+        }
+
+        private String substringAfterLast(String str, char separator, String defaultValue) {
+            int index = str.lastIndexOf(separator);
+            return (index == -1) ? defaultValue : str.substring(index + 1);
+        }
+
+        @Override
+        public boolean isFeatureFlagEnabled(String featureFlag) {
+            String packageName = substringBeforeLast(featureFlag, '.', "");
+            String flagName = substringAfterLast(featureFlag, '.', featureFlag);
+            try {
+                 // Using the official Android Framework API to dynamically load flags by package.
+                android.os.flagging.AconfigPackage aconfigPackage =
+                        android.os.flagging.AconfigPackage.load(packageName);
+                return aconfigPackage.getBooleanFlagValue(flagName, true);
+            } catch (Exception e) {
+                Slogf.e(LOG_TAG, "Failed to check flag " + featureFlag, e);
+                return false;
+            }
+        }
+
         @Override
         public @DpcType int getDpcType(@NonNull CallerIdentity caller) {
             return mDeviceAdmins.getDpcType(caller);

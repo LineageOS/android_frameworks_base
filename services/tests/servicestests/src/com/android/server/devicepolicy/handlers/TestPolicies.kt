@@ -67,6 +67,7 @@ object EnumPolicy {
             /*requiredPermission=*/ "testPermission",
             /*requiredCrossUserPermission=*/ "testCrossUserPermission",
             /*allowedDpcTypes=*/ setOf(),
+            /*featureFlag=*/ null,
             /*resolutionMechanism=*/ null,
             /*allowedValues=*/ setOf(VALUE_1, VALUE_2),
         )
@@ -89,6 +90,7 @@ fun EnumPolicyMetadata.copy(
     requiredPermission: String? = null,
     requiredCrossUserPermission: String? = null,
     allowedDpcTypes: Set<Int>? = null,
+    featureFlag: String? = null,
     allowedValues: Set<Int>? = null,
     resolutionMechanism: ResolutionMechanismMetadata<Int>? = null,
 ) =
@@ -99,6 +101,7 @@ fun EnumPolicyMetadata.copy(
         requiredPermission ?: this.requiredPermission,
         requiredCrossUserPermission ?: this.requiredCrossUserPermission,
         allowedDpcTypes ?: this.allowedDpcTypes,
+        featureFlag ?: this.featureFlag,
         resolutionMechanism ?: this.resolutionMechanism,
         allowedValues ?: this.allowedValues,
     )
@@ -114,6 +117,7 @@ object StringPolicy {
             /*requiredPermission=*/ "testPermission",
             /*requiredCrossUserPermission=*/ "testCrossUserPermission",
             /*allowedDpcTypes=*/ setOf(),
+            /*featureFlag=*/ null,
             /*resolutionMechanism=*/ ResolutionMechanismMetadata.MostRestrictive<String>(),
             /*emptyStringAllowed=*/ false,
             /*unprintableCharactersAllowed=*/ false,
@@ -138,6 +142,7 @@ fun StringPolicyMetadata.copy(
     requiredPermission: String? = null,
     requiredCrossUserPermission: String? = null,
     allowedDpcTypes: Set<Int>? = null,
+    featureFlag: String? = null,
     emptyStringAllowed: Boolean? = null,
     unprintableCharactersAllowed: Boolean? = null,
     pureWhitespaceAllowed: Boolean? = null,
@@ -150,6 +155,7 @@ fun StringPolicyMetadata.copy(
         requiredPermission ?: this.requiredPermission,
         requiredCrossUserPermission ?: this.requiredCrossUserPermission,
         allowedDpcTypes ?: this.allowedDpcTypes,
+        featureFlag ?: this.featureFlag,
         this.resolutionMechanism,
         emptyStringAllowed ?: this.isEmptyStringAllowed,
         unprintableCharactersAllowed ?: this.isUnprintableCharactersAllowed,
@@ -170,6 +176,7 @@ object ListOfStringPolicy {
                 /*requiredPermission=*/ "testPermission",
                 /*requiredCrossUserPermission=*/ "testCrossUserPermission",
                 /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
                 /* resolutionMechanism= */ null,
                 /* emptyStringAllowed= */ false,
                 /* unprintableCharactersAllowed= */ false,
@@ -179,6 +186,7 @@ object ListOfStringPolicy {
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
             /* maxListLength= */ 10000,
+            /* featureFlag= */ null,
         )
     val anyTransportValue: PolicyValueTransport =
         PolicyValueTransport.listOfStringField(listOf("anyValue"))
@@ -199,6 +207,7 @@ fun ListPolicyMetadata<String>.copy(
     requiredPermission: String? = null,
     requiredCrossUserPermission: String? = null,
     allowedDpcTypes: Set<Int>? = null,
+    featureFlag: String? = null,
     emptyStringAllowed: Boolean? = null,
     unprintableCharactersAllowed: Boolean? = null,
     pureWhitespaceAllowed: Boolean? = null,
@@ -218,6 +227,7 @@ fun ListPolicyMetadata<String>.copy(
             /* requiredCrossUserPermission= */ requiredCrossUserPermission
                 ?: this.elementMetadata.requiredCrossUserPermission,
             /* allowedDpcTypes= */ allowedDpcTypes ?: this.elementMetadata.allowedDpcTypes,
+            /* featureFlag= */ featureFlag ?: this.elementMetadata.featureFlag,
             /* resolutionMechanism= */ null,
             /* emptyStringAllowed= */ emptyStringAllowed
                 ?: (this.elementMetadata as StringPolicyMetadata).isEmptyStringAllowed,
@@ -231,6 +241,7 @@ fun ListPolicyMetadata<String>.copy(
         /* resolutionMechanism= */ resolutionMechanism ?: this.resolutionMechanism,
         /* emptyListAllowed= */ emptyListAllowed ?: this.isEmptyListAllowed,
         /* maxListLength= */ maxListLength ?: this.maxListLength,
+        /* featureFlag= */ featureFlag ?: this.featureFlag,
     )
 
 // A sample int policy that can be used in the tests.
@@ -248,6 +259,7 @@ object IntegerPolicy {
             /*requiredPermission=*/ "testPermission",
             /*requiredCrossUserPermission=*/ "testCrossUserPermission",
             /*allowedDpcTypes=*/ setOf(),
+            /*featureFlag=*/ null,
             /*resolutionMechanism=*/ null,
             MIN,
             MAX,
@@ -262,7 +274,11 @@ object IntegerPolicy {
         )
 }
 
-fun IntegerPolicyMetadata.copy(minValue: Int? = null, maxValue: Int? = null) =
+fun IntegerPolicyMetadata.copy(
+    featureFlag: String? = null,
+    minValue: Int? = null,
+    maxValue: Int? = null,
+) =
     IntegerPolicyMetadata(
         this.id,
         this.allowedScopes,
@@ -270,6 +286,7 @@ fun IntegerPolicyMetadata.copy(minValue: Int? = null, maxValue: Int? = null) =
         this.requiredPermission,
         this.requiredCrossUserPermission,
         this.allowedDpcTypes,
+        featureFlag ?: this.featureFlag,
         this.resolutionMechanism,
         minValue ?: this.minValue,
         maxValue ?: this.maxValue,
@@ -287,6 +304,7 @@ object LongPolicy {
             /*requiredPermission=*/ "testPermission",
             /*requiredCrossUserPermission=*/ "testCrossUserPermission",
             /*allowedDpcTypes=*/ setOf(),
+            /*featureFlag=*/ null,
             /*resolutionMechanism=*/ null,
             /*minValue=*/ 10L,
             /*maxValue=*/ 20L,
@@ -302,7 +320,11 @@ object LongPolicy {
         )
 }
 
-fun LongPolicyMetadata.copy(minValue: Long? = null, maxValue: Long? = null) =
+fun LongPolicyMetadata.copy(
+    featureFlag: String? = null,
+    minValue: Long? = null,
+    maxValue: Long? = null,
+) =
     LongPolicyMetadata(
         this.id,
         this.allowedScopes,
@@ -310,6 +332,7 @@ fun LongPolicyMetadata.copy(minValue: Long? = null, maxValue: Long? = null) =
         this.requiredPermission,
         this.requiredCrossUserPermission,
         this.allowedDpcTypes,
+        featureFlag ?: this.featureFlag,
         this.resolutionMechanism,
         minValue ?: this.minValue,
         maxValue ?: this.maxValue,
@@ -326,6 +349,7 @@ object PackagePolicy {
             /*requiredPermission=*/ "testPermission",
             /*requiredCrossUserPermission=*/ "testCrossUserPermission",
             /*allowedDpcTypes=*/ setOf(),
+            /*featureFlag=*/ null,
             /*resolutionMechanism=*/ null,
         )
     val anyTransportValue: PolicyValueTransport =
@@ -353,11 +377,13 @@ object ListOfPackagePolicy {
                 /*requiredPermission=*/ "testPermission",
                 /*requiredCrossUserPermission=*/ "testCrossUserPermission",
                 /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
                 /* resolutionMechanism= */ null,
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
             /* maxListLength= */ 10000,
+            /* featureFlag= */ null,
         )
     val anyTransportValue: PolicyValueTransport =
         PolicyValueTransport.listOfPackageField(
@@ -379,6 +405,7 @@ fun ListPolicyMetadata<PackageIdentifier>.copy(
     requiredPermission: String? = null,
     requiredCrossUserPermission: String? = null,
     allowedDpcTypes: Set<Int>? = null,
+    featureFlag: String? = null,
     emptyListAllowed: Boolean? = null,
     maxListLength: Int? = null,
 ) =
@@ -393,9 +420,11 @@ fun ListPolicyMetadata<PackageIdentifier>.copy(
             /* requiredCrossUserPermission= */ requiredCrossUserPermission
                 ?: this.elementMetadata.requiredCrossUserPermission,
             /* allowedDpcTypes= */ allowedDpcTypes ?: this.elementMetadata.allowedDpcTypes,
+            /* featureFlag= */ featureFlag ?: this.elementMetadata.featureFlag,
             /* resolutionMechanism= */ null,
         ),
         /* resolutionMechanism= */ null,
         /* emptyListAllowed= */ emptyListAllowed ?: this.isEmptyListAllowed,
         /* maxListLength= */ maxListLength ?: this.maxListLength,
+        /* featureFlag= */ featureFlag ?: this.featureFlag,
     )

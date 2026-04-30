@@ -48,7 +48,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-  flag: "android.app.admin.flags.policy_streamlining_screen_capture_api"
+  feature_flag: "android.app.admin.flags.policy_streamlining_screen_capture_api"
 }
 policy_metadata {
   identifier {
@@ -121,7 +121,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
-  flag: "android.app.admin.flags.policy_streamlining_auto_time"
+  feature_flag: "android.app.admin.flags.policy_streamlining_auto_time"
   allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
@@ -175,7 +175,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-  flag: "android.app.admin.flags.managed_esim_outgoing_transfer_policy"
+  feature_flag: "android.app.admin.flags.managed_esim_outgoing_transfer_policy"
 }
 policy_metadata {
   identifier {
@@ -248,7 +248,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
-  flag: "android.app.admin.flags.policy_streamlining_auto_time_zone"
+  feature_flag: "android.app.admin.flags.policy_streamlining_auto_time_zone"
   allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
@@ -301,7 +301,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-  flag: "android.app.admin.flags.policy_streamlining_app_install"
+  feature_flag: "android.app.admin.flags.policy_streamlining_app_install"
 }
 policy_metadata {
   identifier {
@@ -353,7 +353,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-  flag: "android.app.admin.flags.policy_streamlining_app_uninstall"
+  feature_flag: "android.app.admin.flags.policy_streamlining_app_uninstall"
 }
 policy_metadata {
   identifier {
@@ -403,7 +403,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-  flag: "android.app.admin.flags.policy_streamlining_easter_eggs"
+  feature_flag: "android.app.admin.flags.policy_streamlining_easter_eggs"
 }
 policy_metadata {
   identifier {
@@ -454,7 +454,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
-  flag: "android.app.admin.flags.policy_streamlining_disallow_factory_reset"
+  feature_flag: "android.app.admin.flags.policy_streamlining_disallow_factory_reset"
   allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
@@ -507,7 +507,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-  flag: "android.app.admin.flags.policy_streamlining_bluetooth_sharing"
+  feature_flag: "android.app.admin.flags.policy_streamlining_bluetooth_sharing"
   allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
@@ -562,7 +562,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-  flag: "android.companion.universal_clipboard"
+  feature_flag: "android.companion.universal_clipboard"
 }
 policy_metadata {
   identifier {
@@ -616,7 +616,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
-  flag: "android.app.admin.flags.policy_streamlining_assist_content"
+  feature_flag: "android.app.admin.flags.policy_streamlining_assist_content"
 }
 policy_metadata {
   identifier {
@@ -665,7 +665,7 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
-  flag: "android.app.admin.flags.policy_streamlining_safe_boot"
+  feature_flag: "android.app.admin.flags.policy_streamlining_safe_boot"
   allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
@@ -747,7 +747,7 @@ policy_metadata {
   required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
-  flag: "android.app.admin.flags.policy_streamlining_lockscreen_message"
+  feature_flag: "android.app.admin.flags.policy_streamlining_lockscreen_message"
   allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
@@ -776,5 +776,5 @@ policy_metadata {
   required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL"
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
-  flag: "android.app.contentrestriction.flags.content_restriction_api"
+  feature_flag: "android.app.contentrestriction.flags.content_restriction_api"
 }

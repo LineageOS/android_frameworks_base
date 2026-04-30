@@ -83,7 +83,8 @@ class GeneratorTest {
                       /* affectedResource= */ 1,
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
-                      /* allowedDpcTypes= */ Set.of()
+                      /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null
                   ));
                   policies.add(new BooleanPolicyMetadata(
                       /* id= */ MY_SECOND_TEST_BOOL_POLICY,
@@ -94,7 +95,8 @@ class GeneratorTest {
                       /* affectedResource= */ 2,
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
-                      /* allowedDpcTypes= */ Set.of()
+                      /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null
                   ));
                 """,
         )
@@ -158,6 +160,7 @@ class GeneratorTest {
                           /* requiredPermission= */ null,
                           /* requiredCrossUserPermission= */ null,
                           /* allowedDpcTypes= */ Set.of(),
+                          /* featureFlag= */ null,
                           /* resolutionMechanism= */ null,
                           /* allowedValues= */ Set.of(
                             1,
@@ -167,7 +170,8 @@ class GeneratorTest {
                       ),
                       /* resolutionMechanism= */ null,
                       /* emptyListAllowed= */ false,
-                      /* maxListLength= */ 10000
+                      /* maxListLength= */ 10000,
+                      /* featureFlag= */ null
                   ));
                 """,
         )
@@ -202,7 +206,8 @@ class GeneratorTest {
                       /* affectedResource= */ 1,
                       /* requiredPermission= */ "test_permission",
                       /* requiredCrossUserPermission= */ "test_cross_permission",
-                      /* allowedDpcTypes= */ Set.of()
+                      /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null
                   ));
                 """,
         )
@@ -239,7 +244,8 @@ class GeneratorTest {
                       /* allowedDpcTypes= */ Set.of(
                           1, // DEVICE_OWNER
                           5  // MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
-                      )
+                      ),
+                      /* featureFlag= */ null
                   ));
                 """,
         )
@@ -287,7 +293,8 @@ class GeneratorTest {
                           5, // MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
                           6, // UNAFFILIATED_FULL_USER_PROFILE_OWNER
                           7  // AFFILIATED_FULL_USER_PROFILE_OWNER
-                      )
+                      ),
+                      /* featureFlag= */ null
                   ));
                 """,
         )

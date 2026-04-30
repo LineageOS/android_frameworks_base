@@ -40,6 +40,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
             @Nullable String requiredPermission,
             @Nullable String requiredCrossUserPermission,
             @NonNull Set<Integer> allowedDpcTypes,
+            @Nullable String featureFlag,
             @Nullable ResolutionMechanismMetadata<String> resolutionMechanism,
             boolean emptyStringAllowed,
             boolean unprintableCharactersAllowed,
@@ -52,6 +53,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
                 requiredPermission,
                 requiredCrossUserPermission,
                 allowedDpcTypes,
+                featureFlag,
                 resolutionMechanism);
 
         mEmptyStringAllowed = emptyStringAllowed;

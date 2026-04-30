@@ -58,11 +58,13 @@ class ListOfPackageGeneratorTest {
                             /* requiredPermission= */ null,
                             /* requiredCrossUserPermission= */ null,
                             /* allowedDpcTypes= */ Set.of(),
+                            /* featureFlag= */ null,
                             /* resolutionMechanism= */ null
                         ),
                         /* resolutionMechanism= */ null,
                         /* emptyListAllowed= */ false,
-                        /* maxListLength= */ 10000
+                        /* maxListLength= */ 10000,
+                        /* featureFlag= */ null
                     ));
                 """,
         )
@@ -95,11 +97,13 @@ class ListOfPackageGeneratorTest {
                             /* requiredPermission= */ null,
                             /* requiredCrossUserPermission= */ null,
                             /* allowedDpcTypes= */ Set.of(),
+                            /* featureFlag= */ null,
                             /* resolutionMechanism= */ null
                         ),
                         /* resolutionMechanism= */ null,
                         /* emptyListAllowed= */ false,
-                        /* maxListLength= */ 20
+                        /* maxListLength= */ 20,
+                        /* featureFlag= */ null
                     ));
                 """,
         )
@@ -130,11 +134,13 @@ class ListOfPackageGeneratorTest {
                           /* requiredPermission= */ null,
                           /* requiredCrossUserPermission= */ null,
                           /* allowedDpcTypes= */ Set.of(),
+                          /* featureFlag= */ null,
                           /* resolutionMechanism= */ null
                       ),
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<PackageIdentifier>>(),
                       /* emptyListAllowed= */ false,
-                      /* maxListLength= */ 10000
+                      /* maxListLength= */ 10000,
+                      /* featureFlag= */ null
                   ));
                 """,
         )

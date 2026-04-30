@@ -54,7 +54,8 @@ class BooleanGeneratorTest {
                       /* affectedResource= */ 1,
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
-                      /* allowedDpcTypes= */ Set.of()
+                      /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null
                   ));
                 """,
         )

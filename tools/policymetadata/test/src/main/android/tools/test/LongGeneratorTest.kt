@@ -51,6 +51,7 @@ class LongGeneratorTest {
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null,
                       /* resolutionMechanism= */ null,
                       /* minValue= */ Long.MIN_VALUE,
                       /* maxValue= */ Long.MAX_VALUE
@@ -82,6 +83,7 @@ class LongGeneratorTest {
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null,
                       /* resolutionMechanism= */ null,
                       /* minValue= */ 10L,
                       /* maxValue= */ 100L
@@ -111,6 +113,7 @@ class LongGeneratorTest {
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null,
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.NotCoexistable(),
                       /* minValue= */ Long.MIN_VALUE,
                       /* maxValue= */ Long.MAX_VALUE

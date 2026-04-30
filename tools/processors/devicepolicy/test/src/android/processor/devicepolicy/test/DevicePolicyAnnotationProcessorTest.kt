@@ -529,7 +529,7 @@ class DevicePolicyAnnotationProcessorTest {
                   }
                   allowed_scopes: POLICY_SCOPE_USER
                   affected_resource: RESOURCE_DEVICE_WIDE
-                  flag: "my.flagged.api"
+                  feature_flag: "my.flagged.api"
                 }
             """
 

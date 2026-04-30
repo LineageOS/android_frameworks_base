@@ -69,7 +69,8 @@ public class Policies {
             /* affectedResource= */ 2,
             /* requiredPermission= */ "android.permission.MANAGE_POLICY_SIMPLE_BOOLEAN",
             /* requiredCrossUserPermission= */ "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL",
-            /* allowedDpcTypes= */ Set.of()
+            /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null
         ));
         policies.add(new EnumPolicyMetadata(
             /* id= */ SIMPLE_ENUM_POLICY,
@@ -81,6 +82,7 @@ public class Policies {
             /* requiredPermission= */ "android.permission.MANAGE_POLICY_SIMPLE_ENUM",
             /* requiredCrossUserPermission= */ "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* allowedValues= */ Set.of(
                 0,
@@ -98,6 +100,7 @@ public class Policies {
             /* requiredPermission= */ "android.permission.MANAGE_POLICY_SIMPLE_ENUM",
             /* requiredCrossUserPermission= */ "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ new ResolutionMechanismMetadata.MostRestrictive<Integer>(
                 List.of(
                     new Integer(0),
@@ -120,6 +123,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -133,6 +137,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ -100,
             /* maxValue= */ 100
@@ -148,6 +153,7 @@ public class Policies {
             /* allowedDpcTypes= */ Set.of(
                 1  // DEVICE_OWNER
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -163,6 +169,7 @@ public class Policies {
             /* allowedDpcTypes= */ Set.of(
                 2  // FINANCED_DEVICE_OWNER
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -178,6 +185,7 @@ public class Policies {
             /* allowedDpcTypes= */ Set.of(
                 3  // MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -193,6 +201,7 @@ public class Policies {
             /* allowedDpcTypes= */ Set.of(
                 4  // PROFILE_OWNER_ON_USER0
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -208,6 +217,7 @@ public class Policies {
             /* allowedDpcTypes= */ Set.of(
                 5  // MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -224,6 +234,7 @@ public class Policies {
                 6, // UNAFFILIATED_FULL_USER_PROFILE_OWNER
                 7  // AFFILIATED_FULL_USER_PROFILE_OWNER
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -239,6 +250,7 @@ public class Policies {
             /* allowedDpcTypes= */ Set.of(
                 7  // AFFILIATED_FULL_USER_PROFILE_OWNER
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -255,6 +267,7 @@ public class Policies {
                 6, // UNAFFILIATED_FULL_USER_PROFILE_OWNER
                 7  // AFFILIATED_FULL_USER_PROFILE_OWNER
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -268,6 +281,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -286,6 +300,7 @@ public class Policies {
                 5, // MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
                 7  // AFFILIATED_FULL_USER_PROFILE_OWNER
             ),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -299,6 +314,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ "my.flagged.api",
             /* resolutionMechanism= */ null,
             /* minValue= */ Integer.MIN_VALUE,
             /* maxValue= */ Integer.MAX_VALUE
@@ -312,6 +328,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ Long.MIN_VALUE,
             /* maxValue= */ Long.MAX_VALUE
@@ -325,6 +342,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* minValue= */ 10L,
             /* maxValue= */ 100L
@@ -338,6 +356,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* emptyStringAllowed= */ false,
             /* unprintableCharactersAllowed= */ true,
@@ -355,6 +374,7 @@ public class Policies {
                 /* requiredPermission= */ null,
                 /* requiredCrossUserPermission= */ null,
                 /* allowedDpcTypes= */ Set.of(),
+                /* featureFlag= */ null,
                 /* resolutionMechanism= */ null,
                 /* emptyStringAllowed= */ true,
                 /* unprintableCharactersAllowed= */ false,
@@ -363,7 +383,8 @@ public class Policies {
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
-            /* maxListLength= */ 10000
+            /* maxListLength= */ 10000,
+            /* featureFlag= */ null
         ));
         policies.add(new StringPolicyMetadata(
             /* id= */ STRING_POLICY_WITH_MAX_LENGTH,
@@ -374,6 +395,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null,
             /* emptyStringAllowed= */ false,
             /* unprintableCharactersAllowed= */ false,
@@ -389,6 +411,7 @@ public class Policies {
             /* requiredPermission= */ null,
             /* requiredCrossUserPermission= */ null,
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ null
         ));
         policies.add(new EnumPolicyMetadata(
@@ -401,6 +424,7 @@ public class Policies {
             /* requiredPermission= */ "android.permission.MANAGE_POLICY_SIMPLE_ENUM",
             /* requiredCrossUserPermission= */ "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
             /* allowedDpcTypes= */ Set.of(),
+            /* featureFlag= */ null,
             /* resolutionMechanism= */ new ResolutionMechanismMetadata.NotCoexistable(),
             /* allowedValues= */ Set.of(
                 0,
@@ -419,11 +443,13 @@ public class Policies {
                 /* requiredPermission= */ null,
                 /* requiredCrossUserPermission= */ null,
                 /* allowedDpcTypes= */ Set.of(),
+                /* featureFlag= */ null,
                 /* resolutionMechanism= */ null
             ),
             /* resolutionMechanism= */ null,
             /* emptyListAllowed= */ false,
-            /* maxListLength= */ 10000
+            /* maxListLength= */ 10000,
+            /* featureFlag= */ null
         ));
         return policies;
     }
