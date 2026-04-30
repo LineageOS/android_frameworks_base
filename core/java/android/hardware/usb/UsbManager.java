@@ -1215,6 +1215,11 @@ public class UsbManager {
             if (!mIsAccessoryFfsEnabled) {
                 return;
             }
+            // Ensure mMaxPacketSize is valid to avoid division by zero
+            if (mMaxPacketSize <= 0) {
+                Slog.e(TAG, "Invalid mMaxPacketSize: " + mMaxPacketSize);
+                return;
+            }
             // Check if a ZLP is needed for this specific write operation
             if (len > 0 && (len % mMaxPacketSize == 0)) {
                 sendZlp();
@@ -1425,13 +1430,22 @@ public class UsbManager {
         try {
             boolean isAccessoryFfsEnabled = mService.isAccessoryFfsEnabled();
             if (isAccessoryFfsEnabled) {
+                ParcelFileDescriptor fd = mService.openAccessoryForInputStream(
+                        accessory, mContext.getPackageName());
+                if (fd == null) {
+                    throw new IllegalStateException("File descriptor is null.");
+                }
                 return new AccessoryAutoCloseInputStream(
                         accessory,
-                        mService.openAccessoryForInputStream(accessory, mContext.getPackageName()),
+                        fd,
                         isAccessoryFfsEnabled);
             }
+            AccessoryHandle handle = openHandleForAccessory(accessory, true);
+            if (handle.getPfd() == null) {
+                throw new IllegalStateException("File descriptor is null.");
+            }
             return new AccessoryAutoCloseInputStream(
-                    accessory, openHandleForAccessory(accessory, true).getPfd());
+                    accessory, handle.getPfd());
 
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
@@ -1450,11 +1464,33 @@ public class UsbManager {
     @RequiresFeature(PackageManager.FEATURE_USB_ACCESSORY)
     public @NonNull OutputStream openAccessoryOutputStream(@NonNull UsbAccessory accessory) {
         try {
+            if (Flags.enableAoaConnectionEncapsulation()) {
+                AoaConnectionOutputHandle connection =
+                        mService.openAccessoryForOutputStreamEncapsulated(
+                                accessory, mContext.getPackageName());
+                if (connection != null) {
+                    if (connection.fd == null) {
+                        throw new IllegalStateException("File descriptor is null.");
+                    }
+                    return new AccessoryAutoCloseOutputStream(
+                            accessory,
+                            connection.fd,
+                            connection.maxPacketSize,
+                            connection.isAccessoryFfsEnabled);
+                }
+            }
+
+            // Fallback logic when enableAoaConnectionEncapsulation flag is turned off
             boolean isAccessoryFfsEnabled = mService.isAccessoryFfsEnabled();
             if (isAccessoryFfsEnabled) {
+                ParcelFileDescriptor fd = mService.openAccessoryForOutputStream(
+                        accessory, mContext.getPackageName());
+                if (fd == null) {
+                    throw new IllegalStateException("File descriptor is null.");
+                }
                 return new AccessoryAutoCloseOutputStream(
                         accessory,
-                        mService.openAccessoryForOutputStream(accessory, mContext.getPackageName()),
+                        fd,
                         mService.getMaxPacketSize(accessory),
                         isAccessoryFfsEnabled);
             }

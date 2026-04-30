@@ -18,6 +18,7 @@ package android.hardware.usb;
 
 import android.app.PendingIntent;
 import android.content.ComponentName;
+import android.hardware.usb.AoaConnectionOutputHandle;
 import android.hardware.usb.IBc12TypeListener;
 import android.hardware.usb.IDisplayPortAltModeInfoListener;
 import android.hardware.usb.IPowerProfileInfoListener;
@@ -62,6 +63,11 @@ interface IUsbManager
 
     /* Returns the max packet size of the USB accessory.*/
     int getMaxPacketSize(in UsbAccessory accessory);
+
+    /* Returns a handle containing file descriptor, max packet size, and FFS enabled flag for
+     * writing to the USB accessory. */
+    AoaConnectionOutputHandle openAccessoryForOutputStreamEncapsulated(in UsbAccessory accessory,
+            String packageName);
 
     /* Returns true if accessory FFS is enabled. */
     boolean isAccessoryFfsEnabled();
