@@ -159,13 +159,17 @@ public class PipExpandAnimator extends PipAnimator {
         mSurfaceControlTransactionFactory =
                 new PipSurfaceTransactionHelper.VsyncSurfaceControlTransactionFactory();
 
-        final int enterAnimationDuration = context.getResources()
-                .getInteger(R.integer.config_pipEnterAnimationDuration);
-        setDuration(enterAnimationDuration);
+        final int expandAnimationDuration = context.getResources()
+                .getInteger(isPipInDesktopMode
+                        ? R.integer.config_pipExitToDesktopAnimationDuration
+                        : R.integer.config_pipExitAnimationDuration);
+        setDuration(expandAnimationDuration);
 
         setObjectValues(startBounds, endBounds);
         setEvaluator(mRectEvaluator);
-        setInterpolator(Interpolators.FAST_OUT_SLOW_IN);
+        setInterpolator(isPipInDesktopMode
+                ? Interpolators.EMPHASIZED
+                : Interpolators.FAST_OUT_SLOW_IN);
         addListener(mAnimatorListener);
         addUpdateListener(mAnimatorUpdateListener);
     }
