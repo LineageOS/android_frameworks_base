@@ -137,6 +137,7 @@ static GLfloat quadPositions[] = {
     -0.5f, +0.5f,
     -0.5f, -0.5f
 };
+
 static GLfloat quadUVs[] = {
     0.0f, 1.0f,
     1.0f, 1.0f,
@@ -163,6 +164,8 @@ BootAnimation::BootAnimation(sp<Callbacks> callbacks)
     ATRACE_CALL();
     mSession = sp<SurfaceComposerClient>::make();
     mCustomShaderEnabled = com::android::graphics::bootanimation::flags::boot_animation_2026();
+    mMultithreadedImgDecodeEnabled =
+        com::android::graphics::bootanimation::flags::multithreaded_image_loading();
 
     std::string powerCtl = android::base::GetProperty("sys.powerctl", "");
     if (powerCtl.empty()) {
@@ -176,6 +179,12 @@ BootAnimation::BootAnimation(sp<Callbacks> callbacks)
 
 BootAnimation::~BootAnimation() {
     ATRACE_CALL();
+    if (mMultithreadedImgDecodeEnabled) {
+        for (auto& thread : mTextureLoadThreads) {
+            thread->requestExit();
+        }
+        mTextureLoadThreads.clear();
+    }
     if (mAnimation != nullptr) {
         releaseAnimation(mAnimation);
         mAnimation = nullptr;
@@ -249,6 +258,87 @@ static void* decodeImage(const void* encodedData, size_t dataLength, AndroidBitm
         return nullptr;
     }
     return pixels;
+}
+
+BootAnimation::TextureLoadThread::TextureLoadThread() : Thread(false) {}
+
+BootAnimation::TextureLoadThread::~TextureLoadThread() {
+    requestExit();
+    mLoadCondition.notify_all();
+    mDecodedCondition.notify_all();
+    join();
+}
+
+void BootAnimation::TextureLoadThread::start() {
+    run("TextureLoadThread", PRIORITY_NORMAL);
+}
+
+void BootAnimation::TextureLoadThread::addFileMap(FileMap* map, bool premultiplyAlpha,
+        bool decodeOpaqueImageTo565) {
+    std::unique_lock<std::mutex> lock(mLock);
+    mLoadQueue.push({map, premultiplyAlpha, decodeOpaqueImageTo565});
+    mLoadCondition.notify_one();
+}
+
+std::shared_ptr<BootAnimation::Animation::DecodedImage>
+BootAnimation::TextureLoadThread::getDecodedImage(const FileMap* fileMap) {
+    std::unique_lock<std::mutex> lock(mLock);
+    while (true) {
+        mDecodedCondition.wait(lock, [this, fileMap] {
+            if (exitPending()) return true;
+            for (const auto& img : mDecodedQueue) {
+                if (img->fileMap == fileMap) return true;
+            }
+            return false;
+        });
+        if (exitPending()) return nullptr;
+
+        for (auto it = mDecodedQueue.begin(); it != mDecodedQueue.end(); ++it) {
+            if ((*it)->fileMap == fileMap) {
+                auto image = *it;
+                mDecodedQueue.erase(it);
+                mDecodedCondition.notify_one();
+                return image;
+            }
+        }
+    }
+    return nullptr;
+}
+
+bool BootAnimation::TextureLoadThread::threadLoop() {
+    LoadRequest request;
+    {
+        std::unique_lock<std::mutex> lock(mLock);
+        mLoadCondition.wait(lock, [this] { return exitPending() || !mLoadQueue.empty(); });
+        if (exitPending()) return false;
+        request = mLoadQueue.front();
+        mLoadQueue.pop();
+    }
+
+    auto image = std::make_shared<Animation::DecodedImage>();
+    image->fileMap = request.map;
+    AndroidBitmapInfo bitmapInfo;
+    image->pixels = decodeImage(request.map->getDataPtr(),
+            request.map->getDataLength(), &bitmapInfo,
+            request.premultiplyAlpha, request.decodeOpaqueImageTo565);
+
+    if (image->pixels) {
+        image->width = bitmapInfo.width;
+        image->height = bitmapInfo.height;
+        image->format = bitmapInfo.format;
+        image->stride = bitmapInfo.stride;
+    }
+
+    {
+        std::unique_lock<std::mutex> lock(mLock);
+        // Wait until the decoded queue is not too full (e.g. max 2 frames per thread)
+        // to avoid high memory usage
+        mDecodedCondition.wait(lock, [this] { return exitPending() || mDecodedQueue.size() < 2; });
+        if (exitPending()) return false;
+        mDecodedQueue.push_back(image);
+        mDecodedCondition.notify_one();
+    }
+    return true;
 }
 
 status_t BootAnimation::initTexture(Texture* texture, AssetManager& assets,
@@ -325,15 +415,29 @@ status_t BootAnimation::initTexture(FileMap* map, int* width, int* height,
         return NO_INIT;
     }
 
-    const int w = bitmapInfo.width;
-    const int h = bitmapInfo.height;
+    return initTextureFromPixels(pixels, bitmapInfo.width, bitmapInfo.height,
+                                 bitmapInfo.format, width, height);
+}
 
+status_t BootAnimation::initTexture(std::shared_ptr<Animation::DecodedImage> image,
+        int* width, int* height) {
+    ATRACE_CALL();
+    if (!image || !image->pixels) {
+        return NO_INIT;
+    }
+
+    return initTextureFromPixels(image->pixels, image->width, image->height,
+                                 image->format, width, height);
+}
+
+status_t BootAnimation::initTextureFromPixels(void* pixels, int w, int h,
+                                              int format, int* width, int* height) {
     int tw = 1 << (31 - __builtin_clz(w));
     int th = 1 << (31 - __builtin_clz(h));
     if (tw < w) tw <<= 1;
     if (th < h) th <<= 1;
 
-    switch (bitmapInfo.format) {
+    switch (format) {
         case ANDROID_BITMAP_FORMAT_RGBA_8888:
             if (!mUseNpotTextures && (tw != w || th != h)) {
                 glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tw, th, 0, GL_RGBA,
@@ -1257,6 +1361,24 @@ bool BootAnimation::parseAnimationDesc(Animation& animation)  {
     return true;
 }
 
+static void enqueueTextures(const std::vector<sp<BootAnimation::TextureLoadThread>>& threads,
+        BootAnimation::Animation& animation, bool decodeOpaqueImageTo565) {
+    int threadIdx = 0;
+    for (size_t p = 0; p < animation.parts.size(); p++) {
+        BootAnimation::Animation::Part& part = animation.parts.editItemAt(p);
+        if (part.animation != nullptr) {
+            enqueueTextures(threads, *part.animation, decodeOpaqueImageTo565);
+        } else {
+            for (size_t f = 0; f < part.frames.size(); f++) {
+                BootAnimation::Animation::Frame& frame = part.frames.editItemAt(f);
+                threads[threadIdx]->addFileMap(frame.map, false, decodeOpaqueImageTo565);
+                frame.threadIdx = threadIdx;
+                threadIdx = (threadIdx + 1) % threads.size();
+            }
+        }
+    }
+}
+
 bool BootAnimation::preloadZip(Animation& animation) {
     ATRACE_CALL();
     const size_t numParts = animation.parts.size();
@@ -1441,6 +1563,17 @@ bool BootAnimation::movie() {
         initDynamicColors();
     }
 
+    if (mMultithreadedImgDecodeEnabled) {
+        int numThreads = android::base::GetIntProperty("ro.bootanim.texture_load_threads", 4);
+        ALOGD("Multi-threaded image decode enabled. Bootanim will use %d threads\n", numThreads);
+        for (int i = 0; i < numThreads; ++i) {
+            mTextureLoadThreads.push_back(new TextureLoadThread());
+            mTextureLoadThreads.back()->start();
+        }
+
+        enqueueTextures(mTextureLoadThreads, *mAnimation, mDecodeOpaqueImageTo565);
+    }
+
     playAnimation(*mAnimation);
 
     if (mTimeCheckThread != nullptr) {
@@ -1619,7 +1752,13 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                     int w, h;
                     // Set decoding option to alpha unpremultiplied so that the R, G, B channels
                     // of transparent pixels are preserved.
-                    initTexture(frame.map, &w, &h, false /* don't premultiply alpha */);
+                    if (mMultithreadedImgDecodeEnabled) {
+                        initTexture(
+                                mTextureLoadThreads[frame.threadIdx]->getDecodedImage(frame.map),
+                                &w, &h);
+                    } else {
+                        initTexture(frame.map, &w, &h, false /* don't premultiply alpha */);
+                    }
                 }
 
                 float fade = 0;
@@ -1671,6 +1810,7 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                     if (animation.dynamicColoringEnabled) {
                         glUniform1f(mImageColorProgressLocation, colorProgress);
                     }
+
                     if (mCustomShaderEnabled) {
                         // Use animation resolution for rendering even at hi-dpi display resolution
                         glUniform2f(mDisplaySizeLocation,
