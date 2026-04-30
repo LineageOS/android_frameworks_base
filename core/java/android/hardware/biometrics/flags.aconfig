@@ -139,3 +139,11 @@ flag {
     is_exported: true
     bug: "508627056"
 }
+
+flag {
+  name: "embedded_bp_api"
+  namespace: "biometrics_framework"
+  description: "Feature flag for APIs for biometric prompt with embedded content"
+  is_exported: true
+  bug: "444269069"
+}
