@@ -152,7 +152,7 @@
                 android:gravity="center"
                 android:minWidth="@dimen/notification_2025_min_tap_target_size"
                 android:minHeight="@dimen/notification_2025_min_tap_target_size"
-                android:maxWidth="200dp"
+                android:maxWidth="150dp"
                 android:layout_marginEnd="8dp"
                 style="@style/Widget.Dialog.Button.BorderButton"
                 />
@@ -165,7 +165,7 @@
                 android:gravity="center"
                 android:minWidth="@dimen/notification_2025_min_tap_target_size"
                 android:minHeight="@dimen/notification_2025_min_tap_target_size"
-                android:maxWidth="225dp"
+                android:maxWidth="150dp"
                 style="@style/Widget.Dialog.Button.BorderButton"
                 />
             <Button
