@@ -47,11 +47,9 @@ import com.android.systemui.statusbar.notification.collection.notifPipeline
 import com.android.systemui.statusbar.notification.domain.interactor.renderNotificationListInteractor
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.promotedNotificationsInteractor
 import com.android.systemui.testKosmos
-import com.android.systemui.util.mockito.withArgCaptor
 import com.google.common.truth.Truth.assertThat
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.mockito.kotlin.argumentCaptor
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.verify
@@ -92,14 +90,14 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
         }
 
         // THEN the entry is in the fgs section
-        assertTrue(sectioner.isInSection(entry))
+        assertThat(sectioner.isInSection(entry)).isTrue()
     }
 
     @Test
     fun testSectioner_reject_classifiedConversation() {
         kosmos.runTest {
             for (id in SYSTEM_RESERVED_IDS) {
-                assertFalse(sectioner.isInSection(kosmos.makeClassifiedConversation(id)))
+                assertThat(sectioner.isInSection(kosmos.makeClassifiedConversation(id))).isFalse()
             }
         }
     }
@@ -114,7 +112,7 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
         }
 
         // THEN the entry is NOT in the fgs section
-        assertFalse(sectioner.isInSection(entry))
+        assertThat(sectioner.isInSection(entry)).isFalse()
     }
 
     @Test
@@ -128,7 +126,7 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
         }
 
         // THEN the entry is NOT in the fgs section
-        assertFalse(sectioner.isInSection(entry))
+        assertThat(sectioner.isInSection(entry)).isFalse()
     }
 
     @Test
@@ -140,7 +138,7 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
         }
 
         // THEN the entry is in the fgs section
-        assertTrue(sectioner.isInSection(entry))
+        assertThat(sectioner.isInSection(entry)).isTrue()
     }
 
     @Test
@@ -152,7 +150,7 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
         }
 
         // THEN the entry is NOT in the fgs section
-        assertFalse(sectioner.isInSection(entry))
+        assertThat(sectioner.isInSection(entry)).isFalse()
     }
 
     @Test
@@ -161,7 +159,7 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
         val entry = buildEntry { setFlag(mContext, Notification.FLAG_PROMOTED_ONGOING, true) }
 
         // THEN the entry is in the fgs section
-        assertTrue(sectioner.isInSection(entry))
+        assertThat(sectioner.isInSection(entry)).isTrue()
     }
 
     @Test
@@ -187,7 +185,7 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
             assertThat(orderedChipNotificationKeys).containsExactly(screenRecordEntry.key).inOrder()
 
             // THEN the entry is in the fgs section
-            assertTrue(sectioner.isInSection(screenRecordEntry))
+            assertThat(sectioner.isInSection(screenRecordEntry)).isTrue()
         }
 
     @Test
@@ -213,29 +211,29 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
             assertThat(orderedChipNotificationKeys).containsExactly(screenRecordEntry.key).inOrder()
 
             // THEN the entry is NOT in the fgs section
-            assertFalse(sectioner.isInSection(screenRecordEntry))
+            assertThat(sectioner.isInSection(screenRecordEntry)).isFalse()
         }
 
     @Test
     fun promoterSelectsPromotedOngoing() {
-        val promoter: NotifPromoter = withArgCaptor { verify(notifPipeline).addPromoter(capture()) }
+        val promoter = getPromoter()
 
         // GIVEN the notification has FLAG_PROMOTED_ONGOING
         val entry = buildEntry { setFlag(mContext, Notification.FLAG_PROMOTED_ONGOING, true) }
 
         // THEN the entry is promoted to top level
-        assertTrue(promoter.shouldPromoteToTopLevel(entry))
+        assertThat(promoter.shouldPromoteToTopLevel(entry)).isTrue()
     }
 
     @Test
     fun promoterIgnoresNonPromotedOngoing() {
-        val promoter: NotifPromoter = withArgCaptor { verify(notifPipeline).addPromoter(capture()) }
+        val promoter = getPromoter()
 
         // GIVEN the notification does not have FLAG_PROMOTED_ONGOING
         val entry = buildEntry { setFlag(mContext, Notification.FLAG_PROMOTED_ONGOING, false) }
 
         // THEN the entry is NOT promoted to top level
-        assertFalse(promoter.shouldPromoteToTopLevel(entry))
+        assertThat(promoter.shouldPromoteToTopLevel(entry)).isFalse()
     }
 
     @Test
@@ -267,5 +265,11 @@ class OngoingNotifsCoordinatorTest : SysuiTestCase() {
             PendingIntent.getBroadcast(mContext, 0, Intent("action"), PendingIntent.FLAG_IMMUTABLE)
         val person = Person.Builder().setName("person").build()
         return Notification.CallStyle.forOngoingCall(person, pendingIntent)
+    }
+
+    private fun getPromoter(): NotifPromoter {
+        val captor = argumentCaptor<NotifPromoter>()
+        verify(notifPipeline).addPromoter(captor.capture())
+        return captor.firstValue
     }
 }
