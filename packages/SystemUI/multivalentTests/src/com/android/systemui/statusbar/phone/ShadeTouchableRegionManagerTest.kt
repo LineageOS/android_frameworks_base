@@ -75,6 +75,10 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
                 whenever(width).thenReturn(1000)
                 whenever(height).thenReturn(1000)
             }
+            mContext.resources.displayMetrics.apply {
+                widthPixels = 1000
+                heightPixels = 1000
+            }
             underTest.setup(notificationShadeWindowView)
         }
     }
@@ -263,6 +267,30 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
             val rects = underTest.calculateTouchableRegionForDesktop()
 
             assertThat(rects).containsExactly(expectedRect)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
+    fun calculateTouchableRegionForDesktop_sceneVisible_displayMetricsChange() =
+        kosmos.runTest {
+            enableStatusBarForDesktop()
+            lockDevice()
+            shadeInteractor.setShadeOverlayBounds(null)
+
+            val statusBarHeight = SystemBarUtils.getStatusBarHeight(mContext)
+
+            // Initial check
+            var rects = underTest.calculateTouchableRegionForDesktop()
+            assertThat(rects).containsExactly(Rect(0, statusBarHeight, 1000, 1000))
+
+            // Change display metrics
+            mContext.resources.displayMetrics.apply {
+                widthPixels = 2000
+                heightPixels = 2000
+            }
+
+            rects = underTest.calculateTouchableRegionForDesktop()
+            assertThat(rects).containsExactly(Rect(0, statusBarHeight, 2000, 2000))
         }
 
     private fun Kosmos.openShadeOverlay(overlay: OverlayKey) {
