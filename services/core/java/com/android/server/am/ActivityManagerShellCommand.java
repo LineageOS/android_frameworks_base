@@ -2030,6 +2030,10 @@ final class ActivityManagerShellCommand extends ShellCommand {
     }
 
     int runStartInfoDetailedMonitoring(PrintWriter pw) throws RemoteException {
+        // Enforce WRITE_SECURE_SETTINGS consistent with other start/exit info commands to ensure
+        // that non-system apps cannot use this.
+        mInternal.enforceCallingPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS,
+                "runStartInfoDetailedMonitoring()");
         String opt;
         int userId = UserHandle.USER_CURRENT;
         while ((opt = getNextOption()) != null) {
