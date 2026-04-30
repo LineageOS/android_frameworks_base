@@ -704,11 +704,11 @@ internal class ElementNode(
         }
     }
 
-    private inline fun log(msg: () -> String) {
+    private inline fun log(tag: String? = null, msg: () -> String) {
         if (!StlDebugConfig.logElementsVerbose() || filterOutElementExclusive(element.key)) {
             return
         }
-        performLog(element.key, content.key, msg())
+        performLog(tag, element.key, content.key, msg())
     }
 
     companion object {
@@ -1964,9 +1964,18 @@ private inline fun <T> interpolateSharedElement(
     }
 }
 
-internal inline fun log(elementKey: ElementKey, contentKey: ContentKey? = null, msg: () -> String) {
+internal inline fun log(
+    tag: String?,
+    elementKey: ElementKey,
+    contentKey: ContentKey? = null,
+    msg: () -> String,
+) {
     if (!StlDebugConfig.logElementsVerbose() || filterOutElementExclusive(elementKey)) {
         return
     }
-    performLog(elementKey, contentKey, msg())
+    performLog(tag, elementKey, contentKey, msg())
+}
+
+internal inline fun log(elementKey: ElementKey, contentKey: ContentKey? = null, msg: () -> String) {
+    log(null, elementKey, contentKey, msg)
 }
