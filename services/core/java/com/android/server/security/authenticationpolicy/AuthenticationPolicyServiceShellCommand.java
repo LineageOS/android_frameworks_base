@@ -31,6 +31,11 @@ import android.security.authenticationpolicy.IAuthenticationPolicyService;
 
 import java.io.PrintWriter;
 
+/**
+ * Shell command implementation for the {@link AuthenticationPolicyService}.
+ *
+ * See available commands with {@code adb shell cmd authentication_policy help}.
+ */
 class AuthenticationPolicyServiceShellCommand extends ShellCommand {
     private IAuthenticationPolicyService mService;
     private UserHandle mCallingUser;
