@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import com.android.compose.PlatformButton
 import com.android.compose.PlatformTextButton
 import com.android.compose.dialog.AlertDialogContent
+import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.compose.LoadingIcon
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
@@ -37,12 +38,44 @@ import com.android.systemui.statusbar.phone.create
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Shows a confirmation dialog for deletion and suspends until the user confirms or cancels. */
+/** Shows a confirmation dialog for screenshot deletion. */
+suspend fun postScreenshotConfirmDeletion(
+    dialogFactory: SystemUIDialogFactory,
+    context: Context,
+    display: Display? = null,
+): Boolean =
+    confirmDeletionInternal(
+        dialogFactory = dialogFactory,
+        context = context,
+        display = display,
+        title = context.getString(R.string.screenshot_delete_dialog_title),
+        content = context.getString(R.string.screenshot_delete_dialog_content),
+    )
+
+/** Shows a confirmation dialog for screen recording deletion. */
 suspend fun postRecordingConfirmDeletion(
     dialogFactory: SystemUIDialogFactory,
     context: Context,
     viewModel: DrawableLoaderViewModel,
     display: Display? = null,
+): Boolean =
+    confirmDeletionInternal(
+        dialogFactory = dialogFactory,
+        context = context,
+        viewModel = viewModel,
+        display = display,
+        title = context.getString(R.string.screen_record_delete_dialog_title),
+        content = context.getString(R.string.screen_record_delete_dialog_content),
+    )
+
+/** Shows a confirmation dialog for deletion and suspends until the user confirms or cancels. */
+private suspend fun confirmDeletionInternal(
+    dialogFactory: SystemUIDialogFactory,
+    context: Context,
+    viewModel: DrawableLoaderViewModel? = null,
+    display: Display? = null,
+    title: String,
+    content: String,
 ): Boolean = suspendCancellableCoroutine { continuation ->
     val dialogContext: Context =
         if (display != null) {
@@ -65,14 +98,18 @@ suspend fun postRecordingConfirmDeletion(
                 onDismiss = { dialog.dismiss() },
                 icon = {
                     LoadingIcon(
-                        loadIcon(
-                                viewModel = viewModel,
-                                resId = R.drawable.ic_screenshot_delete,
-                                contentDescription = null,
-                            )
-                            .value
+                        viewModel?.let {
+                            loadIcon(
+                                    viewModel = it,
+                                    resId = R.drawable.ic_screenshot_delete,
+                                    contentDescription = null,
+                                )
+                                .value
+                        } ?: Icon.Resource(R.drawable.ic_screenshot_delete, null)
                     )
                 },
+                title = title,
+                content = content,
             )
         }
     dialog.window?.setType(DIALOG_WINDOW_TYPE)
@@ -86,6 +123,8 @@ private fun ConfirmDeletionDialogContent(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     icon: (@Composable () -> Unit)? = null,
+    title: String = stringResource(R.string.screen_record_delete_dialog_title),
+    content: String = stringResource(R.string.screen_record_delete_dialog_content),
 ) {
     // TODO(b/507561771): The M3 focus ring config will be removed after the flag is enabled.
     CompositionLocalProvider(
@@ -96,9 +135,7 @@ private fun ConfirmDeletionDialogContent(
             content = { Text(stringResource(R.string.screen_record_delete_dialog_content)) },
             icon = icon,
             positiveButton = {
-                PlatformButton(onClick = onConfirm) {
-                    Text(stringResource(id = R.string.screen_record_delete))
-                }
+                PlatformButton(onClick = onConfirm) { Text(stringResource(id = R.string.delete)) }
             },
             negativeButton = {
                 PlatformTextButton(onClick = onDismiss) {

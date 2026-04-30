@@ -39,6 +39,8 @@ import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import java.util.UUID
 import kotlin.test.Test
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
@@ -150,7 +152,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             actionsProvider.onAssistContent(assistContent)
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
-            verify(actionsCallback, times(3))
+            verify(actionsCallback, times(4))
                 .provideActionButton(any(), any(), actionButtonCaptor.capture())
             actionButtonCaptor.firstValue.invoke()
 
@@ -190,11 +192,11 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             actionsProvider.setCompletedScreenshot(validResult)
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
-            // Share, Copy, Open
-            verify(actionsCallback, times(3))
+            // Share, Copy, Open, Delete
+            verify(actionsCallback, times(4))
                 .provideActionButton(any(), any(), actionButtonCaptor.capture())
             // Third button is Open
-            actionButtonCaptor.lastValue.invoke()
+            actionButtonCaptor.thirdValue.invoke()
 
             assertThat(uiEventLoggerFake.eventId(0))
                 .isEqualTo(ScreenshotEvent.SCREENSHOT_OPEN_TAPPED.id)
@@ -393,15 +395,50 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             actionsProvider.setCompletedScreenshot(validResult)
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
-            // share, copy
+            // share, copy, delete
             verify(actionsCallback, atLeastOnce())
                 .provideActionButton(any(), any(), actionButtonCaptor.capture())
-            val copyAction = actionButtonCaptor.lastValue
+            val copyAction = actionButtonCaptor.allValues[1]
             copyAction.invoke()
 
             val uriCaptor = argumentCaptor<Uri>()
             verify(actionExecutor).copyScreenshotToClipboard(uriCaptor.capture())
             assertThat(uriCaptor.firstValue).isEqualTo(validResult.uri)
+        }
+
+    @Test
+    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
+    fun deleteAction_whenFeatureFlagEnabled_andIsLargeScreen_logsDeleteTappedUiEvent() =
+        kosmos.runTest {
+            fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
+            actionsProvider = createActionsProvider()
+            actionsProvider.setCompletedScreenshot(validResult)
+
+            val actionButtonCaptor = argumentCaptor<() -> Unit>()
+            verify(actionsCallback, times(3))
+                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+
+            // Delete is the last button.
+            withContext(Dispatchers.Main) { actionButtonCaptor.lastValue.invoke() }
+
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED.id)
+        }
+
+    @Test
+    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
+    fun deleteAction_whenFeatureFlagEnabled_andIsLargeScreen_includesButton() =
+        kosmos.runTest {
+            fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
+            actionsProvider = createActionsProvider()
+
+            val actionButtonAppearanceCaptor = argumentCaptor<ActionButtonAppearance>()
+            verify(actionsCallback, atLeastOnce())
+                .provideActionButton(actionButtonAppearanceCaptor.capture(), any(), any())
+
+            val buttonDescriptions = actionButtonAppearanceCaptor.allValues.map { it.description }
+            assertThat(buttonDescriptions)
+                .contains(context.getString(R.string.screenshot_delete_description))
         }
 
     private fun createActionsProvider(): ScreenshotActionsProvider {

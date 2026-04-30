@@ -65,6 +65,8 @@ public enum ScreenshotEvent implements UiEventLogger.UiEventEnum {
     SCREENSHOT_SCROLL_TAPPED(373),
     @UiEvent(doc = "screenshot copy tapped")
     SCREENSHOT_COPY_TAPPED(2519),
+    @UiEvent(doc = "screenshot delete tapped")
+    SCREENSHOT_DELETE_TAPPED(2752),
     @UiEvent(doc = "screenshot interaction timed out")
     SCREENSHOT_INTERACTION_TIMEOUT(310),
     @UiEvent(doc = "screenshot explicitly dismissed")
