@@ -107,7 +107,6 @@ import android.app.PendingIntent;
 import android.app.ProfilerInfo;
 import android.app.WaitResult;
 import android.app.WindowConfiguration;
-import android.app.WindowConfiguration.WindowingMode;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.Overridable;
@@ -226,9 +225,6 @@ class ActivityStarter {
 
     // The task display area to launch the activity onto, barring any strong reason to do otherwise.
     private TaskDisplayArea mPreferredTaskDisplayArea;
-    @WindowingMode
-    private int mPreferredWindowingMode;
-    private boolean mIsTaskMoveDisallowed;
 
     private Task mInTask;
     private TaskFragment mInTaskFragment;
@@ -812,8 +808,6 @@ class ActivityStarter {
         mStartFlags = starter.mStartFlags;
         mSourceRecord = starter.mSourceRecord;
         mPreferredTaskDisplayArea = starter.mPreferredTaskDisplayArea;
-        mPreferredWindowingMode = starter.mPreferredWindowingMode;
-        mIsTaskMoveDisallowed = starter.mIsTaskMoveDisallowed;
 
         mInTask = starter.mInTask;
         mInTaskFragment = starter.mInTaskFragment;
@@ -2087,6 +2081,8 @@ class ActivityStarter {
         mTargetTask = targetTask;
 
         computeLaunchParams(r, sourceRecord, targetTask);
+        final int preferredWindowingMode = mLaunchParams.mWindowingMode;
+        final boolean isTaskMoveDisallowed = mLaunchParams.mIsTaskMoveDisallowed;
 
         // Check if starting activity on given task or on a new task is allowed.
         int startResult = isAllowedToStart(r, newTask, targetTask);
@@ -2137,7 +2133,7 @@ class ActivityStarter {
                 return START_CANNOT_GUARANTEE_TASK_MOVABILITY;
             }
 
-            if (mIsTaskMoveDisallowed) {
+            if (isTaskMoveDisallowed) {
                 return START_CANNOT_GUARANTEE_TASK_MOVABILITY;
             }
 
@@ -2298,7 +2294,7 @@ class ActivityStarter {
         // Update the recent tasks list immediately when the activity starts
         mSupervisor.mRecentTasks.add(startedTask);
         mSupervisor.handleNonResizableTaskIfNeeded(startedTask,
-                mPreferredWindowingMode, mPreferredTaskDisplayArea, mTargetRootTask);
+                preferredWindowingMode, mPreferredTaskDisplayArea, mTargetRootTask);
 
         // If Activity's launching into PiP, move the mStartActivity immediately to pinned mode.
         // Note that mStartActivity and source should be in the same Task at this point.
@@ -2384,11 +2380,9 @@ class ActivityStarter {
         mPreferredTaskDisplayArea = mLaunchParams.hasPreferredTaskDisplayArea()
                 ? mLaunchParams.mPreferredTaskDisplayArea
                 : mRootWindowContainer.getDefaultTaskDisplayArea();
-        mPreferredWindowingMode = mLaunchParams.mWindowingMode;
         if (mLaunchParams.mNeedsSafeRegionBounds != null) {
             r.setNeedsSafeRegionBounds(mLaunchParams.mNeedsSafeRegionBounds);
         }
-        mIsTaskMoveDisallowed = mLaunchParams.mIsTaskMoveDisallowed;
     }
 
     private TaskDisplayArea computeSuggestedLaunchDisplayArea(Task task,
@@ -2849,8 +2843,6 @@ class ActivityStarter {
         mStartFlags = 0;
         mSourceRecord = null;
         mPreferredTaskDisplayArea = null;
-        mPreferredWindowingMode = WINDOWING_MODE_UNDEFINED;
-        mIsTaskMoveDisallowed = false;
 
         mInTask = null;
         mInTaskFragment = null;
@@ -2903,8 +2895,6 @@ class ActivityStarter {
         // after we located a reusable task (which might be resided in another display).
         mPreferredTaskDisplayArea = computeSuggestedLaunchDisplayArea(inTask, r,
                 sourceRecord, options);
-        mPreferredWindowingMode = mLaunchParams.mWindowingMode;
-        mIsTaskMoveDisallowed = mLaunchParams.mIsTaskMoveDisallowed;
 
         mLaunchMode = r.launchMode;
 
