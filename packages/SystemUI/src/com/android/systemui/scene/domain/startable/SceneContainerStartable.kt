@@ -866,8 +866,9 @@ constructor(
                         }
                     }
                     if (!occluded) {
-                        sceneBackInteractor.removeOccludedSceneOnBackStack(
-                            reason = "removing occluded from backstack, if present"
+                        sceneBackInteractor.removeFromBackStack(
+                            "removing occluded from backstack, if present",
+                            Scenes.Occluded,
                         )
                     }
                 }
@@ -946,8 +947,10 @@ constructor(
             )
         }
 
-        sceneBackInteractor.removeOccludedSceneOnBackStack(
-            reason = "removing occluded from backstack, if present"
+        sceneBackInteractor.removeFromBackStack(
+            "removing occluded and dream from backstack, if present",
+            Scenes.Occluded,
+            Scenes.Dream,
         )
     }
 

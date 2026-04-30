@@ -110,11 +110,12 @@ constructor(
     }
 
     /**
-     * Remove Occluded from the backstack, usually due to the occluded app being stopped underneath
-     * the existing scene (like shade).
+     * Removes the specified [scenes] from the backstack.
      */
-    fun removeOccludedSceneOnBackStack(reason: String) {
-        updateBackStackList(reason) { list -> list.removeAll { it == Scenes.Occluded } }
+    fun removeFromBackStack(reason: String, vararg scenes: SceneKey) {
+        updateBackStackList(reason) { list ->
+            list.removeAll { it in scenes }
+        }
     }
 
     /** Generic helper for simple 1:1 replacements at the bottom (end) of the stack. */
