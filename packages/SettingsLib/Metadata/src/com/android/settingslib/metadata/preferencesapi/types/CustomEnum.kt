@@ -18,6 +18,7 @@ package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
 import androidx.annotation.StringRes
+import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import com.android.settingslib.metadata.preferencesapi.resolveString
 import kotlin.reflect.KClass
 import com.android.settingslib.metadata.preferencesapi.safe
@@ -31,7 +32,7 @@ inline fun <reified T : Any, E> CustomEnum(
         Int::class -> EType.Int
         String::class -> EType.String
         Boolean::class -> EType.Boolean
-        else -> error("Unsupported external type.")
+        else -> throw ApiDslValidationException("Unsupported external type.")
     } as EType<T>
     return CustomEnum(enumClass, externalType, descriptionRes = description, description = null)
 }
@@ -44,7 +45,7 @@ inline fun <reified T : Any, E> CustomEnum(
         Int::class -> EType.Int
         String::class -> EType.String
         Boolean::class -> EType.Boolean
-        else -> error("Unsupported external type.")
+        else -> throw ApiDslValidationException("Unsupported external type.")
     } as EType<T>
     return CustomEnum(enumClass, externalType, descriptionRes = null, description = description)
 }
@@ -66,8 +67,12 @@ class CustomEnum<EnumType, ExternalType : Any> constructor (
         val isResApi = EnumApiWithRes::class.java.isAssignableFrom(enumClass.java)
 
         // Enum class must implement either EnumApiWithString or EnumApiWithRes
-        require(isStringApi || isResApi)
-        require(descriptionRes != null || description != null)
+        if (!isStringApi && !isResApi) {
+            throw ApiDslValidationException("Enum class must implement either EnumApiWithString or EnumApiWithRes.")
+        }
+        if (descriptionRes == null && description == null) {
+            throw ApiDslValidationException("A description (either string or resource) must be provided for CustomEnum.")
+        }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -87,7 +92,7 @@ class CustomEnum<EnumType, ExternalType : Any> constructor (
             is EnumApiWithRes<*> -> context.getString(entry.purpose)
 
             // This case is unreachable because of the init block check
-            else -> error("Enum entry does not implement EnumApiWithString or EnumApiWithRes.")
+            else -> throw ApiDslValidationException("Enum entry does not implement EnumApiWithString or EnumApiWithRes.")
         }
         entry.asApiValue.safe() to purposeString.safe()
     }.toList()

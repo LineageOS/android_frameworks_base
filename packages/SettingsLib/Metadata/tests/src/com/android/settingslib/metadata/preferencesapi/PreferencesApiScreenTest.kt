@@ -66,7 +66,7 @@ class PreferencesApiScreenTest {
     @Test
     fun createPreferencesApiScreenWithoutGetter_throwsError() {
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 val preferenceKey1 = "ApiPreference"
 
                 object :
@@ -692,7 +692,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -725,7 +725,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -765,7 +765,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -811,7 +811,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -843,7 +843,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -891,7 +891,7 @@ class PreferencesApiScreenTest {
     @Test
     fun parameters_emptyBlock_throwsException() {
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -911,7 +911,7 @@ class PreferencesApiScreenTest {
     @Test
     fun parameters_multipleParameters_throwsException() {
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -982,7 +982,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1014,7 +1014,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1052,7 +1052,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1084,7 +1084,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1124,7 +1124,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1155,7 +1155,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1188,7 +1188,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1219,7 +1219,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1252,7 +1252,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1290,7 +1290,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1329,7 +1329,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1363,7 +1363,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1405,7 +1405,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1480,7 +1480,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1518,7 +1518,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1560,7 +1560,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1604,7 +1604,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1650,7 +1650,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1684,7 +1684,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1726,7 +1726,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1767,7 +1767,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1813,7 +1813,7 @@ class PreferencesApiScreenTest {
         val preferenceKey = "ApiPreference"
 
         val exception =
-            assertThrows(IllegalStateException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = SCREEN_KEY,
@@ -1860,11 +1860,8 @@ class PreferencesApiScreenTest {
 
     @Test
     fun createPreferencesApiScreen_withAlreadyPartiallyMigrated_keyDoesNotStartWithApi_fails() {
-        val preferenceKey = "ApiPreference"
-        val preferenceValue = false
-
         val exception =
-            assertThrows(IllegalArgumentException::class.java) {
+            assertThrows(ApiDslValidationException::class.java) {
                 object :
                     PreferencesApiScreen(
                         key = "screen_key",
@@ -1882,7 +1879,7 @@ class PreferencesApiScreenTest {
     }
 
     @Test
-    fun createPreferencesApiScreen_screenPreconditionsFail_launchIntentIsNotNull() {
+    fun createPreferencesApiScreen_screenPreconditionsFail_launchIntentIsNull() {
         val preferenceScreen =
             object :
                 PreferencesApiScreen(
@@ -1898,7 +1895,7 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        assertThat(preferenceScreen.getLaunchIntent(context, null)).isNotNull()
+        assertThat(preferenceScreen.getLaunchIntent(context, null)).isNull()
     }
 
     @Test
@@ -1996,7 +1993,7 @@ class PreferencesApiScreenTest {
 
     @Test
     fun dynamicSpaScreen_missingPrepareSpaRoute_throwsException() {
-        assertThrows(IllegalStateException::class.java) {
+        assertThrows(ApiDslValidationException::class.java) {
             object : PreferencesApiScreen(
                 key = SCREEN_KEY,
                 topLevelSettingsCategory = Category.SYSTEM,
@@ -2105,7 +2102,7 @@ class PreferencesApiScreenTest {
 
     @Test
     fun dynamicSpaConstructor_withoutParameters_throwsException() {
-        assertThrows(IllegalStateException::class.java) {
+        assertThrows(ApiDslValidationException::class.java) {
             val screen = object : PreferencesApiScreen(
                 key = SCREEN_KEY,
                 topLevelSettingsCategory = Category.SYSTEM,
@@ -2129,7 +2126,7 @@ class PreferencesApiScreenTest {
                 ) {}
 
         val exception =
-            assertThrows(IllegalStateException::class.java) { preferenceScreen.fragmentClass() }
+            assertThrows(ApiDslValidationException::class.java) { preferenceScreen.fragmentClass() }
 
         assertThat(exception.message)
             .isEqualTo(

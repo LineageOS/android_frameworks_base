@@ -18,6 +18,7 @@ package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
 import com.android.settingslib.metadata.KeyParametersSchema
+import com.android.settingslib.metadata.preferencesapi.ApiDslValidationException
 import com.android.settingslib.metadata.R
 import com.android.settingslib.metadata.preferencesapi.types.EType
 
@@ -35,7 +36,9 @@ class IntInRange(val min: Int?, val max: Int?, val step: Int = 1, private val un
     })
 
     init {
-        require(min != null || max != null)
+        if (min == null && max == null) {
+            throw ApiDslValidationException("There needs to be at least a minimum bound or a maximum bound in an IntInRange.")
+        }
     }
 
     override fun getDescription(context: Context): String {
@@ -44,7 +47,7 @@ class IntInRange(val min: Int?, val max: Int?, val step: Int = 1, private val un
                 context.getString(R.string.int_in_range_type_description_between, min, max, step)
             min != null -> context.getString(R.string.int_in_range_type_description_from, min, step)
             max != null -> context.getString(R.string.int_in_range_type_description_to, max, step)
-            else -> error("There needs to be at least a minimum bound or a maximum bound in an IntInRange")
+            else -> throw ApiDslValidationException("There needs to be at least a minimum bound or a maximum bound in an IntInRange")
         }
     }
 
