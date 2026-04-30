@@ -21986,14 +21986,10 @@ package android.hardware.hid {
 
 package android.hardware.input {
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class CustomizationTrigger implements android.os.Parcelable {
-    ctor public CustomizationTrigger(int, int);
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class CustomizationTrigger {
     method @NonNull public static android.hardware.input.CustomizationTrigger createTriggerForKey(int);
-    method public int describeContents();
     method public int getCode();
     method public int getType();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.input.CustomizationTrigger> CREATOR;
     field public static final int TRIGGER_TYPE_KEY = 1; // 0x1
   }
 

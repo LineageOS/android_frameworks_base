@@ -1983,7 +1983,8 @@ public final class InputManager {
             @NonNull CustomizationTrigger trigger, @NonNull SystemAction action) {
         try {
             mIm.addPeripheralCustomization(
-                    new PeripheralCustomizationData(vendorId, productId, trigger, action));
+                    new PeripheralCustomizationData(vendorId, productId, trigger.getAidlTrigger(),
+                            action));
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
