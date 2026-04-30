@@ -84,6 +84,14 @@ flag {
 }
 
 flag {
+    name: "a11y_selection_position_offset_types"
+    namespace: "accessibility"
+    description: "Enables new OffsetType and Affinity APIs for SelectionPosition to specify multi-node selection boundaries."
+    bug: "509618749"
+    is_exported: true
+}
+
+flag {
     name: "a11y_sort_direction_api"
     namespace: "accessibility"
     description: "Enables new APIs to convey the sort direction applied to the data associated with this node."

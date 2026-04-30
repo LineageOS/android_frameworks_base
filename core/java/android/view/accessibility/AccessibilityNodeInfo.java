@@ -5418,8 +5418,10 @@ public class AccessibilityNodeInfo implements Parcelable {
                 SelectionPosition spe = other.getSelection().getEnd();
                 mSelection =
                         new Selection(
-                                new SelectionPosition(sps.mSourceNodeId, sps.getOffset()),
-                                new SelectionPosition(spe.mSourceNodeId, spe.getOffset()));
+                                new SelectionPosition(
+                                        sps.mSourceNodeId, sps.getOffset(), sps.getOffsetType()),
+                                new SelectionPosition(
+                                        spe.mSourceNodeId, spe.getOffset(), spe.getOffsetType()));
             }
         }
 
@@ -5979,25 +5981,52 @@ public class AccessibilityNodeInfo implements Parcelable {
     @FlaggedApi(Flags.FLAG_A11Y_SELECTION_API)
     public static final class SelectionPosition implements Parcelable {
 
+        /**
+         * The offset represents an index into the text returned by
+         * {@link AccessibilityNodeInfo#getText()}.
+         */
+        @FlaggedApi(Flags.FLAG_A11Y_SELECTION_POSITION_OFFSET_TYPES)
+        public static final int OFFSET_TYPE_TEXT = 0;
+
+        /**
+         * The offset represents a position between the children of this position's node, used with
+         * {@link AccessibilityNodeInfo#getChild(int)}. The offset bounds are from 0 to
+         * {@link AccessibilityNodeInfo#getChildCount()}, inclusive. An offset of 0 represents
+         * the position conceptually before the first child, and an offset equal to the child
+         * count represents the position after the last child.
+         */
+        @FlaggedApi(Flags.FLAG_A11Y_SELECTION_POSITION_OFFSET_TYPES)
+        public static final int OFFSET_TYPE_CHILD = 1;
+
+        /** @hide */
+        @IntDef({OFFSET_TYPE_TEXT, OFFSET_TYPE_CHILD})
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface OffsetType {}
+
         private final int mOffset;
         private final long mSourceNodeId;
+        private final @OffsetType int mOffsetType;
         private int mConnectionId;
         private int mWindowId;
         private boolean mAttachedToSealedNode;
 
         /**
          * Instantiates a new SelectionPosition.
+         * <p>
+         * {@link #getOffsetType} will default to {@link #OFFSET_TYPE_TEXT}.
          *
          * @param node The {@link AccessibilityNodeInfo} for the node of this selection.
          * @param offset The offset for a {@link SelectionPosition} within {@code view}'s text
          *     content, which should be a value between 0 and the length of {@code view}'s text.
          */
         public SelectionPosition(@NonNull AccessibilityNodeInfo node, int offset) {
-            this(node.mSourceNodeId, offset);
+            this(node.mSourceNodeId, offset, OFFSET_TYPE_TEXT);
         }
 
         /**
          * Instantiates a new SelectionPosition.
+         * <p>
+         * {@link #getOffsetType} will default to {@link #OFFSET_TYPE_TEXT}.
          *
          * @param view The {@link View} containing the text associated with this selection
          *     position.
@@ -6010,6 +6039,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
         /**
          * Instantiates a new {@link SelectionPosition}.
+         * <p>
+         * {@link #getOffsetType} will default to {@link #OFFSET_TYPE_TEXT}.
          *
          * @param view The view whose virtual descendant is associated with the selection position.
          * @param virtualDescendantId The ID of the virtual descendant within {@code view}'s virtual
@@ -6019,12 +6050,14 @@ public class AccessibilityNodeInfo implements Parcelable {
          * @see AccessibilityNodeProvider
          */
         public SelectionPosition(@NonNull View view, int virtualDescendantId, int offset) {
-            this(makeNodeId(view.getAccessibilityViewId(), virtualDescendantId), offset);
+            this(makeNodeId(view.getAccessibilityViewId(), virtualDescendantId),
+                    offset, OFFSET_TYPE_TEXT);
         }
 
-        private SelectionPosition(long sourceNodeId, int offset) {
+        private SelectionPosition(long sourceNodeId, int offset, @OffsetType int offsetType) {
             mOffset = offset;
             mSourceNodeId = sourceNodeId;
+            mOffsetType = offsetType;
 
             // This member gets used to enforce this instance in several states:
             // 1. when it is attached to a sealed {@link AccessibilityNodeInfo} via unparceling or
@@ -6039,6 +6072,92 @@ public class AccessibilityNodeInfo implements Parcelable {
         private SelectionPosition(Parcel in) {
             mOffset = in.readInt();
             mSourceNodeId = in.readLong();
+            if (Flags.a11ySelectionPositionOffsetTypes()) {
+                mOffsetType = in.readInt();
+            } else {
+                mOffsetType = OFFSET_TYPE_TEXT;
+            }
+        }
+
+        /**
+         * Returns the offset type.
+         *
+         * If this instance was created without specifying an offset type, this will default to
+         * {@link #OFFSET_TYPE_TEXT}.
+         */
+        @FlaggedApi(Flags.FLAG_A11Y_SELECTION_POSITION_OFFSET_TYPES)
+        public @OffsetType int getOffsetType() {
+            return mOffsetType;
+        }
+
+        /**
+         * Builder for creating {@link SelectionPosition} objects.
+         */
+        @FlaggedApi(Flags.FLAG_A11Y_SELECTION_POSITION_OFFSET_TYPES)
+        public static final class Builder {
+            private final long mSourceNodeId;
+            private final int mOffset;
+            private @OffsetType int mOffsetType = OFFSET_TYPE_TEXT;
+
+            /**
+             * Creates a new Builder.
+             * <p>
+             * By default, the offset type is initialized to {@link #OFFSET_TYPE_TEXT}.
+             *
+             * @param node The {@link AccessibilityNodeInfo} for the node of this position.
+             * @param offset The offset for the position.
+             */
+            public Builder(@NonNull AccessibilityNodeInfo node, int offset) {
+                mSourceNodeId = node.mSourceNodeId;
+                mOffset = offset;
+            }
+
+            /**
+             * Creates a new Builder.
+             * <p>
+             * By default, the offset type is initialized to {@link #OFFSET_TYPE_TEXT}.
+             *
+             * @param view The {@link View} containing the text associated with this selection.
+             * @param offset The offset for the position.
+             */
+            public Builder(@NonNull View view, int offset) {
+                this(view, AccessibilityNodeProvider.HOST_VIEW_ID, offset);
+            }
+
+            /**
+             * Creates a new Builder.
+             * <p>
+             * By default, the offset type is initialized to {@link #OFFSET_TYPE_TEXT}.
+             *
+             * @param view The view whose virtual descendant is associated with the
+             *     selection position.
+             * @param virtualDescendantId The virtual descendant id.
+             * @param offset The offset for the position.
+             */
+            public Builder(@NonNull View view, int virtualDescendantId, int offset) {
+                mSourceNodeId = makeNodeId(view.getAccessibilityViewId(), virtualDescendantId);
+                mOffset = offset;
+            }
+
+            /**
+             * Sets the offset type for the position.
+             *
+             * @param offsetType The scheme dictating how the offset should be interpreted.
+             * @return This builder.
+             */
+            @NonNull
+            public Builder setOffsetType(@OffsetType int offsetType) {
+                mOffsetType = offsetType;
+                return this;
+            }
+
+            /**
+             * Creates a new {@link SelectionPosition} instance.
+             */
+            @NonNull
+            public SelectionPosition build() {
+                return new SelectionPosition(mSourceNodeId, mOffset, mOffsetType);
+            }
         }
 
         private void setWindowId(int windowId) {
@@ -6163,6 +6282,9 @@ public class AccessibilityNodeInfo implements Parcelable {
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeInt(mOffset);
             dest.writeLong(mSourceNodeId);
+            if (Flags.a11ySelectionPositionOffsetTypes()) {
+                dest.writeInt(mOffsetType);
+            }
         }
 
         /** {@inheritDoc} */

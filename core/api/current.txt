@@ -57758,10 +57758,21 @@ package android.view.accessibility {
     method public int describeContents();
     method @Nullable public android.view.accessibility.AccessibilityNodeInfo getNode();
     method public int getOffset();
+    method @FlaggedApi("android.view.accessibility.a11y_selection_position_offset_types") public int getOffsetType();
     method @FlaggedApi("android.view.accessibility.a11y_selection_position_app_getters_api") @Nullable public android.view.View getView();
     method @FlaggedApi("android.view.accessibility.a11y_selection_position_app_getters_api") public int getVirtualDescendantId();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.view.accessibility.AccessibilityNodeInfo.SelectionPosition> CREATOR;
+    field @FlaggedApi("android.view.accessibility.a11y_selection_position_offset_types") public static final int OFFSET_TYPE_CHILD = 1; // 0x1
+    field @FlaggedApi("android.view.accessibility.a11y_selection_position_offset_types") public static final int OFFSET_TYPE_TEXT = 0; // 0x0
+  }
+
+  @FlaggedApi("android.view.accessibility.a11y_selection_position_offset_types") public static final class AccessibilityNodeInfo.SelectionPosition.Builder {
+    ctor public AccessibilityNodeInfo.SelectionPosition.Builder(@NonNull android.view.accessibility.AccessibilityNodeInfo, int);
+    ctor public AccessibilityNodeInfo.SelectionPosition.Builder(@NonNull android.view.View, int);
+    ctor public AccessibilityNodeInfo.SelectionPosition.Builder(@NonNull android.view.View, int, int);
+    method @NonNull public android.view.accessibility.AccessibilityNodeInfo.SelectionPosition build();
+    method @NonNull public android.view.accessibility.AccessibilityNodeInfo.SelectionPosition.Builder setOffsetType(int);
   }
 
   @FlaggedApi("android.view.accessibility.a11y_math_api") public abstract static class AccessibilityNodeInfo.StructuredDataInfo {
