@@ -631,16 +631,6 @@ flag {
 }
 
 flag {
-    name: "enable_fullscreen_window_controls_for_splitscreen_apps"
-    namespace: "lse_desktop_experience"
-    description: "Enables the fullscreen window controls for split-screen apps."
-    bug: "501095332"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_game_controls_handle_menu_entry"
     namespace: "web_apps_on_chromeos_and_android"
     description: "Enables the game controls menu item in the app's handle menu"
