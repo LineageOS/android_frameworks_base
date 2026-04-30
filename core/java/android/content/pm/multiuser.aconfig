@@ -192,7 +192,7 @@ flag {
 flag {
      name: "private_profiles_for_all"
      namespace: "multiuser"
-     description: "Allows any regular user to have a private profile"
+     description: "Allows any regular user to have a profile (including, but not limited to, private profiles). Unfortunately, this name and that of profiles_for_all are somewhat mixed around; trust the description, not the name."
      bug: "488421414"
 }
 

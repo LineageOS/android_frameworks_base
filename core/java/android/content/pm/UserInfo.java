@@ -536,30 +536,43 @@ public class UserInfo implements Parcelable {
         if (!isFull() || isProfile() || isGuest() || isRestricted() || isDemo()) {
             return false;
         }
-        if (UserManager.isUserTypeManagedProfile(userType)) {
-            // We aren't necessarily ready for managed profiles for non-MainUsers yet. So guard it
-            // behind a config for now.
-            return isMainUnlogged()
-                    || (android.multiuser.Flags.profilesForAll()
-                            && Resources.getSystem().getBoolean(com.android.internal.R.bool
-                                    .config_supportManagedProfileOnNonMainUser));
-        }
-        if (UserManager.isUserTypePrivateProfile(userType)) {
-            // Even if we eventually allow other users to have profiles too, only MainUsers are
-            // eligible to have a Private Space, for some reason. Allow it via a config flag.
-            return isMainUnlogged()
-                    || (android.multiuser.Flags.privateProfilesForAll()
-                            && Resources.getSystem().getBoolean(com.android.internal.R.bool
-                                    .config_supportPrivateProfileOnNonMainUser));
-        }
+        // Restricted profiles aren't real profiles, but they're still handled by this method, so
+        // let's get them out of the way first.
         if (UserManager.isUserTypeRestricted(userType)) {
             return android.multiuser.Flags.restrictedProfilesForAdmins()
                     ? isAdmin()
                     : isMainUnlogged();
         }
-        // Other types of profiles currently can only be created for the MainUser since we haven't
-        // yet expanded their support.
-        return isMainUnlogged();
+
+        // Now on to actual profiles (not restricted profiles).
+        if (isMainUnlogged()) {
+            return true;
+        }
+
+        if (UserManager.isUserTypeManagedProfile(userType)) {
+            // We aren't necessarily ready for managed profiles for non-MainUsers yet. So guard it
+            // behind an additional master config for now.
+            if (!(android.multiuser.Flags.profilesForAll() && Resources.getSystem().getBoolean(
+                    com.android.internal.R.bool.config_supportManagedProfileOnNonMainUser))) {
+                return false;
+            }
+            if (!android.multiuser.Flags.privateProfilesForAll()) {
+                // privateProfilesForAll change introduces an additional restriction evaluated below
+                return true;
+            }
+        }
+
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            if (!Resources.getSystem().getBoolean(
+                    com.android.internal.R.bool.config_isMainUserPermanentAdmin)) {
+                // If the device is MainUserless, then profiles aren't restricted to the MainUser.
+                return true;
+            }
+            return Resources.getSystem().getBoolean(
+                    com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        }
+
+        return false;
     }
 
     // TODO(b/142482943): Get rid of this (after removing it from all tests) if feasible.

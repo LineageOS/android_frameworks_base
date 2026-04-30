@@ -147,8 +147,12 @@ public final class UserInfoTest {
     }
 
     @Test
-    @EnableFlags(android.multiuser.Flags.FLAG_PROFILES_FOR_ALL)
+    @EnableFlags({
+            android.multiuser.Flags.FLAG_PROFILES_FOR_ALL,
+            android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL})
     public void testCanHaveManagedProfile_flagProfilesForAllEnabled() {
+        mockConfigIsMainUserPermanentAdmin(true);
+
         expectCannotHaveManagedProfile("non-full user", createTestUserInfo(/* flags= */ 0));
         expectCannotHaveManagedProfile("guest user", createTestUserInfo(FLAG_FULL | FLAG_GUEST));
         expectCanHaveManagedProfile("main user", createTestUserInfo(FLAG_FULL | FLAG_MAIN));
@@ -161,24 +165,39 @@ public final class UserInfoTest {
         expectCannotHaveManagedProfile("headless system user that's not main user",
                 createTestUserInfo(USER_TYPE_SYSTEM_HEADLESS, FLAG_SYSTEM));
 
-        // Non-main user depends on config_supportManagedProfileOnNonMainUser
+        // Non-main user depends on profile-support configs.
+        mockConfigSupportProfilesOnNonMainUser(false);
         mockConfigSupportManagedProfileOnNonMainUser(false);
-        expectCannotHaveManagedProfile("non-main user (config disabled)",
+        expectCannotHaveManagedProfile("non-main user (all configs disabled)",
                 createTestUserInfo(FLAG_FULL));
+
+        mockConfigSupportProfilesOnNonMainUser(false);
         mockConfigSupportManagedProfileOnNonMainUser(true);
-        expectCanHaveManagedProfile("non-main user (config enabled)",
+        expectCannotHaveManagedProfile("non-main user (only managed profile config enabled)",
+                createTestUserInfo(FLAG_FULL));
+
+        mockConfigSupportProfilesOnNonMainUser(true);
+        mockConfigSupportManagedProfileOnNonMainUser(false);
+        expectCannotHaveManagedProfile("non-main user (only support profiles config enabled)",
+                createTestUserInfo(FLAG_FULL));
+
+        mockConfigSupportProfilesOnNonMainUser(true);
+        mockConfigSupportManagedProfileOnNonMainUser(true);
+        expectCanHaveManagedProfile("non-main user (all configs enabled)",
                 createTestUserInfo(FLAG_FULL));
     }
 
     @Test
     @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
     public void testCanHaveProfileOfType_privateProfile_flagPrivateProfilesForAllDisabled() {
-        mockConfigSupportPrivateProfileOnNonMainUser(true);
+        mockConfigIsMainUserPermanentAdmin(true);
+
+        mockConfigSupportProfilesOnNonMainUser(true);
         expectCannotHaveProfileOfType("non-main user (config enabled but flag disabled)",
                 createTestUserInfo(FLAG_FULL),
                 USER_TYPE_PROFILE_PRIVATE);
 
-        mockConfigSupportPrivateProfileOnNonMainUser(false);
+        mockConfigSupportProfilesOnNonMainUser(false);
         expectCannotHaveProfileOfType("non-main user (config and flag disabled)",
                 createTestUserInfo(FLAG_FULL),
                 USER_TYPE_PROFILE_PRIVATE);
@@ -191,12 +210,14 @@ public final class UserInfoTest {
     @Test
     @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
     public void testCanHaveProfileOfType_privateProfile_flagPrivateProfilesForAllEnabled() {
-        mockConfigSupportPrivateProfileOnNonMainUser(false);
+        mockConfigIsMainUserPermanentAdmin(true);
+
+        mockConfigSupportProfilesOnNonMainUser(false);
         expectCannotHaveProfileOfType("non-main user (config disabled)",
                 createTestUserInfo(FLAG_FULL),
                 USER_TYPE_PROFILE_PRIVATE);
 
-        mockConfigSupportPrivateProfileOnNonMainUser(true);
+        mockConfigSupportProfilesOnNonMainUser(true);
         expectCanHaveProfileOfType("non-main user (config enabled)",
                 createTestUserInfo(FLAG_FULL),
                 USER_TYPE_PROFILE_PRIVATE);
@@ -209,6 +230,8 @@ public final class UserInfoTest {
     @Test
     @DisableFlags(android.multiuser.Flags.FLAG_PROFILES_FOR_ALL)
     public void testCanHaveProfileOfType_managedProfile_flagProfilesForAllDisabled() {
+        mockConfigIsMainUserPermanentAdmin(true);
+
         mockConfigSupportManagedProfileOnNonMainUser(true);
         expectCannotHaveProfileOfType("non-main user (config enabled but flag disabled)",
                 createTestUserInfo(FLAG_FULL),
@@ -225,8 +248,13 @@ public final class UserInfoTest {
     }
 
     @Test
-    @EnableFlags(android.multiuser.Flags.FLAG_PROFILES_FOR_ALL)
+    @EnableFlags({
+            android.multiuser.Flags.FLAG_PROFILES_FOR_ALL,
+            android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL})
     public void testCanHaveProfileOfType_managedProfile_flagProfilesForAllEnabled() {
+        mockConfigIsMainUserPermanentAdmin(true);
+        mockConfigSupportProfilesOnNonMainUser(true);
+
         mockConfigSupportManagedProfileOnNonMainUser(false);
         expectCannotHaveProfileOfType("non-main user (config disabled)",
                 createTestUserInfo(FLAG_FULL),
@@ -274,6 +302,19 @@ public final class UserInfoTest {
         expectCanHaveProfileOfType("main user that is admin",
                 createTestUserInfo(FLAG_FULL | FLAG_MAIN | FLAG_ADMIN),
                 USER_TYPE_FULL_RESTRICTED);
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testCanHaveProfile_deviceMainUserless() {
+        mockConfigIsMainUserPermanentAdmin(false);
+        mockConfigSupportProfilesOnNonMainUser(false);
+
+        // Regardless of the profile support config, since there is no MainUser, all users should be
+        // able to create private profiles.
+        expectCanHaveProfileOfType("regular user on MainUserless device",
+                createTestUserInfo(FLAG_FULL),
+                USER_TYPE_PROFILE_PRIVATE);
     }
 
     @Test
@@ -432,8 +473,13 @@ public final class UserInfoTest {
         when(getMockResources().getBoolean(config)).thenReturn(value);
     }
 
-    private void mockConfigSupportPrivateProfileOnNonMainUser(boolean value) {
-        int config = com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser;
+    private void mockConfigSupportProfilesOnNonMainUser(boolean value) {
+        int config = com.android.internal.R.bool.config_supportProfilesOnNonMainUser;
+        when(getMockResources().getBoolean(config)).thenReturn(value);
+    }
+
+    private void mockConfigIsMainUserPermanentAdmin(boolean value) {
+        int config = com.android.internal.R.bool.config_isMainUserPermanentAdmin;
         when(getMockResources().getBoolean(config)).thenReturn(value);
     }
 }

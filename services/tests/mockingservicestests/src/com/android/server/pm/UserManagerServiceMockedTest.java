@@ -806,7 +806,7 @@ public final class UserManagerServiceMockedTest {
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_bothInactivity() {
         doReturn(true).when(mSpyResources).getBoolean(
-                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
         UserManagerService mSpiedUms = spy(mUms);
 
         int parentUserId1 = getCandidateProfileParent();
@@ -854,7 +854,7 @@ public final class UserManagerServiceMockedTest {
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_bothOnDeviceLock() {
         doReturn(true).when(mSpyResources).getBoolean(
-                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
         UserManagerService mSpiedUms = spy(mUms);
 
         int parentUserId1 = getCandidateProfileParent();
@@ -907,7 +907,7 @@ public final class UserManagerServiceMockedTest {
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_mixed() {
         doReturn(true).when(mSpyResources).getBoolean(
-                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
         UserManagerService mSpiedUms = spy(mUms);
 
         int parentUserId1 = getCandidateProfileParent();
@@ -1141,7 +1141,7 @@ public final class UserManagerServiceMockedTest {
     @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
     public void testUpdatePrivateSpaceAutoLockMonitoring_twoPrivateProfiles() {
         doReturn(true).when(mSpyResources).getBoolean(
-                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
 
         int parentUserId1 = getCandidateProfileParent();
         assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
@@ -1225,8 +1225,10 @@ public final class UserManagerServiceMockedTest {
     @Test
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnSecondaryUser_shouldNotAllowCreation() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_isMainUserPermanentAdmin);
         doReturn(false).when(mSpyResources).getBoolean(
-                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
         assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
         UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
         assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
@@ -1239,9 +1241,27 @@ public final class UserManagerServiceMockedTest {
     @Test
     @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
-    public void testCreatePrivateProfileOnSecondaryUser_shouldAllowCreation() {
+    public void testCreatePrivateProfileOnSecondaryUser_shouldAllowCreation_viaSupportProfiles() {
         doReturn(true).when(mSpyResources).getBoolean(
-                com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_isMainUserPermanentAdmin);
+        assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
+        UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
+                .isTrue();
+        assertThat(mUms.createProfileForUserWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, user.id, null)).isNotNull();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testCreatePrivateProfileOnSecondaryUser_shouldAllowCreation_viaMainUserless() {
+        doReturn(false).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_isMainUserPermanentAdmin);
+        doReturn(false).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
         assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
         UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
         assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
@@ -2783,16 +2803,18 @@ public final class UserManagerServiceMockedTest {
         return null;
     }
 
-    /** Returns a candidate full user to be the parent of a private profile. */
+    /** Returns a candidate full user to be the parent of a profile. */
     private int getCandidateProfileParent() {
         // Always use the MainUser if it exists.
         int mainUserId = mUms.getMainUserId();
 
-        boolean allowPrivateProfileOnNonMainUser = android.multiuser.Flags.privateProfilesForAll()
-                && mSpiedContext.getResources().getBoolean(
-                        com.android.internal.R.bool.config_supportPrivateProfileOnNonMainUser);
+        boolean allowProfileOnNonMainUser = android.multiuser.Flags.privateProfilesForAll() &&
+                (!mSpiedContext.getResources().getBoolean(
+                        com.android.internal.R.bool.config_isMainUserPermanentAdmin)
+                || mSpiedContext.getResources().getBoolean(
+                        com.android.internal.R.bool.config_supportProfilesOnNonMainUser));
 
-        if (mainUserId != USER_NULL || !allowPrivateProfileOnNonMainUser) {
+        if (mainUserId != USER_NULL || !allowProfileOnNonMainUser) {
             return mainUserId;
         }
 
@@ -2803,9 +2825,9 @@ public final class UserManagerServiceMockedTest {
             }
         }
         if (mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
-            return mUms.createUserWithThrow("PrivateSpaceParent", USER_TYPE_FULL_SECONDARY, 0).id;
+            return mUms.createUserWithThrow("Parent", USER_TYPE_FULL_SECONDARY, 0).id;
         }
-        assumeTrue("No full user available for private space test", false);
+        assumeTrue("No full user available for profile test", false);
         return USER_NULL;
     }
 
