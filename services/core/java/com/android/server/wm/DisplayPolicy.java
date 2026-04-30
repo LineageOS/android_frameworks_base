@@ -489,155 +489,157 @@ public class DisplayPolicy {
             SystemGesturesPointerEventListener.Callbacks gesturesPointerEventCallbacks =
                     new SystemGesturesPointerEventListener.Callbacks() {
 
-                private static final long MOUSE_GESTURE_DELAY_MS = 500;
+                        private static final long MOUSE_GESTURE_DELAY_MS = 500;
 
-                private Runnable mOnSwipeFromLeft = this::onSwipeFromLeft;
-                private Runnable mOnSwipeFromTop = this::onSwipeFromTop;
-                private Runnable mOnSwipeFromRight = this::onSwipeFromRight;
-                private Runnable mOnSwipeFromBottom = this::onSwipeFromBottom;
+                        private Runnable mOnSwipeFromLeft = this::onSwipeFromLeft;
+                        private Runnable mOnSwipeFromTop = this::onSwipeFromTop;
+                        private Runnable mOnSwipeFromRight = this::onSwipeFromRight;
+                        private Runnable mOnSwipeFromBottom = this::onSwipeFromBottom;
 
-                private Insets getControllableInsets(WindowState win) {
-                    if (win == null) {
-                        return Insets.NONE;
-                    }
-                    final InsetsSourceProvider provider = win.getControllableInsetProvider();
-                    if (provider == null) {
-                        return Insets.NONE;
-                    }
-                    final Rect bounds = win.getBounds();
-                    return provider.getSource().calculateInsets(bounds, bounds,
-                            true /* ignoreVisibility */);
-                }
-
-                @Override
-                public void onSwipeFromTop() {
-                    synchronized (mLock) {
-                        requestTransientBars(mTopGestureHost,
-                                getControllableInsets(mTopGestureHost).top > 0);
-                    }
-                }
-
-                @Override
-                public void onSwipeFromBottom() {
-                    synchronized (mLock) {
-                        requestTransientBars(mBottomGestureHost,
-                                getControllableInsets(mBottomGestureHost).bottom > 0);
-                    }
-                }
-
-                private boolean allowsSideSwipe(Region excludedRegion) {
-                    return mNavigationBarAlwaysShowOnSideGesture
-                            && !mSystemGestures.currentGestureStartedInRegion(excludedRegion);
-                }
-
-                @Override
-                public void onSwipeFromRight() {
-                    final Region excludedRegion = Region.obtain();
-                    synchronized (mLock) {
-                        mDisplayContent.calculateSystemGestureExclusion(
-                                excludedRegion, null /* outUnrestricted */);
-                        final boolean hasWindow =
-                                getControllableInsets(mRightGestureHost).right > 0;
-                        if (hasWindow || allowsSideSwipe(excludedRegion)) {
-                            requestTransientBars(mRightGestureHost, hasWindow);
+                        private Insets getControllableInsets(WindowState win) {
+                            if (win == null) {
+                                return Insets.NONE;
+                            }
+                            final InsetsSourceProvider provider =
+                                    win.getControllableInsetProvider();
+                            if (provider == null) {
+                                return Insets.NONE;
+                            }
+                            final Rect bounds = win.getBounds();
+                            return provider.getSource().calculateInsets(bounds, bounds,
+                                    true /* ignoreVisibility */);
                         }
-                    }
-                    excludedRegion.recycle();
-                }
 
-                @Override
-                public void onSwipeFromLeft() {
-                    final Region excludedRegion = Region.obtain();
-                    synchronized (mLock) {
-                        mDisplayContent.calculateSystemGestureExclusion(
-                                excludedRegion, null /* outUnrestricted */);
-                        final boolean hasWindow =
-                                getControllableInsets(mLeftGestureHost).left > 0;
-                        if (hasWindow || allowsSideSwipe(excludedRegion)) {
-                            requestTransientBars(mLeftGestureHost, hasWindow);
+                        @Override
+                        public void onSwipeFromTop() {
+                            synchronized (mLock) {
+                                requestTransientBars(mTopGestureHost,
+                                        getControllableInsets(mTopGestureHost).top > 0);
+                            }
                         }
-                    }
-                    excludedRegion.recycle();
-                }
 
-                @Override
-                public void onFling(int duration) {
-                    if (mService.mPowerManagerInternal != null) {
-                        mService.mPowerManagerInternal.setPowerBoost(
-                                Boost.INTERACTION, duration);
-                    }
-                }
+                        @Override
+                        public void onSwipeFromBottom() {
+                            synchronized (mLock) {
+                                requestTransientBars(mBottomGestureHost,
+                                        getControllableInsets(mBottomGestureHost).bottom > 0);
+                            }
+                        }
 
-                @Override
-                public void onDebug() {
-                    // no-op
-                }
+                        private boolean allowsSideSwipe(Region excludedRegion) {
+                            return mNavigationBarAlwaysShowOnSideGesture
+                                    && !mSystemGestures.currentGestureStartedInRegion(
+                                            excludedRegion);
+                        }
 
-                private WindowOrientationListener getOrientationListener() {
-                    final DisplayRotation rotation = mDisplayContent.getDisplayRotation();
-                    return rotation != null ? rotation.getOrientationListener() : null;
-                }
+                        @Override
+                        public void onSwipeFromRight() {
+                            final Region excludedRegion = Region.obtain();
+                            synchronized (mLock) {
+                                mDisplayContent.calculateSystemGestureExclusion(
+                                        excludedRegion, null /* outUnrestricted */);
+                                final boolean hasWindow =
+                                        getControllableInsets(mRightGestureHost).right > 0;
+                                if (hasWindow || allowsSideSwipe(excludedRegion)) {
+                                    requestTransientBars(mRightGestureHost, hasWindow);
+                                }
+                            }
+                            excludedRegion.recycle();
+                        }
 
-                @Override
-                public void onDown() {
-                    final WindowOrientationListener listener = getOrientationListener();
-                    if (listener != null) {
-                        listener.onTouchStart();
-                    }
-                }
+                        @Override
+                        public void onSwipeFromLeft() {
+                            final Region excludedRegion = Region.obtain();
+                            synchronized (mLock) {
+                                mDisplayContent.calculateSystemGestureExclusion(
+                                        excludedRegion, null /* outUnrestricted */);
+                                final boolean hasWindow =
+                                        getControllableInsets(mLeftGestureHost).left > 0;
+                                if (hasWindow || allowsSideSwipe(excludedRegion)) {
+                                    requestTransientBars(mLeftGestureHost, hasWindow);
+                                }
+                            }
+                            excludedRegion.recycle();
+                        }
 
-                @Override
-                public void onUpOrCancel() {
-                    final WindowOrientationListener listener = getOrientationListener();
-                    if (listener != null) {
-                        listener.onTouchEnd();
-                    }
-                }
+                        @Override
+                        public void onFling(int duration) {
+                            if (mService.mPowerManagerInternal != null) {
+                                mService.mPowerManagerInternal.setPowerBoost(
+                                        Boost.INTERACTION, duration);
+                            }
+                        }
 
-                @Override
-                public void onMouseHoverAtLeft() {
-                    mHandler.removeCallbacks(mOnSwipeFromLeft);
-                    mHandler.postDelayed(mOnSwipeFromLeft, MOUSE_GESTURE_DELAY_MS);
-                }
+                        @Override
+                        public void onDebug() {
+                            // no-op
+                        }
 
-                @Override
-                public void onMouseHoverAtTop() {
-                    mHandler.removeCallbacks(mOnSwipeFromTop);
-                    mHandler.postDelayed(mOnSwipeFromTop, MOUSE_GESTURE_DELAY_MS);
-                }
+                        private WindowOrientationListener getOrientationListener() {
+                            final DisplayRotation rotation = mDisplayContent.getDisplayRotation();
+                            return rotation != null ? rotation.getOrientationListener() : null;
+                        }
 
-                @Override
-                public void onMouseHoverAtRight() {
-                    mHandler.removeCallbacks(mOnSwipeFromRight);
-                    mHandler.postDelayed(mOnSwipeFromRight, MOUSE_GESTURE_DELAY_MS);
-                }
+                        @Override
+                        public void onDown() {
+                            final WindowOrientationListener listener = getOrientationListener();
+                            if (listener != null) {
+                                listener.onTouchStart();
+                            }
+                        }
 
-                @Override
-                public void onMouseHoverAtBottom() {
-                    mHandler.removeCallbacks(mOnSwipeFromBottom);
-                    mHandler.postDelayed(mOnSwipeFromBottom, MOUSE_GESTURE_DELAY_MS);
-                }
+                        @Override
+                        public void onUpOrCancel() {
+                            final WindowOrientationListener listener = getOrientationListener();
+                            if (listener != null) {
+                                listener.onTouchEnd();
+                            }
+                        }
 
-                @Override
-                public void onMouseLeaveFromLeft() {
-                    mHandler.removeCallbacks(mOnSwipeFromLeft);
-                }
+                        @Override
+                        public void onMouseHoverAtLeft() {
+                            mHandler.removeCallbacks(mOnSwipeFromLeft);
+                            mHandler.postDelayed(mOnSwipeFromLeft, MOUSE_GESTURE_DELAY_MS);
+                        }
 
-                @Override
-                public void onMouseLeaveFromTop() {
-                    mHandler.removeCallbacks(mOnSwipeFromTop);
-                }
+                        @Override
+                        public void onMouseHoverAtTop() {
+                            mHandler.removeCallbacks(mOnSwipeFromTop);
+                            mHandler.postDelayed(mOnSwipeFromTop, MOUSE_GESTURE_DELAY_MS);
+                        }
 
-                @Override
-                public void onMouseLeaveFromRight() {
-                    mHandler.removeCallbacks(mOnSwipeFromRight);
-                }
+                        @Override
+                        public void onMouseHoverAtRight() {
+                            mHandler.removeCallbacks(mOnSwipeFromRight);
+                            mHandler.postDelayed(mOnSwipeFromRight, MOUSE_GESTURE_DELAY_MS);
+                        }
 
-                @Override
-                public void onMouseLeaveFromBottom() {
-                    mHandler.removeCallbacks(mOnSwipeFromBottom);
-                }
-            };
+                        @Override
+                        public void onMouseHoverAtBottom() {
+                            mHandler.removeCallbacks(mOnSwipeFromBottom);
+                            mHandler.postDelayed(mOnSwipeFromBottom, MOUSE_GESTURE_DELAY_MS);
+                        }
+
+                        @Override
+                        public void onMouseLeaveFromLeft() {
+                            mHandler.removeCallbacks(mOnSwipeFromLeft);
+                        }
+
+                        @Override
+                        public void onMouseLeaveFromTop() {
+                            mHandler.removeCallbacks(mOnSwipeFromTop);
+                        }
+
+                        @Override
+                        public void onMouseLeaveFromRight() {
+                            mHandler.removeCallbacks(mOnSwipeFromRight);
+                        }
+
+                        @Override
+                        public void onMouseLeaveFromBottom() {
+                            mHandler.removeCallbacks(mOnSwipeFromBottom);
+                        }
+                    };
             mSystemGestures = new SystemGesturesPointerEventListener(mUiContext, mHandler,
                     gesturesPointerEventCallbacks);
             displayContent.registerPointerEventListener(mSystemGestures);
