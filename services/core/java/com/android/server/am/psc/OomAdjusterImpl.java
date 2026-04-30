@@ -1557,6 +1557,10 @@ public class OomAdjusterImpl extends OomAdjuster {
                     app.getLastTopTime() + mOomConstants.mTopToAlmostPerceptibleGraceDuration, now);
         }
 
+        // b/475982199 Inconsistent behavior in ProcStateController:
+        // ProcStateController removes the `adj > PERCEPTIBLE_APP_ADJ` condition when
+        // promoting the ProcState to {@link ActivityManager#PROCESS_STATE_TRANSIENT_BACKGROUND}.
+        // LINT.IfChange(computeOomAdjLSP_getForcingToImportant)
         if (adj > PERCEPTIBLE_APP_ADJ
                 || procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
             if (app.getForcingToImportant() != null) {
@@ -1573,6 +1577,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 }
             }
         }
+        // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateForceToImportantPolicy)
 
         // LINT.IfChange(computeOomAdjLSP_isHeavyWeightProcess)
         if (isHeavyWeightProcess(app)) {

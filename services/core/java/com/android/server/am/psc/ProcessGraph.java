@@ -531,6 +531,10 @@ final class ProcessGraph {
             return mProc.getHasOverlayUi();
         }
 
+        Object getForcingToImportant() {
+            return mProc.getForcingToImportant();
+        }
+
         boolean hasForegroundServices() {
             return mProc.getServices().hasForegroundServices();
         }

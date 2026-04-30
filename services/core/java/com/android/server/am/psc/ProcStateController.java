@@ -24,6 +24,7 @@ import static android.app.ActivityManager.PROCESS_STATE_HOME;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
 import android.annotation.NonNull;
@@ -220,6 +221,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateForegroundServicePolicy(edge, globalArgs));
         result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
         result = Math.min(result, evaluateHasOverlayUiPolicy(edge));
+        result = Math.min(result, evaluateForceToImportantPolicy(edge));
         result = Math.min(result, evaluateHasExecutingServicesPolicy(edge));
         result = Math.min(result, evaluateReceivingBroadcastPolicy(edge));
         result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
@@ -358,6 +360,19 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getHasOverlayUi)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is forced to the
+     * important state.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateForceToImportantPolicy)
+    static @ProcessState int evaluateForceToImportantPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().getForcingToImportant() != null
+                ? PROCESS_STATE_TRANSIENT_BACKGROUND
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getForcingToImportant)
 
     /**
      * Evaluates the {@link ProcessState} based on whether the process is currently executing a
