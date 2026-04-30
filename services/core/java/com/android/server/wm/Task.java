@@ -759,7 +759,8 @@ class Task extends TaskFragment {
         EventLogTags.writeWmTaskCreated(mTaskId);
     }
 
-    static Task fromWindowContainerToken(WindowContainerToken token) {
+    @Nullable
+    static Task fromWindowContainerToken(@Nullable WindowContainerToken token) {
         if (token == null) return null;
         return fromBinder(token.asBinder()).asTask();
     }

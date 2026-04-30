@@ -20,6 +20,7 @@ import android.graphics.Region;
 import android.os.IBinder;
 import android.view.SurfaceControl;
 import android.window.InputTransferToken;
+import android.window.WindowContainerToken;
 
 /**
  * Params used with {@link IWindowSession#grantInputChannel()} and
@@ -42,4 +43,6 @@ parcelable WindowInputChannelParams {
     @nullable InputTransferToken inputTransferToken;
     @nullable String inputHandleName;
     @nullable Region region;
+    // Only used for embedded windows to associate a window with another container (ie. a task)
+    @nullable WindowContainerToken attachedToToken;
 }

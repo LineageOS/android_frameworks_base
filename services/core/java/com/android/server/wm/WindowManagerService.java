@@ -7414,7 +7414,8 @@ public class WindowManagerService extends IWindowManager.Stub
         pw.print("  mDisableSecureWindows="); pw.println(mDisableSecureWindows);
 
         mInputManagerCallback.dump(pw, "  ");
-        mSnapshotController.dump(pw, " ");
+        mSnapshotController.dump(pw, "  ");
+        mEmbeddedWindowController.dump(pw, "  ");
 
         dumpAccessibilityController(pw, /* force= */ false);
 
@@ -10138,6 +10139,7 @@ public class WindowManagerService extends IWindowManager.Stub
                             hostWindowState, callingUid, callingPid, sanitizedType,
                             params.displayId, params.inputTransferToken,
                             params.inputHandleName, (params.flags & FLAG_NOT_FOCUSABLE) == 0);
+            win.setAttachedToWindowContainer(params.attachedToToken);
             inputChannel = win.openInputChannel();
             mEmbeddedWindowController.add(inputChannel.getToken(), win);
             applicationHandle = win.getApplicationHandle();
@@ -10258,6 +10260,7 @@ public class WindowManagerService extends IWindowManager.Stub
             name = win.toString();
             applicationHandle = win.getApplicationHandle();
             win.setIsFocusable((params.flags & FLAG_NOT_FOCUSABLE) == 0);
+            win.setAttachedToWindowContainer(params.attachedToToken);
             WindowState hostWindowState = params.hostInputTransferToken != null
                     ? mInputToWindowMap.get(params.hostInputTransferToken.getToken()) : null;
             win.updateHost(hostWindowState);

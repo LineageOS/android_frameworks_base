@@ -34,6 +34,7 @@ import android.view.inputmethod.ImeTracker;
 import android.window.ClientWindowFrames;
 import android.window.InputTransferToken;
 import android.window.OnBackInvokedCallbackInfo;
+import android.window.WindowContainerToken;
 
 import java.util.HashMap;
 import java.util.List;
@@ -61,6 +62,7 @@ public class WindowlessWindowManager implements IWindowSession {
         Rect mFrame;
         Rect mAttachedFrame;
         InputTransferToken mInputTransferToken;
+        WindowContainerToken mAssociatedWindowContainer;
 
         State(SurfaceControl sc, WindowManager.LayoutParams p, int displayId, IWindow client,
                 SurfaceControl leash, Rect frame) {
@@ -145,6 +147,24 @@ public class WindowlessWindowManager implements IWindowSession {
         mResizeCompletionForWindow.put(window, callback);
     }
 
+    /**
+     * Sets the associated window container for the given windowless window. This should only be
+     * used for windowless windows that are not hosted in other windows.
+     * @hide
+     */
+    public void setAssociatedWindowContainer(IBinder window,
+            @Nullable WindowContainerToken attachedToToken) {
+        State state;
+        synchronized (this) {
+            state = mStateForWindow.get(window);
+            if (state == null) {
+                return;
+            }
+            state.mAssociatedWindowContainer = attachedToToken;
+            updateInputChannel(window);
+        }
+    }
+
     protected void setTouchRegion(IBinder window, @Nullable Region region) {
         State state;
         synchronized (this) {
@@ -182,6 +202,7 @@ public class WindowlessWindowManager implements IWindowSession {
                     params.privateFlags = state.mParams.privateFlags;
                     params.inputFeatures = state.mParams.inputFeatures;
                     params.region = state.mInputRegion;
+                    params.attachedToToken = state.mAssociatedWindowContainer;
                     mRealWm.updateInputChannel(params);
                 } catch (RemoteException e) {
                     Log.e(TAG, "Failed to update surface input channel: ", e);
@@ -260,6 +281,7 @@ public class WindowlessWindowManager implements IWindowSession {
                 params.privateFlags = attrs.privateFlags;
                 params.inputFeatures = attrs.inputFeatures;
                 params.inputHandleName = attrs.getTitle().toString();
+                params.attachedToToken = state.mAssociatedWindowContainer;
 
                 if (mRealWm instanceof IWindowSession.Stub) {
                     params.surface = new SurfaceControl(sc, "WindowlessWindowManager.addToDisplay");
@@ -487,6 +509,7 @@ public class WindowlessWindowManager implements IWindowSession {
                 params.privateFlags = attrs.privateFlags;
                 params.inputFeatures = attrs.inputFeatures;
                 params.region = state.mInputRegion;
+                params.attachedToToken = state.mAssociatedWindowContainer;
 
                 if (mRealWm instanceof IWindowSession.Stub) {
                     params.surface = new SurfaceControl(sc, "WindowlessWindowManager.relayout");
