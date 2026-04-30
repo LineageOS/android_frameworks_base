@@ -17,6 +17,7 @@
 package com.android.systemui.accessibility.floatingmenu;
 
 import static android.view.WindowInsets.Type.ime;
+import static android.view.WindowInsets.Type.navigationBars;
 
 import static androidx.core.view.WindowInsetsCompat.Type;
 
@@ -135,7 +136,7 @@ class MenuViewLayer extends FrameLayout implements
             this::onMigrationTooltipVisibilityChanged;
     private final Observer<MenuPosition> mPositionObserver =
             this::onPositionChanged;
-    private final Rect mImeInsetsRect = new Rect();
+    private final Rect mCutoutInsetsRect = new Rect();
     private boolean mIsMigrationTooltipShowing;
     private boolean mShouldShowDockTooltip;
     private boolean mShouldLoopDockDemo;
@@ -145,7 +146,6 @@ class MenuViewLayer extends FrameLayout implements
     private BroadcastReceiver mNotificationActionReceiver;
     private NavigationModeController mNavigationModeController;
     private NavigationModeController.ModeChangedListener mNavigationModeChangedListender;
-    private ViewTreeObserver.OnGlobalLayoutListener mGlobalLayoutListener;
 
     @IntDef({
             LayerIndex.MENU_VIEW,
@@ -252,7 +252,6 @@ class MenuViewLayer extends FrameLayout implements
         mStatusBarManager = context.getSystemService(StatusBarManager.class);
         mNavigationModeController = navigationModeController;
         mNavigationModeChangedListender = (mode -> mMenuView.onPositionChanged());
-        mGlobalLayoutListener = mMenuView::onPositionChanged;
         mDragToInteractAnimationController = new DragToInteractAnimationController(
                 mDragToInteractView, mMenuView);
 
@@ -438,11 +437,7 @@ class MenuViewLayer extends FrameLayout implements
         mMenuViewModel.getPositionData().observeForever(mPositionObserver);
         mMessageView.setUndoListener(view -> undo());
         getContext().registerComponentCallbacks(this);
-        if (!Flags.floatingMenuLayoutUpdate()) {
-            mNavigationModeController.addListener(mNavigationModeChangedListender);
-        } else {
-            getViewTreeObserver().addOnGlobalLayoutListener(mGlobalLayoutListener);
-        }
+        mNavigationModeController.addListener(mNavigationModeChangedListender);
     }
 
     @Override
@@ -460,7 +455,6 @@ class MenuViewLayer extends FrameLayout implements
         mHandler.removeCallbacksAndMessages(/* token= */ null);
         getContext().unregisterComponentCallbacks(this);
         mNavigationModeController.removeListener(mNavigationModeChangedListender);
-        getViewTreeObserver().removeOnGlobalLayoutListener(mGlobalLayoutListener);
     }
 
     @Override
@@ -482,8 +476,14 @@ class MenuViewLayer extends FrameLayout implements
     private WindowInsets onWindowInsetsApplied(WindowInsets insets) {
         final WindowMetrics windowMetrics = mWindowManager.getCurrentWindowMetrics();
         final WindowInsets windowInsets = windowMetrics.getWindowInsets();
-        final Rect imeInsetsRect = windowInsets.getInsets(ime()).toRect();
-        if (!imeInsetsRect.equals(mImeInsetsRect)) {
+        final int typeMask;
+        if (Flags.floatingMenuLayoutUpdate()) {
+            typeMask = ime() | navigationBars();
+        } else {
+            typeMask = ime();
+        }
+        final Rect imeInsetsRect = windowInsets.getInsets(typeMask).toRect();
+        if (!imeInsetsRect.equals(mCutoutInsetsRect)) {
             final Rect windowBounds = new Rect(windowMetrics.getBounds());
             final Rect systemBarsAndDisplayCutoutInsetsRect =
                     windowInsets.getInsetsIgnoringVisibility(
@@ -495,9 +495,13 @@ class MenuViewLayer extends FrameLayout implements
             mMenuViewAppearance.onImeVisibilityChanged(windowInsets.isVisible(ime()), imeTop);
 
             mMenuView.onEdgeChanged();
+            if (Flags.floatingMenuLayoutUpdate()) {
+                // Add this call to have the view adopt a circular shape while it's repositioning.
+                mMenuView.onDraggingStart();
+            }
             mMenuView.onPositionChanged(/* animateMovement = */ true);
 
-            mImeInsetsRect.set(imeInsetsRect);
+            mCutoutInsetsRect.set(imeInsetsRect);
         }
 
         return insets;
