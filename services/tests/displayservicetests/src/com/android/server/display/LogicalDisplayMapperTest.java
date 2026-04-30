@@ -395,6 +395,32 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
+    public void testDisplayDeviceAdd_swappedToDefaultDisplayAfterApplyLayout() {
+        initLogicalDisplayMapper();
+        String uniqueId = "test_display_" + sUniqueTestDisplayId;
+        DisplayDevice device = createDisplayDevice(TYPE_INTERNAL, uniqueId, 600, 800,
+                FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY);
+
+        // Create a layout that maps device to the default display
+        Layout layout = new Layout();
+        createDefaultDisplay(layout, device);
+        when(mDeviceStateToLayoutMapSpy.get(STATE_DEFAULT)).thenReturn(layout);
+
+        // Add device, this should trigger handleDisplayDeviceAddedLocked, initially it will create
+        // a logical display with non-default ID, but then it will be recreated with the default ID
+        mDisplayDeviceRepo.onDisplayDeviceEvent(device, DISPLAY_DEVICE_EVENT_ADDED);
+
+        // Verify that mapAddedLogicalDisplay was called with the DisplayInfo that has the default
+        // display ID (uses the latest info instead of the temporary non-default info)
+        ArgumentCaptor<DisplayInfo> infoCaptor = ArgumentCaptor.forClass(DisplayInfo.class);
+        verify(mModeRequestManager).mapAddedLogicalDisplay(eq(device.getUniqueId()),
+                infoCaptor.capture());
+        DisplayInfo info = infoCaptor.getValue();
+        assertEquals(DEFAULT_DISPLAY, info.displayId);
+        assertEquals(device.getUniqueId(), info.uniqueId);
+    }
+
+    @Test
     public void testRemoveDefaultSecondaryDisplay_SwitchDefaultToOtherSecondaryDisplay() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
