@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyevent
 
+import android.app.contextualsearch.ContextualSearchConfig
 import android.app.contextualsearch.ContextualSearchManager
 import android.content.res.Resources
 import android.hardware.input.InputManager
@@ -118,7 +119,7 @@ constructor(
                 KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH -> {
                     launcherProxyService.proxy?.invokeContextualSearch(
                         ContextualSearchManager.ENTRYPOINT_KEYBOARD_SHORTCUT,
-                        /* config= */ null,
+                        ContextualSearchConfig.Builder().setDisplayId(event.displayId).build(),
                     )
                 }
                 KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR -> {

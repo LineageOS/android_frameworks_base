@@ -239,6 +239,7 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_SEARCH_DESKTOP_ENTRYPOINTS)
     fun handleKeyGestureEvent_eventTypeContextualSearch_invokesContextualSearch() {
+        val displayId = 2
         underTest.start()
         verify(inputManager)
             .registerKeyGestureEventHandler(any(), keyGestureEventHandlerCaptor.capture())
@@ -246,15 +247,19 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
         keyGestureEventHandlerCaptor.value.handleKeyGestureEvent(
             KeyGestureEvent.Builder()
                 .setKeyGestureType(KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH)
+                .setDisplayId(displayId)
                 .build(),
             /* focusedToken= */ null,
         )
 
+        val configCaptor =
+            ArgumentCaptor.forClass(android.app.contextualsearch.ContextualSearchConfig::class.java)
         verify(launcherProxy)
             .invokeContextualSearch(
                 eq(ContextualSearchManager.ENTRYPOINT_KEYBOARD_SHORTCUT),
-                eq(null),
+                configCaptor.capture(),
             )
+        assertThat(configCaptor.value.displayId).isEqualTo(displayId)
     }
 
     @Test
