@@ -626,6 +626,12 @@ status_t BootAnimation::initDisplaysAndSurfaces() {
                 session()->createSurface(String8("BootAnimation"), resolution.width,
                                          resolution.height, PIXEL_FORMAT_RGB_565,
                                          ISurfaceComposerClient::eOpaque);
+
+        if (display.surfaceControl == nullptr) {
+            ALOGE("bootanimation: failed to create SurfaceControl.");
+            return NO_INIT;
+        }
+
         // Attach surface to layerstack, and associate layerstack with physical display
         configureDisplayAndLayerStack(display, ui::LayerStack::fromValue(displayIdx));
         display.surface = display.surfaceControl->getSurface();
