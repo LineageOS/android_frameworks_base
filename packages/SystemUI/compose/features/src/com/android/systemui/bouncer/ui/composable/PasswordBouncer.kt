@@ -96,7 +96,6 @@ internal fun ContentScope.PasswordBouncer(
     }
 
     val isInputEnabled: Boolean by viewModel.isInputEnabled.collectAsStateWithLifecycle()
-    val animateFailure: Boolean by viewModel.animateFailure.collectAsStateWithLifecycle()
     val isImeSwitcherButtonVisible by
         viewModel.isImeSwitcherButtonVisible.collectAsStateWithLifecycle()
     val isPasswordRevealed by viewModel.isPasswordRevealed.collectAsStateWithLifecycle()
@@ -104,8 +103,8 @@ internal fun ContentScope.PasswordBouncer(
 
     DisposableEffect(Unit) { onDispose { viewModel.resetTextFieldFocus() } }
 
-    LaunchedEffect(animateFailure) {
-        if (animateFailure) {
+    LaunchedEffect(viewModel.animateFailure) {
+        if (viewModel.animateFailure) {
             // We don't currently have a failure animation for password, just consume it:
             viewModel.onFailureAnimationShown()
         }

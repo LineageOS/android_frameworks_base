@@ -466,19 +466,18 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun readyToTryAuthenticate() =
         kosmos.runTest {
-            val readyToTryAuthenticate by collectLastValue(underTest.readyToTryAuthenticate)
             lockDeviceAndOpenPasswordBouncer()
-            assertThat(readyToTryAuthenticate).isFalse()
+            assertThat(underTest.readyToTryAuthenticate).isFalse()
 
             runOnMainThreadAndWaitForIdleSync {
                 underTest.textFieldState.setTextAndPlaceCursorAtEnd("p")
             }
-            assertThat(readyToTryAuthenticate).isTrue()
+            assertThat(underTest.readyToTryAuthenticate).isTrue()
 
             runOnMainThreadAndWaitForIdleSync {
                 underTest.textFieldState.setTextAndPlaceCursorAtEnd("")
             }
-            assertThat(readyToTryAuthenticate).isFalse()
+            assertThat(underTest.readyToTryAuthenticate).isFalse()
         }
 
     private fun Kosmos.showBouncer() {

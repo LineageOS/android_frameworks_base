@@ -33,7 +33,6 @@ import com.android.systemui.testKosmos
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.takeWhile
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -105,11 +104,11 @@ class PatternBouncerTest : SysuiTestCase() {
                         // pattern  before.
                         viewModel.onDragEnd()
                         // Failure animation starts when animateFailure flips to true...
-                        viewModel.animateFailure.takeWhile { !it }.collect {}
+                        awaitCondition { viewModel.animateFailure }
                     },
                 ) {
                     // ... and ends when the composable flips it back to false.
-                    viewModel.animateFailure.takeWhile { it }.collect {}
+                    awaitCondition { !viewModel.animateFailure }
                 }
 
             val motion =

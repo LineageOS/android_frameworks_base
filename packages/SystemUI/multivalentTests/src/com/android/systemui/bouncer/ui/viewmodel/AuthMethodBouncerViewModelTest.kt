@@ -25,7 +25,6 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
-import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.haptics.msdl.bouncerHapticPlayer
 import com.android.systemui.haptics.msdl.fakeMSDLPlayer
 import com.android.systemui.kosmos.testScope
@@ -65,28 +64,29 @@ class AuthMethodBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun animateFailure() =
         testScope.runTest {
-            val animateFailure by collectLastValue(underTest.animateFailure)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            assertThat(animateFailure).isFalse()
+            assertThat(underTest.animateFailure).isFalse()
 
             // Wrong PIN:
             FakeAuthenticationRepository.DEFAULT_PIN.drop(2).forEach { digit ->
                 underTest.onPinButtonClicked(digit)
             }
             underTest.onAuthenticateButtonClicked()
-            assertThat(animateFailure).isTrue()
+            runCurrent()
+            assertThat(underTest.animateFailure).isTrue()
 
             underTest.onFailureAnimationShown()
-            assertThat(animateFailure).isFalse()
+            assertThat(underTest.animateFailure).isFalse()
 
             // Correct PIN:
             FakeAuthenticationRepository.DEFAULT_PIN.forEach { digit ->
                 underTest.onPinButtonClicked(digit)
             }
             underTest.onAuthenticateButtonClicked()
-            assertThat(animateFailure).isFalse()
+            runCurrent()
+            assertThat(underTest.animateFailure).isFalse()
         }
 
     @Test

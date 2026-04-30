@@ -561,15 +561,16 @@ class PinBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun readyToTryAuthenticate() =
         kosmos.runTest {
-            val readyToTryAuthenticate by collectLastValue(underTest.readyToTryAuthenticate)
             lockDeviceAndOpenPinBouncer()
-            assertThat(readyToTryAuthenticate).isFalse()
+            assertThat(underTest.readyToTryAuthenticate).isFalse()
 
             underTest.onPinButtonClicked(1)
-            assertThat(readyToTryAuthenticate).isTrue()
+            runCurrent()
+            assertThat(underTest.readyToTryAuthenticate).isTrue()
 
             underTest.onBackspaceButtonClicked()
-            assertThat(readyToTryAuthenticate).isFalse()
+            runCurrent()
+            assertThat(underTest.readyToTryAuthenticate).isFalse()
         }
 
     @Test

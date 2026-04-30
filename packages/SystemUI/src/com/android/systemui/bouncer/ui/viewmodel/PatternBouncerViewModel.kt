@@ -93,8 +93,6 @@ constructor(
     /** Whether the pattern itself should be rendered visibly. */
     val isPatternVisible: StateFlow<Boolean> = interactor.isPatternVisible
 
-    override val _readyToTryAuthenticate = MutableStateFlow(false)
-
     override val authenticationMethod = AuthenticationMethodModel.Pattern
 
     override val lockoutMessageId = R.string.kg_too_many_failed_pattern_attempts_dialog_message
@@ -107,7 +105,7 @@ constructor(
                     .map { it.toList() }
                     .collect {
                         // Single-dot patterns are treated as errors.
-                        _readyToTryAuthenticate.value = (it.size > 1)
+                        readyToTryAuthenticate = it.size > 1
                         selectedDotList.value = it.toList()
                     }
             }
