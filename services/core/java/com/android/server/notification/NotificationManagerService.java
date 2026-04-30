@@ -583,7 +583,11 @@ public class NotificationManagerService extends SystemService {
     private static final int EVENTLOG_ENQUEUE_STATUS_IGNORED = 2;
     private static final long MIN_PACKAGE_OVERRATE_LOG_INTERVAL = 5000; // milliseconds
 
-    static final long DELAY_FOR_ASSISTANT_TIME = 200;
+    /**
+     * Delay in milliseconds for the Assistant to process notifications in
+     * order to add or prevent alerting.
+     */
+    static final long DELAY_FOR_ASSISTANT_TIME = 250;
 
     private static final long DELAY_FORCE_REGROUP_TIME = 3000;
 
