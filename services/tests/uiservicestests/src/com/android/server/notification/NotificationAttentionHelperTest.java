@@ -202,6 +202,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     private static final int CUSTOM_LIGHT_OFF = 10000;
     private static final int MAX_VIBRATION_DELAY = 1000;
     private static final float DEFAULT_VOLUME = 1.0f;
+    private static final float POLITE_VOLUME = .3f;
     private BroadcastReceiver mAvalancheBroadcastReceiver;
 
     @Before
@@ -252,8 +253,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // TODO (b/291907312): remove feature flag
         // Disable feature flags by default. Tests should enable as needed.
-        mSetFlagsRule.disableFlags(Flags.FLAG_POLITE_NOTIFICATIONS,
-                Flags.FLAG_VIBRATE_WHILE_UNLOCKED);
+        mSetFlagsRule.disableFlags(Flags.FLAG_VIBRATE_WHILE_UNLOCKED);
 
         mService = spy(new TestableNotificationManagerService(getContext(),
                 TestableLooper.get(this)));
@@ -600,14 +600,21 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                 eq(DEFAULT_VOLUME));
     }
 
+    private void verifyBeepUnloopedPolite() throws RemoteException  {
+        verify(mRingtonePlayer, times(1)).playAsync(any(), any(), eq(false), any(),
+                eq(POLITE_VOLUME));
+    }
+
     private void verifyBeepLooped() throws RemoteException  {
         verify(mRingtonePlayer, times(1)).playAsync(any(), any(), eq(true), any(),
                 eq(DEFAULT_VOLUME));
     }
 
     private void verifyBeep(int times)  throws RemoteException  {
+        ArgumentCaptor<Float> captor = ArgumentCaptor.forClass(Float.class);
         verify(mRingtonePlayer, times(times)).playAsync(any(), any(), anyBoolean(), any(),
-                eq(DEFAULT_VOLUME));
+                captor.capture());
+        assertThat(captor.getValue() > 0f).isTrue();
     }
 
     private void verifyBeepVolume(float volume)  throws RemoteException  {
@@ -926,7 +933,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // update should beep
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verifyBeepUnlooped();
+        verifyBeepUnloopedPolite();
         verify(mAccessibilityService, times(2)).sendAccessibilityEvent(any(), anyInt());
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
@@ -2325,7 +2332,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     //  The other one need to be removed
     @Test
     public void testBeepVolume_politeNotif() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2358,7 +2364,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_AvalancheStrategy() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2402,7 +2407,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     public void testBeepVolume_politeNotif_AvalancheStrategy_exempt()
             throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2473,7 +2477,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_AvalancheStrategy_mixedNotif() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2538,7 +2541,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_Avalanche_exemptEmergency() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2561,7 +2563,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_Avalanche_exemptCategories() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2600,7 +2601,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_AvalancheStrategy_exempt_msgCategory() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2662,7 +2662,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_exemptEmergency() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2698,7 +2697,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_exemptCallStyle() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2731,7 +2729,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_exemptCategories() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2796,7 +2793,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_justSummaries() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2833,7 +2829,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_autogroupSummary() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2868,7 +2863,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_applyPerApp() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2915,7 +2909,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_applyPerApp_ChannelHasUserSound() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -2963,7 +2956,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_groupAlertSummary() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -3006,7 +2998,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_groupAlertChildren() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -3049,7 +3040,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testVibrationIntensity_politeNotif() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -3078,7 +3068,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBuzzOnlyOnScreenUnlock_politeNotif() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         mSetFlagsRule.enableFlags(Flags.FLAG_VIBRATE_WHILE_UNLOCKED);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
 
@@ -3101,7 +3090,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_disabled() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -3132,7 +3120,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_workProfile() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -3175,7 +3162,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_workProfile_disabled() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
@@ -3213,7 +3199,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testAvalancheStrategyTriggers() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         final int avalancheTimeoutMs = 100;
         flagResolver.setFlagOverride(NotificationFlags.NOTIF_AVALANCHE_TIMEOUT, avalancheTimeoutMs);
@@ -3243,7 +3228,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testAvalancheStrategyTriggers_disabledExtras() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         initAttentionHelper(flagResolver);
 
@@ -3266,7 +3250,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testAvalancheStrategyTriggers_nonAvalancheIntents() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         TestableFlagResolver flagResolver = new TestableFlagResolver();
         initAttentionHelper(flagResolver);
 

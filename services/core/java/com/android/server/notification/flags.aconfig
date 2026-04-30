@@ -9,13 +9,6 @@ flag {
 }
 
 flag {
-  name: "polite_notifications"
-  namespace: "systemui"
-  description: "This flag controls the polite notification feature"
-  bug: "270456865"
-}
-
-flag {
   name: "vibrate_while_unlocked"
   namespace: "systemui"
   description: "This flag controls the vibrate while unlocked setting of polite notifications"
