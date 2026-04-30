@@ -140,16 +140,16 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
 
         // TODO: b/498144646 - Create allowlist for policy groups, and check
         // against that instead once we have the group defined.
-        val isPackageValid = packageName.startsWith("android.app.admin.policies")
+        val isPackageValid = packageName.startsWith("android.app.admin.policy")
         // TODO: b/498144646 - Policies should be moved under the namespace
-        // android.app.admin.policies.*, remove the check of
+        // android.app.admin.policy.*, remove the check of
         // isDefinedInPolicyIdentifierClass once all policies are moved.
         if (!isDefinedInPolicyIdentifierClass(element) && !isPackageValid) {
             printError(
                 element,
                 "@PolicyDefinition can only be applied to fields in " +
                     "$policyIdentifierType or classes in " +
-                    "android.app.admin.policies.*, it was applied to a field " +
+                    "android.app.admin.policy.*, it was applied to a field " +
                     "in $enclosingType (package: $packageName).",
             )
 
