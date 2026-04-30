@@ -3586,6 +3586,12 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             // Use pending transaction if it will be applied with next vsync. This prevents the
             // same surface from being attached again due to pending reparent operations.
             mWinAnimator.destroySurfaceLocked(getPendingTransaction());
+            if (mActivityRecord != null) {
+                // Sync transaction order with ActivityRecord#commitFinishDrawing.
+                mWmService.mAnimator.mPendingState = mSyncState == SYNC_STATE_NONE
+                        ? WindowAnimator.PENDING_STATE_HAS_CHANGES
+                        : WindowAnimator.PENDING_STATE_NEED_APPLY;
+            }
         } else {
             mWinAnimator.destroySurfaceLocked(mTmpTransaction);
             mTmpTransaction.apply();
