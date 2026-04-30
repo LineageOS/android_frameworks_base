@@ -627,6 +627,7 @@ class TestPhoneWindowManager {
     void setupAssistForLaunch() {
         doNothing().when(mPhoneWindowManager).sendCloseSystemWindows();
         doReturn(true).when(mPhoneWindowManager).isUserSetupComplete();
+        doReturn(true).when(mPhoneWindowManager).isDeviceProvisioned();
         doReturn(mContext).when(mContext).createContextAsUser(any(), anyInt());
         doReturn(mSearchManager).when(mContext).getSystemService(eq(SearchManager.class));
     }
