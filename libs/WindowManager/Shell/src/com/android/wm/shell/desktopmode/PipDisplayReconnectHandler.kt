@@ -22,7 +22,6 @@ import android.graphics.Rect
 import android.util.ArrayMap
 import android.window.DisplayAreaInfo
 import com.android.internal.protolog.ProtoLog
-import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
@@ -108,10 +107,6 @@ class PipDisplayReconnectHandler(
             userId,
             reason,
         )
-        if (!Flags.enableDisplayDisconnectPip()) {
-            logV("handlePotentialReconnect: Reconnect not supported; aborting.")
-            return
-        }
         // Reconnect is handled on keyguard unlock, so don't proceed if locked.
         if (keyguardManager.isKeyguardLocked) {
             logV("handlePotentialReconnect: Keyguard is locked; aborting.")
