@@ -198,6 +198,56 @@ public class AppBindingService extends Binder {
             int userId,
             Consumer<AppServiceConnection> action,
             long timeoutMillis) {
+        if (!Flags.appBindingServiceRefinement()) {
+            dispatchAppServiceEventLegacy(finderClass, userId, action, timeoutMillis);
+            return;
+        }
+
+        synchronized (mLock) {
+            int connectionsCount = 0;
+            for (AppServiceFinder finder : mApps) {
+                if (finder.getClass() != finderClass) {
+                    continue;
+                }
+                connectionsCount +=
+                        bindConnectionsWithCallbackLocked(userId, finder, action, timeoutMillis);
+            }
+
+            if (connectionsCount == 0) {
+                mHandler.post(() -> action.accept(null));
+            }
+        }
+    }
+
+    /**
+     * Finds or creates all connections for a finder and binds them while registering the callback.
+     * Must be called while holding {@code mLock}.
+     * @return the number of connections successfully initiated or retrieved.
+     */
+    private int bindConnectionsWithCallbackLocked(
+            int userId,
+            AppServiceFinder finder,
+            Consumer<AppServiceConnection> callback,
+            long timeoutMillis) {
+        int connectionCount = 0;
+        Set<String> targetPackages = finder.getTargetPackages(userId);
+
+        for (String pkg : targetPackages) {
+            AppServiceConnection conn = getOrCreateConnectionLocked(userId, finder, pkg);
+            if (conn != null) {
+                conn.addCallback(callback, timeoutMillis);
+                conn.bind();
+                connectionCount++;
+            }
+        }
+        return connectionCount;
+    }
+
+    private void dispatchAppServiceEventLegacy(
+            Class<? extends AppServiceFinder> finderClass,
+            int userId,
+            Consumer<AppServiceConnection> action,
+            long timeoutMillis) {
         List<AppServiceConnection> serviceConnections = new ArrayList<>();
         synchronized (mLock) {
             for (int i = 0; i < mApps.size(); i++) {
@@ -224,6 +274,7 @@ public class AppBindingService extends Binder {
 
     /**
      * Get the connection bound to a specific finder or create one if it does not exist.
+     * TODO: remove on appBindingServiceRefinement cleanup
      */
     private List<AppServiceConnection> getConnectionsLocked(int userId,
             AppServiceFinder app) {
