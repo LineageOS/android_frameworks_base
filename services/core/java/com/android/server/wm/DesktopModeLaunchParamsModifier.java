@@ -36,6 +36,7 @@ import android.app.WindowConfiguration;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
+import android.provider.Settings;
 import android.util.Slog;
 import android.view.Display;
 import android.window.DesktopExperienceFlags;
@@ -495,16 +496,27 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         final boolean isAnyDeskActive = launchRootCandidateFreeform != null
                 && launchRootCandidateFreeform.mCreatedByOrganizer
                 && launchRootCandidateFreeform.getWindowingMode() == WINDOWING_MODE_FREEFORM;
-        final boolean isHomeVisible = taskDisplayArea.getDisplayContent()
-                .getTask(t -> t.isActivityTypeHome() && t.isVisibleRequested()) != null;
         if (Flags.enableDesktopFirstPolicyNoActiveDeskBugfix()) {
-            final boolean isCrossAppLaunch = activity != null
-                    && !activity.launchedFromSystemSurface();
-            if (!isAnyDeskActive && !isHomeVisible && isCrossAppLaunch) {
+            // The Setup Wizard is registered as the Home process during OOBE. But an app launched
+            // from SUW should bypass the desktop-first policy.
+            final boolean isDeviceProvisioned =
+                    Settings.Global.getInt(mContext.getContentResolver(),
+                            Settings.Global.DEVICE_PROVISIONED, 0) != 0;
+            final boolean isHomeVisible = taskDisplayArea.getDisplayContent()
+                    .getTask(t -> t.isActivityTypeHome() && t.isVisibleRequested()) != null
+                    && isDeviceProvisioned;
+            final boolean isLaunchSourceDesktopFirstEligible = activity != null
+                    && (activity.mLaunchSourceType == ActivityRecord.LAUNCH_SOURCE_TYPE_HOME
+                            && isDeviceProvisioned
+                    || activity.mLaunchSourceType == ActivityRecord.LAUNCH_SOURCE_TYPE_SYSTEMUI
+                    || activity.mLaunchSourceType == ActivityRecord.LAUNCH_SOURCE_TYPE_SYSTEM);
+            if (!isAnyDeskActive && !isHomeVisible && !isLaunchSourceDesktopFirstEligible) {
                 appendLog("desktop-first-but-fullscreen-cross-app-launch");
                 return WINDOWING_MODE_FULLSCREEN;
             }
         } else {
+            final boolean isHomeVisible = taskDisplayArea.getDisplayContent()
+                    .getTask(t -> t.isActivityTypeHome() && t.isVisibleRequested()) != null;
             if (!isAnyDeskActive && !isHomeVisible) {
                 appendLog("desktop-first-but-fullscreen-visible");
                 return WINDOWING_MODE_FULLSCREEN;

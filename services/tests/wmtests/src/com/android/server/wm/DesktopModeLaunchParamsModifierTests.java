@@ -85,6 +85,7 @@ import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.provider.Settings;
 import android.util.Size;
 import android.view.Gravity;
 import android.window.TransitionRequestInfo;
@@ -2473,6 +2474,42 @@ public class DesktopModeLaunchParamsModifierTests extends
                         ActivityOptions.makeBasic().setLaunchDisplayId(
                                 dc.getDisplayId())).calculate());
         assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_NO_ACTIVE_DESK_BUGFIX)
+    public void testCalculate_desktopFirst_inactiveDeskInvisibleHome_nonProvisioned_fullscreen() {
+        setupDesktopModeLaunchParamsModifier();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
+        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
+                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+        mActivity.mLaunchSourceType = ActivityRecord.LAUNCH_SOURCE_TYPE_HOME;
+        Settings.Global.putInt(useFakeSettingsProvider(), Settings.Global.DEVICE_PROVISIONED, 0);
+
+        assertEquals(RESULT_DONE,
+                new CalculateRequestBuilder().setActivity(mActivity).setTask(null).setOptions(
+                        ActivityOptions.makeBasic().setLaunchDisplayId(
+                                dc.getDisplayId())).calculate());
+        assertEquals(WINDOWING_MODE_FULLSCREEN, mResult.mWindowingMode);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_NO_ACTIVE_DESK_BUGFIX)
+    public void testCalculate_desktopFirst_inactiveDeskVisibleHome_nonProvisioned_fullscreen() {
+        setupDesktopModeLaunchParamsModifier();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
+        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
+                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+        final Task homeTask = createHomeTask(dc);
+        homeTask.setVisibleRequested(true);
+        Settings.Global.putInt(useFakeSettingsProvider(), Settings.Global.DEVICE_PROVISIONED, 0);
+        mActivity.mLaunchSourceType = ActivityRecord.LAUNCH_SOURCE_TYPE_APPLICATION;
+
+        assertEquals(RESULT_DONE,
+                new CalculateRequestBuilder().setTask(null).setOptions(
+                        ActivityOptions.makeBasic().setLaunchDisplayId(
+                                dc.getDisplayId())).calculate());
+        assertEquals(WINDOWING_MODE_FULLSCREEN, mResult.mWindowingMode);
     }
 
     @Test
