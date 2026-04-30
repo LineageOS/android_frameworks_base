@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -321,6 +322,9 @@ constructor(
             val viewRootImpl = LocalView.current.viewRootImpl
             val drawable = remember {
                 viewRootImpl.createBackgroundBlurDrawable().apply { setBlurRadius(0) }
+            }
+            DisposableEffect(Unit) {
+                onDispose { drawable.setBlurRadius(0) }
             }
             val cornerRadius = dimensionResource(R.dimen.keyguard_affordance_fixed_height)
             val blurRadius = dimensionResource(R.dimen.keyguard_shortcuts_blur_radius)
