@@ -136,10 +136,42 @@ private:
     jobject mCornerRadiiCallbackObject;
 };
 
+static BLASTBufferQueue::PerformOnJVMAttachedThread createPerformThunk(JNIEnv* env) {
+    JavaVM* vm = nullptr;
+    env->GetJavaVM(&vm);
+    return [vm](std::function<void()> func, std::binary_semaphore& semaphore) {
+        JNIEnv* env = nullptr;
+        bool shouldDetach = false;
+
+        if (vm->GetEnv((void**)&env, JNI_VERSION_1_4) != JNI_OK) {
+            if (vm->AttachCurrentThread(&env, nullptr) == JNI_OK) {
+                shouldDetach = true;
+            } else {
+                ALOGE("Failed to attach current thread to JVM in BBQ JNI perform thunk");
+                env = nullptr;
+            }
+        }
+
+        if (env != nullptr) {
+            func();
+
+            if (shouldDetach) {
+                vm->DetachCurrentThread();
+            }
+        } else {
+            ALOGE("Unable to attach current thread to JVM in BBQ JNI perform thunk");
+        }
+
+        semaphore.release();
+    };
+}
+
+
 static jlong nativeCreate(JNIEnv* env, jclass clazz, jstring jName,
                           jboolean updateDestinationFrame) {
     ScopedUtfChars name(env, jName);
     sp<BLASTBufferQueue> queue = sp<BLASTBufferQueue>::make(name.c_str(), updateDestinationFrame);
+    queue->setPerformOnJVMAttachedThread(createPerformThunk(env));
     queue->incStrong((void*)nativeCreate);
     return reinterpret_cast<jlong>(queue.get());
 }

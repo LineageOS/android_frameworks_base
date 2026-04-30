@@ -69,6 +69,12 @@ public class BLASTBufferQueueTest {
         });
     }
 
+    private static native void nativeCallTransactionHangCallbackFromUnattachedThread(long ptr);
+
+    private static native void nativeCallTransactionReadyCallbackFromUnattachedThread(long ptr);
+
+    private static native void nativeDestroyOnUnattachedThread(long ptr);
+
     private static native long nativeGetBBQSurfaceControl(long ptr);
 
     private static native boolean nativeGetUpdateDestinationFrame(long ptr);
@@ -302,6 +308,37 @@ public class BLASTBufferQueueTest {
     }
 
     @Test
+    public void testDestroyOnUnattachedThread() throws Exception {
+        TestBBQImpl bbq = getTestBBQImpl("testDestroyOnUnattachedThread", false);
+
+        // Passing any local Java Binder object into the BBQ (like this token) causes the native
+        // BBQ to hold a strong reference to a JavaBBinderExt. If the final strong reference to the
+        // BBQ is dropped on an unattached thread, the ~JavaBBinderExt destructor will run on that
+        // unattached thread.
+        bbq.getBbq().setApplyToken(new android.os.Binder());
+
+        // This is also true for callbacks
+        bbq.getBbq().setTransactionHangCallback(new ITransactionHangCallback.Stub() {
+            @Override
+            public void onTransactionHang(String reason) {}
+        });
+
+        bbq.getBbq()
+                .syncNextTransaction(
+                        true /* acquireSingleBuffer */,
+                        new ITransactionReadyCallback.Stub() {
+                            @Override
+                            public void onTransactionReady(
+                                    SurfaceControl.Transaction transaction) {}
+                        });
+
+        nativeDestroyOnUnattachedThread(bbq.getNativeObject());
+
+        // We don't call bbq.destroy() here because it was already destroyed on the
+        // unattached thread
+    }
+
+    @Test
     public void testCreateUpdateDestinationFrame() {
         TestBBQImpl bbq = getTestBBQImpl("testCreateUpdateDestinationFrame", true);
         assertTrue(nativeGetUpdateDestinationFrame(bbq.getNativeObject()));
@@ -419,6 +456,31 @@ public class BLASTBufferQueueTest {
     }
 
     @Test
+    public void testCallTransactionHangCallbackFromUnattachedThread()
+            throws InterruptedException, RemoteException {
+        if (mType == BLASTBufferQueueType.AIDL) {
+            // setTransactionHangCallback is not available in AIDL mode
+            return;
+        }
+
+        TestBBQImpl bbq =
+                getTestBBQImpl("testCallTransactionHangCallbackFromUnattachedThread", false);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        ITransactionHangCallback callback = new ITransactionHangCallback.Stub() {
+            @Override
+            public void onTransactionHang(String reason) {
+                latch.countDown();
+            }
+        };
+        bbq.setTransactionHangCallback(callback);
+
+        nativeCallTransactionHangCallbackFromUnattachedThread(bbq.getNativeObject());
+
+        assertTrue("Transaction hang callback not invoked", latch.await(1, TimeUnit.SECONDS));
+    }
+
+    @Test
     public void testSyncNextTransactionCallback() throws InterruptedException, RemoteException {
         TestBBQImpl bbq = getTestBBQImpl("testSyncNextTransactionCallback", false);
         SurfaceControl sc =
@@ -459,6 +521,28 @@ public class BLASTBufferQueueTest {
 
         sc.release();
         bbq.destroy();
+    }
+
+    @Test
+    public void testCallTransactionReadyCallbackFromUnattachedThread()
+            throws InterruptedException, RemoteException {
+        TestBBQImpl bbq =
+                getTestBBQImpl("testCallTransactionReadyCallbackFromUnattachedThread", false);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        ITransactionReadyCallback callback = new ITransactionReadyCallback.Stub() {
+            @Override
+            public void onTransactionReady(SurfaceControl.Transaction transaction) {
+                mReceivedTransaction = transaction;
+                latch.countDown();
+            }
+        };
+
+        assertTrue(bbq.syncNextTransaction(true /* acquireSingleBuffer */, callback));
+
+        nativeCallTransactionReadyCallbackFromUnattachedThread(bbq.getNativeObject());
+
+        assertTrue("Transaction ready callback not invoked", latch.await(1, TimeUnit.SECONDS));
     }
 
     @Test

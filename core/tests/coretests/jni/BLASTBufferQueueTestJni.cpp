@@ -50,7 +50,7 @@ public:
     static void triggerTransactionHangCallback(const sp<BLASTBufferQueue>& bbq,
                                                const std::string& reason) {
         if (bbq->mState.transactionHangCallback) {
-             bbq->mState.transactionHangCallback->onTransactionHang(String16(reason.c_str()));
+            bbq->callTransactionHangCallback(*bbq->mState.transactionHangCallback, reason);
         }
     }
 
@@ -58,7 +58,7 @@ public:
                                                 const SurfaceComposerClient::Transaction& t) {
         std::lock_guard lock(bbq->mMutex);
         if (bbq->mState.transactionReadyCallback) {
-            bbq->mState.transactionReadyCallback->onTransactionReady(t);
+            bbq->callTransactionReadyCallback(*bbq->mState.transactionReadyCallback, t);
         }
     }
 
@@ -92,6 +92,50 @@ public:
         return false;
     }
 };
+
+static void nativeCallTransactionHangCallbackFromUnattachedThread(JNIEnv* /* env */,
+                                                                   jclass /* clazz */,
+                                                                   jlong bbqPtr) {
+    if (bbqPtr == 0) {
+        return;
+    }
+
+    auto bbq = sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(bbqPtr));
+
+    std::thread unattachedThread([bbq]() {
+        BLASTBufferQueueTestHelper::triggerTransactionHangCallback(bbq, "Test hang reason");
+    });
+    unattachedThread.join();
+}
+
+static void nativeCallTransactionReadyCallbackFromUnattachedThread(JNIEnv* /* env */,
+                                                                   jclass /* clazz */,
+                                                                   jlong bbqPtr) {
+    if (bbqPtr == 0) {
+        return;
+    }
+
+    auto bbq = reinterpret_cast<BLASTBufferQueue*>(bbqPtr);
+
+    std::thread unattachedThread([bbq]() {
+        SurfaceComposerClient::Transaction transaction;
+        BLASTBufferQueueTestHelper::triggerTransactionReadyCallback(bbq, transaction);
+    });
+    unattachedThread.join();
+}
+
+static void nativeDestroyOnUnattachedThread(JNIEnv* /* env */, jclass /* clazz */, jlong bbqPtr) {
+    if (bbqPtr == 0) {
+        return;
+    }
+
+    auto bbq = reinterpret_cast<BLASTBufferQueue*>(bbqPtr);
+
+    std::thread unattachedThread([bbq]() {
+        bbq->decStrong((void*)nativeDestroyOnUnattachedThread);
+    });
+    unattachedThread.join();
+}
 
 static jlong nativeGetBBQSurfaceControl(JNIEnv* /* env */, jclass, jlong bbqPtr) {
     if (bbqPtr == 0) {
@@ -245,6 +289,11 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */)
     }
 
     const JNINativeMethod methodTable[] = {
+            {"nativeCallTransactionHangCallbackFromUnattachedThread", "(J)V",
+             (void*)nativeCallTransactionHangCallbackFromUnattachedThread},
+            {"nativeCallTransactionReadyCallbackFromUnattachedThread", "(J)V",
+             (void*)nativeCallTransactionReadyCallbackFromUnattachedThread},
+            {"nativeDestroyOnUnattachedThread", "(J)V", (void*)nativeDestroyOnUnattachedThread},
             {"nativeGetBBQSurfaceControl", "(J)J", (void*)nativeGetBBQSurfaceControl},
             {"nativeGetUpdateDestinationFrame", "(J)Z", (void*)nativeGetUpdateDestinationFrame},
             {"nativeHasTransactionReadyCallback", "(J)Z", (void*)nativeHasTransactionReadyCallback},
