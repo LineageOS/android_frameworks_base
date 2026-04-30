@@ -60,4 +60,39 @@ abstract class ResizeAppScenarioTestBase(rotation: Rotation = Rotation.ROTATION_
             .that(finalBounds.bottom)
             .isEqualTo(initialBounds.bottom)
     }
+
+    /** Assert that the app window has resized properly according to the swipe changes. */
+    fun assertWindowResizedFromTopLeft(
+        initialBounds: Rect,
+        finalBounds: Rect,
+        horizontalChange: Int,
+        verticalChange: Int,
+    ) {
+        if (horizontalChange < 0) {
+            assertWithMessage("Window width should have increased")
+                .that(finalBounds.width())
+                .isGreaterThan(initialBounds.width())
+        } else if (horizontalChange > 0) {
+            assertWithMessage("Window width should have decreased")
+                .that(finalBounds.width())
+                .isLessThan(initialBounds.width())
+        }
+
+        if (verticalChange < 0) {
+            assertWithMessage("Window height should have increased")
+                .that(finalBounds.height())
+                .isGreaterThan(initialBounds.height())
+        } else if (verticalChange > 0) {
+            assertWithMessage("Window height should have decreased")
+                .that(finalBounds.height())
+                .isLessThan(initialBounds.height())
+        }
+
+        assertWithMessage("Window right position should remain same")
+            .that(finalBounds.right)
+            .isEqualTo(initialBounds.right)
+        assertWithMessage("Window bottom position should remain same")
+            .that(finalBounds.bottom)
+            .isEqualTo(initialBounds.bottom)
+    }
 }
