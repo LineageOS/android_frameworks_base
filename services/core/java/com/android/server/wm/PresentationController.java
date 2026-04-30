@@ -26,6 +26,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.display.DisplayManager;
 import android.util.SparseArray;
+import android.view.Display;
 import android.view.WindowManager.LayoutParams.WindowType;
 
 import com.android.internal.protolog.ProtoLog;
@@ -106,9 +107,17 @@ class PresentationController implements DisplayManager.DisplayListener {
             return false;
         }
 
-        if (!displayContent.getDisplay().isPublicPresentation()) {
+        final Display display = displayContent.getDisplay();
+        if (!display.isPublicPresentation()) {
             // A normal presentation is allowed only on a display with the presentation flag.
             return false;
+        }
+
+        if ((display.getFlags() & Display.FLAG_REAR) != 0) {
+            // Presenting on rear displays have been common even before desktop experiences have
+            // emerged, so we need to keep the same behavior by not applying the below dynamic
+            // policies to prevent app-compat issues.
+            return true;
         }
 
         // All the legacy static policies related to window types and presentation flags have
