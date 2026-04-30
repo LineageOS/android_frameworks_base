@@ -198,7 +198,7 @@ class AppCompatSizeCompatModePolicy {
         }
         final AppCompatAspectRatioOverrides aspectRatioOverrides =
                 mActivityRecord.mAppCompatController.getAspectRatioOverrides();
-        if (mActivityRecord.isUniversalResizeable()
+        if (mActivityRecord.isUniversalResizeableWithoutForceNonResize()
                 || aspectRatioOverrides.isSystemOverrideToFullscreenEnabled()) {
             clearSizeCompatModeAttributes();
             clearOverrideConfiguration();

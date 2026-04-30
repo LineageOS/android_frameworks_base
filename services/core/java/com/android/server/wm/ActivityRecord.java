@@ -3305,9 +3305,14 @@ final class ActivityRecord extends WindowToken {
         return mAtmService.mForceResizableActivities
                 || ActivityInfo.isResizeableMode(info.resizeMode)
                 || info.supportsPictureInPicture()
-                || isUniversalResizeable()
+                || isUniversalResizeableWithoutForceNonResize()
                 // If the activity can be embedded, it should inherit the bounds of task fragment.
                 || isEmbedded();
+    }
+
+    boolean isUniversalResizeableWithoutForceNonResize() {
+        return isUniversalResizeable() && !mAppCompatController.getResizeOverrides()
+                .shouldOverrideForceNonResizeApp();
     }
 
     /** @return whether this activity is non-resizeable but is forced to be resizable. */
