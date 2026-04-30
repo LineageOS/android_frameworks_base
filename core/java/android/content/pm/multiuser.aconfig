@@ -352,6 +352,13 @@ flag {
 }
 
 flag {
+    name: "hsu_denied_location"
+    namespace: "multiuser"
+    description: "Headless System User does not have a location permission"
+    bug: "364709591"
+}
+
+flag {
     name: "hsu_app_management"
     namespace: "multiuser"
     description: "Enables managing apps installed on the headless system user (User 0) from the Settings app"

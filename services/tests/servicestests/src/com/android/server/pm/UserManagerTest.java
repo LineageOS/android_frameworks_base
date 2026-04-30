@@ -48,6 +48,7 @@ import android.os.IpcDataCache;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Postsubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -1703,6 +1704,34 @@ public final class UserManagerTest {
 
         assertWithMessage("Newly created profile should be associated with the current user")
                 .that(mUserManager.hasRestrictedProfiles()).isTrue();
+    }
+
+    /**
+     * Tests that the headless system user explicitly has location denied, since it is currently
+     * believed that it should always have it.
+     * (We don't just check whatever the UserTypeDetails records, since we want to check that those
+     * values themselves were not changed.)
+     */
+    @SmallTest
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_HSU_DENIED_LOCATION)
+    public void testHeadlessSystemUserLocationDenied() {
+        assumeTrue("Test is only applicable to Headless System User Mode devices",
+                UserManager.isHeadlessSystemUserMode());
+
+        final Bundle restrictions = mUserManager.getUserRestrictions(UserHandle.SYSTEM);
+        assertWithMessage("Headless system user should have DISALLOW_SHARE_LOCATION restriction")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_SHARE_LOCATION))
+                .isTrue();
+
+        final int locationMode = Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.LOCATION_MODE,
+                Settings.Secure.LOCATION_MODE_HIGH_ACCURACY,
+                UserHandle.USER_SYSTEM);
+        assertWithMessage("Headless system user should have LOCATION_MODE set to OFF")
+                .that(locationMode)
+                .isEqualTo(Settings.Secure.LOCATION_MODE_OFF);
     }
 
     @MediumTest
