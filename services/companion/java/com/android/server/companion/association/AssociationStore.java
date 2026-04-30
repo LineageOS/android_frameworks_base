@@ -248,6 +248,23 @@ public class AssociationStore {
         }
     }
 
+    /**
+     * Update an Association by filtering a device id.
+     */
+    public void updateAssociationByDeviceId(int userId, @NonNull DeviceId deviceId,
+            @NonNull UnaryOperator<AssociationInfo> updater) {
+        synchronized (mLock) {
+            AssociationInfo current = getAssociationByDeviceId(
+                    userId, deviceId);
+            if (current == null) {
+                throw new IllegalArgumentException(
+                        "Association is not found for DeviceId=(" + deviceId + ")"
+                );
+            }
+            updateAssociation(current, updater.apply(current));
+        }
+    }
+
     private void updateAssociation(@NonNull AssociationInfo current,
             @NonNull AssociationInfo updated) {
         Slog.i(TAG, "Updating new association=[" + updated + "]...");

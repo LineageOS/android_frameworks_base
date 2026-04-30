@@ -277,7 +277,7 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
                 return;
             }
 
-            mAssociationStore.updateAssociation(associationId,
+            mAssociationStore.updateAssociationByDeviceId(userId, deviceId,
                     a -> (new AssociationInfo.Builder(a))
                             .setPackagesToNotify(packagesToNotify)
                             .build());
@@ -390,17 +390,22 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
                 );
             }
 
-            final List<String> packagesToNotify =
-                    new ArrayList<>(associationInfo.getPackagesToNotify());
-            if (packagesToNotify != null && packagesToNotify.contains(packageName)) {
+            List<String> packagesToNotify;
+            if (associationInfo.getPackagesToNotify() != null) {
+                packagesToNotify = new ArrayList<>(associationInfo.getPackagesToNotify());
+            } else {
+                packagesToNotify = new ArrayList<>();
+            }
+
+            if (packagesToNotify.contains(packageName)) {
                 packagesToNotify.remove(packageName);
                 if (packagesToNotify.isEmpty()) {
-                    mAssociationStore.updateAssociation(associationInfo.getId(),
+                    mAssociationStore.updateAssociationByDeviceId(userId, deviceId,
                             a -> (new AssociationInfo.Builder(a))
                                     .setPackagesToNotify(null)
                                     .build());
                 } else {
-                    mAssociationStore.updateAssociation(associationInfo.getId(),
+                    mAssociationStore.updateAssociationByDeviceId(userId, deviceId,
                             a -> (new AssociationInfo.Builder(a))
                                     .setPackagesToNotify(packagesToNotify)
                                     .build());
