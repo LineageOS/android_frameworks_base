@@ -359,7 +359,7 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
                 .isEqualTo(AuthenticationResult.SUCCEEDED)
         } else {
             keyguardRepository.setHasTrust(true)
+            advanceTimeBy(UNLOCKED_DELAY_MS * 2) // wait for unlocked delay
         }
-        advanceTimeBy(UNLOCKED_DELAY_MS * 2) // wait for unlocked delay
     }
 }
