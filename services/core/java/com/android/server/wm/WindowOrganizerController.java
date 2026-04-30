@@ -656,11 +656,17 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
      * that doesn't mean they should all be manipulable by other processes. This will filter out
      * (and warn about) any containers that are not organized.
      */
-    private void sanitizeTransaction(@NonNull WindowContainerTransaction t) {
+    private void sanitizeTransaction(
+            @NonNull WindowContainerTransaction t, @NonNull CallerInfo caller) {
         final Iterator<Map.Entry<IBinder, WindowContainerTransaction.Change>> entries =
                 t.getChanges().entrySet().iterator();
         while (entries.hasNext()) {
             final Map.Entry<IBinder, WindowContainerTransaction.Change> entry = entries.next();
+            final SurfaceControl.Transaction boundsChangeTx =
+                    entry.getValue().getBoundsChangeTransaction();
+            if (boundsChangeTx != null) {
+                boundsChangeTx.sanitize(caller.mPid, caller.mUid);
+            }
             final WindowContainer wc = WindowContainer.fromBinder(entry.getKey());
             if (wc == null || wc.isOrganized()) continue;
             final String report = "Attempting to externally change a non-organized container: "
@@ -704,7 +710,7 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
             @NonNull ActionChain chain, @NonNull CallerInfo caller) {
         int effects = TRANSACT_EFFECTS_NONE;
         ProtoLog.v(WM_DEBUG_WINDOW_ORGANIZER, "Apply window transaction, syncId=%d", syncId);
-        sanitizeTransaction(t);
+        sanitizeTransaction(t, caller);
         mService.deferWindowLayout();
         mService.mTaskSupervisor.beginDeferResume();
         boolean deferResume = true;
