@@ -32,12 +32,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * Handles sectioning for foreground service notifications. Puts non-min colorized foreground
- * service notifications into the FGS section. See [NotifCoordinators] for section ordering
- * priority.
+ * Handles sectioning for various kinds of ongoing notifications. This includes:
+ * - Non-min colorized foreground service notifications
+ * - Promoted ongoing notifications
+ *
+ * See [NotifCoordinators] for section ordering priority.
  */
 @CoordinatorScope
-class ColorizedFgsCoordinator
+class OngoingNotifsCoordinator
 @Inject
 constructor(
     @Application private val mainScope: CoroutineScope,
@@ -63,9 +65,12 @@ constructor(
             }
         }
 
-    /** Puts colorized foreground service and call notifications into its own section. */
+    /**
+     * Puts foreground service notifications and promoted ongoing notifications into their own
+     * section.
+     */
     val sectioner =
-        object : NotifSectioner("ColorizedSectioner", BUCKET_FOREGROUND_SERVICE) {
+        object : NotifSectioner("OngoingSectioner", BUCKET_FOREGROUND_SERVICE) {
             override fun isInSection(entry: PipelineEntry): Boolean {
                 val notifEntry = entry.asListEntry()?.representativeEntry ?: return false
 
@@ -107,7 +112,7 @@ constructor(
     }
 
     companion object {
-        /** Determines if the given notification is a colorized or call notification */
+        /** Determines if the given notification is an ongoing notification of some sort. */
         fun NotificationEntry.isRichOngoing(): Boolean {
             return this.isPromotedOngoing || isColorizedForegroundService() || isCall()
         }
