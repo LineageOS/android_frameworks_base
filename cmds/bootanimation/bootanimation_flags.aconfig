@@ -21,5 +21,8 @@ flag {
     namespace: "systemui"
     description: "Enable multi-threaded image decoding for lower-latency playback."
     bug: "505499734"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
