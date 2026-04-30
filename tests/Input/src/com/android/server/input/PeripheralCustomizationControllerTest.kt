@@ -100,9 +100,7 @@ class PeripheralCustomizationControllerTest {
     fun testAddPeripheralCustomization_keyToSystemAction() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger =
-            CustomizationTrigger.createTriggerForKey(
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1
-            )
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
         val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
@@ -141,9 +139,7 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputManager.getInputDevice(TEST_DEVICE_ID_2)).thenReturn(mInputDevice2)
 
         val trigger =
-            CustomizationTrigger.createTriggerForKey(
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F2
-            )
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2)
         val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
@@ -176,9 +172,7 @@ class PeripheralCustomizationControllerTest {
     @Test
     fun testAddPeripheralCustomization_deviceNotConnected_throwsException() {
         val trigger =
-            CustomizationTrigger.createTriggerForKey(
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1
-            )
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
         val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         assertThrows(IllegalArgumentException::class.java) {
@@ -215,9 +209,7 @@ class PeripheralCustomizationControllerTest {
     fun testAddPeripheralCustomization_keyNotPresentOnDevice_throwsException() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(false))
         val trigger =
-            CustomizationTrigger.createTriggerForKey(
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1
-            )
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
         val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         assertThrows(IllegalArgumentException::class.java) {
@@ -239,7 +231,7 @@ class PeripheralCustomizationControllerTest {
             mPeripheralCustomizationController.isKeyAllowedForCustomization(
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1,
+                CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1,
             )
         assertTrue(isAllowed)
     }
@@ -263,7 +255,7 @@ class PeripheralCustomizationControllerTest {
             mPeripheralCustomizationController.isKeyAllowedForCustomization(
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
-                CustomizationTrigger.CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1,
+                CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1,
             )
         assertFalse(isAllowed)
     }

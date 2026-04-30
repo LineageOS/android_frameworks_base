@@ -47,117 +47,172 @@ public final class CustomizationTrigger {
     public @interface TriggerType {
     }
 
+    /** Customizable Key code: F1 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F1 = KeyEvent.KEYCODE_F1;
+    /** Customizable Key code: F2 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F2 = KeyEvent.KEYCODE_F2;
+    /** Customizable Key code: F3 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F3 = KeyEvent.KEYCODE_F3;
+    /** Customizable Key code: F4 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F4 = KeyEvent.KEYCODE_F4;
+    /** Customizable Key code: F5 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F5 = KeyEvent.KEYCODE_F5;
+    /** Customizable Key code: F6 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F6 = KeyEvent.KEYCODE_F6;
+    /** Customizable Key code: F7 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F7 = KeyEvent.KEYCODE_F7;
+    /** Customizable Key code: F8 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F8 = KeyEvent.KEYCODE_F8;
+    /** Customizable Key code: F9 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F9 = KeyEvent.KEYCODE_F9;
+    /** Customizable Key code: F10 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F10 = KeyEvent.KEYCODE_F10;
+    /** Customizable Key code: F11 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F11 = KeyEvent.KEYCODE_F11;
+    /** Customizable Key code: F12 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F12 = KeyEvent.KEYCODE_F12;
+    /** Customizable Key code: F13 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F13 = KeyEvent.KEYCODE_F13;
+    /** Customizable Key code: F14 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F14 = KeyEvent.KEYCODE_F14;
+    /** Customizable Key code: F15 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F15 = KeyEvent.KEYCODE_F15;
+    /** Customizable Key code: F16 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F16 = KeyEvent.KEYCODE_F16;
+    /** Customizable Key code: F17 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F17 = KeyEvent.KEYCODE_F17;
+    /** Customizable Key code: F18 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F18 = KeyEvent.KEYCODE_F18;
+    /** Customizable Key code: F19 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F19 = KeyEvent.KEYCODE_F19;
+    /** Customizable Key code: F20 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F20 = KeyEvent.KEYCODE_F20;
+    /** Customizable Key code: F21 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F21 = KeyEvent.KEYCODE_F21;
+    /** Customizable Key code: F22 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F22 = KeyEvent.KEYCODE_F22;
+    /** Customizable Key code: F23 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F23 = KeyEvent.KEYCODE_F23;
+    /** Customizable Key code: F24 key. */
+    public static final int CUSTOMIZABLE_KEYCODE_F24 = KeyEvent.KEYCODE_F24;
+    /** Customizable Key code: Assist key. */
+    public static final int CUSTOMIZABLE_KEYCODE_ASSIST = KeyEvent.KEYCODE_ASSIST;
+    /** Customizable Key code: Back key. */
+    public static final int CUSTOMIZABLE_KEYCODE_BACK = KeyEvent.KEYCODE_BACK;
+    /** Customizable Key code: Bookmark key. */
+    public static final int CUSTOMIZABLE_KEYCODE_BOOKMARK = KeyEvent.KEYCODE_BOOKMARK;
+    /** Customizable Key code: Brightness Down key. */
+    public static final int CUSTOMIZABLE_KEYCODE_BRIGHTNESS_DOWN = KeyEvent.KEYCODE_BRIGHTNESS_DOWN;
+    /** Customizable Key code: Brightness Up key. */
+    public static final int CUSTOMIZABLE_KEYCODE_BRIGHTNESS_UP = KeyEvent.KEYCODE_BRIGHTNESS_UP;
+    /** Customizable Key code: Calculator key. */
+    public static final int CUSTOMIZABLE_KEYCODE_CALCULATOR = KeyEvent.KEYCODE_CALCULATOR;
+    /** Customizable Key code: Calendar key. */
+    public static final int CUSTOMIZABLE_KEYCODE_CALENDAR = KeyEvent.KEYCODE_CALENDAR;
+    /** Customizable Key code: Camera key. */
+    public static final int CUSTOMIZABLE_KEYCODE_CAMERA = KeyEvent.KEYCODE_CAMERA;
+    /** Customizable Key code: Contacts key. */
+    public static final int CUSTOMIZABLE_KEYCODE_CONTACTS = KeyEvent.KEYCODE_CONTACTS;
+    /** Customizable Key code: Dictate key. */
+    public static final int CUSTOMIZABLE_KEYCODE_DICTATE = KeyEvent.KEYCODE_DICTATE;
+    /** Customizable Key code: Envelope key. */
+    public static final int CUSTOMIZABLE_KEYCODE_ENVELOPE = KeyEvent.KEYCODE_ENVELOPE;
+    /** Customizable Key code: Explorer key. */
+    public static final int CUSTOMIZABLE_KEYCODE_EXPLORER = KeyEvent.KEYCODE_EXPLORER;
+    /** Customizable Key code: Forward key. */
+    public static final int CUSTOMIZABLE_KEYCODE_FORWARD = KeyEvent.KEYCODE_FORWARD;
+    /** Customizable Key code: Full Screen key. */
+    public static final int CUSTOMIZABLE_KEYCODE_FULLSCREEN = KeyEvent.KEYCODE_FULLSCREEN;
+    /** Customizable Key code: Eject key. */
+    public static final int CUSTOMIZABLE_KEYCODE_MEDIA_EJECT = KeyEvent.KEYCODE_MEDIA_EJECT;
+    /** Customizable Key code: Next Media key. */
+    public static final int CUSTOMIZABLE_KEYCODE_MEDIA_NEXT = KeyEvent.KEYCODE_MEDIA_NEXT;
+    /** Customizable Key code: Play/Pause Media key. */
+    public static final int CUSTOMIZABLE_KEYCODE_MEDIA_PLAY_PAUSE =
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+    /** Customizable Key code: Previous Media key. */
+    public static final int CUSTOMIZABLE_KEYCODE_MEDIA_PREVIOUS = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+    /** Customizable Key code: Stop Media key. */
+    public static final int CUSTOMIZABLE_KEYCODE_MEDIA_STOP = KeyEvent.KEYCODE_MEDIA_STOP;
+    /** Customizable Key code: Menu key. */
+    public static final int CUSTOMIZABLE_KEYCODE_MENU = KeyEvent.KEYCODE_MENU;
+    /** Customizable Key code: Home key. */
+    public static final int CUSTOMIZABLE_KEYCODE_MOVE_HOME = KeyEvent.KEYCODE_MOVE_HOME;
+    /** Customizable Key code: Music key. */
+    public static final int CUSTOMIZABLE_KEYCODE_MUSIC = KeyEvent.KEYCODE_MUSIC;
+    /** Customizable Key code: New key. */
+    public static final int CUSTOMIZABLE_KEYCODE_NEW = KeyEvent.KEYCODE_NEW;
+    /** Customizable Key code: Screenshot key. */
+    public static final int CUSTOMIZABLE_KEYCODE_SCREENSHOT = KeyEvent.KEYCODE_SCREENSHOT;
+    /** Customizable Key code: Search key. */
+    public static final int CUSTOMIZABLE_KEYCODE_SEARCH = KeyEvent.KEYCODE_SEARCH;
+    /** Customizable Key code: System Request / Print Screen key. */
+    public static final int CUSTOMIZABLE_KEYCODE_SYSRQ = KeyEvent.KEYCODE_SYSRQ;
+    /** Customizable Key code: Volume Down key. */
+    public static final int CUSTOMIZABLE_KEYCODE_VOLUME_DOWN = KeyEvent.KEYCODE_VOLUME_DOWN;
+    /** Customizable Key code: Volume Mute key. */
+    public static final int CUSTOMIZABLE_KEYCODE_VOLUME_MUTE = KeyEvent.KEYCODE_VOLUME_MUTE;
+    /** Customizable Key code: Volume Up key. */
+    public static final int CUSTOMIZABLE_KEYCODE_VOLUME_UP = KeyEvent.KEYCODE_VOLUME_UP;
+
     /** @hide */
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CUSTOMIZABLE_KEYCODE_"}, value = {
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F1,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F2,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F3,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F4,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F5,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F6,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F7,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F8,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F9,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F10,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F11,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F12,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F13,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F14,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F15,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F16,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F17,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F18,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F19,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F20,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F21,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F22,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F23,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_F24,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_ASSIST,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_BACK,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_BOOKMARK,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_BRIGHTNESS_DOWN,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_BRIGHTNESS_UP,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_CALCULATOR,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_CALENDAR,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_CAMERA,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_CONTACTS,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_DICTATE,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_ENVELOPE,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_EXPLORER,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_FORWARD,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_FULLSCREEN,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_MEDIA_EJECT,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_MEDIA_NEXT,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_MEDIA_PLAY_PAUSE,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_MEDIA_PREVIOUS,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_MEDIA_STOP,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_MENU,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_MOVE_HOME,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_MUSIC,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_NEW,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_SCREENSHOT,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_SEARCH,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_SYSRQ,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_VOLUME_DOWN,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_VOLUME_MUTE,
-            CustomizableKeyCode.CUSTOMIZABLE_KEYCODE_VOLUME_UP
+            CUSTOMIZABLE_KEYCODE_F1,
+            CUSTOMIZABLE_KEYCODE_F2,
+            CUSTOMIZABLE_KEYCODE_F3,
+            CUSTOMIZABLE_KEYCODE_F4,
+            CUSTOMIZABLE_KEYCODE_F5,
+            CUSTOMIZABLE_KEYCODE_F6,
+            CUSTOMIZABLE_KEYCODE_F7,
+            CUSTOMIZABLE_KEYCODE_F8,
+            CUSTOMIZABLE_KEYCODE_F9,
+            CUSTOMIZABLE_KEYCODE_F10,
+            CUSTOMIZABLE_KEYCODE_F11,
+            CUSTOMIZABLE_KEYCODE_F12,
+            CUSTOMIZABLE_KEYCODE_F13,
+            CUSTOMIZABLE_KEYCODE_F14,
+            CUSTOMIZABLE_KEYCODE_F15,
+            CUSTOMIZABLE_KEYCODE_F16,
+            CUSTOMIZABLE_KEYCODE_F17,
+            CUSTOMIZABLE_KEYCODE_F18,
+            CUSTOMIZABLE_KEYCODE_F19,
+            CUSTOMIZABLE_KEYCODE_F20,
+            CUSTOMIZABLE_KEYCODE_F21,
+            CUSTOMIZABLE_KEYCODE_F22,
+            CUSTOMIZABLE_KEYCODE_F23,
+            CUSTOMIZABLE_KEYCODE_F24,
+            CUSTOMIZABLE_KEYCODE_ASSIST,
+            CUSTOMIZABLE_KEYCODE_BACK,
+            CUSTOMIZABLE_KEYCODE_BOOKMARK,
+            CUSTOMIZABLE_KEYCODE_BRIGHTNESS_DOWN,
+            CUSTOMIZABLE_KEYCODE_BRIGHTNESS_UP,
+            CUSTOMIZABLE_KEYCODE_CALCULATOR,
+            CUSTOMIZABLE_KEYCODE_CALENDAR,
+            CUSTOMIZABLE_KEYCODE_CAMERA,
+            CUSTOMIZABLE_KEYCODE_CONTACTS,
+            CUSTOMIZABLE_KEYCODE_DICTATE,
+            CUSTOMIZABLE_KEYCODE_ENVELOPE,
+            CUSTOMIZABLE_KEYCODE_EXPLORER,
+            CUSTOMIZABLE_KEYCODE_FORWARD,
+            CUSTOMIZABLE_KEYCODE_FULLSCREEN,
+            CUSTOMIZABLE_KEYCODE_MEDIA_EJECT,
+            CUSTOMIZABLE_KEYCODE_MEDIA_NEXT,
+            CUSTOMIZABLE_KEYCODE_MEDIA_PLAY_PAUSE,
+            CUSTOMIZABLE_KEYCODE_MEDIA_PREVIOUS,
+            CUSTOMIZABLE_KEYCODE_MEDIA_STOP,
+            CUSTOMIZABLE_KEYCODE_MENU,
+            CUSTOMIZABLE_KEYCODE_MOVE_HOME,
+            CUSTOMIZABLE_KEYCODE_MUSIC,
+            CUSTOMIZABLE_KEYCODE_NEW,
+            CUSTOMIZABLE_KEYCODE_SCREENSHOT,
+            CUSTOMIZABLE_KEYCODE_SEARCH,
+            CUSTOMIZABLE_KEYCODE_SYSRQ,
+            CUSTOMIZABLE_KEYCODE_VOLUME_DOWN,
+            CUSTOMIZABLE_KEYCODE_VOLUME_MUTE,
+            CUSTOMIZABLE_KEYCODE_VOLUME_UP
     })
     public @interface CustomizableKeyCode {
-        int CUSTOMIZABLE_KEYCODE_F1 = KeyEvent.KEYCODE_F1;
-        int CUSTOMIZABLE_KEYCODE_F2 = KeyEvent.KEYCODE_F2;
-        int CUSTOMIZABLE_KEYCODE_F3 = KeyEvent.KEYCODE_F3;
-        int CUSTOMIZABLE_KEYCODE_F4 = KeyEvent.KEYCODE_F4;
-        int CUSTOMIZABLE_KEYCODE_F5 = KeyEvent.KEYCODE_F5;
-        int CUSTOMIZABLE_KEYCODE_F6 = KeyEvent.KEYCODE_F6;
-        int CUSTOMIZABLE_KEYCODE_F7 = KeyEvent.KEYCODE_F7;
-        int CUSTOMIZABLE_KEYCODE_F8 = KeyEvent.KEYCODE_F8;
-        int CUSTOMIZABLE_KEYCODE_F9 = KeyEvent.KEYCODE_F9;
-        int CUSTOMIZABLE_KEYCODE_F10 = KeyEvent.KEYCODE_F10;
-        int CUSTOMIZABLE_KEYCODE_F11 = KeyEvent.KEYCODE_F11;
-        int CUSTOMIZABLE_KEYCODE_F12 = KeyEvent.KEYCODE_F12;
-        int CUSTOMIZABLE_KEYCODE_F13 = KeyEvent.KEYCODE_F13;
-        int CUSTOMIZABLE_KEYCODE_F14 = KeyEvent.KEYCODE_F14;
-        int CUSTOMIZABLE_KEYCODE_F15 = KeyEvent.KEYCODE_F15;
-        int CUSTOMIZABLE_KEYCODE_F16 = KeyEvent.KEYCODE_F16;
-        int CUSTOMIZABLE_KEYCODE_F17 = KeyEvent.KEYCODE_F17;
-        int CUSTOMIZABLE_KEYCODE_F18 = KeyEvent.KEYCODE_F18;
-        int CUSTOMIZABLE_KEYCODE_F19 = KeyEvent.KEYCODE_F19;
-        int CUSTOMIZABLE_KEYCODE_F20 = KeyEvent.KEYCODE_F20;
-        int CUSTOMIZABLE_KEYCODE_F21 = KeyEvent.KEYCODE_F21;
-        int CUSTOMIZABLE_KEYCODE_F22 = KeyEvent.KEYCODE_F22;
-        int CUSTOMIZABLE_KEYCODE_F23 = KeyEvent.KEYCODE_F23;
-        int CUSTOMIZABLE_KEYCODE_F24 = KeyEvent.KEYCODE_F24;
-        int CUSTOMIZABLE_KEYCODE_ASSIST = KeyEvent.KEYCODE_ASSIST;
-        int CUSTOMIZABLE_KEYCODE_BACK = KeyEvent.KEYCODE_BACK;
-        int CUSTOMIZABLE_KEYCODE_BOOKMARK = KeyEvent.KEYCODE_BOOKMARK;
-        int CUSTOMIZABLE_KEYCODE_BRIGHTNESS_DOWN = KeyEvent.KEYCODE_BRIGHTNESS_DOWN;
-        int CUSTOMIZABLE_KEYCODE_BRIGHTNESS_UP = KeyEvent.KEYCODE_BRIGHTNESS_UP;
-        int CUSTOMIZABLE_KEYCODE_CALCULATOR = KeyEvent.KEYCODE_CALCULATOR;
-        int CUSTOMIZABLE_KEYCODE_CALENDAR = KeyEvent.KEYCODE_CALENDAR;
-        int CUSTOMIZABLE_KEYCODE_CAMERA = KeyEvent.KEYCODE_CAMERA;
-        int CUSTOMIZABLE_KEYCODE_CONTACTS = KeyEvent.KEYCODE_CONTACTS;
-        int CUSTOMIZABLE_KEYCODE_DICTATE = KeyEvent.KEYCODE_DICTATE;
-        int CUSTOMIZABLE_KEYCODE_ENVELOPE = KeyEvent.KEYCODE_ENVELOPE;
-        int CUSTOMIZABLE_KEYCODE_EXPLORER = KeyEvent.KEYCODE_EXPLORER;
-        int CUSTOMIZABLE_KEYCODE_FORWARD = KeyEvent.KEYCODE_FORWARD;
-        int CUSTOMIZABLE_KEYCODE_FULLSCREEN = KeyEvent.KEYCODE_FULLSCREEN;
-        int CUSTOMIZABLE_KEYCODE_MEDIA_EJECT = KeyEvent.KEYCODE_MEDIA_EJECT;
-        int CUSTOMIZABLE_KEYCODE_MEDIA_NEXT = KeyEvent.KEYCODE_MEDIA_NEXT;
-        int CUSTOMIZABLE_KEYCODE_MEDIA_PLAY_PAUSE = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-        int CUSTOMIZABLE_KEYCODE_MEDIA_PREVIOUS = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
-        int CUSTOMIZABLE_KEYCODE_MEDIA_STOP = KeyEvent.KEYCODE_MEDIA_STOP;
-        int CUSTOMIZABLE_KEYCODE_MENU = KeyEvent.KEYCODE_MENU;
-        int CUSTOMIZABLE_KEYCODE_MOVE_HOME = KeyEvent.KEYCODE_MOVE_HOME;
-        int CUSTOMIZABLE_KEYCODE_MUSIC = KeyEvent.KEYCODE_MUSIC;
-        int CUSTOMIZABLE_KEYCODE_NEW = KeyEvent.KEYCODE_NEW;
-        int CUSTOMIZABLE_KEYCODE_SCREENSHOT = KeyEvent.KEYCODE_SCREENSHOT;
-        int CUSTOMIZABLE_KEYCODE_SEARCH = KeyEvent.KEYCODE_SEARCH;
-        int CUSTOMIZABLE_KEYCODE_SYSRQ = KeyEvent.KEYCODE_SYSRQ;
-        int CUSTOMIZABLE_KEYCODE_VOLUME_DOWN = KeyEvent.KEYCODE_VOLUME_DOWN;
-        int CUSTOMIZABLE_KEYCODE_VOLUME_MUTE = KeyEvent.KEYCODE_VOLUME_MUTE;
-        int CUSTOMIZABLE_KEYCODE_VOLUME_UP = KeyEvent.KEYCODE_VOLUME_UP;
     }
 
     @NonNull
@@ -197,23 +252,34 @@ public final class CustomizationTrigger {
     }
 
     /**
-     * Returns the code of the trigger.
+     * Returns the key code of the trigger.
      *
-     * <p>The meaning of this code depends on the value returned by {@link #getType()}:</p>
-     * <ul>
-     *   <li>If {@link #getType()} is {@link #TRIGGER_TYPE_KEY}, this represents a key code
-     *   from {@link android.view.KeyEvent}.</li>
-     * </ul>
+     * <p>This method should only be called when the trigger type is {@link #TRIGGER_TYPE_KEY}.
+     * The returned value will be one of the key codes defined in {@link android.view.KeyEvent}.</p>
      *
-     * @return The integer code of the trigger.
+     * @return The integer key code of the trigger.
+     * @throws IllegalStateException if the trigger type is not {@link #TRIGGER_TYPE_KEY}.
      */
-    public int getCode() {
+    public @CustomizableKeyCode int getKeyCode() {
+        if (getType() != TRIGGER_TYPE_KEY) {
+            throw new IllegalStateException("Cannot get key code for non-key trigger");
+        }
         return mAidlTrigger.mCode;
     }
 
     @Override
     public String toString() {
-        return "CustomizationTrigger { type = " + getType() + ", code = " + getCode() + " }";
+        String codeString;
+        if (mAidlTrigger.mType == TRIGGER_TYPE_KEY) {
+            // We are relying on the fact that these values are identical
+            // to the constants from android.view.KeyEvent.
+            codeString = KeyEvent.keyCodeToString(mAidlTrigger.mCode);
+        } else {
+            codeString = Integer.toString(mAidlTrigger.mCode);
+        }
+
+        return "CustomizationTrigger { type = " + mAidlTrigger.mType
+                + ", code = " + codeString + " }";
     }
 
     @Override
@@ -221,11 +287,12 @@ public final class CustomizationTrigger {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         CustomizationTrigger that = (CustomizationTrigger) o;
-        return this.getType() == that.getType() && this.getCode() == that.getCode();
+        return this.mAidlTrigger.mType == that.mAidlTrigger.mType
+                && this.mAidlTrigger.mCode == that.mAidlTrigger.mCode;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getType(), getCode());
+        return Objects.hash(mAidlTrigger.mType, mAidlTrigger.mCode);
     }
 }
