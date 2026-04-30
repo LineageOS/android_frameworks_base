@@ -288,6 +288,7 @@ class DesktopTasksController(
     private val desktopRemoteListener: DesktopRemoteListener,
     private val desktopHomeScreenPeekController: DesktopHomeScreenPeekController,
     desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
+    private val desktopScrimController: DesktopScrimController,
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -311,21 +312,6 @@ class DesktopTasksController(
             }
         }
     private val latencyTracker: LatencyTracker
-
-    // TODO(b/489936769): Isolate relevant logic from DesktopTasksController to decouple
-    //  DesktopScrimController.
-    private val desktopScrimController =
-        DesktopScrimController(
-            desktopRemoteListener,
-            this,
-            shellController,
-            rootTaskDisplayAreaOrganizer,
-            keyguardManager,
-            mainExecutor,
-            shellInit,
-            desktopHomeScreenPeekState,
-        )
-
     private val mOnAnimationFinishedCallback = { releaseVisualIndicator() }
     private lateinit var mPipScheduler: PipScheduler
 
@@ -3485,7 +3471,7 @@ class DesktopTasksController(
         }
 
         val shouldRestoreToSnap =
-            isMaximized && isTaskSnappedToHalfScreen(taskInfo.displayId, destinationBounds)
+            isMaximized && isTaskTiledToHalfScreen(displayLayout, destinationBounds)
 
         logD("willMaximize = %b", willMaximize)
         logD("shouldRestoreToSnap = %b", shouldRestoreToSnap)
@@ -3546,160 +3532,6 @@ class DesktopTasksController(
                 animationStartBounds = currentDragBounds,
             ),
         )
-    }
-
-    fun isMaximizedToStableBoundsEdges(displayId: Int, taskBounds: Rect): Boolean {
-        val displayLayout = displayController.getDisplayLayout(displayId) ?: return false
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-        return isTaskBoundsEqual(taskBounds, stableBounds)
-    }
-
-    /** Returns if current task bound is snapped to half screen */
-    private fun isTaskSnappedToHalfScreen(displayId: Int, taskBounds: Rect): Boolean =
-        getSnapBounds(displayId, SnapPosition.LEFT) == taskBounds ||
-            getSnapBounds(displayId, SnapPosition.RIGHT) == taskBounds
-
-    fun doesTaskMaximizedOrSnapped(displayId: Int, taskBounds: Rect): Boolean {
-        val isSnappedToHalfScreen = isTaskSnappedToHalfScreen(displayId, taskBounds)
-        val isMaximizedToBothEdges = isMaximizedToStableBoundsEdges(displayId, taskBounds)
-        logD("isTaskSnappedToHalfScreen(taskInfo) = %b", isSnappedToHalfScreen)
-        logD("isMaximizedToStableBoundsEdges(taskInfo, stableBounds) = %b", isMaximizedToBothEdges)
-        return isSnappedToHalfScreen || isMaximizedToBothEdges
-    }
-
-    fun isAnyTaskMaximizedOrSnapped(
-        displayId: Int,
-        userId: Int,
-        excludeTaskId: Int? = null,
-    ): Boolean {
-        val doesAnyTaskRequireTaskbarRounding =
-            userRepositories
-                .getProfile(userId)
-                .getExpandedTasksOrdered(displayId)
-                // exclude current task since maximize/restore transition has not taken place yet.
-                .filterNot { taskId -> taskId == excludeTaskId }
-                .any { taskId ->
-                    val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return false
-                    logD("taskInfo = %s", taskInfo)
-                    val taskBounds = taskInfo.configuration.windowConfiguration.bounds
-                    doesTaskMaximizedOrSnapped(displayId, taskBounds)
-                }
-        logD("doesAnyTaskMaximizedOrSnapped = %b", doesAnyTaskRequireTaskbarRounding)
-        return doesAnyTaskRequireTaskbarRounding
-    }
-
-    private fun isAnyTaskMaximized(
-        displayId: Int,
-        userId: Int,
-        excludeTaskId: Int? = null,
-        targetDeskId: Int? = null,
-        pendingTaskBounds: Rect? = null,
-        ignoreVisibility: Boolean = false,
-    ): Boolean {
-        if (
-            pendingTaskBounds != null &&
-                isMaximizedToStableBoundsEdges(displayId, pendingTaskBounds)
-        ) {
-            return true
-        }
-        val repository = userRepositories.getProfile(userId)
-        val deskId =
-            if (targetDeskId != null) {
-                if (!repository.getDeskIds(displayId).contains(targetDeskId)) {
-                    logW(
-                        "isAnyTaskMaximized: target desk %d does not belong to display %d",
-                        targetDeskId,
-                        displayId,
-                    )
-                    return false
-                }
-                targetDeskId
-            } else {
-                repository.getActiveDeskId(displayId) ?: return false
-            }
-        return repository
-            .getExpandedTasksIdsInDeskOrdered(deskId)
-            .filter { taskId ->
-                // Minimized tasks are already filtered by getExpandedTasksIdsInDeskOrdered().
-                taskId != excludeTaskId &&
-                    (ignoreVisibility || repository.isVisibleTaskInDesk(taskId, deskId)) &&
-                    !repository.isClosingTaskInDesk(taskId, deskId)
-            }
-            .any { taskId ->
-                val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return false
-                val taskBounds = taskInfo.configuration.windowConfiguration.bounds
-                isMaximizedToStableBoundsEdges(displayId, taskBounds)
-            }
-    }
-
-    fun isAnyTaskTiled(
-        displayId: Int,
-        userId: Int,
-        position: SnapPosition,
-        excludeTaskId: Int? = null,
-        targetDeskId: Int? = null,
-        ignoreVisibility: Boolean = false,
-    ): Boolean {
-        val repository = userRepositories.getProfile(userId)
-        val deskId =
-            if (targetDeskId != null) {
-                if (!repository.getDeskIds(displayId).contains(targetDeskId)) {
-                    logW(
-                        "isAnyTaskTiled: target desk %d does not belong to display %d",
-                        targetDeskId,
-                        displayId,
-                    )
-                    return false
-                }
-                targetDeskId
-            } else {
-                repository.getActiveDeskId(displayId) ?: return false
-            }
-        val taskId =
-            when (position) {
-                SnapPosition.LEFT -> repository.getLeftTiledTask(deskId)
-                SnapPosition.RIGHT -> repository.getRightTiledTask(deskId)
-            } ?: return false
-        return taskId != excludeTaskId &&
-            (ignoreVisibility || repository.isVisibleTaskInDesk(taskId, deskId)) &&
-            !repository.isClosingTaskInDesk(taskId, deskId) &&
-            !repository.isMinimizedTaskInDesk(taskId, deskId)
-    }
-
-    fun isAnyTaskMaximizedOrDoubleTiled(
-        displayId: Int,
-        userId: Int,
-        excludeTaskId: Int? = null,
-        targetDeskId: Int? = null,
-        pendingTaskBounds: Rect? = null,
-        ignoreVisibility: Boolean = false,
-    ): Boolean {
-        val isDoubleTiled =
-            isAnyTaskTiled(
-                displayId,
-                userId,
-                SnapPosition.LEFT,
-                excludeTaskId,
-                targetDeskId,
-                ignoreVisibility,
-            ) &&
-                isAnyTaskTiled(
-                    displayId,
-                    userId,
-                    SnapPosition.RIGHT,
-                    excludeTaskId,
-                    targetDeskId,
-                    ignoreVisibility,
-                )
-        return isDoubleTiled ||
-            isAnyTaskMaximized(
-                displayId,
-                userId,
-                excludeTaskId,
-                targetDeskId,
-                pendingTaskBounds,
-                ignoreVisibility,
-            )
     }
 
     /**
@@ -3854,28 +3686,7 @@ class DesktopTasksController(
 
     private fun getSnapBounds(displayId: Int, position: SnapPosition): Rect {
         val displayLayout = displayController.getDisplayLayout(displayId) ?: return Rect()
-
-        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
-
-        val destinationWidth = stableBounds.width() / 2
-        return when (position) {
-            SnapPosition.LEFT -> {
-                Rect(
-                    stableBounds.left,
-                    stableBounds.top,
-                    stableBounds.left + destinationWidth,
-                    stableBounds.bottom,
-                )
-            }
-            SnapPosition.RIGHT -> {
-                Rect(
-                    stableBounds.right - destinationWidth,
-                    stableBounds.top,
-                    stableBounds.right,
-                    stableBounds.bottom,
-                )
-            }
-        }
+        return getTiledBounds(displayLayout, position)
     }
 
     /**
