@@ -152,9 +152,9 @@ class AnrController {
             return;
         }
 
-        int targetPid;
+        final int targetPid;
         int uid = Process.INVALID_UID;
-        long remainingTimeMs = timeoutDurationMs - elapsedDurationMs;
+        final long remainingTimeMs = timeoutDurationMs - elapsedDurationMs;
         synchronized (mService.mGlobalLock) {
             // Try to resolve the real window:
             InputTarget target = mService.getInputTargetFromToken(inputToken);
