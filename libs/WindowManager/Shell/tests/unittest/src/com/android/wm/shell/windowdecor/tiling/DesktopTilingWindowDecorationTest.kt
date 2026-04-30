@@ -21,6 +21,8 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Rect
 import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.MotionEvent
 import android.view.SurfaceControl
@@ -43,6 +45,7 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger
+import com.android.wm.shell.desktopmode.DesktopScrimController
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createPinnedTask
@@ -128,6 +131,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     private val configuration: Configuration = mock()
     private val jankMonitor: InteractionJankMonitor = mock()
     private val desksOrganizer: DesksOrganizer = mock()
+    private val desktopScrimController: DesktopScrimController = mock()
     private lateinit var tilingDecoration: DesktopTilingWindowDecoration
     private lateinit var desktopState: FakeDesktopState
 
@@ -165,10 +169,41 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
                 jankMonitor,
                 decorThemeUtilFactory = decorThemeUtilFactory,
                 desksOrganizer = desksOrganizer,
+                desktopScrimController = desktopScrimController,
             )
         whenever(context.createContextAsUser(any(), any())).thenReturn(context)
         whenever(userRepositories.current).thenReturn(desktopRepository)
         whenever(shellController.lastConfiguration).thenReturn(configuration)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL)
+    fun showDividerBar_notifiesScrimController() {
+        tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+        tilingDecoration.showDividerBar(false)
+        verify(desktopScrimController).onTilingDividerBarStateChanged(displayId, isVisible = true)
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL)
+    fun showDividerBar_flagDisabled_doesNotNotifyScrimController() {
+        tilingDecoration.showDividerBar(false)
+        verify(desktopScrimController, never()).onTilingDividerBarStateChanged(any(), any())
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL)
+    fun hideDividerBar_notifiesScrimController() {
+        tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+        tilingDecoration.hideDividerBar()
+        verify(desktopScrimController).onTilingDividerBarStateChanged(displayId, isVisible = false)
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL)
+    fun hideDividerBar_flagDisabled_doesNotNotifyScrimController() {
+        tilingDecoration.hideDividerBar()
+        verify(desktopScrimController, never()).onTilingDividerBarStateChanged(any(), any())
     }
 
     @Test
@@ -1274,6 +1309,83 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
                 }
             )
         }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL)
+    fun removeTaskIfTiled_lastTask_notifiesScrimController() {
+        val task1 = createVisibleTask()
+        setupTiledSession(task1)
+        tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+
+        tilingDecoration.removeTaskIfTiled(task1.taskId)
+
+        verify(desktopScrimController).onTilingDividerBarStateChanged(displayId, isVisible = false)
+    }
+
+    @Test
+    @UiThreadTest
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL)
+    fun onDensityChanged_notifiesScrimController() {
+        val task1 = createVisibleTask()
+        setupTiledSession(task1)
+        tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+        val stableBounds = STABLE_BOUNDS_MOCK
+        whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
+        whenever(displayController.getDisplayContext(any())).thenReturn(mContext)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(stableBounds)
+        }
+        whenever(context.resources).thenReturn(resources)
+        whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
+
+        val realConfig = Configuration()
+        tilingDecoration.onDisplayLayoutChanged(realConfig, stableBounds, 1.0)
+
+        // Verifies shown for new manager
+        verify(desktopScrimController).onTilingDividerBarStateChanged(displayId, isVisible = true)
+    }
+
+    @Test
+    @UiThreadTest
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL)
+    fun onAppTiled_dualTiling_notifiesScrimController() {
+        whenever(displayController.getDisplayContext(any())).thenReturn(mContext)
+        whenever(windowDecoration.taskSurface).thenReturn(mock())
+        val task1 = createVisibleTask()
+        val task2 = createVisibleTask()
+        val stableBounds = STABLE_BOUNDS_MOCK
+        whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(stableBounds)
+        }
+        whenever(context.resources).thenReturn(resources)
+        whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
+
+        // First app
+        tilingDecoration.onAppTiled(
+            task1,
+            windowDecoration,
+            DesktopTasksController.SnapPosition.LEFT,
+            BOUNDS,
+            destinationBoundsOverride = null,
+        )
+
+        // Second app triggers initialization
+        tilingDecoration.onAppTiled(
+            task2,
+            windowDecoration,
+            DesktopTasksController.SnapPosition.RIGHT,
+            BOUNDS,
+            destinationBoundsOverride = null,
+        )
+
+        // The callback is passed to toggleResizeDesktopTaskTransitionHandler, invoke it.
+        verify(toggleResizeDesktopTaskTransitionHandler, times(2))
+            .startTransition(any(), any(), capture(callbackCaptor), any())
+        callbackCaptor.allValues[1].invoke()
+
+        verify(desktopScrimController).onTilingDividerBarStateChanged(displayId, isVisible = true)
+    }
 
     private fun setupTiledSession(task: RunningTaskInfo) {
         whenever(tiledTaskHelper.taskInfo).thenReturn(task)

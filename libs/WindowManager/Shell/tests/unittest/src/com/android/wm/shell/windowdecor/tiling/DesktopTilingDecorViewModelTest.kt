@@ -33,6 +33,7 @@ import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger
+import com.android.wm.shell.desktopmode.DesktopScrimController
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
@@ -102,6 +103,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
     private val decorThemeUtilFactory: DecorThemeUtil.Factory = mock()
     private val desksOrganizer: DesksOrganizer = mock()
     private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState = mock()
+    private val desktopScrimController: DesktopScrimController = mock()
     private lateinit var desktopTilingDecorViewModel: DesktopTilingDecorViewModel
     @Captor private lateinit var callbackCaptor: ArgumentCaptor<Runnable>
 
@@ -133,6 +135,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
                 decorThemeUtilFactory,
                 desksOrganizer,
                 desktopHomeScreenPeekState,
+                desktopScrimController,
             )
         whenever(contextMock.createContextAsUser(any(), any())).thenReturn(contextMock)
         whenever(displayControllerMock.getDisplayLayout(any())).thenReturn(displayLayout)
