@@ -2081,7 +2081,6 @@ class ActivityStarter {
         mTargetTask = targetTask;
 
         computeLaunchParams(r, sourceRecord, targetTask);
-        final int preferredWindowingMode = mLaunchParams.mWindowingMode;
         final boolean isTaskMoveDisallowed = mLaunchParams.mIsTaskMoveDisallowed;
 
         // Check if starting activity on given task or on a new task is allowed.
@@ -2293,8 +2292,7 @@ class ActivityStarter {
 
         // Update the recent tasks list immediately when the activity starts
         mSupervisor.mRecentTasks.add(startedTask);
-        mSupervisor.handleNonResizableTaskIfNeeded(startedTask,
-                preferredWindowingMode, mPreferredTaskDisplayArea, mTargetRootTask);
+        mSupervisor.handleNonResizableTaskIfNeeded(startedTask, mPreferredTaskDisplayArea);
 
         // If Activity's launching into PiP, move the mStartActivity immediately to pinned mode.
         // Note that mStartActivity and source should be in the same Task at this point.
@@ -2686,8 +2684,7 @@ class ActivityStarter {
 
         // Don't use mStartActivity.task to show the toast. We're not starting a new activity but
         // reusing 'top'. Fields in mStartActivity may not be fully initialized.
-        mSupervisor.handleNonResizableTaskIfNeeded(top.getTask(),
-                mLaunchParams.mWindowingMode, mPreferredTaskDisplayArea, topRootTask);
+        mSupervisor.handleNonResizableTaskIfNeeded(top.getTask(), mPreferredTaskDisplayArea);
 
         mLastStartActivityRecord = top;
         return START_DELIVERED_TO_TOP;
@@ -3343,8 +3340,8 @@ class ActivityStarter {
         // Need to update mTargetRootTask because if task was moved out of it, the original root
         // task may be destroyed.
         mTargetRootTask = intentActivity.getRootTask();
-        mSupervisor.handleNonResizableTaskIfNeeded(intentTask, WINDOWING_MODE_UNDEFINED,
-                mRootWindowContainer.getDefaultTaskDisplayArea(), mTargetRootTask);
+        mSupervisor.handleNonResizableTaskIfNeeded(intentTask,
+                mRootWindowContainer.getDefaultTaskDisplayArea());
     }
 
     private void resumeTargetRootTaskIfNeeded() {

@@ -1697,8 +1697,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
             if (DEBUG_ROOT_TASK) Slog.d(TAG_ROOT_TASK,
                     "findTaskToMoveToFront: moved to front of root task=" + currentRootTask);
 
-            handleNonResizableTaskIfNeeded(task, WINDOWING_MODE_UNDEFINED,
-                    mRootWindowContainer.getDefaultTaskDisplayArea(), currentRootTask,
+            handleNonResizableTaskIfNeeded(task, mRootWindowContainer.getDefaultTaskDisplayArea(),
                     forceNonResizeable);
             if (r != null && (options == null || !options.getDisableStartingWindow())) {
                 // Use a starting window to reduce the transition latency for reshowing the task.
@@ -2611,14 +2610,12 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
                 WindowManagerService.WINDOW_FREEZE_TIMEOUT_DURATION);
     }
 
-    void handleNonResizableTaskIfNeeded(Task task, int preferredWindowingMode,
-            TaskDisplayArea preferredTaskDisplayArea, Task actualRootTask) {
-        handleNonResizableTaskIfNeeded(task, preferredWindowingMode, preferredTaskDisplayArea,
-                actualRootTask, false /* forceNonResizable */);
+    void handleNonResizableTaskIfNeeded(Task task, TaskDisplayArea preferredTaskDisplayArea) {
+        handleNonResizableTaskIfNeeded(task, preferredTaskDisplayArea,
+                false /* forceNonResizable */);
     }
 
-    void handleNonResizableTaskIfNeeded(Task task, int preferredWindowingMode,
-            TaskDisplayArea preferredTaskDisplayArea, Task actualRootTask,
+    void handleNonResizableTaskIfNeeded(Task task, TaskDisplayArea preferredTaskDisplayArea,
             boolean forceNonResizable) {
         final boolean isSecondaryDisplayPreferred = preferredTaskDisplayArea != null
                 && preferredTaskDisplayArea.getDisplayId() != DEFAULT_DISPLAY;

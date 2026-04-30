@@ -194,8 +194,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
                 mAtm.getTaskChangeNotificationController();
         spyOn(taskChangeNotifier);
 
-        mSupervisor.handleNonResizableTaskIfNeeded(task, newDisplay.getWindowingMode(),
-                newDisplay.getDefaultTaskDisplayArea(), stack);
+        mSupervisor.handleNonResizableTaskIfNeeded(task, newDisplay.getDefaultTaskDisplayArea());
         // The top activity is unresizable, so it should notify the activity is forced resizing.
         verify(taskChangeNotifier).notifyActivityForcedResizable(eq(task.mTaskId),
                 eq(FORCED_RESIZEABLE_REASON_SECONDARY_DISPLAY),
@@ -207,8 +206,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
                 .setTask(task).build();
         resizableActivity.info.resizeMode = ActivityInfo.RESIZE_MODE_RESIZEABLE;
 
-        mSupervisor.handleNonResizableTaskIfNeeded(task, newDisplay.getWindowingMode(),
-                newDisplay.getDefaultTaskDisplayArea(), stack);
+        mSupervisor.handleNonResizableTaskIfNeeded(task, newDisplay.getDefaultTaskDisplayArea());
         // For the resizable activity, it is no need to force resizing or dismiss the docked stack.
         verify(taskChangeNotifier, never()).notifyActivityForcedResizable(anyInt() /* taskId */,
                 anyInt() /* reason */, anyString() /* packageName */);
