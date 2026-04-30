@@ -210,6 +210,26 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
     }
 
     @Test
+    public void testMergeOverrideSettings() throws Exception {
+        final String displayIdentifier = mSecondaryDisplayIdentifier;
+        prepareOverrideDisplaySettings(displayIdentifier);
+
+        final DisplayWindowSettingsXmlHelper.FileData payloadData =
+                new DisplayWindowSettingsXmlHelper.FileData();
+        final SettingsEntry payloadEntry = new SettingsEntry();
+        payloadEntry.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
+        payloadEntry.mShouldShowSystemDecors = true;
+        payloadData.mSettings.put(displayIdentifier, payloadEntry);
+
+        mProvider.mergeOverrideSettings(mOverrideSettingsStorage, payloadData);
+
+        final SettingsEntry expectedSettings = new SettingsEntry();
+        expectedSettings.mWindowingMode = WINDOWING_MODE_PINNED;
+        expectedSettings.mShouldShowSystemDecors = null;
+        assertExpectedSettings(mProvider, mSecondaryDisplay, expectedSettings);
+    }
+
+    @Test
     public void testWritingDisplaySettingsToStorage() throws Exception {
         final DisplayInfo secondaryDisplayInfo = mSecondaryDisplay.getDisplayInfo();
 

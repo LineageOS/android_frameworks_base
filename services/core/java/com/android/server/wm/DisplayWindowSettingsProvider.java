@@ -194,6 +194,51 @@ class DisplayWindowSettingsProvider implements SettingsProvider {
         mBackupManager.dataChanged();
     }
 
+    /**
+     * Merges display window settings from a payload (e.g., during restore) into the existing
+     * override settings for a specific user.
+     * <p>
+     * If a setting for a display exists in both the existing settings and the payload, the
+     * value from the payload will be IGNORED.
+     *
+     * @param userId The user ID to target for the merge.
+     * @param payloadData The settings data to merge.
+     */
+    void mergeOverrideSettings(@UserIdInt int userId,
+            @NonNull DisplayWindowSettingsXmlHelper.FileData payloadData) {
+        final AtomicFile settingsFile = getOverrideSettingsFileForUser(userId);
+        mergeOverrideSettings(new AtomicFileStorage(settingsFile), payloadData);
+    }
+
+    /**
+     * Merges display window settings from a payload (e.g., during restore) into the existing
+     * override settings.
+     * <p>
+     * If a setting for a display exists in both the existing settings and the payload, the
+     * value from the payload will be IGNORED.
+     * <p>
+     * This method is package-private to allow testing and access from other services.
+     *
+     * @param storage The storage to merge settings into.
+     * @param payloadData The settings data to merge.
+     */
+    @VisibleForTesting
+    void mergeOverrideSettings(@NonNull WritableSettingsStorage storage,
+            @NonNull DisplayWindowSettingsXmlHelper.FileData payloadData) {
+        setOverrideSettingsStorage(storage);
+
+        for (Map.Entry<String, SettingsEntry> entry : payloadData.mSettings.entrySet()) {
+            String identifier = entry.getKey();
+            SettingsEntry payloadEntry = entry.getValue();
+            SettingsEntry existingEntry = mOverrideSettings.mSettings.get(identifier);
+            if (existingEntry == null) {
+                mOverrideSettings.mSettings.put(identifier, payloadEntry);
+            }
+        }
+        mOverrideSettings.writeSettings();
+        mBackupManager.dataChanged();
+    }
+
     @VisibleForTesting
     int getOverrideSettingsSize() {
         return mOverrideSettings.mSettings.size();
@@ -410,7 +455,7 @@ class DisplayWindowSettingsProvider implements SettingsProvider {
     }
 
     /** Provides I/O stream access to the immutable {@code mAtomicFile} reference. */
-    private record AtomicFileStorage(@NonNull AtomicFile mAtomicFile) implements
+    record AtomicFileStorage(@NonNull AtomicFile mAtomicFile) implements
             WritableSettingsStorage {
 
         @Override

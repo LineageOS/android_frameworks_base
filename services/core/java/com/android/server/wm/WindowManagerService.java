@@ -378,6 +378,7 @@ import com.android.window.flags.Flags;
 import dalvik.annotation.optimization.NeverCompile;
 
 import java.io.BufferedWriter;
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileDescriptor;
@@ -8832,6 +8833,20 @@ public class WindowManagerService extends IWindowManager.Stub
 
         @Override
         public void restoreDisplayWindowSettings(int userId, byte[] payload) {
+            if (Flags.mergeDisplayWindowSettingsOnRestore()) {
+                DisplayWindowSettingsXmlHelper.FileData restoredData;
+                try (InputStream is = new ByteArrayInputStream(payload)) {
+                    restoredData = DisplayWindowSettingsXmlHelper.FileData.readSettings(is);
+                } catch (IOException e) {
+                    Slog.e(TAG, "Failed to parse payload for restoreDisplayWindowSettings", e);
+                    throw new RuntimeException(e);
+                }
+
+                synchronized (mGlobalLock) {
+                    mDisplayWindowSettingsProvider.mergeOverrideSettings(userId, restoredData);
+                }
+                return;
+            }
             final AtomicFile file =
                     DisplayWindowSettingsProvider.getOverrideSettingsFileForUser(userId);
             try (var oStream = new AtomicFileOutputStream(file)) {

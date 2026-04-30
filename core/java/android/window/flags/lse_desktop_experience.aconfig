@@ -1156,6 +1156,16 @@ flag {
 }
 
 flag {
+    name: "merge_display_window_settings_on_restore"
+    namespace: "lse_desktop_experience"
+    description: "Merges restored display window settings with existing ones."
+    bug: "453888832"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "new_app_window_animations_full_opacity"
     namespace: "lse_desktop_experience"
     description: "Adds new app window (launch, close, minimize, unminimize) animations using only full window opacity."
