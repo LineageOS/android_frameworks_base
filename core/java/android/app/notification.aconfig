@@ -282,9 +282,17 @@ flag {
   name: "nm_contextual_display_launch"
   namespace: "notifications"
   is_exported: true
-  description: "Changes notification appearance based on user created rules"
+  description: "Enables contextual display of notifications"
   bug: "438704204"
 }
+
+flag {
+  name: "notification_rules_ui"
+  namespace: "notifications"
+  description: "Enables UI for user created notification rules"
+  bug: "438704204"
+}
+
 
 flag {
    name: "bridged_notifications"

@@ -17,7 +17,6 @@
 package com.android.systemui.notifications.intelligence.rules.domain.interactor
 
 import android.graphics.drawable.Icon
-import android.platform.test.annotations.EnableFlags
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -25,7 +24,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.notifications.intelligence.rules.data.repository.fakeConversationPartnersRepository
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.EnableNotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
 import com.android.systemui.testKosmosNew
@@ -41,7 +40,7 @@ class ConversationPartnersInteractorTest : SysuiTestCase() {
     private val Kosmos.underTest by Kosmos.Fixture { kosmos.conversationPartnersInteractor }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchRecentConversationPartners_emptySearchQuery_returnsAll() =
         kosmos.runTest {
             val partner1 =
@@ -66,7 +65,7 @@ class ConversationPartnersInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchRecentConversationPartners_hasSearchQuery_returnsAllMatchingCaseIgnored() =
         kosmos.runTest {
             val eeveeCapital =

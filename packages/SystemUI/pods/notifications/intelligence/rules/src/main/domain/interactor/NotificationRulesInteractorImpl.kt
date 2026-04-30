@@ -23,7 +23,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRulesRepository
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.ResponseModel
@@ -53,14 +53,26 @@ constructor(
         selectedUserInteractor.selectedUser.hydratedStateOf(initialValue = 0)
 
     override val customRules: List<RuleModel>
-        get() = repository.rules.filter { !it.isSystemRule }
+        get() {
+            return if (NotificationRulesUi.isEnabled) {
+                repository.rules.filter { !it.isSystemRule }
+            } else {
+                emptyList()
+            }
+        }
 
     override val bundleRules: List<RuleModel>
-        get() = customRules.filter { it.action is ActionModel.Bundle }
+        get() {
+            return if (NotificationRulesUi.isEnabled) {
+                customRules.filter { it.action is ActionModel.Bundle }
+            } else {
+                emptyList()
+            }
+        }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun start() {
-        if (!NmContextualDisplayLaunch.isEnabled) {
+        if (!NotificationRulesUi.isEnabled) {
             return
         }
 

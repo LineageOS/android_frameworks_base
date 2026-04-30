@@ -36,8 +36,8 @@ import com.android.systemui.notifications.intelligence.rules.domain.interactor.C
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.ConversationPartnersInteractor
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.InstalledAppsInteractor
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.NotificationRulesInteractor
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
@@ -154,7 +154,7 @@ constructor(
     }
 
     override suspend fun fetchPeople(searchQuery: String): List<PersonModel> {
-        if (!NmContextualDisplayLaunch.isEnabled) {
+        if (!NotificationRulesUi.isEnabled) {
             return emptyList()
         }
         val contacts: Deferred<List<PersonModel.Contact>> =

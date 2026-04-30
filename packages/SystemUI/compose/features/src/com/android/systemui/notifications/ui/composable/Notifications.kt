@@ -106,7 +106,7 @@ import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
 import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.res.R
@@ -609,7 +609,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         modifier = Modifier.padding(top = stackTopPadding),
                     )
                 }
-                if (NmContextualDisplayLaunch.isEnabled) {
+                if (NotificationRulesUi.isEnabled) {
                     // Entry point for the notifications rules page (UX not final)
                     NotificationRulesEntryPoint(
                         notificationRulesParentViewModel = notificationRulesParentViewModel,
@@ -697,7 +697,7 @@ private fun NotificationRulesEntryPoint(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    if (!NmContextualDisplayLaunch.isEnabled || notificationRulesParentViewModel == null) {
+    if (!NotificationRulesUi.isEnabled || notificationRulesParentViewModel == null) {
         return
     }
     Box(modifier = modifier) {

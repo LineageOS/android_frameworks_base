@@ -23,14 +23,13 @@ import android.content.packageManager
 import android.content.pm.ApplicationInfo
 import android.content.pm.ParceledListSlice
 import android.content.pm.ShortcutInfo
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.DisableNotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.shared.EnableNotificationRulesUi
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -48,7 +47,7 @@ class ConversationPartnersRepositoryTest : SysuiTestCase() {
     private val Kosmos.underTest by Kosmos.Fixture { kosmos.realConversationPartnersRepository }
 
     @Test
-    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @DisableNotificationRulesUi
     fun fetchRecentConversationPartners_flagOff_returnsEmptyList() =
         kosmos.runTest {
             whenever(mockIPeopleManager!!.recentConversations)
@@ -60,7 +59,7 @@ class ConversationPartnersRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchRecentConversationPartners_nullPeopleManager_returnsEmptyList() =
         kosmos.runTest {
             mockIPeopleManager = null
@@ -71,7 +70,7 @@ class ConversationPartnersRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchRecentConversationPartners_returnsAll() =
         kosmos.runTest {
             val packageName = applicationContext.packageName
@@ -108,7 +107,7 @@ class ConversationPartnersRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun fetchRecentConversationPartners_fetchesAppModel() =
         kosmos.runTest {
             whenever(mockIPeopleManager!!.recentConversations)

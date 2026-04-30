@@ -24,15 +24,14 @@ import android.content.applicationContext
 import android.content.pm.UserInfo
 import android.os.UserHandle
 import android.os.userManager
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.DisableNotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.shared.EnableNotificationRulesUi
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.data.model.SelectedUserModel
 import com.android.systemui.user.data.model.SelectionStatus
@@ -61,7 +60,7 @@ class PerUserServicesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @EnableNotificationRulesUi
     fun flagEnabled_selectedUserChanges_allOtherValuesChange() =
         kosmos.runTest {
             underTest.start()
@@ -88,7 +87,7 @@ class PerUserServicesRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    @DisableNotificationRulesUi
     fun flagDisabled_noUpdatesMade() =
         kosmos.runTest {
             underTest.start()

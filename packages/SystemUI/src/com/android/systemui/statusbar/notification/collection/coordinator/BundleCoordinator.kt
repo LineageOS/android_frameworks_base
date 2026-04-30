@@ -23,7 +23,7 @@ import androidx.annotation.VisibleForTesting
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.notifications.intelligence.rules.domain.interactor.NotificationRulesInteractor
-import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.statusbar.notification.Bundles
 import com.android.systemui.statusbar.notification.OnboardingAffordanceManager
@@ -73,7 +73,7 @@ constructor(
 
             private val customRuleBundleSpecs: List<BundleSpec>
                 get() =
-                    if (NmContextualDisplayLaunch.isEnabled) {
+                    if (NotificationRulesUi.isEnabled) {
                         notificationRulesInteractor.bundleRules.map { rule ->
                             check(rule.action is ActionModel.Bundle) {
                                 "NotificationRulesInteractor.bundleRules contains non-bundle action"
@@ -125,7 +125,7 @@ constructor(
             private val invalidator = object : Invalidator("rule bundles") {}
 
             init {
-                if (NmContextualDisplayLaunch.isEnabled) {
+                if (NotificationRulesUi.isEnabled) {
                     coroutineScope.launch {
                         snapshotFlowBuilder
                             .snapshotFlow { customRuleBundleSpecs }
