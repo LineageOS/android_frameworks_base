@@ -6219,6 +6219,68 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun activateDesk_noRemoteHandler_noActiveDesk_addsSlideToDeskTransition() {
+        val deskId = 1
+        val transition = Binder()
+        whenever(
+                transitions.startTransition(
+                    eq(TRANSIT_TO_FRONT),
+                    any(),
+                    eq(desktopMixedTransitionHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        // Ensure no active desk on default display
+        taskRepository.setDeskInactive(DEFAULT_DISPLAY)
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+
+        controller.activateDesk(
+            deskId = deskId,
+            userId = taskRepository.userId,
+            remoteTransition = null,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        val captor = argumentCaptor<PendingMixedTransition>()
+        verify(desktopMixedTransitionHandler).addPendingMixedTransition(captor.capture())
+        assertThat(captor.firstValue)
+            .isInstanceOf(PendingMixedTransition.SlideToDeskFromFullscreen::class.java)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun activateDesk_noRemoteHandler_hasActiveDesk_addsSwitchDeskTransition() {
+        val deskId = 1
+        val transition = Binder()
+        whenever(
+                transitions.startTransition(
+                    eq(TRANSIT_TO_FRONT),
+                    any(),
+                    eq(desktopMixedTransitionHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        // Set an active desk on default display
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 2)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = 2)
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+
+        controller.activateDesk(
+            deskId = deskId,
+            userId = taskRepository.userId,
+            remoteTransition = null,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        val captor = argumentCaptor<PendingMixedTransition>()
+        verify(desktopMixedTransitionHandler).addPendingMixedTransition(captor.capture())
+        assertThat(captor.firstValue).isInstanceOf(PendingMixedTransition.SwitchDesk::class.java)
+    }
+
+    @Test
     fun activatePreviousDesk_activates() {
         taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 1)
         taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 2)

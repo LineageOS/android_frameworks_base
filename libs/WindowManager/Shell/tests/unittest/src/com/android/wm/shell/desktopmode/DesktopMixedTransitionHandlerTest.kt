@@ -106,6 +106,9 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     @Mock
     lateinit var desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler
     @Mock lateinit var systemModalsTransitionHandler: SystemModalsTransitionHandler
+    @Mock
+    lateinit var slideToDeskFromFullscreenTransitionHandler:
+        SlideToDeskFromFullscreenTransitionHandler
     @Mock lateinit var desktopImmersiveController: DesktopImmersiveController
     @Mock lateinit var interactionJankMonitor: InteractionJankMonitor
     @Mock lateinit var mockHandler: Handler
@@ -162,6 +165,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 rootTaskDisplayAreaOrganizer,
                 desksTransitionObserver,
                 deskSwitchTransitionHandler,
+                slideToDeskFromFullscreenTransitionHandler,
             )
     }
 
@@ -810,6 +814,37 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 eq(toDeskId),
             )
         verify(deskSwitchTransitionHandler)
+            .startAnimation(eq(transition), any(), any(), any(), any())
+    }
+
+    @Test
+    fun startAnimation_slideToDeskTransition_delegatesToSlideToDeskHandler() {
+        val transition = Binder()
+        val fromDeskId = 1
+        val desktopTask = createFreeformTask().apply { parentTaskId = fromDeskId }
+        val finishCallback = mock<TransitionFinishCallback>()
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.SlideToDeskFromFullscreen(
+                transition = transition,
+                toDesktopTask = desktopTask.taskId,
+            )
+        )
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = transition,
+                info =
+                    createTransitionInfo(
+                        TRANSIT_OPEN,
+                        changes = listOf(createChange(task = desktopTask, mode = TRANSIT_OPEN)),
+                    ),
+                startTransaction = StubTransaction(),
+                finishTransaction = StubTransaction(),
+                finishCallback = finishCallback,
+            )
+
+        assertTrue("Should start animation", started)
+        verify(slideToDeskFromFullscreenTransitionHandler)
             .startAnimation(eq(transition), any(), any(), any(), any())
     }
 

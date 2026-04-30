@@ -69,6 +69,8 @@ class DesktopMixedTransitionHandler(
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val desksTransitionObserver: DesksTransitionObserver,
     private val deskSwitchTransitionHandler: DeskSwitchTransitionHandler,
+    private val slideToDeskFromFullscreenTransitionHandler:
+        SlideToDeskFromFullscreenTransitionHandler,
 ) : MixedTransitionHandler, FreeformTaskTransitionStarter {
 
     init {
@@ -241,6 +243,15 @@ class DesktopMixedTransitionHandler(
                 )
             is PendingMixedTransition.SwitchDesk ->
                 animateSwitchDeskTransitionIfNeeded(
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
+            is PendingMixedTransition.SlideToDeskFromFullscreen ->
+                animateSlideToDeskFromFullscreen(
+                    pending,
                     transition,
                     info,
                     startTransaction,
@@ -424,6 +435,25 @@ class DesktopMixedTransitionHandler(
             finishTransaction,
             finishCb,
         )
+    }
+
+    private fun animateSlideToDeskFromFullscreen(
+        pending: PendingMixedTransition.SlideToDeskFromFullscreen,
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+    ): Boolean {
+        logV("animateSlideToDeskFromFullscreen")
+        slideToDeskFromFullscreenTransitionHandler.startAnimation(
+            transition = transition,
+            info = info,
+            startTransaction = startTransaction,
+            finishTransaction = finishTransaction,
+            finishCallback = finishCallback,
+        )
+        return true
     }
 
     private fun animateClientEnterFullscreenFromDesktopTransition(
@@ -745,6 +775,12 @@ class DesktopMixedTransitionHandler(
         ) : PendingMixedTransition()
 
         data class SwitchDesk(override val transition: IBinder) : PendingMixedTransition()
+
+        /** Moving from a fullscreen task to a desk. */
+        data class SlideToDeskFromFullscreen(
+            override val transition: IBinder,
+            val toDesktopTask: Int?,
+        ) : PendingMixedTransition()
 
         /** A client requested enter fullscreen from desktop. */
         data class ClientEnterFullscreenFromDesktop(

@@ -5959,9 +5959,21 @@ class DesktopTasksController(
                     )
                 }
 
-            val transition = transitions.startTransition(transitionType, wct, handler)
-            handler?.setTransition(transition)
-            runOnTransitStart?.invoke(transition)
+            // No remote handler for activation, use the mixed handler for animation.
+            if (Flags.enableAltTabDeskSwitchAnimationsInShell() && handler == null) {
+                startActivateDeskTransition(
+                    taskIdToReorderToFront,
+                    transitionType,
+                    wct,
+                    userId,
+                    runOnTransitStart,
+                )
+            } else {
+                val transition = transitions.startTransition(transitionType, wct, handler)
+                handler?.setTransition(transition)
+                runOnTransitStart.invoke(transition)
+            }
+
             // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
             if (!desktopState.enableMultipleDesktops) {
                 desktopRemoteListener.onEnterDesktopModeTransitionStarted(
@@ -5971,6 +5983,37 @@ class DesktopTasksController(
                 )
             }
         }
+
+    /** Picks the correct transition for activateDesk transition and starts it */
+    private fun startActivateDeskTransition(
+        taskIdToReorderToFront: Int?,
+        transitionType: Int,
+        wct: WindowContainerTransaction,
+        userId: Int,
+        runOnTransitStart: RunOnTransitStart,
+    ) {
+        val displayId =
+            taskIdToReorderToFront?.let { shellTaskOrganizer.getRunningTaskInfo(it)?.displayId }
+                ?: focusTransitionObserver.globallyFocusedDisplayId
+        if (displayId == INVALID_DISPLAY) {
+            logW("activateDesk no valid display found")
+        }
+
+        val transition =
+            transitions.startTransition(transitionType, wct, desktopMixedTransitionHandler)
+        val repository = userRepositories.getProfile(userId)
+
+        // If there is no active desk, we are moving to a desk from outside desktop.
+        // Otherwise, it's just a desk switch.
+        val pendingTransition =
+            if (repository.getActiveDeskId(displayId) == null) {
+                PendingMixedTransition.SlideToDeskFromFullscreen(transition, taskIdToReorderToFront)
+            } else {
+                PendingMixedTransition.SwitchDesk(transition)
+            }
+        desktopMixedTransitionHandler.addPendingMixedTransition(pendingTransition)
+        runOnTransitStart.invoke(transition)
+    }
 
     private fun deactivateDesk(
         deskId: Int,

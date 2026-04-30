@@ -35,6 +35,7 @@ import com.android.wm.shell.desktopmode.DesktopTaskFocusSnapshotHandler;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.ShellDesktopState;
+import com.android.wm.shell.desktopmode.SlideToDeskFromFullscreenTransitionHandler;
 import com.android.wm.shell.desktopmode.SnapController;
 import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler;
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider;
@@ -45,6 +46,7 @@ import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekT
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
+import com.android.wm.shell.shared.annotations.ShellAnimationThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
@@ -213,5 +215,18 @@ public class DesktopModule {
         return new DesktopHomeScreenPeekTouchMonitorManager(displayController,
                 rootTaskDisplayAreaOrganizer, touchMonitorFactory, desktopUserRepositories,
                 mainExecutor, shellDesktopState, shellInit, shellController);
+    }
+
+    @WMSingleton
+    @Provides
+    static SlideToDeskFromFullscreenTransitionHandler
+            provideSlideToDeskFromFullscreenTransitionHandler(
+            DisplayController displayController,
+            TransactionSupplier transactionSupplier,
+            @ShellAnimationThread ShellExecutor animExecutor,
+            @ShellMainThread ShellExecutor mainExecutor
+    ) {
+        return new SlideToDeskFromFullscreenTransitionHandler(displayController,
+                transactionSupplier, animExecutor, mainExecutor);
     }
 }
