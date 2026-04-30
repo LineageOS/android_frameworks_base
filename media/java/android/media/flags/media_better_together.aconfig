@@ -4,16 +4,6 @@ container: "system"
 # Flags are ordered alphabetically by name.
 
 flag {
-    name: "cleanup_unnecessary_scan_request_in_settings"
-    namespace: "media_better_together"
-    description: "Removes unnecessary scan requests from Settings to reduce battery consumption"
-    bug: "336521860"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "disable_router_registrations_in_local_media_router_2"
     namespace: "media_better_together"
     description: "Prevents the registration of local media routers when setting device suggestions or RLP."
