@@ -21,8 +21,10 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.FLAG_PRESENTATION;
 import static android.view.Display.FLAG_PRIVATE;
+import static android.view.Display.FLAG_REAR;
 import static android.view.Display.FLAG_TRUSTED;
 import static android.view.Display.TYPE_EXTERNAL;
+import static android.view.Display.TYPE_INTERNAL;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_WAKE;
@@ -414,6 +416,40 @@ public class PresentationControllerTests extends WindowTestsBase {
         assertAddPresentationWindowFails(100000, mDefaultDisplay.getDisplayId());
     }
 
+    @Test
+    public void testAllowPresentationOnRearDisplay() {
+        final int uid = Binder.getCallingUid();
+        final DisplayContent rearDisplay = createRearDisplay(uid, false /* isPrivate */);
+        // Create a host task on the default display, but don't give it focus.
+        // Standard internal displays would require focus on a different display, but rear
+        // displays bypass this check.
+        final ActivityRecord hostActivity = createActivityRecord(createTask(mDefaultDisplay));
+        hostActivity.getTask().effectiveUid = uid;
+        assertTrue(hostActivity.isVisible());
+        mDefaultDisplay.setFocusedApp(null);
+
+        final WindowState window = addPresentationWindow(uid, rearDisplay.getDisplayId());
+        assertTrue(window.isVisible());
+    }
+
+    @Test
+    public void testDisallowPresentationOnRearDisplayWithoutPresentationFlag() {
+        final int uid = Binder.getCallingUid();
+        // Create a rear display WITHOUT FLAG_PRESENTATION.
+        final DisplayContent rearDisplay = createPresentationDisplayInner(false /* isPrivate */,
+                TYPE_INTERNAL, FLAG_REAR, false /* hasPresentationFlag */);
+
+        final Session session = createTestSession(mAtm, 1234 /* pid */, uid);
+        final IWindow clientWindow = new TestIWindow();
+        final int res = addPresentationWindowInner(uid, rearDisplay.getDisplayId(), session,
+                clientWindow);
+        assertEquals(WindowManagerGlobal.ADD_INVALID_DISPLAY, res);
+    }
+
+    private DisplayContent createRearDisplay(int uid, boolean isPrivate) {
+        return createPresentationDisplayInner(isPrivate, TYPE_INTERNAL, FLAG_REAR);
+    }
+
     private WindowState addPresentationWindow(int uid, int displayId) {
         return addPresentationWindowInner(uid, displayId, false /* isPrivatePresentation */);
     }
@@ -464,10 +500,25 @@ public class PresentationControllerTests extends WindowTestsBase {
     }
 
     private DisplayContent createPresentationDisplayInner(boolean isPrivateDisplay) {
+        return createPresentationDisplayInner(isPrivateDisplay, TYPE_EXTERNAL, 0 /* extraFlags */,
+                true /* hasPresentationFlag */);
+    }
+
+    private DisplayContent createPresentationDisplayInner(boolean isPrivateDisplay,
+            int type, int extraFlags) {
+        return createPresentationDisplayInner(isPrivateDisplay, type, extraFlags,
+                true /* hasPresentationFlag */);
+    }
+
+    private DisplayContent createPresentationDisplayInner(boolean isPrivateDisplay,
+            int type, int extraFlags, boolean hasPresentationFlag) {
         final DisplayInfo displayInfo = new DisplayInfo();
         displayInfo.copyFrom(mDisplayInfo);
-        displayInfo.flags = FLAG_PRESENTATION | FLAG_TRUSTED;
-        displayInfo.type = TYPE_EXTERNAL;
+        displayInfo.flags = FLAG_TRUSTED | extraFlags;
+        if (hasPresentationFlag) {
+            displayInfo.flags |= FLAG_PRESENTATION;
+        }
+        displayInfo.type = type;
         if (isPrivateDisplay) {
             displayInfo.flags |= FLAG_PRIVATE;
             displayInfo.ownerUid = Binder.getCallingUid();
