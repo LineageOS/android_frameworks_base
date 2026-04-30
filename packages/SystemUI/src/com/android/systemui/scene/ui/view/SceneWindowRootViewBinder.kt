@@ -301,7 +301,14 @@ object SceneWindowRootViewBinder {
                     ScreenDecorProvider(windowInsets = { windowInsets.value }) {
                         DualShadeEducationalTooltips(
                             viewModelFactory = viewModelFactory,
-                            onImportantForAccessibilityChange = ::setImportantForAccessibilityYesNo,
+                            onImportantForAccessibilityChange = { isImportant ->
+                                importantForAccessibility =
+                                    if (isImportant) {
+                                        View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                                    } else {
+                                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                                    }
+                            },
                         )
                     }
                 }
