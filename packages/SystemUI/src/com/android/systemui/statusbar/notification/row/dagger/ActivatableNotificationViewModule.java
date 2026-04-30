@@ -16,10 +16,8 @@
 
 package com.android.systemui.statusbar.notification.row.dagger;
 
-import android.content.Context;
-import com.android.systemui.statusbar.notification.row.AutomationNotificationBackground;
-import com.android.systemui.statusbar.notification.row.AutomationNotificationBackgroundProvider;
 import com.android.systemui.statusbar.notification.row.ActivatableNotificationView;
+import com.android.systemui.statusbar.notification.row.AnimatedNotificationBackgroundProvider;
 import com.android.systemui.statusbar.notification.row.ExpandableOutlineView;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 
@@ -38,10 +36,7 @@ public interface ActivatableNotificationViewModule {
     @Binds
     ExpandableOutlineView bindExpandableOutlineView(ActivatableNotificationView view);
 
-    /**
-     * Adds optional binding for AlternateNotificationBackgroundBuilder for
-     * AutomationNotificationBackground.
-     */
+    /** Adds optional binding for provider for AnimatedNotificationBackground. */
     @BindsOptionalOf
-    AutomationNotificationBackgroundProvider providesAutomationBackgroundBuilder();
+    AnimatedNotificationBackgroundProvider providesAnimatedNotificationBackgroundProvider();
 }

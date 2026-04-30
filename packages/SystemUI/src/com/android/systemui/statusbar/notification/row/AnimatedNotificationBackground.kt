@@ -18,25 +18,19 @@ package com.android.systemui.statusbar.notification.row
 
 import android.annotation.AttrRes
 import android.annotation.StyleRes
-import android.app.Notification
 import android.content.Context
 import android.util.AttributeSet
 import android.util.SizeF
 import android.view.View
 import android.view.animation.Interpolator
 
-/** Provider for [AutomationNotificationBackground] */
-interface AutomationNotificationBackgroundProvider {
-    fun get(sysUiContext: Context): AutomationNotificationBackground?
+/** Provider for [AnimatedNotificationBackground] */
+interface AnimatedNotificationBackgroundProvider {
+    fun get(sysUiContext: Context): AnimatedNotificationBackground?
 }
 
-/** Interface for adding a constraint on automation ui eligibility. */
-interface AutomationNotificationUiEligibilityChecker {
-    fun isEligible(notification: Notification): Boolean
-}
-
-/** Abstract parent class for the automation notification background view. */
-abstract class AutomationNotificationBackground
+/** Abstract parent class for the animated notification background view. */
+abstract class AnimatedNotificationBackground
 @JvmOverloads
 constructor(
     context: Context,
@@ -46,7 +40,7 @@ constructor(
 ) : View(context, attrs, defStyleAttr, defStyleRes) {
 
     /* The animation parameters that should define the appear animation */
-    abstract val appearAnimationParams: AutomationAnimationParams
+    abstract val appearAnimationParams: AppearAnimationParams
 
     /**
      * Signal that the notification appear animation has started and this background's entry
@@ -88,17 +82,17 @@ constructor(
 
     /** Set the actual height of the notification on the background. */
     open fun setActualHeight(height: Int) {}
-}
 
-data class AutomationAnimationParams(
-    /* total animation duration in milliseconds */
-    val totalDurationMs: Long,
-    /* gets the width fraction from an animation fraction */
-    val widthInterpolator: Interpolator,
-    /* gets the height fraction from an animation fraction */
-    val heightInterpolator: Interpolator,
-    /* gets the content alpha from an animation fraction */
-    val contentAlphaInterpolator: Interpolator,
-    /* minimum size that the automation background could have  */
-    val minSize: SizeF,
-)
+    data class AppearAnimationParams(
+        /* total animation duration in milliseconds */
+        val totalDurationMs: Long,
+        /* gets the width fraction from an animation fraction */
+        val widthInterpolator: Interpolator,
+        /* gets the height fraction from an animation fraction */
+        val heightInterpolator: Interpolator,
+        /* gets the content alpha from an animation fraction */
+        val contentAlphaInterpolator: Interpolator,
+        /* minimum size that the animated background could have  */
+        val minSize: SizeF,
+    )
+}

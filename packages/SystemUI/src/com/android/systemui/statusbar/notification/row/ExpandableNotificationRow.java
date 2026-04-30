@@ -60,7 +60,6 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.NotificationHeaderView;
 import android.view.View;
-import android.view.View.FocusDirection;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewStub;
@@ -373,14 +372,15 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     // this value will reset when the view is completely removed from the shade (ie: filtered out)
     private long initializationTime = -1;
 
-    // Checks whether this notification is eligible for the automation background.
+    // Checks whether this notification is eligible for the animated background.
     private NotificationUiEligibilityChecker mNotificationUiEligibilityChecker;
-    // Used to create a {@link AutomationNotificationBackground}
-    private Optional<AutomationNotificationBackgroundProvider>
-            mAutomationNotificationBackgroundProvider;
-    // Automation-specific background for the notification.
-    @Nullable private AutomationNotificationBackground mAutomationNotificationBackground = null;
-    @Nullable private AutomationAnimationParams mAutomationAnimationParams = null;
+    // Used to create a {@link AnimatedNotificationBackground}
+    private Optional<AnimatedNotificationBackgroundProvider>
+            mAnimatedNotificationBackgroundProvider;
+    // Custom animated background for the notification.
+    @Nullable private AnimatedNotificationBackground mAnimatedNotificationBackground = null;
+    @Nullable
+    private AnimatedNotificationBackground.AppearAnimationParams mAnimatedBackgroundParams = null;
 
     /** It is added for unit testing purpose. Please do not use it for other purposes. */
     @VisibleForTesting
@@ -564,31 +564,32 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     @VisibleForTesting
-    void setAutomationBackgroundEnabled(boolean enabled) {
+    void setAnimatedBackgroundEnabled(boolean enabled) {
+        // TODO: b/484385195 - Also check if the animation notification UI flag is enabled.
         if (!enableAutomationNotificationUi()) {
             return;
         }
 
         // We will re-create the background if still enabled, so remove.
-        if (mAutomationNotificationBackground != null) {
-            removeView(mAutomationNotificationBackground);
+        if (mAnimatedNotificationBackground != null) {
+            removeView(mAnimatedNotificationBackground);
         }
 
         // Re-creating when set as enabled again will reset all the states.
-        mAutomationNotificationBackground =
+        mAnimatedNotificationBackground =
                 enabled
-                        ? mAutomationNotificationBackgroundProvider
+                        ? mAnimatedNotificationBackgroundProvider
                                 .map(provider -> provider.get(mContext))
                                 .orElse(null)
                         : null;
 
-        if (mAutomationNotificationBackground != null) {
+        if (mAnimatedNotificationBackground != null) {
             addView(
-                    mAutomationNotificationBackground,
+                    mAnimatedNotificationBackground,
                     0,
                     new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-            mAutomationAnimationParams =
-                    mAutomationNotificationBackground.getAppearAnimationParams();
+            mAnimatedBackgroundParams =
+                    mAnimatedNotificationBackground.getAppearAnimationParams();
         }
 
         // Make sure background visibility (for other backgrounds) is reevaluated.
@@ -726,8 +727,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mUpdateSelfBackgroundOnUpdate = false;
             updateBackgroundColorsOfSelf();
         }
-        setAutomationBackgroundEnabled(
-                mNotificationUiEligibilityChecker.eligibleForAutomationUi(mEntryAdapter.getSbn()));
+        setAnimatedBackgroundEnabled(
+                mNotificationUiEligibilityChecker.eligibleForAnimatedBackgroundUi(
+                        mEntryAdapter.getSbn()));
         Trace.endSection();
     }
 
@@ -2293,8 +2295,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             BundleInteractionLogger bundleInteractionLogger,
             NotificationActivityStarter notificationActivityStarter,
             NotificationUiEligibilityChecker notificationUiEligibilityChecker,
-            Optional<AutomationNotificationBackgroundProvider>
-                    automationNotificationBackgroundProvider) {
+            Optional<AnimatedNotificationBackgroundProvider>
+                    animatedNotificationBackgroundProvider) {
         mEntryAdapter = entryAdapter;
         mIsBundle = entryAdapter instanceof BundleEntryAdapter;
         if (isBundle()) {
@@ -2347,7 +2349,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mDismissibilityProvider = dismissibilityProvider;
         mBundleInteractionLogger = bundleInteractionLogger;
         mNotificationUiEligibilityChecker = notificationUiEligibilityChecker;
-        mAutomationNotificationBackgroundProvider = automationNotificationBackgroundProvider;
+        mAnimatedNotificationBackgroundProvider = animatedNotificationBackgroundProvider;
         // Haptics are handled in the ExpandableNotificationRowController
         setHapticFeedbackEnabled(false);
     }
@@ -3123,7 +3125,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public void setClipToActualHeight(boolean clipToActualHeight) {
-        if (mAutomationNotificationBackground != null && mKeepClippingDisabled) {
+        if (mAnimatedNotificationBackground != null && mKeepClippingDisabled) {
             clipToActualHeight = false;
         }
         super.setClipToActualHeight(clipToActualHeight || isUserSwipingToExpandRow());
@@ -3770,8 +3772,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             boolean isHeadsUpCycling, Runnable onFinishRunnable) {
         mLogger.logStartAppearAnimation(mLoggingKey, /* isAppear= */ true);
         long appearDuration;
-        if (mAutomationNotificationBackground != null && mAutomationAnimationParams != null) {
-            appearDuration = mAutomationAnimationParams.getTotalDurationMs();
+        if (mAnimatedNotificationBackground != null && mAnimatedBackgroundParams != null) {
+            appearDuration = mAnimatedBackgroundParams.getTotalDurationMs();
         } else {
             appearDuration = duration;
         }
@@ -3782,9 +3784,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected Interpolator createAppearAnimationInterpolator(boolean isAppearing) {
         mIsAppearing = isAppearing;
-        boolean isAutomationAppearing = isAppearing && mAutomationNotificationBackground != null;
-        if (isAutomationAppearing && mAutomationAnimationParams != null) {
-            return mAutomationAnimationParams.getHeightInterpolator();
+        boolean isAnimatedBackgroundAppearing =
+                isAppearing && mAnimatedNotificationBackground != null;
+        if (isAnimatedBackgroundAppearing && mAnimatedBackgroundParams != null) {
+            return mAnimatedBackgroundParams.getHeightInterpolator();
         } else {
             return super.createAppearAnimationInterpolator(isAppearing);
         }
@@ -3793,18 +3796,18 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected void setAppearRectToClipSide(
             ClipSide clipSide, int fullWidth, int fullHeight, float animatingHeight) {
-        boolean appearingFromAutomation =
-                mAutomationNotificationBackground != null
+        boolean appearingWithAnimatedBackground =
+                mAnimatedNotificationBackground != null
                         && mIsAppearing
-                        && mAutomationAnimationParams != null;
-        if (appearingFromAutomation) {
+                        && mAnimatedBackgroundParams != null;
+        if (appearingWithAnimatedBackground) {
             long currentTime = getAppearAnimationTimeMs();
             float appearFraction =
-                    (float) currentTime / mAutomationAnimationParams.getTotalDurationMs();
+                    (float) currentTime / mAnimatedBackgroundParams.getTotalDurationMs();
 
             float heightFraction = getAppearAnimationFraction();
             float widthFraction =
-                    mAutomationAnimationParams
+                    mAnimatedBackgroundParams
                             .getWidthInterpolator()
                             .getInterpolation(appearFraction);
 
@@ -3825,7 +3828,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 bottom = fullHeight;
             }
 
-            SizeF minSize = mAutomationAnimationParams.getMinSize();
+            SizeF minSize = mAnimatedBackgroundParams.getMinSize();
             float minWidth = minSize.getWidth();
             float minHeight = minSize.getHeight();
 
@@ -3845,9 +3848,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 }
             }
 
-            mAutomationNotificationBackground.onAppearAnimationUpdate(
+            mAnimatedNotificationBackground.onAppearAnimationUpdate(
                     appearFraction, left, top, right, bottom);
-            scaleAutomationContentWhenAppearing(widthFraction);
+            scaleContentForAnimatedBackground(widthFraction);
             setOutlineRect(left, top, right, bottom);
 
         } else {
@@ -3855,8 +3858,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
     }
 
-    private void scaleAutomationContentWhenAppearing(float interpolatedFraction) {
-        if (mAutomationNotificationBackground != null) {
+    private void scaleContentForAnimatedBackground(float interpolatedFraction) {
+        if (mAnimatedNotificationBackground != null) {
             View content = getContentView();
             if (content != null) {
                 content.setScaleX(interpolatedFraction);
@@ -3867,15 +3870,15 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     protected void updateAppearAnimationAlpha() {
-        if (mAutomationNotificationBackground != null
-                && mAutomationAnimationParams != null
+        if (mAnimatedNotificationBackground != null
+                && mAnimatedBackgroundParams != null
                 && isDrawingAppearAnimation()
                 && mIsAppearing) {
             long currentTime = getAppearAnimationTimeMs();
             float appearFraction =
-                    (float) currentTime / mAutomationAnimationParams.getTotalDurationMs();
+                    (float) currentTime / mAnimatedBackgroundParams.getTotalDurationMs();
             float alpha =
-                    mAutomationAnimationParams
+                    mAnimatedBackgroundParams
                             .getContentAlphaInterpolator()
                             .getInterpolation(appearFraction);
             setContentAlpha(alpha);
@@ -3921,18 +3924,18 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     protected void onAppearAnimationStarted(boolean isAppear, ClipSide clipSide) {
         mIsAppearing = isAppear;
         mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear = */ isAppear);
-        if (isAppear && mAutomationNotificationBackground != null) {
-            onAutomationAppearAnimationChange(true);
-            mAutomationNotificationBackground.onAppearAnimationStart(
+        if (isAppear && mAnimatedNotificationBackground != null) {
+            onAnimatedBackgroundAppearAnimationChange(true);
+            mAnimatedNotificationBackground.onAppearAnimationStart(
                     getWidth(), getIntrinsicHeight(), clipSide);
         }
         super.onAppearAnimationStarted(isAppear, clipSide);
     }
 
-    private void onAutomationAppearAnimationChange(boolean automationOn) {
-        mKeepClippingDisabled = automationOn;
-        if (automationOn) {
-            // Automation is enabled and we need to disable all clipping temporarily
+    private void onAnimatedBackgroundAppearAnimationChange(boolean animationOn) {
+        mKeepClippingDisabled = animationOn;
+        if (animationOn) {
+            // Animated background is enabled and we need to disable all clipping temporarily
             setClipToActualHeight(false);
             setClipToOutline(false);
         } else {
@@ -3946,8 +3949,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     protected void onAppearAnimationSkipped(boolean isAppear) {
         mLogger.logAppearAnimationSkipped(mLoggingKey,  /* isAppear = */ isAppear);
         super.onAppearAnimationSkipped(isAppear);
-        if (isAppear && mAutomationNotificationBackground != null) {
-            onAutomationAppearAnimationChange(false);
+        if (isAppear && mAnimatedNotificationBackground != null) {
+            onAnimatedBackgroundAppearAnimationChange(false);
         }
     }
 
@@ -3960,10 +3963,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 /* cancelled = */ cancelled
         );
         super.onAppearAnimationFinished(wasAppearing, cancelled);
-        if (mAutomationNotificationBackground != null) {
-            mAutomationNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
+        if (mAnimatedNotificationBackground != null) {
+            mAnimatedNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
             if (wasAppearing) {
-                onAutomationAppearAnimationChange(false);
+                onAnimatedBackgroundAppearAnimationChange(false);
             }
         }
         if (wasAppearing) {
@@ -3984,8 +3987,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public void cancelAppearDrawing() {
         mLogger.logCancelAppearDrawing(mLoggingKey, isDrawingAppearAnimation());
         super.cancelAppearDrawing();
-        if (mAutomationNotificationBackground != null) {
-            onAutomationAppearAnimationChange(false);
+        if (mAnimatedNotificationBackground != null) {
+            onAnimatedBackgroundAppearAnimationChange(false);
         }
     }
 
@@ -4101,7 +4104,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public void setFinalActualHeight(int childHeight) {
-        if (mAutomationNotificationBackground != null
+        if (mAnimatedNotificationBackground != null
                 && isDrawingAppearAnimation()
                 && mIsAppearing) {
             // Ignore layout height updates during appear animation to prevent stutter on HUNs
@@ -4112,7 +4115,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public void setActualHeight(int height, boolean notifyListeners) {
-        if (mAutomationNotificationBackground != null
+        if (mAnimatedNotificationBackground != null
                 && isDrawingAppearAnimation()
                 && mIsAppearing) {
             // Ignore layout height updates during appear animation to prevent stutter on HUNs
@@ -4120,11 +4123,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         boolean changed = height != getActualHeight();
         super.setActualHeight(height, notifyListeners);
-        if (mAutomationNotificationBackground != null
+        if (mAnimatedNotificationBackground != null
                 && !isDrawingAppearAnimation()
                 && !mIsAppearing) {
-            mAutomationNotificationBackground.setActualHeight(height);
-            mAutomationNotificationBackground.onAppearAnimationFinished(false, false);
+            mAnimatedNotificationBackground.setActualHeight(height);
+            mAnimatedNotificationBackground.onAppearAnimationFinished(false, false);
         }
         if (changed && isRemoved()) {
             // TODO: remove this once we found the gfx bug for this.
@@ -4336,7 +4339,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected boolean hideBackground() {
         return mShowNoBackground
-                || (enableAutomationNotificationUi() && mAutomationNotificationBackground != null)
+                || (enableAutomationNotificationUi() && mAnimatedNotificationBackground != null)
                 || super.hideBackground();
     }
 

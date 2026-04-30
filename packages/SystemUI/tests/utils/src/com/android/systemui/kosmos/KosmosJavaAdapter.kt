@@ -116,9 +116,9 @@ import com.android.systemui.statusbar.notification.domain.interactor.activeNotif
 import com.android.systemui.statusbar.notification.domain.interactor.seenNotificationsInteractor
 import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier.Companion.TYPE_FULL_PERSON
-import com.android.systemui.statusbar.notification.row.AutomationNotificationBackgroundProvider
+import com.android.systemui.statusbar.notification.row.AnimatedNotificationBackgroundProvider
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
-import com.android.systemui.statusbar.notification.row.automationNotificationBackgroundProvider
+import com.android.systemui.statusbar.notification.row.animatedNotificationBackgroundProvider
 import com.android.systemui.statusbar.notification.row.createPromotedOngoingRow
 import com.android.systemui.statusbar.notification.row.createRow
 import com.android.systemui.statusbar.notification.row.createRowBundle
@@ -305,9 +305,6 @@ class KosmosJavaAdapter() {
     val dialogTransitionAnimator by lazy { kosmos.dialogTransitionAnimator }
     val systemUIDialogDotFactory by lazy { kosmos.systemUIDialogDotFactory }
     val dumpManager by lazy { kosmos.realDumpManager }
-    val automationNotificationBackgroundProvider by lazy {
-        kosmos.automationNotificationBackgroundProvider
-    }
 
     /** Use if you need a unique or mutate-able row */
     fun createRow(): ExpandableNotificationRow {
@@ -380,11 +377,11 @@ class KosmosJavaAdapter() {
         return kosmos.buildNotificationEntry(context = context, block = block)
     }
 
-    fun setAutomationNotificationBackgroundProvider(
-        automationNotificationBackgroundProvider: AutomationNotificationBackgroundProvider
+    fun setAnimatedNotificationBackgroundProvider(
+        animatedNotificationBackgroundProvider: AnimatedNotificationBackgroundProvider
     ) {
-        kosmos.automationNotificationBackgroundProvider =
-            Optional.of(automationNotificationBackgroundProvider)
+        kosmos.animatedNotificationBackgroundProvider =
+            Optional.of(animatedNotificationBackgroundProvider)
     }
 
     val javaAdapter by lazy { kosmos.javaAdapter }

@@ -73,8 +73,8 @@ import com.google.android.msdl.data.model.MSDLToken;
 import com.google.android.msdl.domain.MSDLPlayer;
 
 import java.util.List;
-
 import java.util.Optional;
+
 import javax.inject.Inject;
 import javax.inject.Named;
 
@@ -126,8 +126,8 @@ public class ExpandableNotificationRowController implements NotifViewController 
     private final WindowRootViewBlurInteractor mWindowRootViewBlurInteractor;
     private final NotificationActivityStarter mNotificationActivityStarter;
     private final NotificationUiEligibilityChecker mNotificationUiEligibilityChecker;
-    private final Optional<AutomationNotificationBackgroundProvider>
-            mAutomationNotificationBackgroundProvider;
+    private final Optional<AnimatedNotificationBackgroundProvider>
+            mAnimatedNotificationBackgroundProvider;
     private final Context mContext;
 
     @VisibleForTesting
@@ -295,8 +295,8 @@ public class ExpandableNotificationRowController implements NotifViewController 
             BundleInteractionLogger bundleInteractionLogger,
             NotificationActivityStarter notificationActivityStarter,
             NotificationUiEligibilityChecker notificationUiEligibilityChecker,
-            Optional<AutomationNotificationBackgroundProvider>
-                    automationNotificationBackgroundProvider) {
+            Optional<AnimatedNotificationBackgroundProvider>
+                    animatedNotificationBackgroundProvider) {
         mView = view;
         mContext = context;
         mListContainer = listContainer;
@@ -336,7 +336,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
         mBundleInteractionLogger = bundleInteractionLogger;
         mNotificationActivityStarter = notificationActivityStarter;
         mNotificationUiEligibilityChecker = notificationUiEligibilityChecker;
-        mAutomationNotificationBackgroundProvider = automationNotificationBackgroundProvider;
+        mAnimatedNotificationBackgroundProvider = animatedNotificationBackgroundProvider;
     }
 
     String loadsGutsAppName(Context context, PipelineEntry pipelineEntry) {
@@ -402,7 +402,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
                 mBundleInteractionLogger,
                 mNotificationActivityStarter,
                 mNotificationUiEligibilityChecker,
-                mAutomationNotificationBackgroundProvider);
+                mAnimatedNotificationBackgroundProvider);
         mView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         if (mAllowLongPress) {
             if (mFeatureFlags.isEnabled(

@@ -19,5 +19,5 @@ package com.android.systemui.statusbar.notification.row
 import com.android.systemui.kosmos.Kosmos
 import java.util.Optional
 
-var Kosmos.automationNotificationBackgroundProvider by
-    Kosmos.Fixture<Optional<AutomationNotificationBackgroundProvider>> { Optional.empty() }
+var Kosmos.animatedNotificationBackgroundProvider by
+    Kosmos.Fixture<Optional<AnimatedNotificationBackgroundProvider>> { Optional.empty() }
