@@ -17,6 +17,7 @@
 package com.android.systemui.brightness.dialog.data.repository
 
 import android.content.Intent
+import android.content.Intent.EXTRA_BRIGHTNESS_DIALOG_WINDOW_TOKEN
 import android.content.IntentFilter
 import android.os.UserHandle
 import android.view.WindowManagerPolicyConstants.EXTRA_FROM_BRIGHTNESS_KEY
@@ -50,7 +51,8 @@ constructor(
             intent,
             _ ->
             BrightnessDialogShowRequest(
-                triggeredByKeyPress = intent.getBooleanExtra(EXTRA_FROM_BRIGHTNESS_KEY, false)
+                triggeredByKeyPress = intent.getBooleanExtra(EXTRA_FROM_BRIGHTNESS_KEY, false),
+                triggerWindowToken = intent.extras?.getBinder(EXTRA_BRIGHTNESS_DIALOG_WINDOW_TOKEN),
             )
         }
 
@@ -58,9 +60,13 @@ constructor(
         visibility = BrightnessDialogVisibilityModel.Invisible
     }
 
-    override fun showDialog(triggeredByBrightnessKey: Boolean) {
+    override fun showDialog(
+        triggeredByBrightnessKey: Boolean,
+        triggerWindowToken: android.os.IBinder?,
+    ) {
         sendBroadcast()
-        visibility = BrightnessDialogVisibilityModel.Visible(triggeredByBrightnessKey)
+        visibility =
+            BrightnessDialogVisibilityModel.Visible(triggeredByBrightnessKey, triggerWindowToken)
     }
 
     private fun sendBroadcast() {

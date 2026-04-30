@@ -51,9 +51,14 @@ class BrightnessDialogVisibilityViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val interactor = kosmos.brightnessDialogVisibilityInteractor
 
-            interactor.show(triggeredByBrightnessKey = true)
+            interactor.show(triggeredByBrightnessKey = true, triggerWindowToken = null)
             assertThat(underTest.state)
-                .isEqualTo(BrightnessDialogVisibilityModel.Visible(triggeredByBrightnessKey = true))
+                .isEqualTo(
+                    BrightnessDialogVisibilityModel.Visible(
+                        triggeredByBrightnessKey = true,
+                        triggerWindowToken = null,
+                    )
+                )
 
             interactor.hide()
             assertThat(underTest.state).isEqualTo(BrightnessDialogVisibilityModel.Invisible)
@@ -64,7 +69,7 @@ class BrightnessDialogVisibilityViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val interactor = kosmos.brightnessDialogVisibilityInteractor
 
-            interactor.show(triggeredByBrightnessKey = true)
+            interactor.show(triggeredByBrightnessKey = true, triggerWindowToken = null)
             underTest.hide()
             assertThat(interactor.state).isEqualTo(BrightnessDialogVisibilityModel.Invisible)
         }

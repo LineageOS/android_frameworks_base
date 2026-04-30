@@ -34,7 +34,7 @@ interface BrightnessDialogVisibilityRepository {
     val showDialogExternalRequests: Flow<BrightnessDialogShowRequest>
 
     /** Updates the visibility to [BrightnessDialogVisibilityModel.Visible]. */
-    fun showDialog(triggeredByBrightnessKey: Boolean)
+    fun showDialog(triggeredByBrightnessKey: Boolean, triggerWindowToken: android.os.IBinder?)
 
     /** Updates the visibility to [BrightnessDialogVisibilityModel.Invisible]. */
     fun hideDialog()

@@ -29,7 +29,7 @@ interface BrightnessDialogVisibilityInteractor : Activatable {
      * requested to be shown (e.g., via a key press). It also handles scheduling the dismissal
      * timeout if triggered by the brightness key.
      */
-    fun show(triggeredByBrightnessKey: Boolean)
+    fun show(triggeredByBrightnessKey: Boolean, triggerWindowToken: android.os.IBinder?)
 
     /**
      * Triggers the brightness dialog to become invisible. This should be called when the dialog

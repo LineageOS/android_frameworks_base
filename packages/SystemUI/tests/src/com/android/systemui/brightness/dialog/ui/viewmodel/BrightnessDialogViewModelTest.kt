@@ -53,7 +53,7 @@ class BrightnessDialogViewModelTest : SysuiTestCase() {
     fun onUserInteraction_isPressed_resetsTimeout() =
         kosmos.runTest {
             val interactor = kosmos.brightnessDialogVisibilityInteractor
-            interactor.show(triggeredByBrightnessKey = true)
+            interactor.show(triggeredByBrightnessKey = true, triggerWindowToken = null)
 
             testScope.testScheduler.advanceTimeBy(2000)
             underTest.onUserInteraction(isPressed = true)
