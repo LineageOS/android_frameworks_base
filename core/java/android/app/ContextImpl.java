@@ -249,6 +249,9 @@ class ContextImpl extends Context {
 
     private final @NonNull UserHandle mUser;
 
+    // Store this as a data member to avoid calling UserManager repeatedly.
+    private Boolean mIsVisibleBackgroundUsersEnabled;
+
     @UnsupportedAppUsage
     private final ApplicationContentResolver mContentResolver;
 
@@ -3410,7 +3413,7 @@ class ContextImpl extends Context {
         }
 
         if (!android.app.Flags.enableDynamicDisplayRetrieval()
-                || !UserManager.isVisibleBackgroundUsersEnabled()) {
+                || !getIsVisibleBackgroundUsersEnabled()) {
             return mResourcesManager.getAdjustedDisplay(Display.DEFAULT_DISPLAY,
                     mResources);
         }
@@ -3434,6 +3437,17 @@ class ContextImpl extends Context {
         }
 
         return mResourcesManager.getAdjustedDisplay(targetDisplayId, mResources);
+    }
+
+    private boolean getIsVisibleBackgroundUsersEnabled() {
+        // Lazy initialization of mIsVisibleBackgroundUserEnabled because initializing it in
+        // the constructor requires a conditional initialization based on isRunningOnRavenwood
+        // which was causing an infinite loop (b/507582600)
+        if (mIsVisibleBackgroundUsersEnabled == null) {
+            mIsVisibleBackgroundUsersEnabled = UserManager.isVisibleBackgroundUsersEnabled();
+        }
+
+        return mIsVisibleBackgroundUsersEnabled;
     }
 
     @Override
