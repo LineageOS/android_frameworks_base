@@ -44,6 +44,7 @@ import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
+import com.android.systemui.statusbar.notification.collection.provider.resetHeadsUpSuppressCommandProvider
 import com.android.systemui.statusbar.notification.collection.provider.visualStabilityProvider
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
@@ -149,6 +150,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
                 kosmos.javaAdapter,
                 kosmos.shadeInteractor,
                 avalancheController,
+                kosmos.resetHeadsUpSuppressCommandProvider,
             )
     }
 

@@ -31,6 +31,7 @@ import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
+import com.android.systemui.statusbar.notification.collection.provider.resetHeadsUpSuppressCommandProvider
 import com.android.systemui.statusbar.notification.collection.provider.visualStabilityProvider
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManagerImpl
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerTestUtil.createCallEntry
@@ -126,6 +127,7 @@ class AvalancheControllerTest(val flags: FlagsParameterization) : SysuiTestCase(
                 kosmos.javaAdapter,
                 kosmos.shadeInteractor,
                 mAvalancheController,
+                kosmos.resetHeadsUpSuppressCommandProvider,
             )
     }
 
