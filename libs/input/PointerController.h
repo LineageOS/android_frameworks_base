@@ -18,22 +18,27 @@
 #define _UI_POINTER_CONTROLLER_H
 
 #include <PointerControllerInterface.h>
-#include <gui/DisplayEventReceiver.h>
-#include <gui/WindowInfosUpdate.h>
+#include <gui/DisplayInfo.h>
 #include <input/DisplayViewport.h>
 #include <input/Input.h>
+#include <math/vec2.h>
+#include <ui/LogicalDisplayId.h>
+#include <ui/Transform.h>
 #include <utils/BitSet.h>
 #include <utils/Looper.h>
-#include <utils/RefBase.h>
+#include <utils/StrongPointer.h>
 
-#include <map>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "MouseCursorController.h"
 #include "PointerControllerContext.h"
 #include "SpriteController.h"
+#include "SpriteIcon.h"
 #include "TouchSpotController.h"
 
 namespace android {
@@ -47,7 +52,8 @@ class PointerController : public PointerControllerInterface {
 public:
     static std::shared_ptr<PointerController> create(
             const sp<PointerControllerPolicyInterface>& policy, const sp<Looper>& looper,
-            SpriteController& spriteController, ControllerType type);
+            SpriteController& spriteController, ControllerType type,
+            const std::vector<gui::DisplayInfo>& initialDisplayInfos);
 
     ~PointerController() override;
 
@@ -75,39 +81,26 @@ public:
     void reloadPointerResources();
     void onDisplayViewportsUpdated(const std::vector<DisplayViewport>& viewports);
 
-    void onDisplayInfosChangedLocked(const std::vector<gui::DisplayInfo>& displayInfos)
-            REQUIRES(getLock());
+    void onDisplayInfosChanged(const std::vector<gui::DisplayInfo>& displayInfos) override;
 
     std::string dump() override;
 
 protected:
-    using WindowListenerRegisterConsumer = std::function<std::vector<gui::DisplayInfo>(
-            const sp<android::gui::WindowInfosListener>&)>;
-    using WindowListenerUnregisterConsumer =
-            std::function<void(const sp<android::gui::WindowInfosListener>&)>;
-
-    // Constructor used to test WindowInfosListener registration.
     PointerController(const sp<PointerControllerPolicyInterface>& policy, const sp<Looper>& looper,
                       SpriteController& spriteController,
-                      const WindowListenerRegisterConsumer& registerListener,
-                      WindowListenerUnregisterConsumer unregisterListener);
-
-    PointerController(const sp<PointerControllerPolicyInterface>& policy, const sp<Looper>& looper,
-                      SpriteController& spriteController);
+                      const std::vector<gui::DisplayInfo>& initialDisplayInfos);
 
 private:
     friend PointerControllerContext::LooperCallback;
     friend PointerControllerContext::MessageHandler;
 
-    // PointerController's DisplayInfoListener can outlive the PointerController because when the
-    // listener is registered, a strong pointer to the listener (which can extend its lifecycle)
-    // is given away. To avoid the small overhead of using two separate locks in these two objects,
-    // we use the DisplayInfoListener's lock in PointerController.
     std::mutex& getLock() const;
 
     PointerControllerContext mContext;
 
     MouseCursorController mCursorController;
+
+    mutable std::mutex mLock;
 
     struct Locked {
         Presentation presentation;
@@ -117,22 +110,6 @@ private:
         std::unordered_map<ui::LogicalDisplayId, TouchSpotController> spotControllers;
         std::unordered_set<ui::LogicalDisplayId> displaysToSkipScreenshot;
     } mLocked GUARDED_BY(getLock());
-
-    class DisplayInfoListener : public gui::WindowInfosListener {
-    public:
-        explicit DisplayInfoListener(PointerController* pc) : mPointerController(pc){};
-        void onWindowInfosChanged(const gui::WindowInfosUpdate&) override;
-        void onPointerControllerDestroyed();
-
-        // This lock is also used by PointerController. See PointerController::getLock().
-        std::mutex mLock;
-
-    private:
-        PointerController* mPointerController GUARDED_BY(mLock);
-    };
-
-    sp<DisplayInfoListener> mDisplayInfoListener;
-    const WindowListenerUnregisterConsumer mUnregisterWindowInfosListener;
 
     const ui::Transform& getTransformForDisplayLocked(ui::LogicalDisplayId displayId) const
             REQUIRES(getLock());
@@ -144,7 +121,8 @@ class MousePointerController : public PointerController {
 public:
     /** A version of PointerController that controls one mouse pointer. */
     MousePointerController(const sp<PointerControllerPolicyInterface>& policy,
-                           const sp<Looper>& looper, SpriteController& spriteController);
+                           const sp<Looper>& looper, SpriteController& spriteController,
+                           const std::vector<gui::DisplayInfo>& initialDisplayInfos);
 
     ~MousePointerController() override;
 
@@ -163,7 +141,8 @@ class TouchPointerController : public PointerController {
 public:
     /** A version of PointerController that controls touch spots. */
     TouchPointerController(const sp<PointerControllerPolicyInterface>& policy,
-                           const sp<Looper>& looper, SpriteController& spriteController);
+                           const sp<Looper>& looper, SpriteController& spriteController,
+                           const std::vector<gui::DisplayInfo>& initialDisplayInfos);
 
     ~TouchPointerController() override;
 
@@ -208,7 +187,8 @@ class StylusPointerController : public PointerController {
 public:
     /** A version of PointerController that controls one stylus pointer. */
     StylusPointerController(const sp<PointerControllerPolicyInterface>& policy,
-                            const sp<Looper>& looper, SpriteController& spriteController);
+                            const sp<Looper>& looper, SpriteController& spriteController,
+                            const std::vector<gui::DisplayInfo>& initialDisplayInfos);
 
     ~StylusPointerController() override;
 

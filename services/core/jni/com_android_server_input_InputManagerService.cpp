@@ -503,7 +503,8 @@ public:
 
     /* --- PointerChoreographerPolicyInterface implementation --- */
     std::shared_ptr<PointerControllerInterface> createPointerController(
-            PointerControllerInterface::ControllerType type) override;
+            PointerControllerInterface::ControllerType type,
+            const std::vector<gui::DisplayInfo>& initialDisplayInfos) override;
     void notifyPointerDisplayIdChanged(ui::LogicalDisplayId displayId,
                                        const vec2& position) override;
     void notifyMouseCursorFadedOnTyping() override;
@@ -1023,11 +1024,13 @@ PointerIcon NativeInputManager::loadPointerIcon(JNIEnv* env, ui::LogicalDisplayI
 }
 
 std::shared_ptr<PointerControllerInterface> NativeInputManager::createPointerController(
-        PointerControllerInterface::ControllerType type) {
+        PointerControllerInterface::ControllerType type,
+        const std::vector<gui::DisplayInfo>& initialDisplayInfos) {
     std::scoped_lock _l(mLock);
     ensureSpriteControllerLocked();
     std::shared_ptr<PointerController> pc =
-            PointerController::create(this, mLooper, *mLocked.spriteController, type);
+            PointerController::create(this, mLooper, *mLocked.spriteController, type,
+                                      initialDisplayInfos);
     mLocked.pointerControllers.emplace_back(pc);
     return pc;
 }

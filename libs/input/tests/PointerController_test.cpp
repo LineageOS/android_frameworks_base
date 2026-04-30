@@ -145,21 +145,9 @@ void MockPointerControllerPolicyInterface::loadPointerIconForType(SpriteIcon* ic
 
 class TestPointerController : public PointerController {
 public:
-    TestPointerController(sp<android::gui::WindowInfosListener>& registeredListener,
-                          sp<PointerControllerPolicyInterface> policy, const sp<Looper>& looper,
+    TestPointerController(sp<PointerControllerPolicyInterface> policy, const sp<Looper>& looper,
                           SpriteController& spriteController)
-          : PointerController(
-                    policy, looper, spriteController,
-                    [&registeredListener](const sp<android::gui::WindowInfosListener>& listener)
-                            -> std::vector<gui::DisplayInfo> {
-                        // Register listener
-                        registeredListener = listener;
-                        return {};
-                    },
-                    [&registeredListener](const sp<android::gui::WindowInfosListener>& listener) {
-                        // Unregister listener
-                        if (registeredListener == listener) registeredListener = nullptr;
-                    }) {}
+          : PointerController(policy, looper, spriteController, /*initialDisplayInfos=*/{}) {}
     ~TestPointerController() override {}
 };
 
@@ -186,7 +174,6 @@ protected:
     sp<MockPointerControllerPolicyInterface> mPolicy;
     std::unique_ptr<MockSpriteController> mSpriteController;
     std::shared_ptr<PointerController> mPointerController;
-    sp<android::gui::WindowInfosListener> mRegisteredListener;
     sp<MyLooper> mLooper;
 
 private:
@@ -203,8 +190,8 @@ PointerControllerTest::PointerControllerTest()
     EXPECT_CALL(*mSpriteController, createSprite())
             .WillOnce(Return(mPointerSprite));
 
-    mPointerController = std::make_unique<TestPointerController>(mRegisteredListener, mPolicy,
-                                                                 mLooper, *mSpriteController);
+    mPointerController =
+            std::make_unique<TestPointerController>(mPolicy, mLooper, *mSpriteController);
 }
 
 PointerControllerTest::~PointerControllerTest() {
@@ -233,7 +220,7 @@ void PointerControllerTest::addDisplay(ui::LogicalDisplayId displayId, int32_t l
     displayInfo.logicalHeight = logicalHeight;
     displayInfo.transform.set(ui::Transform::toRotationFlags(rotation), logicalHeight,
                               logicalWidth);
-    mRegisteredListener->onWindowInfosChanged({{}, {displayInfo}, 0, 0});
+    mPointerController->onDisplayInfosChanged({displayInfo});
 }
 
 void PointerControllerTest::loopThread() {
@@ -421,8 +408,8 @@ TEST_P(PointerControllerSkipScreenshotFlagTest, updatesSkipScreenshotFlag) {
     EXPECT_CALL(*mSpriteController, createSprite).WillOnce(Return(testPointerSprite));
 
     // Create a pointer controller
-    mPointerController =
-            PointerController::create(mPolicy, mLooper, *mSpriteController, GetParam());
+    mPointerController = PointerController::create(mPolicy, mLooper, *mSpriteController, GetParam(),
+                                                   /*initialDisplayInfos=*/{});
     ensureDisplayViewportIsSet(ui::LogicalDisplayId::DEFAULT);
 
     // By default skip screenshot flag is not set for the sprite
@@ -461,7 +448,8 @@ protected:
         // create a mouse pointer controller
         mPointerController =
                 PointerController::create(mPolicy, mLooper, *mSpriteController,
-                                          PointerControllerInterface::ControllerType::MOUSE);
+                                          PointerControllerInterface::ControllerType::MOUSE,
+                                          /*initialDisplayInfos=*/{});
 
         // set display viewport
         DisplayViewport viewport;
@@ -580,24 +568,5 @@ INSTANTIATE_TEST_SUITE_P(PointerControllerViewportTransitionTest,
                                                                  {-3.0f, 3.0f},
                                                                  {0.0f, 4.0f},
                                                                  {-1.0f, 1.0f}}));
-
-class PointerControllerWindowInfoListenerTest : public Test {};
-
-TEST_F(PointerControllerWindowInfoListenerTest,
-       doesNotCrashIfListenerCalledAfterPointerControllerDestroyed) {
-    sp<Looper> looper = new Looper(false);
-    auto spriteController = NiceMock<MockSpriteController>(looper);
-    sp<android::gui::WindowInfosListener> registeredListener;
-    sp<android::gui::WindowInfosListener> localListenerCopy;
-    sp<MockPointerControllerPolicyInterface> policy = new MockPointerControllerPolicyInterface();
-    {
-        TestPointerController pointerController(registeredListener, policy, looper,
-                                                spriteController);
-        ASSERT_NE(nullptr, registeredListener) << "WindowInfosListener was not registered";
-        localListenerCopy = registeredListener;
-    }
-    EXPECT_EQ(nullptr, registeredListener) << "WindowInfosListener was not unregistered";
-    localListenerCopy->onWindowInfosChanged({{}, {}, 0, 0});
-}
 
 }  // namespace android
