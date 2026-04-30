@@ -20,6 +20,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -411,7 +414,22 @@ private fun ContentScope.SingleShade(
 
                                 onStopOrDispose { listening = false }
                             }
-                            Box {
+                            Box(
+                                // This no-op scrollable is added here for an odd reason. It's here
+                                // plainly to "mark" this compose node as a "scrollable container"
+                                // such that child elements within its sub-tree delay the appearance
+                                // of their pressed visual indication. This is the background
+                                // highlight and/or "ripple" effect that shows up when certain
+                                // elements like buttons or QS tiles are pressed on. The delay is
+                                // just long enough to make sure that the user has enough time to
+                                // drag down on the shade scene but not so long that it makes the
+                                // pressed elements feel unresponsive.
+                                Modifier.scrollable(
+                                    state = rememberScrollableState { 0f },
+                                    orientation = Orientation.Vertical,
+                                    enabled = true,
+                                )
+                            ) {
                                 val qqsViewModel =
                                     rememberViewModel(traceName = "shade_scene_qqs") {
                                         viewModel.quickQuickSettingsViewModel.create()
