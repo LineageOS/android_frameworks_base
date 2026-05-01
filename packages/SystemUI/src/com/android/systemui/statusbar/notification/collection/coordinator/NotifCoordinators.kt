@@ -43,7 +43,7 @@ constructor(
     unseenKeyguardCoordinator: OriginalUnseenKeyguardCoordinator,
     lockScreenMinimalismCoordinator: LockScreenMinimalismCoordinator,
     rankingCoordinator: RankingCoordinator,
-    colorizedFgsCoordinator: ColorizedFgsCoordinator,
+    ongoingNotifsCoordinator: OngoingNotifsCoordinator,
     deviceProvisionedCoordinator: DeviceProvisionedCoordinator,
     bubbleCoordinator: BubbleCoordinator,
     headsUpCoordinator: HeadsUpCoordinator,
@@ -84,7 +84,7 @@ constructor(
         mCoordinators.add(lockScreenMinimalismCoordinator)
         mCoordinators.add(unseenKeyguardCoordinator)
         mCoordinators.add(rankingCoordinator)
-        mCoordinators.add(colorizedFgsCoordinator)
+        mCoordinators.add(ongoingNotifsCoordinator)
         mCoordinators.add(deviceProvisionedCoordinator)
         mCoordinators.add(bubbleCoordinator)
         mCoordinators.add(debugModeCoordinator)
@@ -121,7 +121,7 @@ constructor(
         mOrderedSections.add(lockScreenMinimalismCoordinator.topOngoingSectioner) // Top Ongoing
         mOrderedSections.add(headsUpCoordinator.sectioner) // HeadsUp
         mOrderedSections.add(lockScreenMinimalismCoordinator.topUnseenSectioner) // Top Unseen
-        mOrderedSections.add(colorizedFgsCoordinator.sectioner) // ForegroundService
+        mOrderedSections.add(ongoingNotifsCoordinator.sectioner) // Ongoing
         if (NmContextualDisplayLaunch.isEnabled) {
             mOrderedSections.add(highlightsCoordinator.highlightsSectioner) // Highlights
         }

@@ -59,12 +59,12 @@ import org.mockito.kotlin.verify
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @RunWithLooper
-class ColorizedFgsCoordinatorTest : SysuiTestCase() {
+class OngoingNotifsCoordinatorTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val notifPipeline
         get() = kosmos.notifPipeline
 
-    private lateinit var colorizedFgsCoordinator: ColorizedFgsCoordinator
+    private lateinit var ongoingNotifsCoordinator: OngoingNotifsCoordinator
     private lateinit var sectioner: NotifSectioner
 
     @Before
@@ -73,13 +73,13 @@ class ColorizedFgsCoordinatorTest : SysuiTestCase() {
 
         kosmos.statusBarNotificationChipsInteractor.start()
 
-        colorizedFgsCoordinator =
-            ColorizedFgsCoordinator(
+        ongoingNotifsCoordinator =
+            OngoingNotifsCoordinator(
                 kosmos.applicationCoroutineScope,
                 kosmos.promotedNotificationsInteractor,
             )
-        colorizedFgsCoordinator.attach(notifPipeline)
-        sectioner = colorizedFgsCoordinator.sectioner
+        ongoingNotifsCoordinator.attach(notifPipeline)
+        sectioner = ongoingNotifsCoordinator.sectioner
     }
 
     @Test
@@ -124,7 +124,7 @@ class ColorizedFgsCoordinatorTest : SysuiTestCase() {
         val entry = buildEntry {
             setImportance(NotificationManager.IMPORTANCE_HIGH)
             setFlag(mContext, FLAG_FOREGROUND_SERVICE, false)
-            modifyNotification(mContext).setColorized(false)
+            modifyNotification(mContext).setColorized(true).setColor(Color.WHITE)
         }
 
         // THEN the entry is NOT in the fgs section
