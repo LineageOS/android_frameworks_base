@@ -296,6 +296,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Future;
@@ -658,6 +659,20 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     private final SnapshotCache<WatchedSparseIntArray> mIsolatedOwnersSnapshot =
             new SnapshotCache.Auto(mIsolatedOwners, mIsolatedOwners,
                                    "PackageManagerService.mIsolatedOwners");
+
+    private static final class IsolatedUidListenerEntry {
+        @NonNull final Executor mExecutor;
+        @NonNull final PackageManagerInternal.IsolatedUidListener mListener;
+
+        IsolatedUidListenerEntry(@NonNull Executor executor,
+                @NonNull PackageManagerInternal.IsolatedUidListener listener) {
+            mExecutor = executor;
+            mListener = listener;
+        }
+    }
+
+    final CopyOnWriteArrayList<IsolatedUidListenerEntry> mIsolatedUidListeners =
+            new CopyOnWriteArrayList<>();
 
     /**
      * Tracks existing packages prior to receiving an OTA. Keys are package name.
@@ -7407,12 +7422,54 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             synchronized (mLock) {
                 mIsolatedOwners.put(isolatedUid, ownerUid);
             }
+            for (IsolatedUidListenerEntry entry : mIsolatedUidListeners) {
+                entry.mExecutor.execute(() ->
+                        entry.mListener.onIsolatedUidAdded(isolatedUid, ownerUid));
+            }
         }
 
         @Override
         public void removeIsolatedUid(int isolatedUid) {
             synchronized (mLock) {
                 mIsolatedOwners.delete(isolatedUid);
+            }
+            for (IsolatedUidListenerEntry entry : mIsolatedUidListeners) {
+                entry.mExecutor.execute(() -> entry.mListener.onIsolatedUidRemoved(isolatedUid));
+            }
+        }
+
+        @Override
+        public Map<Integer, List<Integer>> getIsolatedUids() {
+            Map<Integer, List<Integer>> result = new ArrayMap<>();
+            synchronized (mLock) {
+                for (int i = 0; i < mIsolatedOwners.size(); i++) {
+                    int isolatedUid = mIsolatedOwners.keyAt(i);
+                    int ownerUid = mIsolatedOwners.valueAt(i);
+                    List<Integer> isolatedList = result.get(ownerUid);
+                    if (isolatedList == null) {
+                        isolatedList = new ArrayList<>();
+                        result.put(ownerUid, isolatedList);
+                    }
+                    isolatedList.add(isolatedUid);
+                }
+            }
+            return result;
+        }
+
+        @Override
+        public void addIsolatedUidListener(
+                PackageManagerInternal.IsolatedUidListener listener,
+                @NonNull Executor executor) {
+            mIsolatedUidListeners.add(new IsolatedUidListenerEntry(executor, listener));
+        }
+
+        @Override
+        public void removeIsolatedUidListener(
+                PackageManagerInternal.IsolatedUidListener listener) {
+            for (IsolatedUidListenerEntry entry : mIsolatedUidListeners) {
+                if (entry.mListener == listener) {
+                    mIsolatedUidListeners.remove(entry);
+                }
             }
         }
 

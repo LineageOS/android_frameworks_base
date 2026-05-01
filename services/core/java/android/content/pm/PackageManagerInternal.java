@@ -46,6 +46,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.SparseArray;
 
+import com.android.internal.annotations.Keep;
 import com.android.internal.pm.pkg.component.ParsedMainComponent;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.pm.Installer;
@@ -66,6 +67,7 @@ import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -687,6 +689,36 @@ public abstract class PackageManagerInternal {
      * @param isolatedUid isolated uid that is no longer being used.
      */
     public abstract void removeIsolatedUid(int isolatedUid);
+
+    /**
+     * Returns a Map from owner uid to a list of isolated uids.
+     */
+    @Keep
+    public abstract Map<Integer, List<Integer>> getIsolatedUids();
+
+    /**
+     * Listener to be notified when an isolated uid is added or removed.
+     */
+    @Keep
+    public interface IsolatedUidListener {
+        /** Called when an isolated uid is added. */
+        void onIsolatedUidAdded(int isolatedUid, int ownerUid);
+        /** Called when an isolated uid is removed. */
+        void onIsolatedUidRemoved(int isolatedUid);
+    }
+
+    /**
+     * Add a listener to be notified when an isolated uid is added or removed.
+     */
+    @Keep
+    public abstract void addIsolatedUidListener(@NonNull IsolatedUidListener listener,
+            @NonNull Executor executor);
+
+    /**
+     * Remove a listener to be notified when an isolated uid is added or removed.
+     */
+    @Keep
+    public abstract void removeIsolatedUidListener(@NonNull IsolatedUidListener listener);
 
     /**
      * Return the taget SDK version for the app with the given UID.
