@@ -323,12 +323,10 @@ public final class ShadeTouchableRegionManager implements Dumpable {
         if (mShadeBounds != null && mIsSceneGone) {
             touchableRects.add(mShadeBounds);
         } else if (!mIsSceneGone) {
-            touchableRects.add(
-                    new Rect(
-                            /* left= */ 0,
-                            /* top= */ mStatusBarHeight,
-                            /* right= */ mNotificationShadeWindowView.getWidth(),
-                            /* bottom= */ mNotificationShadeWindowView.getHeight()));
+            Rect rect = new Rect(0, mStatusBarHeight,
+                    mContext.getResources().getDisplayMetrics().widthPixels,
+                    mContext.getResources().getDisplayMetrics().heightPixels);
+            touchableRects.add(rect);
         }
 
         final Region headsUpTouchableRegion = mHeadsUpManager.getTouchableRegion();
