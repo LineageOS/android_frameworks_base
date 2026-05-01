@@ -1369,7 +1369,7 @@
     <string name="hearing_devices_settings_button">Settings</string>
 
     <!-- QuickSettings: Notes tile. The label of a quick settings tile for launching the default notes taking app. [CHAR LIMIT=NONE] -->
-    <string name="quick_settings_notes_label">Note</string>
+    <string name="quick_settings_notes_label">Note-taking</string>
 
     <!-- QuickSettings: Keyboard tile. The label of a quick settings tile for showing a UI where users can switch input methods or keyboard layouts. [CHAR LIMIT=NONE] -->
     <string name="quick_settings_keyboard_label">Keyboard</string>
