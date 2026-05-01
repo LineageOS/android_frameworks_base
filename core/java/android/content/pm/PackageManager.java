@@ -398,6 +398,14 @@ public abstract class PackageManager {
             "android.app.PROPERTY_NATIVE_SERVICE_FUNCTION_NAME";
 
     /**
+     * Activity level {@link PackageManager.Property} tag specifying whether an activity is
+     * permitted to be shown on the login screen.
+     */
+    @FlaggedApi(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    public static final String PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN =
+            "android.app.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN";
+
+    /**
      * A property value set within the manifest.
      * <p>
      * The value of a property will only have a single type, as defined by
