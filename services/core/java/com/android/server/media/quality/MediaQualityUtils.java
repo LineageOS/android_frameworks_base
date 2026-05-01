@@ -33,6 +33,7 @@ import android.hardware.tv.mediaquality.ParameterDefaultValue;
 import android.hardware.tv.mediaquality.ParameterName;
 import android.hardware.tv.mediaquality.ParameterRange;
 import android.hardware.tv.mediaquality.PictureParameter;
+import android.hardware.tv.mediaquality.PictureParameters;
 import android.hardware.tv.mediaquality.PictureQualityEventType;
 import android.hardware.tv.mediaquality.QualityLevel;
 import android.hardware.tv.mediaquality.SoundParameter;
@@ -2117,6 +2118,12 @@ public final class MediaQualityUtils {
      */
     public static ContentValues getContentValues(Long dbId, Integer profileType, String name,
             String packageName, String inputId, PersistableBundle params) {
+        return getContentValues(dbId, profileType, name, packageName, inputId, params, null);
+    }
+
+    public static ContentValues getContentValues(Long dbId, Integer profileType, String name,
+            String packageName, String inputId, PersistableBundle params,
+            Map<String, PersistableBundle> streamStatusVariants) {
         ContentValues values = new ContentValues();
         if (dbId != null) {
             values.put(BaseParameters.PARAMETER_ID, dbId);
@@ -2136,7 +2143,40 @@ public final class MediaQualityUtils {
         if (params != null) {
             values.put(SETTINGS, persistableBundleToJson(params));
         }
+        if (streamStatusVariants != null && !streamStatusVariants.isEmpty()) {
+            values.put(MediaQualityDbHelper.VARIANTS, variantsToJson(streamStatusVariants));
+        }
         return values;
+    }
+
+    private static String variantsToJson(Map<String, PersistableBundle> variants) {
+        JSONObject json = new JSONObject();
+        for (Map.Entry<String, PersistableBundle> entry : variants.entrySet()) {
+            try {
+                json.put(entry.getKey(), new JSONObject(persistableBundleToJson(entry.getValue())));
+            } catch (JSONException e) {
+                Log.e(TAG, "Unable to serialize variant " + entry.getKey(), e);
+            }
+        }
+        return json.toString();
+    }
+
+    private static Map<String, PersistableBundle> jsonToVariantsMap(String jsonString) {
+        Map<String, PersistableBundle> map = new HashMap<>();
+        if (jsonString != null && !jsonString.isEmpty()) {
+            try {
+                JSONObject jsonObject = new JSONObject(jsonString);
+                Iterator<String> keys = jsonObject.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    JSONObject variantJson = jsonObject.getJSONObject(key);
+                    map.put(key, jsonToPersistableBundle(variantJson.toString()));
+                }
+            } catch (JSONException e) {
+                Log.e(TAG, "Unable to deserialize variants", e);
+            }
+        }
+        return map;
     }
 
     /**
@@ -2152,6 +2192,7 @@ public final class MediaQualityUtils {
         );
         if (includeParams) {
             columns.add(SETTINGS);
+            columns.add(MediaQualityDbHelper.VARIANTS);
         }
         return columns.toArray(new String[0]);
     }
@@ -2172,7 +2213,8 @@ public final class MediaQualityUtils {
                 getInputId(cursor),
                 getPackageName(cursor),
                 jsonToPersistableBundle(getSettingsString(cursor)),
-                handle
+                handle,
+                jsonToVariantsMap(getVariantsString(cursor))
         );
     }
 
@@ -3092,6 +3134,11 @@ public final class MediaQualityUtils {
         return colIndex != -1 ? cursor.getString(colIndex) : null;
     }
 
+    private static String getVariantsString(Cursor cursor) {
+        int colIndex = cursor.getColumnIndex(MediaQualityDbHelper.VARIANTS);
+        return colIndex != -1 ? cursor.getString(colIndex) : null;
+    }
+
     private static byte mapQualityLevel(String qualityLevel) {
         return switch (qualityLevel) {
             case MediaQualityContract.LEVEL_OFF -> QualityLevel.OFF;
@@ -3165,6 +3212,76 @@ public final class MediaQualityUtils {
             case MediaQualityContract.THREE_D_MODE_UNKNOWN -> ThreeDMode.OFF;
             default -> ThreeDMode.OFF;
         };
+    }
+
+    public static android.hardware.tv.mediaquality.StreamStatusConfiguration
+            convertVariantsToStreamStatusConfiguration(
+            Map<String, PersistableBundle> variants, int halVersion) {
+        if (variants == null || variants.isEmpty()) {
+            return null;
+        }
+        android.hardware.tv.mediaquality.StreamStatusConfiguration config =
+                new android.hardware.tv.mediaquality.StreamStatusConfiguration();
+        for (Map.Entry<String, PersistableBundle> entry : variants.entrySet()) {
+            PictureParameters pp = new PictureParameters();
+            pp.pictureParameters = convertPersistableBundleToPictureParameterList(entry.getValue(),
+                    halVersion);
+
+            switch (entry.getKey()) {
+                case PictureProfile.STATUS_SDR:
+                    config.sdrPictureParameters = pp;
+                    break;
+                case PictureProfile.STATUS_DOLBY_VISION:
+                    config.dolbyVisionParameters = pp;
+                    break;
+                case PictureProfile.STATUS_HDR10:
+                    config.hdr10PictureParameters = pp;
+                    break;
+                case PictureProfile.STATUS_TCH:
+                    config.tchPictureParameters = pp;
+                    break;
+                case PictureProfile.STATUS_HLG:
+                    config.hlgPictureParameters = pp;
+                    break;
+                case PictureProfile.STATUS_HDR10_PLUS:
+                    config.hdr10PlusPictureParameters = pp;
+                    break;
+                case PictureProfile.STATUS_HDR_VIVID:
+                    config.hdrVividPictureParameters = pp;
+                    break;
+                case PictureProfile.STATUS_IMAX_SDR:
+                    config.imaxSdr = pp;
+                    break;
+                case PictureProfile.STATUS_IMAX_HDR10:
+                    config.imaxHdr10 = pp;
+                    break;
+                case PictureProfile.STATUS_IMAX_HDR10_PLUS:
+                    config.imaxHdr10Plus = pp;
+                    break;
+                case PictureProfile.STATUS_FMM_SDR:
+                    config.fmmSdr = pp;
+                    break;
+                case PictureProfile.STATUS_FMM_HDR10:
+                    config.fmmHdr10 = pp;
+                    break;
+                case PictureProfile.STATUS_FMM_HDR10_PLUS:
+                    config.fmmHdr10Plus = pp;
+                    break;
+                case PictureProfile.STATUS_FMM_HLG:
+                    config.fmmHlg = pp;
+                    break;
+                case PictureProfile.STATUS_FMM_DOLBY:
+                    config.fmmDolby = pp;
+                    break;
+                case PictureProfile.STATUS_FMM_TCH:
+                    config.fmmTch = pp;
+                    break;
+                case PictureProfile.STATUS_FMM_HDR_VIVID:
+                    config.fmmHdrVivid = pp;
+                    break;
+            }
+        }
+        return config;
     }
 
     /**

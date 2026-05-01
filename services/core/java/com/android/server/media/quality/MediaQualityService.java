@@ -156,6 +156,8 @@ public class MediaQualityService extends SystemService {
 
     private final Map<Long, PictureProfile> mOriginalHandleToCurrentPictureProfile =
             new HashMap<>();
+
+    private final Map<Long, String> mActiveStreamStatusMap = new HashMap<>();
     private final BiMap<Long, Long> mCurrentPictureHandleToOriginal = new BiMap<>();
     private final Set<Long> mPictureProfileForHal = new HashSet<>();
     private final HashMap<String, PictureProfile> mBaseProfiles = new HashMap<>();
@@ -377,7 +379,7 @@ public class MediaQualityService extends SystemService {
                             pp.getPackageName() == null || pp.getPackageName().isEmpty()
                                     ? getPackageOfUid(callingUid)
                                     : pp.getPackageName(),
-                            pp.getInputId(), pp.getParameters());
+                            pp.getInputId(), pp.getParameters(), pp.getStreamStatusVariants());
 
                     if (DEBUG) {
                         Slog.d(TAG, "insert " + pp.getName() + " to database");
@@ -499,7 +501,8 @@ public class MediaQualityService extends SystemService {
                             finalProfileToWrite.getName(),
                             finalProfileToWrite.getPackageName(),
                             finalProfileToWrite.getInputId(),
-                            finalProfileToWrite.getParameters());
+                            finalProfileToWrite.getParameters(),
+                            finalProfileToWrite.getStreamStatusVariants());
 
                     if (DEBUG) Slog.d(TAG, "UpdatePictureProfile: update database");
                     updateDatabaseOnPictureProfileAndNotifyManager(
@@ -2348,7 +2351,8 @@ public class MediaQualityService extends SystemService {
                 updatedProfile.getName(),
                 updatedProfile.getPackageName(),
                 updatedProfile.getInputId(),
-                updatedProfile.getParameters());
+                updatedProfile.getParameters(),
+                updatedProfile.getStreamStatusVariants());
 
         updateDatabaseOnPictureProfileAndNotifyManager(
                 values, updatedProfile, callingUid, callingPid, false);
@@ -2820,8 +2824,16 @@ public class MediaQualityService extends SystemService {
                             }
                         }
                     }
+                    PictureProfile profile = mMqDatabaseUtils.getPictureProfile(dbId, true);
+                    Map<String, PersistableBundle> variants = null;
+                    if (profile != null) {
+                        variants = profile.getStreamStatusVariants();
+                        if (params == null) {
+                            params = profile.getParameters();
+                        }
+                    }
                     mPpChangedListener.onPictureProfileChanged(convertToHalPictureProfile(idForHal,
-                            params));
+                            params, variants));
                 } catch (RemoteException e) {
                     Slog.e(TAG, "Failed to notify HAL on picture profile change.", e);
                 }
@@ -2829,7 +2841,7 @@ public class MediaQualityService extends SystemService {
         }
 
         private android.hardware.tv.mediaquality.PictureProfile convertToHalPictureProfile(Long id,
-                PersistableBundle params) {
+                PersistableBundle params, Map<String, PersistableBundle> variants) {
             PictureParameters pictureParameters = new PictureParameters();
             int halVersion = 1;
             try {
@@ -2852,6 +2864,8 @@ public class MediaQualityService extends SystemService {
                     new android.hardware.tv.mediaquality.PictureProfile();
             toReturn.pictureProfileId = id;
             toReturn.parameters = pictureParameters;
+            toReturn.streamStatusConfiguration = MediaQualityUtils
+                    .convertVariantsToStreamStatusConfiguration(variants, halVersion);
 
             parcel.recycle();
             return toReturn;
@@ -3108,6 +3122,27 @@ public class MediaQualityService extends SystemService {
                                 Slog.d(TAG, "The current SDR profile is null");
                                 return;
                             }
+
+                            Map<String, PersistableBundle> variants =
+                                    currentSdr.getStreamStatusVariants();
+                            if (variants != null && variants.containsKey(newStatus)) {
+                                PersistableBundle variantParams =
+                                        new PersistableBundle(variants.get(newStatus));
+                                variantParams.putString(PREVIOUS_STREAM_STATUS, profileStatus);
+                                PictureProfile currentCopy = PictureProfile.copyFrom(currentSdr);
+                                currentCopy.addStringParameter(
+                                        PREVIOUS_STREAM_STATUS, profileStatus);
+                                putCurrentPictureProfile(
+                                        profileHandle, currentSdr.getHandle().getId(), currentSdr);
+                                mMqManagerNotifier.notifyOnPictureProfileUpdated(
+                                        currentCopy.getProfileId(), currentCopy,
+                                        Process.INVALID_UID, Process.INVALID_PID);
+
+                                Slog.d(TAG, "Variant handled via grouped stream status: "
+                                        + newStatus);
+                                return;
+                            }
+
                             PersistableBundle currentSdrParameter = currentSdr.getParameters();
                             currentSdrParameter.putString(
                                     STREAM_STATUS_NOT_CREATED, newStatus);
@@ -3142,6 +3177,7 @@ public class MediaQualityService extends SystemService {
                         currentCopy.addStringParameter(PREVIOUS_STREAM_STATUS, profileStatus);
                         putCurrentPictureProfile(profileHandle, current.getHandle().getId(),
                                 current);
+                        mActiveStreamStatusMap.put(profileHandle, newStatus);
                         // TODO: use package name to notify
                         mMqManagerNotifier.notifyOnPictureProfileUpdated(
                                 currentCopy.getProfileId(), currentCopy, Process.INVALID_UID,
@@ -3175,6 +3211,7 @@ public class MediaQualityService extends SystemService {
                         currentCopy.addStringParameter(PREVIOUS_STREAM_STATUS, profileStatus);
                         putCurrentPictureProfile(profileHandle, current.getHandle().getId(),
                                 current);
+                        mActiveStreamStatusMap.put(profileHandle, PictureProfile.STATUS_SDR);
                         // TODO: use package name to notify
                         mMqManagerNotifier.notifyOnPictureProfileUpdated(
                                 currentCopy.getProfileId(), currentCopy, Process.INVALID_UID,
@@ -3182,8 +3219,19 @@ public class MediaQualityService extends SystemService {
 
                         mPictureProfileForHal.add(current.getHandle().getId());
                         mPictureProfileForHal.add(profileHandle);
-                        mHalNotifier.notifyHalOnPictureProfileChange(profileHandle,
-                                currentProfileParameters);
+
+                        boolean wasVariant = false;
+                        Map<String, PersistableBundle> variants = current.getStreamStatusVariants();
+                        if (variants != null && variants.containsKey(profileStatus)) {
+                            wasVariant = true;
+                        }
+
+                        if (!wasVariant) {
+                            mHalNotifier.notifyHalOnPictureProfileChange(profileHandle,
+                                    currentProfileParameters);
+                        } else {
+                            Slog.d(TAG, "SDR variant fallback handled via grouped stream status.");
+                        }
                     }
                 }
             });
@@ -3560,7 +3608,8 @@ public class MediaQualityService extends SystemService {
                     mMediaQuality.sendDefaultPictureParameters(pp);
                     if (halVersion > 1) {
                         mMediaQuality.sendDefaultPictureProfile(
-                                mHalNotifier.convertToHalPictureProfile(longId, params));
+                                mHalNotifier.convertToHalPictureProfile(longId, params,
+                                        pictureProfile.getStreamStatusVariants()));
                     }
                     parcel.recycle();
                     return true;
