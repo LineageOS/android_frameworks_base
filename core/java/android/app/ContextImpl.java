@@ -764,7 +764,11 @@ class ContextImpl extends Context {
                     res++;
                 }
             } catch (IOException e) {
-                Log.w(TAG, "Failed to migrate " + sourceFile, e);
+                if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                    logException(e, "Failed to migrate %s", sourceFile);
+                } else {
+                    Log.w(TAG, "Failed to migrate " + sourceFile, e);
+                }
                 res = -1;
             }
         }
@@ -904,7 +908,11 @@ class ContextImpl extends Context {
                     Memory.pokeLong(value, 0, stat.st_ino, ByteOrder.nativeOrder());
                     Os.setxattr(file.getParentFile().getAbsolutePath(), xattr, value, 0);
                 } catch (ErrnoException e) {
-                    Log.w(TAG, "Failed to update " + xattr, e);
+                    if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                        logException(e, "Failed to update %s", xattr);
+                    } else {
+                        Log.w(TAG, "Failed to update " + xattr, e);
+                    }
                 }
             }
         }
@@ -929,9 +937,9 @@ class ContextImpl extends Context {
         int uid = Process.myUid();
         UserManager um = getSystemService(UserManager.class);
         if (um == null) {
-            Log.w(TAG, "Failed to ensure " + file + " (package:" + getPackageName() + ", uid:"
-                    + uid + ", contextUser: " + userId + " - can't check if user is unlocked "
-                            + "because UserManager is not set yet)", e);
+            logException(e, "Failed to ensure %s (package:%s, uid:%d, contextUser: %d - "
+                    + "can't check if user is unlocked because UserManager is not set yet)",
+                    file, getPackageName(), uid, userId);
             return;
         }
         String unlocking;
@@ -940,11 +948,18 @@ class ContextImpl extends Context {
         } catch (Exception ignored) {
             unlocking = "N/A";
         }
-        Log.w(TAG, "Failed to ensure " + file + " (package:" + getPackageName() + ", uid:" + uid
-                + ", contextUser:" + userId + ", unlock[ing|ed]:" + unlocking + ")", e);
+        logException(e, "Failed to ensure %s (package:%s, uid:%d, contextUser:%d, "
+                + "unlock[ing|ed]:%s)", file, getPackageName(), uid, userId, unlocking);
         // TODO(b/414326600): for now it's only logging (on logcat), but it should also report the
         // error to UserManager (so it's shown on bugreports and statsd) - that will be done in a
         // separate CL
+    }
+
+    // NOTE: this method costs an extra object allocation (the Object[] with
+    // the args) and in theory should be guarded. But since these warnings
+    // don't (or shouldn't :-) happen that frequently, that's fine.
+    private static void logException(Exception e, String msgFmt, @Nullable Object... msgArgs) {
+        Log.w(TAG, String.format(msgFmt, msgArgs), e);
     }
 
     @Override
@@ -3433,7 +3448,11 @@ class ContextImpl extends Context {
                 targetDisplayId = mainDisplayId;
             }
         } catch (Exception e) {
-            Log.w(TAG, "Exception occurred when getting display id, fallback to default", e);
+            if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                logException(e, "Exception occurred when getting display id, fallback to default");
+            } else {
+                Log.w(TAG, "Exception occurred when getting display id, fallback to default", e);
+            }
         }
 
         return mResourcesManager.getAdjustedDisplay(targetDisplayId, mResources);
@@ -4065,7 +4084,11 @@ class ContextImpl extends Context {
                         }
                     }
                 } catch (Exception e) {
-                    Log.w(TAG, "Failed to ensure " + dir, e);
+                    if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                        logException(e, "Failed to ensure %s", dir);
+                    } else {
+                        Log.w(TAG, "Failed to ensure " + dir, e);
+                    }
                     dir = null;
                 }
             }
