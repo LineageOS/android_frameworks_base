@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
 import android.platform.test.annotations.EnableFlags
-import android.view.flags.Flags as ViewFlags
 import android.widget.FrameLayout
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -80,7 +79,7 @@ class StatusBarRootTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(
-        ViewFlags.FLAG_SCROLL_TO_TOP,
+        Flags.FLAG_SCROLL_TO_TOP_FEATURE,
         Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION,
         Flags.FLAG_SCENE_CONTAINER,
     )
@@ -92,7 +91,7 @@ class StatusBarRootTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(
-        ViewFlags.FLAG_SCROLL_TO_TOP,
+        Flags.FLAG_SCROLL_TO_TOP_FEATURE,
         Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION,
         Flags.FLAG_SCENE_CONTAINER,
     )
@@ -104,7 +103,7 @@ class StatusBarRootTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(
-        ViewFlags.FLAG_SCROLL_TO_TOP,
+        Flags.FLAG_SCROLL_TO_TOP_FEATURE,
         Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION,
         Flags.FLAG_SCENE_CONTAINER,
     )

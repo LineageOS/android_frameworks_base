@@ -30,13 +30,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityEvent;
-import android.view.flags.Flags;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 
 import com.android.internal.policy.SystemBarUtils;
+import com.android.systemui.Flags;
 import com.android.systemui.Gefingerpoken;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector;
@@ -253,11 +253,11 @@ public class PhoneStatusBarView extends FrameLayout {
             return false;
         }
 
-        if (mStatusBarLongPressGestureDetector != null && !Flags.scrollToTop()) {
+        if (mStatusBarLongPressGestureDetector != null && !Flags.scrollToTopFeature()) {
             mStatusBarLongPressGestureDetector.handleTouch(event);
         }
         if (mTouchEventHandler == null) {
-            if (Flags.scrollToTop()) {
+            if (Flags.scrollToTopFeature()) {
                 return false;
             }
             Log.w(

@@ -1524,6 +1524,13 @@ flag {
 }
 
 flag {
+    name: "scroll_to_top_feature"
+    namespace: "systemui"
+    description: "Enables the scroll to top feature when tapping the status bar"
+    bug: "467959711"
+}
+
+flag {
   name: "secondary_user_widget_host"
   namespace: "systemui"
   description: "Host communal widgets in the current secondary user on HSUM."
