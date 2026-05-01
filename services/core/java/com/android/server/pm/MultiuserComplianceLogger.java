@@ -16,14 +16,22 @@
 
 package com.android.server.pm;
 
+import static android.os.Process.ROOT_UID;
+import static android.os.Process.SHELL_UID;
+
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
 import android.annotation.UserIdInt;
 import android.app.Notification;
 import android.content.ComponentName;
 import android.content.Context;
+import android.multiuser.Flags;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
+import android.os.ResultReceiver;
+import android.os.ShellCallback;
+import android.os.ShellCommand;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -32,7 +40,11 @@ import android.util.IndentingPrintWriter;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.DumpUtils;
+import com.android.server.utils.Slogf;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -42,7 +54,11 @@ import java.util.Objects;
  * features, such as the API calls to check for "main user" (deprecated) and the activities and
  * notifications on headless system user.
  */
-final class MultiuserComplianceLogger {
+final class MultiuserComplianceLogger extends Binder {
+
+    static final String SERVICE_NAME = "multiuser_compliance_logger";
+
+    private static final String TAG = SERVICE_NAME;
 
     private static final String PROP_ENABLE_IT = "fw.user.log_non_compliance";
 
@@ -67,8 +83,8 @@ final class MultiuserComplianceLogger {
     private static final int PROP_DEFAULT = -1;
 
     private final Context mContext;
-
     private final Handler mHandler;
+    private final Injector mInjector;
 
     // TODO(b/414326600): merge collections below and/or use the proper proto / structure. For
     // example, instead of having 2 sets for mLaunchedHsuActivities and mBlockedHsuActivities,
@@ -183,9 +199,10 @@ final class MultiuserComplianceLogger {
         }
     }
 
-    MultiuserComplianceLogger(Context context, Handler handler) {
+    MultiuserComplianceLogger(Context context, Handler handler, Injector injector) {
         mContext = context;
         mHandler = handler;
+        mInjector = injector;
         if (Build.isDebuggable()
                 || SystemProperties.getInt(PROP_ENABLE_IT, PROP_DEFAULT) == PROP_ENABLED) {
             mGetMainUserCalls = new SparseIntArray();
@@ -272,6 +289,21 @@ final class MultiuserComplianceLogger {
                 map.put(element, currentCount + 1);
             }
         });
+    }
+
+    @Override
+    public void onShellCommand(FileDescriptor in, FileDescriptor out,
+            FileDescriptor err, String[] args, ShellCallback callback,
+            ResultReceiver resultReceiver) {
+        new MultiuserComplianceLoggerShellCommand(this).exec(this, in, out, err, args, callback,
+                resultReceiver);
+    }
+
+    @Override
+    protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) return;
+
+        dump(new IndentingPrintWriter(pw));
     }
 
     void dump(IndentingPrintWriter pw) {
@@ -361,6 +393,9 @@ final class MultiuserComplianceLogger {
     }
 
     void reset() {
+        if (Flags.multiuserComplianceLoggerService()) {
+            ensureCalledByAdb();
+        }
         // TODO(b/414326600): should reset in the mHandler thread (as its state is written in that
         // thread), but it would require blocking the caller until it's done
 
@@ -396,5 +431,62 @@ final class MultiuserComplianceLogger {
             return "shared";
         }
         return pkgs[0];
+    }
+
+    private void ensureCalledByAdb() {
+        int callingUid = mInjector.getBinderCallingUid();
+        if (callingUid != SHELL_UID && callingUid != ROOT_UID) {
+            throw new SecurityException("Must be called by shell or root, not " + callingUid);
+        }
+    }
+
+    @VisibleForTesting
+    interface Injector {
+        // TODO(b/414326600): refactor methods that take a calling uid to use it instead
+        default int getBinderCallingUid() {
+            return Binder.getCallingUid();
+        }
+    }
+
+    @VisibleForTesting
+    static final class MultiuserComplianceLoggerShellCommand extends ShellCommand {
+
+        private final MultiuserComplianceLogger mService;
+
+        MultiuserComplianceLoggerShellCommand(MultiuserComplianceLogger service) {
+            mService = service;
+        }
+
+        @Override
+        public int onCommand(String cmd) {
+            Slogf.d(TAG, "onCommand(%s)", cmd);
+            if (cmd == null) {
+                return handleDefaultCommands(null);
+            }
+            return switch (cmd) {
+                case "reset" -> runReset();
+                default -> handleDefaultCommands(cmd);
+            };
+        }
+
+        private int runReset() {
+            Slogf.i(TAG, "calling reset()");
+            mService.reset();
+            getOutPrintWriter().println("Reset");
+
+            return 0;
+        }
+
+        @Override
+        public void onHelp() {
+            PrintWriter pw = getOutPrintWriter();
+
+            pw.printf("User Compliance Logger (%s) commands:\n", SERVICE_NAME);
+            pw.println("  help");
+            pw.println("    Prints this help text.");
+            pw.println();
+            pw.println("  reset");
+            pw.println("    Resets all metrics.");
+        }
     }
 }
