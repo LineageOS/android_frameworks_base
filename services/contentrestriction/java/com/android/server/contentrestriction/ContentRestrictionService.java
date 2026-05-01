@@ -52,15 +52,22 @@ import com.android.internal.util.IndentingPrintWriter;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.appbinding.AppBindingService;
+import com.android.server.appbinding.AppServiceConnection;
 import com.android.server.appbinding.finders.ContentRestrictionAppServiceFinder;
 import com.android.server.pm.UserManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 
 /**
  * System service for handling content restrictions.
@@ -68,6 +75,9 @@ import java.util.Set;
 public class ContentRestrictionService extends IContentRestrictionManager.Stub {
 
     private static final String TAG = "ContentRestrictionService";
+    private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 500;
+    @VisibleForTesting
+    static final long CONNECTION_TIMEOUT_MS = 200;
 
     private final Context mContext;
     private final AppBindingService mAppBindingService;
@@ -121,7 +131,8 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
     @Override
     @PermissionManuallyEnforced
     public void requestClassification(
-            @UserIdInt int userId, ClassifiableContent content,
+            @UserIdInt int userId,
+            ClassifiableContent content,
             IContentRestrictionCallback callback) {
         if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
             enforcePermission(INTERACT_ACROSS_USERS);
@@ -138,31 +149,147 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
                 mContext.getPackageManager().getNameForUid(Binder.getCallingUid());
         content.setOriginatingPackageName(originatingPackageName);
 
-        Binder.withCleanCallingIdentity(() -> {
-            final IContentRestrictionCallback systemCallback =
-                    new IContentRestrictionCallback.Stub() {
-                @Override
-                @RequiresNoPermission
-                public void onResult(boolean isContentAllowed) {
-                    dispatchIsContentAllowedCallback(callback, isContentAllowed);
-                }
+        Binder.withCleanCallingIdentity(
+                () -> requestClassificationInternal(userId, content, callback));
+    }
 
-                @Override
-                @RequiresNoPermission
-                public void onError(int error, String message) {
-                    dispatchOnErrorCallback(callback, error, message);
-                }
-            };
+    private void requestClassificationInternal(
+            @UserIdInt int userId,
+            ClassifiableContent content,
+            IContentRestrictionCallback callback) {
+        // Query all active filters holding the role.
+        final List<String> holders =
+                mRoleManager.getRoleHoldersAsUser(
+                        RoleManager.ROLE_CONTENT_SAFETY, UserHandle.of(userId));
 
-            dispatchContentRestrictionAppServiceEvent(userId, service -> {
-                if (service != null) {
-                    service.onClassifyContent(content, systemCallback);
-                } else {
-                    Slog.w(TAG, "ContentRestrictionAppService was null. Failing close.");
-                    dispatchIsContentAllowedCallback(callback, false);
-                }
-            });
-        });
+        if (holders.isEmpty()) {
+            dispatchIsContentAllowedCallback(callback, false);
+            return;
+        }
+
+        final Map<String, CompletableFuture<Boolean>> packageFutureMap = new HashMap<>();
+        final List<CompletableFuture<Boolean>> futures =
+                createTimedFutures(holders, packageFutureMap);
+
+        classifyAsync(userId, content, packageFutureMap);
+
+        aggregateAndRespond(futures, callback);
+    }
+
+    /** Creates a list of futures for tracking classification results from role holders. */
+    private List<CompletableFuture<Boolean>> createTimedFutures(
+            List<String> holders, Map<String, CompletableFuture<Boolean>> packageFutureMap) {
+        final List<CompletableFuture<Boolean>> futures = new ArrayList<>();
+        for (String holder : holders) {
+            CompletableFuture<Boolean> baseFuture = new CompletableFuture<>();
+            CompletableFuture<Boolean> future =
+                    baseFuture
+                            .orTimeout(TOTAL_CLASSIFICATION_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                            .exceptionally(
+                                    ex -> {
+                                        if (ex instanceof TimeoutException) {
+                                            Slog.w(
+                                                    TAG,
+                                                    "Classification timed out for holder: "
+                                                            + holder);
+                                        } else {
+                                            Slog.e(TAG, "Exception for holder " + holder, ex);
+                                        }
+                                        return false; // Fail closed
+                                    });
+            futures.add(future);
+            packageFutureMap.put(holder, baseFuture);
+        }
+        return futures;
+    }
+
+    /** Dispatches classification requests to all active role holders asynchronously. */
+    private void classifyAsync(
+            int userId,
+            ClassifiableContent content,
+            Map<String, CompletableFuture<Boolean>> packageFutureMap) {
+        dispatchContentRestrictionAppServiceEvent(
+                userId,
+                connection -> {
+                    if (connection == null) {
+                        // No services found.
+                        for (CompletableFuture<Boolean> f : packageFutureMap.values()) {
+                            f.complete(false);
+                        }
+                        return;
+                    }
+                    if (!connection.isConnected()) {
+                        // AppBindingService timed out waiting for connection.
+                        String packageName = connection.getPackageName();
+                        CompletableFuture<Boolean> f = packageFutureMap.get(packageName);
+                        if (f != null) f.complete(false);
+                        return;
+                    }
+
+                    String packageName = connection.getPackageName();
+                    CompletableFuture<Boolean> future = packageFutureMap.get(packageName);
+                    if (future == null) {
+                        return;
+                    }
+
+                    IContentRestrictionAppService service =
+                            (IContentRestrictionAppService) connection.getServiceBinder();
+                    if (service == null) {
+                        future.complete(false);
+                        return;
+                    }
+
+                    try {
+                        service.onClassifyContent(
+                                content,
+                                new IContentRestrictionCallback.Stub() {
+                                    @Override
+                                    @RequiresNoPermission
+                                    public void onResult(boolean allowed) {
+                                        future.complete(allowed);
+                                    }
+
+                                    @Override
+                                    @RequiresNoPermission
+                                    public void onError(int error, String message) {
+                                        Slog.w(
+                                                TAG,
+                                                "App "
+                                                        + packageName
+                                                        + " failed with error: "
+                                                        + message);
+                                        future.complete(false);
+                                    }
+                                });
+                    } catch (RemoteException e) {
+                        future.complete(false);
+                    }
+                });
+    }
+
+    /** Waits for all futures to complete, aggregates the results, and responds to the callback. */
+    private void aggregateAndRespond(
+            List<CompletableFuture<Boolean>> futures, IContentRestrictionCallback callback) {
+        CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
+                .thenRunAsync(
+                        () -> {
+                            boolean isAllowed = true;
+                            for (CompletableFuture<Boolean> future : futures) {
+                                if (!future.getNow(false)) {
+                                    isAllowed = false;
+                                    break;
+                                }
+                            }
+
+                            dispatchIsContentAllowedCallback(callback, isAllowed);
+                        },
+                        BackgroundThread.getExecutor())
+                .exceptionally(
+                        throwable -> {
+                            Slog.e(TAG, "Exception in classification resolution", throwable);
+                            dispatchIsContentAllowedCallback(callback, false);
+                            return null;
+                        });
     }
 
     @Override
@@ -209,35 +336,14 @@ public class ContentRestrictionService extends IContentRestrictionManager.Stub {
         });
     }
 
-    private void dispatchOnErrorCallback(IContentRestrictionCallback callback,
-            int error, String message) {
-        if (callback == null) {
-            return;
-        }
-        BackgroundThread.getExecutor().execute(() -> {
-            try {
-                callback.onError(error, message);
-            } catch (RemoteException e) {
-                // Client died, the service should have logged it.
-            }
-        });
-    }
-
     private void dispatchContentRestrictionAppServiceEvent(
             @UserIdInt int userId,
-            @NonNull RemoteExceptionIgnoringConsumer<IContentRestrictionAppService> action) {
+            @NonNull Consumer<AppServiceConnection> action) {
         mAppBindingService.dispatchAppServiceEvent(
             ContentRestrictionAppServiceFinder.class,
             userId,
-            (connection) -> {
-                if (connection == null) {
-                    action.accept(null);
-                    return;
-                }
-                IContentRestrictionAppService binder =
-                        (IContentRestrictionAppService) connection.getServiceBinder();
-                action.accept(binder);
-            });
+            action,
+            CONNECTION_TIMEOUT_MS);
     }
 
     private void setContentRestrictionPackagesInternal(
