@@ -31,9 +31,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,7 +46,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,12 +66,14 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -122,39 +128,50 @@ fun Headline(
 ) {
     CompositionLocalProvider(
         LocalContentColor provides Color.White,
-        LocalTextStyle provides MaterialTheme.typography.labelMedium,
+        LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
     ) {
-        SceneTransitionLayout(
-            state = sceneState.state,
-            transitions = HeadlineTransitions,
-            modifier =
-                modifier
-                    .alignWithCutout(LocalDisplayCutout.current)
-                    .height(HeadlineHeight)
-                    .onPlaced { viewModel.uiBounds = Rect(it.positionInRoot(), it.size.toSize()) },
-            debugName = "Headline",
-        ) {
-            scene(GoneScene) { GoneScene() }
+        // Wrap SceneTransitionLayout in a full-width Box to make cutout alignment stable during
+        // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it would
+        // cause small horizontal jumps as the layout changes size during transitions.
+        Box(modifier = modifier.fillMaxWidth().alignWithCutout(LocalDisplayCutout.current)) {
 
-            sceneState.allChipsScenes.forEachWithNeighbors { previousItem, item, nextItem ->
-                scene(
-                    key = item.key.toSceneKey(),
-                    userActions = userActions(previousItem, nextItem),
-                ) {
-                    HeadlineItemScene(
-                        item,
-                        previousItem,
-                        nextItem,
-                        onItemClicked = viewModel::onItemClicked,
-                        onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
-                        iconViewStore = viewModel::iconView,
-                    )
+            // Each scene should report their target bounds for the scrim animation
+            val onNewBounds: (Rect) -> Unit by rememberUpdatedState { viewModel.uiBounds = it }
+
+            SceneTransitionLayout(
+                state = sceneState.state,
+                transitions = HeadlineTransitions,
+                modifier = Modifier.align(Alignment.Center).height(HeadlineHeight),
+                debugName = "Headline",
+            ) {
+                scene(GoneScene) { GoneScene(onNewBounds) }
+
+                sceneState.allChipsScenes.forEachWithNeighbors { previousItem, item, nextItem ->
+                    scene(
+                        key = item.key.toSceneKey(),
+                        userActions = userActions(previousItem, nextItem),
+                    ) {
+                        HeadlineItemScene(
+                            item,
+                            previousItem,
+                            nextItem,
+                            onItemClicked = viewModel::onItemClicked,
+                            onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
+                            iconViewStore = viewModel::iconView,
+                            onNewBounds = onNewBounds,
+                        )
+                    }
                 }
-            }
 
-            sceneState.allBriefsScenes.forEach { item ->
-                scene(key = item.key.toSceneKey()) {
-                    HeadlineBriefItemScene(item, viewModel::onItemClicked, viewModel::iconView)
+                sceneState.allBriefsScenes.forEach { item ->
+                    scene(key = item.key.toSceneKey()) {
+                        HeadlineBriefItemScene(
+                            item,
+                            viewModel::onItemClicked,
+                            viewModel::iconView,
+                            onNewBounds,
+                        )
+                    }
                 }
             }
         }
@@ -174,7 +191,7 @@ private inline fun <T> List<T>.forEachWithNeighbors(
 }
 
 @Composable
-private fun ContentScope.GoneScene(modifier: Modifier = Modifier) {
+private fun ContentScope.GoneScene(onNewBounds: (Rect) -> Unit, modifier: Modifier = Modifier) {
     // Find the last item that is animated from/to the Gone scene, so that we can tag the dark
     // circle using that item pill key and get the shared transition animation.
     val lastGoneTransition = layoutState.currentTransitions.lastOrNull { it.isGoneTransition() }
@@ -183,13 +200,20 @@ private fun ContentScope.GoneScene(modifier: Modifier = Modifier) {
     val elementKey = otherContent?.let { it as SceneKey }?.toHeadlineItemKey()?.toPillElementKey()
 
     // Draw the largest possible circle that is centered and fits the max parent constraints.
-    Box(modifier.fillMaxHeight()) {
-        Box(
-            Modifier.align(Alignment.Center)
-                .thenIf(elementKey != null) { Modifier.element(elementKey!!) }
-                .size(0.dp)
-                .drawBehind { drawCircle(Color.Black) }
-        )
+    Box(modifier.fillMaxSize()) {
+        // We wrap the shared element in a non-shared parent Box of size 0.dp to bypass
+        // the shared element placement delay in SceneTransitionLayout, ensuring bounds
+        // are reported on the very first frame of the transition
+        TrackBounds(
+            onNewBounds = onNewBounds,
+            modifier = Modifier.align(Alignment.Center).size(0.dp),
+        ) {
+            Box(
+                Modifier.thenIf(elementKey != null) { Modifier.element(elementKey!!) }
+                    .size(0.dp)
+                    .drawBehind { drawCircle(Color.Black) }
+            )
+        }
     }
 }
 
@@ -198,9 +222,10 @@ private fun ContentScope.HeadlineBriefItemScene(
     item: HeadlineItemViewModel,
     onItemClicked: (HeadlineItemViewModel) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
+    onNewBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxWidth()) {
+    TrackBounds(onNewBounds = onNewBounds, modifier = modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.Center).padding(horizontal = DotIndicatorOffset)) {
             HeadlinePill(item, onItemClicked) {
                 HeadlineBriefPill(
@@ -257,26 +282,55 @@ private fun ContentScope.HeadlineItemScene(
     onItemClicked: (HeadlineItemViewModel) -> Unit,
     onDotClicked: (HeadlineItemViewModel) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
+    onNewBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier) {
-        Box(Modifier.align(Alignment.Center).padding(horizontal = DotIndicatorOffset)) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val density = LocalDensity.current
+    val dotIndicatorOffsetPx = with(density) { DotIndicatorOffset.toPx() }
+
+    Box(modifier.fillMaxSize()) {
+        var currentBounds by remember { mutableStateOf<Rect?>(null) }
+
+        // We use a LaunchedEffect to re-compute and report the bounds whenever the raw bounds
+        // OR the visibility of the dots changes.
+        LaunchedEffect(currentBounds, previousItem, nextItem) {
+            currentBounds?.let { bounds ->
+                val isLeftDotVisible = if (isRtl) nextItem != null else previousItem != null
+                val isRightDotVisible = if (isRtl) previousItem != null else nextItem != null
+
+                // Reduce the left or right side of the bounds based on dots visibility
+                val left = if (isLeftDotVisible) bounds.left else bounds.left + dotIndicatorOffsetPx
+                val right =
+                    if (isRightDotVisible) bounds.right else bounds.right - dotIndicatorOffsetPx
+
+                onNewBounds(Rect(left, bounds.top, right, bounds.bottom))
+            }
+        }
+
+        TrackBounds(
+            onNewBounds = { bounds -> currentBounds = bounds },
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .fillMaxHeight()
+                    .width(166.dp + DotIndicatorOffset * 2),
+        ) {
             // Dot indicator before the pill.
             DotIndicator(
-                modifier = Modifier.align(Alignment.CenterStart).offset(-DotIndicatorOffset),
+                modifier = Modifier.align(Alignment.CenterStart),
                 item = previousItem,
                 onClick = onDotClicked,
             )
 
             // Dot indicator after the pill.
             DotIndicator(
-                modifier = Modifier.align(Alignment.CenterEnd).offset(DotIndicatorOffset),
+                modifier = Modifier.align(Alignment.CenterEnd),
                 item = nextItem,
                 onClick = onDotClicked,
             )
 
             // Pill.
-            HeadlinePill(item, onItemClicked, Modifier.width(166.dp)) {
+            HeadlinePill(item, onItemClicked, Modifier.width(166.dp).align(Alignment.Center)) {
                 HeadlinePillContentsLayout(
                     startContent = {
                         HeadlineItemContents(
@@ -646,6 +700,35 @@ private fun Modifier.noResizeContentDuringTransitions(
             }
         }
     }
+}
+
+/**
+ * A layout that tracks the bounds of the element it is applied to, and reports them via
+ * [onNewBounds] when this scene is the target scene OR the current idle scene.
+ *
+ * @param onNewBounds Callback to report the tracked bounds.
+ * @param modifier Modifier to apply to the layout.
+ * @param content The content to be laid out and tracked.
+ */
+@Composable
+private fun ContentScope.TrackBounds(
+    onNewBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    var uiBounds by remember { mutableStateOf<Rect?>(null) }
+    val isPriority = layoutState.isTransitioning(to = contentKey) || layoutState.isIdle(contentKey)
+
+    LaunchedEffect(uiBounds, isPriority) {
+        if (isPriority) {
+            uiBounds?.let { onNewBounds(it) }
+        }
+    }
+
+    Box(
+        modifier.onPlaced { uiBounds = Rect(it.positionInRoot(), it.size.toSize()) },
+        content = content,
+    )
 }
 
 private val HeadlineHeight: Dp = 36.dp
