@@ -65,6 +65,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -151,8 +152,12 @@ public class DesktopModeLaunchParamsModifierTests extends
         doReturn(mPackageManager).when(spyContext).getPackageManager();
         doReturn(HOME_ACTIVITIES.getPackageName()).when(mDesktopModeCompatPolicy)
                 .getDefaultHomePackage(anyInt());
-        doReturn(true).when(mDesktopModeCompatPolicy)
-                .isPackageLaunchInFullscreen(eq(LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST));
+        doReturn(true)
+                .when(mDesktopModeCompatPolicy)
+                .isPackageLaunchInFullscreen(
+                        argThat((ActivityInfo info) -> info != null
+                                && LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST.getPackageName().equals(
+                                        info.packageName)));
     }
 
     @Test
@@ -350,6 +355,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 .setComponent(LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST)
                 .setTask(task)
                 .build();
+        activity.info.packageName = LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST.getPackageName();
 
         // Verify it's forced to launch in fullscreen, despite being in desktop mode.
         assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setActivity(
@@ -373,6 +379,7 @@ public class DesktopModeLaunchParamsModifierTests extends
                 .setComponent(LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST)
                 .setTask(task)
                 .build();
+        activity.info.packageName = LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST.getPackageName();
 
         // Verify it's forced to launch in fullscreen, despite being a desktop-first display.
         assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setActivity(
@@ -402,6 +409,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityRecord activity = new ActivityBuilder(mAtm)
                 .setComponent(LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST)
                 .build();
+        activity.info.packageName = LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST.getPackageName();
 
         // Verify it's forced to launch in fullscreen, despite being in desktop mode.
         assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(null).setActivity(
@@ -423,6 +431,7 @@ public class DesktopModeLaunchParamsModifierTests extends
         final ActivityRecord activity = new ActivityBuilder(mAtm)
                 .setComponent(LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST)
                 .build();
+        activity.info.packageName = LAUNCH_IN_FULLSCREEN_BY_ALLOWLIST.getPackageName();
 
         // Verify it's forced to launch in fullscreen, despite being a desktop-first display.
         assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(null).setOptions(options)

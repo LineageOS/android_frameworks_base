@@ -135,8 +135,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                     outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
                     return RESULT_DONE;
                 }
-                if (mDesktopModeCompatPolicy.isPackageLaunchInFullscreen(
-                        activity.mActivityComponent)) {
+                if (mDesktopModeCompatPolicy.isPackageLaunchInFullscreen(activity.info)) {
                     appendLog("force-launch-in-fullscreen-by-allowlist");
                     outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
                     return RESULT_DONE;
@@ -214,8 +213,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                 outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
                 return RESULT_DONE;
             }
-            if (mDesktopModeCompatPolicy.isPackageLaunchInFullscreen(
-                    targetActivity.mActivityComponent)) {
+            if (mDesktopModeCompatPolicy.isPackageLaunchInFullscreen(targetActivity.info)) {
                 appendLog("force-launch-in-fullscreen-by-allowlist");
                 outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
                 return RESULT_DONE;

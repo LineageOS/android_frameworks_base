@@ -26,6 +26,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.app.WindowConfiguration.WINDOWING_MODE_PINNED
 import android.content.ComponentName
+import android.content.pm.ActivityInfo
 import android.graphics.Point
 import android.graphics.Rect
 import android.view.Display.DEFAULT_DISPLAY
@@ -73,7 +74,10 @@ object DesktopTestHelpers {
             .apply { bounds?.let { setBounds(it) } }
             .build()
 
-    fun createFullscreenTaskBuilder(displayId: Int = DEFAULT_DISPLAY): TestRunningTaskInfoBuilder =
+    fun createFullscreenTaskBuilder(
+        displayId: Int = DEFAULT_DISPLAY,
+        topActivityInfo: ActivityInfo = ActivityInfo(),
+    ): TestRunningTaskInfoBuilder =
         TestRunningTaskInfoBuilder()
             .setDisplayId(displayId)
             .setToken(MockToken().token())
@@ -81,6 +85,7 @@ object DesktopTestHelpers {
             .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
             .setUserId(ActivityManager.getCurrentUser())
             .setLastActiveTime(100)
+            .setTopActivityInfo(topActivityInfo)
             .setVisible(true)
 
     /** Create a task that has windowing mode set to [WINDOWING_MODE_FULLSCREEN] */
