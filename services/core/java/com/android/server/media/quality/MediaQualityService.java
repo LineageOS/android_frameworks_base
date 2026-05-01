@@ -249,7 +249,7 @@ public class MediaQualityService extends SystemService {
                 };
                 List<PictureProfile> packageDefaultPictureProfiles =
                         mMqDatabaseUtils.getPictureProfilesBasedOnConditions(MediaQualityUtils
-                            .getMediaProfileColumns(false), selection, selectionArguments);
+                                .getMediaProfileColumns(false), selection, selectionArguments);
                 mPackageDefaultPictureProfileHandleMap.clear();
                 for (PictureProfile profile : packageDefaultPictureProfiles) {
                     if (isPackageDefaultPictureProfile(profile)) {
@@ -304,7 +304,7 @@ public class MediaQualityService extends SystemService {
             Slog.d(TAG, "handleOnActivePicturesChanged");
         }
         synchronized (mPictureProfileLock) {
-        // TODO handle other users
+            // TODO handle other users
             UserState userState = getOrCreateUserState(UserHandle.USER_SYSTEM);
             int n = userState.mActiveProcessingPictureCallbacks.beginBroadcast();
             for (int i = 0; i < n; ++i) {
@@ -360,7 +360,7 @@ public class MediaQualityService extends SystemService {
             int callingPid = Binder.getCallingPid();
             mHandler.post(() -> {
                 if ((pp.getPackageName() != null && !pp.getPackageName().isEmpty()
-                            && !incomingPackageEqualsUidPackage(pp.getPackageName(), callingUid))
+                        && !incomingPackageEqualsUidPackage(pp.getPackageName(), callingUid))
                         && !hasGlobalPictureQualityServicePermission(callingUid, callingPid)) {
                     mMqManagerNotifier.notifyOnPictureProfileError(
                             null, PictureProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
@@ -438,6 +438,7 @@ public class MediaQualityService extends SystemService {
 
                 // 3. Accumulate changes and cache them
                 PictureProfile accumulatedProfile = new PictureProfile.Builder(currentBase)
+                        .setProfileId(id)
                         .setParameters(pp.getParameters())
                         .build();
                 mBaseProfiles.put(id, accumulatedProfile);
@@ -522,8 +523,8 @@ public class MediaQualityService extends SystemService {
             }
             boolean isPackageOwner = fromDb.getPackageName().equals(getPackageOfUid(uid));
             boolean isSystemAppWithPermission =
-                hasGlobalPictureQualityServicePermission(uid, pid)
-                    && fromDb.getProfileType() == PictureProfile.TYPE_SYSTEM;
+                    hasGlobalPictureQualityServicePermission(uid, pid)
+                            && fromDb.getProfileType() == PictureProfile.TYPE_SYSTEM;
             return fromDb.getProfileType() == toUpdate.getProfileType()
                     && fromDb.getName().equals(toUpdate.getName())
                     && fromDb.getPackageName().equals(toUpdate.getPackageName())
@@ -927,11 +928,11 @@ public class MediaQualityService extends SystemService {
                         Long defaultPictureProfileId = mPictureProfileSharedPreference.getLong(
                                 DEFAULT_PICTURE_PROFILE_ID, -1);
                         if (defaultPictureProfileId != -1) {
-                          Log.v(TAG,
-                                  "Default picture profile handle value for " + packageName
-                                  + " not found. Fallback to return global default: "
-                                          + defaultPictureProfileId);
-                          value = defaultPictureProfileId;
+                            Log.v(TAG,
+                                    "Default picture profile handle value for " + packageName
+                                            + " not found. Fallback to return global default: "
+                                            + defaultPictureProfileId);
+                            value = defaultPictureProfileId;
                         }
                     }
 
@@ -1010,11 +1011,13 @@ public class MediaQualityService extends SystemService {
                         if (DEBUG) {
                             Slog.d(TAG, "handle returned is " + current.getHandle().getId());
                         }
+                        mPictureProfileForHal.add(current.getHandle().getId());
                         return current.getHandle().getId();
                     }
                     if (DEBUG) {
                         Slog.d(TAG, "handle returned is " + handle);
                     }
+                    mPictureProfileForHal.add(handle);
                     return handle;
                 }
             }
@@ -1065,11 +1068,13 @@ public class MediaQualityService extends SystemService {
                         if (DEBUG) {
                             Slog.d(TAG, "handle returned is " + current.getHandle().getId());
                         }
+                        mPictureProfileForHal.add(current.getHandle().getId());
                         return current.getHandle();
                     }
                     if (DEBUG) {
                         Slog.d(TAG, "handle returned is " + handle);
                     }
+                    mPictureProfileForHal.add(handle.getId());
                     return handle;
                 }
             }
@@ -1084,6 +1089,14 @@ public class MediaQualityService extends SystemService {
                 return null;
             }
             synchronized (mPictureProfileLock) {
+                String profileId = mPictureProfileTempIdMap.getValue(profileHandle);
+                if (profileId != null && mBaseProfiles.containsKey(profileId)) {
+                    Slog.d(TAG, "getCurrentPictureProfileForTvInput: "
+                            + "serving from mBaseProfiles cache: " + profileId);
+                    return mBaseProfiles.get(profileId);
+                }
+                Slog.d(TAG, "getCurrentPictureProfileForTvInput: "
+                        + "serving from database baseline");
                 return mMqDatabaseUtils.getPictureProfile(profileHandle, true);
             }
         }
@@ -1181,7 +1194,7 @@ public class MediaQualityService extends SystemService {
             int callingPid = Binder.getCallingPid();
             mHandler.post(() -> {
                 if ((sp.getPackageName() != null && !sp.getPackageName().isEmpty()
-                            && !incomingPackageEqualsUidPackage(sp.getPackageName(), callingUid))
+                        && !incomingPackageEqualsUidPackage(sp.getPackageName(), callingUid))
                         && !hasGlobalSoundQualityServicePermission(callingUid, callingPid)) {
                     mMqManagerNotifier.notifyOnSoundProfileError(
                             null, SoundProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
@@ -1443,7 +1456,7 @@ public class MediaQualityService extends SystemService {
             synchronized (mSoundProfileLock) {
                 List<SoundProfile> soundProfiles =
                         mMqDatabaseUtils.getSoundProfilesBasedOnConditions(column,
-                        null, null);
+                                null, null);
                 return soundProfiles.stream()
                         .map(SoundProfile::getPackageName)
                         .distinct()
@@ -2217,6 +2230,22 @@ public class MediaQualityService extends SystemService {
     @GuardedBy("mPictureProfileLock")
     private PictureProfile getPictureProfileInternal(int type, String name, boolean includeParams,
             @Nullable String packageName) {
+        synchronized (mPictureProfileLock) {
+            for (PictureProfile cachedProfile : mBaseProfiles.values()) {
+                if (cachedProfile.getProfileType() == type
+                        && TextUtils.equals(cachedProfile.getName(), name)
+                        && TextUtils.equals(cachedProfile.getPackageName(), packageName)
+                        && cachedProfile.getInputId() == null) {
+                    if (!includeParams) {
+                        return new PictureProfile.Builder(cachedProfile)
+                                .setParameters(new PersistableBundle())
+                                .build();
+                    }
+                    return cachedProfile;
+                }
+            }
+        }
+
         StringBuilder selection = new StringBuilder();
         selection.append(BaseParameters.PARAMETER_TYPE).append(" = ? AND ")
                 .append(BaseParameters.PARAMETER_NAME).append(" = ? AND ")
@@ -2626,7 +2655,7 @@ public class MediaQualityService extends SystemService {
 
                     if ((pidUid.first == pid && pidUid.second == uid)
                             || (hasGlobalPictureQualityServicePermission(
-                                    pidUid.second, pidUid.first))) {
+                            pidUid.second, pidUid.first))) {
 
                         if (profile != null
                                 && profile.getProfileType() == PictureProfile.TYPE_SYSTEM) {
@@ -2724,7 +2753,7 @@ public class MediaQualityService extends SystemService {
 
                     if ((pidUid.first == pid && pidUid.second == uid)
                             || (hasGlobalSoundQualityServicePermission(
-                                    pidUid.second, pidUid.first))) {
+                            pidUid.second, pidUid.first))) {
 
                         if (profile != null
                                 && profile.getProfileType() == SoundProfile.TYPE_SYSTEM) {
@@ -3398,7 +3427,7 @@ public class MediaQualityService extends SystemService {
                 @NonNull android.hardware.tv.mediaquality.AmbientBacklightMetadata
                         halMetadata) {
             String halPackageName = mContext.getPackageManager()
-                                    .getNameForUid(halMetadata.settings.uid);
+                    .getNameForUid(halMetadata.settings.uid);
             if (!TextUtils.equals(mAmbientBacklightClientPackageName, halPackageName)) {
                 Slog.e(TAG, "Invalid package name in metadata event");
                 return;
@@ -3426,7 +3455,7 @@ public class MediaQualityService extends SystemService {
 
             synchronized (mCallbackRecords) {
                 AmbientBacklightCallbackRecord record = mCallbackRecords
-                                                .get(halPackageName);
+                        .get(halPackageName);
                 if (record == null) {
                     Slog.e(TAG, "Callback record not found for ambient backlight metadata");
                     return;
@@ -3445,7 +3474,7 @@ public class MediaQualityService extends SystemService {
                 android.hardware.tv.mediaquality.AmbientBacklightEvent halEvent) {
             synchronized (mLock) {
                 if (halEvent.getTag() == android.hardware.tv.mediaquality
-                                .AmbientBacklightEvent.Tag.enabled) {
+                        .AmbientBacklightEvent.Tag.enabled) {
                     boolean enabled = halEvent.getEnabled();
                     if (enabled) {
                         handleAmbientBacklightEnabled(true);
@@ -3453,7 +3482,7 @@ public class MediaQualityService extends SystemService {
                         handleAmbientBacklightEnabled(false);
                     }
                 } else if (halEvent.getTag() == android.hardware.tv.mediaquality
-                                    .AmbientBacklightEvent.Tag.metadata) {
+                        .AmbientBacklightEvent.Tag.metadata) {
                     handleAmbientBacklightMetadataEvent(halEvent.getMetadata());
                 } else {
                     Slog.e(TAG, "Invalid event type in ambient backlight event");
@@ -3612,7 +3641,7 @@ public class MediaQualityService extends SystemService {
 
     private boolean hasGlobalSoundQualityServicePermission(int uid, int pid) {
         return mContext.checkPermission(
-                       android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE, pid, uid)
+                android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE, pid, uid)
                 == PackageManager.PERMISSION_GRANTED || uid == Process.SYSTEM_UID;
     }
 
