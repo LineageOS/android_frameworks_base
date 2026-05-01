@@ -22,6 +22,7 @@ import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
 import static android.os.UserManager.USER_TYPE_FULL_SECONDARY;
 import static android.os.UserManager.USER_TYPE_PROFILE_MANAGED;
 import static android.os.UserManager.USER_TYPE_PROFILE_PRIVATE;
+import static android.os.UserManager.USER_TYPE_PROFILE_TEST;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -557,38 +558,48 @@ public final class UserManagerTest {
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_Secondary() {
+    public void testAddTooManyUsers_Secondary() throws Exception {
         testAddTooManyUsers(USER_TYPE_FULL_SECONDARY);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_Guest() {
+    public void testAddTooManyUsers_Guest() throws Exception {
         testAddTooManyUsers(USER_TYPE_FULL_GUEST);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_Demo() {
+    public void testAddTooManyUsers_Demo() throws Exception {
         testAddTooManyUsers(USER_TYPE_FULL_DEMO);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_Restricted() {
+    public void testAddTooManyUsers_Restricted() throws Exception {
         testAddTooManyUsers(USER_TYPE_FULL_RESTRICTED);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_ManagedProfile() {
+    public void testAddTooManyUsers_ManagedProfile() throws Exception {
         testAddTooManyUsers(USER_TYPE_PROFILE_MANAGED);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_PrivateProfile() {
+    public void testAddTooManyUsers_PrivateProfile() throws Exception {
         testAddTooManyUsers(USER_TYPE_PROFILE_PRIVATE);
+    }
+
+    /**
+     * Tests the Test Profile because it may have some unique limits and we want to make sure that
+     * those work too, in case real profiles adopt similar limits in the wild.
+     */
+    @MediumTest
+    @Test
+    public void testAddTooManyUsers_TestProfile() throws Exception {
+        testAddTooManyUsers(USER_TYPE_PROFILE_TEST);
     }
 
     /**
@@ -603,7 +614,7 @@ public final class UserManagerTest {
      * It also ensures that the given userType obeys the limits as expected, and interacts with
      * other user type limits as expected.
      */
-    private void testAddTooManyUsers(String userType) {
+    private void testAddTooManyUsers(String userType) throws Exception {
         final UserTypeDetails userTypeDetails = UserTypeFactory.getUserTypes().get(userType);
 
         final int maxUsersForType = userTypeDetails.getMaxAllowed();
@@ -626,19 +637,34 @@ public final class UserManagerTest {
         final boolean isSwitchable = userTypeDetails.supportsSwitchTo()
                 && !userTypeDetails.isGuest()
                 && !userTypeDetails.isDemo();
-        final int remaining = isSwitchable ?
+        final int remainingForDevice = isSwitchable ?
                 Math.min(remainingUserType, remainingSwitchable) : remainingUserType;
-        final int maxAllowedInPractice = currentUsersOfType + remaining;
+        final int maxAllowedInPracticeForDevice = currentUsersOfType + remainingForDevice;
+
+        // Profiles (if applicable) have an additional parent-based limit.
+        final boolean needsProfileParent = userTypeDetails.isProfileParentRequired();
+        final int parentUserId = needsProfileParent ?
+                mUserManager.getMainUser().getIdentifier() : UserHandle.USER_NULL;
+        final UserManager parentUm = needsProfileParent ?
+                UserManager.get(mContext.createPackageContextAsUser(
+                        "android", 0, UserHandle.of(parentUserId))) : null;
+        final int maxUsersForTypePerParent = userTypeDetails.getMaxAllowedPerParent();
+
+        final int remaining = needsProfileParent ?
+                Math.min(remainingForDevice, maxUsersForTypePerParent) : remainingForDevice;
 
         Slog.v(TAG, "maxUsersForType=" + maxUsersForType
                 + ", currentUsersOfType=" + currentUsersOfType
                 + ", isSwitchable=" + isSwitchable
                 + ", maxSwitchableUsers=" + maxSwitchableUsers
                 + ", currentSwitchable=" + currentSwitchable
+                + ", remainingForDevice=" + remainingForDevice
+                + ", needsProfileParent=" + needsProfileParent
+                + ", maxUsersForTypePerParent=" + maxUsersForTypePerParent
                 + ", remaining=" + remaining);
 
         assertThat(mUserManager.getCurrentAllowedNumberOfUsers(userType))
-                .isEqualTo(maxAllowedInPractice);
+                .isEqualTo(maxAllowedInPracticeForDevice);
 
         if (remaining >= 20) {
             Slog.w(TAG, "Device claims to support a very high number of users of type "
@@ -650,7 +676,11 @@ public final class UserManagerTest {
             Slog.v(TAG, "Adding user " + usersAdded);
             assertThat(mUserManager.canAddMoreUsers(userType)).isTrue();
             assertThat(mUserManager.getRemainingCreatableUserCount(userType))
-                    .isEqualTo(remaining - usersAdded);
+                    .isEqualTo(remainingForDevice - usersAdded);
+            if (needsProfileParent) {
+                assertThat(parentUm.getRemainingCreatableProfileCount(userType))
+                        .isEqualTo(remaining - usersAdded);
+            }
 
             final UserInfo user = testCreatingUser(userType, true);
             assertThat(hasUser(user.id)).isTrue();
@@ -661,7 +691,7 @@ public final class UserManagerTest {
         testCreatingUser(userType, false);
 
         assertThat(mUserManager.getCurrentAllowedNumberOfUsers(userType))
-                .isEqualTo(maxAllowedInPractice);
+                .isEqualTo(maxAllowedInPracticeForDevice);
 
         // We've maxed out this usertype. Can we still add a users of various other types now?
         final boolean canAddMoreSwitchables = remainingSwitchable > (isSwitchable ? usersAdded : 0);
@@ -682,26 +712,45 @@ public final class UserManagerTest {
     }
 
     /** Verifies that the given user type can (or cannot) be added, and attempts to create it. */
-    private UserInfo testCreatingUser(String userType, boolean expectedToBeAddable) {
+    private UserInfo testCreatingUser(String userType, boolean expectedToBeAddable)
+            throws Exception {
+
+        // Some constants to handle the profile case where applicable.
+        final int parentUserId = mUserManager.getMainUser().getIdentifier();
+        final boolean needsProfileParent
+                = UserTypeFactory.getUserTypes().get(userType).isProfileParentRequired();
+        final UserManager parentUm = needsProfileParent ?
+                UserManager.get(mContext.createPackageContextAsUser(
+                        "android", 0, UserHandle.of(parentUserId))) : null;
+
         // First, check that we are (or are not) allowed to create the user.
         if (expectedToBeAddable) {
             Slog.v(TAG, "Expecting to be able to add a " + userType);
             assertThat(mUserManager.canAddMoreUsers(userType)).isTrue();
             assertThat(mUserManager.getRemainingCreatableUserCount(userType)).isGreaterThan(0);
+            if (needsProfileParent) {
+                assertThat(mUserManager.canAddMoreProfilesToUser(userType, parentUserId)).isTrue();
+                assertThat(parentUm.getRemainingCreatableProfileCount(userType)).isGreaterThan(0);
+            }
         } else {
             Slog.v(TAG, "Expecting NOT to be able to add a " + userType);
-            assertThat(mUserManager.canAddMoreUsers(userType)).isFalse();
-            assertThat(mUserManager.getRemainingCreatableUserCount(userType)).isEqualTo(0);
+            if (needsProfileParent) {
+                assertThat(mUserManager.canAddMoreUsers(userType))
+                        .isEqualTo(mUserManager.getRemainingCreatableUserCount(userType) > 0);
+                assertThat(mUserManager.canAddMoreProfilesToUser(userType, parentUserId)).isFalse();
+                assertThat(parentUm.getRemainingCreatableProfileCount(userType)).isEqualTo(0);
+            } else {
+                assertThat(mUserManager.canAddMoreUsers(userType)).isFalse();
+                assertThat(mUserManager.getRemainingCreatableUserCount(userType)).isEqualTo(0);
+            }
         }
 
         // Now, try to create the user and confirm that it does (or does not) work.
-        boolean needsParent = UserTypeFactory.getUserTypes().get(userType).isProfileParentRequired()
-                || UserManager.isUserTypeRestricted(userType);
+        boolean needsParent = needsProfileParent || UserManager.isUserTypeRestricted(userType);
         // Since this is just a test, we can be a little hacky. createProfileForUser does work
         // for a Restricted Profile, even though it isn't actually a profile. Not for real life.
         final UserInfo user = needsParent ?
-                createProfileForUser("User " + userType, userType,
-                        mUserManager.getMainUser().getIdentifier()) :
+                createProfileForUser("User " + userType, userType, parentUserId) :
                 createUser("User " + userType, userType, 0);
 
         if (expectedToBeAddable) {
