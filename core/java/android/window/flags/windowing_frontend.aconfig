@@ -389,16 +389,6 @@ flag {
 }
 
 flag {
-    name: "no_transfer_first_window_drawn"
-    namespace: "windowing_frontend"
-    description: "The firstWindowDrawn attribute should only represents main window drawn for an activity."
-    bug: "477134239"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_merge_animations"
     namespace: "windowing_frontend"
     description: "Create animations for windows during mergeAnimation"
