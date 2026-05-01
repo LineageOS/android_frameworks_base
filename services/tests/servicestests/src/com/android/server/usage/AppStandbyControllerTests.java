@@ -92,8 +92,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
@@ -108,7 +106,6 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.internal.util.ArrayUtils;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
-import com.android.server.deviceidle.Flags;
 import com.android.server.usage.AppStandbyInternal.AppIdleStateChangeListener;
 
 import org.junit.After;
@@ -931,26 +928,6 @@ public class AppStandbyControllerTests {
         assertFalse(mController.isAppIdleFiltered(PACKAGE_1, UID_1, USER_ID, 0));
     }
 
-    @DisableFlags(Flags.FLAG_REMOVE_NOTIFICATION_SEEN_ELEVATION)
-    @Test
-    public void testNotificationEvent_bucketPromotion() throws Exception {
-        mInjector.mPropertiesChangedListener
-                .onPropertiesChanged(mInjector.getDeviceConfigProperties());
-
-        reportEvent(mController, USER_INTERACTION, 0, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-        mInjector.mElapsedRealtime = 1;
-        rearmQuotaBumpLatch(PACKAGE_1, USER_ID);
-        reportEvent(mController, NOTIFICATION_SEEN, mInjector.mElapsedRealtime, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-
-        mController.forceIdleState(PACKAGE_1, USER_ID, true);
-        reportEvent(mController, NOTIFICATION_SEEN, mInjector.mElapsedRealtime, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_WORKING_SET, PACKAGE_1);
-        assertFalse(mQuotaBumpLatch.await(1, TimeUnit.SECONDS));
-    }
-
-    @EnableFlags(Flags.FLAG_REMOVE_NOTIFICATION_SEEN_ELEVATION)
     @Test
     public void testNotificationEvent_noBucketPromotion() throws Exception {
 
@@ -972,27 +949,6 @@ public class AppStandbyControllerTests {
                 STANDBY_BUCKET_RARE, PACKAGE_1);
     }
 
-    @DisableFlags(Flags.FLAG_REMOVE_NOTIFICATION_SEEN_ELEVATION)
-    @Test
-    public void testNotificationEvent_bucketPromotion_changePromotedBucket_flagDisabled()
-            throws Exception {
-        mInjector.mPropertiesChangedListener
-                .onPropertiesChanged(mInjector.getDeviceConfigProperties());
-        mInjector.mElapsedRealtime += RARE_THRESHOLD + 1;
-        mController.forceIdleState(PACKAGE_1, USER_ID, true);
-        reportEvent(mController, NOTIFICATION_SEEN, mInjector.mElapsedRealtime, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_WORKING_SET, PACKAGE_1);
-
-        mInjector.mSettingsBuilder.setInt(KEY_NOTIFICATION_SEEN_PROMOTED_BUCKET,
-                STANDBY_BUCKET_FREQUENT);
-        mInjector.mPropertiesChangedListener.onPropertiesChanged(
-                mInjector.getDeviceConfigProperties());
-        mController.forceIdleState(PACKAGE_1, USER_ID, true);
-        reportEvent(mController, NOTIFICATION_SEEN, mInjector.mElapsedRealtime, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_FREQUENT, PACKAGE_1);
-    }
-
-    @EnableFlags(Flags.FLAG_REMOVE_NOTIFICATION_SEEN_ELEVATION)
     @Test
     public void testNotificationEvent_bucketPromotion_changePromotedBucket_flagEnabled()
             throws Exception {
@@ -1455,34 +1411,6 @@ public class AppStandbyControllerTests {
         waitAndAssertBucket(STANDBY_BUCKET_RESTRICTED, PACKAGE_1);
     }
 
-    @DisableFlags(Flags.FLAG_REMOVE_NOTIFICATION_SEEN_ELEVATION)
-    @Test
-    public void testCascadingTimeouts_flagDisabled() throws Exception {
-        mInjector.mPropertiesChangedListener
-                .onPropertiesChanged(mInjector.getDeviceConfigProperties());
-
-        reportEvent(mController, USER_INTERACTION, 0, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-
-        reportEvent(mController, NOTIFICATION_SEEN, 1000, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-
-        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_WORKING_SET,
-                REASON_MAIN_PREDICTED);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-
-        mInjector.mElapsedRealtime = 2000 + mController.mStrongUsageTimeoutMillis;
-        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_FREQUENT,
-                REASON_MAIN_PREDICTED);
-        waitAndAssertBucket(STANDBY_BUCKET_WORKING_SET, PACKAGE_1);
-
-        mInjector.mElapsedRealtime = 2000 + mController.mNotificationSeenTimeoutMillis;
-        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_FREQUENT,
-                REASON_MAIN_PREDICTED);
-        waitAndAssertBucket(STANDBY_BUCKET_FREQUENT, PACKAGE_1);
-    }
-
-    @EnableFlags(Flags.FLAG_REMOVE_NOTIFICATION_SEEN_ELEVATION)
     @Test
     public void testCascadingTimeouts_flagEnabled() throws Exception {
         mInjector.mSettingsBuilder
@@ -1508,42 +1436,6 @@ public class AppStandbyControllerTests {
         waitAndAssertBucket(STANDBY_BUCKET_FREQUENT, PACKAGE_1);
     }
 
-    @DisableFlags(Flags.FLAG_REMOVE_NOTIFICATION_SEEN_ELEVATION)
-    @Test
-    public void testOverlappingTimeouts_flagDisabled() throws Exception {
-        mInjector.mPropertiesChangedListener
-                .onPropertiesChanged(mInjector.getDeviceConfigProperties());
-
-        reportEvent(mController, USER_INTERACTION, 0, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-
-        reportEvent(mController, NOTIFICATION_SEEN, 1000, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-
-        // Overlapping USER_INTERACTION before previous one times out
-        reportEvent(mController, USER_INTERACTION, mController.mStrongUsageTimeoutMillis - 1000,
-                PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-
-        // Still in ACTIVE after first USER_INTERACTION times out
-        mInjector.mElapsedRealtime = mController.mStrongUsageTimeoutMillis + 1000;
-        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_FREQUENT,
-                REASON_MAIN_PREDICTED);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-
-        // Both timed out, so NOTIFICATION_SEEN timeout should be effective
-        mInjector.mElapsedRealtime = mController.mStrongUsageTimeoutMillis * 2 + 2000;
-        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_FREQUENT,
-                REASON_MAIN_PREDICTED);
-        waitAndAssertBucket(STANDBY_BUCKET_WORKING_SET, PACKAGE_1);
-
-        mInjector.mElapsedRealtime = mController.mNotificationSeenTimeoutMillis + 2000;
-        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_RARE,
-                REASON_MAIN_PREDICTED);
-        waitAndAssertBucket(STANDBY_BUCKET_RARE, PACKAGE_1);
-    }
-
-    @EnableFlags(Flags.FLAG_REMOVE_NOTIFICATION_SEEN_ELEVATION)
     @Test
     public void testOverlappingTimeouts_flagEnabled() throws Exception {
         mInjector.mSettingsBuilder
