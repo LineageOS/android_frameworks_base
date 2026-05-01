@@ -46,7 +46,7 @@ constructor(
 ) : TtyStatusInteractor {
     /** The current TTY state. */
     override val isEnabled: StateFlow<Boolean> =
-        if (telecomManager == null) {
+        if (telecomManager == null || !telecomManager.isTtySupported) {
             MutableStateFlow(false)
         } else {
             broadcastDispatcher

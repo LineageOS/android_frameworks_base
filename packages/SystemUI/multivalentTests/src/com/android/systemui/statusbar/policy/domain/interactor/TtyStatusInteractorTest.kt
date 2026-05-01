@@ -43,6 +43,7 @@ class TtyStatusInteractorTest : SysuiTestCase() {
     @Test
     fun isEnabled_initialValueIsFalse() =
         kosmos.runTest {
+            whenever(mockTelecomManager.isTtySupported).thenReturn(true)
             whenever(mockTelecomManager.currentTtyMode).thenReturn(TelecomManager.TTY_MODE_OFF)
             val state by collectLastValue(underTest.isEnabled)
             assertThat(state).isFalse()
@@ -51,6 +52,7 @@ class TtyStatusInteractorTest : SysuiTestCase() {
     @Test
     fun isEnabled_onBroadcast_TtyModeFull_isTrue() =
         kosmos.runTest {
+            whenever(mockTelecomManager.isTtySupported).thenReturn(true)
             whenever(mockTelecomManager.currentTtyMode).thenReturn(TelecomManager.TTY_MODE_OFF)
             val isEnabled by collectLastValue(underTest.isEnabled)
             assertThat(isEnabled).isFalse()
@@ -63,6 +65,7 @@ class TtyStatusInteractorTest : SysuiTestCase() {
     @Test
     fun isEnabled_onBroadcast_TtyModeHco_isTrue() =
         kosmos.runTest {
+            whenever(mockTelecomManager.isTtySupported).thenReturn(true)
             whenever(mockTelecomManager.currentTtyMode).thenReturn(TelecomManager.TTY_MODE_OFF)
             val isEnabled by collectLastValue(underTest.isEnabled)
             assertThat(isEnabled).isFalse()
@@ -75,6 +78,7 @@ class TtyStatusInteractorTest : SysuiTestCase() {
     @Test
     fun isEnabled_onBroadcast_TtyModeVco_isTrue() =
         kosmos.runTest {
+            whenever(mockTelecomManager.isTtySupported).thenReturn(true)
             whenever(mockTelecomManager.currentTtyMode).thenReturn(TelecomManager.TTY_MODE_OFF)
             val isEnabled by collectLastValue(underTest.isEnabled)
             assertThat(isEnabled).isFalse()
@@ -87,6 +91,7 @@ class TtyStatusInteractorTest : SysuiTestCase() {
     @Test
     fun isEnabled_onBroadcast_TtyModeOff_isFalse() =
         kosmos.runTest {
+            whenever(mockTelecomManager.isTtySupported).thenReturn(true)
             whenever(mockTelecomManager.currentTtyMode).thenReturn(TelecomManager.TTY_MODE_FULL)
             val isEnabled by collectLastValue(underTest.isEnabled)
             sendTtyModeBroadcast(TelecomManager.TTY_MODE_FULL)
