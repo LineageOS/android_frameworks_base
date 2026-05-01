@@ -16,12 +16,20 @@
 
 package com.android.server.wm;
 
+import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
+import static android.content.pm.ActivityInfo.CONFIG_ASSETS_PATHS;
 import static android.content.pm.ActivityInfo.CONFIG_COLOR_MODE;
+import static android.content.pm.ActivityInfo.CONFIG_DENSITY;
 import static android.content.pm.ActivityInfo.CONFIG_KEYBOARD;
 import static android.content.pm.ActivityInfo.CONFIG_KEYBOARD_HIDDEN;
 import static android.content.pm.ActivityInfo.CONFIG_NAVIGATION;
+import static android.content.pm.ActivityInfo.CONFIG_RESOURCES_UNUSED;
 import static android.content.pm.ActivityInfo.CONFIG_TOUCHSCREEN;
+import static android.content.pm.ActivityInfo.CONFIG_UI_MODE;
+import static android.content.res.Configuration.UI_MODE_TYPE_MASK;
+import static android.os.Build.VERSION_CODES.O;
 
+import static com.android.server.wm.AppCompatUtils.isInDeskUiMode;
 import static com.android.window.flags.Flags.enableLessActivityRecreationOnConfigChange;
 
 import android.annotation.NonNull;
@@ -59,6 +67,98 @@ public class AppCompatRecreateOnConfigChangePolicy {
 
     AppCompatRecreateOnConfigChangePolicy(@NonNull ActivityRecord activityRecord) {
         mActivityRecord = activityRecord;
+    }
+
+    /**
+     * When assessing a configuration change, decide if the changes flags and the new configurations
+     * should cause the Activity to relaunch.
+     *
+     * @param changes the changes due to the given configuration.
+     * @param changesConfig the configuration that was used to calculate the given changes via a
+     *        call to getConfigurationChanges.
+     */
+    boolean shouldRelaunchLocked(int changes, Configuration changesConfig) {
+        // Bitmask of configuration changes that will be handled by the activity itself. If a
+        // configuration change occurs that is covered by this mask, skip relaunching the activity.
+        int skipRelaunchConfigMask = mActivityRecord.info.getRealConfigChanged();
+        if ((skipRelaunchConfigMask & CONFIG_RESOURCES_UNUSED) != 0) {
+            // Don't relaunch any activities that claim they do not use resources at all.
+            // If they still do, the onConfigurationChanged() callback will get called to
+            // let them know anyway.
+            return false;
+        }
+
+        boolean onlyVrUiModeChanged = onlyVrUiModeChanged(changes, changesConfig);
+
+        // Override for apps targeting pre-O sdks
+        // If a device is in VR mode, and we're transitioning into VR ui mode, add ignore ui mode
+        // to the config change.
+        // For O and later, apps will be required to add configChanges="uimode" to their manifest.
+        if (mActivityRecord.info.applicationInfo.targetSdkVersion < O
+                && mActivityRecord.requestedVrComponent != null && onlyVrUiModeChanged) {
+            skipRelaunchConfigMask |= CONFIG_UI_MODE;
+        }
+
+        // Don't restart due to desk mode change if the app does not have desk resources.
+        if (mActivityRecord.shouldSkipActivityRelaunchWhenDocking()
+                && onlyDeskInUiModeChanged(changesConfig) && !mActivityRecord.hasDeskResources()) {
+            skipRelaunchConfigMask |= CONFIG_UI_MODE;
+        }
+
+        // Don't restart due to density changes when in picture-in-picture.
+        if (mActivityRecord.getWindowingMode() == WINDOWING_MODE_PINNED) {
+            skipRelaunchConfigMask |= CONFIG_DENSITY;
+        }
+
+        // Some apps relaunch unexpectedly with display move and crash.
+        skipRelaunchConfigMask |= mActivityRecord.mAppCompatController.getDisplayCompatPolicy()
+                                          .getDisplayCompatModeConfigMask();
+
+        // For CONFIG_ASSETS_PATHS change, check the constraints for the resource overlays which
+        // have been added/removed, and figure out if they are going to affect this activity at all.
+        // If the activity already handles CONFIG_ASSETS_PATHS changes, then nothing needs to be
+        // done.
+        // TODO(b/454293961): Explore if display-specific configuration changes can be applied for
+        // RROs with constraints, and if so, then remove this temporary solution.
+        if ((skipRelaunchConfigMask & CONFIG_ASSETS_PATHS) == 0
+                && (changes & CONFIG_ASSETS_PATHS) != 0
+                && !mActivityRecord.mAppCompatController.getResourceOverlayPolicy()
+                        .doResourceOverlayChangesAffectActivity()) {
+            skipRelaunchConfigMask |= CONFIG_ASSETS_PATHS;
+        }
+
+        // If the app has resource for a specific config, relaunch the activity.
+        skipRelaunchConfigMask &= ~getRecreateConfigMask();
+
+        return (changes & (~skipRelaunchConfigMask)) != 0;
+    }
+
+    /**
+     * Returns true if the configuration change is solely due to the UI mode switching into or out
+     * of UI_MODE_TYPE_VR_HEADSET.
+     */
+    private boolean onlyVrUiModeChanged(int changes, Configuration lastReportedConfig) {
+        final Configuration currentConfig = mActivityRecord.getConfiguration();
+        return changes == CONFIG_UI_MODE
+                && (AppCompatUtils.isInVrUiMode(currentConfig)
+                        != AppCompatUtils.isInVrUiMode(lastReportedConfig));
+    }
+
+    /**
+     * Returns true if the uiMode configuration changed, and desk mode
+     * ({@link android.content.res.Configuration#UI_MODE_TYPE_DESK}) was the only change to uiMode.
+     */
+    private boolean onlyDeskInUiModeChanged(Configuration lastReportedConfig) {
+        final Configuration currentConfig = mActivityRecord.getConfiguration();
+
+        boolean deskModeChanged =
+                isInDeskUiMode(currentConfig) != isInDeskUiMode(lastReportedConfig);
+        // UI mode contains fields other than the UI mode type, so determine if any other fields
+        // changed.
+        boolean uiModeOtherFieldsChanged = (currentConfig.uiMode & ~UI_MODE_TYPE_MASK)
+                != (lastReportedConfig.uiMode & ~UI_MODE_TYPE_MASK);
+
+        return deskModeChanged && !uiModeOtherFieldsChanged;
     }
 
     /**
