@@ -297,6 +297,11 @@ object DeviceEntryIconViewBinder {
                                         R.dimen.fingerprint_icon_blur_radius
                                     )
                                 )
+                                // Alpha blending doesn't work correctly with the default.
+                                // Seems like the default mode is revealing content behind
+                                // and without a fully opaque blur surface, it's not fading
+                                // out blur correctly transitioning to for example bouncer.
+                                setXfermode(null)
                                 setVisible(false, false)
                             }
                         bgView.addOnLayoutChangeListener(layoutChangeListener)
