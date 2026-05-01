@@ -609,10 +609,10 @@ public abstract class ProcessRecordInternal {
     private boolean mRunningRemoteAnimation;
 
     /**
-     * Token that is forcing this process to be important.
+     * Whether this process is forced to be considered important by another process.
      */
     @GuardedBy("mServiceLock")
-    private Object mForcingToImportant;
+    private boolean mForcedToImportant;
 
     /**
      * Whether this process has an active toast.
@@ -1301,13 +1301,13 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    void setForcingToImportant(Object forcingToImportant) {
-        mForcingToImportant = forcingToImportant;
+    void setForcedToImportant(boolean forcedToImportant) {
+        mForcedToImportant = forcedToImportant;
     }
 
     @GuardedBy("mServiceLock")
-    public Object getForcingToImportant() {
-        return mForcingToImportant;
+    public boolean isForcedToImportant() {
+        return mForcedToImportant;
     }
 
     @GuardedBy("mServiceLock")
@@ -1608,7 +1608,7 @@ public abstract class ProcessRecordInternal {
         }
         setHasForegroundActivities(false);
         mHasShownUi = false;
-        mForcingToImportant = null;
+        mForcedToImportant = false;
         mToastActive = false;
         mPrevSetRawAdj = mSetRawAdj;
         mCurRawAdj = mSetRawAdj = mCurAdj = mSetAdj = INVALID_ADJ;

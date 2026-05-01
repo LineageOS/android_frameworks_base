@@ -72,7 +72,7 @@ final class TestGraphElements {
         private final boolean mIsReceivingBroadcast;
         private final boolean mIsRunningRemoteAnimation;
         private final boolean mHasIntrinsicImplicitCpuTime;
-        private final Object mForcingToImportant;
+        private final boolean mForcedToImportant;
         private boolean mToastActive;
         private final int mMaxAdj;
         private final @ProcessState int mCurProcState;
@@ -102,7 +102,7 @@ final class TestGraphElements {
             mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
             mHasIntrinsicImplicitCpuTime = builder.mHasIntrinsicImplicitCpuTime;
-            mForcingToImportant = builder.mForcingToImportant;
+            mForcedToImportant = builder.mForcedToImportant;
             mToastActive = builder.mToastActive;
             mMaxAdj = builder.mMaxAdj;
             mCurProcState = builder.mCurProcState;
@@ -160,8 +160,8 @@ final class TestGraphElements {
         }
 
         @Override
-        Object getForcingToImportant() {
-            return mForcingToImportant;
+        boolean isForcedToImportant() {
+            return mForcedToImportant;
         }
         @Override
         boolean isToastActive() {
@@ -282,7 +282,7 @@ final class TestGraphElements {
             private boolean mIsReceivingBroadcast = false;
             private boolean mIsRunningRemoteAnimation = false;
             private boolean mHasIntrinsicImplicitCpuTime = false;
-            private Object mForcingToImportant = null;
+            private boolean mForcedToImportant = false;
             private boolean mToastActive = false;
             private int mMaxAdj = UNKNOWN_ADJ;
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
@@ -375,8 +375,8 @@ final class TestGraphElements {
                 return this;
             }
 
-            Builder withForcingToImportant(Object forcingToImportant) {
-                mForcingToImportant = forcingToImportant;
+            Builder withForcedToImportant(boolean forcedToImportant) {
+                mForcedToImportant = forcedToImportant;
                 return this;
             }
 

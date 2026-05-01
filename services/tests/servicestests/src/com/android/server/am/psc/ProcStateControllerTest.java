@@ -443,7 +443,7 @@ public class ProcStateControllerTest {
     @Test
     public void testEvaluateForceToImportantPolicy_Forcing() {
         final TestProcessNode node = new TestProcessNode.Builder()
-                .withForcingToImportant(new Object())
+                .withForcedToImportant(true)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
@@ -456,7 +456,7 @@ public class ProcStateControllerTest {
     @Test
     public void testEvaluateForceToImportantPolicy_NotForcing() {
         final TestProcessNode node = new TestProcessNode.Builder()
-                .withForcingToImportant(null)
+                .withForcedToImportant(false)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 

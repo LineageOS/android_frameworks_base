@@ -372,11 +372,11 @@ final class ProcStateController {
     @VisibleForTesting
     // LINT.IfChange(ProcessEdge_evaluateForceToImportantPolicy)
     static @ProcessState int evaluateForceToImportantPolicy(@NonNull ProcessEdge edge) {
-        return edge.getTarget().getForcingToImportant() != null
+        return edge.getTarget().isForcedToImportant()
                 ? PROCESS_STATE_TRANSIENT_BACKGROUND
                 : MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getForcingToImportant)
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isForcedToImportant)
 
     /**
      * Evaluates the {@link ProcessState} based on whether the target process is showing a toast.

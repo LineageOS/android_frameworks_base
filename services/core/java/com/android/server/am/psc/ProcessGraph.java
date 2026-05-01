@@ -570,8 +570,8 @@ final class ProcessGraph {
             return mProc.getHasOverlayUi();
         }
 
-        Object getForcingToImportant() {
-            return mProc.getForcingToImportant();
+        boolean isForcedToImportant() {
+            return mProc.isForcedToImportant();
         }
 
         boolean isToastActive() {

@@ -2449,7 +2449,7 @@ public abstract class OomAdjuster {
             app.setCurAdj(targetOomScore);
         }
 
-        app.setForcingToImportant(null);
+        app.setForcedToImportant(false);
         app.setToastActive(false);
         app.setHasShownUi(false);
 

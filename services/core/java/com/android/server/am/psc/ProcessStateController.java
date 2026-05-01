@@ -892,16 +892,22 @@ public class ProcessStateController {
     }
 
     /**
-     * Forces a process to be considered important, e.g. while showing toasts.
+     * Forces a process to be considered important. Was earlier used for toasts but is now obsolete.
+     * Any known use-cases should NOT use this and instead create different dedicated states as
+     * needed.
      *
-     * @param forcingToImportant A token representing the source and reason. Null to remove forcing.
-     * @return {@code true} if the token has changed.
+     * @param forcedToImportant Whether to force the process to be important.
+     * @return {@code true} if the call resulted in any state change.
+     *
+     * @deprecated Use {@link #setIsToastActive(ProcessRecordInternal, boolean)} or create specific
+     *             state as needed.
      */
     @GuardedBy("mLock")
-    public boolean setForcingToImportant(@NonNull ProcessRecordInternal proc,
-            @Nullable Object forcingToImportant) {
-        if (proc.getForcingToImportant() == forcingToImportant) return false;
-        proc.setForcingToImportant(forcingToImportant);
+    @Deprecated
+    public boolean setForcedToImportant(@NonNull ProcessRecordInternal proc,
+            boolean forcedToImportant) {
+        if (proc.isForcedToImportant() == forcedToImportant) return false;
+        proc.setForcedToImportant(forcedToImportant);
         return true;
     }
 

@@ -100,6 +100,7 @@ import android.app.ActivityManagerInternal.OomAdjReason;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Trace;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -133,6 +134,16 @@ public class OomAdjusterImpl extends OomAdjuster {
      */
     @VisibleForTesting
     public static final String TOAST_TOKEN = "SimpleImportanceToken { toast }";
+
+    /**
+     * Special object to denote the importance set via
+     * {@link com.android.server.am.ActivityManagerService#setProcessImportant(IBinder, int,
+     * boolean, String)}. This method of elevating importance is considered unsupported and should
+     * NOT be used.
+     */
+    private static final String LEGACY_FORCED_IMPORTANT_TOKEN =
+            "LegacyImportanceToken { forced-imp }";
+
     static final String TAG = "OomAdjusterImpl";
 
     // The ADJ_SLOT_INVALID is NOT an actual slot.
@@ -1577,17 +1588,17 @@ public class OomAdjusterImpl extends OomAdjuster {
         // b/475982199 Inconsistent behavior in ProcStateController:
         // ProcStateController removes the `adj > PERCEPTIBLE_APP_ADJ` condition when
         // promoting the ProcState to {@link ActivityManager#PROCESS_STATE_TRANSIENT_BACKGROUND}.
-        // LINT.IfChange(computeOomAdjLSP_getForcingToImportant)
+        // LINT.IfChange(computeOomAdjLSP_isForcedToImportant)
         if (adj > PERCEPTIBLE_APP_ADJ
                 || procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
-            if (app.getForcingToImportant() != null) {
-                // This is was used for toasts...  but now it is supported on a best effort
+            if (app.isForcedToImportant()) {
+                // This was used for toasts...  but now it is supported on a best effort
                 // basis for compatibility of unknown legacy use-cases. This path can break or be
                 // deleted in the future.
                 adj = PERCEPTIBLE_APP_ADJ;
                 procState = PROCESS_STATE_TRANSIENT_BACKGROUND;
                 app.setAdjType("force-imp");
-                app.setAdjSource(app.getForcingToImportant());
+                app.setAdjSource(LEGACY_FORCED_IMPORTANT_TOKEN);
                 schedGroup = SCHED_GROUP_DEFAULT;
                 if (reportDebugMsgs) {
                     reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to force imp: " + app);
