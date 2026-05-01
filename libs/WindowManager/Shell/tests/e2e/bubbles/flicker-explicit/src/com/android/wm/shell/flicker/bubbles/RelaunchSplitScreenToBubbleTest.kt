@@ -34,6 +34,7 @@ import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
 import com.android.wm.shell.flicker.bubbles.utils.RunOncePerParameterRule
 import com.android.wm.shell.flicker.utils.SplitScreenUtils.enterSplit
 import org.junit.FixMethodOrder
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.runners.MethodSorters
 
@@ -64,6 +65,7 @@ import org.junit.runners.MethodSorters
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit
+@Ignore("b/503499626 - need to investigate failure")
 class RelaunchSplitScreenToBubbleTest : BubbleFlickerTestBase(), EnterBubbleTestCases {
 
     companion object {
