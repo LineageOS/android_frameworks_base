@@ -39,6 +39,7 @@ import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLAS
 import static com.android.window.flags.Flags.protectSetLaunchWindowingModeApi;
 
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.AppGlobals;
 import android.app.PendingIntent;
@@ -431,17 +432,21 @@ public class SafeActivityOptions {
     private void checkPermissionForLaunchWindowingMode(@Nullable Intent intent,
             @Nullable WindowProcessController callerApp, ActivityOptions options, int callingPid,
             int callingUid) {
-        if (options.getLaunchWindowingMode() != WINDOWING_MODE_UNDEFINED) {
-            final int setLaunchWindowingModePerm = ActivityTaskManagerService.checkPermission(
-                    MANAGE_ACTIVITY_TASKS, callingPid, callingUid);
-            if (setLaunchWindowingModePerm != PERMISSION_GRANTED) {
-                final String msg = "Permission Denial: starting " + getIntentString(intent)
-                        + " from " + callerApp + " (pid=" + callingPid
-                        + ", uid=" + callingUid + ") with"
-                        + " setLaunchWindowingMode=" + options.getLaunchWindowingMode();
-                Slog.w(TAG, msg);
-                throw new SecurityException(msg);
-            }
+        if (options.getLaunchWindowingMode() == WINDOWING_MODE_UNDEFINED
+                || ActivityManager.isRunningInUserTestHarness()) {
+            // setting launch windowing mode is @TestApi and is used by dozens of tests. Instead
+            // of requesting the permission in all of them, let's allow this flag for test harness
+            return;
+        }
+        final int setLaunchWindowingModePerm = ActivityTaskManagerService.checkPermission(
+                MANAGE_ACTIVITY_TASKS, callingPid, callingUid);
+        if (setLaunchWindowingModePerm != PERMISSION_GRANTED) {
+            final String msg = "Permission Denial: starting " + getIntentString(intent)
+                    + " from " + callerApp + " (pid=" + callingPid
+                    + ", uid=" + callingUid + ") with"
+                    + " setLaunchWindowingMode=" + options.getLaunchWindowingMode();
+            Slog.w(TAG, msg);
+            throw new SecurityException(msg);
         }
     }
 

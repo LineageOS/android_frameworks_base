@@ -39,6 +39,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 
+import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.content.pm.ActivityInfo;
 import android.os.Binder;
@@ -79,8 +80,10 @@ public class SafeActivityOptionsTest {
     public void setUp() {
         mMockingSession = mockitoSession()
                 .mockStatic(ActivityTaskManagerService.class)
+                .mockStatic(ActivityManager.class)
                 .strictness(Strictness.LENIENT)
                 .startMocking();
+        doReturn(false).when(() -> ActivityManager.isRunningInUserTestHarness());
         mTaskSupervisor = createMockedSupervisor();
     }
 
