@@ -312,15 +312,6 @@ fun ContentScope.ExpandedShadeHeader(
                     .defaultMinSize(minHeight = ShadeHeader.Dimensions.ExpandedHeight),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
-                Clock(
-                    onClick = viewModel::onClockClicked,
-                    scale = 2.57f,
-                    textColor = textColor,
-                    modifier =
-                        Modifier.sysuiResTag("expanded_header_clock")
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .wrapContentSize(Alignment.CenterStart),
-                )
                 if (!viewModel.isPrivacyChipVisible) {
                     Box(
                         modifier =
@@ -332,6 +323,15 @@ fun ContentScope.ExpandedShadeHeader(
                         )
                     }
                 }
+                Clock(
+                    onClick = viewModel::onClockClicked,
+                    scale = 2.57f,
+                    textColor = textColor,
+                    modifier =
+                        Modifier.sysuiResTag("expanded_header_clock")
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .wrapContentSize(Alignment.CenterStart),
+                )
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
