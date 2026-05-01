@@ -47,7 +47,6 @@ import platform.test.runner.parameterized.Parameters
 @SmallTest
 class MediaControlChipInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val mediaRepository = kosmos.mediaRepository
     private val Kosmos.underTest by Kosmos.Fixture { kosmos.mediaControlChipInteractor }
     @Captor lateinit var listener: ArgumentCaptor<MediaDataManager.Listener>
 
@@ -187,7 +186,7 @@ class MediaControlChipInteractorTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(model?.playOrPause).isNull()
         }
 
-    private fun updateMedia(mediaData: MediaData) {
+    private fun Kosmos.updateMedia(mediaData: MediaData) {
         if (MediaControlsInComposeFlag.isEnabled) {
             mediaRepository.addCurrentUserMediaEntry(mediaData)
         } else {
@@ -195,7 +194,7 @@ class MediaControlChipInteractorTest(flags: FlagsParameterization) : SysuiTestCa
         }
     }
 
-    private fun removeMedia(mediaData: MediaData) {
+    private fun Kosmos.removeMedia(mediaData: MediaData) {
         if (MediaControlsInComposeFlag.isEnabled) {
             val instanceId = mediaData.instanceId
             mediaRepository.removeCurrentUserMediaEntry(instanceId, mediaData)

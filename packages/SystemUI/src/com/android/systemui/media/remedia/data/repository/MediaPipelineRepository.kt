@@ -22,6 +22,7 @@ import android.provider.Settings
 import com.android.internal.logging.InstanceId
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.media.controls.data.model.MediaSortKeyModel
 import com.android.systemui.media.controls.shared.areIconsEqual
 import com.android.systemui.media.controls.shared.model.MediaData
@@ -32,13 +33,16 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -48,6 +52,7 @@ abstract class MediaPipelineRepository(
     @Application applicationScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val secureSettings: SecureSettings,
+    deviceUnlockedInteractor: DeviceUnlockedInteractor,
 ) {
 
     protected val mutableUserEntries: MutableStateFlow<Map<InstanceId, MediaData>> =
@@ -60,7 +65,16 @@ abstract class MediaPipelineRepository(
 
     private val mutableAllowMediaPlayerOnLockscreen = MutableStateFlow(true)
     val allowMediaPlayerOnLockscreen: StateFlow<Boolean> =
-        mutableAllowMediaPlayerOnLockscreen.asStateFlow()
+        combine(mutableAllowMediaPlayerOnLockscreen, deviceUnlockedInteractor.isInLockdown) {
+                allowOnLockscreen,
+                isInLockdown ->
+                allowOnLockscreen && !isInLockdown
+            }
+            .stateIn(
+                scope = applicationScope,
+                started = SharingStarted.Eagerly,
+                initialValue = true,
+            )
 
     protected val comparator =
         compareByDescending<MediaSortKeyModel> {

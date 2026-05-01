@@ -108,7 +108,6 @@ private const val SESSION_TITLE = "title"
 private const val SESSION_BLANK_TITLE = " "
 private const val SESSION_EMPTY_TITLE = ""
 private const val USER_ID = 0
-private val DISMISS_INTENT = Intent().apply { action = "dismiss" }
 
 @SmallTest
 @RunWithLooper(setAsMainLooper = true)
@@ -662,7 +661,7 @@ class MediaDataProcessorTest() : SysuiTestCase() {
         val data = mediaDataCaptor.value
         mediaDataProcessor.onNotificationRemoved(KEY)
 
-        verify(listener, never()).onMediaDataRemoved(eq(KEY), eq(false))
+        verify(listener).onMediaDataRemoved(eq(KEY), eq(false))
         verify(logger, never())
             .logActiveConvertedToResume(anyInt(), eq(PACKAGE_NAME), eq(data.instanceId))
         verify(logger).logMediaRemoved(anyInt(), eq(PACKAGE_NAME), eq(data.instanceId))

@@ -65,7 +65,7 @@ import org.mockito.kotlin.verify
 class MediaInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
     private val testScope = kosmos.testScope
-    private val repository = kosmos.mediaRepository
+    private val repository by lazy { kosmos.mediaRepository }
 
     private lateinit var underTest: MediaInteractor
 

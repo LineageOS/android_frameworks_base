@@ -41,12 +41,13 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.media.controls.data.model.MediaSortKeyModel
-import com.android.systemui.media.remedia.data.model.MediaDataUtils
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.util.MediaControllerFactory
 import com.android.systemui.media.remedia.data.model.MediaControllerDataModel
 import com.android.systemui.media.remedia.data.model.MediaDataModel
+import com.android.systemui.media.remedia.data.model.MediaDataUtils
 import com.android.systemui.media.remedia.data.model.UpdateArtInfoModel
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -121,6 +122,7 @@ constructor(
     private val systemClock: SystemClock,
     private val secureSettings: SecureSettings,
     private val mediaControllerFactory: MediaControllerFactory,
+    deviceUnlockedInteractor: DeviceUnlockedInteractor,
 ) :
     MediaRepository,
     MediaPipelineRepository(
@@ -128,6 +130,7 @@ constructor(
         applicationScope,
         backgroundDispatcher,
         secureSettings,
+        deviceUnlockedInteractor,
     ) {
 
     override val currentMedia: SnapshotStateList<MediaDataModel> = mutableStateListOf()
@@ -373,8 +376,7 @@ constructor(
                 state =
                     when {
                         MediaDataUtils.isPlayingState(state) -> MediaSessionState.Playing
-                        MediaDataUtils.isConnectingState(state) ->
-                            MediaSessionState.Buffering
+                        MediaDataUtils.isConnectingState(state) -> MediaSessionState.Buffering
                         else -> MediaSessionState.Paused
                     },
                 durationMs = duration,

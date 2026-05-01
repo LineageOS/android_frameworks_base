@@ -21,6 +21,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.runtime.snapshots.Snapshot
 import com.android.internal.logging.InstanceId
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.runCurrent
@@ -45,6 +46,7 @@ val Kosmos.mediaRepository by
             systemClock = systemClock,
             secureSettings = fakeSettings,
             mediaControllerFactory = fakeMediaControllerFactory,
+            deviceUnlockedInteractor = deviceUnlockedInteractor,
         )
     }
 
@@ -55,6 +57,7 @@ val Kosmos.fakeMediaRepository by
             applicationScope = applicationCoroutineScope,
             backgroundDispatcher = testDispatcher,
             fakeUserSettings = fakeSettings,
+            deviceUnlockedInteractor = deviceUnlockedInteractor,
         )
     }
 
