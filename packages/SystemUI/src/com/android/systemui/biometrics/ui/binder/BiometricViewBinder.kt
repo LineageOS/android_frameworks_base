@@ -207,6 +207,7 @@ object BiometricViewBinder {
             titleView.text = viewModel.title.first()
             subtitleView.text = viewModel.subtitle.first()
             descriptionView.text = viewModel.description.first()
+            viewModel.showAuthenticating(modalities.asDefaultHelpMessage(view.context))
 
             if (modalities.hasUdfps) {
                 val udfpsGuidanceViewStub =
