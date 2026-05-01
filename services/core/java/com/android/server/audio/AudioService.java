@@ -13729,9 +13729,7 @@ public class AudioService extends IAudioService.Stub
     // camera sound is forced if any of the resources corresponding to one active SIM
     // demands it.
     private boolean readCameraSoundForced() {
-        if (SystemProperties.getBoolean("audio.camerasound.force", false)
-                || mContext.getResources().getBoolean(
-                        com.android.internal.R.bool.config_camera_sound_forced)) {
+        if (SystemProperties.getBoolean("audio.camerasound.force", false)) {
             return true;
         }
 
