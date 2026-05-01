@@ -75,6 +75,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -423,38 +424,42 @@ constructor(
      * signal should be sent directly to transitions.
      */
     val dismissAlpha: Flow<Float> =
-        shadeRepository.legacyShadeExpansion
-            .sample(
-                keyguardTransitionInteractor.isFinishedIn(Scenes.Communal, GLANCEABLE_HUB),
-                ::Pair,
-            )
-            .filter {
-                !keyguardTransitionInteractor.transitionState.value.transitionState
-                    .isTransitioning()
-            }
-            .transform { (legacyShadeExpansion, onGlanceableHub) ->
-                val currentKeyguardState = keyguardTransitionInteractor.currentKeyguardState.value
-                val isKeyguardDismissible = isKeyguardDismissible.value
-
-                if (shadeRepository.qsExpansion.value > 0f) return@transform
-                if (
-                    statusBarState.value == StatusBarState.KEYGUARD &&
-                        isKeyguardDismissible &&
-                        currentKeyguardState == LOCKSCREEN &&
-                        legacyShadeExpansion != 1f
-                ) {
-                    emit(MathUtils.constrainedMap(0f, 1f, 0.82f, 1f, legacyShadeExpansion))
-                } else if (
-                    !onGlanceableHub &&
-                        isKeyguardDismissible &&
-                        (legacyShadeExpansion == 0f || legacyShadeExpansion == 1f)
-                ) {
-                    // Resets alpha state
-                    emit(1f)
+        if (SceneContainerFlag.isEnabled) emptyFlow()
+        else {
+            shadeRepository.legacyShadeExpansion
+                .sample(
+                    keyguardTransitionInteractor.isFinishedIn(Scenes.Communal, GLANCEABLE_HUB),
+                    ::Pair,
+                )
+                .filter {
+                    !keyguardTransitionInteractor.transitionState.value.transitionState
+                        .isTransitioning()
                 }
-            }
-            .onStart { emit(1f) }
-            .distinctUntilChanged()
+                .transform { (legacyShadeExpansion, onGlanceableHub) ->
+                    val currentKeyguardState =
+                        keyguardTransitionInteractor.currentKeyguardState.value
+                    val isKeyguardDismissible = isKeyguardDismissible.value
+
+                    if (shadeRepository.qsExpansion.value > 0f) return@transform
+                    if (
+                        statusBarState.value == StatusBarState.KEYGUARD &&
+                            isKeyguardDismissible &&
+                            currentKeyguardState == LOCKSCREEN &&
+                            legacyShadeExpansion != 1f
+                    ) {
+                        emit(MathUtils.constrainedMap(0f, 1f, 0.82f, 1f, legacyShadeExpansion))
+                    } else if (
+                        !onGlanceableHub &&
+                            isKeyguardDismissible &&
+                            (legacyShadeExpansion == 0f || legacyShadeExpansion == 1f)
+                    ) {
+                        // Resets alpha state
+                        emit(1f)
+                    }
+                }
+                .onStart { emit(1f) }
+                .distinctUntilChanged()
+        }
 
     val keyguardTranslationY: Flow<Float> =
         if (SceneContainerFlag.isEnabled) flowOf(0f)
