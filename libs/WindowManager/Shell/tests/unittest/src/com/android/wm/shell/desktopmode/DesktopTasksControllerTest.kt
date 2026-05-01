@@ -6187,6 +6187,40 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_SCRIM_PASS_PENDING_TASK_BOUNDS_ON_DESK_ACTIVATION)
+    fun activateDesk_withTaskToReorderToFront_updatesDesktopScrim() {
+        val deskId = 0
+        val runningTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = 0)
+
+        val transition = Binder()
+        val deskChange = mock(TransitionInfo.Change::class.java)
+        whenever(transitions.startTransition(eq(TRANSIT_TO_FRONT), any(), anyOrNull()))
+            .thenReturn(transition)
+        whenever(desksOrganizer.isDeskActiveAtEnd(deskChange, deskId)).thenReturn(true)
+        // Make desk inactive by activating another desk.
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 1)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = 1)
+
+        controller.activateDesk(
+            deskId = deskId,
+            userId = taskRepository.userId,
+            remoteTransition = RemoteTransition(TestRemoteTransition()),
+            taskIdToReorderToFront = runningTask.taskId,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                displayId = eq(DEFAULT_DISPLAY),
+                userId = eq(taskRepository.userId),
+                excludeTaskId = eq(runningTask.taskId),
+                targetDeskId = eq(deskId),
+                pendingTaskBounds = eq(runningTask.configuration.windowConfiguration.bounds),
+                ignoreVisibility = eq(false),
+            )
+    }
+
+    @Test
     fun activateDesk_otherDeskWasActive_deactivatesOtherDesk() {
         val previouslyActiveDeskId = 1
         val activatingDeskId = 0
