@@ -210,16 +210,6 @@ flag {
 }
 
 flag {
-    name: "check_bypass_permission_before_emergency_mode"
-    namespace: "location"
-    description: "Check bypass permission before checking emergency mode to avoid unnecessary IPC calls."
-    bug: "355384257"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "skip_emergency_check_without_bypass"
     namespace: "location"
     description: "When registration, only the caller with bypass permission needs to check emergency mode"
