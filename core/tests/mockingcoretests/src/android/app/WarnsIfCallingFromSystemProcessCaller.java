@@ -56,9 +56,19 @@ final class WarnsIfCallingFromSystemProcessCaller {
         }
     }
 
+    /** Used to make sure that method doesn't warn twice - it used to... */
+    void startActivityWithIntent() {
+        try {
+            mContext.startActivity(null);
+        } catch (Exception e) {
+            // ignored
+        }
+    }
+
     enum StackTraceWith {
         CONTEXT_METHOD("contextMethod", 41),
-        CONTEXT_IMPL_METHOD("contextImplMethod", 53);
+        CONTEXT_IMPL_METHOD("contextImplMethod", 53),
+        START_ACTIVITY_WITH_INTENT("startActivityWithIntent", 62);
 
         private static final String CLASS_NAME =
                 WarnsIfCallingFromSystemProcessCaller.class.getName();

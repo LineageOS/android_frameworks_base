@@ -1250,7 +1250,9 @@ class ContextImpl extends Context {
 
     @Override
     public void startActivity(Intent intent) {
-        warnIfCallingFromSystemProcess();
+        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+            warnIfCallingFromSystemProcess();
+        }
         startActivity(intent, null);
     }
 
