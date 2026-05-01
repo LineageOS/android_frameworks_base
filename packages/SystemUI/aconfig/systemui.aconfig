@@ -1595,6 +1595,16 @@ flag {
 }
 
 flag {
+    name: "screenshot_scroll_capture_timeout"
+    namespace: "systemui"
+    description: "Time out scroll capture if no response"
+    bug: "503438141"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "scroll_to_top_feature"
     namespace: "systemui"
     description: "Enables the scroll to top feature when tapping the status bar"

@@ -67,9 +67,9 @@ constructor(
         }
     }
 
-    fun onScrollChipInvalidated() {
+    fun onScrollChipInvalidated(remove: Boolean = false) {
         for (provider in actionProviders.values) {
-            provider.onScrollChipInvalidated()
+            provider.onScrollChipInvalidated(remove)
         }
     }
 
@@ -99,19 +99,23 @@ constructor(
             if (screenshotId == currentScreenshotId) {
                 return viewModel.addAction(appearance, showDuringEntrance, onClick)
             }
-            return 0
+            return BUTTON_UNINITIALIZED
         }
 
         fun updateActionButtonAppearance(buttonId: Int, appearance: ActionButtonAppearance) {
-            if (screenshotId == currentScreenshotId) {
+            if (screenshotId == currentScreenshotId && buttonId != BUTTON_UNINITIALIZED) {
                 viewModel.updateActionAppearance(buttonId, appearance)
             }
         }
 
         fun updateActionButtonVisibility(buttonId: Int, visible: Boolean) {
-            if (screenshotId == currentScreenshotId) {
+            if (screenshotId == currentScreenshotId && buttonId != BUTTON_UNINITIALIZED) {
                 viewModel.setActionVisibility(buttonId, visible)
             }
         }
+    }
+
+    companion object {
+        const val BUTTON_UNINITIALIZED = -1
     }
 }

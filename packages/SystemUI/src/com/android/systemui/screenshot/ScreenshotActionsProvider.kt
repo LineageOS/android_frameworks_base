@@ -31,6 +31,7 @@ import com.android.systemui.res.R
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.smallscreen.ui.PostRecordSnackbarDialogs
 import com.android.systemui.screencapture.ui.ConfirmDeletionDialogsFactory
+import com.android.systemui.screenshot.ScreenshotActionsController.Companion.BUTTON_UNINITIALIZED
 import com.android.systemui.screenshot.ScreenshotEvent.SCREENSHOT_COPY_TAPPED
 import com.android.systemui.screenshot.ScreenshotEvent.SCREENSHOT_EDIT_TAPPED
 import com.android.systemui.screenshot.ScreenshotEvent.SCREENSHOT_OPEN_TAPPED
@@ -54,7 +55,7 @@ typealias ScrollClickCallback = ((Uri) -> Unit)
 interface ScreenshotActionsProvider {
     fun onScrollChipReady(onClick: ScrollClickCallback)
 
-    fun onScrollChipInvalidated()
+    fun onScrollChipInvalidated(remove: Boolean = false)
 
     fun setCompletedScreenshot(result: ScreenshotSavedResult)
 
@@ -90,8 +91,8 @@ constructor(
     @Assisted val actionExecutor: ActionExecutor,
     @Assisted val actionsCallback: ScreenshotActionsController.ActionsCallback,
 ) : ScreenshotActionsProvider {
-    private var addedScrollChip = false
     private var onScrollClick: ScrollClickCallback? = null
+    private var scrollButtonId: Int = BUTTON_UNINITIALIZED
     private var pendingAction: (suspend (ScreenshotSavedResult) -> Unit)? = null
     private var result: ScreenshotSavedResult? = null
     private var webUri: Uri? = null
@@ -229,23 +230,26 @@ constructor(
 
     override fun onScrollChipReady(onClick: ScrollClickCallback) {
         onScrollClick = onClick
-        if (!addedScrollChip) {
-            actionsCallback.provideActionButton(
-                ActionButtonAppearance(
-                    AppCompatResources.getDrawable(context, R.drawable.ic_screenshot_scroll),
-                    context.resources.getString(R.string.screenshot_scroll_label),
-                    context.resources.getString(R.string.screenshot_scroll_label),
-                ),
-                showDuringEntrance = true,
-            ) {
-                onDeferrableActionTapped { result -> onScrollClick?.invoke(result.uri) }
-            }
-            addedScrollChip = true
+        if (scrollButtonId == BUTTON_UNINITIALIZED) {
+            scrollButtonId =
+                actionsCallback.provideActionButton(
+                    ActionButtonAppearance(
+                        AppCompatResources.getDrawable(context, R.drawable.ic_screenshot_scroll),
+                        context.resources.getString(R.string.screenshot_scroll_label),
+                        context.resources.getString(R.string.screenshot_scroll_label),
+                    ),
+                    showDuringEntrance = true,
+                ) {
+                    onDeferrableActionTapped { result -> onScrollClick?.invoke(result.uri) }
+                }
         }
     }
 
-    override fun onScrollChipInvalidated() {
+    override fun onScrollChipInvalidated(remove: Boolean) {
         onScrollClick = null
+        if (remove && scrollButtonId != BUTTON_UNINITIALIZED) {
+            actionsCallback.updateActionButtonVisibility(scrollButtonId, false)
+        }
     }
 
     override fun setCompletedScreenshot(result: ScreenshotSavedResult) {

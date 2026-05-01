@@ -439,7 +439,10 @@ internal constructor(
                 options.setLaunchDisplayId(context.displayId)
                 context.startActivity(intent, options.toBundle())
             },
-            { viewProxy.restoreNonScrollingUi() },
+            {
+                actionsController.onScrollChipInvalidated(remove = true)
+                viewProxy.restoreNonScrollingUi()
+            },
             { transitionDestination: Rect, onTransitionEnd: Runnable, longScreenshot: LongScreenshot
                 ->
                 viewProxy.startLongScreenshotTransition(
