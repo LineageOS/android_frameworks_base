@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Easings
 import com.android.compose.modifiers.thenIf
 import com.android.internal.R
@@ -104,13 +103,12 @@ fun PatternBouncer(
     val lineStrokeWidth = with(density) { LINE_STROKE_WIDTH_DP.dp.toPx() }
 
     // All dots that should be rendered on the grid.
-    val dots: List<PatternDotViewModel> by viewModel.dots.collectAsStateWithLifecycle()
+    val dots: List<PatternDotViewModel> = viewModel.dots
     // The most recently selected dot, if the user is currently dragging.
-    val currentDot: PatternDotViewModel? by viewModel.currentDot.collectAsStateWithLifecycle()
+    val currentDot: PatternDotViewModel? = viewModel.currentDot
     // The dots selected so far, if the user is currently dragging.
-    val selectedDots: List<PatternDotViewModel> by
-        viewModel.selectedDots.collectAsStateWithLifecycle()
-    val isAnimationEnabled: Boolean by viewModel.isPatternVisible.collectAsStateWithLifecycle()
+    val selectedDots: List<PatternDotViewModel> = viewModel.selectedDots
+    val isAnimationEnabled: Boolean = viewModel.isPatternVisible
 
     // Map of animatables for the scale of each dot, keyed by dot.
     val dotScalingAnimatables = remember(dots) { dots.associateWith { Animatable(1f) } }
