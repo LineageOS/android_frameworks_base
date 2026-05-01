@@ -313,19 +313,31 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         DesktopModeBoundsCalculator.updateInitialBounds(task, layout, targetActivity, options,
                 display, outParams, this::appendLog);
         appendLog("final desktop mode task bounds set to " + outParams.mBounds);
-        if (options != null && options.getFlexibleLaunchSize()) {
-            // Return result done to prevent other modifiers from respecting option bounds and
-            // applying further cascading. Since other modifiers are being skipped in this case,
-            // this modifier is now also responsible to respecting the options launch windowing
-            // mode.
+        if (!Flags.enableDesktopWindowingModeModifierDone()) {
+            if (options != null && options.getFlexibleLaunchSize()) {
+                // Return result done to prevent other modifiers from respecting option bounds and
+                // applying further cascading. Since other modifiers are being skipped in this case,
+                // this modifier is now also responsible to respecting the options launch windowing
+                // mode.
+                outParams.mWindowingMode = options.getLaunchWindowingMode();
+                appendLog("inherit-options=" + options.getLaunchWindowingMode());
+                return RESULT_DONE;
+            }
+            if (hasLaunchWindowingMode) {
+                return RESULT_DONE;
+            }
+            return RESULT_CONTINUE;
+        }
+
+        if (options != null && (options.getFlexibleLaunchSize()
+                || options.getLaunchWindowingMode() == WINDOWING_MODE_FREEFORM)) {
+            // Since this modifier returns RESULT_DONE, other modifiers are skipped. Therefore,
+            // this modifier is responsible for explicitly respecting the options launch
+            // windowing mode when requested.
             outParams.mWindowingMode = options.getLaunchWindowingMode();
             appendLog("inherit-options=" + options.getLaunchWindowingMode());
-            return RESULT_DONE;
         }
-        if (hasLaunchWindowingMode) {
-            return RESULT_DONE;
-        }
-        return RESULT_CONTINUE;
+        return RESULT_DONE;
     }
 
     /**
