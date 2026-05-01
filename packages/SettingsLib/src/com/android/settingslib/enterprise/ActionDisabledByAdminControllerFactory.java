@@ -45,7 +45,9 @@ public final class ActionDisabledByAdminControllerFactory {
             return new BiometricActionDisabledByAdminController(stringProvider);
         } else if (isFinancedDevice(context)) {
             return new FinancedDeviceActionDisabledByAdminController(stringProvider);
-        } else if (isSupervisedDevice(context)) {
+        } else if (isSupervised(context, UserHandle.myUserId())
+                || (android.os.Flags.loginAddUserEnforcement()
+                        && isRestrictionEnforcedOnOtherSupervisedUser(context, restriction))) {
             return new SupervisedDeviceActionDisabledByAdminController(stringProvider, restriction);
         } else {
             return new ManagedDeviceActionDisabledByAdminController(
@@ -56,19 +58,40 @@ public final class ActionDisabledByAdminControllerFactory {
         }
     }
 
-    private static boolean isSupervisedDevice(Context context) {
+    private static boolean isSupervised(Context context, int userId) {
         if (android.app.supervision.flags.Flags.deprecateDpmSupervisionApis()) {
             SupervisionManager supervisionManager =
                     context.getSystemService(SupervisionManager.class);
-            return supervisionManager.isSupervisionEnabledForUser(UserHandle.myUserId());
+            return supervisionManager.isSupervisionEnabledForUser(userId);
         } else {
             DevicePolicyManager devicePolicyManager =
                     context.getSystemService(DevicePolicyManager.class);
             ComponentName supervisionComponent =
                     devicePolicyManager.getProfileOwnerOrDeviceOwnerSupervisionComponent(
-                            new UserHandle(UserHandle.myUserId()));
+                            UserHandle.of(userId));
             return supervisionComponent != null;
         }
+    }
+
+    private static boolean isRestrictionEnforcedOnOtherSupervisedUser(
+            Context context, String restriction) {
+        // Currently limited to DISALLOW_ADD_USER, as a restriction on a supervised user will impact
+        // the add user functionality for all users. Other restrictions with similar cross-user side
+        // effects may be added here later.
+        if (!TextUtils.equals(UserManager.DISALLOW_ADD_USER, restriction)) {
+            return false;
+        }
+
+        UserManager um = context.getSystemService(UserManager.class);
+        if (um.hasUserRestriction(restriction)) {
+            return false;
+        }
+
+        return um.getUserHandles(/* excludeDying= */ true).stream()
+                .anyMatch(
+                        user ->
+                                um.hasUserRestriction(restriction, user)
+                                        && isSupervised(context, user.getIdentifier()));
     }
 
     /**

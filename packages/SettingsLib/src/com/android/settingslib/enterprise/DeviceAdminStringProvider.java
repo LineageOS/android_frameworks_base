@@ -90,4 +90,16 @@ public interface DeviceAdminStringProvider {
 
     /** Returns the dialog title when the setting is blocked by parental controls. */
     String getDisabledByParentalControlsTitle();
+
+    /**
+     * Returns the dialog title when an action is blocked due to a restriction on another supervised
+     * user on the device.
+     */
+    String getDisabledByOtherUserSupervisionTitle();
+
+    /**
+     * Returns the dialog contents when an action is blocked due to a restriction on another
+     * supervised user on the device.
+     */
+    String getDisabledByOtherUserSupervisionContent();
 }
