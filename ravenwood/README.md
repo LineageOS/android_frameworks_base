@@ -46,7 +46,7 @@ If you need to call into runtime from normal code, you need to create a bridging
 
 The `runtime/` (`$ANDROID_BUILD_TOP/frameworks/base/ravenwood/runtime`) directory contains various tools used at the build time (`hoststubgen` and `ravenizer`), and other tools that help the Ravenwood core developers.
 
-- **`hoststubgen`**: This is a tool to apply the Ravenwood annotations on the Android (framework) code, used at the build time. For example, we build Ravenwood `framework-minus-apex.ravenwood`, which is a Ravenwood version of `framework-minus-apex` with `hoststubgen`. (@Android.bp and @Framework.bp contain Soong's `genrule`s to run it).
+- **`hoststubgen`** (often called "hsg"): This is a tool to apply the Ravenwood annotations on the Android (framework) code, used at the build time. For example, we build Ravenwood `framework-minus-apex.ravenwood`, which is a Ravenwood version of `framework-minus-apex` with `hoststubgen`. (@Android.bp and @Framework.bp contain Soong's `genrule`s to run it).
 - **`ravenizer`**: This is very similar to `hoststubgen` -- in fact, it's built on top of the same common code (`tools/common`) -- but used to apply the bytecode modification on the test code. This allows to use the same Ravenwood annotations in tests, but with the following notable differences:
   - Unlike `hoststubgen`, `ravenizer` keeps all the method bodies by default.
   - `ravenizer` rewrites the test classes' `@RunWith` and run all tests with `RavenwoodAwareTestRunner`, which does the necessary initialization of the Ravenwood runtime, and delegates to the original test runner.
