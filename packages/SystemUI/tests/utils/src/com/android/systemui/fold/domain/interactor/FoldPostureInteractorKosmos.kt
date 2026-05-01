@@ -23,13 +23,24 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.window.layout.fakeWindowInfoTrackerFactory
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.plus
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.Mockito.spy
+import org.mockito.kotlin.whenever
 
-val Kosmos.foldPostureInteractor by Fixture {
-    FoldPostureInteractor(
-        context = testableContext,
-        displayAwareScope = applicationCoroutineScope,
+fun Kosmos.createFoldPostureInteractor(job: Job? = null): FoldPostureInteractor {
+    val spiedContext = spy(testableContext)
+    whenever(spiedContext.createWindowContext(anyInt(), any())).thenReturn(testableContext)
+    return FoldPostureInteractor(
+        context = spiedContext,
+        displayAwareScope =
+            if (job != null) applicationCoroutineScope + job else applicationCoroutineScope,
         backgroundContext = backgroundCoroutineContext,
         repository = foldPostureRepository,
         windowInfoTrackerFactory = fakeWindowInfoTrackerFactory,
     )
 }
+
+val Kosmos.foldPostureInteractor by Fixture { createFoldPostureInteractor() }

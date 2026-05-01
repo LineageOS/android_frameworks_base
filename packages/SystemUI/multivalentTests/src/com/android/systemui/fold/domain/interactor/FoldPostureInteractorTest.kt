@@ -21,11 +21,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.window.layout.FoldingFeature
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.fold.data.repository.foldPostureRepository
-import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmos
 import com.android.systemui.window.layout.FakeWindowInfoTracker
 import com.android.systemui.window.layout.fakeWindowInfoTrackerFactory
@@ -41,21 +38,11 @@ import org.junit.runner.RunWith
 class FoldPostureInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
-    private val job = Job()
-    private val underTest =
-        with(kosmos) {
-            FoldPostureInteractor(
-                context = testableContext,
-                displayAwareScope = testScope.backgroundScope + job,
-                backgroundContext = backgroundCoroutineContext,
-                repository = foldPostureRepository,
-                windowInfoTrackerFactory = fakeWindowInfoTrackerFactory,
-            )
-        }
 
     @Test
     fun start_keeps_layoutInfo_upToDate() =
         kosmos.runTest {
+            val underTest = kosmos.foldPostureInteractor
             val layoutInfo1 =
                 FakeWindowInfoTracker.createWindowLayoutInfo(
                         orientation = FoldingFeature.Orientation.HORIZONTAL
@@ -89,6 +76,8 @@ class FoldPostureInteractorTest : SysuiTestCase() {
     @Test
     fun stop_layoutInfo_noLongerUpdates() =
         kosmos.runTest {
+            val job = Job()
+            val underTest = kosmos.createFoldPostureInteractor(job)
             val layoutInfo1 =
                 FakeWindowInfoTracker.createWindowLayoutInfo(
                         orientation = FoldingFeature.Orientation.HORIZONTAL
