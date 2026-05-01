@@ -18,7 +18,6 @@ package android.hardware.input;
 
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
 import static com.android.hardware.input.Flags.touchpadDisable;
-import static com.android.hardware.input.Flags.touchpadVisualizer;
 
 import android.Manifest;
 import android.annotation.FloatRange;
@@ -418,15 +417,6 @@ public class InputSettings {
     }
 
     /**
-     * Returns true if the feature flag for touchpad visualizer is enabled.
-     *
-     * @hide
-     */
-    public static boolean isTouchpadVisualizerFeatureFlagEnabled() {
-        return touchpadVisualizer();
-    }
-
-    /**
      * Returns true if the touchpad visualizer is allowed to appear.
      *
      * @param context The application context.
@@ -435,9 +425,6 @@ public class InputSettings {
      * @hide
      */
     public static boolean useTouchpadVisualizer(@NonNull Context context) {
-        if (!isTouchpadVisualizerFeatureFlagEnabled()) {
-            return false;
-        }
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_VISUALIZER, 0, UserHandle.USER_CURRENT) == 1;
     }
@@ -452,9 +439,6 @@ public class InputSettings {
      */
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadVisualizer(@NonNull Context context, boolean enabled) {
-        if (!isTouchpadVisualizerFeatureFlagEnabled()) {
-            return;
-        }
         Settings.System.putIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_VISUALIZER, enabled ? 1 : 0, UserHandle.USER_CURRENT);
     }
