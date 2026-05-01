@@ -344,6 +344,44 @@ public class AutomatedPackagesRepositoryTest {
     }
 
     @Test
+    public void createAutomatedAppLaunchWarningIntent_sessionSuspended_returnsNull()
+            throws Exception {
+        mRepo.update(DEVICE_ID1, DEVICE_OWNER, new ArraySet<>(List.of(UID_USER1_PACKAGE1)));
+
+        mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1,
+                new LifecycleState.Blocked(ComputerControlSession.BLOCK_REASON_SUSPENDED,
+                        null));
+
+        Intent intent = mRepo.createAutomatedAppLaunchWarningIntent(PACKAGE1, USER1.getIdentifier(),
+                PACKAGE2, null, mCloseVirtualDeviceMock);
+
+        assertThat(intent).isNull();
+    }
+
+    @Test
+    public void onSessionStateChanged_sessionSuspended_notifiesListeners() throws Exception {
+        mRepo.registerAutomatedPackageListener(mListener);
+
+        // Add a package.
+        mRepo.update(DEVICE_ID1, DEVICE_OWNER, new ArraySet<>(List.of(UID_USER1_PACKAGE1)));
+        assertListenerReceived(List.of(PACKAGE1), USER1);
+
+        // Suspend the session.
+        mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1,
+                new LifecycleState.Blocked(ComputerControlSession.BLOCK_REASON_SUSPENDED,
+                        null));
+
+        // Listeners should be notified as if there are no automated packages for that session.
+        assertListenerReceived(List.of(), USER1);
+
+        // Unsuspend (transition to Active).
+        mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
+
+        // Listeners should be notified again with the packages.
+        assertListenerReceived(List.of(PACKAGE1), USER1);
+    }
+
+    @Test
     public void validateAutomatedAppLaunchWarningIntent_packageIsAutomated_returnsTrue() {
         // Set up an automated package.
         mRepo.update(DEVICE_ID1, DEVICE_OWNER, new ArraySet<>(List.of(UID_USER1_PACKAGE1)));
