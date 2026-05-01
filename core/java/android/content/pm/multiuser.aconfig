@@ -253,6 +253,14 @@ flag {
 }
 
 flag {
+     name: "login_screen_allowlist_activities_permission"
+     is_exported: true
+     namespace: "multiuser"
+     description: "Allows pass HSU allowlist checks with permission and property"
+     bug: "442776393"
+}
+
+flag {
     name: "hsu_disable_notifications"
     namespace: "multiuser"
     description: "Disables notifications when the current user is the headless system user"
