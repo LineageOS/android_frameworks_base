@@ -30,10 +30,12 @@ import static com.android.wm.shell.transition.Transitions.TransitionObserver;
 import android.annotation.NonNull;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.util.SparseLongArray;
 import android.window.TransitionInfo;
 
 import com.android.internal.protolog.ProtoLog;
@@ -68,6 +70,7 @@ public class FocusTransitionObserver {
 
     private int mFocusedDisplayId = DEFAULT_DISPLAY;
     private final SparseArray<RunningTaskInfo> mFocusedTaskOnDisplay = new SparseArray<>();
+    private final SparseLongArray mTaskFocusTimes = new SparseLongArray();
 
     private final ArraySet<RunningTaskInfo> mTmpTasksToBeNotified = new ArraySet<>();
 
@@ -261,6 +264,10 @@ public class FocusTransitionObserver {
     private void notifyTaskFocusChanged(RunningTaskInfo task) {
         final boolean isFocusedOnDisplay = isFocusedOnDisplay(task);
         final boolean isFocusedGlobally = hasGlobalFocus(task);
+        if (isFocusedOnDisplay) {
+            long time = SystemClock.elapsedRealtime();
+            mTaskFocusTimes.put(task.taskId, time);
+        }
         notifyFocusedTaskChangedToRemote(task, isFocusedOnDisplay, isFocusedGlobally);
         ProtoLog.v(
                 ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
@@ -356,6 +363,13 @@ public class FocusTransitionObserver {
         // the focus changes. So we here returns only taskId to ask callers to fetch the TaskInfo
         // if needed.
         return taskInfo != null ? taskInfo.taskId : INVALID_TASK_ID;
+    }
+
+    /**
+     * Gets the latest focus time for a task.
+     */
+    public long getTaskFocusTime(int taskId) {
+        return mTaskFocusTimes.get(taskId, /* valueIfKeyNotFound= */ 0L);
     }
 
     /**

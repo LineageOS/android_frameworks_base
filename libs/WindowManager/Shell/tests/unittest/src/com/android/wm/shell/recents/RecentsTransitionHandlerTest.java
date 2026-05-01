@@ -98,6 +98,7 @@ import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.HomeTransitionObserver;
 import com.android.wm.shell.transition.TransitionLeashManager;
 import com.android.wm.shell.transition.Transitions;
@@ -161,6 +162,8 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
     @Mock private Resources mConnectedDisplayResources;
     @Mock private BubbleHelper mBubbleHelper;
     @Mock private DesktopModeCompatPolicy mDesktopModeCompatPolicy;
+    @Mock
+    private FocusTransitionObserver mFocusTransitionObserver;
     private ShellTaskOrganizer mShellTaskOrganizer;
     private RecentTasksController mRecentTasksController;
     private RecentTasksController mRecentTasksControllerReal;
@@ -203,7 +206,8 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
         mRecentTasksControllerReal = new RecentTasksController(mContext, mShellInit,
                 mShellController, mShellCommandHandler, mTaskStackListener, mActivityTaskManager,
                 Optional.of(mDesktopUserRepositories), mTaskStackTransitionObserver,
-                mMainExecutor, desktopState, mDesktopModeCompatPolicy);
+                mMainExecutor, desktopState, mDesktopModeCompatPolicy,
+                mFocusTransitionObserver);
         mRecentTasksController = spy(mRecentTasksControllerReal);
         mShellTaskOrganizer = new ShellTaskOrganizer(mShellInit, mShellCommandHandler,
                 mRootTaskDisplayAreaOrganizer, null /* sizeCompatUI */, Optional.empty(),

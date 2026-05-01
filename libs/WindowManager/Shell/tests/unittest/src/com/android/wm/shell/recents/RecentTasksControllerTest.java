@@ -87,6 +87,7 @@ import com.android.wm.shell.shared.split.SplitBounds;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.transition.FocusTransitionObserver;
 
 import org.junit.After;
 import org.junit.Before;
@@ -143,6 +144,8 @@ public class RecentTasksControllerTest extends ShellTestCase {
     private ShellInit mShellInit;
     private ShellController mShellController;
     private TestShellExecutor mMainExecutor;
+    @Mock
+    private FocusTransitionObserver mFocusTransitionObserver;
     private AutoCloseable mMocksInit = null;
 
     @Before
@@ -166,7 +169,8 @@ public class RecentTasksControllerTest extends ShellTestCase {
         mRecentTasksControllerReal = new RecentTasksController(mContext, mShellInit,
                 mShellController, mShellCommandHandler, mTaskStackListener, mActivityTaskManager,
                 Optional.of(mDesktopUserRepositories), mTaskStackTransitionObserver,
-                mMainExecutor, mDesktopState, mDesktopModeCompatPolicy);
+                mMainExecutor, mDesktopState, mDesktopModeCompatPolicy,
+                mFocusTransitionObserver);
         mRecentTasksController = spy(mRecentTasksControllerReal);
         mShellTaskOrganizer = new ShellTaskOrganizer(mShellInit, mShellCommandHandler,
                 mRootTaskDisplayAreaOrganizer, null /* sizeCompatUI */, Optional.empty(),
@@ -258,6 +262,30 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
+    public void testOnFocusedTaskChanged_isFocusedOnDisplayTrue_notifiesChange() {
+        reset(mRecentTasksController);
+        RunningTaskInfo taskInfo = makeRunningTaskInfo(1);
+
+        mRecentTasksController.onFocusedTaskChanged(taskInfo,
+                /* isFocusedOnDisplay= */ true, /* isFocusedGlobally= */ false);
+
+        verify(mRecentTasksController, times(1)).notifyRecentTasksChanged();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
+    public void testOnFocusedTaskChanged_isFocusedOnDisplayFalse_doesNotNotifyChange() {
+        reset(mRecentTasksController);
+        RunningTaskInfo taskInfo = makeRunningTaskInfo(1);
+
+        mRecentTasksController.onFocusedTaskChanged(taskInfo,
+                /* isFocusedOnDisplay= */ false, /* isFocusedGlobally= */ false);
+
+        verify(mRecentTasksController, never()).notifyRecentTasksChanged();
+    }
+
+    @Test
     public void testGetRecentTasks() {
         RecentTaskInfo t1 = makeTaskInfo(1);
         RecentTaskInfo t2 = makeTaskInfo(2);
@@ -270,6 +298,56 @@ public class RecentTasksControllerTest extends ShellTestCase {
                 List.of(t1.taskId),
                 List.of(t2.taskId),
                 List.of(t3.taskId)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
+    public void testGetRecentTasks_populatesTaskExtrasCorrectly() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        RecentTaskInfo t2 = makeTaskInfo(2);
+        RecentTaskInfo t3 = makeTaskInfo(3);
+        RecentTaskInfo t4 = makeTaskInfo(4);
+        RecentTaskInfo t5 = makeTaskInfo(5);
+        setRawList(t1, t2, t3, t4, t5);
+
+        // Setup a split pair (t1, t2)
+        SplitBounds pair1Bounds = new SplitBounds(new Rect(), new Rect(), 1, 2, SNAP_TO_2_50_50);
+        mRecentTasksController.addSplitPair(t1.taskId, t2.taskId, pair1Bounds);
+
+        // Setup desktop tasks (t3, t5)
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(3)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(5)).thenReturn(true);
+
+        // Stub the FocusTransitionObserver to return mock focus times
+        when(mFocusTransitionObserver.getTaskFocusTime(1)).thenReturn(1000L);
+        when(mFocusTransitionObserver.getTaskFocusTime(2)).thenReturn(2000L);
+        when(mFocusTransitionObserver.getTaskFocusTime(3)).thenReturn(3000L);
+        when(mFocusTransitionObserver.getTaskFocusTime(4)).thenReturn(4000L);
+        when(mFocusTransitionObserver.getTaskFocusTime(5)).thenReturn(5000L);
+
+        ArrayList<GroupedTaskInfo> recentTasks =
+                mRecentTasksController.getRecentTasks(MAX_VALUE, RECENT_IGNORE_UNAVAILABLE, 0);
+
+        // Verify that the generated GroupedTaskInfo has correct focus times populated in
+        // mTaskExtras
+        assertThat(recentTasks).hasSize(3);
+
+        // Split group (t1, t2)
+        GroupedTaskInfo splitGroup = recentTasks.getFirst();
+        assertThat(splitGroup.isBaseType(TYPE_SPLIT)).isTrue();
+        assertThat(splitGroup.getExtraInfoById(1).getLastFocusedTime()).isEqualTo(1000L);
+        assertThat(splitGroup.getExtraInfoById(2).getLastFocusedTime()).isEqualTo(2000L);
+
+        // Fullscreen task (t4)
+        GroupedTaskInfo fullscreenGroup = recentTasks.get(1);
+        assertThat(fullscreenGroup.isBaseType(TYPE_FULLSCREEN)).isTrue();
+        assertThat(fullscreenGroup.getExtraInfoById(4).getLastFocusedTime()).isEqualTo(4000L);
+
+        // Desktop group (t3, t5)
+        GroupedTaskInfo deskGroup = recentTasks.get(2);
+        assertThat(deskGroup.isBaseType(TYPE_DESK)).isTrue();
+        assertThat(deskGroup.getExtraInfoById(3).getLastFocusedTime()).isEqualTo(3000L);
+        assertThat(deskGroup.getExtraInfoById(5).getLastFocusedTime()).isEqualTo(5000L);
     }
 
     @Test
@@ -656,7 +734,10 @@ public class RecentTasksControllerTest extends ShellTestCase {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
-    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @DisableFlags({
+            com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
+            Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME
+    })
     public void onTaskMovedToFront_TaskStackObserverEnabled_triggersOnTaskMovedToFront()
             throws Exception {
         mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
@@ -664,7 +745,8 @@ public class RecentTasksControllerTest extends ShellTestCase {
 
         mRecentTasksControllerReal.onTaskMovedToFrontThroughTransition(taskInfo);
 
-        GroupedTaskInfo runningTask = GroupedTaskInfo.forFullscreenTasks(taskInfo);
+        GroupedTaskInfo runningTask = GroupedTaskInfo.forFullscreenTasks(
+                taskInfo, /* taskExtras= */ null);
         verify(mRecentTasksListener).onTaskMovedToFront(eq(runningTask));
     }
 
