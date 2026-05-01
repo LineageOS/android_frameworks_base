@@ -142,6 +142,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void performAction_performsAction() throws RemoteException {
+        mLifecycle.onActive();
         mSession.performAction(ComputerControlSession.ACTION_GO_BACK, null, mExecutor,
                 mOutcomeReceiver);
         verify(mMockSession).performAction(eq(ComputerControlSession.ACTION_GO_BACK),
@@ -154,12 +155,14 @@ public class ComputerControlSessionTest {
 
     @Test
     public void insertText_insertsText() throws RemoteException {
+        mLifecycle.onActive();
         mSession.insertText("text", true, true, null, null, null);
         verify(mMockSession).insertText(eq("text"), eq(true), eq(true), any());
     }
 
     @Test
     public void insertText_withOutcomeReceiver_success() throws RemoteException {
+        mLifecycle.onActive();
         mSession.insertText("text", true, true, null, Runnable::run, mOutcomeReceiver);
         verify(mMockSession).insertText(eq("text"), eq(true), eq(true),
                 mResultReceiverCaptor.capture());
@@ -171,6 +174,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void insertText_withOutcomeReceiver_error() throws RemoteException {
+        mLifecycle.onActive();
         mSession.insertText("text", true, true, null, Runnable::run, mOutcomeReceiver);
         verify(mMockSession).insertText(eq("text"), eq(true), eq(true),
                 mResultReceiverCaptor.capture());
@@ -183,6 +187,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void insertText_withCancellationSignal_cancels() throws RemoteException {
+        mLifecycle.onActive();
         when(mMockSession.insertText(any(), anyBoolean(), anyBoolean(), any()))
                 .thenReturn(mCancellationSignal);
 
@@ -215,12 +220,14 @@ public class ComputerControlSessionTest {
 
     @Test
     public void launchApplication_launchesApplication() throws RemoteException {
+        mLifecycle.onActive();
         mSession.launchApplication(TARGET_PACKAGE);
         verify(mMockSession).launchApplication(TARGET_PACKAGE, null);
     }
 
     @Test
     public void launchApplication_withComponentName_launchesApplication() throws RemoteException {
+        mLifecycle.onActive();
         mSession.launchApplication(new ComponentName(TARGET_PACKAGE, TARGET_CLASS));
         verify(mMockSession).launchApplication(TARGET_PACKAGE, TARGET_CLASS);
     }
@@ -233,6 +240,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void tap_taps() throws RemoteException {
+        mLifecycle.onActive();
         mSession.tap(1, 2, null, mExecutor, mOutcomeReceiver);
         verify(mMockSession).tap(eq(1), eq(2), mResultReceiverCaptor.capture());
 
@@ -242,7 +250,9 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    public void tapNotInRange_throws() {
+    public void tapNotInRange_throws() throws RemoteException {
+        mLifecycle.onActive();
+
         // Negative coordinates
         assertThrows(IllegalArgumentException.class,
                 () -> mSession.tap(-1, 2, null, mExecutor, mOutcomeReceiver));
@@ -258,6 +268,8 @@ public class ComputerControlSessionTest {
 
     @Test
     public void tap_atBounds_succeeds() throws RemoteException {
+        mLifecycle.onActive();
+
         // Top-left corner
         mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
         verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
@@ -277,12 +289,14 @@ public class ComputerControlSessionTest {
 
     @Test
     public void swipe_swipes() throws RemoteException {
+        mLifecycle.onActive();
         mSession.swipe(1, 2, 3, 4, null, null, null);
         verify(mMockSession).swipe(eq(1), eq(2), eq(3), eq(4), any());
     }
 
     @Test
     public void swipe_withOutcomeReceiver_success() throws RemoteException {
+        mLifecycle.onActive();
         mSession.swipe(1, 2, 3, 4, null, Runnable::run, mOutcomeReceiver);
         verify(mMockSession).swipe(eq(1), eq(2), eq(3), eq(4), mResultReceiverCaptor.capture());
 
@@ -293,6 +307,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void swipe_withOutcomeReceiver_error() throws RemoteException {
+        mLifecycle.onActive();
         mSession.swipe(1, 2, 3, 4, null, Runnable::run, mOutcomeReceiver);
         verify(mMockSession).swipe(eq(1), eq(2), eq(3), eq(4), mResultReceiverCaptor.capture());
 
@@ -304,6 +319,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void swipe_withCancellationSignal_cancels() throws RemoteException {
+        mLifecycle.onActive();
         when(mMockSession.swipe(anyInt(), anyInt(), anyInt(), anyInt(), any()))
                 .thenReturn(mCancellationSignal);
 
@@ -316,7 +332,9 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    public void swipeNotInRange_throws() {
+    public void swipeNotInRange_throws() throws RemoteException {
+        mLifecycle.onActive();
+
         // Negative coordinates
         assertThrows(IllegalArgumentException.class,
                 () -> mSession.swipe(-1, 2, 3, 4, null, null, null));
@@ -340,6 +358,8 @@ public class ComputerControlSessionTest {
 
     @Test
     public void swipe_atBounds_succeeds() throws RemoteException {
+        mLifecycle.onActive();
+
         // Swipe from top-left to bottom-right
         mSession.swipe(0, 0, WIDTH - 1, HEIGHT - 1, null, null, null);
         verify(mMockSession).swipe(eq(0), eq(0), eq(WIDTH - 1), eq(HEIGHT - 1), any());
@@ -347,12 +367,14 @@ public class ComputerControlSessionTest {
 
     @Test
     public void longPress_longPresses() throws RemoteException {
+        mLifecycle.onActive();
         mSession.longPress(1, 2, null, null, null);
         verify(mMockSession).longPress(eq(1), eq(2), any());
     }
 
     @Test
     public void longPress_withOutcomeReceiver_success() throws RemoteException {
+        mLifecycle.onActive();
         mSession.longPress(1, 2, null, Runnable::run, mOutcomeReceiver);
         verify(mMockSession).longPress(eq(1), eq(2), mResultReceiverCaptor.capture());
 
@@ -363,6 +385,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void longPress_withOutcomeReceiver_error() throws RemoteException {
+        mLifecycle.onActive();
         mSession.longPress(1, 2, null, Runnable::run, mOutcomeReceiver);
         verify(mMockSession).longPress(eq(1), eq(2), mResultReceiverCaptor.capture());
 
@@ -374,6 +397,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void longPress_withCancellationSignal_cancels() throws RemoteException {
+        mLifecycle.onActive();
         when(mMockSession.longPress(anyInt(), anyInt(), any()))
                 .thenReturn(mCancellationSignal);
 
@@ -386,7 +410,9 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    public void longPressNotInRange_throws() {
+    public void longPressNotInRange_throws() throws RemoteException {
+        mLifecycle.onActive();
+
         // Negative coordinates
         assertThrows(IllegalArgumentException.class,
                 () -> mSession.longPress(-1, 2, null, null, null));
@@ -402,6 +428,8 @@ public class ComputerControlSessionTest {
 
     @Test
     public void longPress_atBounds_succeeds() throws RemoteException {
+        mLifecycle.onActive();
+
         // Top-left corner
         mSession.longPress(0, 0, null, null, null);
         verify(mMockSession).longPress(eq(0), eq(0), any());
@@ -496,6 +524,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void setStabilityListener_waitsForFirstFrame() throws Exception {
+        mLifecycle.onActive();
         mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
         // Tap to reset the idle state.
         mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
@@ -568,6 +597,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void setStabilityListener_additionalInteractions_extendsTimeout() throws Exception {
+        mLifecycle.onActive();
         drawFrame(mSurface);
 
         mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
@@ -593,7 +623,9 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    public void setStabilityListener_frameAvailableWithNoInteractions_noCallback() {
+    public void setStabilityListener_frameAvailableWithNoInteractions_noCallback()
+            throws Exception {
+        mLifecycle.onActive();
         mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
 
         drawFrame(mSurface);
@@ -604,6 +636,7 @@ public class ComputerControlSessionTest {
 
     @Test
     public void setStabilityListener_frameAlreadyAvailable_firesImmediately() throws Exception {
+        mLifecycle.onActive();
         drawFrame(mSurface);
         SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
 

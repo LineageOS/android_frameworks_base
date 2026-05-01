@@ -406,6 +406,24 @@ public final class ComputerControlSession implements AutoCloseable {
         mAccessibilityProxy = new ComputerControlAccessibilityProxy(displayId, mHandler);
     }
 
+    private boolean handleInteractionNotPermitted(String method, @Nullable Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        synchronized (mLifecycle) {
+            // The source-of-truth of session lifecycle is in the server, so we need to ultimately
+            // rely on the server checks for correctness. However, do a preliminary check here in
+            // the client to avoid unnecessarily querying the server and causing other side effects.
+            if (mLifecycle.getCurrentState() instanceof LifecycleState.Active) {
+                return false;
+            }
+            Log.w(TAG, method + ": Ignoring, session is not active");
+            if (executor != null && receiver != null) {
+                executor.execute(() -> receiver.onError(
+                        new InteractionException(InteractionException.ERROR_NOT_PERMITTED)));
+            }
+            return true;
+        }
+    }
+
     /**
      * Launches an application's launcher activity in the computer control session.
      *
@@ -413,6 +431,9 @@ public final class ComputerControlSession implements AutoCloseable {
      * @see ComputerControlSessionParams#getTargetPackageNames()
      */
     public void launchApplication(@NonNull String packageName) {
+        if (handleInteractionNotPermitted("launchApplication", null, null)) {
+            return;
+        }
         try {
             mSession.launchApplication(packageName, /* className= */ null);
         } catch (RemoteException e) {
@@ -428,6 +449,9 @@ public final class ComputerControlSession implements AutoCloseable {
      * @see ComputerControlSessionParams#getTargetPackageNames()
      */
     public void launchApplication(@NonNull ComponentName component) {
+        if (handleInteractionNotPermitted("launchApplication", null, null)) {
+            return;
+        }
         try {
             mSession.launchApplication(component.getPackageName(), component.getClassName());
         } catch (RemoteException e) {
@@ -719,6 +743,9 @@ public final class ComputerControlSession implements AutoCloseable {
             @Nullable CancellationSignal cancellationSignal,
             @Nullable @CallbackExecutor Executor executor,
             @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        if (handleInteractionNotPermitted("tap", executor, receiver)) {
+            return;
+        }
         validateTouchCoordinates(x, y);
         ICancellationSignal syncSignal;
         try {
@@ -755,6 +782,9 @@ public final class ComputerControlSession implements AutoCloseable {
             @Nullable CancellationSignal cancellationSignal,
             @Nullable @CallbackExecutor Executor executor,
             @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        if (handleInteractionNotPermitted("swipe", executor, receiver)) {
+            return;
+        }
         validateTouchCoordinates(fromX, fromY);
         validateTouchCoordinates(toX, toY);
         ICancellationSignal syncSignal;
@@ -786,6 +816,9 @@ public final class ComputerControlSession implements AutoCloseable {
             @Nullable CancellationSignal cancellationSignal,
             @Nullable @CallbackExecutor Executor executor,
             @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        if (handleInteractionNotPermitted("longPress", executor, receiver)) {
+            return;
+        }
         validateTouchCoordinates(x, y);
         ICancellationSignal syncSignal;
         try {
@@ -820,6 +853,9 @@ public final class ComputerControlSession implements AutoCloseable {
             @Nullable @CallbackExecutor Executor executor,
             @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
         ICancellationSignal syncSignal;
+        if (handleInteractionNotPermitted("insertText", executor, receiver)) {
+            return;
+        }
         try {
             syncSignal = mSession.insertText(text, replaceExisting, commit,
                     createInteractionResultReceiver(executor, receiver));
@@ -845,6 +881,9 @@ public final class ComputerControlSession implements AutoCloseable {
             @Nullable @CallbackExecutor Executor executor,
             @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
         ICancellationSignal syncSignal;
+        if (handleInteractionNotPermitted("performAction", executor, receiver)) {
+            return;
+        }
         try {
             syncSignal = mSession.performAction(actionCode,
                     createInteractionResultReceiver(executor, receiver));
