@@ -158,7 +158,6 @@ public class MediaQualityService extends SystemService {
             new HashMap<>();
     private final BiMap<Long, Long> mCurrentPictureHandleToOriginal = new BiMap<>();
     private final Set<Long> mPictureProfileForHal = new HashSet<>();
-    private final HashMap<String, PictureProfile> mPendingProfiles = new HashMap<>();
     private final HashMap<String, PictureProfile> mBaseProfiles = new HashMap<>();
     private final HashMap<String, Runnable> mPendingUpdates = new HashMap<>();
     private static final int UPDATE_DELAY_MS = 1000; // Delay in milliseconds for debouncing
@@ -403,174 +402,116 @@ public class MediaQualityService extends SystemService {
         @Override
         public void updatePictureProfile(String id, PictureProfile pp, int userId) {
             if (DEBUG) {
-                Slog.d(TAG, "updatePictureProfile: "
-                        + "updatePictureProfile for " + pp.getName());
+                Slog.d(TAG, "updatePictureProfile for " + pp.getName());
             }
             int callingUid = Binder.getCallingUid();
             int callingPid = Binder.getCallingPid();
             Long dbId = mPictureProfileTempIdMap.getKey(id);
-            if (dbId == null) {
-                mMqManagerNotifier.notifyOnPictureProfileError(
-                        id, PictureProfile.ERROR_INVALID_ARGUMENT, callingUid, callingPid);
-                Slog.e(TAG, "updatePictureProfile: "
-                        + "dbId not found in mPictureProfileTempIdMap");
-                return;
-            }
+
             synchronized (mPictureProfileLock) {
-                PictureProfile fromDb = mBaseProfiles.get(id);
-                if (fromDb == null) {
-                    fromDb = mMqDatabaseUtils.getPictureProfile(dbId, true);
-                    if (fromDb != null) {
-                        mBaseProfiles.put(id, fromDb);
-                    } else {
-                        mMqManagerNotifier.notifyOnPictureProfileError(
-                                id, PictureProfile.ERROR_INVALID_ARGUMENT, callingUid, callingPid);
-                        Slog.e(TAG, "updatePictureProfile: Profile not found in database" + id);
-                        return;
-                    }
-                }
-                if (!hasPermissionToUpdatePictureProfile(fromDb, pp, callingUid, callingPid)) {
-                    mMqManagerNotifier.notifyOnPictureProfileError(
-                            id, PictureProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
-                    Slog.e(TAG, "updatePictureProfile: no permission to update picture profile");
-                    mBaseProfiles.remove(id);
+                if (dbId == null) {
+                    mMqManagerNotifier.notifyOnPictureProfileError(id,
+                            PictureProfile.ERROR_INVALID_ARGUMENT, callingUid, callingPid);
+                    Slog.e(TAG, "updatePictureProfile: dbId not found");
                     return;
                 }
 
-                Runnable oldTask = mPendingUpdates.remove(id);
-                if (oldTask != null) {
-                    mHandler.removeCallbacks(oldTask);
+                // 1. Fetch current accumulated state or DB baseline
+                PictureProfile currentBase = mBaseProfiles.getOrDefault(id,
+                        mMqDatabaseUtils.getPictureProfile(dbId));
+
+                if (currentBase == null) {
+                    mMqManagerNotifier.notifyOnPictureProfileError(id,
+                            PictureProfile.ERROR_INVALID_ARGUMENT, callingUid, callingPid);
+                    Slog.e(TAG, "updatePictureProfile: profile not found");
+                    return;
                 }
-                PictureProfile pendingProfile = mPendingProfiles.get(id);
-                PictureProfile baseProfile = fromDb;
-                final PictureProfile finalProfile;
 
-                if (pendingProfile == null) {
-                    if (baseProfile == null) {
-                        baseProfile = mMqDatabaseUtils.getPictureProfile(dbId, true);
-                        mBaseProfiles.put(id, baseProfile);
-                    }
-
-                    PersistableBundle dbParams =
-                            (baseProfile != null && baseProfile.getParameters() != null)
-                                    ? baseProfile.getParameters() : new PersistableBundle();
-                    PersistableBundle mergedParams = new PersistableBundle(dbParams);
-
-                    if (pp.getParameters() != null) {
-                        mergedParams.putAll(pp.getParameters());
-                    }
-                    finalProfile = new PictureProfile.Builder(pp)
-                            .setParameters(mergedParams).build();
-                } else {
-                    PersistableBundle dbParams =
-                            (baseProfile != null && baseProfile.getParameters() != null)
-                                    ? baseProfile.getParameters() : new PersistableBundle();
-                    PersistableBundle mergedParams =
-                            new PersistableBundle(pendingProfile.getParameters());
-                    PersistableBundle newParamsFromUI = pp.getParameters();
-
-                    if (newParamsFromUI != null) {
-                        for (String key : newParamsFromUI.keySet()) {
-                            Object newValue = newParamsFromUI.get(key);
-                            Object dbValue = dbParams.get(key);
-                            Object pendingValue = mergedParams.get(key);
-
-                            if (newValue != null && !newValue.equals(dbValue)) {
-                                if (newValue instanceof Integer) {
-                                    mergedParams.putInt(key, (Integer) newValue);
-                                } else if (newValue instanceof Long) {
-                                    mergedParams.putLong(key, (Long) newValue);
-                                } else if (newValue instanceof Double) {
-                                    mergedParams.putDouble(key, (Double) newValue);
-                                } else if (newValue instanceof String) {
-                                    mergedParams.putString(key, (String) newValue);
-                                } else if (newValue instanceof boolean[]) {
-                                    mergedParams.putBooleanArray(key, (boolean[]) newValue);
-                                } else if (newValue instanceof double[]) {
-                                    mergedParams.putDoubleArray(key, (double[]) newValue);
-                                } else if (newValue instanceof int[]) {
-                                    mergedParams.putIntArray(key, (int[]) newValue);
-                                } else if (newValue instanceof long[]) {
-                                    mergedParams.putLongArray(key, (long[]) newValue);
-                                } else if (newValue instanceof String[]) {
-                                    mergedParams.putStringArray(key, (String[]) newValue);
-                                }
-                            } else {
-                                Slog.d(TAG, "[COMPARE] - NO REAL CHANGE for key '" + key + "'. "
-                                        + "UI value is same as DB or null.");
-                            }
-                        }
-                    }
-                    finalProfile = new PictureProfile.Builder(pendingProfile)
-                            .setParameters(mergedParams).build();
+                // 2. Validate permissions
+                if (!hasPermissionToUpdatePictureProfile(
+                        currentBase, pp, callingUid, callingPid)) {
+                    mMqManagerNotifier.notifyOnPictureProfileError(id,
+                            PictureProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
+                    mBaseProfiles.remove(id); // Safety cleanup
+                    return;
                 }
-                mPendingProfiles.put(id, finalProfile);
 
+                // 3. Accumulate changes and cache them
+                PictureProfile accumulatedProfile = new PictureProfile.Builder(currentBase)
+                        .setParameters(pp.getParameters())
+                        .build();
+                mBaseProfiles.put(id, accumulatedProfile);
+
+                // 4. Synchronize the live memory cache immediately
+                syncMemoryCacheImmediateLocked(dbId, accumulatedProfile);
+
+                // 5. Notify HAL immediately
                 if (mPictureProfileForHal.contains(dbId)) {
-                    mHalNotifier.notifyHalOnPictureProfileChange(dbId,
-                            finalProfile.getParameters());
+                    mHalNotifier.notifyHalOnPictureProfileChange(
+                            dbId, accumulatedProfile.getParameters());
                 }
 
-                Runnable newTask = () -> {
-                    if (DEBUG) {
-                        Slog.d(TAG, "Executing update for PictureProfile ID: " + id);
-                    }
-                    synchronized (mPictureProfileLock) {
-                        mPendingProfiles.remove(id);
-                        mBaseProfiles.remove(id);
-                        mPendingUpdates.remove(id);
-                    }
-                    if (DEBUG) {
-                        Slog.d(TAG, "the dbId associated with id is " + dbId);
-                    }
-                    synchronized (mPictureProfileLock) {
-                        ContentValues values = MediaQualityUtils.getContentValues(dbId,
-                                finalProfile.getProfileType(),
-                                finalProfile.getName(),
-                                finalProfile.getPackageName(),
-                                finalProfile.getInputId(),
-                                finalProfile.getParameters());
-
-                        Slog.d(TAG, "update database");
-                        updateDatabaseOnPictureProfileAndNotifyManager(
-                                values, finalProfile, callingUid, callingPid,
-                                false);
-                        // Keep cache in sync with database, and check for profile id and handle
-                        // of the updated picture profile, because user might call this with a
-                        // picture profile without handle or profileId.
-                        Long originalHandle = mCurrentPictureHandleToOriginal.getValue(dbId);
-                        if (originalHandle != null) {
-                            PictureProfile cachedPp = mOriginalHandleToCurrentPictureProfile
-                                    .get(originalHandle);
-                            if (cachedPp != null) {
-                                if (finalProfile.getProfileId() == null
-                                        || finalProfile.getHandle() == PictureProfileHandle.NONE) {
-                                    cachedPp = new PictureProfile.Builder(cachedPp)
-                                            .setProfileId(cachedPp.getProfileId())
-                                            .setParameters(finalProfile.getParameters())
-                                            .build();
-                                    mOriginalHandleToCurrentPictureProfile
-                                            .put(originalHandle, cachedPp);
-                                } else {
-                                    mOriginalHandleToCurrentPictureProfile.put(originalHandle,
-                                            finalProfile);
-                                }
-                            }
-                        }
-
-                        if (isPackageDefaultPictureProfile(finalProfile)) {
-                            if (DEBUG) {
-                                Slog.d(TAG, "updatePictureProfile: updated picture profile is "
-                                        + "package default picture profile");
-                            }
-                            mPackageDefaultPictureProfileHandleMap.put(
-                                    finalProfile.getPackageName(), dbId);
-                        }
-                    }
-                };
-                mHandler.postDelayed(newTask, UPDATE_DELAY_MS);
-                mPendingUpdates.put(id, newTask);
+                // 6. Schedule the heavy DB write
+                scheduleDatabaseCommitLocked(id, dbId, callingUid, callingPid);
             }
+        }
+
+        @GuardedBy("mPictureProfileLock")
+        private void syncMemoryCacheImmediateLocked(Long dbId, PictureProfile accumulatedProfile) {
+            Long originalHandle = mCurrentPictureHandleToOriginal.getValue(dbId);
+            if (originalHandle == null) return;
+
+            PictureProfile cachedPp = mOriginalHandleToCurrentPictureProfile.get(originalHandle);
+            if (cachedPp != null) {
+                PictureProfile updatedCachedPp;
+                if (accumulatedProfile.getProfileId() == null
+                        || accumulatedProfile.getHandle() == PictureProfileHandle.NONE) {
+                    updatedCachedPp = new PictureProfile.Builder(cachedPp)
+                            .setProfileId(cachedPp.getProfileId())
+                            .setParameters(accumulatedProfile.getParameters())
+                            .build();
+                } else {
+                    updatedCachedPp = accumulatedProfile;
+                }
+                mOriginalHandleToCurrentPictureProfile.put(originalHandle, updatedCachedPp);
+            }
+        }
+
+        @GuardedBy("mPictureProfileLock")
+        private void scheduleDatabaseCommitLocked(
+                String id, Long dbId, int callingUid, int callingPid) {
+            Runnable oldTask = mPendingUpdates.remove(id);
+            if (oldTask != null) {
+                mHandler.removeCallbacks(oldTask);
+            }
+
+            Runnable newTask = () -> {
+                synchronized (mPictureProfileLock) {
+                    mPendingUpdates.remove(id);
+
+                    // Retrieve the FINAL accumulated profile and clear it from cache
+                    PictureProfile finalProfileToWrite = mBaseProfiles.remove(id);
+                    if (finalProfileToWrite == null) return; // Removed during debounce
+
+                    ContentValues values = MediaQualityUtils.getContentValues(dbId,
+                            finalProfileToWrite.getProfileType(),
+                            finalProfileToWrite.getName(),
+                            finalProfileToWrite.getPackageName(),
+                            finalProfileToWrite.getInputId(),
+                            finalProfileToWrite.getParameters());
+
+                    if (DEBUG) Slog.d(TAG, "UpdatePictureProfile: update database");
+                    updateDatabaseOnPictureProfileAndNotifyManager(
+                            values, finalProfileToWrite, callingUid, callingPid, false);
+
+                    if (isPackageDefaultPictureProfile(finalProfileToWrite)) {
+                        mPackageDefaultPictureProfileHandleMap.put(
+                                finalProfileToWrite.getPackageName(), dbId);
+                    }
+                }
+            };
+            mHandler.postDelayed(newTask, UPDATE_DELAY_MS);
+            mPendingUpdates.put(id, newTask);
         }
 
         private boolean hasPermissionToUpdatePictureProfile(
@@ -599,6 +540,13 @@ public class MediaQualityService extends SystemService {
             int callingPid = Binder.getCallingPid();
             mHandler.post(() -> {
                 synchronized (mPictureProfileLock) {
+                    // Cancel any pending updates to prevent resurrection of deleted profiles
+                    Runnable pendingTask = mPendingUpdates.remove(id);
+                    if (pendingTask != null) {
+                        mHandler.removeCallbacks(pendingTask);
+                    }
+                    mBaseProfiles.remove(id);
+
                     Long dbId = mPictureProfileTempIdMap.getKey(id);
                     if (dbId == null) {
                         mMqManagerNotifier.notifyOnPictureProfileError(
@@ -1272,7 +1220,22 @@ public class MediaQualityService extends SystemService {
             int callingPid = Binder.getCallingPid();
             mHandler.post(() -> {
                 Long dbId = mSoundProfileTempIdMap.getKey(id);
-                if (!hasPermissionToUpdateSoundProfile(dbId, sp, callingUid, callingPid)) {
+                if (dbId == null) {
+                    mMqManagerNotifier.notifyOnSoundProfileError(id,
+                            SoundProfile.ERROR_INVALID_ARGUMENT, callingUid, callingPid);
+                    Slog.e(TAG, "updateSoundProfile: dbId not found");
+                    return;
+                }
+
+                SoundProfile currentBase = mMqDatabaseUtils.getSoundProfile(dbId);
+                if (currentBase == null) {
+                    mMqManagerNotifier.notifyOnSoundProfileError(id,
+                            SoundProfile.ERROR_INVALID_ARGUMENT, callingUid, callingPid);
+                    Slog.e(TAG, "updateSoundProfile: profile not found in db");
+                    return;
+                }
+
+                if (!hasPermissionToUpdateSoundProfile(currentBase, sp, callingUid, callingPid)) {
                     mMqManagerNotifier.notifyOnSoundProfileError(
                             id, SoundProfile.ERROR_NO_PERMISSION, callingUid, callingPid);
                     Slog.e(TAG, "updateSoundProfile: no permission to update sound profile");
@@ -1294,12 +1257,7 @@ public class MediaQualityService extends SystemService {
         }
 
         private boolean hasPermissionToUpdateSoundProfile(
-                Long dbId, SoundProfile toUpdate, int uid, int pid) {
-            SoundProfile fromDb = mMqDatabaseUtils.getSoundProfile(dbId);
-            if (fromDb == null) {
-                Slog.e(TAG, "Failed to get sound profile from db");
-                return false;
-            }
+                SoundProfile fromDb, SoundProfile toUpdate, int uid, int pid) {
             boolean isPackageOwner = fromDb.getPackageName().equals(getPackageOfUid(uid));
             boolean isSystemAppWithPermission = hasGlobalSoundQualityServicePermission(uid, pid)
                     && fromDb.getProfileType() == SoundProfile.TYPE_SYSTEM;
@@ -2346,33 +2304,27 @@ public class MediaQualityService extends SystemService {
         int callingUid = Binder.getCallingUid();
         int callingPid = Binder.getCallingPid();
         PictureProfile pp = mMqDatabaseUtils.getPictureProfile(dbId);
+
+        if (pp == null) {
+            Slog.w(TAG, "PictureProfile not found for HAL update on ID: " + dbId);
+            return;
+        }
+
+        PictureProfile updatedProfile = new PictureProfile.Builder(pp)
+                .setParameters(bundle)
+                .build();
+
         ContentValues values = MediaQualityUtils.getContentValues(dbId,
-                pp.getProfileType(),
-                pp.getName(),
-                pp.getPackageName(),
-                pp.getInputId(),
-                bundle);
+                updatedProfile.getProfileType(),
+                updatedProfile.getName(),
+                updatedProfile.getPackageName(),
+                updatedProfile.getInputId(),
+                updatedProfile.getParameters());
 
         updateDatabaseOnPictureProfileAndNotifyManager(
-                values, bundle, callingUid, callingPid, false);
+                values, updatedProfile, callingUid, callingPid, false);
     }
 
-    public void updateDatabaseOnPictureProfileAndNotifyManager(
-            ContentValues values, PersistableBundle bundle, int uid, int pid, boolean notifyHal) {
-        SQLiteDatabase db = mMediaQualityDbHelper.getWritableDatabase();
-        db.replace(mMediaQualityDbHelper.PICTURE_QUALITY_TABLE_NAME,
-                null, values);
-        Long dbId = values.getAsLong(BaseParameters.PARAMETER_ID);
-        mMqManagerNotifier.notifyOnPictureProfileUpdated(mPictureProfileTempIdMap.getValue(dbId),
-                mMqDatabaseUtils.getPictureProfile(dbId, true), uid, pid);
-        if (notifyHal) {
-            mHalNotifier.notifyHalOnPictureProfileChange(dbId, bundle);
-        }
-    }
-    /**
-     * An overloaded version that avoids a redundant database query by accepting an
-     * in-memory PictureProfile object for notifications.
-     */
     public void updateDatabaseOnPictureProfileAndNotifyManager(
             ContentValues values, PictureProfile profile, int uid, int pid, boolean notifyHal) {
         SQLiteDatabase db = mMediaQualityDbHelper.getWritableDatabase();
