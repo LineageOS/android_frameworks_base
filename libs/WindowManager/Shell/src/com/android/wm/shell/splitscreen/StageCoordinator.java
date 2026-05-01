@@ -18,8 +18,6 @@ package com.android.wm.shell.splitscreen;
 
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
-import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
-import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
@@ -46,8 +44,9 @@ import static com.android.wm.shell.common.split.SplitScreenUtils.reverseSplitPos
 import static com.android.wm.shell.common.split.SplitScreenUtils.splitFailureMessage;
 import static com.android.wm.shell.common.split.SplitScreenUtils.updateSplitLayoutConfig;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN;
-import static com.android.wm.shell.shared.TransitionUtil.isHomeTransitionEndingOnDisplay;
 import static com.android.wm.shell.shared.TransitionUtil.isClosingType;
+import static com.android.wm.shell.shared.TransitionUtil.isHomeOrRecentsTask;
+import static com.android.wm.shell.shared.TransitionUtil.isHomeOrRecentsTransitionEndingOnDisplay;
 import static com.android.wm.shell.shared.TransitionUtil.isOpeningMode;
 import static com.android.wm.shell.shared.TransitionUtil.isOpeningType;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.FLAG_IS_DIVIDER_BAR;
@@ -3982,8 +3981,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     }
 
     boolean isHomeOrRecents(TaskInfo taskInfo) {
-        return taskInfo.getActivityType() == ACTIVITY_TYPE_HOME
-                || taskInfo.getActivityType() == ACTIVITY_TYPE_RECENTS;
+        return isHomeOrRecentsTask((ActivityManager.RunningTaskInfo) taskInfo);
     }
 
     boolean isLaunchToSplit(TaskInfo taskInfo) {
@@ -4135,11 +4133,11 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     public void onRecentsInSplitAnimationStart(TransitionInfo info) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "onRecentsInSplitAnimationStart: transition=%d",
                 info.getDebugId());
+        if (!isHomeOrRecentsTransitionEndingOnDisplay(info, mDisplayId)) {
+            return;
+        }
         if (isSplitScreenVisible()) {
-            if (isHomeTransitionEndingOnDisplay(info, mDisplayId)) {
-                mSplitLayout.setRecentsAnimating(true /* animating */);
-            }
-
+            mSplitLayout.setRecentsAnimating(true /* animating */);
             // Cache tasks on live tile.
             for (int i = 0; i < info.getChanges().size(); ++i) {
                 final TransitionInfo.Change change = info.getChanges().get(i);
@@ -4169,9 +4167,12 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     /** Call this when the recents animation canceled during split-screen. */
     public void onRecentsInSplitAnimationCanceled(@Nullable TransitionInfo info) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "onRecentsInSplitAnimationCanceled");
-        if (isHomeTransitionEndingOnDisplay(info, mDisplayId)) {
-            mSplitLayout.setRecentsAnimating(false /* animating */);
+        if (info != null
+                && !isHomeOrRecentsTransitionEndingOnDisplay(info, mDisplayId)) {
+            return;
         }
+
+        mSplitLayout.setRecentsAnimating(false /* animating */);
         mPausingTasks.clear();
         setSplitsVisible(false);
 
@@ -4213,9 +4214,12 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             @NonNull SurfaceControl.Transaction finishT, @Nullable TransitionInfo info) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "onRecentsInSplitAnimationFinish: returnToApp=%b",
                 returnToApp);
-        if (isHomeTransitionEndingOnDisplay(info, mDisplayId)) {
-            mSplitLayout.setRecentsAnimating(false /* animating */);
+        if (info != null
+                && !isHomeOrRecentsTransitionEndingOnDisplay(info, mDisplayId)) {
+            return;
         }
+
+        mSplitLayout.setRecentsAnimating(false /* animating */);
         mPausingTasks.clear();
         if (returnToApp) {
             // Reparent auxiliary surfaces (divider bar and dim layers) back onto their

@@ -18,6 +18,7 @@ package com.android.wm.shell.shared;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.view.RemoteAnimationTarget.MODE_CHANGING;
 import static android.view.RemoteAnimationTarget.MODE_CLOSING;
@@ -208,7 +209,16 @@ public class TransitionUtil {
     }
 
     /**
-     * Checks if the transition contains a change transitioning to the Home task on the
+     * Returns true if the task is Home or Recents.
+     */
+    public static boolean isHomeOrRecentsTask(@Nullable ActivityManager.RunningTaskInfo taskInfo) {
+        if (taskInfo == null) return false;
+        final int activityType = taskInfo.getActivityType();
+        return activityType == ACTIVITY_TYPE_HOME || activityType == ACTIVITY_TYPE_RECENTS;
+    }
+
+    /**
+     * Checks if the transition contains a change transitioning to the Home or Recents on the
      * specific display.
      *
      * <p>Note: In Shell, a "Go Home" transition from split-screen is often handled within
@@ -216,15 +226,15 @@ public class TransitionUtil {
      * transitions so split-screen can coordinate its state (like suppressing local dimming) during
      * the animation to Home.
      */
-    public static boolean isHomeTransitionEndingOnDisplay(@Nullable TransitionInfo info,
-            int displayId) {
+    public static boolean isHomeOrRecentsTransitionEndingOnDisplay(@Nullable TransitionInfo info,
+                    int displayId) {
         if (info == null || info.getChanges() == null) {
             return false;
         }
         for (int i = 0; i < info.getChanges().size(); ++i) {
             final TransitionInfo.Change change = info.getChanges().get(i);
-            if (change.getEndDisplayId() == displayId && change.getTaskInfo() != null
-                    && change.getTaskInfo().getActivityType() == ACTIVITY_TYPE_HOME) {
+            if (change.getEndDisplayId() == displayId
+                    && isHomeOrRecentsTask(change.getTaskInfo())) {
                 return true;
             }
         }
