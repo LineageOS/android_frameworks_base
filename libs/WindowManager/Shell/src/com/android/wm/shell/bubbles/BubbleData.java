@@ -91,8 +91,6 @@ public class BubbleData {
         @Nullable BubbleViewProvider selectedBubble;
         @Nullable Bubble addedBubble;
         @Nullable Bubble updatedBubble;
-        @Nullable Bubble addedOverflowBubble;
-        @Nullable Bubble removedOverflowBubble;
         @Nullable Bubble suppressedBubble;
         @Nullable Bubble unsuppressedBubble;
         @Nullable String suppressedSummaryGroup;
@@ -100,6 +98,8 @@ public class BubbleData {
         BubbleBarLocation mBubbleBarLocation;
         // Pair with Bubble and @DismissReason Integer
         final List<Pair<Bubble, Integer>> removedBubbles = new ArrayList<>();
+        final List<Bubble> removedOverflowBubbles = new ArrayList<>();
+        final List<Bubble> addedOverflowBubbles = new ArrayList<>();
         /**
          * The closing Bubble of a jumpcut Bubble switch transition animation.
          *
@@ -125,8 +125,8 @@ public class BubbleData {
                     || updatedBubble != null
                     || !removedBubbles.isEmpty()
                     || jumpcutBubbleSwitchClosingBubble != null
-                    || addedOverflowBubble != null
-                    || removedOverflowBubble != null
+                    || !addedOverflowBubbles.isEmpty()
+                    || !removedOverflowBubbles.isEmpty()
                     || orderChanged
                     || suppressedBubble != null
                     || unsuppressedBubble != null
@@ -893,7 +893,7 @@ public class BubbleData {
                 }
                 mOverflowBubbles.remove(b);
                 mStateChange.bubbleRemoved(b, reason);
-                mStateChange.removedOverflowBubble = b;
+                mStateChange.removedOverflowBubbles.add(b);
                 mStateChange.showOverflowChanged = mOverflowBubbles.isEmpty();
             }
             if (hasSuppressedBubbleWithKey(key) && shouldRemoveHiddenBubble) {
@@ -1036,7 +1036,7 @@ public class BubbleData {
                 mLogger.log(bubble, BubbleLogger.Event.BUBBLE_OVERFLOW_REMOVE_MAX_REACHED);
             }
             mOverflowBubbles.remove(oldest);
-            mStateChange.removedOverflowBubble = oldest;
+            mStateChange.removedOverflowBubbles.add(oldest);
         }
     }
 
@@ -1081,8 +1081,8 @@ public class BubbleData {
         if (bubbleToRemove != null && bubbleToAdd != null) {
             mOverflowBubbles.remove(bubbleToRemove);
             mOverflowBubbles.add(0, bubbleToAdd);
-            mStateChange.addedOverflowBubble = bubbleToAdd;
-            mStateChange.removedOverflowBubble = bubbleToRemove;
+            mStateChange.addedOverflowBubbles.add(bubbleToAdd);
+            mStateChange.removedOverflowBubbles.add(bubbleToRemove);
         } else if (bubbleToReorder != null) {
             mOverflowBubbles.remove(bubbleToReorder);
             mOverflowBubbles.add(0, bubbleToReorder);
@@ -1090,7 +1090,7 @@ public class BubbleData {
             // normal case
             mOverflowBubbles.remove(overflowedBubble);
             mOverflowBubbles.add(0, overflowedBubble);
-            mStateChange.addedOverflowBubble = overflowedBubble;
+            mStateChange.addedOverflowBubbles.add(overflowedBubble);
         }
     }
 
