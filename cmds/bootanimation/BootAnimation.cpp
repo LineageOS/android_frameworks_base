@@ -165,7 +165,7 @@ BootAnimation::BootAnimation(sp<Callbacks> callbacks)
     mSession = sp<SurfaceComposerClient>::make();
     mCustomShaderEnabled = com::android::graphics::bootanimation::flags::boot_animation_2026();
     mMultithreadedImgDecodeEnabled =
-        com::android::graphics::bootanimation::flags::multithreaded_image_loading();
+        com::android::graphics::bootanimation::flags::multithreaded_image_load();
 
     std::string powerCtl = android::base::GetProperty("sys.powerctl", "");
     if (powerCtl.empty()) {

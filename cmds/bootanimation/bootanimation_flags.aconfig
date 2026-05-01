@@ -17,9 +17,9 @@ flag {
 }
 
 flag {
-    name: "multithreaded_image_loading"
+    name: "multithreaded_image_load"
     namespace: "systemui"
-    description: "Enable multi-threaded image decoding for lower-latency playback."
+    description: "Enable multi-threaded image decoding for smoother playback."
     bug: "505499734"
     metadata {
         purpose: PURPOSE_BUGFIX
