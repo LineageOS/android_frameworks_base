@@ -265,6 +265,11 @@ func TestCombinedApisDefaults(t *testing.T) {
 		result.TestContext, "foo-current.txt", "android_common", "framework-foo")
 	android.AssertBoolEquals(t, "Submodule expected to depend on the select-appended module",
 		true, subModuleDependsOnSelectAppendedModule)
+
+	android.AssertBoolEquals(t, "all-updatable-modules-system-stubs should depend on framework-bar.stubs.system",
+		true, java.CheckModuleHasDependency(t, result.TestContext, "all-updatable-modules-system-stubs", "android_common", "framework-bar.stubs.system"))
+	android.AssertBoolEquals(t, "all-updatable-modules-system-stubs.from-source should depend on framework-bar.stubs.system.from-source",
+		true, java.CheckModuleHasDependency(t, result.TestContext, "all-updatable-modules-system-stubs.from-source", "android_common", "framework-bar.stubs.system.from-source"))
 }
 
 func TestGetNonUpdatableModules(t *testing.T) {
