@@ -30,6 +30,7 @@ import static android.view.MotionEvent.ACTION_UP;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 
 import static com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightId;
+import static com.android.wm.shell.common.split.SplitScreenUtils.shouldHideAppHandleInSplitPortrait;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.wm.shell.windowdecor.caption.apphandle.AppHandleIdentifier.AppHandleWindowingMode;
@@ -82,6 +83,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.DesktopModeCompatPolicy;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
@@ -620,7 +622,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
 
         mLastValidDragArea = calculateValidDragArea();
 
-        if (!hasGlobalFocus) {
+        if (!hasGlobalFocus || (Flags.hideAppHandleInSplitPortrait() && !isCaptionVisible())) {
             closeHandleMenu();
             closeManageWindowsMenu();
             closeLayoutMenu();
@@ -1142,6 +1144,13 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 showCaption = showCaption && !isTaskLocked;
             }
         }
+        if (isAppHandle && shouldHideAppHandleInSplitPortrait(
+                splitScreenController, taskInfo.taskId, null, context.getResources())) {
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Hiding app handle for "
+                    + "taskId=%d (large screen top/bottom split)", taskInfo.taskId);
+            showCaption = false;
+        }
+
         relayoutParams.mIsCaptionVisible = showCaption;
         final boolean isBottomSplit = !splitScreenController.isLeftRightSplit()
                 && splitScreenController.getSplitPosition(taskInfo.taskId)
