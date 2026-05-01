@@ -520,8 +520,7 @@ public final class ContentCaptureManager {
     @GuardedBy("mLock")
     private Handler mContentCaptureHandler;
 
-    @GuardedBy("mLock")
-    private ContentCaptureSession mMainSession;
+    private volatile ContentCaptureSession mMainSession;
 
     @Nullable // set on-demand by addDumpable()
     private Dumper mDumpable;
@@ -757,9 +756,7 @@ public final class ContentCaptureManager {
         if (mOptions.lite) return false;
 
         final ContentCaptureSession mainSession;
-        synchronized (mLock) {
-            mainSession = mMainSession;
-        }
+        mainSession = mMainSession;
         // The main session is only set when the activity starts, so we need to return true until
         // then.
         if (mainSession != null && mainSession.isDisabled()) return false;
