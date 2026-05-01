@@ -5084,23 +5084,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     .checkPackageStartable(snapshotComputer(), packageName, userId);
         }
 
-        @Override
-        public void clearApplicationProfileData(String packageName) {
-            PackageManagerServiceUtils.enforceSystemOrRootOrShell(
-                    "Only the system or shell can clear all profile data");
-
-            final Computer snapshot = snapshotComputer();
-            final AndroidPackage pkg = snapshot.getPackage(packageName);
-            try (PackageFreezer ignored =
-                            freezePackage(packageName, USER_ALL,
-                                    "clearApplicationProfileData",
-                                    ApplicationExitInfo.REASON_OTHER, null /* request */)) {
-                try (PackageManagerTracedLock installLock = mInstallLock.acquireLock()) {
-                    mAppDataHelper.clearAppProfilesLIF(pkg);
-                }
-            }
-        }
-
         @android.annotation.EnforcePermission(android.Manifest.permission.CLEAR_APP_USER_DATA)
         @Override
         public void clearApplicationUserData(final String packageName,
