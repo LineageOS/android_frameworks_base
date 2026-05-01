@@ -18,10 +18,16 @@ package com.android.settingslib.volume.shared
 
 import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.settingslib.volume.shared.model.AudioStreamModel
+import com.android.settingslib.volume.shared.model.RingerMode
 
 /** A log interface for audio streams volume events. */
 interface AudioLogger {
-    fun onSetVolumeRequested(audioStream: AudioStream, volume: Int)
 
-    fun onVolumeUpdateReceived(audioStream: AudioStream, model: AudioStreamModel)
+    fun onSetMuted(audioStream: AudioStream, isMuted: Boolean)
+
+    fun onSetRingerMode(mode: RingerMode)
+
+    fun onSetVolume(audioStream: AudioStream, from: Int, to: Int)
+
+    fun onVolumeUpdated(model: AudioStreamModel, resolutionTag: String)
 }

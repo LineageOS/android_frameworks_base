@@ -27,7 +27,6 @@ import com.android.settingslib.volume.shared.model.RingerMode
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.statusbar.notification.domain.interactor.notificationsSoundPolicyInteractor
 import com.android.systemui.statusbar.policy.data.repository.zenModeRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.volume.data.repository.audioRepository
@@ -44,8 +43,7 @@ class AudioVolumeInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
 
-    private val underTest: AudioVolumeInteractor =
-        with(kosmos) { AudioVolumeInteractor(audioRepository, notificationsSoundPolicyInteractor) }
+    private val underTest: AudioVolumeInteractor = with(kosmos) { audioVolumeInteractor }
 
     @Before
     fun setUp() =

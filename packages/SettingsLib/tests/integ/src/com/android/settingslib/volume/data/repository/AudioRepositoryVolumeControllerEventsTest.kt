@@ -65,7 +65,6 @@ class AudioRepositoryVolumeControllerEventsTest {
                 contentResolver,
                 testScope.testScheduler,
                 testScope.backgroundScope,
-                logger,
             )
     }
 
