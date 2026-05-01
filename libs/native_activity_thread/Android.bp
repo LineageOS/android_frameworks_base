@@ -88,7 +88,7 @@ rust_defaults {
         "libcxx",
         "liblogger",
         "liblibc",
-        "libnix_0_29_0",
+        "libnix",
         "liblog_rust",
         "librustutils",
         "native_application_thread_aidl-rust",
