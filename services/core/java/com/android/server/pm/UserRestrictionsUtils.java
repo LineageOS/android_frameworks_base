@@ -187,6 +187,7 @@ public class UserRestrictionsUtils {
                     UserManager.DISALLOW_FACTORY_RESET,
                     UserManager.DISALLOW_CONFIG_DATE_TIME,
                     UserManager.DISALLOW_ADD_USER,
+                    UserManager.DISALLOW_REMOVE_USER,
                     UserManager.DISALLOW_GRANT_ADMIN);
 
     /**

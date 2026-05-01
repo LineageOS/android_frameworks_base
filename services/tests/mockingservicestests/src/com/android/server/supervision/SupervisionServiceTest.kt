@@ -929,6 +929,13 @@ class SupervisionServiceTest {
                 eq(true),
                 eq(USER_ID),
             )
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_REMOVE_USER),
+                eq(true),
+                eq(USER_ID),
+            )
     }
 
     @Test
