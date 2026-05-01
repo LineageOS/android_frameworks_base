@@ -1210,8 +1210,8 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
     boolean checkStartAnyActivityPermission(Intent intent, ActivityInfo aInfo, String resultWho,
             int requestCode, int callingPid, int callingUid, String callingPackage,
             @Nullable String callingFeatureId, boolean ignoreTargetSecurity,
-            boolean launchingInTask, WindowProcessController callerApp, ActivityRecord resultRecord,
-            Task resultRootTask) {
+            boolean launchingInTask, WindowProcessController callerApp,
+            ActivityRecord resultRecord) {
         final boolean isCallerRecents = mService.getRecentTasks() != null
                 && mService.getRecentTasks().isCallerRecents(callingUid);
         final int startAnyPerm = mService.checkPermission(START_ANY_ACTIVITY, callingPid,

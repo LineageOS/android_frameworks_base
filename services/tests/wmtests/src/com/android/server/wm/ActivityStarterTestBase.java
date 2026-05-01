@@ -126,7 +126,7 @@ abstract class ActivityStarterTestBase extends WindowTestsBase {
         // always allow test to start activity.
         doReturn(true).when(mSupervisor).checkStartAnyActivityPermission(
                 any(), any(), any(), anyInt(), anyInt(), anyInt(), any(), any(),
-                anyBoolean(), anyBoolean(), any(), any(), any());
+                anyBoolean(), anyBoolean(), any(), any());
 
         if (mockGetRootTask) {
             // Instrument the stack and task used.
