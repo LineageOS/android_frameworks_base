@@ -16,11 +16,16 @@
 
 package android.net.http;
 
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.security.NetworkSecurityPolicy;
 import android.security.net.config.UserCertificateSource;
+import android.util.Log;
 
+import com.android.org.conscrypt.ConscryptNetworkSecurityPolicy;
+import com.android.org.conscrypt.ConscryptX509TrustManager;
 import com.android.org.conscrypt.TrustManagerImpl;
 
 import java.lang.reflect.InvocationTargetException;
@@ -29,6 +34,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import javax.net.ssl.X509TrustManager;
 
@@ -41,6 +47,8 @@ import javax.net.ssl.X509TrustManager;
  * </p>
  */
 public class X509TrustManagerExtensions {
+
+    private static final String TAG = "X509TrustManager";
 
     private final TrustManagerImpl mDelegate;
     // Methods to use when mDelegate is not a TrustManagerImpl and duck typing is being used.
@@ -215,5 +223,58 @@ public class X509TrustManagerExtensions {
                 throw new RuntimeException("isSameTrustConfiguration failed", e.getCause());
             }
         }
+    }
+
+
+    /**
+     * Attach a {@link ConscryptNetworkSecurityPolicy} object to the TrustManager.
+     *
+     * @param policy the network security policy
+     * @hide
+     */
+    //TODO(b/453608356): merge this method with the public one below.
+    public void setNetworkSecurityPolicy(@NonNull ConscryptNetworkSecurityPolicy policy) {
+        if (com.android.org.conscrypt.net.flags.Flags.dynamicNetworkSecurityPolicy()) {
+            if (mTrustManager instanceof ConscryptX509TrustManager tm) {
+                tm.setNetworkSecurityPolicy(policy);
+            }
+            if (mDelegate != null) {
+                mDelegate.setNetworkSecurityPolicy(policy);
+            }
+        } else {
+            Log.w(TAG, "setNetworkSecurityPolicy was requested but not enabled in conscrypt.");
+        }
+    }
+
+    /**
+     * Sets the {@link NetworkSecurityPolicy} to be used by this TrustManager.
+     *
+     * <p>This method allows an application to associate a specific security policy with this {@link
+     * X509TrustManager} instance. When a policy is set, it overrides the default process-wide
+     * policy returned by {@link NetworkSecurityPolicy#getInstance()} for all certificate
+     * verifications performed by this TrustManager.
+     *
+     * <p>The TrustManager will query the provided policy for security decisions, including:
+     *
+     * <ul>
+     *   <li>Whether cleartext traffic is permitted for a specific hostname.
+     *   <li>Whether Certificate Transparency (CT) verification is required for a hostname.
+     *   <li>The domain encryption mode (e.g., Encrypted Client Hello) to be used.
+     * </ul>
+     *
+     * <p>By using a custom {@link NetworkSecurityPolicy}, applications can programmatically define
+     * granular security constraints that differ from the global application configuration. This is
+     * useful for specialized network stacks or for enforcing stricter security on specific
+     * sensitive connections.
+     *
+     * @param policy the {@link NetworkSecurityPolicy} to associate with this TrustManager. Must not
+     *     be {@code null}.
+     * @see NetworkSecurityPolicy
+     * @see NetworkSecurityPolicy#getInstance()
+     */
+    @FlaggedApi(android.security.Flags.FLAG_DYNAMIC_NETWORK_SECURITY_POLICY)
+    public void setNetworkSecurityPolicy(@NonNull NetworkSecurityPolicy policy) {
+        Objects.requireNonNull(policy);
+        setNetworkSecurityPolicy(policy.toConscryptNetworkSecurityPolicy());
     }
 }
