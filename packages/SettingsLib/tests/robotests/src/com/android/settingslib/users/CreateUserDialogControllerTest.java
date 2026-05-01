@@ -27,11 +27,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
+import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -123,6 +125,7 @@ public class CreateUserDialogControllerTest {
         ((RadioButton) dialog.findViewById(R.id.grant_admin_yes)).setChecked(true);
         assertThat(next.getText().toString()).isEqualTo("Done");
         next.performClick();
+        shadowOf(Looper.getMainLooper()).idle();
         verify(successCallback, times(1))
                 .onSuccess(eq("New user"), any(Drawable.class), isNull(), eq(true));
         verifyNoInteractions(cancelCallback);
@@ -176,6 +179,7 @@ public class CreateUserDialogControllerTest {
                 cancelCallback);
         dialog.show();
         dialog.cancel();
+        shadowOf(Looper.getMainLooper()).idle();
         verifyNoInteractions(successCallback);
         verify(cancelCallback, times(1))
                 .run();
@@ -192,6 +196,7 @@ public class CreateUserDialogControllerTest {
         dialog.show();
         Button back = dialog.findViewById(R.id.button_cancel);
         back.performClick();
+        shadowOf(Looper.getMainLooper()).idle();
         verifyNoInteractions(successCallback);
         verify(cancelCallback, times(1))
                 .run();
@@ -234,6 +239,7 @@ public class CreateUserDialogControllerTest {
         EditText editText = dialog.findViewById(R.id.user_name);
         editText.setText(expectedNewName);
         next.performClick();
+        shadowOf(Looper.getMainLooper()).idle();
         verify(successCallback, times(1))
                 .onSuccess(expectedNewName, null, null, true);
         verifyNoInteractions(cancelCallback);
@@ -256,6 +262,7 @@ public class CreateUserDialogControllerTest {
         EditText editText = dialog.findViewById(R.id.user_name);
         editText.setText(expectedNewName);
         next.performClick();
+        shadowOf(Looper.getMainLooper()).idle();
         verify(successCallback, times(1))
                 .onSuccess(expectedNewName, null, null, false);
         verifyNoInteractions(cancelCallback);
