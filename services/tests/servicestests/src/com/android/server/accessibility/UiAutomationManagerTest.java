@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,10 +39,14 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.hardware.display.DisplayManager;
+import android.hardware.display.DisplayManagerGlobal;
 import android.os.IBinder;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.view.Display;
+import android.view.DisplayInfo;
+import android.view.DisplayAdjustments;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -223,7 +228,10 @@ public class UiAutomationManagerTest {
 
         // After advancing the handler we expect addWindowToken to have been called
         // by the UiAutomationService instance.
-        verify(mMockWindowManagerInternal).addWindowToken(
+        DisplayManager displayManager =
+                (DisplayManager) mMockContext.getSystemService(Context.DISPLAY_SERVICE);
+        int displayCount = displayManager.getDisplays().length;
+        verify(mMockWindowManagerInternal, times(displayCount)).addWindowToken(
                 any(), eq(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY),
                 anyInt(), eq(null));
     }
