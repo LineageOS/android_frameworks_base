@@ -19,6 +19,7 @@ package com.android.settingslib.users;
 import android.annotation.IntDef;
 import android.app.Activity;
 import android.app.Dialog;
+import android.app.settings.SettingsEnums;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -40,6 +41,7 @@ import com.android.internal.util.UserIcons;
 import com.android.settingslib.R;
 import com.android.settingslib.RestrictedLockUtils;
 import com.android.settingslib.RestrictedLockUtilsInternal;
+import com.android.settingslib.core.instrumentation.MetricsFeatureProvider;
 import com.android.settingslib.drawable.CircleFramedDrawable;
 import com.android.settingslib.utils.CustomDialogHelper;
 import com.android.settingslib.utils.ThreadUtils;
@@ -100,11 +102,18 @@ public class CreateUserDialogController {
     private Runnable mCancelCallback;
     private boolean mCanCreateAdminUser;
     private boolean mCanEditUserInfo;
+    private MetricsFeatureProvider mMetricsFeatureProvider;
 
     private final String mFileAuthority;
 
     public CreateUserDialogController(String fileAuthority) {
         mFileAuthority = fileAuthority;
+        mMetricsFeatureProvider = new MetricsFeatureProvider();
+    }
+
+    @VisibleForTesting
+    void setMetricsFeatureProvider(MetricsFeatureProvider metricsFeatureProvider) {
+        mMetricsFeatureProvider = metricsFeatureProvider;
     }
 
     /**
@@ -384,6 +393,9 @@ public class CreateUserDialogController {
         radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
                     mCustomDialogHelper.setButtonEnabled(true);
                     mIsAdmin = checkedId == R.id.grant_admin_yes;
+                    mMetricsFeatureProvider.action(mActivity, mIsAdmin
+                            ? SettingsEnums.ACTION_GRANT_ADMIN_FROM_SETTINGS_CREATION_DIALOG
+                            : SettingsEnums.ACTION_NOT_GRANT_ADMIN_FROM_SETTINGS_CREATION_DIALOG);
                 }
         );
         if (Boolean.TRUE.equals(mIsAdmin)) {
