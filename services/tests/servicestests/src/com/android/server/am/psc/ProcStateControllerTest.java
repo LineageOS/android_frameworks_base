@@ -465,6 +465,29 @@ public class ProcStateControllerTest {
     }
 
     @Test
+    public void testEvaluateToastPolicy_Active() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withToastActive(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateToastPolicy(edge))
+                .isEqualTo(PROCESS_STATE_TRANSIENT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TRANSIENT_BACKGROUND);
+    }
+
+    @Test
+    public void testEvaluateToastPolicy_Inactive() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withToastActive(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateToastPolicy(edge)).isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
     public void testEvaluateBackupProcessPolicy_IsBackup() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withIsBackupProcess(true)

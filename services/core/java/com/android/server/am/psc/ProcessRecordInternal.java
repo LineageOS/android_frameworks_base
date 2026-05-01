@@ -615,6 +615,12 @@ public abstract class ProcessRecordInternal {
     private Object mForcingToImportant;
 
     /**
+     * Whether this process has an active toast.
+     */
+    @GuardedBy("mServiceLock")
+    private boolean mToastActive;
+
+    /**
      * Sequence id for identifying oom_adj assignment cycles.
      */
     @GuardedBy("mServiceLock")
@@ -1305,6 +1311,16 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
+    public void setToastActive(boolean toastActive) {
+        mToastActive = toastActive;
+    }
+
+    @GuardedBy("mServiceLock")
+    public boolean isToastActive() {
+        return mToastActive;
+    }
+
+    @GuardedBy("mServiceLock")
     void setAdjSeq(int adjSeq) {
         mAdjSeq = adjSeq;
     }
@@ -1593,6 +1609,7 @@ public abstract class ProcessRecordInternal {
         setHasForegroundActivities(false);
         mHasShownUi = false;
         mForcingToImportant = null;
+        mToastActive = false;
         mPrevSetRawAdj = mSetRawAdj;
         mCurRawAdj = mSetRawAdj = mCurAdj = mSetAdj = INVALID_ADJ;
         mCurCapability = mSetCapability = PROCESS_CAPABILITY_NONE;

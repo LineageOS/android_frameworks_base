@@ -23,6 +23,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -180,25 +181,28 @@ public class ActivityManagerInternalTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void setIsToastActive_active() {
         mAms.mPidsSelfLocked.doAddInternal(TEST_PID, mProc);
         mAmi.setIsToastActive(TEST_PID, true);
-        verify(mPscMock).setForcingToImportant(mProc, ActivityManagerInternal.TOAST_TOKEN);
+        verify(mPscMock).setIsToastActive(mProc, true);
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void setIsToastActive_inactive() {
         mAms.mPidsSelfLocked.doAddInternal(TEST_PID, mProc);
         mAmi.setIsToastActive(TEST_PID, false);
-        verify(mPscMock).setForcingToImportant(mProc, null);
+        verify(mPscMock).setIsToastActive(mProc, false);
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void setIsToastActive_unknownPid() {
         // mPidsSelfLocked should not contain TEST_PID by default.
         mAmi.setIsToastActive(TEST_PID, true);
         mAmi.setIsToastActive(TEST_PID, false);
-        verify(mPscMock, never()).setForcingToImportant(any(), any());
+        verify(mPscMock, never()).setIsToastActive(any(), anyBoolean());
     }
 
     private void verifyNetworkUpdatedProcStateSeq(long curProcStateSeq,

@@ -2450,6 +2450,7 @@ public abstract class OomAdjuster {
         }
 
         app.setForcingToImportant(null);
+        app.setToastActive(false);
         app.setHasShownUi(false);
 
         onProcessStateChanged(app, prevProcState);

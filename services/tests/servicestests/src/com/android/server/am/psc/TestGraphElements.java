@@ -73,6 +73,7 @@ final class TestGraphElements {
         private final boolean mIsRunningRemoteAnimation;
         private final boolean mHasIntrinsicImplicitCpuTime;
         private final Object mForcingToImportant;
+        private boolean mToastActive;
         private final int mMaxAdj;
         private final @ProcessState int mCurProcState;
         private final ArrayList<TestServiceRecord> mServices;
@@ -102,6 +103,7 @@ final class TestGraphElements {
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
             mHasIntrinsicImplicitCpuTime = builder.mHasIntrinsicImplicitCpuTime;
             mForcingToImportant = builder.mForcingToImportant;
+            mToastActive = builder.mToastActive;
             mMaxAdj = builder.mMaxAdj;
             mCurProcState = builder.mCurProcState;
             mServices = builder.mServices;
@@ -161,7 +163,10 @@ final class TestGraphElements {
         Object getForcingToImportant() {
             return mForcingToImportant;
         }
-
+        @Override
+        boolean isToastActive() {
+            return mToastActive;
+        }
         @Override
         boolean hasForegroundServices() {
             return mHasForegroundServices;
@@ -278,6 +283,7 @@ final class TestGraphElements {
             private boolean mIsRunningRemoteAnimation = false;
             private boolean mHasIntrinsicImplicitCpuTime = false;
             private Object mForcingToImportant = null;
+            private boolean mToastActive = false;
             private int mMaxAdj = UNKNOWN_ADJ;
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
             private boolean mHasStartedServices = false;
@@ -374,6 +380,10 @@ final class TestGraphElements {
                 return this;
             }
 
+            Builder withToastActive(boolean toastActive) {
+                mToastActive = toastActive;
+                return this;
+            }
             Builder withMaxAdj(int maxAdj) {
                 mMaxAdj = maxAdj;
                 return this;

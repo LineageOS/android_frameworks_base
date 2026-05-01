@@ -19125,8 +19125,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                         return;
                     }
                 }
-                final Object token = isActive ? TOAST_TOKEN : null;
-                if (mProcessStateController.setForcingToImportant(pr, token)) {
+                if (mProcessStateController.setIsToastActive(pr, isActive)) {
                     mProcessStateController.runUpdate(pr, OOM_ADJ_REASON_UI_VISIBILITY);
                 }
             }

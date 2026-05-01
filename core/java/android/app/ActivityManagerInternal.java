@@ -54,7 +54,6 @@ import android.os.instrumentation.MethodDescriptor;
 import android.util.ArraySet;
 import android.util.Pair;
 
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.TimeoutRecord;
 
 import java.lang.annotation.Retention;
@@ -114,13 +113,6 @@ public abstract class ActivityManagerInternal {
      * as in {@link #ALLOW_NON_FULL}.
      */
     public static final int ALLOW_PROFILES_OR_NON_FULL = 3;
-
-    /**
-     * Special object to denote toast as the reason for importance set via
-     * {@link #setIsToastActive(int, boolean)}.
-     */
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PROTECTED)
-    public static final String TOAST_TOKEN = "SimpleImportanceToken { toast }";
 
     /**
      * Returns profile information in free form string in two separate strings.

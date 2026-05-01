@@ -586,7 +586,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
             pw.println();
         }
         mErrorState.dump(pw, nowUptime);
-        mServices.dump(pw, nowUptime);
+        mServices.dump(pw);
         mProviders.dump(pw, nowUptime);
         mReceivers.dump(pw, nowUptime);
         mOptRecord.dump(pw, nowUptime);

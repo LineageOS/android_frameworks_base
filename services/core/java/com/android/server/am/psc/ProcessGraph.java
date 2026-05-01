@@ -574,6 +574,9 @@ final class ProcessGraph {
             return mProc.getForcingToImportant();
         }
 
+        boolean isToastActive() {
+            return mProc.isToastActive();
+        }
         boolean hasForegroundServices() {
             return mProc.getServices().hasForegroundServices();
         }
