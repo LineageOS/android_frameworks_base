@@ -38,15 +38,53 @@ final class LogicalDisplayEvent {
     public static final int LOGICAL_DISPLAY_EVENT_STATE_CHANGED = 1 << 10;
     public static final int LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED = 1 << 11;
 
-    /** Returns the event mask for display property changes. */
+    /**
+     * Returns the event mask for given diff flag on a dirty display.
+     *
+     * @param diff The DisplayDeviceInfo.DIFF_* of what actually changed to enable finer-grained
+     *     display update listeners
+     */
+    public static int forDirtyDisplay(int diff) {
+        if (diff == DisplayDeviceInfo.DIFF_HDR_SDR_RATIO) {
+            // If only the hdr/sdr ratio changed, then send just the event for that case
+            return LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED;
+        }
+        return LOGICAL_DISPLAY_EVENT_BASIC_CHANGED
+                | LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED
+                | LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
+    }
+
+    /**
+     * Returns the event mask for display property changes.
+     *
+     * @param hasBasicInfoChanged Whether the basic {@link DisplayInfo} properties have changed.
+     * @param diff The DisplayDeviceInfo.DIFF_* of what actually changed to enable finer-grained
+     *     display update listeners.
+     * @param oldDisplayInfo The old display info.
+     * @param newDisplayInfo The new display info.
+     */
+    public static int forDisplayPropertyChanges(
+            boolean hasBasicInfoChanged, int diff, DisplayInfo oldDisplayInfo,
+            DisplayInfo newDisplayInfo) {
+        // If only the hdr/sdr ratio changed, then send just the event for that case
+        if (diff == DisplayDeviceInfo.DIFF_HDR_SDR_RATIO) {
+            return LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED;
+        }
+        int mask = forNonBasicDisplayPropertyChanges(oldDisplayInfo, newDisplayInfo);
+        if (hasBasicInfoChanged) {
+            mask |= LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
+        }
+        return mask;
+    }
+
+    /** Returns the event mask for non-basic display property changes. */
     public static int forNonBasicDisplayPropertyChanges(
             DisplayInfo oldDisplayInfo, DisplayInfo newDisplayInfo) {
         int mask = LOGICAL_DISPLAY_EVENT_BASE;
         if (hasRefreshRateChanges(oldDisplayInfo, newDisplayInfo)) {
             mask |= LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED;
         }
-        if (Flags.displayListenerPerformanceImprovements()
-                && oldDisplayInfo.state != newDisplayInfo.state) {
+        if (oldDisplayInfo.state != newDisplayInfo.state) {
             mask |= LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
         }
         if (Flags.committedStateSeparateEvent()
@@ -54,6 +92,15 @@ final class LogicalDisplayEvent {
             mask |= LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
         }
         return mask;
+    }
+
+    /** Returns true if any of the display properties have changed. */
+    public static boolean hasDisplayPropertyChanges(
+            boolean hasBasicInfoChanged, DisplayInfo oldDisplayInfo, DisplayInfo newDisplayInfo) {
+        return hasBasicInfoChanged
+                || hasRefreshRateChanges(oldDisplayInfo, newDisplayInfo)
+                || oldDisplayInfo.state != newDisplayInfo.state
+                || oldDisplayInfo.committedState != newDisplayInfo.committedState;
     }
 
     /** Returns true if any of the refresh rate properties have changed. */
