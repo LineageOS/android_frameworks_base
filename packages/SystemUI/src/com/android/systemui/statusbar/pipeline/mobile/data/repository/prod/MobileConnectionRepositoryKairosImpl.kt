@@ -76,11 +76,14 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConn
 import com.android.systemui.statusbar.pipeline.mobile.util.MobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.shared.data.model.toMobileDataActivityModel
+import com.android.systemui.util.collection.kairos.incremental
 import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
+import com.android.systemui.util.lifecycle.kairos.buildState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.time.Duration
+import kotlin.collections.setOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.filter
@@ -522,20 +525,17 @@ constructor(
     @SuppressLint("MissingPermission")
     override val hasPrioritizedNetworkCapabilities: State<Boolean> =
         builder.buildState {
-            conflatedEvents {
-                    // Our network callback listens only for
-                    //   this.subId && net_cap_prioritize_latency
-                    // therefore our state is a simple mapping of whether that network exists
+            incremental {
                     val callback =
                         object : NetworkCallback() {
                             override fun onAvailable(network: Network) {
                                 logger.logPrioritizedNetworkAvailable(subId, network.netId)
-                                emit(true)
+                                emitAddition(network.netId)
                             }
 
                             override fun onLost(network: Network) {
                                 logger.logPrioritizedNetworkLost(subId, network.netId)
-                                emit(false)
+                                emitRemoval(network.netId)
                             }
                         }
 
@@ -543,12 +543,7 @@ constructor(
 
                     awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
                 }
-                .holdState(
-                    false,
-                    nameTag(
-                        "MobileConnectionRepositoryKairosImpl.hasPrioritizedNetworkCapabilities"
-                    ),
-                )
+                .map { it.isNotEmpty() }
         }
 
     @AssistedFactory
