@@ -358,7 +358,6 @@ constructor(
                             modifier =
                                 Modifier.widthIn(max = if (shouldUseWideLayout) 550.dp else 352.dp),
                         ) { detailsPopup ->
-                            val contentModifier = Modifier.fillMaxWidth()
                             when (detailsPopup) {
                                 RecordDetailsPopupType.Settings -> {
                                     RecordDetailsSettings(
@@ -368,7 +367,7 @@ constructor(
                                         targetViewModel = viewModel.recordDetailsTargetViewModel,
                                         drawableLoaderViewModel = viewModel,
                                         onAppSelectorClicked = { viewModel.showAppSelector() },
-                                        modifier = contentModifier,
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
 
@@ -380,14 +379,13 @@ constructor(
                                             viewModel.recordDetailsTargetViewModel.selectTask(it)
                                             viewModel.showSettings()
                                         },
-                                        modifier = contentModifier,
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
 
                                 RecordDetailsPopupType.ColorSelector ->
                                     RecordDetailsColorPicker(
-                                        viewModel = viewModel.recordDetailsColorPickerViewModel,
-                                        modifier = contentModifier,
+                                        viewModel = viewModel.recordDetailsColorPickerViewModel
                                     )
 
                                 RecordDetailsPopupType.Invisible -> {
