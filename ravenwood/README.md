@@ -23,17 +23,24 @@ Notable differences include:
 
 Execute Ravenwood tests with `atest`. For example `atest RavenwoodMinimumTest` to run `RavenwoodMinimumTest`. Ravenwood tests are executed purely on the host side, so no Android device needs to be connected to the host PC.
 
-### Ravenwood Runtime
-
-The `runtime/` (`$ANDROID_BUILD_TOP/frameworks/base/ravenwood/runtime`) directory contains the Ravenwood runtime,
-which does all the "magic" at runtime -- it initializes the process environment, set up various framework classes,
-and run the tests.
+## High-Level Architecture
 
 ### Runtime initialization
 
-Ravenwood runtime is initialized by `RavenwoodAwareTestRunner`, which is injected by the `ravenizer` tool (described below) as JUnit's `@RunWith` class.
+Ravenwood runtime (see below) is initialized by `RavenwoodAwareTestRunner`, which is injected by the `ravenizer` tool (also see below) as JUnit's `@RunWith` class.
 
-## Build Time Tools
+### Ravenwood Runtime
+
+The `runtime/` (`$ANDROID_BUILD_TOP/frameworks/base/ravenwood/runtime`) directory contains the Ravenwood runtime,  which does all the "magic" at runtime -- it initializes the process environment, sets up various framework classes, and runs the tests.
+
+The runtime also includes `*_ravenwood` classes across the Android source tree, which implements "redirect" methods that would replace the original methods only on Ravenwood. (An example is `$ANDROID_BUILD_TOP/frameworks/base/core/java/android/os/Handler.java` and `Handler_ravenwood.java`, which is in the same directory by convention.)
+
+#### Referring To Ravenwood Runtime APIs From Android Code
+
+At build time, the original ("normal") Android code (e.g. `Handler`) is build then the runtime (including `*_ravenwood`) is built, so the normal Android code can't refer to any Ravenwood runtime code.
+
+If you need to call into runtime from normal code, you need to create a bridging redirect method (and class), like the above `Handler` example.
+### Build Time Tools
 
 [This section is not relevant if you only write tests on Ravenwood, but if you own Android APIs to expose on Ravenwood, this is how things work underneath.]
 
@@ -46,6 +53,15 @@ The `runtime/` (`$ANDROID_BUILD_TOP/frameworks/base/ravenwood/runtime`) director
 - Note, both `hoststubgen` and `ravenizer` are built on top of the same codebase, which is `tools/common`.
 - **`ravenhelper`**: Another tool in the `tools/` directory, which contains various subcommands to help the Ravenwood core developers.
 
-## Special text files in `texts/`
+### Special text files in `texts/`
 
 Ravenwood uses the text files in `texts/` for various purposes. One of the most important ones is `texts/ravenwood-framework-policies.txt`, which contains directives to `hoststubgen`, which we use when the Ravenwood annotations cannot be used for various reasons.
+
+
+## Using Ravenwood
+
+TODO(b/494579951) Add more details
+
+### Ravenwood Annotations
+
+See `$ANDROID_BUILD_TOP/frameworks/libs/modules-utils/java/android/ravenwood/annotation`
