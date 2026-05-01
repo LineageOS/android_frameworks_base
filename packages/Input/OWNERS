@@ -1,5 +1,3 @@
-# Bug component: 1612658
-# Send CLs to lt-platform-inputs+review@ or
-# android-framework-input+reviews@.
-include /core/java/android/hardware/hid/OWNERS
+# Bug component: 136048
+# Send CLs to android-framework-input+reviews@.
 include /INPUT_OWNERS
