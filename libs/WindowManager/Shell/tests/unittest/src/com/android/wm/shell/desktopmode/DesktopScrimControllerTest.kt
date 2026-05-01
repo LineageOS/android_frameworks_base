@@ -39,6 +39,8 @@ import junit.framework.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -509,6 +511,7 @@ class DesktopScrimControllerTest : ShellTestCase() {
         )
     }
 
+    @Test
     @EnableFlags(
         com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
         com.android.window.flags.Flags.FLAG_ENABLE_MAXIMIZE_NON_RESIZABLE_IN_PLACE,
@@ -531,6 +534,25 @@ class DesktopScrimControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_ANIMATION_DRIVEN_MAXIMIZE,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun handleToggleTaskSize_willMaximize_scrimNotAppliedImmediately() {
+        val task = setUpFreeformTask()
+
+        controller.handleToggleTaskSize(
+            willMaximize = true,
+            taskInfo = task,
+            shouldRestoreToSnap = false,
+            destinationBounds = Rect(0, 0, 1000, 1000),
+        )
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
+    }
+
+    @Test
+    @EnableFlags(
         com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
         com.android.window.flags.Flags.FLAG_ENABLE_MAXIMIZE_NON_RESIZABLE_IN_PLACE,
     )
@@ -546,7 +568,35 @@ class DesktopScrimControllerTest : ShellTestCase() {
             destinationBounds = destinationBounds,
         )
         shellExecutor.flushAll()
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
 
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_ANIMATION_DRIVEN_MAXIMIZE,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun onTaskAnimationBoundsChanged_crossesThreshold_appliesScrim() {
+        val task = setUpFreeformTask()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        controller.handleToggleTaskSize(
+            willMaximize = true,
+            taskInfo = task,
+            shouldRestoreToSnap = false,
+            destinationBounds = stableBounds,
+        )
+
+        // Bounds far from top
+        controller.onTaskAnimationBoundsChanged(task.taskId, Rect(0, 100, 100, 200))
+        shellExecutor.flushAll()
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
+
+        // Bounds cross 40px threshold
+        controller.onTaskAnimationBoundsChanged(
+            task.taskId,
+            Rect(stableBounds.left, stableBounds.top + 30, stableBounds.right, stableBounds.bottom),
+        )
+        shellExecutor.flushAll()
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
     }
 
@@ -567,5 +617,143 @@ class DesktopScrimControllerTest : ShellTestCase() {
         shellExecutor.flushAll()
 
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_ANIMATION_DRIVEN_MAXIMIZE,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun onTaskAnimationFinished_appliesScrimAndCleansUpState() {
+        val task = setUpFreeformTask()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        controller.handleToggleTaskSize(
+            willMaximize = true,
+            taskInfo = task,
+            shouldRestoreToSnap = false,
+            destinationBounds = stableBounds,
+        )
+
+        controller.onTaskAnimationFinished(task.taskId)
+        shellExecutor.flushAll()
+
+        // Scrim is applied as a fallback
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+        clearInvocations(desktopScrimListener)
+
+        // Bounds cross threshold after cleanup - should NOT apply scrim again
+        controller.onTaskAnimationBoundsChanged(
+            task.taskId,
+            Rect(stableBounds.left, stableBounds.top + 30, stableBounds.right, stableBounds.bottom),
+        )
+        shellExecutor.flushAll()
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_ANIMATION_DRIVEN_MAXIMIZE)
+    @EnableFlags(com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR)
+    fun handleToggleTaskSize_flagDisabled_appliesScrimImmediately() {
+        val task = setUpFreeformTask()
+
+        controller.handleToggleTaskSize(
+            willMaximize = true,
+            taskInfo = task,
+            shouldRestoreToSnap = false,
+            destinationBounds = Rect(0, 0, 1000, 1000),
+        )
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_ANIMATION_DRIVEN_MAXIMIZE,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun handleToggleTaskSize_willRestore_scrimNotRemovedImmediately() {
+        val task = setUpFreeformTask()
+        controller.updateDesktopScrim(DEFAULT_DISPLAY, true)
+        shellExecutor.flushAll()
+        clearInvocations(desktopScrimListener)
+
+        controller.handleToggleTaskSize(
+            willMaximize = false,
+            taskInfo = task,
+            shouldRestoreToSnap = false,
+            destinationBounds = Rect(),
+        )
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_ANIMATION_DRIVEN_MAXIMIZE,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun onTaskAnimationBoundsChanged_restoreCrossesThreshold_removesScrim() {
+        val task = setUpFreeformTask()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        controller.updateDesktopScrim(DEFAULT_DISPLAY, true)
+        shellExecutor.flushAll()
+        clearInvocations(desktopScrimListener)
+        controller.handleToggleTaskSize(
+            willMaximize = false,
+            taskInfo = task,
+            shouldRestoreToSnap = false,
+            destinationBounds = Rect(),
+        )
+
+        // Bounds close to top
+        controller.onTaskAnimationBoundsChanged(
+            task.taskId,
+            Rect(stableBounds.left, stableBounds.top + 30, stableBounds.right, stableBounds.bottom),
+        )
+        shellExecutor.flushAll()
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
+
+        // Bounds cross 40px threshold
+        controller.onTaskAnimationBoundsChanged(
+            task.taskId,
+            Rect(stableBounds.left, stableBounds.top + 50, stableBounds.right, stableBounds.bottom),
+        )
+        shellExecutor.flushAll()
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, false)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_ANIMATION_DRIVEN_MAXIMIZE,
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+    )
+    fun onTaskAnimationFinished_restore_removesScrimAndCleansUpState() {
+        val task = setUpFreeformTask()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        controller.updateDesktopScrim(DEFAULT_DISPLAY, true)
+        shellExecutor.flushAll()
+        clearInvocations(desktopScrimListener)
+        controller.handleToggleTaskSize(
+            willMaximize = false,
+            taskInfo = task,
+            shouldRestoreToSnap = false,
+            destinationBounds = Rect(),
+        )
+
+        controller.onTaskAnimationFinished(task.taskId)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, false)
+        clearInvocations(desktopScrimListener)
+
+        // Bounds cross threshold after cleanup - should NOT update scrim again
+        controller.onTaskAnimationBoundsChanged(
+            task.taskId,
+            Rect(stableBounds.left, stableBounds.top + 50, stableBounds.right, stableBounds.bottom),
+        )
+        shellExecutor.flushAll()
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
     }
 }

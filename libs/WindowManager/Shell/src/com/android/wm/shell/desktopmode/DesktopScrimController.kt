@@ -70,6 +70,11 @@ class DesktopScrimController(
 
     private val tilingDividerBarVisible = mutableMapOf<Int, Boolean>() // displayId to isVisible
 
+    /** Set of task IDs currently undergoing an animation to maximize. */
+    private val maximizingTasks = mutableSetOf<Int>()
+    /** Set of task IDs currently undergoing an animation to restore from maximize. */
+    private val restoringTasks = mutableSetOf<Int>()
+
     fun onInit() {
         if (Flags.updateDesktopScrimWhenLockedBugfix()) {
             keyguardManager.addKeyguardLockedStateListener(mainExecutor, this)
@@ -238,8 +243,16 @@ class DesktopScrimController(
         shouldRestoreToSnap: Boolean,
         destinationBounds: Rect,
     ) {
-        val coversAllSpace = taskCoversAllSpace(taskInfo, willMaximize, destinationBounds)
+        if (Flags.desktopScrimAnimationDrivenMaximize()) {
+            if (willMaximize) {
+                maximizingTasks.add(taskInfo.taskId)
+            } else {
+                restoringTasks.add(taskInfo.taskId)
+            }
+            return
+        }
 
+        val coversAllSpace = taskCoversAllSpace(taskInfo, willMaximize, destinationBounds)
         val applyLightOutEffect =
             if (Flags.fixWallpaperDimIssues26q2()) {
                 // The maximized / restored task will not be tiled. So just check if it will be
@@ -261,6 +274,67 @@ class DesktopScrimController(
             }
 
         updateDesktopScrim(taskInfo.displayId, applyLightOutEffect)
+    }
+
+    /**
+     * Notify that a task animation bounds have changed.
+     *
+     * @param taskId the ID of the animating task.
+     * @param bounds the current animating bounds.
+     */
+    fun onTaskAnimationBoundsChanged(taskId: Int, bounds: Rect) {
+        if (!Flags.desktopScrimAnimationDrivenMaximize()) return
+
+        if (maximizingTasks.contains(taskId)) {
+            val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return
+            val displayLayout = displayController.getDisplayLayout(taskInfo.displayId) ?: return
+            val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+
+            if (bounds.top - stableBounds.top <= SCRIM_ANIMATION_THRESHOLD_PX) {
+                updateDesktopScrim(taskInfo.displayId, applyLightOutEffect = true)
+                maximizingTasks.remove(taskId)
+            }
+        } else if (restoringTasks.contains(taskId)) {
+            val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return
+            val displayLayout = displayController.getDisplayLayout(taskInfo.displayId) ?: return
+            val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+
+            if (bounds.top - stableBounds.top > SCRIM_ANIMATION_THRESHOLD_PX) {
+                restoringTasks.remove(taskId)
+                updateDesktopScrimIfNeeded(
+                    taskInfo.displayId,
+                    taskInfo.userId,
+                    excludeTaskId = taskId,
+                )
+            }
+        }
+    }
+
+    /**
+     * Notify that a task animation has finished.
+     *
+     * @param taskId the ID of the task that finished animating.
+     */
+    fun onTaskAnimationFinished(taskId: Int) {
+        if (!Flags.desktopScrimAnimationDrivenMaximize()) return
+        if (maximizingTasks.contains(taskId)) {
+            val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
+            if (taskInfo != null) {
+                updateDesktopScrim(taskInfo.displayId, applyLightOutEffect = true)
+            }
+            maximizingTasks.remove(taskId)
+        }
+        if (restoringTasks.contains(taskId)) {
+            restoringTasks.remove(taskId)
+            val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
+            if (taskInfo != null) {
+                updateDesktopScrimIfNeeded(
+                    taskInfo.displayId,
+                    taskInfo.userId,
+                    excludeTaskId = taskId,
+                )
+            }
+        }
     }
 
     /**
@@ -520,5 +594,9 @@ class DesktopScrimController(
     @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logW(msg: String, vararg arguments: Any?) {
         ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", "DesktopScrimController", *arguments)
+    }
+
+    companion object {
+        private const val SCRIM_ANIMATION_THRESHOLD_PX = 40
     }
 }
