@@ -37,6 +37,7 @@ import android.app.contentsafety.IIsFeatureEnabledCallback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.LocusId;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
@@ -455,6 +456,25 @@ public class ContentSafetyManagerService extends SystemService {
         }
     }
 
+    private void cancelClassificationInternal(List<LocusId> contentIds)
+            throws RemoteException {
+        if (!android.app.contentsafety.flags.Flags.contentSafetyApiV2()) {
+            return;
+        }
+        ensureRemoteContentSafetyServicesInitialized();
+
+        if (!mIsServiceEnabled) {
+            return;
+        }
+
+        boolean isRun =
+                mRemoteContentSafetyService.run(
+                        service -> {
+                            service.cancelClassification(
+                                    contentIds);
+                        });
+    }
+
     private void onShellCommandInternal(
             Binder bClass,
             FileDescriptor in,
@@ -526,6 +546,13 @@ public class ContentSafetyManagerService extends SystemService {
             public List<String> getSupportedMimeTypes() throws RemoteException {
                 mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
                 return getSupportedMimeTypesInternal();
+            }
+
+            @Override
+            @PermissionManuallyEnforced
+            public void cancelClassification(List<LocusId> contentIds) throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                cancelClassificationInternal(contentIds);
             }
 
             @Override

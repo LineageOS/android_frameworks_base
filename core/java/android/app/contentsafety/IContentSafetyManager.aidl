@@ -1,5 +1,6 @@
 package android.app.contentsafety;
 
+import android.content.LocusId;
 import android.os.Bundle;
 import com.android.internal.infra.AndroidFuture;
 import android.app.contentsafety.ICheckContentCallback;
@@ -29,5 +30,8 @@ interface IContentSafetyManager {
 
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
     List<String> getSupportedMimeTypes() = 6;
+
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
+    void cancelClassification(in List<LocusId> locusIds) = 7;
 
 }

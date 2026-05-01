@@ -14644,6 +14644,7 @@ package android.service.contentsafety {
   @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") public abstract class ContentSafetyService extends android.app.Service {
     ctor public ContentSafetyService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
+    method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") public void onCancelClassification(@NonNull java.util.List<android.content.LocusId>);
     method public abstract void onGetFeatureRequest(int, @Nullable android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<java.util.Map<String, android.os.ParcelFileDescriptor>, android.service.contentsafety.ContentSafetyException>);
     method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @NonNull public java.util.List<String> onGetSupportedMimeTypes();
     method public abstract void onNotifySandboxedServiceConnected();
