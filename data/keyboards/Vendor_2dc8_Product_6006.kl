@@ -23,6 +23,8 @@ key 307   BUTTON_Y    # BTN_WEST
 # Shoulder buttons
 key 310   BUTTON_L1   # BTN_TL
 key 311   BUTTON_R1   # BTN_TR
+key 312   BUTTON_L2   # BTN_TL2
+key 313   BUTTON_R2   # BTN_TR2
 
 # Back paddle buttons
 key 309   BUTTON_Z    # BTN_Z (Left Back Paddle)
