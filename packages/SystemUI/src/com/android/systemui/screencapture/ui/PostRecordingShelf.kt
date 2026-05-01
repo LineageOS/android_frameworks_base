@@ -37,6 +37,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,8 +48,12 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -292,46 +298,68 @@ constructor(
             }
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .clickable(onClick = { hide() }, indication = null, interactionSource = null)
-                    .safeDrawingPadding(),
-            contentAlignment = Alignment.BottomStart,
+        // TODO(b/507561771): The M3 focus ring config will be removed after the flag is enabled.
+        CompositionLocalProvider(
+            LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
         ) {
-            AnimatedVisibility(
-                visibleState = visibleState,
-                enter =
-                    fadeIn(animationSpec = spring()) +
-                        slideInHorizontally(
-                            animationSpec = spring(),
-                            initialOffsetX = { it -> if (isRtl) it else -it },
-                        ),
-                exit =
-                    fadeOut(animationSpec = spring()) +
-                        slideOutHorizontally(
-                            animationSpec = spring(),
-                            targetOffsetX = { it -> if (isRtl) it else -it },
-                        ),
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .clickable(
+                            onClick = { hide() },
+                            indication = null,
+                            interactionSource = null,
+                        )
+                        .safeDrawingPadding(),
+                contentAlignment = Alignment.BottomStart,
             ) {
-                Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.Start) {
-                    PostRecordingThumbnail(
-                        viewmodel = actionsViewModel,
-                        preview = thumbnail?.bitmap?.asImageBitmap(),
-                        modifier =
-                            Modifier.clip(RoundedCornerShape(16.dp))
-                                .border(4.dp, MaterialTheme.colorScheme.surfaceBright)
-                                .width(200.dp)
-                                .height(128.dp)
-                                .clickable {
-                                    actionsViewModel.view()
-                                    hide()
-                                },
-                    )
-                    PostCaptureToastBar(
-                        actionButtonGroup = actionButtonItems,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
+                AnimatedVisibility(
+                    visibleState = visibleState,
+                    enter =
+                        fadeIn(animationSpec = spring()) +
+                            slideInHorizontally(
+                                animationSpec = spring(),
+                                initialOffsetX = { it -> if (isRtl) it else -it },
+                            ),
+                    exit =
+                        fadeOut(animationSpec = spring()) +
+                            slideOutHorizontally(
+                                animationSpec = spring(),
+                                targetOffsetX = { it -> if (isRtl) it else -it },
+                            ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.Start,
+                    ) {
+                        val thumbnailInteractionSource = remember { MutableInteractionSource() }
+                        PostRecordingThumbnail(
+                            viewmodel = actionsViewModel,
+                            preview = thumbnail?.bitmap?.asImageBitmap(),
+                            modifier =
+                                Modifier.clip(RoundedCornerShape(16.dp))
+                                    .border(4.dp, MaterialTheme.colorScheme.surfaceBright)
+                                    .width(200.dp)
+                                    .height(128.dp)
+                                    .clickable(
+                                        interactionSource = thumbnailInteractionSource,
+                                        indication = null,
+                                        onClick = {
+                                            actionsViewModel.view()
+                                            hide()
+                                        },
+                                    )
+                                    .indication(
+                                        interactionSource = thumbnailInteractionSource,
+                                        indication =
+                                            ripple(focusRingShape = RoundedCornerShape(16.dp)),
+                                    ),
+                        )
+                        PostCaptureToastBar(
+                            actionButtonGroup = actionButtonItems,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
                 }
             }
         }

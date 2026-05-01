@@ -17,8 +17,11 @@ package com.android.systemui.screencapture.ui
 
 import android.content.Context
 import android.view.Display
+import androidx.compose.material3.LocalRippleThemeConfiguration
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import com.android.compose.PlatformButton
@@ -84,17 +87,24 @@ private fun ConfirmDeletionDialogContent(
     onDismiss: () -> Unit,
     icon: (@Composable () -> Unit)? = null,
 ) {
-    AlertDialogContent(
-        title = { Text(stringResource(R.string.screen_record_delete_dialog_title)) },
-        content = { Text(stringResource(R.string.screen_record_delete_dialog_content)) },
-        icon = icon,
-        positiveButton = {
-            PlatformButton(onClick = onConfirm) {
-                Text(stringResource(id = R.string.screen_record_delete))
-            }
-        },
-        negativeButton = {
-            PlatformTextButton(onClick = onDismiss) { Text(stringResource(id = R.string.cancel)) }
-        },
-    )
+    // TODO(b/507561771): The M3 focus ring config will be removed after the flag is enabled.
+    CompositionLocalProvider(
+        LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
+    ) {
+        AlertDialogContent(
+            title = { Text(stringResource(R.string.screen_record_delete_dialog_title)) },
+            content = { Text(stringResource(R.string.screen_record_delete_dialog_content)) },
+            icon = icon,
+            positiveButton = {
+                PlatformButton(onClick = onConfirm) {
+                    Text(stringResource(id = R.string.screen_record_delete))
+                }
+            },
+            negativeButton = {
+                PlatformTextButton(onClick = onDismiss) {
+                    Text(stringResource(id = R.string.cancel))
+                }
+            },
+        )
+    }
 }
