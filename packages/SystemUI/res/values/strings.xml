@@ -2279,7 +2279,7 @@
     <string name="media_output_label_title">Playing <xliff:g id="label" example="Music Player">%s</xliff:g> on</string>
 
     <!-- Title for media output settings without media is playing. [CHAR LIMIT=20] -->
-    <string name="media_output_title_without_playing">Audio will play on</string>
+    <string name="media_output_title_without_playing">Media will play on</string>
 
     <!-- Title for media output settings when there is an ongoing call in progress. [CHAR LIMIT=20] -->
     <string name="media_output_title_ongoing_call">Calling on</string>
