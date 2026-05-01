@@ -752,7 +752,7 @@ public final class LegacyPersistentDataStore {
             try {
                 is = mInjector.openRead();
             } catch (FileNotFoundException ex) {
-                Slog.e(TAG, "The file does not exist.", ex);
+                Slog.d(TAG, "The file does not exist: " + ex);
                 return;
             }
 
