@@ -75,8 +75,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -238,13 +236,8 @@ constructor(
     val showSignInButton: Boolean
         get() = showSignInButton(authMethodViewModel)
 
-    val isSignInButtonEnabled: Boolean by
-        snapshotFlow { authMethodViewModel }
-            .filterNotNull()
-            .flatMapLatest { it.readyToTryAuthenticate }
-            .hydratedStateOf(
-                initialValue = authMethodViewModel?.readyToTryAuthenticate?.value ?: false
-            )
+    val isSignInButtonEnabled: Boolean
+        get() = authMethodViewModel?.readyToTryAuthenticate ?: false
 
     val shouldShowSecureLockDeviceBiometricAuth: Boolean by
         if (secureLockDevice() && secureLockDeviceFlexiglass()) {

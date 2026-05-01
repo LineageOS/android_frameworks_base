@@ -102,14 +102,13 @@ import kotlinx.coroutines.launch
 fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifier = Modifier) {
     val isInputEnabled: Boolean by viewModel.isInputEnabled.collectAsStateWithLifecycle()
     val confirmButtonAppearance by viewModel.confirmButtonAppearance.collectAsStateWithLifecycle()
-    val animateFailure: Boolean by viewModel.animateFailure.collectAsStateWithLifecycle()
     val isDigitButtonAnimationEnabled: Boolean by
         viewModel.isDigitButtonAnimationEnabled.collectAsStateWithLifecycle()
 
     val buttonScaleAnimatables = remember { List(12) { Animatable(1f) } }
-    LaunchedEffect(animateFailure) {
+    LaunchedEffect(viewModel.animateFailure) {
         // Show the failure animation if the user entered the wrong input.
-        if (animateFailure) {
+        if (viewModel.animateFailure) {
             showFailureAnimation(buttonScaleAnimatables)
             viewModel.onFailureAnimationShown()
         }

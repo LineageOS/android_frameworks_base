@@ -80,8 +80,6 @@ constructor(
 
     override val lockoutMessageId = R.string.kg_too_many_failed_password_attempts_dialog_message
 
-    override val _readyToTryAuthenticate = MutableStateFlow(false)
-
     val isMoreIndicatorsAndButtonsEnabled: Boolean
         get() =
             (Flags.moreIndicatorsAndButtonsOnPasswordBouncer() ||
@@ -189,7 +187,7 @@ constructor(
             launch {
                 snapshotFlow { textFieldState.text.toString() }
                     .collect {
-                        _readyToTryAuthenticate.value = determineIsReadyToAuthenticate()
+                        readyToTryAuthenticate = determineIsReadyToAuthenticate()
                         if (it.isNotEmpty()) {
                             onIntentionalUserInput()
                         }

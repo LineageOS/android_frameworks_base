@@ -345,18 +345,20 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun readyToTryAuthenticate() =
         kosmos.runTest {
-            val readyToTryAuthenticate by collectLastValue(underTest.readyToTryAuthenticate)
             lockDeviceAndOpenPatternBouncer()
-            assertThat(readyToTryAuthenticate).isFalse()
+            assertThat(underTest.readyToTryAuthenticate).isFalse()
 
             underTest.onDragStart(Offset(0f, 0f))
             dragToCoordinate(Point(0, 0))
-            assertThat(readyToTryAuthenticate).isFalse()
+            runCurrent()
+            assertThat(underTest.readyToTryAuthenticate).isFalse()
             dragToCoordinate(Point(1, 1))
-            assertThat(readyToTryAuthenticate).isTrue()
+            runCurrent()
+            assertThat(underTest.readyToTryAuthenticate).isTrue()
 
             underTest.onDragEnd()
-            assertThat(readyToTryAuthenticate).isFalse()
+            runCurrent()
+            assertThat(underTest.readyToTryAuthenticate).isFalse()
         }
 
     @Test

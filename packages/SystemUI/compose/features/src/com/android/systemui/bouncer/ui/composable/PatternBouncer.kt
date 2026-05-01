@@ -112,7 +112,6 @@ fun PatternBouncer(
         viewModel.selectedDots.collectAsStateWithLifecycle()
     val isInputEnabled: Boolean by viewModel.isInputEnabled.collectAsStateWithLifecycle()
     val isAnimationEnabled: Boolean by viewModel.isPatternVisible.collectAsStateWithLifecycle()
-    val animateFailure: Boolean by viewModel.animateFailure.collectAsStateWithLifecycle()
 
     // Map of animatables for the scale of each dot, keyed by dot.
     val dotScalingAnimatables = remember(dots) { dots.associateWith { Animatable(1f) } }
@@ -209,8 +208,8 @@ fun PatternBouncer(
     }
 
     // Show the failure animation if the user entered the wrong input.
-    LaunchedEffect(animateFailure) {
-        if (animateFailure) {
+    LaunchedEffect(viewModel.animateFailure) {
+        if (viewModel.animateFailure) {
             showFailureAnimation(dots = dots, scalingAnimatables = dotScalingAnimatables)
             viewModel.onFailureAnimationShown()
         }
