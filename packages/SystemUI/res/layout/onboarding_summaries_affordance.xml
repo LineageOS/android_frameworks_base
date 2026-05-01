@@ -18,6 +18,7 @@
 <com.android.systemui.statusbar.notification.stack.OnboardingAffordanceView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
@@ -73,17 +74,28 @@
                 android:textColor="@color/materialColorOnTertiaryFixed" />
       </LinearLayout>
 
-      <LinearLayout
-          android:id="@+id/row2"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_gravity="center"
-          android:clipChildren="false"
-          android:forceHasOverlappingRendering="false"
-          android:gravity="end"
-          android:orientation="horizontal"
-          android:layout_marginTop="12dp"
-          android:theme="@style/Theme.SystemUI.Dialog">
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/row2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center|end"
+            android:clipChildren="false"
+            android:forceHasOverlappingRendering="false"
+            android:gravity="end"
+            android:theme="@style/Theme.SystemUI.Dialog">
+            <androidx.constraintlayout.helper.widget.Flow
+                android:id="@+id/flow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginStart="8dp"
+                app:constraint_referenced_ids="btn_turn_on,btn_dismiss"
+                app:flow_horizontalGap="8dp"
+                app:flow_horizontalStyle="spread"
+                app:flow_horizontalAlign="end"
+                app:flow_wrapMode="aligned"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/row1" />
             <Button
                 android:id="@+id/btn_dismiss"
                 android:fontFamily="variable-title-small"
@@ -94,7 +106,7 @@
                 android:minHeight="48dp"
                 android:focusable="true"
                 android:forceHasOverlappingRendering="false"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="8dp"
                 android:gravity="center"
                 android:text="@string/notification_inline_dismiss"
                 style="@style/Widget.Dialog.Button.BorderButton"
@@ -109,13 +121,13 @@
                 android:minHeight="48dp"
                 android:focusable="true"
                 android:forceHasOverlappingRendering="false"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="8dp"
                 android:gravity="center"
                 android:text="@string/notification_onboarding_summaries_turn_on"
                 style="@style/Widget.Dialog.Button"
                 android:backgroundTint="@color/materialColorOnTertiaryFixedVariant"
                 android:textColor="@color/materialColorTertiaryFixed" />
-      </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
     </LinearLayout>
 
