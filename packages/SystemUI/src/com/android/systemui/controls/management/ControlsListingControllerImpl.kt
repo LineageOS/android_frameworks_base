@@ -92,7 +92,6 @@ constructor(
         dumpManager,
     )
 
-    private var serviceListing = serviceListingBuilder(context)
     // All operations in background thread
     private val callbacks = CopyOnWriteArraySet<ControlsListingController.ControlsListingCallback>()
 
@@ -109,6 +108,9 @@ constructor(
 
     override var currentUserId = userTracker.userId
         private set
+
+    private var serviceListing =
+        serviceListingBuilder(context.createContextAsUser(userTracker.userHandle, 0))
 
     private val serviceListingCallback =
         ServiceListing.Callback { list ->
