@@ -330,6 +330,18 @@ fun prependArgTypeToMethodDescriptor(methodDescriptor: String, classInternalName
 }
 
 /**
+ * Given a method descriptor, add an `Object` argument to it.
+ */
+fun addObjectArgToMethodDescriptor(methodDescriptor: String): String {
+    val returnType = Type.getReturnType(methodDescriptor)
+    val argTypes = Type.getArgumentTypes(methodDescriptor).toMutableList()
+
+    argTypes.add(Type.getType("Ljava/lang/Object;"))
+
+    return Type.getMethodDescriptor(returnType, *argTypes.toTypedArray())
+}
+
+/**
  * Given a method descriptor, change the return type to [classInternalName].
  */
 fun changeMethodDescriptorReturnType(methodDescriptor: String, classInternalName: String): String {
