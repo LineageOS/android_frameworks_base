@@ -236,7 +236,6 @@ class ActivityStarter {
     @VisibleForTesting
     ActivityRecord mMovedToTopActivity;
 
-    private Task mSourceRootTask;
     private Task mTargetRootTask;
     // The task that the last activity was started into. We currently reset the actual start
     // activity's task and as a result may not have a reference to the task in all cases
@@ -812,8 +811,6 @@ class ActivityStarter {
         mInTask = starter.mInTask;
         mInTaskFragment = starter.mInTaskFragment;
         mAddingToTask = starter.mAddingToTask;
-
-        mSourceRootTask = starter.mSourceRootTask;
 
         mTargetTask = starter.mTargetTask;
         mTargetRootTask = starter.mTargetRootTask;
@@ -2849,7 +2846,6 @@ class ActivityStarter {
         mAddingToTaskFragment = null;
         mAddingToTask = false;
         mMovedToTopActivity = null;
-        mSourceRootTask = null;
 
         mTargetRootTask = null;
         mTargetTask = null;
@@ -2884,7 +2880,6 @@ class ActivityStarter {
         mCallingUid = r.launchedFromUid;
         mRealCallingUid = realCallingUid;
         mSourceRecord = sourceRecord;
-        mSourceRootTask = mSourceRecord != null ? mSourceRecord.getRootTask() : null;
         mVoiceSession = voiceSession;
         mVoiceInteractor = voiceInteractor;
         mBalVerdict = balVerdict;
