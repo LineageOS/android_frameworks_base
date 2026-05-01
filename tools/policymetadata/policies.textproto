@@ -253,6 +253,67 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "WIFI_NETWORK_SELECTION"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the device\'s Wi-Fi selection is restricted to managed networks."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.PolicyIdentifier.WifiNetworkSelectionValue"
+      documentation: "Possible values for {@link #WIFI_NETWORK_SELECTION}\n\n@hide"
+      values {
+        field_name {
+          field_name: "WIFI_NETWORK_SELECTION_NO_RESTRICTION"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "The device can connect to any Wi-Fi network."
+      }
+      values {
+        field_name {
+          field_name: "WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "The device can only connect to managed Wi-Fi networks if any are available. If no managed Wi-Fi networks are available, the device can connect to any network."
+      }
+      values {
+        field_name {
+          field_name: "WIFI_NETWORK_SELECTION_MANAGED_ONLY"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 3
+        documentation: "The device can connect to managed Wi-Fi networks only."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 3
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_WIFI"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  flag: "android.app.admin.flags.policy_streamlining_wifi_network_selection"
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+}
+policy_metadata {
+  identifier {
     field_name: "APP_INSTALL"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"
