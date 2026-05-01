@@ -27,6 +27,7 @@ import static android.Manifest.permission.WRITE_SETTINGS;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_NITS;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
 import static android.hardware.display.DisplayManager.EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DESKTOP;
 import static android.hardware.display.DisplayManager.SWITCHING_TYPE_NONE;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED;
@@ -242,6 +243,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.LongStream;
 
 @SmallTest
@@ -4117,74 +4120,6 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    public void testBrightnessUpdates() {
-        mPermissionEnforcer.grant(CONTROL_DISPLAY_BRIGHTNESS);
-        mDisplayManager = new DisplayManagerService(mContext, mShortMockedInjector);
-        DisplayManagerInternal localService = mDisplayManager.new LocalService();
-        DisplayManagerService.BinderService displayManagerBinderService =
-                mDisplayManager.new BinderService();
-        registerDefaultDisplays(mDisplayManager);
-        initDisplayPowerController(localService);
-
-        final float invalidBrightness = -0.3f;
-        final float brightnessOff = -1.0f;
-        final float minimumBrightness = 0.0f;
-        final float validBrightness = 0.5f;
-
-        Settings.System.putInt(mContext.getContentResolver(),
-                Settings.System.SCREEN_BRIGHTNESS_MODE,
-                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-
-        // set and check valid brightness
-        flushHandlers();
-        displayManagerBinderService.setBrightness(Display.DEFAULT_DISPLAY, validBrightness);
-        flushHandlers();
-        assertEquals(validBrightness,
-                displayManagerBinderService.getBrightness(Display.DEFAULT_DISPLAY),
-                FLOAT_TOLERANCE);
-
-        // set and check invalid brightness
-        flushHandlers();
-        displayManagerBinderService.setBrightness(Display.DEFAULT_DISPLAY, invalidBrightness);
-        flushHandlers();
-        assertEquals(PowerManager.BRIGHTNESS_MIN,
-                displayManagerBinderService.getBrightness(Display.DEFAULT_DISPLAY),
-                FLOAT_TOLERANCE);
-
-        // reset and check valid brightness
-        flushHandlers();
-        displayManagerBinderService.setBrightness(Display.DEFAULT_DISPLAY, validBrightness);
-        flushHandlers();
-        assertEquals(validBrightness,
-                displayManagerBinderService.getBrightness(Display.DEFAULT_DISPLAY),
-                FLOAT_TOLERANCE);
-
-        // set and check brightness off
-        flushHandlers();
-        displayManagerBinderService.setBrightness(Display.DEFAULT_DISPLAY, brightnessOff);
-        flushHandlers();
-        assertEquals(PowerManager.BRIGHTNESS_MIN,
-                displayManagerBinderService.getBrightness(Display.DEFAULT_DISPLAY),
-                FLOAT_TOLERANCE);
-
-        // reset and check valid brightness
-        flushHandlers();
-        displayManagerBinderService.setBrightness(Display.DEFAULT_DISPLAY, validBrightness);
-        flushHandlers();
-        assertEquals(validBrightness,
-                displayManagerBinderService.getBrightness(Display.DEFAULT_DISPLAY),
-                FLOAT_TOLERANCE);
-
-        // set and check minimum brightness
-        flushHandlers();
-        displayManagerBinderService.setBrightness(Display.DEFAULT_DISPLAY, minimumBrightness);
-        flushHandlers();
-        assertEquals(PowerManager.BRIGHTNESS_MIN,
-                displayManagerBinderService.getBrightness(Display.DEFAULT_DISPLAY),
-                FLOAT_TOLERANCE);
-    }
-
-    @Test
     public void testResolutionChangeGetsBackedUp() throws Exception {
         mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
@@ -5272,6 +5207,102 @@ public class DisplayManagerServiceTest {
         verify(mMockDisplayTopologyCoordinator, never()).onDisplayAdded(any());
     }
 
+    private void testBrightnessUpdates(Supplier<Float> getBrightnessFunction,
+            Consumer<Float> setBrightnessFunction, boolean invalidBrightnessThrowsException) {
+        final float invalidBrightness = -0.3f;
+        final float invalidBrightness2 = 1.1f;
+        final float brightnessOff = -1.0f;
+        final float minimumBrightness = 0.0f;
+        final float validBrightness = 0.5f;
+
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+
+        // set and check valid brightness
+        flushHandlers();
+        setBrightnessFunction.accept(validBrightness);
+        flushHandlers();
+        assertEquals(validBrightness, getBrightnessFunction.get(), FLOAT_TOLERANCE);
+
+        // set and check invalid brightness
+        if (invalidBrightnessThrowsException) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> setBrightnessFunction.accept(invalidBrightness));
+            assertThrows(IllegalArgumentException.class,
+                    () -> setBrightnessFunction.accept(invalidBrightness2));
+        } else {
+            setBrightnessFunction.accept(invalidBrightness);
+            flushHandlers();
+            assertEquals(PowerManager.BRIGHTNESS_MIN, getBrightnessFunction.get(), FLOAT_TOLERANCE);
+
+            setBrightnessFunction.accept(invalidBrightness2);
+            flushHandlers();
+            assertEquals(PowerManager.BRIGHTNESS_MAX, getBrightnessFunction.get(), FLOAT_TOLERANCE);
+        }
+
+        // reset and check valid brightness
+        flushHandlers();
+        setBrightnessFunction.accept(validBrightness);
+        flushHandlers();
+        assertEquals(validBrightness, getBrightnessFunction.get(), FLOAT_TOLERANCE);
+
+        // set and check brightness off - this is a special value used internally and not
+        // supported by the setBrightness method
+        if (invalidBrightnessThrowsException) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> setBrightnessFunction.accept(brightnessOff));
+        } else {
+            setBrightnessFunction.accept(brightnessOff);
+            flushHandlers();
+            assertEquals(PowerManager.BRIGHTNESS_MIN, getBrightnessFunction.get(), FLOAT_TOLERANCE);
+        }
+
+        // reset and check valid brightness
+        flushHandlers();
+        setBrightnessFunction.accept(validBrightness);
+        flushHandlers();
+        assertEquals(validBrightness, getBrightnessFunction.get(), FLOAT_TOLERANCE);
+
+        // set and check minimum brightness
+        flushHandlers();
+        setBrightnessFunction.accept(minimumBrightness);
+        flushHandlers();
+        assertEquals(PowerManager.BRIGHTNESS_MIN, getBrightnessFunction.get(), FLOAT_TOLERANCE);
+    }
+
+    @Test
+    public void testGetAndSetBrightness_internalMethods() {
+        mPermissionEnforcer.grant(CONTROL_DISPLAY_BRIGHTNESS);
+        mDisplayManager = new DisplayManagerService(mContext, mShortMockedInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        DisplayManagerService.BinderService displayManagerBinderService =
+                mDisplayManager.new BinderService();
+        registerDefaultDisplays(mDisplayManager);
+        initDisplayPowerController(localService);
+        testBrightnessUpdates(
+                () -> displayManagerBinderService.getBrightness(Display.DEFAULT_DISPLAY),
+                value -> displayManagerBinderService.setBrightness(Display.DEFAULT_DISPLAY,
+                        value), /* invalidBrightnessThrowsException= */ false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
+    public void testGetAndSetBrightness_unitRaw() {
+        mPermissionEnforcer.grant(WRITE_SETTINGS);
+        mDisplayManager = new DisplayManagerService(mContext, mShortMockedInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        DisplayManagerService.BinderService displayManagerBinderService =
+                mDisplayManager.new BinderService();
+        registerDefaultDisplays(mDisplayManager);
+        initDisplayPowerController(localService);
+        testBrightnessUpdates(
+                () -> displayManagerBinderService.getBrightnessByUnit(Display.DEFAULT_DISPLAY,
+                        BRIGHTNESS_UNIT_RAW),
+                value -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY,
+                        value, BRIGHTNESS_UNIT_RAW), /* invalidBrightnessThrowsException= */ true);
+    }
+
     @Test
     public void testGetAndSetBrightness_unitPercentage() {
         mPermissionEnforcer.grant(WRITE_SETTINGS);
@@ -5361,6 +5392,43 @@ public class DisplayManagerServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, 200,
                         BRIGHTNESS_UNIT_NITS));
+    }
+
+    @Test
+    public void testSetBrightnessByUnit_unitPercentage_invalidValue_shouldThrowException() {
+        mPermissionEnforcer.grant(WRITE_SETTINGS);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerService.BinderService displayManagerBinderService =
+                mDisplayManager.new BinderService();
+        assertThrows(IllegalArgumentException.class,
+                () -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, -1,
+                        BRIGHTNESS_UNIT_PERCENTAGE));
+        assertThrows(IllegalArgumentException.class,
+                () -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, 101,
+                        BRIGHTNESS_UNIT_PERCENTAGE));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
+    public void testGetBrightnessByUnit_invalidUnit_shouldThrowException() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerService.BinderService displayManagerBinderService =
+                mDisplayManager.new BinderService();
+        assertThrows(IllegalArgumentException.class,
+                () -> displayManagerBinderService.getBrightnessByUnit(Display.DEFAULT_DISPLAY,
+                        BRIGHTNESS_UNIT_RAW));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
+    public void testSetBrightnessByUnit_invalidUnit_shouldThrowException() {
+        mPermissionEnforcer.grant(WRITE_SETTINGS);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerService.BinderService displayManagerBinderService =
+                mDisplayManager.new BinderService();
+        assertThrows(IllegalArgumentException.class,
+                () -> displayManagerBinderService.setBrightnessByUnit(Display.DEFAULT_DISPLAY, 0.3f,
+                        BRIGHTNESS_UNIT_RAW));
     }
 
     @Test

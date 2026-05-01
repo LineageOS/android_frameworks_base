@@ -4,6 +4,14 @@ container: "system"
 # Important: Flags must be accessed through DisplayManagerFlags.
 
 flag {
+    name: "layout_params_brightness_unit"
+    namespace: "display_manager"
+    description: "Specify the unit of the brightness in LayoutParams."
+    bug: "507379861"
+    is_exported: true
+}
+
+flag {
     name: "refactor_persistent_data_store"
     namespace: "display_manager"
     description: "Refactor the persistent data store to make it more usable and scalable."
