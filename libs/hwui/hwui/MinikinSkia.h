@@ -17,9 +17,13 @@
 #ifndef _ANDROID_GRAPHICS_MINIKIN_SKIA_H_
 #define _ANDROID_GRAPHICS_MINIKIN_SKIA_H_
 
+#include <SkData.h>
 #include <SkRefCnt.h>
 #include <cutils/compiler.h>
 #include <minikin/MinikinFont.h>
+
+#include <functional>
+#include <mutex>
 #include <string>
 #include <string_view>
 
@@ -30,9 +34,23 @@ namespace android {
 
 class ANDROID_API MinikinFontSkia : public minikin::MinikinFont {
 public:
+    using DataLoader = std::function<sk_sp<SkData>()>;
+
+    MinikinFontSkia(sk_sp<SkData> data, int sourceId, std::string_view filePath, int ttcIndex,
+                    const minikin::VariationSettings& axes);
+
     MinikinFontSkia(sk_sp<SkTypeface> typeface, int sourceId, const void* fontData, size_t fontSize,
                     std::string_view filePath, int ttcIndex,
                     const minikin::VariationSettings& axes);
+
+    // Constructor for lazy data/typeface loading.
+    MinikinFontSkia(int sourceId, std::string_view filePath, int ttcIndex,
+                    const minikin::VariationSettings& axes, DataLoader loader);
+
+    // Constructor for cloning.
+    MinikinFontSkia(int sourceId, std::string_view filePath, int ttcIndex,
+                    const minikin::VariationSettings& axes, sk_sp<SkTypeface> typeface,
+                    sk_sp<SkData> data);
 
     float GetHorizontalAdvance(uint32_t glyph_id, const minikin::MinikinPaint& paint,
                                const minikin::FontFakery& fakery) const override;
@@ -53,6 +71,7 @@ public:
 
     SkTypeface* GetSkTypeface() const;
     sk_sp<SkTypeface> RefSkTypeface() const;
+    sk_sp<SkData> RefSkData() const;
 
     // Access to underlying raw font bytes
     const void* GetFontData() const;
@@ -72,16 +91,20 @@ public:
                                minikin::FontFakery fakery);
 
 private:
-    sk_sp<SkTypeface> mTypeface;
+    void ensureTypeface() const;
+    void ensureData() const;
+
+    mutable sk_sp<SkData> mData;
+    mutable sk_sp<SkTypeface> mTypeface;
+    mutable std::once_flag mTypefaceOnceFlag;
+    mutable std::once_flag mDataOnceFlag;
 
     int mSourceId;
-    // A raw pointer to the font data - it should be owned by some other object with
-    // lifetime at least as long as this object.
-    const void* mFontData;
-    size_t mFontSize;
     int mTtcIndex;
     minikin::VariationSettings mAxes;
     std::string mFilePath;
+
+    mutable DataLoader mDataLoader;
 };
 
 }  // namespace android
