@@ -243,14 +243,6 @@ flag {
 }
 
 flag {
-    name: "dynamic_network_security_policy"
-    is_exported: true
-    namespace: "network_security"
-    description: "Public API to allow apps to set their network security policy dynamically"
-    bug: "453608356"
-}
-
-flag {
     name: "enable_auto_sim_pin_ui"
     namespace: "security"
     description: "Enables the user interface for automatic management of SIM PIN"
