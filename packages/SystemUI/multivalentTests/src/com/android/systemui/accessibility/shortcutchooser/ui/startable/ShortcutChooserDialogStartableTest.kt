@@ -107,6 +107,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     @Before
     fun setUp() {
         setOobeCompleted(true)
+        fakeRepository.addTargets(UNTRUSTED_SERVICE_TARGET_NAME)
     }
 
     @Test

@@ -61,7 +61,8 @@ class FakeAccessibilityShortcutsRepository(
         val isToggleable: Boolean,
     )
 
-    private val allTargets =
+    // List of available targets to be "installed".
+    private val availableTargets =
         listOf(
             TargetInfo(FAKE_TALKBACK_TARGET_NAME, "Screen Reader", true),
             TargetInfo(FAKE_MAGNIFICATION_TARGET_NAME, "Magnification", false),
@@ -71,6 +72,12 @@ class FakeAccessibilityShortcutsRepository(
             TargetInfo(FAKE_HSU_EXCLUDED_TARGET_NAME, "HSU Excluded Service", true),
             TargetInfo(FAKE_KEYGUARD_EXCLUDED_TARGET_NAME, "KEYGUARD Excluded Service", true),
         )
+
+    // Default "installed" targets. Kept short to keep dialog menus small to prevent UI test flakes.
+    private val defaultTargets = availableTargets.take(2)
+
+    // List of targets that are currently "installed".
+    private val currentTargets = MutableStateFlow(defaultTargets)
 
     // Target names existing in the set means they are assigned to that shortcut type.
     private val assignedTargetNamesByShortcutType =
@@ -152,7 +159,7 @@ class FakeAccessibilityShortcutsRepository(
         targetNames: Set<String>,
     ) {
         targetNames
-            .filter { allTargets.map { it.targetName }.contains(it) }
+            .filter { targetName -> currentTargets.value.any { it.targetName == targetName } }
             .let { validTargetNames ->
                 assignedTargetNamesByShortcutType.update { currentMap ->
                     val currentSet = currentMap[shortcutType] ?: emptySet()
@@ -181,33 +188,40 @@ class FakeAccessibilityShortcutsRepository(
         @UserShortcutType shortcutType: Int,
         targetName: String,
     ) {
-        if (allTargets.map { it.targetName }.contains(targetName)) {
+        if (currentTargets.value.any { it.targetName == targetName }) {
             toggleTarget(targetName)
         }
     }
 
     override fun getAllAccessibilityTargetsInfo(
         @UserShortcutType shortcutType: Int
-    ): List<AccessibilityTargetModel> = allTargets.map { it.toTargetModel(shortcutType) }
+    ): List<AccessibilityTargetModel> = currentTargets.value.map { it.toTargetModel(shortcutType) }
 
     override fun getAllAccessibilityTargets(
         @UserShortcutType shortcutType: Int
     ): Flow<List<AccessibilityTargetModel>> =
-        combine(assignedTargetNamesByShortcutType, enabledTargetNames) {
+        combine(assignedTargetNamesByShortcutType, enabledTargetNames, currentTargets) {
             getAllAccessibilityTargetsInfo(shortcutType)
         }
 
     override fun getSelectedAccessibilityTargetsInfo(
         @UserShortcutType shortcutType: Int
     ): List<AccessibilityTargetModel> =
-        allTargets.map { it.toTargetModel(shortcutType) }.filter { it.isAssigned }
+        currentTargets.value.map { it.toTargetModel(shortcutType) }.filter { it.isAssigned }
 
     override fun getSelectedAccessibilityTargets(
         @UserShortcutType shortcutType: Int
     ): Flow<List<AccessibilityTargetModel>> =
-        combine(assignedTargetNamesByShortcutType, enabledTargetNames) {
+        combine(assignedTargetNamesByShortcutType, enabledTargetNames, currentTargets) {
             getSelectedAccessibilityTargetsInfo(shortcutType)
         }
+
+    fun addTargets(vararg targetNames: String) {
+        currentTargets.update { currentList ->
+            val newTargets = availableTargets.filter { it.targetName in targetNames }
+            (currentList + newTargets).distinctBy { it.targetName }
+        }
+    }
 
     override fun isServiceWarningRequired(target: AccessibilityTargetModel): Boolean =
         untrustedTargetNames.contains(target.targetName)
@@ -215,7 +229,7 @@ class FakeAccessibilityShortcutsRepository(
     override fun getAccessibilityServiceInfo(
         target: AccessibilityTargetModel
     ): AccessibilityServiceInfo? =
-        allTargets
+        currentTargets.value
             .firstOrNull { it.targetName == target.targetName }
             ?.let {
                 val componentName = ComponentName.unflattenFromString(it.targetName)!!
