@@ -253,6 +253,13 @@ flag {
 }
 
 flag {
+    name: "depth_controller_cleanup"
+    namespace: "systemui"
+    description: "Guards the cleanup of NotificationShadeDepthController and moving its logic to SceneTransitionBlurViewModel"
+    bug: "512245241"
+}
+
+flag {
     name: "desktop_av_controls_beamforming"
     namespace: "systemui"
     description: "Enable beamforming in AV controls."
