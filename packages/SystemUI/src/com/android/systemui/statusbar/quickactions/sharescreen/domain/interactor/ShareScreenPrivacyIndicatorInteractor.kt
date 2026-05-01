@@ -24,6 +24,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import com.android.systemui.CoreStartable
+import com.android.systemui.Flags
 import com.android.systemui.common.ui.data.repository.ConfigurationRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -37,6 +38,7 @@ import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 import com.android.systemui.screenrecord.data.repository.ScreenRecordRepository
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -68,36 +70,45 @@ constructor(
     private var lastSharingInfo: SharingInfo? = null
 
     // The projection is active if the state is any subtype of MediaProjectionState.Projecting.
+    // When the |shareScreenPrivacyIndicator| flag is enabled, the share screen privacy indicator
+    // is migrated into the VC Panel. Therefore we should hide the old privacy indicator UI.
     private val isScreenSharing: StateFlow<Boolean> =
-        combine(
-                mediaProjectionRepository.mediaProjectionState,
-                screenRecordRepository.screenRecordState,
-            ) { projectionState, recordState ->
-                if (projectionState !is MediaProjectionState.Projecting) {
-                    return@combine false
+        if (Flags.shareScreenPrivacyIndicator()) {
+            MutableStateFlow(false)
+        } else {
+            combine(
+                    mediaProjectionRepository.mediaProjectionState,
+                    screenRecordRepository.screenRecordState,
+                ) { projectionState, recordState ->
+                    if (projectionState !is MediaProjectionState.Projecting) {
+                        return@combine false
+                    }
+
+                    val isRecording = recordState is ScreenRecordModel.Recording
+                    // TODO(b/493642399) Thinking about remove this once the race condition being
+                    // resolved at [ScreenRecordingService].
+                    val hostPackage = projectionState.hostPackage
+                    // The Screen Recorder (SystemUI) manages its own indicators and UX.
+                    // We explicitly exclude any projection hosted by SystemUI to prevent the
+                    // generic "Share Screen" indicator from appearing during or after a
+                    // recording session, avoiding "ghost" indicators during teardown.
+                    val isSystemUIProjection = hostPackage == context.packageName
+
+                    // We identify "sharing" by excluding "recording", "casting", and
+                    // any system-internal projections.
+                    !isRecording &&
+                        !isSystemUIProjection &&
+                        !MediaProjectionUtils.packageHasCastingCapabilities(
+                            packageManager,
+                            hostPackage,
+                        )
                 }
-
-                val isRecording = recordState is ScreenRecordModel.Recording
-                // TODO(b/493642399) Thinking about remove this once the race condition being
-                // resolved at [ScreenRecordingService].
-                val hostPackage = projectionState.hostPackage
-                // The Screen Recorder (SystemUI) manages its own indicators and UX.
-                // We explicitly exclude any projection hosted by SystemUI to prevent the
-                // generic "Share Screen" indicator from appearing during or after a
-                // recording session, avoiding "ghost" indicators during teardown.
-                val isSystemUIProjection = hostPackage == context.packageName
-
-                // We identify "sharing" by excluding "recording", "casting", and
-                // any system-internal projections.
-                !isRecording &&
-                    !isSystemUIProjection &&
-                    !MediaProjectionUtils.packageHasCastingCapabilities(packageManager, hostPackage)
-            }
-            .stateIn(
-                scope = scope,
-                started = SharingStarted.WhileSubscribed(),
-                initialValue = false,
-            )
+                .stateIn(
+                    scope = scope,
+                    started = SharingStarted.WhileSubscribed(),
+                    initialValue = false,
+                )
+        }
 
     val isChipVisible: StateFlow<Boolean> =
         combine(
