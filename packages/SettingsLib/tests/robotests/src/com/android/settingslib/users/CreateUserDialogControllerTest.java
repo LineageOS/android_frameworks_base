@@ -31,6 +31,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.settings.SettingsEnums;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.os.Looper;
@@ -44,6 +45,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.android.settingslib.R;
 import com.android.settingslib.RestrictedLockUtils;
+import com.android.settingslib.core.instrumentation.MetricsFeatureProvider;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -243,6 +245,32 @@ public class CreateUserDialogControllerTest {
         verify(successCallback, times(1))
                 .onSuccess(expectedNewName, null, null, true);
         verifyNoInteractions(cancelCallback);
+    }
+
+    @Test
+    public void grantAdminRadioButtons_logMetrics() {
+        NewUserData successCallback = mock(NewUserData.class);
+        Runnable cancelCallback = mock(Runnable.class);
+
+        MetricsFeatureProvider mockMetricsProvider = mock(MetricsFeatureProvider.class);
+        mUnderTest.setMetricsFeatureProvider(mockMetricsProvider);
+        AlertDialog dialog = (AlertDialog) mUnderTest.createDialog(mActivity,
+                mActivityStarter, true, true, successCallback,
+                cancelCallback);
+        // No photo chosen
+        when(mUnderTest.getPhotoController().getNewUserPhotoDrawable()).thenReturn(null);
+        dialog.show();
+        Button next = dialog.findViewById(R.id.button_ok);
+        next.performClick();
+
+        ((RadioButton) dialog.findViewById(R.id.grant_admin_yes)).setChecked(true);
+        verify(mockMetricsProvider, times(1))
+                .action(mActivity,
+                        SettingsEnums.ACTION_GRANT_ADMIN_FROM_SETTINGS_CREATION_DIALOG);
+        ((RadioButton) dialog.findViewById(R.id.grant_admin_no)).setChecked(true);
+        verify(mockMetricsProvider, times(1))
+                .action(mActivity,
+                        SettingsEnums.ACTION_NOT_GRANT_ADMIN_FROM_SETTINGS_CREATION_DIALOG);
     }
 
     @Test
