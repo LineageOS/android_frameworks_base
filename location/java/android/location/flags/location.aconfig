@@ -174,16 +174,6 @@ flag {
 }
 
 flag {
-    name: "cache_emergency_callback_mode"
-    namespace: "location"
-    description: "Cache the value of Emergency callback mode from the broadcast extra to avoid direct querying the TelephonyManager API"
-    bug: "426562854"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "location_auditing"
     namespace: "location"
     description: "Flag for auditing MLS violations"
