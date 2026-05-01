@@ -29,6 +29,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,11 +41,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -99,231 +105,249 @@ fun PreCaptureUI(viewModel: PreCaptureViewModel) {
         }
     }
 
-    // Toolbar container
-    AnimatedVisibility(
-        visibleState = uiVisibilityState,
-        enter = scaleIn(transformOrigin = scaleTransformOrigin) + slideInVertically(),
-        exit = scaleOut(transformOrigin = scaleTransformOrigin) + slideOutVertically(),
-        modifier = Modifier.zIndex(1f),
+    // TODO(b/507561771): The M3 focus ring config will be removed after the flag is enabled.
+    CompositionLocalProvider(
+        LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(),
+        // Toolbar container
+        AnimatedVisibility(
+            visibleState = uiVisibilityState,
+            enter = scaleIn(transformOrigin = scaleTransformOrigin) + slideInVertically(),
+            exit = scaleOut(transformOrigin = scaleTransformOrigin) + slideOutVertically(),
+            modifier = Modifier.zIndex(1f),
         ) {
-            PreCaptureToolbar(
-                viewModel = viewModel.toolbarViewModel,
-                selectedCaptureType = viewModel.captureType,
-                selectedCaptureRegion = viewModel.captureRegion,
-                onCaptureTypeSelected = viewModel::updateCaptureType,
-                onCaptureRegionSelected = viewModel::updateCaptureRegion,
-                onCloseClick = { uiVisibilityState.targetState = false },
-                modifier = Modifier.padding(top = 36.dp).pointerHoverIcon(PointerIcon.Default),
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                PreCaptureToolbar(
+                    viewModel = viewModel.toolbarViewModel,
+                    selectedCaptureType = viewModel.captureType,
+                    selectedCaptureRegion = viewModel.captureRegion,
+                    onCaptureTypeSelected = viewModel::updateCaptureType,
+                    onCaptureRegionSelected = viewModel::updateCaptureRegion,
+                    onCloseClick = { uiVisibilityState.targetState = false },
+                    modifier = Modifier.padding(top = 36.dp).pointerHoverIcon(PointerIcon.Default),
+                )
 
-            SnackbarHost(
-                hostState = viewModel.snackbarHostState,
-                modifier = Modifier.padding(top = 12.dp),
-            ) { data ->
-                val shape = RoundedCornerShape(size = 50.dp)
-                Surface(
-                    modifier =
-                        Modifier.width(496.dp)
-                            .height(84.dp)
-                            .shadow(
-                                elevation = 8.dp,
-                                shape = shape,
-                                spotColor = Color(0x26000000),
-                                ambientColor = Color(0x26000000),
-                            )
-                            .shadow(
-                                elevation = 3.dp,
-                                shape = shape,
-                                spotColor = Color(0x4D000000),
-                                ambientColor = Color(0x4D000000),
-                            ),
-                    shape = shape,
-                    color = MaterialTheme.colorScheme.surfaceBright,
-                ) {
-                    Box(
+                SnackbarHost(
+                    hostState = viewModel.snackbarHostState,
+                    modifier = Modifier.padding(top = 12.dp),
+                ) { data ->
+                    val shape = RoundedCornerShape(size = 50.dp)
+                    Surface(
                         modifier =
-                            Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 12.dp),
-                        contentAlignment = Alignment.Center,
+                            Modifier.width(496.dp)
+                                .height(84.dp)
+                                .shadow(
+                                    elevation = 8.dp,
+                                    shape = shape,
+                                    spotColor = Color(0x26000000),
+                                    ambientColor = Color(0x26000000),
+                                )
+                                .shadow(
+                                    elevation = 3.dp,
+                                    shape = shape,
+                                    spotColor = Color(0x4D000000),
+                                    ambientColor = Color(0x4D000000),
+                                ),
+                        shape = shape,
+                        color = MaterialTheme.colorScheme.surfaceBright,
                     ) {
-                        Text(
-                            text = data.visuals.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Start,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    val captureIconResId =
-        when (viewModel.captureType) {
-            ScreenCaptureType.SCREENSHOT -> R.drawable.ic_screen_capture_camera
-            ScreenCaptureType.RECORDING -> R.drawable.ic_screenrecord
-        }
-    val captureIcon by
-        loadIcon(viewModel = viewModel, resId = captureIconResId, contentDescription = null)
-
-    // Main content
-    AnimatedVisibility(
-        visibleState = uiVisibilityState,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = Modifier.zIndex(0f),
-    ) {
-        when (viewModel.captureRegion) {
-            ScreenCaptureRegion.FULLSCREEN -> {
-                val fullscreenPointerIcon =
-                    remember(viewModel.captureType) {
-                        if (viewModel.captureType == ScreenCaptureType.SCREENSHOT) {
-                            PointerIcon(
-                                ViewPointerIcon.load(localResources, R.xml.pointer_camera_icon)
-                            )
-                        } else {
-                            PointerIcon(
-                                ViewPointerIcon.load(localResources, R.xml.pointer_record_icon)
+                        Box(
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .padding(horizontal = 32.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = data.visuals.message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Start,
                             )
                         }
                     }
-
-                // Dim the entire screen with a scrim before taking a fullscreen screenshot.
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .background(color = ScreenCaptureColors.scrimColor)
-                            .pointerInput(Unit) { detectTapGestures { viewModel.beginCapture() } }
-                            .pointerHoverIcon(fullscreenPointerIcon)
-                ) {
-                    PrimaryButton(
-                        modifier =
-                            Modifier.align(Alignment.Center).pointerHoverIcon(PointerIcon.Default),
-                        icon = captureIcon,
-                        text =
-                            stringResource(
-                                when (viewModel.captureType) {
-                                    ScreenCaptureType.SCREENSHOT ->
-                                        R.string.screen_capture_fullscreen_screenshot_button
-                                    ScreenCaptureType.RECORDING ->
-                                        R.string.screen_capture_fullscreen_record_button
-                                }
-                            ),
-                        onClick = viewModel::beginCapture,
-                    )
                 }
             }
+        }
 
-            ScreenCaptureRegion.PARTIAL -> {
-                val regionBox = viewModel.regionBox
-                // To avoid a race condition where the UI is displayed before the initial region box
-                // dimensions are calculated, we only compose the RegionBox once its initial state
-                // is ready.
-                if (regionBox != null) {
-                    RegionBox(
-                        initialRect = regionBox,
-                        buttonText =
-                            stringResource(
-                                id =
+        val captureIconResId =
+            when (viewModel.captureType) {
+                ScreenCaptureType.SCREENSHOT -> R.drawable.ic_screen_capture_camera
+                ScreenCaptureType.RECORDING -> R.drawable.ic_screenrecord
+            }
+        val captureIcon by
+            loadIcon(viewModel = viewModel, resId = captureIconResId, contentDescription = null)
+
+        // Main content
+        AnimatedVisibility(
+            visibleState = uiVisibilityState,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.zIndex(0f),
+        ) {
+            when (viewModel.captureRegion) {
+                ScreenCaptureRegion.FULLSCREEN -> {
+                    val fullscreenPointerIcon =
+                        remember(viewModel.captureType) {
+                            if (viewModel.captureType == ScreenCaptureType.SCREENSHOT) {
+                                PointerIcon(
+                                    ViewPointerIcon.load(localResources, R.xml.pointer_camera_icon)
+                                )
+                            } else {
+                                PointerIcon(
+                                    ViewPointerIcon.load(localResources, R.xml.pointer_record_icon)
+                                )
+                            }
+                        }
+
+                    // Dim the entire screen with a scrim before taking a fullscreen screenshot.
+                    Box(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .background(color = ScreenCaptureColors.scrimColor)
+                                .pointerInput(Unit) {
+                                    detectTapGestures { viewModel.beginCapture() }
+                                }
+                                .pointerHoverIcon(fullscreenPointerIcon)
+                    ) {
+                        PrimaryButton(
+                            modifier =
+                                Modifier.align(Alignment.Center)
+                                    .pointerHoverIcon(PointerIcon.Default),
+                            icon = captureIcon,
+                            text =
+                                stringResource(
                                     when (viewModel.captureType) {
                                         ScreenCaptureType.SCREENSHOT ->
-                                            R.string.screen_capture_region_selection_button
+                                            R.string.screen_capture_fullscreen_screenshot_button
                                         ScreenCaptureType.RECORDING ->
-                                            R.string.screen_capture_record_region_selection_button
+                                            R.string.screen_capture_fullscreen_record_button
                                     }
-                            ),
-                        buttonIcon = captureIcon,
-                        onRegionSelected = { regionBoxRect ->
-                            viewModel.updateRegionBoxBounds(regionBoxRect)
-                            viewModel.toolbarViewModel.updateOpacityForRegionBox(
-                                isInteracting = false,
-                                regionBoxBounds = regionBoxRect,
-                            )
-                        },
-                        onInteractionStateChanged = { isInteracting ->
-                            viewModel.toolbarViewModel.updateOpacityForRegionBox(
-                                isInteracting = isInteracting,
-                                regionBoxBounds = viewModel.regionBox,
-                            )
-                        },
-                        onCaptureClick = viewModel::beginCapture,
-                    )
-                }
-            }
-
-            ScreenCaptureRegion.APP_WINDOW -> {
-                val density = LocalDensity.current
-                val focusRequester = remember { FocusRequester() }
-
-                LaunchedEffect(viewModel.captureRegion) {
-                    if (viewModel.captureRegion == ScreenCaptureRegion.APP_WINDOW) {
-                        focusRequester.requestFocus()
+                                ),
+                            onClick = viewModel::beginCapture,
+                        )
                     }
                 }
 
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .pointerInput(viewModel.captureRegion) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        if (event.type == PointerEventType.Move) {
-                                            val position = event.changes.first().position
-                                            viewModel.updateTaskSelectionFromHover(
-                                                Point(position.x.toInt(), position.y.toInt())
-                                            )
+                ScreenCaptureRegion.PARTIAL -> {
+                    val regionBox = viewModel.regionBox
+                    // To avoid a race condition where the UI is displayed before the initial region
+                    // box dimensions are calculated, we only compose the RegionBox once its initial
+                    // state is ready.
+                    if (regionBox != null) {
+                        RegionBox(
+                            initialRect = regionBox,
+                            buttonText =
+                                stringResource(
+                                    id =
+                                        when (viewModel.captureType) {
+                                            ScreenCaptureType.SCREENSHOT ->
+                                                R.string.screen_capture_region_selection_button
+                                            ScreenCaptureType.RECORDING ->
+                                                R.string
+                                                    .screen_capture_record_region_selection_button
                                         }
-                                    }
-                                }
-                            }
-                            .pointerInput(viewModel.captureRegion) {
-                                detectTapGestures { offset ->
-                                    viewModel.captureTaskAtPosition(
-                                        Point(offset.x.toInt(), offset.y.toInt())
-                                    )
-                                }
-                            }
-                ) {
-                    AppWindowBox(appWindowModel = viewModel.appWindowSelection)
-
-                    viewModel.runningTasks.forEachIndexed { index, task ->
-                        val bounds = task.configuration.windowConfiguration.bounds
-                        Box(
-                            modifier =
-                                Modifier.offset(
-                                        x = with(density) { bounds.left.toDp() },
-                                        y = with(density) { bounds.top.toDp() },
-                                    )
-                                    .size(
-                                        width = with(density) { bounds.width().toDp() },
-                                        height = with(density) { bounds.height().toDp() },
-                                    )
-                                    .thenIf(index == 0) { Modifier.focusRequester(focusRequester) }
-                                    .onFocusChanged { focusState ->
-                                        if (focusState.isFocused) {
-                                            viewModel.focusTask(task)
-                                        } else {
-                                            viewModel.unfocusTask(task)
-                                        }
-                                    }
-                                    .onKeyEvent { keyEvent ->
-                                        if (
-                                            (keyEvent.key == Key.Enter ||
-                                                keyEvent.key == Key.Spacebar) &&
-                                                keyEvent.type == KeyEventType.KeyDown
-                                        ) {
-                                            viewModel.beginCapture()
-                                            true
-                                        } else {
-                                            false
-                                        }
-                                    }
-                                    .focusable()
+                                ),
+                            buttonIcon = captureIcon,
+                            onRegionSelected = { regionBoxRect ->
+                                viewModel.updateRegionBoxBounds(regionBoxRect)
+                                viewModel.toolbarViewModel.updateOpacityForRegionBox(
+                                    isInteracting = false,
+                                    regionBoxBounds = regionBoxRect,
+                                )
+                            },
+                            onInteractionStateChanged = { isInteracting ->
+                                viewModel.toolbarViewModel.updateOpacityForRegionBox(
+                                    isInteracting = isInteracting,
+                                    regionBoxBounds = viewModel.regionBox,
+                                )
+                            },
+                            onCaptureClick = viewModel::beginCapture,
                         )
+                    }
+                }
+
+                ScreenCaptureRegion.APP_WINDOW -> {
+                    val density = LocalDensity.current
+                    val focusRequester = remember { FocusRequester() }
+
+                    LaunchedEffect(viewModel.captureRegion) {
+                        if (viewModel.captureRegion == ScreenCaptureRegion.APP_WINDOW) {
+                            focusRequester.requestFocus()
+                        }
+                    }
+
+                    Box(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .pointerInput(viewModel.captureRegion) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            if (event.type == PointerEventType.Move) {
+                                                val position = event.changes.first().position
+                                                viewModel.updateTaskSelectionFromHover(
+                                                    Point(position.x.toInt(), position.y.toInt())
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                .pointerInput(viewModel.captureRegion) {
+                                    detectTapGestures { offset ->
+                                        viewModel.captureTaskAtPosition(
+                                            Point(offset.x.toInt(), offset.y.toInt())
+                                        )
+                                    }
+                                }
+                    ) {
+                        AppWindowBox(appWindowModel = viewModel.appWindowSelection)
+
+                        viewModel.runningTasks.forEachIndexed { index, task ->
+                            val bounds = task.configuration.windowConfiguration.bounds
+                            val interactionSource = remember { MutableInteractionSource() }
+                            Box(
+                                modifier =
+                                    Modifier.offset(
+                                            x = with(density) { bounds.left.toDp() },
+                                            y = with(density) { bounds.top.toDp() },
+                                        )
+                                        .size(
+                                            width = with(density) { bounds.width().toDp() },
+                                            height = with(density) { bounds.height().toDp() },
+                                        )
+                                        .thenIf(index == 0) {
+                                            Modifier.focusRequester(focusRequester)
+                                        }
+                                        .onFocusChanged { focusState ->
+                                            if (focusState.isFocused) {
+                                                viewModel.focusTask(task)
+                                            } else {
+                                                viewModel.unfocusTask(task)
+                                            }
+                                        }
+                                        .onKeyEvent { keyEvent ->
+                                            if (
+                                                (keyEvent.key == Key.Enter ||
+                                                    keyEvent.key == Key.Spacebar) &&
+                                                    keyEvent.type == KeyEventType.KeyDown
+                                            ) {
+                                                viewModel.beginCapture()
+                                                true
+                                            } else {
+                                                false
+                                            }
+                                        }
+                                        .focusable(interactionSource = interactionSource)
+                                        .indication(
+                                            interactionSource = interactionSource,
+                                            indication =
+                                                ripple(focusRingShape = RoundedCornerShape(16.dp)),
+                                        )
+                            )
+                        }
                     }
                 }
             }
