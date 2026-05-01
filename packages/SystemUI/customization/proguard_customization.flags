@@ -143,10 +143,29 @@
     *** layout*$default(...);
 }
 
+-keep class androidx.compose.ui.layout.Placeable {
+    *** getWidth(...);
+    *** getHeight(...);
+}
+
 -keep class androidx.compose.ui.layout.Placeable$PlacementScope {
     *** placeRelative*$default(...);
+    *** place-*$default(...);
 }
 
 -keep class androidx.compose.ui.unit.Constraints {
     *** copy-*$default(...);
+    *** unbox-impl(...);
+}
+
+-keep class androidx.compose.runtime.SnapshotStateKt {
+    *** mutableStateOf*$default(...);
+}
+
+-keep class androidx.compose.ui.unit.IntOffset {
+    *** Companion;
+}
+
+-keep class androidx.compose.ui.unit.IntOffset$Companion {
+    *** getZero-*(...);
 }
