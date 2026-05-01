@@ -36,7 +36,6 @@ import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
-import android.app.admin.DeviceStateCache;
 import android.app.supervision.SupervisionManagerInternal;
 import android.app.test.PropertyInvalidatedCacheTestRule;
 import android.app.trust.TrustManager;
@@ -124,7 +123,7 @@ public abstract class BaseLockSettingsServiceTests {
     PasswordSlotManagerTestable mPasswordSlotManager;
     RecoverableKeyStoreManager mRecoverableKeyStoreManager;
     UserManagerInternal mUserManagerInternal;
-    DeviceStateCache mDeviceStateCache;
+
     FingerprintManager mFingerprintManager;
     FaceManager mFaceManager;
     PackageManager mPackageManager;
@@ -157,7 +156,7 @@ public abstract class BaseLockSettingsServiceTests {
         mPasswordSlotManager = new PasswordSlotManagerTestable();
         mRecoverableKeyStoreManager = mock(RecoverableKeyStoreManager.class);
         mUserManagerInternal = mock(UserManagerInternal.class);
-        mDeviceStateCache = mock(DeviceStateCache.class);
+
         mFingerprintManager = mock(FingerprintManager.class);
         mFaceManager = mock(FaceManager.class);
         mPackageManager = mock(PackageManager.class);
@@ -216,7 +215,7 @@ public abstract class BaseLockSettingsServiceTests {
                         mGsiService,
                         mRecoverableKeyStoreManager,
                         mUserManagerInternal,
-                        mDeviceStateCache,
+                        mDevicePolicyManagerInternal,
                         mSecureLockDeviceServiceInternal,
                         mKeyStoreRule.getKeyStore(),
                         mInvalidateLockoutEndTimeCacheMock);
@@ -278,9 +277,9 @@ public abstract class BaseLockSettingsServiceTests {
         // Adding a fake Device Owner app which will enable escrow token support in LSS.
         when(mDevicePolicyManager.getDeviceOwnerComponentOnAnyUser()).thenReturn(
                 new ComponentName("com.dummy.package", ".FakeDeviceOwner"));
-        when(mDeviceStateCache.isUserOrganizationManaged(anyInt())).thenReturn(true);
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(anyInt())).thenReturn(true);
         when(mSupervisionManagerInternal.isEscrowTokenRequired(anyInt())).thenReturn(false);
-        when(mDeviceStateCache.isDeviceProvisioned()).thenReturn(true);
+        when(mDevicePolicyManagerInternal.isDeviceProvisioned()).thenReturn(true);
         mockBiometricsHardwareFingerprintsAndTemplates(PRIMARY_USER_ID);
         mockBiometricsHardwareFingerprintsAndTemplates(MANAGED_PROFILE_USER_ID);
 
@@ -339,7 +338,7 @@ public abstract class BaseLockSettingsServiceTests {
         when(mUserManager.isUserRunning(eq(profileId))).thenReturn(true);
         when(mUserManager.isUserUnlocked(eq(profileId))).thenReturn(true);
         when(mUserManagerInternal.getUserInfo(eq(profileId))).thenReturn(userInfo);
-        when(mDeviceStateCache.isUserOrganizationManaged(eq(profileId)))
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(eq(profileId)))
                 .thenReturn(true);
         return userInfo;
     }

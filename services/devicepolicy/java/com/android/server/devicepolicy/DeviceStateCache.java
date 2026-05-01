@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.android.server.devicepolicy;
 
 import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
@@ -20,7 +21,6 @@ import static android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvis
 
 import android.annotation.UserIdInt;
 import android.app.admin.DevicePolicyManager;
-import android.app.admin.DeviceStateCache;
 import android.util.IndentingPrintWriter;
 
 import com.android.internal.annotations.GuardedBy;
@@ -30,15 +30,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Implementation of {@link DeviceStateCache}, to which {@link DevicePolicyManagerService} pushes
- * device state.
+ * Stores a copy of the set of device state maintained by {@link DevicePolicyManager} which
+ * is not directly related to admin policies. This lives in its own class so that the state
+ * can be accessed from any place without risking dead locks.
  *
+ * This class is an implementation detail for {@link DevicePolicyManagerService}.
  */
-public class DeviceStateCacheImpl extends DeviceStateCache {
-    /**
-     * Lock object. For simplicity we just always use this as the lock. We could use each object
-     * as a lock object to make it more fine-grained, but that'd make copy-paste error-prone.
-     */
+class DeviceStateCache {
     private final Object mLock = new Object();
 
     public static final int NO_DEVICE_OWNER = -1;
@@ -46,7 +44,6 @@ public class DeviceStateCacheImpl extends DeviceStateCache {
     private AtomicInteger mDeviceOwnerType = new AtomicInteger(NO_DEVICE_OWNER);
     private Map<Integer, Boolean> mHasProfileOwner = new ConcurrentHashMap<>();
     private Map<Integer, Boolean> mAffiliationWithDevice = new ConcurrentHashMap<>();
-
 
     @GuardedBy("mLock")
     private boolean mIsDeviceProvisioned = false;
@@ -58,7 +55,9 @@ public class DeviceStateCacheImpl extends DeviceStateCache {
     private @MultiuserManagedDeviceProvisioningState int mMultiuserManagedDeviceProvisioningState =
             MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 
-    @Override
+    DeviceStateCache() {
+    }
+
     public boolean isDeviceProvisioned() {
         return mIsDeviceProvisioned;
     }
@@ -70,7 +69,6 @@ public class DeviceStateCacheImpl extends DeviceStateCache {
         }
     }
 
-    @Override
     public boolean isDeviceManaged() {
         return mIsDeviceManaged;
     }
@@ -82,7 +80,6 @@ public class DeviceStateCacheImpl extends DeviceStateCache {
         }
     }
 
-    @Override
     public @MultiuserManagedDeviceProvisioningState int
             getMultiuserManagedDeviceProvisioningState() {
         synchronized (mLock) {
@@ -118,19 +115,16 @@ public class DeviceStateCacheImpl extends DeviceStateCache {
         }
     }
 
-    @Override
     public boolean hasAffiliationWithDevice(int userId) {
         return mAffiliationWithDevice.getOrDefault(userId, false);
     }
 
-    @Override
     public boolean isUserOrganizationManaged(@UserIdInt int userHandle) {
         if (mHasProfileOwner.getOrDefault(userHandle, false)
                 || hasEnterpriseDeviceOwner()) {
             return true;
         }
 
-        // TODO: Support role holder override
         return false;
     }
 

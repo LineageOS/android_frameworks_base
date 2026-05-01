@@ -225,11 +225,9 @@ import static android.app.admin.ProvisioningException.ERROR_ADMIN_PACKAGE_INSTAL
 import static android.app.admin.ProvisioningException.ERROR_PRE_CONDITION_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_PROFILE_CREATION_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_REMOVE_NON_REQUIRED_APPS_FAILED;
-import static android.app.admin.ProvisioningException.ERROR_SET_DEVICE_CONTROLLER_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_SETTING_PROFILE_OWNER_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_SET_DEVICE_OWNER_FAILED;
 import static android.app.admin.ProvisioningException.ERROR_STARTING_PROFILE_FAILED;
-import static android.app.admin.ProvisioningException.ERROR_UNKNOWN;
 import static android.app.supervision.flags.Flags.enableRemoveDeviceAdminChecksForResetPasswordToken;
 import static android.content.Context.RECEIVER_NOT_EXPORTED;
 import static android.content.Intent.ACTION_MANAGED_PROFILE_AVAILABLE;
@@ -337,7 +335,6 @@ import android.app.admin.DevicePolicyManagerLiteInternal;
 import android.app.admin.DevicePolicySafetyChecker;
 import android.app.admin.DevicePolicyState;
 import android.app.admin.DevicePolicyStringResource;
-import android.app.admin.DeviceStateCache;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
 import android.app.admin.IAuditLogEventsCallback;
@@ -1029,7 +1026,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private final OverlayPackagesProvider mOverlayPackagesProvider;
 
     private final DevicePolicyCacheImpl mPolicyCache = new DevicePolicyCacheImpl();
-    private final DeviceStateCacheImpl mStateCache = new DeviceStateCacheImpl();
+    private final DeviceStateCache mStateCache = new DeviceStateCache();
     private final Object mESIDInitilizationLock = new Object();
     private EnterpriseSpecificIdCalculator mEsidCalculator;
     private final Object mSubscriptionsChangedListenerLock = new Object();
@@ -15401,8 +15398,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         @Override
-        protected DeviceStateCache getDeviceStateCache() {
-            return mStateCache;
+        public boolean isDeviceProvisioned() {
+            return mStateCache.isDeviceProvisioned();
+        }
+
+        @Override
+        public int getMultiuserManagedDeviceProvisioningState() {
+            return mStateCache.getMultiuserManagedDeviceProvisioningState();
+        }
+
+        @Override
+        public boolean hasAffiliationWithDevice(int userId) {
+            return mStateCache.hasAffiliationWithDevice(userId);
         }
 
         @Override
@@ -15634,12 +15641,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         @Override
         public boolean isUserOrganizationManaged(@UserIdInt int userHandle) {
-            return getDeviceStateCache().isUserOrganizationManaged(userHandle);
+            return mStateCache.isUserOrganizationManaged(userHandle);
         }
 
         @Override
         public boolean isDeviceOrganizationManaged() {
-            return getDeviceStateCache().isDeviceManaged();
+            return mStateCache.isDeviceManaged();
         }
 
         @Override

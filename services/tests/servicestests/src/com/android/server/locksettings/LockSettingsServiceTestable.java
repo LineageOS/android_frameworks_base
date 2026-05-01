@@ -19,7 +19,7 @@ package com.android.server.locksettings;
 import static org.mockito.Mockito.mock;
 
 import android.app.IActivityManager;
-import android.app.admin.DeviceStateCache;
+import android.app.admin.DevicePolicyManagerInternal;
 import android.app.supervision.SupervisionManagerInternal;
 import android.content.Context;
 import android.content.Intent;
@@ -60,7 +60,7 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         private RecoverableKeyStoreManager mRecoverableKeyStoreManager;
         private SecureLockDeviceServiceInternal mSecureLockDeviceServiceInternal;
         private UserManagerInternal mUserManagerInternal;
-        private DeviceStateCache mDeviceStateCache;
+        private DevicePolicyManagerInternal mDevicePolicyManagerInternal;
         private Duration mTimeSinceBoot;
         private KeyStore mKeyStore;
         Runnable mInvalidateLockoutEndTimeCacheMock;
@@ -80,7 +80,7 @@ public class LockSettingsServiceTestable extends LockSettingsService {
                 FakeGsiService gsiService,
                 RecoverableKeyStoreManager recoverableKeyStoreManager,
                 UserManagerInternal userManagerInternal,
-                DeviceStateCache deviceStateCache,
+                DevicePolicyManagerInternal devicePolicyManagerInternal,
                 SecureLockDeviceServiceInternal secureLockDeviceServiceInternal,
                 KeyStore keyStore,
                 Runnable invalidateLockoutEndTimeCacheMock) {
@@ -96,7 +96,7 @@ public class LockSettingsServiceTestable extends LockSettingsService {
             mGsiService = gsiService;
             mRecoverableKeyStoreManager = recoverableKeyStoreManager;
             mUserManagerInternal = userManagerInternal;
-            mDeviceStateCache = deviceStateCache;
+            mDevicePolicyManagerInternal = devicePolicyManagerInternal;
             mSecureLockDeviceServiceInternal = secureLockDeviceServiceInternal;
             mKeyStore = keyStore;
             mInvalidateLockoutEndTimeCacheMock = invalidateLockoutEndTimeCacheMock;
@@ -128,8 +128,8 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         }
 
         @Override
-        public DeviceStateCache getDeviceStateCache() {
-            return mDeviceStateCache;
+        public DevicePolicyManagerInternal getDevicePolicyManagerInternal() {
+            return mDevicePolicyManagerInternal;
         }
 
         @Override

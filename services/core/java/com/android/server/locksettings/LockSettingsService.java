@@ -71,7 +71,6 @@ import android.app.RemoteLockscreenValidationResult;
 import android.app.RemoteLockscreenValidationSession;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
-import android.app.admin.DeviceStateCache;
 import android.app.admin.PasswordMetrics;
 import android.app.supervision.SupervisionManagerInternal;
 import android.app.trust.IStrongAuthTracker;
@@ -592,8 +591,8 @@ public class LockSettingsService extends ILockSettings.Stub {
             return (DevicePolicyManager) mContext.getSystemService(Context.DEVICE_POLICY_SERVICE);
         }
 
-        public DeviceStateCache getDeviceStateCache() {
-            return DeviceStateCache.getInstance();
+        public DevicePolicyManagerInternal getDevicePolicyManagerInternal() {
+            return LocalServices.getService(DevicePolicyManagerInternal.class);
         }
 
         public RecoverableKeyStoreManager getRecoverableKeyStoreManager() {
@@ -3978,7 +3977,7 @@ public class LockSettingsService extends ILockSettings.Stub {
 
         final long identity = Binder.clearCallingIdentity();
         try {
-            if (mInjector.getDeviceStateCache().isUserOrganizationManaged(userId)) {
+            if (mInjector.getDevicePolicyManagerInternal().isUserOrganizationManaged(userId)) {
                 Slog.i(TAG, "Organization managed users can have escrow token");
                 return;
             }
@@ -3993,7 +3992,7 @@ public class LockSettingsService extends ILockSettings.Stub {
         // If the device is yet to be provisioned (still in SUW), there is still
         // a chance that Device Owner will be set on the device later, so postpone
         // disabling escrow token for now.
-        if (!mInjector.getDeviceStateCache().isDeviceProvisioned()) {
+        if (!mInjector.getDevicePolicyManagerInternal().isDeviceProvisioned()) {
             Slog.i(TAG, "Postpone disabling escrow tokens until device is provisioned");
             return;
         }
