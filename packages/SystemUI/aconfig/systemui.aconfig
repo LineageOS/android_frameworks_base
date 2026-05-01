@@ -1254,6 +1254,16 @@ flag {
 }
 
 flag {
+    name: "power_menu_animate_blur_radius"
+    namespace: "systemui"
+    description: "Animate blur radius for power menu from shade"
+    bug: "508597119"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "privacy_indicator_oobe_hide"
     namespace: "systemui"
     description: "Hide the privacy indicator (VC panel) during OOBE setup flow."
