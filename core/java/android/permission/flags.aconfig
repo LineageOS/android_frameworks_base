@@ -749,3 +749,11 @@ flag {
     description: "Enable setting a test allowlist provider in CTS"
     bug: "499321561"
 }
+
+flag {
+    name: "execute_app_functions_known_signer_enabled"
+    namespace: "permissions"
+    description: "Enable knownSigner protection level for EXECUTE_APP_FUNCTIONS permission"
+    bug: "507967118"
+}
+
