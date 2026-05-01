@@ -1038,12 +1038,18 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
-     * Attempts to exit the blocked state when the session is blocked for any reason. This should
-     * be called when the user explicitly chooses to end their control of the session.
+     * Attempts to resume the session when it is blocked or suspended.
+     *
+     * <p>If the user is interacting with the session through the interactive mirror view to
+     * resolve the blockage for session, this should be called when the user explicitly chooses
+     * to end their control of the session.
+     *
+     * <p>This should also be called to regain control of the session when needed if the session
+     * was previously suspended using {@link #notifySuspend()}.
      */
-    public void requestUnblock() {
+    public void requestResume() {
         try {
-            mSession.requestUnblock();
+            mSession.requestResume();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1063,8 +1069,8 @@ public final class ComputerControlSession implements AutoCloseable {
      * launch a new application mid-way through the session or to unblock itself from unexpected
      * app launches on the CC display. We send the package name of the blocking package in
      * {@link LifecycleCallback#onBlocked(int, String)}, which the caller can add to target package
-     * list and subsequently call {@link #requestUnblock()} to unblock itself to continue automating
-     * the newly opened application.</p>
+     * list and subsequently call {@link #requestResume()} to resume automation of the newly opened
+     * application.</p>
      *
      * <p>If the user approves the request, all the specified package names will be added to the
      * session. If the user denies the request for any of the packages, none of the package names

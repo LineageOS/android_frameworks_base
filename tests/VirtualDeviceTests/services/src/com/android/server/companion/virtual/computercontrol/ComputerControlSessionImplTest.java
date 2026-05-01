@@ -1127,7 +1127,7 @@ public class ComputerControlSessionImplTest {
                 .onClosed(eq(CLOSE_REASON_SESSION_TIMED_OUT));
 
         // Exit blocked state, which should resume the timer.
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         // Verify that the session does time out after being resumed.
@@ -1353,7 +1353,7 @@ public class ComputerControlSessionImplTest {
 
         verify(mLifecycleCallback, never()).onActive();
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback).onActive();
@@ -1426,7 +1426,7 @@ public class ComputerControlSessionImplTest {
                 TEST_COMPONENT.getPackageName());
         clearInvocations(mLifecycleCallback);
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback).onActive();
@@ -1482,7 +1482,7 @@ public class ComputerControlSessionImplTest {
 
         verify(mLifecycleCallback, never()).onActive();
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback).onActive();
@@ -1507,7 +1507,7 @@ public class ComputerControlSessionImplTest {
 
         verifyNoInteractions(mLifecycleCallback);
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback, never()).onActive();
@@ -1530,7 +1530,7 @@ public class ComputerControlSessionImplTest {
                 mUserHandle);
         waitForIdle();
         verifyNoInteractions(mLifecycleCallback);
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH,
                 UNDECLARED_TARGET_PACKAGE);
@@ -1539,7 +1539,7 @@ public class ComputerControlSessionImplTest {
         // Unblock secure window, should remain blocked.
         activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
         waitForIdle();
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
         verifyNoInteractions(mLifecycleCallback);
 
@@ -1548,7 +1548,7 @@ public class ComputerControlSessionImplTest {
         waitForIdle();
         verify(mLifecycleCallback, never()).onActive();
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback).onActive();
@@ -1572,7 +1572,7 @@ public class ComputerControlSessionImplTest {
         activityListener.onSecureWindowShown(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
         waitForIdle();
         // onBlocked should not be called again.
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
         verifyNoInteractions(mLifecycleCallback);
 
@@ -1580,7 +1580,7 @@ public class ComputerControlSessionImplTest {
         activityListener.onTopActivityChanged(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, USER_ID);
         waitForIdle();
         verifyNoInteractions(mLifecycleCallback);
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SECURE_CONTENT, TARGET_PACKAGE_1);
         clearInvocations(mLifecycleCallback);
@@ -1590,32 +1590,32 @@ public class ComputerControlSessionImplTest {
         waitForIdle();
         verify(mLifecycleCallback, never()).onActive();
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback).onActive();
     }
 
     @Test
-    public void requestUnblock_whenNotBlocked_doesNothing() throws RemoteException {
+    public void requestResume_whenNotBlocked_doesNothing() throws RemoteException {
         createComputerControlSession(mDefaultParams);
         clearInvocations(mLifecycleCallback);
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback, never()).onActive();
     }
 
     @Test
-    public void requestUnblock_exitsCallerInitiatedBlock() throws RemoteException {
+    public void requestResume_exitsCallerInitiatedBlock() throws RemoteException {
         createComputerControlSession(mDefaultParams);
         mSession.notifyBlocked();
         waitForIdle();
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_CALLER_INITIATED, null);
         clearInvocations(mLifecycleCallback);
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback).onActive();
@@ -1642,7 +1642,7 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    public void requestUnblock_afterNotifySuspend_returnsToActive() throws RemoteException {
+    public void requestResume_afterNotifySuspend_returnsToActive() throws RemoteException {
         createComputerControlSession(mDefaultParams);
 
         mSession.notifySuspend();
@@ -1650,7 +1650,7 @@ public class ComputerControlSessionImplTest {
         verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SUSPENDED, null);
         clearInvocations(mLifecycleCallback);
 
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mLifecycleCallback).onActive();
@@ -1867,7 +1867,7 @@ public class ComputerControlSessionImplTest {
                     IInteractionResultReceiver.Result.FAILED);
             clearInvocations(mInteractionResultReceiver);
         }
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         clearInvocations(mWindowManagerInternal);
@@ -2174,7 +2174,7 @@ public class ComputerControlSessionImplTest {
 
         activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
         waitForIdle();
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mVirtualDevice).wakeUp();
@@ -2451,7 +2451,7 @@ public class ComputerControlSessionImplTest {
             mirror.setInteractive(true);
             clearInvocations(mTransaction);
         }
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.ALL));
@@ -2472,7 +2472,7 @@ public class ComputerControlSessionImplTest {
             verify(mWindowManagerInternal).setFocusedA11yEmbeddedConnectionReceiverOnDisplay(
                     eq(VIRTUAL_DISPLAY_ID), eq(mA11yEmbeddedConnectionReceiver));
         }
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         verify(mWindowManagerInternal).setFocusedA11yEmbeddedConnectionReceiverOnDisplay(
@@ -2496,7 +2496,7 @@ public class ComputerControlSessionImplTest {
             verify(mVirtualDevice).setDisplayImePolicy(
                     eq(VIRTUAL_DISPLAY_ID), eq(WindowManager.DISPLAY_IME_POLICY_FALLBACK_DISPLAY));
         }
-        mSession.requestUnblock();
+        mSession.requestResume();
         waitForIdle();
 
         // Verifies that the IME policy is reverted to HIDE when the session becomes active
