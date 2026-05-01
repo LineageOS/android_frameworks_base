@@ -57,6 +57,7 @@ import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORT
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.media.MediaRoute2Info;
 import android.media.MediaRoute2ProviderService;
 import android.media.MediaRouter2;
 import android.media.RouteListingPreference;
@@ -84,14 +85,69 @@ import java.util.Map;
  * @hide
  */
 final class MediaRouterMetricLogger {
+    /**
+     * The event type is unspecified.
+     *
+     * <p>This is a fallback value, and should be used to log events.
+     */
     public static final int EVENT_TYPE_UNSPECIFIED = 0;
+
+    /**
+     * Used for events associated with the creation of a {@link RoutingSessionInfo}.
+     *
+     * <p>Session creation occurs during an out-of-session transfer, when an app attempts to start
+     * routing media to a route that is not among the current session's {@link
+     * RoutingSessionInfo#getTransferableRoutes() transferable routes}. This is in contrast to
+     * {@link #EVENT_TYPE_TRANSFER_TO_ROUTE}, which represents an in-session transfer (which
+     * requires a transferrable route). For example, this is the type of event logged when a remote
+     * routing session is requested.
+     */
     public static final int EVENT_TYPE_CREATE_SESSION = 1;
+
+    /**
+     * Used for events associated with the creation of a {@link
+     * MediaRoute2Info#supportsPrivilegedRoutingTypes privileged} routing session.
+     *
+     * <p>For example, see {@link MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION}.
+     */
     public static final int EVENT_TYPE_CREATE_SYSTEM_ROUTING_SESSION = 2;
+
+    /** Used for events associated with the release (or stopping) of an existing routing session. */
     public static final int EVENT_TYPE_RELEASE_SESSION = 3;
+
+    /**
+     * Used for events associated with the {link RoutingSessionInfo#getSelectableRoutes() selection}
+     * of a route.
+     *
+     * <p>Note that route selection is the operation through which a route is added to a group of
+     * selected devices. This is often confused with transfers, where playback routing changes. See
+     * {@link #EVENT_TYPE_CREATE_SESSION} and {@link #EVENT_TYPE_TRANSFER_TO_ROUTE}.
+     */
     public static final int EVENT_TYPE_SELECT_ROUTE = 4;
+
+    /**
+     * Used for events associated with the {link RoutingSessionInfo#getSelectableRoutes()
+     * deselection} of a route.
+     *
+     * <p>Note that route deselection is the operation through which a route is removed from a group
+     * of selected devices. Not to be confused with {@link #EVENT_TYPE_RELEASE_SESSION}.
+     */
     public static final int EVENT_TYPE_DESELECT_ROUTE = 5;
+
+    /**
+     * Used for events associated with routing session {@link
+     * RoutingSessionInfo#getTransferableRoutes() transfers}.
+     *
+     * <p>This occurs during an in-session transfer, when the requested route is among the current
+     * session's transferable routes. This is in contrast to {@link #EVENT_TYPE_CREATE_SESSION},
+     * which creates a completely new session for an out-of-session transfer.
+     */
     public static final int EVENT_TYPE_TRANSFER_TO_ROUTE = 6;
+
+    /** Used when scanning for routes starts. */
     public static final int EVENT_TYPE_SCANNING_STARTED = 7;
+
+    /** Used when scanning for routes stops. */
     public static final int EVENT_TYPE_SCANNING_STOPPED = 8;
 
     @IntDef(
