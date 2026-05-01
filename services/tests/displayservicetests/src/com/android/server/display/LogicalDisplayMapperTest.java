@@ -1796,6 +1796,7 @@ public class LogicalDisplayMapperTest {
         verify(mListenerMock).onDisplaysChangedLocked();
     }
 
+    // TODO(b/377856043): Remove this test once display_event_controller_enabled is enabled.
     @Test
     public void testUpdateLogicalDisplay_multipleProperties_displaysChangedListenerIsInvokedOnce() {
         initLogicalDisplayMapper();
@@ -1818,6 +1819,7 @@ public class LogicalDisplayMapperTest {
         verify(mListenerMock).onDisplaysChangedLocked();
     }
 
+    // TODO(b/377856043): Remove this test once display_event_controller_enabled is enabled.
     @Test
     public void testUpdateLogicalDisplay_refreshRateChanged_displaysChangedListenerIsNotInvoked() {
         initLogicalDisplayMapper();
@@ -1839,6 +1841,7 @@ public class LogicalDisplayMapperTest {
         verify(mListenerMock, never()).onDisplaysChangedLocked();
     }
 
+    // TODO(b/377856043): Remove this test once display_event_controller_enabled is enabled.
     @Test
     @RequiresFlagsEnabled({Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING,
             Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT})
@@ -1887,6 +1890,7 @@ public class LogicalDisplayMapperTest {
         assertThat(capturedMask).isEqualTo(expectedMask);
     }
 
+    // TODO(b/377856043): Remove this test once display_event_controller_enabled is enabled.
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
     public void testUpdateLogicalDisplays_multipleDisplaysChange_sendsDisplayCentricEvents() {

@@ -18,9 +18,31 @@ package com.android.server.display;
 
 /** Represents {@link DisplayGroup} events. */
 final class DisplayGroupEvent {
+    public static final int DISPLAY_GROUP_EVENT_NONE = 0;
     public static final int DISPLAY_GROUP_EVENT_ADDED = 1;
     public static final int DISPLAY_GROUP_EVENT_CHANGED = 2;
     public static final int DISPLAY_GROUP_EVENT_REMOVED = 3;
+
+    /** Returns the event for display group changes. */
+    public static int forDisplayGroup(
+            DisplayGroup group, boolean wasPreviouslyUpdated, int previousChangeCount) {
+        final int changeCount = group.getChangeCountLocked();
+        // The group is empty and needs to be removed.
+        if (group.isEmptyLocked()) {
+            if (wasPreviouslyUpdated) {
+                // Only send removed event if the group was notified before.
+                return DISPLAY_GROUP_EVENT_REMOVED;
+            }
+        // The group was never notified before.
+        } else if (!wasPreviouslyUpdated) {
+            return DISPLAY_GROUP_EVENT_ADDED;
+        // The change count is the only thing that is notified as changed event.
+        } else if (previousChangeCount != changeCount) {
+            return DISPLAY_GROUP_EVENT_CHANGED;
+        }
+        // No event is needed for this group.
+        return DISPLAY_GROUP_EVENT_NONE;
+    }
 
     private DisplayGroupEvent() {}
 }
