@@ -36,8 +36,6 @@ import com.android.systemui.bouncer.ui.viewmodel.pinBouncerViewModelFactory
 import com.android.systemui.haptics.msdl.bouncerHapticPlayer
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,7 +50,7 @@ class PinBouncerTest : SysuiTestCase() {
 
     private val viewModel =
         kosmos.pinBouncerViewModelFactory.create(
-            isInputEnabled = MutableStateFlow(true).asStateFlow(),
+            isInputEnabled = { true },
             onIntentionalUserInput = {},
             authenticationMethod = AuthenticationMethodModel.Pin,
             bouncerHapticPlayer = kosmos.bouncerHapticPlayer,

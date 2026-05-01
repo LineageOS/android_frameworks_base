@@ -23,6 +23,9 @@ import android.platform.test.annotations.EnableFlags
 import android.text.ShowSecretsSetting
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
@@ -60,7 +63,6 @@ import com.google.common.truth.Truth.assertThat
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.MutableStateFlow
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges
 import org.junit.Before
 import org.junit.Rule
@@ -78,12 +80,12 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
     @get:Rule val compatChangeRule = PlatformCompatChangeRule()
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val isInputEnabled = MutableStateFlow(true)
+    private var isInputEnabled: Boolean by mutableStateOf(true)
     private val onIntentionalUserInputMock: () -> Unit = mock()
 
     private val underTest by lazy {
         kosmos.passwordBouncerViewModelFactory.create(
-            isInputEnabled = isInputEnabled,
+            isInputEnabled = { isInputEnabled },
             onIntentionalUserInput = onIntentionalUserInputMock,
             bouncerHapticPlayer = kosmos.bouncerHapticPlayer,
         )
@@ -194,55 +196,47 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
 
     @Test
     fun isTextFieldFocusRequested_initiallyTrue() =
-        kosmos.runTest {
-            val isTextFieldFocusRequested by collectLastValue(underTest.isTextFieldFocusRequested)
-            assertThat(isTextFieldFocusRequested).isTrue()
-        }
+        kosmos.runTest { assertThat(underTest.isTextFieldFocusRequested).isTrue() }
 
     @Test
     fun isTextFieldFocusRequested_focusGained_becomesFalse() =
         kosmos.runTest {
-            val isTextFieldFocusRequested by collectLastValue(underTest.isTextFieldFocusRequested)
-
             underTest.onTextFieldFocusChanged(isFocused = true)
 
-            assertThat(isTextFieldFocusRequested).isFalse()
+            assertThat(underTest.isTextFieldFocusRequested).isFalse()
         }
 
     @Test
     fun isTextFieldFocusRequested_focusLost_becomesTrue() =
         kosmos.runTest {
-            val isTextFieldFocusRequested by collectLastValue(underTest.isTextFieldFocusRequested)
             underTest.onTextFieldFocusChanged(isFocused = true)
 
             underTest.onTextFieldFocusChanged(isFocused = false)
 
-            assertThat(isTextFieldFocusRequested).isTrue()
+            assertThat(underTest.isTextFieldFocusRequested).isTrue()
         }
 
     @Test
     fun isTextFieldFocusRequested_focusLostWhileLockedOut_staysFalse() =
         kosmos.runTest {
-            val isTextFieldFocusRequested by collectLastValue(underTest.isTextFieldFocusRequested)
             underTest.onTextFieldFocusChanged(isFocused = true)
             setLockout(true)
 
             underTest.onTextFieldFocusChanged(isFocused = false)
 
-            assertThat(isTextFieldFocusRequested).isFalse()
+            assertThat(underTest.isTextFieldFocusRequested).isFalse()
         }
 
     @Test
     fun isTextFieldFocusRequested_lockoutCountdownEnds_becomesTrue() =
         kosmos.runTest {
-            val isTextFieldFocusRequested by collectLastValue(underTest.isTextFieldFocusRequested)
             underTest.onTextFieldFocusChanged(isFocused = true)
             setLockout(true)
             underTest.onTextFieldFocusChanged(isFocused = false)
 
             setLockout(false)
 
-            assertThat(isTextFieldFocusRequested).isTrue()
+            assertThat(underTest.isTextFieldFocusRequested).isTrue()
         }
 
     @Test
@@ -298,7 +292,6 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
     fun afterSuccessfulAuthentication_focusIsNotRequested() =
         kosmos.runTest {
             val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
-            val textInputFocusRequested by collectLastValue(underTest.isTextFieldFocusRequested)
             lockDeviceAndOpenPasswordBouncer()
 
             // remove focus from text field
@@ -306,14 +299,14 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
             runCurrent()
 
             // focus should be requested
-            assertThat(textInputFocusRequested).isTrue()
+            assertThat(underTest.isTextFieldFocusRequested).isTrue()
 
             // simulate text field getting focus
             underTest.onTextFieldFocusChanged(true)
             runCurrent()
 
             // focus should not be requested anymore
-            assertThat(textInputFocusRequested).isFalse()
+            assertThat(underTest.isTextFieldFocusRequested).isFalse()
 
             // authenticate successfully.
             underTest.textFieldState.setTextAndPlaceCursorAtEnd("password")
@@ -326,7 +319,7 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
             underTest.onTextFieldFocusChanged(false)
             runCurrent()
             // focus should not be requested again
-            assertThat(textInputFocusRequested).isFalse()
+            assertThat(underTest.isTextFieldFocusRequested).isFalse()
         }
 
     @Test
@@ -513,7 +506,7 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
         } else {
             fakeAuthenticationRepository.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED)
         }
-        isInputEnabled.value = !isLockedOut
+        isInputEnabled = !isLockedOut
 
         runCurrent()
     }

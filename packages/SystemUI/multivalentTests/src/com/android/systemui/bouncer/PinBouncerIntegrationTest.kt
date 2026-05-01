@@ -74,11 +74,8 @@ class PinBouncerIntegrationTest : SysuiTestCase() {
     fun enterFiveWrongPins_showsLockoutMessageAndDisablesInput() =
         kosmos.runTest {
             val message by collectLastValue(bouncerMessageViewModel.message)
-            val isInputEnabled by
-                collectLastValue(
-                    bouncerOverlayContentViewModel.authMethodViewModel!!.isInputEnabled
-                )
-            assertThat(isInputEnabled).isTrue()
+            assertThat(bouncerOverlayContentViewModel.authMethodViewModel!!.isInputEnabled())
+                .isEqualTo(true)
 
             repeat(FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT) { times ->
                 enterPin(FakeAuthenticationRepository.WRONG_PIN + times)
@@ -90,7 +87,8 @@ class PinBouncerIntegrationTest : SysuiTestCase() {
                 .contains(
                     resString(com.android.internal.R.string.config_lockscreenLockoutShortlink)
                 )
-            assertThat(isInputEnabled).isFalse()
+            assertThat(bouncerOverlayContentViewModel.authMethodViewModel!!.isInputEnabled())
+                .isEqualTo(false)
         }
 
     /** Enters the given PIN in the bouncer UI, defaulting to the correct one. */

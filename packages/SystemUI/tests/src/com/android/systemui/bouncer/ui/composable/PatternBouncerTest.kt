@@ -31,8 +31,6 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.motion.createSysUiComposeMotionTestRule
 import com.android.systemui.testKosmos
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +55,7 @@ class PatternBouncerTest : SysuiTestCase() {
 
     private val viewModel =
         kosmos.patternBouncerViewModelFactory.create(
-            isInputEnabled = MutableStateFlow(true).asStateFlow(),
+            isInputEnabled = { true },
             onIntentionalUserInput = {},
             bouncerHapticPlayer = kosmos.bouncerHapticPlayer,
         )

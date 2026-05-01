@@ -41,8 +41,6 @@ import com.android.systemui.testKosmos
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,7 +58,7 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
 
     private val underTest =
         kosmos.patternBouncerViewModelFactory.create(
-            isInputEnabled = MutableStateFlow(true).asStateFlow(),
+            isInputEnabled = { true },
             onIntentionalUserInput = onIntentionalUserInputMock,
             bouncerHapticPlayer = kosmos.bouncerHapticPlayer,
         )

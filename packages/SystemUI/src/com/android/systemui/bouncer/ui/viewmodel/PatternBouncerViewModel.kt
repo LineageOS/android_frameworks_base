@@ -50,7 +50,7 @@ constructor(
     private val applicationContext: Context,
     interactor: BouncerInteractor,
     @Assisted bouncerHapticPlayer: BouncerHapticPlayer,
-    @Assisted isInputEnabled: StateFlow<Boolean>,
+    @Assisted isInputEnabled: () -> Boolean,
     @Assisted private val onIntentionalUserInput: () -> Unit,
     a11yInteractor: AccessibilityInteractor,
 ) :
@@ -246,7 +246,7 @@ constructor(
     interface Factory {
         fun create(
             bouncerHapticPlayer: BouncerHapticPlayer,
-            isInputEnabled: StateFlow<Boolean>,
+            isInputEnabled: () -> Boolean,
             onIntentionalUserInput: () -> Unit,
         ): PatternBouncerViewModel
     }

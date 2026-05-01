@@ -25,6 +25,8 @@ import android.security.Flags.secureLockDevice
 import android.security.Flags.secureLockDeviceFlexiglass
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEvent
@@ -214,8 +216,8 @@ constructor(
                 ),
             )
 
-    private val _isInputEnabled = MutableStateFlow(authenticationInteractor.lockoutEndTime == null)
-    private val isInputEnabled: StateFlow<Boolean> = _isInputEnabled.asStateFlow()
+    private var isInputEnabled: Boolean by
+        mutableStateOf(authenticationInteractor.lockoutEndTime == null)
 
     private val authenticationMethod: AuthenticationMethodModel? by
         authenticationInteractor.authenticationMethod
@@ -354,7 +356,7 @@ constructor(
             launch {
                 message.isLockoutMessagePresent
                     .map { lockoutMessagePresent -> !lockoutMessagePresent }
-                    .collect { _isInputEnabled.value = it }
+                    .collect { isInputEnabled = it }
             }
 
             awaitCancellation()
@@ -377,26 +379,26 @@ constructor(
                 pinViewModelFactory.create(
                     authenticationMethod = authenticationMethod,
                     onIntentionalUserInput = ::onIntentionalUserInput,
-                    isInputEnabled = isInputEnabled,
+                    isInputEnabled = { isInputEnabled },
                     bouncerHapticPlayer = bouncerHapticPlayer,
                 )
             is AuthenticationMethodModel.Sim ->
                 pinViewModelFactory.create(
                     authenticationMethod = authenticationMethod,
                     onIntentionalUserInput = ::onIntentionalUserInput,
-                    isInputEnabled = isInputEnabled,
+                    isInputEnabled = { isInputEnabled },
                     bouncerHapticPlayer = bouncerHapticPlayer,
                 )
             is AuthenticationMethodModel.Password ->
                 passwordViewModelFactory.create(
                     onIntentionalUserInput = ::onIntentionalUserInput,
-                    isInputEnabled = isInputEnabled,
+                    isInputEnabled = { isInputEnabled },
                     bouncerHapticPlayer = bouncerHapticPlayer,
                 )
             is AuthenticationMethodModel.Pattern ->
                 patternViewModelFactory.create(
                     onIntentionalUserInput = ::onIntentionalUserInput,
-                    isInputEnabled = isInputEnabled,
+                    isInputEnabled = { isInputEnabled },
                     bouncerHapticPlayer = bouncerHapticPlayer,
                 )
             else -> null

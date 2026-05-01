@@ -100,7 +100,6 @@ import kotlinx.coroutines.launch
 /** Renders the PIN button pad. */
 @Composable
 fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifier = Modifier) {
-    val isInputEnabled: Boolean by viewModel.isInputEnabled.collectAsStateWithLifecycle()
     val confirmButtonAppearance by viewModel.confirmButtonAppearance.collectAsStateWithLifecycle()
     val isDigitButtonAnimationEnabled: Boolean by
         viewModel.isDigitButtonAnimationEnabled.collectAsStateWithLifecycle()
@@ -138,7 +137,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
         repeat(9) { index ->
             DigitButton(
                 digit = index + 1,
-                isInputEnabled = isInputEnabled,
+                isInputEnabled = viewModel.isInputEnabled(),
                 onClicked = { digit ->
                     sendAccessibilityEvent(
                         view = view,
@@ -170,7 +169,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                     contentDescription =
                         ContentDescription.Resource(R.string.keyboardview_keycode_delete),
                 ),
-            isInputEnabled = isInputEnabled,
+            isInputEnabled = viewModel.isInputEnabled(),
             onClicked = {
                 if (viewModel.enteredPinLength > 0) {
                     sendAccessibilityEvent(
@@ -209,7 +208,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
 
         DigitButton(
             digit = 0,
-            isInputEnabled = isInputEnabled,
+            isInputEnabled = viewModel.isInputEnabled(),
             onClicked = {
                 sendAccessibilityEvent(view = view, accessibilityManager = accessibilityManager) {
                     PinAccessibilityEvent.DigitAdded(
@@ -232,7 +231,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                     contentDescription =
                         ContentDescription.Resource(R.string.keyboardview_keycode_enter),
                 ),
-            isInputEnabled = isInputEnabled,
+            isInputEnabled = viewModel.isInputEnabled(),
             onClicked = viewModel::onAuthenticateButtonClicked,
             onPointerDown = { viewModel.onDown() },
             appearance = confirmButtonAppearance,
@@ -585,7 +584,7 @@ private fun Modifier.pinPadButtonInput(
  */
 @Composable
 private fun RequestFocus(focusRequester: FocusRequester, viewModel: PinBouncerViewModel) {
-    val isFocusRequested by viewModel.isFocusRequested.collectAsStateWithLifecycle()
+    val isFocusRequested = viewModel.isFocusRequested
     LaunchedEffect(isFocusRequested) {
         if (isFocusRequested) {
             focusRequester.requestFocus()

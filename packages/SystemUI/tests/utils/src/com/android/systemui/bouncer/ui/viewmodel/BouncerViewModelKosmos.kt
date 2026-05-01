@@ -43,7 +43,6 @@ import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.android.systemui.user.domain.interactor.userLogoutInteractor
 import com.android.systemui.user.ui.viewmodel.userSwitcherViewModel
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
-import kotlinx.coroutines.flow.StateFlow
 
 val Kosmos.bouncerUserActionsViewModel by Fixture { BouncerUserActionsViewModel() }
 
@@ -93,7 +92,7 @@ val Kosmos.bouncerOverlayContentViewModelFactory by Fixture {
 val Kosmos.pinBouncerViewModelFactory by Fixture {
     object : PinBouncerViewModel.Factory {
         override fun create(
-            isInputEnabled: StateFlow<Boolean>,
+            isInputEnabled: () -> Boolean,
             onIntentionalUserInput: () -> Unit,
             authenticationMethod: AuthenticationMethodModel,
             bouncerHapticPlayer: BouncerHapticPlayer,
@@ -116,7 +115,7 @@ val Kosmos.patternBouncerViewModelFactory by Fixture {
     object : PatternBouncerViewModel.Factory {
         override fun create(
             bouncerHapticPlayer: BouncerHapticPlayer,
-            isInputEnabled: StateFlow<Boolean>,
+            isInputEnabled: () -> Boolean,
             onIntentionalUserInput: () -> Unit,
         ): PatternBouncerViewModel {
             return PatternBouncerViewModel(
@@ -134,7 +133,7 @@ val Kosmos.patternBouncerViewModelFactory by Fixture {
 val Kosmos.passwordBouncerViewModelFactory by Fixture {
     object : PasswordBouncerViewModel.Factory {
         override fun create(
-            isInputEnabled: StateFlow<Boolean>,
+            isInputEnabled: () -> Boolean,
             onIntentionalUserInput: () -> Unit,
             bouncerHapticPlayer: BouncerHapticPlayer,
         ): PasswordBouncerViewModel {
