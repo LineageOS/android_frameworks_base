@@ -263,7 +263,7 @@ public class RavenwoodErrorHandler {
         } catch (Throwable th) {
             var desc = String.format("Detected %s on looper thread %s", th.getClass().getName(),
                     Thread.currentThread());
-            Log.e(TAG, desc);
+            Log.e(TAG, desc, th);
 
             if (RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()) {
                 // Once a MessageQueue has an unhandled exception, the entire MessageQueue may be
