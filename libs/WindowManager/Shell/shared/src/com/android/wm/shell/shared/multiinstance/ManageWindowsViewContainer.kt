@@ -24,6 +24,7 @@ import android.annotation.ColorInt
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.PorterDuff
 import android.graphics.drawable.GradientDrawable
@@ -133,6 +134,26 @@ abstract class ManageWindowsViewContainer(
         private val menuBaseView: LinearLayout =
             LinearLayout(context).apply { id = R.id.manage_windows_menu_container }
 
+        /**
+         * Returns a ColorStateList for the border around the icon buttons.
+         * The border will be set when the button is focused or hovered, and transparent
+         * otherwise.
+         */
+        private val borderColorStateList: ColorStateList by lazy {
+            ColorStateList(
+                arrayOf(
+                    intArrayOf(android.R.attr.state_focused),
+                    intArrayOf(android.R.attr.state_hovered),
+                    intArrayOf(),
+                ),
+                intArrayOf(
+                    context.getColor(com.android.internal.R.color.materialColorSecondary),
+                    context.getColor(com.android.internal.R.color.materialColorPrimary),
+                    Color.TRANSPARENT,
+                ),
+            )
+        }
+
         var scrollableMenuHeight = 0
         var menuWidth = 0
         var onIconClickListener: ((Int) -> Unit)? = null
@@ -234,17 +255,17 @@ abstract class ManageWindowsViewContainer(
             val instanceIconWidth = getDimensionPixelSize(ICON_WIDTH_DP)
             val iconRadius = getDimensionPixelSize(ICON_RADIUS_DP)
             val iconMargin = getDimensionPixelSize(ICON_MARGIN_DP)
-            // Focus border properties
-            val primaryColor = context.getColor(com.android.internal.R.color.materialColorPrimary)
-            val hoverBorderWidth = getDimensionPixelSize(ICON_HOVER_BORDER_WIDTH_DP).toInt()
-            val hoverBorderRadius = getDimensionPixelSize(ICON_RADIUS_DP + ICON_HOVER_BORDER_GAP_DP)
-            val hoverBorderGap = getDimensionPixelSize(ICON_HOVER_BORDER_GAP_DP).toInt()
+            val borderWidth = getDimensionPixelSize(ICON_HOVER_BORDER_WIDTH_DP).toInt()
+            val borderRadius = getDimensionPixelSize(ICON_RADIUS_DP + ICON_HOVER_BORDER_GAP_DP)
+            val borderGap = getDimensionPixelSize(ICON_HOVER_BORDER_GAP_DP).toInt()
             // Close button properties
             val closeIconSize = getDimensionPixelSize(CLOSE_ICON_SIZE_DP).toInt()
             val closeIconPadding = getDimensionPixelSize(CLOSE_ICON_PADDING_DP).toInt()
             val closeIconMargin =
-                getDimensionPixelSize(CLOSE_ICON_MARGIN_DP +
-                    ICON_HOVER_BORDER_GAP_DP + ICON_HOVER_BORDER_WIDTH_DP).toInt()
+                getDimensionPixelSize(
+                    CLOSE_ICON_MARGIN_DP +
+                            ICON_HOVER_BORDER_GAP_DP + ICON_HOVER_BORDER_WIDTH_DP
+                ).toInt()
             val closeIconBackgroundColor =
                 context.getColor(com.android.internal.R.color.system_primary_light)
             val iconColor = context.getColor(com.android.internal.R.color.system_on_primary_light)
@@ -279,10 +300,10 @@ abstract class ManageWindowsViewContainer(
                     instanceIconWidth,
                     instanceIconHeight,
                     iconMargin,
-                    primaryColor,
-                    hoverBorderWidth,
-                    hoverBorderRadius,
-                    hoverBorderGap,
+                    borderColorStateList,
+                    borderWidth,
+                    borderRadius,
+                    borderGap,
                     appSnapshotButton,
                     closeButton
                 )
@@ -368,15 +389,50 @@ abstract class ManageWindowsViewContainer(
             instanceIconWidth: Float,
             instanceIconHeight: Float,
             iconMargin: Float,
-            primaryColor: Int,
-            hoverBorderWidth: Int,
-            hoverBorderRadius: Float,
-            hoverBorderGap: Int,
+            borderColorStateList: ColorStateList,
+            borderWidth: Int,
+            borderRadius: Float,
+            borderGap: Int,
             appSnapshotButton: ImageView,
             closeButton: ImageView? = null
         ): FrameLayout {
-            val borderPadding = hoverBorderGap + hoverBorderWidth
-            val container = FrameLayout(context)
+            val container = FrameLayout(context).apply {
+                isFocusable = true
+                defaultFocusHighlightEnabled = false
+
+                val border = GradientDrawable()
+                border.setStroke(borderWidth, borderColorStateList)
+                border.cornerRadius = borderRadius
+                foreground = border
+            }
+            container.layoutParams = createContainerLayoutParams(
+                iconIndex,
+                instanceIconWidth,
+                instanceIconHeight,
+                iconMargin,
+                /*borderPadding = */ borderWidth + borderGap,
+            )
+
+            val imageLp = FrameLayout.LayoutParams(
+                instanceIconWidth.toInt(),
+                instanceIconHeight.toInt()
+            )
+            imageLp.gravity = Gravity.CENTER
+            container.addView(appSnapshotButton, imageLp)
+            if (closeButton != null) {
+                container.addView(closeButton)
+            }
+            container.setOnClickListener { onIconClickListener?.invoke(taskId) }
+            return container
+        }
+
+        private fun createContainerLayoutParams(
+            iconIndex: Int,
+            instanceIconWidth: Float,
+            instanceIconHeight: Float,
+            iconMargin: Float,
+            borderPadding: Int
+        ): MarginLayoutParams {
             val containerLayout = MarginLayoutParams(
                 instanceIconWidth.toInt() + 2 * borderPadding,
                 instanceIconHeight.toInt() + 2 * borderPadding
@@ -392,26 +448,10 @@ abstract class ManageWindowsViewContainer(
             } else {
                 iconMargin.toInt() - 2 * borderPadding
             }
-            containerLayout.apply {
+            return containerLayout.apply {
                 marginStart = marginStartVal
                 topMargin = topMarginVal
             }
-            container.layoutParams = containerLayout
-
-            val imageLp = FrameLayout.LayoutParams(
-                instanceIconWidth.toInt(),
-                instanceIconHeight.toInt()
-            )
-            imageLp.gravity = Gravity.CENTER
-            container.addView(appSnapshotButton, imageLp)
-            if (closeButton != null) {
-                container.addView(closeButton)
-            }
-            container.setOnClickListener { onIconClickListener?.invoke(taskId) }
-            container.setOnHoverListener { v, event ->
-                onIconHover(v, event, hoverBorderWidth, hoverBorderRadius, primaryColor)
-            }
-            return container
         }
 
         private fun calculateScrollableMenuHeight(
@@ -460,32 +500,6 @@ abstract class ManageWindowsViewContainer(
                     newHeight.toInt(),
                 )
             }
-        }
-
-        /**
-         * Adds a hover effect to the icon by adding a border around it when the user hovers over
-         * the icon.
-         */
-        private fun onIconHover(
-            v: View,
-            event: MotionEvent,
-            hoverBorderWidth: Int,
-            hoverBorderRadius: Float,
-            primaryColor: Int
-        ): Boolean {
-            when (event.actionMasked) {
-                MotionEvent.ACTION_HOVER_ENTER -> {
-                    val border = GradientDrawable().apply {
-                        setStroke(hoverBorderWidth, primaryColor)
-                        cornerRadius = hoverBorderRadius
-                    }
-                    v.foreground = border
-                }
-                MotionEvent.ACTION_HOVER_EXIT -> {
-                    v.foreground = null
-                }
-            }
-            return false
         }
 
         /** Play the animation for opening the menu. */
