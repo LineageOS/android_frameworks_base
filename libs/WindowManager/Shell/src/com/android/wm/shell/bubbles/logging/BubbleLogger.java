@@ -101,6 +101,12 @@ public class BubbleLogger {
         @UiEvent(doc = "New bubble created from a hotseat icon menu.")
         BUBBLE_CREATED_FROM_HOTSEAT_ICON_MENU(2456),
 
+        @UiEvent(doc = "Bubble transitioned to fullscreen from the expanded view menu.")
+        BUBBLE_TRANSIT_TO_FULLSCREEN_MENU(2737),
+
+        @UiEvent(doc = "Bubble transitioned to fullscreen because it is invalid on phones.")
+        BUBBLE_TRANSIT_TO_FULLSCREEN_INVALID_ON_PHONE(2742),
+
         // endregion
 
         // region bubble bar events
@@ -230,6 +236,18 @@ public class BubbleLogger {
 
         @UiEvent(doc = "New bubble created from a hotseat icon menu.")
         BUBBLE_BAR_CREATED_FROM_HOTSEAT_ICON_MENU(2457),
+
+        @UiEvent(doc = "Bubble created from fullscreen app handle menu.")
+        BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE(2738),
+
+        @UiEvent(doc = "Bubble transitioned to fullscreen by dragging the bubble icon.")
+        BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_ICON_DRAG(2739),
+
+        @UiEvent(doc = "Bubble transitioned to fullscreen by dragging the expanded view.")
+        BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_EXPANDED_VIEW_DRAG(2740),
+
+        @UiEvent(doc = "Bubble transitioned to fullscreen from the expanded view menu.")
+        BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_MENU(2741),
 
         // endregion
         ;
