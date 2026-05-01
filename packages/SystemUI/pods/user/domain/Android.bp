@@ -42,6 +42,7 @@ java_library {
     name: "com.android.systemui.user.domain_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.user.domain_api",
         "com.android.systemui.user.domain_main",
     ],
 }

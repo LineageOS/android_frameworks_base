@@ -44,6 +44,7 @@ java_library {
         "dagger2",
         "kotlinx_coroutines",
         "SystemUISharedLib",
+        "SystemUI-shared-utils",
     ],
     static_libs: [
         "com.android.systemui.statusbar.pipeline.airplane.data-api",
@@ -51,4 +52,5 @@ java_library {
     defaults: [
         "SystemUI_pod_defaults_impl",
     ],
+    strict_deps: "warning",
 }

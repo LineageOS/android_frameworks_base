@@ -27,8 +27,17 @@ android_library {
     ],
     libs: [
         // go/keep-sorted start
+        "PlatformComposeCore",
         "SystemUI-res",
+        "androidx.annotation_annotation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime-annotation",
         "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
         "com.android.systemui.common.ui.icons_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.shared_api",
@@ -42,14 +51,25 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "PlatformComposeCore",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
         "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
         "androidx.compose.ui_ui-util",
+        "androidx.lifecycle_lifecycle-common",
         "com.android.systemui.common.ui.icons_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.domain_api",
+        "com.android.systemui.qs.panels.shared_api",
         "com.android.systemui.qs.panels.ui_api",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
 }
@@ -58,6 +78,7 @@ java_library {
     name: "com.android.systemui.qs.panels.ui_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.qs.panels.ui_main",
     ],
 }
@@ -66,9 +87,16 @@ java_library {
     name: "com.android.systemui.qs.panels.ui_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.data_api",
+        "com.android.systemui.qs.panels.domain_api",
         "com.android.systemui.qs.panels.shared_api",
+        "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.qs.panels.ui_main",
+        "junit",
+        "kotlinx_coroutines",
     ],
 }
 
@@ -78,8 +106,13 @@ android_library {
     defaults: ["sysui_preview"],
     static_libs: [
         // go/keep-sorted start
+        "androidx.compose.foundation_foundation-layout",
         "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-unit",
+        "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.shared_api",
         "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.qs.panels.ui_main",

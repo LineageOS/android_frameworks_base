@@ -23,6 +23,7 @@ java_library {
     srcs: [
         "src/api/**/*.kt",
     ],
+    libs: ["kotlinx_coroutines"],
     static_libs: [
         "com.android.systemui.util.kotlin",
         "SystemUILogLib",

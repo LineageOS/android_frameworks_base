@@ -25,6 +25,8 @@ java_library {
     libs: [
         "androidx.compose.foundation_foundation",
         "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
         "androidx.compose.ui_ui-unit",
+        "kotlinx_coroutines",
     ],
 }

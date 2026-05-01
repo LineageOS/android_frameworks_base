@@ -42,6 +42,7 @@ java_library {
     name: "com.android.systemui.util.time_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.util.time_api",
         "com.android.systemui.util.time_main",
     ],
     visibility: [

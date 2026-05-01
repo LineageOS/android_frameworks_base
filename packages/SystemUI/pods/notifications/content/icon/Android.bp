@@ -43,6 +43,7 @@ java_library {
         "com.android.systemui.shade_api",
         "com.android.systemui.util.dimens_api",
         "com.android.systemui.util.time_api",
+        "com_android_systemui_flags_lib",
         "SystemUISharedLib",
         "SystemUILogLib",
         "SettingsLib",
@@ -59,6 +60,8 @@ java_library {
     name: "com.android.systemui.notifications.content.icon_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "SystemUISharedLib",
+        "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.content.icon_main",
     ],
     visibility: [
@@ -72,7 +75,11 @@ java_library {
     defaults: ["sysui_testlib"],
     srcs: ["src/test/**/*.kt"],
     static_libs: [
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
         "com.android.systemui.notifications.content.icon_main",
+        "com.android.systemui.util.time_api",
+        "junit",
     ],
 }
 

@@ -24,7 +24,9 @@ java_library {
     static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
         "PlatformComposeCore",
+        "androidx.annotation_annotation",
+        "androidx.compose.runtime_runtime-annotation",
         "androidx.compose.ui_ui-graphics",
-        "androidx.core_core-ktx",
+        "androidx.core_core",
     ],
 }

@@ -26,6 +26,7 @@ java_library {
         "com.android.systemui.log-api",
         "com.android.systemui.log.table-api",
         "SystemUILogLib",
+        "SystemUISharedLib",
     ],
 }
 
@@ -46,6 +47,7 @@ java_library {
     name: "com.android.systemui.dump_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.dump_api",
         "com.android.systemui.dump_main",
     ],
     visibility: [
@@ -58,8 +60,14 @@ java_library {
     name: "com.android.systemui.dump_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
         "com.android.systemui.dump_api",
         "com.android.systemui.dump_main",
+        "junit",
+        "mockito",
+        "SystemUILogLib",
+        "SystemUISharedLib",
     ],
 }
 

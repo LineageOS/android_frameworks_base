@@ -25,5 +25,6 @@ java_library {
     libs: [
         "PlatformComposeCore",
         "androidx.compose.material3_material3",
+        "androidx.compose.ui_ui-graphics",
     ],
 }

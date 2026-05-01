@@ -27,6 +27,7 @@ java_library {
     libs: [
         "androidx.compose.foundation_foundation",
         "com.android.systemui.lifecycle_api",
+        "androidx.compose.ui_ui",
     ],
 }
 
@@ -48,6 +49,11 @@ java_library {
         "androidx.compose.material3_material3",
         "androidx.compose.material_material-icons-core",
         "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
     ],
 }
 
@@ -55,6 +61,7 @@ java_library {
     name: "com.android.systemui.notifications.content.ui_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "com.android.systemui.notifications.content.ui_api",
         "com.android.systemui.notifications.content.ui_main",
     ],
 }
@@ -63,8 +70,24 @@ java_library {
     name: "com.android.systemui.notifications.content.ui_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "PlatformComposeCore",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material_material-icons-core",
+        "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-test",
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.content.ui_api",
         "com.android.systemui.notifications.content.ui_main",
+        "junit",
+        "mockito",
     ],
 }
