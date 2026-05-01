@@ -29,6 +29,8 @@ import javax.inject.Inject
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.time.TimeSource
+import kotlin.time.measureTimedValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -84,6 +86,8 @@ constructor(
             return
         }
 
+        val timeSource = TimeSource.Monotonic
+
         detectionJob =
             backgroundScope.launch {
                 cursorInteractor.cursorPositions
@@ -91,45 +95,72 @@ constructor(
                     .map { pos: CursorPosition ->
                         TimedPosition(pos, systemClock.currentTimeMillis())
                     }
-                    .scan(DetectionState()) { state, newTimedPos ->
-                        val currentTime = newTimedPos.timestamp
-                        val action = newTimedPos.pos.action
+                    // Construct a sliding window with the new position.
+                    .scan(DetectionState()) { state, newTimedPosRaw ->
+                        val (newState, duration) =
+                            timeSource.measureTimedValue {
+                                val currentTime = newTimedPosRaw.timestamp
+                                val action = newTimedPosRaw.pos.action
 
-                        val isIdleLongEnough =
-                            state.lastPositionTime != 0L &&
-                                currentTime - state.lastPositionTime >= IDLE_THRESHOLD_MS
+                                val isIdleLongEnough =
+                                    state.lastPositionTime != 0L &&
+                                        currentTime - state.lastPositionTime >= IDLE_THRESHOLD_MS
 
-                        var newIgnoreUntil = state.ignoreUntil
-                        if (isIdleLongEnough) {
-                            newIgnoreUntil = max(newIgnoreUntil, currentTime + WINDOW_SIZE_MS)
-                        }
-                        if (action == MotionEvent.ACTION_BUTTON_RELEASE) {
-                            newIgnoreUntil = max(newIgnoreUntil, currentTime + POST_CLICK_IGNORE_MS)
-                        }
+                                var newIgnoreUntil = state.ignoreUntil
+                                if (isIdleLongEnough) {
+                                    newIgnoreUntil =
+                                        max(newIgnoreUntil, currentTime + WINDOW_SIZE_MS)
+                                }
+                                if (action == MotionEvent.ACTION_BUTTON_RELEASE) {
+                                    newIgnoreUntil =
+                                        max(newIgnoreUntil, currentTime + POST_CLICK_IGNORE_MS)
+                                }
 
-                        val newRecentPositions =
-                            if (
-                                CLICK_OR_DRAG_ACTIONS.contains(action) ||
-                                    currentTime < newIgnoreUntil
-                            ) {
-                                emptyList()
-                            } else {
-                                (state.recentPositions.filter {
-                                    currentTime - it.timestamp <= WINDOW_SIZE_MS
-                                } + newTimedPos)
+                                // Calculate kinematics relative to the previous position.
+                                val lastTimedPos = state.recentPositions.lastOrNull()
+                                val newTimedPos =
+                                    processNewPosition(
+                                        newTimedPosRaw.pos,
+                                        currentTime,
+                                        lastTimedPos,
+                                    )
+
+                                val newRecentPositions =
+                                    if (
+                                        CLICK_OR_DRAG_ACTIONS.contains(action) ||
+                                            currentTime < newIgnoreUntil
+                                    ) {
+                                        emptyList()
+                                    } else {
+                                        (state.recentPositions.filter {
+                                            currentTime - it.timestamp <= WINDOW_SIZE_MS
+                                        } + newTimedPos)
+                                    }
+
+                                DetectionState(
+                                    lastPositionTime = currentTime,
+                                    ignoreUntil = newIgnoreUntil,
+                                    recentPositions = newRecentPositions,
+                                )
                             }
-
-                        DetectionState(
-                            lastPositionTime = currentTime,
-                            ignoreUntil = newIgnoreUntil,
-                            recentPositions = newRecentPositions,
-                        )
+                        Log.d(TAG, "Latency: window construction time: $duration")
+                        newState
                     }
+                    // Detect whether a shaking event occurred in the window.
                     .map { state ->
-                        val positions = state.recentPositions
-                        if (isCursorShaking(positions)) positions.last().pos.displayId else null
+                        val (displayId, duration) =
+                            timeSource.measureTimedValue {
+                                val positions = state.recentPositions
+                                if (isCursorShaking(positions)) positions.last().pos.displayId
+                                else null
+                            }
+                        Log.d(TAG, "Latency: detection time: $duration")
+                        displayId
                     }
+                    // De-duplicate states.
                     .distinctUntilChanged()
+                    // Skip the state change if a cooldown is still in effect after the last shake,
+                    // otherwise notify listeners.
                     .scan(CooldownState(0L, false)) { state, displayId ->
                         val currentTime = systemClock.currentTimeMillis()
                         if (displayId != null && currentTime - state.lastShakeTime >= COOLDOWN_MS) {
@@ -152,6 +183,80 @@ constructor(
         listeners.forEach { it.onShakeGestureDetected(displayId) }
     }
 
+    // Compute kinematics between a new position and the previous one.
+    fun processNewPosition(
+        newCursorPos: CursorPosition,
+        newTimestamp: Long,
+        lastTimedPos: TimedPosition?,
+    ): TimedPosition {
+        // If there is no previous point then use default values.
+        if (lastTimedPos == null) {
+            return TimedPosition(newCursorPos, newTimestamp)
+        }
+
+        // Compute distances for this segment (p_{i-1} to p_i).
+        val dx = newCursorPos.x - lastTimedPos.pos.x
+        val dy = newCursorPos.y - lastTimedPos.pos.y
+        val dt = newTimestamp - lastTimedPos.timestamp
+        val segmentLength = hypot(dx, dy)
+
+        // Compute velocity for this segment (p_{i-1} to p_i).
+        var vx = 0.0f
+        var vy = 0.0f
+        var vMag = 0.0f
+        if (dt > 0) {
+            vx = dx / dt
+            vy = dy / dt
+            vMag = hypot(vx, vy)
+        }
+
+        // If the previous segment (p_{i-2} to p_{i-1}) is non-zero then check whether there is a
+        // sharp turn by comparing this section (p_{i-1} to p_i) with it.
+        var isSharpTurn = false
+        if (lastTimedPos.dt > 0L && dt > 0L) {
+            val v0x = lastTimedPos.vx
+            val v0y = lastTimedPos.vy
+            val v0Mag = lastTimedPos.vMag
+            val v1x = vx
+            val v1y = vy
+            val v1Mag = vMag
+
+            val dot = v0x * v1x + v0y * v1y
+            val magProduct = v0Mag * v1Mag
+
+            if (magProduct > 0.0f) {
+                // Use cos between the 2 vectors to measure the angle of the turn.
+                val cos = dot / magProduct
+                val conditionAngle = cos <= MAX_TURN_ANGLE_COS
+
+                // Use the min of the 2 vector magnitudes as the speed of the turn.
+                val speed = min(v0Mag, v1Mag)
+                val conditionTurnSpeed = speed >= MIN_TURN_SPEED_PXMS
+                isSharpTurn = conditionAngle && conditionTurnSpeed
+
+                if (DEBUG) {
+                    Log.d(
+                        TAG,
+                        "v0: ($v0x, $v0y), v1: ($v1x, $v1y), cos: $cos, speed: $speed, isSharp: $isSharpTurn",
+                    )
+                }
+            }
+        }
+
+        return TimedPosition(
+            newCursorPos,
+            newTimestamp,
+            dx,
+            dy,
+            dt,
+            segmentLength,
+            vx,
+            vy,
+            vMag,
+            isSharpTurn,
+        )
+    }
+
     // TODO b/484184229 - Improve trigger detection.
     // Given a window of cursor positions with timestamps, determine whether a
     // shake-to-trigger event occurred within the window.
@@ -160,108 +265,65 @@ constructor(
         if (DEBUG) Log.d(TAG, "Window Start")
         if (DEBUG) Log.d(TAG, "Positions: $positions")
 
-        if (positions.size < MIN_SAMPLE_COUNT_IN_WINDOW) return false
+        // isCursorShaking requires there to be at least 2 samples in the window.
+        // Additionally, we may choose to require a higher sample count as an optimization.
+        if (positions.size < max(2, MIN_SAMPLE_COUNT_IN_WINDOW)) return false
+        val lastPos = positions.last()
 
         // Find the current window density. If the cursor spans multiple densities then it is the
         // value when this window trigger check is invoked, i.e. the last position.
         val windowProperties =
-            displayWindowPropertiesInteractor.getForBaseApplication(positions.last().pos.displayId)
+            displayWindowPropertiesInteractor.getForBaseApplication(lastPos.pos.displayId)
                 ?: return false
         val windowDensity = windowProperties.windowManager.currentWindowMetrics.density
 
-        // Input positions: p_i = (x_i, y_i, t_i)
-        // Displacements: d_i = p_i - p_{i-1} = (dx_i, dy_i, dt_i)
-        val displacements =
-            positions.zipWithNext { p0, p1 ->
-                Triple(p1.pos.x - p0.pos.x, p1.pos.y - p0.pos.y, p1.timestamp - p0.timestamp)
-            }
-
-        // Lengths of each displacement segment: m_i = |(dx_i, dy_i)|
-        val magnitudes = displacements.map { d -> hypot(d.first, d.second) }
-
-        // The cursor must have traced out a sufficiently long path.
-        // total_path_length = sum(m_i)
-        val totalPathLength = magnitudes.sum()
+        // Sum up the total path length using the pre-computed segment lengths.
+        // Skip the first element because we only want segments formed by window members.
+        val totalPathLength = positions.drop(1).sumOf { it.dMag.toDouble() }.toFloat()
         val minPathLengthPx = MIN_PATH_LENGTH_DP * windowDensity
         val conditionPath = totalPathLength >= minPathLengthPx
-        if (DEBUG) Log.d(TAG, "Total path length over window: $totalPathLength")
-        if (DEBUG) Log.d(TAG, "Path length condition: $conditionPath")
+
+        if (DEBUG) Log.d(TAG, "Path length: $totalPathLength, condition: $conditionPath")
         if (!conditionPath) return false
 
-        // The average speed over the entire path must be sufficiently fast.
-        // average_speed = total_path_length / total_time
+        // Compute the average speed using the total path length and timestamps of the window.
         val totalTime = positions.last().timestamp - positions.first().timestamp
         val averageSpeed = totalPathLength / totalTime
         val conditionSpeed = averageSpeed >= MIN_AVERAGE_SPEED_PXMS
-        if (DEBUG) Log.d(TAG, "Average speed over window: $averageSpeed")
-        if (DEBUG) Log.d(TAG, "Speed condition: $conditionSpeed")
+
+        if (DEBUG) Log.d(TAG, "Average speed: $averageSpeed, condition: $conditionSpeed")
         if (!conditionSpeed) return false
 
-        // Instantaneous velocity vectors: v_i = (dx_i / dt_i, dy_i / dt_i)
-        val velocities =
-            displacements.mapNotNull { d ->
-                val dx = d.first
-                val dy = d.second
-                val dt = d.third
+        // Count sharp turns that occurred entirely in the window, i.e. both ends of the turn must
+        // be in the window.
+        // Note that p_i.isSharpTurn is determined by comparing two segments:
+        // (p_{i-2} to p_{i-1}) and (p_{i-i} to p_i)
+        // So we must drop the first 2 points when checking this flag.
+        val sharpTurnCount = positions.drop(2).count { it.isSharpTurn }
+        val conditionTurn = sharpTurnCount >= MIN_SHARP_TURN_COUNT
 
-                if (dt > 0) {
-                    Pair(dx / dt, dy / dt)
-                } else {
-                    null
-                }
-            }
-
-        // To be considered a sufficiently sharp turn, the turn angle must be
-        // below a threshold, and the speed must be sufficiently fast.
-        val sharpTurns =
-            velocities.zipWithNext { v0, v1 ->
-                val v0x = v0.first
-                val v0y = v0.second
-                val v1x = v1.first
-                val v1y = v1.second
-
-                // Turn score between two consecutive velocity vectors is measured
-                // by cosine of the angle between them.
-                // turn_i = dot_i / (|v_{i-1}| * |v_i|)
-                val dot = v0x * v1x + v0y * v1y
-                val mag = hypot(v0x, v0y) * hypot(v1x, v1y)
-
-                if (mag == 0f) {
-                    // If the cursor came to a brief stop, don't consider this a turn.
-                    false
-                } else {
-                    val cos = dot / mag
-                    val conditionAngle = cos <= MAX_TURN_ANGLE_COS
-
-                    // Speed of the turn is the minimum of the two velocity vectors.
-                    // speed = min(|v_{i-1}|, |v_i|)
-                    val speed = min(hypot(v0x, v0y), hypot(v1x, v1y))
-                    val conditionSpeed = speed >= MIN_TURN_SPEED_PXMS
-
-                    if (DEBUG) {
-                        Log.d(TAG, "v0: ($v0x, $v0y)")
-                        Log.d(TAG, "v1: ($v1x, $v1y)")
-                        Log.d(TAG, "turn cos: $cos")
-                        Log.d(TAG, "turn speed: $speed")
-                        Log.d(TAG, "turn angle condition: $conditionAngle")
-                        Log.d(TAG, "turn speed condition: $conditionSpeed")
-                    }
-
-                    conditionAngle && conditionSpeed
-                }
-            }
-
-        // The number of sharp turns must be sufficiently high.
-        val conditionTurn = sharpTurns.count { it } >= MIN_SHARP_TURN_COUNT
-        if (DEBUG) Log.d(TAG, "Turn classification: $sharpTurns")
-        if (DEBUG) Log.d(TAG, "Turn condition: $conditionTurn")
+        if (DEBUG) Log.d(TAG, "Turn counts: $sharpTurnCount, condition: $conditionTurn")
         if (!conditionTurn) return false
 
         if (DEBUG) Log.d(TAG, "Shake condition: positive")
         return true
     }
 
-    private data class TimedPosition(val pos: CursorPosition, val timestamp: Long)
+    data class TimedPosition(
+        // Cursor position with timestamp for when we queried the position from the repository.
+        val pos: CursorPosition,
+        val timestamp: Long,
+
+        // Cached intermediate kinematics relative to the previous cursor position in the list.
+        val dx: Float = 0.0f, // Distance from previous point, x-component.
+        val dy: Float = 0.0f, // Distance from previous point, y-component.
+        val dt: Long = 0L, // Timelapse from previous point.
+        val dMag: Float = 0.0f, // Distance (segment length) from previous point.
+        val vx: Float = 0.0f, // Velocity vector from previous point to here, x-component.
+        val vy: Float = 0.0f, // Velocity vector from previous point to here, y-component.
+        val vMag: Float = 0.0f, // Magnitude of velocity vector from previous point to here.
+        val isSharpTurn: Boolean = false, // Whether this point is the end of a sharp turn.
+    )
 
     private data class DetectionState(
         val lastPositionTime: Long = 0L,

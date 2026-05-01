@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.android.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -42,6 +42,9 @@ import com.android.systemui.testKosmos
 import com.android.systemui.util.time.fakeSystemClock
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -86,6 +89,67 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         whenever(windowManager.currentWindowMetrics).thenReturn(metrics)
         displayRepository.insert(createDisplayWindowProperties())
     }
+
+    // Tests for processNewPosition - Cached Kinematics
+
+    // Kinematics: simple case with 2 points.
+    @Test
+    fun processNewPosition_secondPointKinematicsCalculated() =
+        kosmos.runTest {
+            val pos1 = CursorPosition(0f, 0f, 0)
+            val time1 = 100L
+            val tp1 = underTest.processNewPosition(pos1, time1, null)
+
+            val pos2 = CursorPosition(30f, 40f, 0)
+            val time2 = 110L
+            val tp2 = underTest.processNewPosition(pos2, time2, tp1)
+
+            assertEquals(pos2, tp2.pos)
+            assertEquals(time2, tp2.timestamp)
+            assertEquals(30f, tp2.dx)
+            assertEquals(40f, tp2.dy)
+            assertEquals(10L, tp2.dt)
+            assertEquals(50f, tp2.dMag, 0.001f) // hypot(30, 40)
+            assertEquals(3f, tp2.vx) // 30 / 10
+            assertEquals(4f, tp2.vy) // 40 / 10
+            assertEquals(5f, tp2.vMag, 0.001f) // hypot(3, 4)
+            assertFalse(tp2.isSharpTurn) // Cannot be a sharp turn with only two points
+        }
+
+    // Kinematics: 3 points, 1 sharp turn
+    @Test
+    fun processNewPosition_sharpTurnDetected() =
+        kosmos.runTest {
+            // P0 at (0,0) T=100
+            val tp0 = underTest.processNewPosition(CursorPosition(0f, 0f, 0), 100L, null)
+            // P1 at (100,0) T=110 -> vx=10, vy=0
+            val tp1 = underTest.processNewPosition(CursorPosition(100f, 0f, 0), 110L, tp0)
+            // P2 at (100,100) T=120 -> vx=0, vy=10  (90 degree turn)
+            val tp2 = underTest.processNewPosition(CursorPosition(100f, 100f, 0), 120L, tp1)
+            assertFalse(tp2.isSharpTurn) // Cos is 0, not <= -0.1
+
+            // P3 at (0,100) T=130 -> vx=-10, vy=0 (90 degree turn)
+            val tp3 = underTest.processNewPosition(CursorPosition(0f, 100f, 0), 130L, tp2)
+            assertFalse(tp3.isSharpTurn)
+
+            // P1 at (100,0) T=110
+            // P2 at (0,0) T=120 -> vx=-10, vy=0 (180 degree turn from tp1's segment)
+            val tp2Reverse = underTest.processNewPosition(CursorPosition(0f, 0f, 0), 120L, tp1)
+            assertTrue(tp2Reverse.isSharpTurn) // Cos should be -1
+        }
+
+    // Kinematics: 3 points, not a turn.
+    @Test
+    fun processNewPosition_notSharpTurn_angleTooSmall() =
+        kosmos.runTest {
+            val tp0 = underTest.processNewPosition(CursorPosition(0f, 0f, 0), 100L, null)
+            val tp1 = underTest.processNewPosition(CursorPosition(100f, 0f, 0), 110L, tp0) // vx=10
+            // Slight angle change
+            val tp2 =
+                underTest.processNewPosition(CursorPosition(200f, 10f, 0), 120L, tp1) // vx=10, vy=1
+
+            assertFalse(tp2.isSharpTurn) // Cosine will be close to 1
+        }
 
     // Negative case: initial state.
     @Test
