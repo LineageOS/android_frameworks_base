@@ -370,7 +370,7 @@ private fun HeadlinePillContentsLayout(
         check(constraints.hasBoundedWidth) { "HeadlinePill should have a maxWidth" }
         check(constraints.hasBoundedHeight) { "HeadlinePill should have a maxHeight" }
 
-        val horizontalPadding = 8.dp.roundToPx()
+        val horizontalPadding = HeadlineHorizontalPadding.roundToPx()
         val centerSize = constraints.maxHeight
         val maxChildWidth =
             ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
@@ -410,7 +410,7 @@ private fun HeadlineBriefPill(
         check(constraints.hasBoundedWidth) { "HeadlinePill should have a maxWidth" }
         check(constraints.hasBoundedHeight) { "HeadlinePill should have a maxHeight" }
 
-        val horizontalPadding = 8.dp.roundToPx()
+        val horizontalPadding = HeadlineHorizontalPadding.roundToPx()
         val centerSize = constraints.maxHeight
         val maxChildWidth =
             ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
@@ -430,7 +430,7 @@ private fun HeadlineBriefPill(
             )
             // Start-align end placeable
             endPlaceable.placeRelative(
-                width - maxChildWidth,
+                width - endPlaceable.width - horizontalPadding,
                 (centerSize - endPlaceable.height) / 2,
             )
         }
@@ -652,5 +652,6 @@ private val HeadlineHeight: Dp = 36.dp
 private val IconSize: Dp = 20.dp
 private val DotIndicatorSize = 8.dp
 private val DotIndicatorOffset = DotIndicatorSize * 1.5f
+private val HeadlineHorizontalPadding: Dp = 8.dp
 private val OutlineWidth: Dp = 1.dp
 @IdRes private val StatusBarIconViewId = View.generateViewId()
