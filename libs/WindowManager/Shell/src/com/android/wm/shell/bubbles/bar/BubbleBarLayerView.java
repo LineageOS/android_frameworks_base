@@ -190,6 +190,9 @@ public class BubbleBarLayerView extends FrameLayout
                         }
 
                         if (zone instanceof DragZone.FullScreen) {
+                            logBubbleEvent(BubbleLogger
+                                    .Event
+                                    .BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_EXPANDED_VIEW_DRAG);
                             ((Bubble) mExpandedBubble).getTaskView().moveToFullscreen();
                         } else if (zone instanceof DragZone.Dismiss) {
                             mExpandedView.setContentVisibility(false);

@@ -19,8 +19,10 @@ package com.android.wm.shell.bubbles
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Insets
+import android.graphics.Point
 import android.graphics.Rect
 import android.os.Handler
 import android.os.UserHandle
@@ -325,6 +327,45 @@ class BubbleControllerBubbleBarTest {
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.eventId(0))
             .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_DISMISSED_DRAG_BAR.id)
+    }
+
+    @Test
+    fun testEventLogging_bubbleBar_dragSelectedBubbleToFullscreen() {
+        addBubble("key1")
+        addBubble("key2")
+        expandAndSelectBubble("key2")
+        uiEventLoggerFake.logs.clear()
+
+        assertThat(bubbleData.selectedBubbleKey).isEqualTo("key2")
+        getInstrumentation().runOnMainSync {
+            bubbleController.startBubbleDrag("key2")
+            bubbleController.moveDraggedBubbleToFullscreen("key2", Point(100, 10))
+        }
+
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.logs.first().eventId)
+            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_ICON_DRAG.id)
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @Test
+    fun testEventLogging_fullscreenAppConvertedToBubbleFromAppHandle() {
+        uiEventLoggerFake.logs.clear()
+
+        val taskInfo =
+            ActivityManager.RunningTaskInfo().apply {
+                userId = 0
+                taskId = 666
+                baseIntent = Intent()
+                baseActivity = ComponentName("fake.package", "FakeActivity")
+            }
+        getInstrumentation().runOnMainSync {
+            bubbleController.expandStackAndSelectBubble(taskInfo, /* dragData= */ null)
+        }
+
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.logs.first().eventId)
+            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE.id)
     }
 
     @Test

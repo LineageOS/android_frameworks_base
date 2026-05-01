@@ -21,6 +21,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Insets
 import android.graphics.Rect
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
@@ -31,6 +33,8 @@ import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN
+import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.R
 import com.android.wm.shell.bubbles.Bubble
 import com.android.wm.shell.bubbles.BubbleExpandedViewManager
@@ -51,6 +55,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -67,10 +72,13 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class BubbleBarExpandedViewTest {
+
     companion object {
         const val SCREEN_WIDTH = 2000
         const val SCREEN_HEIGHT = 1000
     }
+
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val windowManager = context.getSystemService(WindowManager::class.java)
@@ -185,6 +193,21 @@ class BubbleBarExpandedViewTest {
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.logs[0].eventId)
             .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_APP_MENU_OPT_OUT.id)
+        assertThat(uiEventLoggerFake.logs[0]).hasBubbleInfo(bubble)
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @Test
+    fun testEventLogging_moveToFullscreen() {
+        getInstrumentation().runOnMainSync { bubbleExpandedView.handleView.performClick() }
+        val menuItem =
+            bubbleExpandedView
+                .menuView()
+                .actionViewWithText(context.getString(R.string.bubble_fullscreen_text))
+        getInstrumentation().runOnMainSync { menuItem.performClick() }
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.logs[0].eventId)
+            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_MENU.id)
         assertThat(uiEventLoggerFake.logs[0]).hasBubbleInfo(bubble)
     }
 
@@ -484,9 +507,7 @@ class BubbleBarExpandedViewTest {
     }
 
     @Test
-    fun updateMethods_notForOverflow_doesNothing() {
-        // This test ensures that calling update methods on a non-overflow expanded view
-        // does not cause a crash. The view is set up as non-overflow in the @Before method.
+    fun updateMethods_notForOverflow_doesNotCrash() {
         bubbleExpandedView.updateLocale()
         bubbleExpandedView.updateFontSize()
         bubbleExpandedView.updateTheme()

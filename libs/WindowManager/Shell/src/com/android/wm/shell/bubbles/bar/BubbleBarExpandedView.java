@@ -320,6 +320,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
 
             @Override
             public void onMoveToFullscreen(Bubble bubble) {
+                bubbleLogger.log(bubble, BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_MENU);
                 if (mTaskView != null) {
                     mTaskView.moveToFullscreen();
                 }
