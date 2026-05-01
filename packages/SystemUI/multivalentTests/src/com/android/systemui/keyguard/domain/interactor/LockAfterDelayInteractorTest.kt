@@ -280,7 +280,8 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
     @Test
     fun test_lockTimerActiveAndElapses_onDreaming() =
         testScope.runTest {
-            kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
+            unlockDeviceAndEnter()
+
             val user = kosmos.fakeUserRepository.asMainUser()
             val state by collectValues(underTest.lockAfterDelayState)
 
@@ -345,6 +346,8 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
     fun test_lockTimerCanceled_onDreamingThenStopDreaming() =
         testScope.runTest {
             kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
+            unlockDeviceAndEnter()
+
             val user = kosmos.fakeUserRepository.asMainUser()
             val state by collectValues(underTest.lockAfterDelayState)
 
@@ -371,6 +374,14 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
 
             stopDreaming()
 
+            // If the dream stops and goes to Lockscreen, the timer is still active
+            assertThat(state)
+                .isEqualTo(
+                    listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING)
+                )
+
+            // Becomes inactive if the device is entered
+            kosmos.sceneInteractor.changeScene(Scenes.Gone, "reason")
             assertThat(state)
                 .isEqualTo(
                     listOf(
@@ -741,11 +752,13 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
 
     private fun TestScope.startDreaming() {
         kosmos.fakeKeyguardRepository.setDreaming(true)
+        kosmos.sceneInteractor.changeScene(Scenes.Dream, "reason")
         runCurrent()
     }
 
     private fun TestScope.stopDreaming() {
         kosmos.fakeKeyguardRepository.setDreaming(false)
+        kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "reason")
         runCurrent()
     }
 

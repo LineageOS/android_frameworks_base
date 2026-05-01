@@ -19,10 +19,12 @@ package com.android.systemui.keyguard.domain.interactor
 import android.app.admin.alarmManager
 import android.content.mockedContext
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
+import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.util.fakePendingIntentCreator
 import com.android.systemui.util.settings.data.repository.userAwareSecureSettingsRepository
 import com.android.systemui.util.settings.data.repository.userAwareSystemSettingsRepository
@@ -42,5 +44,7 @@ val Kosmos.lockAfterDelayInteractor: LockAfterDelayInteractor by
             userAwareSecureSettingsRepository,
             userAwareSystemSettingsRepository,
             powerInteractor,
+            sceneInteractor = sceneInteractor,
+            deviceEntryInteractor = deviceEntryInteractor,
         )
     }

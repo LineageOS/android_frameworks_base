@@ -29,11 +29,14 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.keyguard.data.repository.KeyguardRepository
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.shared.model.WakeSleepReason
+import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
@@ -43,7 +46,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
@@ -68,6 +70,8 @@ constructor(
     private val secureSettingsRepository: SecureSettingsRepository,
     private val systemSettingsRepository: SystemSettingsRepository,
     private val powerInteractor: PowerInteractor,
+    private val sceneInteractor: SceneInteractor,
+    private val deviceEntryInteractor: DeviceEntryInteractor,
 ) {
 
     val lockAfterDelayState: StateFlow<LockAfterDelayTimerState> = repository.lockAfterDelayState
@@ -104,7 +108,7 @@ constructor(
     init {
         registerBroadcastReceiver()
         handleWakefulness()
-        handleDreamingWhileAwake()
+        handleDreamingWhileEntered()
     }
 
     private fun handleWakefulness() {
@@ -136,22 +140,26 @@ constructor(
 
     /**
      * While [handleWakefulness] schedules a lock when the device goes to sleep,
-     * [handleDreamingWhileAwake] schedules a lock when a dream is entered from awake. This can
+     * [handleDreamingWhileEntered] schedules a lock when a dream is entered from awake. This can
      * occur when the user manually starts a dream (also known as screensaver), via quick settings
      * or settings.
      */
-    private fun handleDreamingWhileAwake() {
+    private fun handleDreamingWhileEntered() {
         if (!SceneContainerFlag.isEnabled) {
             return
         }
 
         scope.launch {
-            keyguardInteractor.isDreamingAny.distinctUntilChanged().collect { isDreaming ->
-                if (powerInteractor.detailedWakefulness.value.isAwake()) {
-                    if (isDreaming) {
-                        ensureTimerRunning("started dreaming while awake")
-                    } else {
-                        ensureTimerStopped("stopped dreaming while awake")
+            deviceEntryInteractor.isDeviceEntered.collect { isDeviceEntered ->
+                if (isDeviceEntered) {
+                    ensureTimerStopped("always stop timer when isDeviceEntered == true")
+                } else {
+                    val state = sceneInteractor.transitionState
+                    val isDreaming =
+                        state.isTransitioning(to = Scenes.Dream) || state.isIdle(Scenes.Dream)
+
+                    if (isDreaming && powerInteractor.detailedWakefulness.value.isAwake()) {
+                        ensureTimerRunning("dreaming and isDeviceEntered == false")
                     }
                 }
             }
