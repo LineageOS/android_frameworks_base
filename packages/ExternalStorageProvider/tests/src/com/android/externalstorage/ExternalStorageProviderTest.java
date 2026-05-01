@@ -40,6 +40,7 @@ import android.database.ContentObserver;
 import android.database.Cursor;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
@@ -48,7 +49,9 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DocumentsContract;
+import android.provider.DocumentsContract.Document;
 import android.provider.MediaStore;
 
 import androidx.annotation.NonNull;
@@ -64,7 +67,11 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -72,10 +79,18 @@ import java.util.concurrent.TimeUnit;
  */
 @RunWith(AndroidJUnit4.class)
 public class ExternalStorageProviderTest {
+    private static final String TAG = "ExternalStorageProviderTest";
+
+    // Redeclare constants locally to avoid cross-module visibility issues in tests
+    private static final String QUERY_ARG_USE_ASYNC = "android:query-arg-use-async";
+    private static final String QUERY_ARG_REQUERY_SEQUENCE = "android:query-arg-requery-sequence";
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule =
             DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @NonNull
     private static final Instrumentation sInstrumentation =
             InstrumentationRegistry.getInstrumentation();
@@ -616,6 +631,177 @@ public class ExternalStorageProviderTest {
             }
         } finally {
             CleanupTemporaryFilesRule.removeFilesRecursively(downloadsDir);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ESP_ASYNC_LOADING_SEQUENCE)
+    public void testQueryChildDocuments_Async() throws Exception {
+        final TestExternalStorageProvider testProvider = new TestExternalStorageProvider();
+        final ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.authority = AUTHORITY;
+
+        sInstrumentation.runOnMainSync(
+                () -> testProvider.attachInfoForTesting(sTargetContext, providerInfo));
+
+        File testFile = new File(getPrimaryVolumePath(), "test_async.txt");
+        String rootDocId = EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID + ":";
+
+        try {
+            testFile.createNewFile();
+
+            Bundle queryArgs = new Bundle();
+            queryArgs.putBoolean(QUERY_ARG_USE_ASYNC, true);
+
+            // Initial async query (Task enters executor and freezes)
+            Cursor loadingCursor = testProvider.queryChildDocuments(rootDocId, null, queryArgs);
+            assertNotNull(loadingCursor);
+
+            Bundle extras = loadingCursor.getExtras();
+            assertTrue(
+                    "Cursor should be loading", extras.getBoolean(DocumentsContract.EXTRA_LOADING));
+            int sequence = extras.getInt(QUERY_ARG_REQUERY_SEQUENCE);
+            assertTrue("Sequence should be valid", sequence > 0);
+
+            // Wait to guarantee the background task is queued and frozen
+            assertTrue("Background task did not start", testProvider.awaitTaskStarted(5));
+
+            // Register observer to listen for load completion
+            CompletableFuture<Void> loadComplete = new CompletableFuture<>();
+            loadingCursor.registerContentObserver(
+                    new ContentObserver(new Handler(Looper.getMainLooper())) {
+                        @Override
+                        public void onChange(boolean selfChange, Uri uri) {
+                            loadComplete.complete(null);
+                        }
+                    });
+
+            // Unfreeze the executor so the background listing can complete
+            testProvider.unpauseExecutor();
+
+            // Wait for the background thread to finish and trigger our observer
+            loadComplete.get(5, TimeUnit.SECONDS);
+
+            // Re-query with the sequence number to get the real data
+            Bundle requeryArgs = new Bundle();
+            requeryArgs.putInt(QUERY_ARG_REQUERY_SEQUENCE, sequence);
+            Cursor resultCursor = testProvider.queryChildDocuments(rootDocId, null, requeryArgs);
+
+            assertNotNull(resultCursor);
+            assertFalse(
+                    "Result cursor should not be loading",
+                    resultCursor.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING));
+
+            // Verify staged file
+            boolean found = false;
+            while (resultCursor.moveToNext()) {
+                String name =
+                        resultCursor.getString(
+                                resultCursor.getColumnIndex(Document.COLUMN_DISPLAY_NAME));
+                if ("test_async.txt".equals(name)) {
+                    found = true;
+                    break;
+                }
+            }
+            assertTrue("Staged file not found in result cursor", found);
+
+            loadingCursor.close();
+            resultCursor.close();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ESP_ASYNC_LOADING_SEQUENCE)
+    public void testDirectoryCursorClose_CancelsJob() throws Exception {
+        final TestExternalStorageProvider testProvider = new TestExternalStorageProvider();
+        final ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.authority = AUTHORITY;
+
+        sInstrumentation.runOnMainSync(
+                () -> testProvider.attachInfoForTesting(sTargetContext, providerInfo));
+
+        Bundle queryArgs = new Bundle();
+        queryArgs.putBoolean(QUERY_ARG_USE_ASYNC, true);
+
+        // Initiate async load (Task enters executor and freezes)
+        String rootDocId = EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID + ":";
+        Cursor loadingCursor = testProvider.queryChildDocuments(rootDocId, null, queryArgs);
+
+        // Wait for the background task to freeze
+        assertTrue("Background task did not start", testProvider.awaitTaskStarted(5));
+
+        // Close the cursor (This explicitly calls Future.cancel(true) in the provider)
+        loadingCursor.close();
+
+        // Release the freeze latch so the thread can process the interruption
+        testProvider.unpauseExecutor();
+
+        // Verify the executor caught the interruption
+        assertTrue(
+                "Job was not interrupted after cursor close", testProvider.awaitTaskInterrupted(5));
+    }
+
+    /**
+     * An idiomatic test provider that uses dependency injection to control execution flow and spoof
+     * the calling UID.
+     */
+    public static class TestExternalStorageProvider extends ExternalStorageProvider {
+        private final CountDownLatch mTaskStartedLatch = new CountDownLatch(1);
+        private final CountDownLatch mPauseLatch = new CountDownLatch(1);
+        private final CountDownLatch mInterruptedLatch = new CountDownLatch(1);
+
+        public TestExternalStorageProvider() {
+            super();
+
+            // Inject the deterministically paused executor
+            mFetchExecutor =
+                    new ThreadPoolExecutor(
+                            /* corePoolSize= */ 1,
+                            /* maximumPoolSize= */ 1,
+                            /* keepAliveTime= */ 0L,
+                            TimeUnit.MILLISECONDS,
+                            new LinkedBlockingQueue<>()) {
+                        @Override
+                        public Future<?> submit(Runnable task) {
+                            return super.submit(
+                                    () -> {
+                                        mTaskStartedLatch
+                                                .countDown(); // Signal main thread that we are
+                                        // running
+                                        try {
+                                            mPauseLatch.await(); // Freeze execution unconditionally
+                                        } catch (InterruptedException e) {
+                                            mInterruptedLatch
+                                                    .countDown(); // Signal main thread that
+                                            // cancel() worked
+                                            return;
+                                        }
+                                        task.run();
+                                    });
+                        }
+                    };
+        }
+
+        /** Waits for the background task to start and freeze. */
+        public boolean awaitTaskStarted(int timeoutSeconds) throws InterruptedException {
+            return mTaskStartedLatch.await(timeoutSeconds, TimeUnit.SECONDS);
+        }
+
+        /** Unpauses the executor. */
+        public void unpauseExecutor() {
+            mPauseLatch.countDown();
+        }
+
+        /** Waits for the background task to be interrupted. */
+        public boolean awaitTaskInterrupted(int timeoutSeconds) throws InterruptedException {
+            return mInterruptedLatch.await(timeoutSeconds, TimeUnit.SECONDS);
+        }
+
+        @Override
+        protected boolean callingAppHasManageDocumentsPermissions() {
+            return true;
         }
     }
 }
