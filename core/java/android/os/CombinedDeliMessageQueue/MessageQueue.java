@@ -2546,7 +2546,7 @@ public final class MessageQueue {
         if (android.os.Flags.perfettoSdkTracingV3() && PerfettoCategories.MQ_CATEGORY.isEnabled()) {
             com.android.internal.dev.perfetto.sdk.PerfettoTrace
                     .counter(PerfettoCategories.MQ_CATEGORY, mMessageCount.get())
-                    .usingThreadCounterTrack(mTid, mThreadName)
+                    .usingThreadCounterTrackWithDynamicName(mTid, mThreadName)
                     .emit();
         }
     }

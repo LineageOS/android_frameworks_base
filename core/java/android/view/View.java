@@ -10173,7 +10173,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
         if (mimeTypes != null) {
             Preconditions.checkArgument(Arrays.stream(mimeTypes).noneMatch(t -> t.startsWith("*")),
-                    "A MIME type set here must not start with *: " + Arrays.toString(mimeTypes));
+                    "A MIME type set here must not start with *: %s", Arrays.toString(mimeTypes));
         }
         mReceiveContentMimeTypes = ArrayUtils.isEmpty(mimeTypes) ? null : mimeTypes;
         getListenerInfo().mOnReceiveContentListener = listener;
