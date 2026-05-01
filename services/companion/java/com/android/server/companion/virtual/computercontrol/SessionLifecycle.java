@@ -131,18 +131,24 @@ final class SessionLifecycle {
     /**
      * Signifies an attempted exit from the Blocked state.
      *
-     * @return The lifecycle state after the update.
+     * @return {@code true} if the state actually changed; {@code false} otherwise.
      */
-    @NonNull
-    LifecycleState exitBlockedState() {
-        return updateLifecycleState(/* exitBlockedState = */ true,
-                (config) -> {
-                    config.mCallerInitiatedBlock = false;
-                    config.mCallerInitiatedSuspend = false;
-                    // Clear any authentication prompt block reason,
-                    // because the request was already denied.
-                    config.mAuthenticationPromptPackage = null;
-                });
+    boolean exitBlockedState() {
+        synchronized (mLifecycle) {
+            final var previousState = mLifecycle.getCurrentState();
+            if (!(previousState instanceof LifecycleState.Blocked)) {
+                return false;
+            }
+            final var newState = updateLifecycleState(/* exitBlockedState = */ true,
+                    (config) -> {
+                        config.mCallerInitiatedBlock = false;
+                        config.mCallerInitiatedSuspend = false;
+                        // Clear any authentication prompt block reason,
+                        // because the request was already denied.
+                        config.mAuthenticationPromptPackage = null;
+                    });
+            return !Objects.equals(newState, previousState);
+        }
     }
 
     void monitor() {

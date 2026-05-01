@@ -1046,10 +1046,14 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * <p>This should also be called to regain control of the session when needed if the session
      * was previously suspended using {@link #notifySuspend()}.
+     *
+     * @return {@code true} if the session successfully resumed or changed its block reason;
+     *         {@code false} if the session was not blocked or if the blockage could not be
+     *         resolved and the session remained in the exact same blocked state.
      */
-    public void requestResume() {
+    public boolean requestResume() {
         try {
-            mSession.requestResume();
+            return mSession.requestResume();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

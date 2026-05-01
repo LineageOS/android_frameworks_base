@@ -1339,8 +1339,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     @Override
-    public void requestResume() {
-        mLifecycle.exitBlockedState();
+    public boolean requestResume() {
+        return mLifecycle.exitBlockedState();
     }
 
     @Override

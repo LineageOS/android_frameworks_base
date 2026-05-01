@@ -121,7 +121,7 @@ interface IComputerControlSession {
      * Attempts to resume the session when it is blocked or suspended. This should
      * be called when the user explicitly chooses to end their control of the session.
      */
-    void requestResume();
+    boolean requestResume();
 
     /**
      * Adds the provided package names to the list of target packages that can be automated
