@@ -55,9 +55,14 @@ abstract class ShowAppDialogInDesktopMode(val rotation: Rotation = Rotation.ROTA
 
     @Test
     open fun addAppShortcutToHomeScreen() {
+        // Using another site might lead to the site being treated as PWA which has different
+        // "Add to Home Screen" flow. This might be flaky as well since Chrome will need to first
+        // fetch the manifest, so depending on the load speed, it could sometimes show the PWA flow
+        // or the regular add shortcut flow. Using Google site ensures it defaults to add shortcut
+        // flow for this testing purpose.
         browserAppHelper.launchViaIntent(
             wmHelper,
-            BrowserAppHelper.getSpecialBrowserIntent(BrowserAppHelper.EBAY_INTENT),
+            BrowserAppHelper.getSpecialBrowserIntent(BrowserAppHelper.GOOGLE_INTENT),
         )
         browserAppHelper.openThreeDotsMenu()
         browserAppHelper.clickAddToHomeScreenInMenu()
