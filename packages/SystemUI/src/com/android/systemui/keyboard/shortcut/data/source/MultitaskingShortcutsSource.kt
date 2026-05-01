@@ -31,12 +31,14 @@ import android.view.KeyEvent.KEYCODE_V
 import android.view.KeyEvent.KEYCODE_W
 import android.view.KeyEvent.META_CTRL_ON
 import android.view.KeyEvent.META_META_ON
+import android.view.KeyEvent.META_SHIFT_ON
 import android.view.KeyboardShortcutGroup
 import com.android.hardware.input.Flags.enableCloseWindowMetaWBugfix
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
 import com.android.systemui.res.R
+import com.android.window.flags.Flags.enableKeyboardShortcutMoveFocusedWindowToDesk
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import javax.inject.Inject
 
@@ -163,6 +165,28 @@ constructor(
                     resources.getString(R.string.system_multiple_desktop_mode_switch_between_desks)
                 ) {
                     command(META_META_ON or META_CTRL_ON, KEYCODE_RIGHT_BRACKET)
+                }
+            )
+        }
+        if (enableKeyboardShortcutMoveFocusedWindowToDesk()) {
+            // Move active window between desktops
+            //  - Meta + Shift + [ or ]
+            add(
+                shortcutInfo(
+                    resources.getString(
+                        R.string.system_multiple_desktop_mode_move_window_between_desks
+                    )
+                ) {
+                    command(META_META_ON or META_SHIFT_ON, KEYCODE_LEFT_BRACKET)
+                }
+            )
+            add(
+                shortcutInfo(
+                    resources.getString(
+                        R.string.system_multiple_desktop_mode_move_window_between_desks
+                    )
+                ) {
+                    command(META_META_ON or META_SHIFT_ON, KEYCODE_RIGHT_BRACKET)
                 }
             )
         }

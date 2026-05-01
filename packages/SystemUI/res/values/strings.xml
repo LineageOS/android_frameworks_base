@@ -2983,6 +2983,8 @@
     <string name="system_desktop_mode_toggle_peek">Peek/unpeek desktop</string>
     <!-- User visible title for the keyboard shortcut that switches between desktops in multiple desktop mode [CHAR LIMIT=70] -->
     <string name="system_multiple_desktop_mode_switch_between_desks">Move between desktops</string>
+    <!-- User visible title for the keyboard shortcut that moves an active window between desktops in multiple desktop mode [CHAR LIMIT=70] -->
+    <string name="system_multiple_desktop_mode_move_window_between_desks">Move active window between desktops</string>
 
     <!-- User visible title for the input keyboard shortcuts list. [CHAR LIMIT=70] -->
     <string name="keyboard_shortcut_group_input">Input</string>
