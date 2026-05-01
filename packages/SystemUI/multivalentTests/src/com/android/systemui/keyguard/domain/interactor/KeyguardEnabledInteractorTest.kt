@@ -99,6 +99,35 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun keyguardDisabledByLockPatternUtils_updatesOnSnapToLockscreen() =
+        kosmos.runTest {
+            biometricUnlockInteractor.setBiometricUnlockState(
+                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            )
+
+            val transitionStateFlow =
+                MutableStateFlow<ObservableTransitionState>(
+                    ObservableTransitionState.Idle(Scenes.Lockscreen)
+                )
+            sceneInteractor.setTransitionState(transitionStateFlow)
+            transitionStateFlow.value = ObservableTransitionState.Idle(Scenes.Gone)
+
+            underTest.start()
+
+            val isKeyguardEnabled by collectLastValue(underTest.isKeyguardEnabled)
+            assertThat(isKeyguardEnabled).isTrue()
+
+            // Now disable as if by ADB
+            whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
+
+            // Then next snap scene to lockscreen should refresh this value
+            transitionStateFlow.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+            runCurrent()
+            assertThat(isKeyguardEnabled).isFalse()
+        }
+
+    @Test
     fun keyguardDisabledByLockPatternUtils_updates_onSwitchToUserWithNoLockscreen() =
         kosmos.runTest {
             fakeUserRepository.setUserInfos(listOf(systemUser, primaryUser))
