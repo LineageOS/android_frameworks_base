@@ -18,6 +18,7 @@
 
 import android.os.Bundle;
 import com.android.internal.infra.AndroidFuture;
+import android.app.contentsafety.ClassifiableContent;
 import android.app.contentsafety.ICheckContentCallback;
 import android.service.contentsafety.ILoadFeatureCallback;
 
@@ -29,9 +30,17 @@ import android.service.contentsafety.ILoadFeatureCallback;
 
   oneway interface IContentSafetySandboxedService {
 
+   /**
+   * @deprecated This method is deprecated. Use {@link #requestClassification(List<ClassifiableContent> , ICheckContentCallback)} instead.
+   */
    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
+   @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2)")
    oneway void requestCheckContent(in int featureType, in Bundle input, in AndroidFuture cancellationSignal, in ICheckContentCallback remoteCallback) = 1;
 
    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
    oneway void requestLoadFeature(in Bundle feature, in AndroidFuture cancellationSignal, in ILoadFeatureCallback callback ) = 2;
+
+   @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
+   @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2)")
+   oneway void requestClassification(in List<ClassifiableContent> input, in ICheckContentCallback callback) = 3;
  }

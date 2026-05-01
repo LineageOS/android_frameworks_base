@@ -2446,12 +2446,18 @@ package android.app.compat {
 
 package android.app.contentsafety {
 
+  @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") public interface CheckContentCallback {
+    method public void onClassification(@NonNull java.util.List<android.app.contentsafety.ContentClassificationResult>);
+    method public void onClassificationComplete();
+  }
+
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
     method @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteSandboxedServicePackageName();
     method @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteServicePackageName();
     method @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public String getRemoteSettingsServicePackageName();
     method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @NonNull @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public java.util.List<String> getSupportedMimeTypes();
-    method @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public void requestCheckContent(int, @NonNull java.util.Map<Integer, java.util.List<android.os.ParcelFileDescriptor>>, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.Map<Integer, java.util.List<Integer>>>);
+    method @Deprecated @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public void requestCheckContent(int, @NonNull java.util.Map<Integer, java.util.List<android.os.ParcelFileDescriptor>>, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.Map<Integer, java.util.List<Integer>>>);
+    method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public void requestCheckContent(@NonNull java.util.List<android.app.contentsafety.ClassifiableContent>, @NonNull java.util.concurrent.Executor, @NonNull android.app.contentsafety.CheckContentCallback);
     method @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public void requestIsFeatureEnabled(int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, android.app.contentsafety.FeatureException>);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public boolean shouldAllowBypassingContentSafetyRoleQualification();
     field @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") public static final int CONTENT_SAFETY_CHECK_CONTENT_CANCELLED = 9; // 0x9
@@ -14982,8 +14988,9 @@ package android.service.contentsafety {
   @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") public abstract class ContentSafetySandboxedService extends android.app.Service {
     ctor public ContentSafetySandboxedService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
-    method @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public abstract void onCheckContentRequest(int, @NonNull java.util.Map<Integer, java.util.List<android.os.ParcelFileDescriptor>>, @Nullable android.os.CancellationSignal, @NonNull java.util.function.Consumer<java.util.Map<String, java.util.List<Integer>>>);
+    method @Deprecated @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public abstract void onCheckContentRequest(int, @NonNull java.util.Map<Integer, java.util.List<android.os.ParcelFileDescriptor>>, @Nullable android.os.CancellationSignal, @NonNull java.util.function.Consumer<java.util.Map<String, java.util.List<Integer>>>);
     method @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public abstract void onLoadFeatureRequest(@NonNull java.util.Map<String, android.os.ParcelFileDescriptor>, @Nullable android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<Void, android.service.contentsafety.ContentSafetyException>);
+    method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY) public void onRequestClassification(@NonNull java.util.List<android.app.contentsafety.ClassifiableContent>, @NonNull android.app.contentsafety.CheckContentCallback);
     field public static final String SERVICE_INTERFACE = "android.service.contentsafety.ContentSafetySandboxedService";
   }
 

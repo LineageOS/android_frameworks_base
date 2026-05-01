@@ -16,6 +16,7 @@
 
 package android.service.contentsafety;
 
+import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2;
 import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
 import static android.service.contentsafety.BundleUtil.unpackMapFromFeatureBundle;
 import static android.service.contentsafety.BundleUtil.unpackMapFromPayloadBundle;
@@ -30,6 +31,9 @@ import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.app.Service;
+import android.app.contentsafety.CheckContentCallback;
+import android.app.contentsafety.ClassifiableContent;
+import android.app.contentsafety.ContentClassificationResult;
 import android.app.contentsafety.ContentSafetyManager;
 import android.app.contentsafety.ContentSafetyManager.CheckContentParams;
 import android.app.contentsafety.ContentSafetyManager.CheckContentStatus;
@@ -59,13 +63,13 @@ import java.util.function.Consumer;
 /**
  * Abstract base class for performing check content in a sandboxed process. It should implement
  * the function {@link ContentSafetySandboxedService#onLoadFeatureRequest}, and
- * {@link ContentSafetySandboxedService#onCheckContentRequest}.
+ * {@link ContentSafetySandboxedService#onRequestClassification}.
  *
  * When an app calls the API {@link  ContentSafetyManager#requestCheckContent}, the system service
  * will call the following methods respectively:
  *  {@link ContentSafetyService#requestOnGetFeature},
  *  {@link ContentSafetySandboxedService#onLoadFeatureRequest},
- *  and then {@link ContentSafetySandboxedService#onCheckContentRequest}.
+ *  and then {@link ContentSafetySandboxedService#onRequestClassification}.
  *
  * <pre>
  *     {@literal
@@ -108,6 +112,43 @@ public abstract class ContentSafetySandboxedService extends Service {
     public final IBinder onBind(@Nullable Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {
             return new IContentSafetySandboxedService.Stub() {
+                @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
+                @Override
+                public void requestClassification(
+                        List<ClassifiableContent> input,
+                        ICheckContentCallback callback) {
+                    Objects.requireNonNull(input);
+                    Objects.requireNonNull(callback);
+
+                    mHandler.executeOrSendMessage(
+                            obtainMessage(
+                                    ContentSafetySandboxedService::onRequestClassification,
+                                    ContentSafetySandboxedService.this,
+                                    input,
+                                    new CheckContentCallback() {
+                                        @Override
+                                        public void onClassification(
+                                                List<ContentClassificationResult> result) {
+                                            try {
+                                                callback.onClassification(result);
+                                            } catch (RemoteException e) {
+                                                Slog.e(TAG, "Failed to send result back to client",
+                                                        e);
+                                            }
+                                        }
+
+                                        @Override
+                                        public void onClassificationComplete() {
+                                            try {
+                                                callback.onClassificationComplete();
+                                            } catch (RemoteException e) {
+                                                Slog.e(TAG, "Failed to send result back to client",
+                                                        e);
+                                            }
+                                        }
+                                    }));
+                }
+
                 @Override
                 public void requestCheckContent(
                         int featureType,
@@ -203,6 +244,8 @@ public abstract class ContentSafetySandboxedService extends Service {
 
 
     /**
+     * @deprecated Use {@link #onRequestClassification(List, CheckContentCallback)} instead
+     *
      * Invoked by {@link ContentSafetyManager#requestCheckContent}.
      * The caller wants to check the provided content input against
      * featureType to ensure content is safe.
@@ -218,12 +261,26 @@ public abstract class ContentSafetySandboxedService extends Service {
      *      {@link CheckContentStatus} codes. The returned order of status codes should match
      *      the order of the input files.
      */
+    @Deprecated
+    @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
     @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)
     public abstract void onCheckContentRequest(
             int featureType,
             @NonNull @CheckContentParams Map<Integer, List<ParcelFileDescriptor>> contentPayloadMap,
             @Nullable CancellationSignal cancellationSignal,
             @NonNull Consumer<Map<String, List<@CheckContentStatus Integer>>> callback);
+
+    /**
+     * Invoked by {@link ContentSafetyManager#requestClassification}.
+     *
+     * @param input list of classifiable contents to be checked.
+     * @param callback to populate the result of the checkContent call.
+     */
+    @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
+    @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)
+    public void onRequestClassification(
+            @NonNull List<ClassifiableContent> input,
+            @NonNull CheckContentCallback callback) {}
 
     /**
      * Invoked when loading feature files to the processor to perform checkContent.

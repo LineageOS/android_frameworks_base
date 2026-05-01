@@ -29,6 +29,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.SuppressLint;
+import android.app.contentsafety.ClassifiableContent;
+import android.app.contentsafety.ContentClassificationResult;
 import android.app.contentsafety.ContentSafetyManager;
 import android.app.contentsafety.FeatureException;
 import android.app.contentsafety.ICheckContentCallback;
@@ -115,6 +117,8 @@ public class ContentSafetyManagerService extends SystemService {
     /** Default value in absence of {@link DeviceConfig} override. */
     private static final boolean DEFAULT_SERVICE_ENABLED = true;
 
+    private static final int SENSITIVE_IMAGE_FEATURE_TYPE = 0;
+
     @SandboxedServiceType private int mSandboxedServiceType;
     private ComponentName mContentSafetyIsolatedComponentName;
     private ComponentName mContentSafetyPccComponentName;
@@ -136,6 +140,8 @@ public class ContentSafetyManagerService extends SystemService {
     @NonNull private final ServiceConnectionFactory mPccServiceConnectionFactory;
 
     volatile boolean mIsServiceEnabled;
+
+    private boolean mIsSensitiveImageEnabled;
 
     // Caches feature bundles from the remote service to avoid repeated get/load calls.
     private final SparseArray<Bundle> mFeatureBundleMap;
@@ -235,26 +241,6 @@ public class ContentSafetyManagerService extends SystemService {
                     NAMESPACE_CONTENT_SAFETY, KEY_SERVICE_ENABLED, DEFAULT_SERVICE_ENABLED);
         }
         return false;
-    }
-
-    private String getRemoteSandboxedServicePackageNameInternal() {
-        if (!android.app.contentsafety.flags.Flags.enableContentsafety()) {
-            return "";
-        }
-        setRemoteServiceComponentNames();
-        return ContentSafetyManagerService.this.getRemoteConfiguredPackageName(
-                mContentSafetyPccComponentName == null
-                        ? mContentSafetyPccComponentName
-                        : mContentSafetyIsolatedComponentName);
-    }
-
-    private String getRemoteSettingsServicePackageNameInternal() {
-        if (!android.app.contentsafety.flags.Flags.enableContentsafety()) {
-            return "";
-        }
-        setRemoteServiceComponentNames();
-        return ContentSafetyManagerService.this.getRemoteConfiguredPackageName(
-                mContentSafetySettingsComponentName);
     }
 
     private void checkContentInternal(
@@ -371,6 +357,162 @@ public class ContentSafetyManagerService extends SystemService {
                         -> ContentSafetyBundleUtil.tryCloseResource(input));
             }
         }
+    }
+
+    private void checkContentInternalForBatch(
+            @NonNull List<ClassifiableContent> input,
+            @NonNull ICheckContentCallback callback) throws RemoteException {
+        if (!android.app.contentsafety.flags.Flags.contentSafetyApiV2()) {
+            return;
+        }
+
+        updateIsFeatureEnabledCache();
+        ensureRemoteContentSafetyServicesInitialized();
+        if (!mIsSensitiveImageEnabled || !mIsServiceEnabled) {
+            notifyUnclassifiedAndComplete(input, callback);
+            return;
+        }
+
+        synchronized (mLock) {
+            if (mFeatureBundleMap.size() == 0) {
+                try {
+                    var unused = mRemoteContentSafetyService.postAsync(csService -> {
+                        AndroidFuture future = new AndroidFuture();
+                        csService.requestGetFeature(SENSITIVE_IMAGE_FEATURE_TYPE, null,
+                                handleGetFeatureCallbackForBatch(input, future, callback));
+                        return future.orTimeout(getIdleTimeoutMsContentService(),
+                                TimeUnit.MILLISECONDS);
+                    });
+                } catch (RuntimeException e) {
+                    notifyUnclassifiedAndComplete(input, callback);
+                }
+            } else {
+                try {
+                    var unused = mRemoteSandboxedService.postAsync(service -> {
+                        service.requestClassification(input, callback);
+                        return AndroidFuture.completedFuture(null);
+                    });
+                } catch (RuntimeException e) {
+                    notifyUnclassifiedAndComplete(input, callback);
+                }
+            }
+        }
+    }
+
+    private void updateIsFeatureEnabledCache() throws RemoteException {
+        isFeatureEnabledInternal(SENSITIVE_IMAGE_FEATURE_TYPE, null,
+                new IIsFeatureEnabledCallback.Stub() {
+                    @Override
+                    @PermissionManuallyEnforced
+                    public void onSuccess(boolean result) {
+                        mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY,
+                                TAG);
+                        mIsSensitiveImageEnabled = result;
+                    }
+
+                    @Override
+                    @PermissionManuallyEnforced
+                    public void onFailure(int errorCode) {
+                        mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY,
+                                TAG);
+                        mIsSensitiveImageEnabled = false;
+                    }
+                });
+    }
+
+    private IGetFeatureCallback handleGetFeatureCallbackForBatch(
+            List<ClassifiableContent> input,
+            AndroidFuture future,
+            ICheckContentCallback callback) {
+        return new IGetFeatureCallback.Stub() {
+            @Override
+            @PermissionManuallyEnforced
+            public void onResult(Bundle result) throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                try {
+                    sanitizeCheckLoadFeatureParams(result);
+                    synchronized (mLock) {
+                        mFeatureBundleMap.put(SENSITIVE_IMAGE_FEATURE_TYPE, result);
+                    }
+                    mRemoteSandboxedService.postAsync(service -> {
+                        service.requestLoadFeature(result, null,
+                                handleLoadFeatureCallbackForBatch(input, future, callback));
+                        return future;
+                    });
+                } catch (BadParcelableException e) {
+                    notifyUnclassifiedAndComplete(input, callback);
+                    future.completeExceptionally(e);
+                }
+            }
+
+            @Override
+            @PermissionManuallyEnforced
+            public void onError(int errorCode) throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                Slog.e(TAG, "getFeature failed with error: " + errorCode);
+                notifyUnclassifiedAndComplete(input, callback);
+                future.completeExceptionally(new RuntimeException("getFeature failed"));
+            }
+        };
+    }
+
+    private ILoadFeatureCallback handleLoadFeatureCallbackForBatch(
+            List<ClassifiableContent> input,
+            AndroidFuture future,
+            ICheckContentCallback callback) {
+        return new ILoadFeatureCallback.Stub() {
+            @Override
+            @PermissionManuallyEnforced
+            public void onResult() throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                mRemoteSandboxedService.postAsync(service -> {
+                    service.requestClassification(input, callback);
+                    return AndroidFuture.completedFuture(null);
+                });
+                future.complete(null);
+            }
+
+            @Override
+            @PermissionManuallyEnforced
+            public void onError(int errorCode) throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                Slog.e(TAG, "loadFeature failed with error: " + errorCode);
+                notifyUnclassifiedAndComplete(input, callback);
+                future.completeExceptionally(new RuntimeException("loadFeature failed"));
+            }
+        };
+    }
+
+    private void notifyUnclassifiedAndComplete(
+            List<ClassifiableContent> input,
+            ICheckContentCallback callback) throws RemoteException {
+        List<ContentClassificationResult> results = new ArrayList<>();
+        for (ClassifiableContent content : input) {
+            results.add(new ContentClassificationResult(content.getId(),
+                    ContentClassificationResult.TYPE_UNCLASSIFIED));
+        }
+        callback.onClassification(results);
+        callback.onClassificationComplete();
+    }
+
+    private String getRemoteSandboxedServicePackageNameInternal() {
+        if (!android.app.contentsafety.flags.Flags.enableContentsafety()) {
+            return "";
+        }
+        setRemoteServiceComponentNames();
+        return ContentSafetyManagerService.this.getRemoteConfiguredPackageName(
+                mContentSafetyPccComponentName == null
+                        ? mContentSafetyPccComponentName
+                        : mContentSafetyIsolatedComponentName);
+    }
+
+    private String getRemoteSettingsServicePackageNameInternal() {
+        if (!android.app.contentsafety.flags.Flags.enableContentsafety()) {
+            return "";
+        }
+        setRemoteServiceComponentNames();
+        return ContentSafetyManagerService.this.getRemoteConfiguredPackageName(
+                mContentSafetySettingsComponentName);
     }
 
     private void isFeatureEnabledInternal(
@@ -530,6 +672,17 @@ public class ContentSafetyManagerService extends SystemService {
                 checkContentInternal(featureType, input, cancellationSignalFuture, callback);
             }
 
+
+            @Override
+            @PermissionManuallyEnforced
+            public void requestClassification(
+                    List<ClassifiableContent> input,
+                    ICheckContentCallback callback)
+                    throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                checkContentInternalForBatch(input, callback);
+            }
+
             @Override
             @PermissionManuallyEnforced
             public void requestIsFeatureEnabled(
@@ -591,6 +744,22 @@ public class ContentSafetyManagerService extends SystemService {
             public void onResult(Bundle contentSafetyResult) throws RemoteException {
                 mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
                 callback.onResult(contentSafetyResult);
+                future.complete(null);
+            }
+
+            @Override
+            @PermissionManuallyEnforced
+            public void onClassification(List<ContentClassificationResult> result)
+                    throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                callback.onClassification(result);
+            }
+
+            @Override
+            @PermissionManuallyEnforced
+            public void onClassificationComplete() throws RemoteException {
+                mContext.enforceCallingPermission(Manifest.permission.CHECK_CONTENT_SAFETY, TAG);
+                callback.onClassificationComplete();
                 future.complete(null);
             }
         };
