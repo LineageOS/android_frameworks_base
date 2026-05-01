@@ -183,6 +183,21 @@ class DisplayBrightnessReporterTest {
             .unregisterListener(any(SensorEventListener::class.java))
     }
 
+    @Test
+    fun testStop_asyncSensorReadingDisabled() {
+        val reporter = DisplayBrightnessReporter(
+            mockSensorManager, lightSensor, null, false)
+
+        reporter.stop()
+
+        // Flush background thread to ensure any posted runnable would have executed
+        com.android.internal.os.BackgroundThread
+            .getHandler().runWithScissors({}, 500)
+
+        verify(mockSensorManager, never()).unregisterListener(
+            any(SensorEventListener::class.java))
+    }
+
     enum class LuxBucketTestCase(
         val luxValue: Float,
         val expectedBucket: Int
