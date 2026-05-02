@@ -206,7 +206,7 @@ constructor(
             notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
             notificationRulesParentViewModel = notificationRulesParentViewModel,
             jankMonitor = jankMonitor,
-            modifier = modifier.blur { animatedBlurRadiusPxState },
+            modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
             shadeSession = shadeSession,
         )
     }
