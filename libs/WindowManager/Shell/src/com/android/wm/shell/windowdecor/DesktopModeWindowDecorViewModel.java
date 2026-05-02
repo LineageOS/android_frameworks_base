@@ -1741,8 +1741,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                         Context animatorContext =
                                 displayContext != null ? displayContext : mContext;
                         mMoveToDesktopAnimator = new MoveToDesktopAnimator(
-                                animatorContext, mDragToDesktopAnimationStartBounds,
-                                relevantDecor.getTaskInfo(), relevantDecor.getTaskSurface());
+                                animatorContext, mDragToDesktopAnimationStartBounds, relevantDecor);
                         mDesktopTasksController.startDragToDesktop(relevantDecor.getTaskInfo(),
                                 mMoveToDesktopAnimator, relevantDecor.getTaskSurface(),
                                 /* dragInterruptedCallback= */ () -> {

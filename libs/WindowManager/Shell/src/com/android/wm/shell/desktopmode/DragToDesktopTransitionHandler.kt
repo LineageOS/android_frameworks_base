@@ -1430,6 +1430,18 @@ constructor(
         )
 
         dragToDesktopStateListener?.onCommitToDesktopAnimationStart()
+        val surfaceControlPropertyValueHolder =
+            onTaskResizeAnimationListener.onAnimationCreate(
+                state.draggedTaskId,
+                startBoundsWithOffset,
+                endBounds,
+            )
+        val valueAnimator =
+            surfaceControlPropertyValueHolder?.let {
+                ValueAnimator.ofPropertyValuesHolder(
+                    surfaceControlPropertyValueHolder.propertyValuesHolder
+                )
+            }
         // Accept the merge by applying the merging transaction (applied by #showResizeVeil)
         // and finish callback. Show the veil and position the task at the first frame before
         // starting the final animation.
@@ -1503,6 +1515,17 @@ constructor(
                         setPosition(it.leash, startX, startY)
                         setScale(it.leash, freeformAnimScale, freeformAnimScale)
                         setAlpha(it.leash, freeformAnimFraction)
+                    }
+                    valueAnimator?.let {
+                        valueAnimator.setCurrentFraction(animFraction)
+                        val propertyName =
+                            surfaceControlPropertyValueHolder.propertyValuesHolder.propertyName
+                        val value = valueAnimator.getAnimatedValue(propertyName)
+                        surfaceControlPropertyValueHolder.propertyUpdater.invoke(
+                            tx,
+                            propertyName,
+                            value,
+                        )
                     }
                 }
                 val updateTransactionApplied =

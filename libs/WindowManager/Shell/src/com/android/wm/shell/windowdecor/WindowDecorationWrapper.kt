@@ -279,6 +279,23 @@ private constructor(
         }
 
     /**
+     * Sets the latest target corner radius to the given transaction. If [cornerRadius] is given,
+     * update the target corner radius to it before sets the given transaction.
+     *
+     * <p>This method is only suitable to 1) set the correct value at the end of a transition from
+     * window states where window decorations don't manage task corner radius; and 2) perform jump
+     * cut for task resizing. In an ideal world we'd like to leverage window decoration to manage
+     * task corner radius, and eliminate the first use.
+     */
+    fun commitTaskCornerRadius(t: SurfaceControl.Transaction, cornerRadius: Float? = null) =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor().commitTaskCornerRadius(t, cornerRadius)
+            }
+            else -> error("Expected Non-null window decoration")
+        }
+
+    /**
      * To be called when exclusion region is changed to allow the window decor to be updated
      * accordingly.
      */
