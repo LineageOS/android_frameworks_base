@@ -149,7 +149,6 @@ import android.app.ActivityManagerInternal.OomAdjReason;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.ServiceInfo;
 import android.net.NetworkPolicyManager;
 import android.os.Handler;
 import android.os.Process;
@@ -181,7 +180,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 /**
  * All of the code required to compute proc states and oom_adj values.
@@ -712,12 +710,6 @@ public abstract class OomAdjuster {
          * value may be frozen if they do not hold the CPU_TIME capability.
          */
         public volatile int mFreezerCutoffAdj;
-        /**
-         * Whether to enable batching of OOM adjustment score updates sent to the lmkd.
-         * When enabled, instead of sending updates for each process individually, the OomAdjuster
-         * collects them and sends them in a single batch.
-         */
-        public boolean mEnableBatchingOomAdj;
         /** The minimum duration to wait before scheduling another follow-up update. */
         public volatile long mFollowUpOomadjUpdateWaitDuration;
     }
@@ -2190,7 +2182,7 @@ public abstract class OomAdjuster {
 
         if (state.getCurAdj() != state.getSetAdj()) {
             mCallback.onOomAdjustChanged(state.getSetAdj(), state.getCurAdj(), state);
-            if (isBatchingOomAdj && mOomConstants.mEnableBatchingOomAdj) {
+            if (isBatchingOomAdj) {
                 mProcsToOomAdj.add(state);
             } else {
                 boolean forLmkdOnly = false;

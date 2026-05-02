@@ -173,11 +173,6 @@ final class ActivityManagerConstants extends ContentObserver {
     static final String KEY_TIERED_CACHED_ADJ_UI_TIER_SIZE = "tiered_cached_adj_ui_tier_size";
 
     /**
-     * Whether or not to enable the batching of OOM adjuster calls to LMKD
-     */
-    static final String KEY_ENABLE_BATCHING_OOM_ADJ = "enable_batching_oom_adj";
-
-    /**
      * How long to wait before scheduling another follow-up oomAdjuster update for time based state.
      */
     static final String KEY_FOLLOW_UP_OOMADJ_UPDATE_WAIT_DURATION =
@@ -259,11 +254,6 @@ final class ActivityManagerConstants extends ContentObserver {
     private static final long DEFAULT_TIERED_CACHED_ADJ_DECAY_TIME = 60 * 1000;
     private static final int TIERED_CACHED_ADJ_MAX_UI_TIER_SIZE = 50;
     private final int mDefaultTieredCachedAdjUiTierSize;
-
-    /**
-     * The default value to {@link #KEY_ENABLE_BATCHING_OOM_ADJ}.
-     */
-    private static final boolean DEFAULT_ENABLE_BATCHING_OOM_ADJ = true;
 
     /**
      * The default value to {@link #KEY_FOLLOW_UP_OOMADJ_UPDATE_WAIT_DURATION}.
@@ -1154,9 +1144,6 @@ final class ActivityManagerConstants extends ContentObserver {
     /** @see #KEY_TIERED_CACHED_ADJ_UI_TIER_SIZE */
     public int TIERED_CACHED_ADJ_UI_TIER_SIZE;
 
-    /** @see #KEY_ENABLE_BATCHING_OOM_ADJ */
-    private boolean mEnableBatchingOomAdj;
-
     /** @see #KEY_FOLLOW_UP_OOMADJ_UPDATE_WAIT_DURATION */
     public long FOLLOW_UP_OOMADJ_UPDATE_WAIT_DURATION =
             DEFAULT_FOLLOW_UP_OOMADJ_UPDATE_WAIT_DURATION;
@@ -1476,8 +1463,6 @@ final class ActivityManagerConstants extends ContentObserver {
         CUR_TRIM_EMPTY_PROCESSES = rawMaxEmptyProcesses / 2;
         CUR_TRIM_CACHED_PROCESSES = (Integer.min(CUR_MAX_CACHED_PROCESSES, MAX_CACHED_PROCESSES)
                     - rawMaxEmptyProcesses) / 3;
-        mEnableBatchingOomAdj = getDeviceConfigBoolean(KEY_ENABLE_BATCHING_OOM_ADJ,
-                DEFAULT_ENABLE_BATCHING_OOM_ADJ);
         mDefaultDisableAppProfilerPssProfiling = context.getResources().getBoolean(
                 R.bool.config_am_disablePssProfiling);
         APP_PROFILER_PSS_PROFILING_DISABLED = mDefaultDisableAppProfilerPssProfiling;
@@ -2383,7 +2368,6 @@ final class ActivityManagerConstants extends ContentObserver {
         oomConstants.mNoKillCachedProcessesPostBootCompletedDurationMillis =
                 mNoKillCachedProcessesPostBootCompletedDurationMillis;
         oomConstants.mFreezerCutoffAdj = mFreezerCutoffAdj;
-        oomConstants.mEnableBatchingOomAdj = mEnableBatchingOomAdj;
         oomConstants.mFollowUpOomadjUpdateWaitDuration = FOLLOW_UP_OOMADJ_UPDATE_WAIT_DURATION;
 
         return oomConstants;
@@ -2596,9 +2580,6 @@ final class ActivityManagerConstants extends ContentObserver {
 
         pw.print("  "); pw.print(KEY_MAX_PREVIOUS_TIME);
         pw.print("="); pw.println(mMaxPreviousTime);
-
-        pw.print("  "); pw.print(KEY_ENABLE_BATCHING_OOM_ADJ);
-        pw.print("="); pw.println(mEnableBatchingOomAdj);
 
         pw.println();
         if (mOverrideMaxCachedProcesses >= 0) {
