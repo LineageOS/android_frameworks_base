@@ -16,7 +16,12 @@
 
 package android.app;
 
+import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.CONTEXT_METHOD;
+import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.CONTEXT_IMPL_METHOD;
+import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myUid;
+
+import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.any;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyInt;
@@ -33,10 +38,14 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assume.assumeTrue;
 
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.os.Process;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -45,17 +54,18 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 import android.util.Log;
-
-import androidx.test.platform.app.InstrumentationRegistry;
+import android.util.Slog;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 
+import com.google.common.truth.Expect;
 import com.google.errorprone.annotations.FormatMethod;
 import com.google.errorprone.annotations.FormatString;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 
 import java.io.File;
@@ -63,19 +73,23 @@ import java.io.File;
 public final class ContextImplTest {
 
     private static final String CONTEXT_IMPL_TAG = "ContextImpl";
+    private static final String CONTEXT_IMPL_CLASS_NAME = "android.app.ContextImpl";
+
+    @Rule public final Expect expect = Expect.create();
 
     @Rule
     public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
             .spyStatic(Log.class)
             .spyStatic(Os.class)
+            .spyStatic(Process.class)
+            .spyStatic(Slog.class)
             .build();
 
     @Rule
     public final SetFlagsRule setFlagsRule =
             new SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT);
 
-    private final Context mSpiedContext =
-            InstrumentationRegistry.getInstrumentation().getTargetContext();
+    private final Context mSpiedContext = getInstrumentation().getTargetContext();
     private final String mMyPackageName = mSpiedContext.getPackageName();
     private final @UserIdInt int mMyUserId = mSpiedContext.getUserId();
 
@@ -91,6 +105,7 @@ public final class ContextImplTest {
         // spyOn() allows us to mock its internal methods (like getDataDir()) by using its
         // base Context class.
         spyOn(mSpiedContext);
+        assumeContextImpl("spied context", mSpiedContext);
     }
 
     /**
@@ -183,6 +198,91 @@ public final class ContextImplTest {
                 () -> mSpiedContext.getCachePathNoCheck());
     }
 
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testWarnIfCallingFromSystemProcess_includesContextOnStackTrace_flagDisabled() {
+        var caller = new WarnsIfCallingFromSystemProcessCaller(getContextImpl());
+        mockCalledFromSystemProcess();
+
+        caller.contextMethod();
+
+        String loggedMsg = verifyWarningSlogged().getValue();
+        assertWithMessage("logged message").that(loggedMsg)
+                .contains(CONTEXT_METHOD.toString());
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testWarnIfCallingFromSystemProcess_includesContextImplOnStackTrace_flagDisabled() {
+        var caller = new WarnsIfCallingFromSystemProcessCaller(getContextImpl());
+        mockCalledFromSystemProcess();
+
+        caller.contextImplMethod();
+
+        String loggedMsg = verifyWarningSlogged().getValue();
+        assertWithMessage("logged message").that(loggedMsg)
+                .contains(CONTEXT_IMPL_METHOD.toString());
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void
+            testWarnIfCallingFromSystemProcess_includesContextWrapperOnStackTrace_flagDisabled() {
+        var caller =
+                new WarnsIfCallingFromSystemProcessCaller(new ContextWrapper(getContextImpl()));
+        mockCalledFromSystemProcess();
+
+        caller.contextImplMethod();
+
+        String loggedMsg = verifyWarningSlogged().getValue();
+        assertWithMessage("logged message").that(loggedMsg)
+                .contains(CONTEXT_IMPL_METHOD.toString());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testWarnIfCallingFromSystemProcess_includesContextOnStackTrace() {
+        var caller = new WarnsIfCallingFromSystemProcessCaller(getContextImpl());
+        mockCalledFromSystemProcess();
+
+        caller.contextMethod();
+
+        verifyLoggedMessageDoesntContainContextMethods(CONTEXT_METHOD);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testWarnIfCallingFromSystemProcess_includesContextImplOnStackTrace() {
+        var caller = new WarnsIfCallingFromSystemProcessCaller(getContextImpl());
+        mockCalledFromSystemProcess();
+
+        caller.contextImplMethod();
+
+        verifyLoggedMessageDoesntContainContextMethods(CONTEXT_IMPL_METHOD);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testWarnIfCallingFromSystemProcess_includesContextWrapperOnStackTrace() {
+        var caller =
+                new WarnsIfCallingFromSystemProcessCaller(new ContextWrapper(getContextImpl()));
+        mockCalledFromSystemProcess();
+
+        caller.contextImplMethod();
+
+        verifyLoggedMessageDoesntContainContextMethods(CONTEXT_IMPL_METHOD);
+    }
+
+    private void verifyLoggedMessageDoesntContainContextMethods(StackTraceWith expectedCaller) {
+        String loggedMsg = verifyWarningSlogged().getValue();
+        var expectThatLoggedMsg = expect.withMessage("logged message").that(loggedMsg);
+
+        expectThatLoggedMsg.endsWith(expectedCaller.toString());
+        expectThatLoggedMsg.doesNotContain(Context.class.getName());
+        expectThatLoggedMsg.doesNotContain(CONTEXT_IMPL_CLASS_NAME);
+        expectThatLoggedMsg.doesNotContain(ContextWrapper.class.getName());
+    }
+
     private File mockGetDataDir(String path) {
         File dir = new File(path);
         doReturn(dir).when(mSpiedContext).getDataDir();
@@ -214,11 +314,23 @@ public final class ContextImplTest {
         when(mMockUserManager.isUserUnlockingOrUnlocked(mMyUserId)).thenThrow(e);
         return e;
     }
+    private void mockCalledFromSystemProcess() {
+        doReturn(SYSTEM_UID).when(Process::myUid);
+        // Make sure it was mocked correctly
+        assertWithMessage("Process.myUid() after mocking it").that(myUid()).isEqualTo(SYSTEM_UID);
+    }
+
 
     @FormatMethod
     private void verifyWarningLogged(Throwable exception, @FormatString String msgFmt,
             @Nullable Object... msgArgs) {
         verify(() -> Log.w(CONTEXT_IMPL_TAG, String.format(msgFmt, msgArgs), exception));
+    }
+
+    private ArgumentCaptor<String> verifyWarningSlogged() {
+        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+        verify(() -> Slog.w(eq(CONTEXT_IMPL_TAG), captor.capture()));
+        return captor;
     }
 
     private void verifyExceptionNotLogged(Throwable exception) {
@@ -241,4 +353,16 @@ public final class ContextImplTest {
         verify(() -> Log.wtf(eq(CONTEXT_IMPL_TAG), any(Exception.class)), never());
     }
 
+    private static Context getContextImpl() {
+        // We cannot instantiate a ContextImpl, so we need to get it from the instrumentation
+        // (and we cannot use the target context, as it's spied)
+        // Similarly, it cannot return a ContextImpl directly, as that class is hidden.
+        return assumeContextImpl("instrumentation context", getInstrumentation().getContext());
+    }
+
+    private static Context assumeContextImpl(String what, Context context) {
+        assumeTrue(what + " is not a ContextImpl",
+                context.getClass().getName().equals(CONTEXT_IMPL_CLASS_NAME));
+        return context;
+    }
 }

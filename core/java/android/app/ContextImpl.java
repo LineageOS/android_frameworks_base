@@ -2925,12 +2925,54 @@ class ContextImpl extends Context {
      * The "AsUser" variants allow us to properly enforce the user's restrictions.
      */
     private void warnIfCallingFromSystemProcess() {
-        if (Process.myUid() == Process.SYSTEM_UID) {
-            // TODO(414326600): for now it's only logging (on logcat), but it might be useful to
-            // also report the error to UserManager (so it's shown on bugreports and statsd)
+        if (Process.myUid() != Process.SYSTEM_UID) {
+            return;
+        }
+
+        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             Slog.w(TAG, "Calling a method in the system process without a qualified user: "
                     + Debug.getCallers(5));
+            return;
         }
+
+        boolean foundContextImpl = false;
+        String caller = null;
+        StackTraceElement[] callStack = Thread.currentThread().getStackTrace();
+        for (int i = 0; i < callStack.length; i++) {
+            String clazz = callStack[i].getClassName();
+
+            // Must skip initial elements (like dalvik.system.VMStack and java.lang.Thread)
+            // until it's the ContextImpl method that calls warnIfCallingFromSystemProcess()
+            if (!foundContextImpl) {
+                if (clazz.equals("android.app.ContextImpl")) {
+                    foundContextImpl = true;
+                }
+                continue;
+            }
+
+            // Then skip Context-related methods per se...
+            if (clazz.equals("android.app.ContextImpl")
+                    || clazz.equals("android.content.Context")
+                    || clazz.equals("android.content.ContextWrapper")) {
+                // NOTE: ideally it should check if class is instance of Context, but using
+                // reflection would be more expensive (and realistically, pretty much every class -
+                // even Activity - derives from one of these two)
+                continue;
+            }
+
+            // ...so what's left is the caller
+            caller = clazz
+                    + "." + callStack[i].getMethodName()
+                    + ":" + callStack[i].getLineNumber();
+            break;
+        }
+        if (caller == null) {
+            // Shouldn't happen, but if it does, falls back to old behavior
+            caller = Debug.getCallers(5);
+        }
+        Slog.w(TAG, "Calling a method in the system process without a qualified user: " + caller);
+        // TODO(414326600): for now it's only logging (on logcat), but it might be useful to
+        // also report the error to UserManager (so it's shown on bugreports and statsd)
     }
 
     @RavenwoodKeep
