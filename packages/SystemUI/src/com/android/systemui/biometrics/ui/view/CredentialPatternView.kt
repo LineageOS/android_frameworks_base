@@ -25,11 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.internal.widget.LockPatternView
 import com.android.internal.widget.LockPatternView.Cell
 import com.android.internal.widget.LockPatternView.DisplayMode
+import com.android.systemui.res.R
 import kotlinx.coroutines.launch
 
 @Composable
@@ -52,7 +53,9 @@ fun CredentialPatternView(
         // TODO: Existing bouncer pattern is not easily used here, using AndroidView for now
         AndroidView(
             modifier =
-                Modifier.widthIn(max = 348.dp) // TODO: Use resource
+                Modifier.widthIn(
+                        max = dimensionResource(id = R.dimen.biometric_auth_pattern_view_size)
+                    )
                     .weight(1f, fill = false)
                     .aspectRatio(1f)
                     .fillMaxWidth(),
@@ -60,7 +63,6 @@ fun CredentialPatternView(
                 LockPatternView(context).apply {
                     setOnPatternListener(
                         object : LockPatternView.OnPatternListener {
-                            // TODO: These will likely need to be updated for mouse
                             override fun onPatternStart() {}
 
                             override fun onPatternCleared() {}

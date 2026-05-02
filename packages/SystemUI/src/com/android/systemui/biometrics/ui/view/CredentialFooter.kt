@@ -59,7 +59,7 @@ fun CredentialFooter(
                 Text(
                     text = fallbackText,
                     style = MaterialTheme.typography.labelLarge,
-                    modifier = modifier.testTag("fallback_button"),
+                    modifier = Modifier.testTag("fallback_button"),
                 )
             }
         }
