@@ -244,6 +244,7 @@ fun PatternBouncer(
                         scale,
                         isAnimationEnabled,
                         viewModel.isTouchExplorationEnabled,
+                        offset,
                     ) {
                         coroutineScope {
                             awaitPointerEventScope {
@@ -283,12 +284,14 @@ fun PatternBouncer(
                                             event.changes.fastForEach { change ->
                                                 change.consume()
                                                 viewModel.onDrag(
-                                                    change.position.x,
-                                                    change.position.y,
+                                                    xPx = change.position.x,
+                                                    yPx = change.position.y,
                                                     containerSizePx =
                                                         (scale *
                                                                 (gridCoordinates?.size?.width ?: 0))
                                                             .toInt(),
+                                                    horizontalOffsetPx = offset.x,
+                                                    verticalOffsetPx = offset.y,
                                                 )
                                             }
                                         }

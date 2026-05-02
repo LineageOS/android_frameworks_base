@@ -107,18 +107,30 @@ constructor(
      * @param yPx The vertical coordinate of the position of the user's pointer, in pixels.
      * @param containerSizePx The size of the container of the dot grid, in pixels. It's assumed
      *   that the dot grid is perfectly square such that width and height are equal.
+     * @param horizontalOffsetPx The horizontal offset of the dot grid within the container, in
+     *   pixels.
+     * @param verticalOffsetPx The vertical offset of the dot grid within the container, in pixels.
      */
-    fun onDrag(xPx: Float, yPx: Float, containerSizePx: Int) {
+    fun onDrag(
+        xPx: Float,
+        yPx: Float,
+        containerSizePx: Int,
+        horizontalOffsetPx: Float = 0f,
+        verticalOffsetPx: Float = 0f,
+    ) {
         inputPosition = Offset(xPx, yPx)
         val cellWidthPx = containerSizePx / columnCount
         val cellHeightPx = containerSizePx / rowCount
 
-        if (xPx < 0 || yPx < 0) {
+        val adjustedXPx = xPx - horizontalOffsetPx
+        val adjustedYPx = yPx - verticalOffsetPx
+
+        if (adjustedXPx < 0 || adjustedYPx < 0) {
             return
         }
 
-        val dotColumn = (xPx / cellWidthPx).toInt()
-        val dotRow = (yPx / cellHeightPx).toInt()
+        val dotColumn = (adjustedXPx / cellWidthPx).toInt()
+        val dotRow = (adjustedYPx / cellHeightPx).toInt()
         if (dotColumn > columnCount - 1 || dotRow > rowCount - 1) {
             return
         }
@@ -126,7 +138,7 @@ constructor(
         val dotPixelX = dotColumn * cellWidthPx + cellWidthPx / 2
         val dotPixelY = dotRow * cellHeightPx + cellHeightPx / 2
 
-        val distance = sqrt((xPx - dotPixelX).pow(2) + (yPx - dotPixelY).pow(2))
+        val distance = sqrt((adjustedXPx - dotPixelX).pow(2) + (adjustedYPx - dotPixelY).pow(2))
         val hitRadius = hitFactor * min(cellWidthPx, cellHeightPx) / 2
         if (distance > hitRadius) {
             return

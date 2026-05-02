@@ -279,6 +279,40 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun onDrag_withOffsets_shouldDetectDotsCorrectly() =
+        kosmos.runTest {
+            lockDeviceAndOpenPatternBouncer()
+
+            val horizontalOffset = 10f
+            val verticalOffset = 20f
+
+            underTest.onDragStart(Offset(0f, 0f))
+
+            // Touch first dot (0,0) with offset
+            underTest.onDrag(
+                xPx = dotSize * 0 + 15f + horizontalOffset,
+                yPx = dotSize * 0 + 15f + verticalOffset,
+                containerSizePx = containerSize,
+                horizontalOffsetPx = horizontalOffset,
+                verticalOffsetPx = verticalOffset,
+            )
+
+            assertThat(underTest.selectedDots).isEqualTo(listOf(PatternDotViewModel(0, 0)))
+
+            // Touch second dot (1,1) with offset
+            underTest.onDrag(
+                xPx = dotSize * 1 + 15f + horizontalOffset,
+                yPx = dotSize * 1 + 15f + verticalOffset,
+                containerSizePx = containerSize,
+                horizontalOffsetPx = horizontalOffset,
+                verticalOffsetPx = verticalOffset,
+            )
+
+            assertThat(underTest.selectedDots)
+                .isEqualTo(listOf(PatternDotViewModel(0, 0), PatternDotViewModel(1, 1)))
+        }
+
+    @Test
     fun onDragEnd_whenPatternTooShort() =
         kosmos.runTest {
             val dialogViewModel by collectLastValue(bouncerOverlayContentViewModel.dialogViewModel)
