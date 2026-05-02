@@ -17,13 +17,16 @@
 package com.android.systemui.screencapture.common.ui.viewmodel
 
 import android.graphics.Bitmap
+import android.util.Log
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.screencapture.common.domain.model.TargetModel
 
 /** A view model for capture targets. */
+@Stable
 interface TargetViewModel : Activatable {
-    /** The model that this view model is backed by */
+    /** The model that this view model is currently backed by */
     val model: TargetModel
     /** The icon associated with the target, if any. */
     val icon: Result<Bitmap>?
@@ -33,4 +36,12 @@ interface TargetViewModel : Activatable {
     val thumbnail: Result<Bitmap?>?
     /** The background color associated with the target. Alpha channel removed. */
     val backgroundColorOpaque: Color
+
+    /** Updates the internal model state without recreating the view model. */
+    fun updateModel(newModel: TargetModel) {
+        Log.w(
+            "TargetViewModel",
+            "updateModel called but not implemented for ${this::class.simpleName}",
+        )
+    }
 }

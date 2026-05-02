@@ -18,71 +18,85 @@ package com.android.systemui.screencapture.common.ui.viewmodel
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.drawable.toBitmap
-import com.android.app.tracing.coroutines.launchTraced
+import com.android.app.tracing.coroutines.traceCoroutine
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
+import com.android.systemui.screencapture.common.domain.model.TargetModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 
 /** Data for a UI to display app content. */
 class AppContentViewModel
 @AssistedInject
 constructor(
-    @Assisted override val model: ScreenCaptureAppContent,
-    @Application private val context: Context,
+    @Assisted initialModel: ScreenCaptureAppContent,
+    @param:Application private val context: Context,
 ) : TargetViewModel, HydratedActivatable() {
+
+    private val modelState = mutableStateOf(initialModel)
+    override val model: ScreenCaptureAppContent by modelState
 
     override var icon by mutableStateOf<Result<Bitmap>?>(null)
         private set
 
-    override val label: Result<CharSequence>? = Result.success(model.label)
+    override val label: Result<CharSequence>? by derivedStateOf { Result.success(model.label) }
 
-    override val thumbnail: Result<Bitmap>? =
+    override val thumbnail: Result<Bitmap>? by derivedStateOf {
         model.thumbnail?.let { Result.success(it) }
             ?: Result.failure(
                 IllegalStateException(
                     "No thumbnail for content ${model.packageName} ${model.contentId}"
                 )
             )
+    }
 
     override val backgroundColorOpaque: Color = Color.Black
 
+    override fun updateModel(newModel: TargetModel) {
+        modelState.value = newModel as ScreenCaptureAppContent
+    }
+
     override suspend fun onActivated() {
-        coroutineScope {
-            launchTraced("AppContentViewModel#icon") {
-                val drawable =
-                    try {
-                        model.icon?.loadDrawable(context)
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        null
-                    }
-                        ?: try {
-                            context.packageManager.getApplicationIcon(model.packageName)
+        snapshotFlow { model }
+            .collectLatest { currentModel ->
+                traceCoroutine("AppContentViewModel#icon") {
+                    val drawable =
+                        try {
+                            currentModel.icon?.loadDrawable(context)
                         } catch (e: Exception) {
                             if (e is CancellationException) throw e
                             null
                         }
+                            ?: try {
+                                context.packageManager.getApplicationIcon(currentModel.packageName)
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                null
+                            }
 
-                icon =
-                    if (drawable != null) {
-                        Result.success(drawable.toBitmap())
-                    } else {
-                        Result.failure(
-                            IllegalStateException("No icon available for ${model.packageName}")
-                        )
-                    }
+                    icon =
+                        if (drawable != null) {
+                            Result.success(drawable.toBitmap())
+                        } else {
+                            Result.failure(
+                                IllegalStateException(
+                                    "No icon available for ${currentModel.packageName}"
+                                )
+                            )
+                        }
+                }
             }
-        }
     }
 
     @AssistedFactory
