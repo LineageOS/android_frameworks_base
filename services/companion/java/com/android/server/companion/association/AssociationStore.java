@@ -242,10 +242,24 @@ public class AssociationStore {
      */
     public void updateAssociation(int associationId,
             @NonNull UnaryOperator<AssociationInfo> updater) {
+        final AssociationInfo current;
+        final AssociationInfo updated;
+
         synchronized (mLock) {
-            AssociationInfo current = getAssociationWithCallerChecks(associationId);
-            updateAssociation(current, updater.apply(current));
+            current = getAssociationWithCallerChecks(associationId);
+            updated = updater.apply(current);
+            if (current.equals(updated)) {
+                Slog.w(TAG, "Association is the same.");
+                return;
+            }
+
+            mIdToAssociationMap.put(updated.getId(), updated);
+            writeCacheToDisk(updated.getUserId());
         }
+
+        Slog.i(TAG, "Done updating association.");
+
+        broadcastAssociationChange(current, updated);
     }
 
     /**
@@ -253,38 +267,33 @@ public class AssociationStore {
      */
     public void updateAssociationByDeviceId(int userId, @NonNull DeviceId deviceId,
             @NonNull UnaryOperator<AssociationInfo> updater) {
+        final AssociationInfo current;
+        final AssociationInfo updated;
+
         synchronized (mLock) {
-            AssociationInfo current = getAssociationByDeviceId(
-                    userId, deviceId);
+            current = getAssociationByDeviceId(userId, deviceId);
             if (current == null) {
                 throw new IllegalArgumentException(
                         "Association is not found for DeviceId=(" + deviceId + ")"
                 );
             }
-            updateAssociation(current, updater.apply(current));
-        }
-    }
-
-    private void updateAssociation(@NonNull AssociationInfo current,
-            @NonNull AssociationInfo updated) {
-        Slog.i(TAG, "Updating new association=[" + updated + "]...");
-
-        final int id = updated.getId();
-        final boolean macAddressChanged;
-
-        synchronized (mLock) {
+            updated = updater.apply(current);
             if (current.equals(updated)) {
                 Slog.w(TAG, "Association is the same.");
                 return;
             }
 
-            mIdToAssociationMap.put(id, updated);
-
+            mIdToAssociationMap.put(updated.getId(), updated);
             writeCacheToDisk(updated.getUserId());
         }
 
         Slog.i(TAG, "Done updating association.");
 
+        broadcastAssociationChange(current, updated);
+    }
+
+    private void broadcastAssociationChange(@NonNull AssociationInfo current,
+            @NonNull AssociationInfo updated) {
         if (current.isActive() && !updated.isActive()) {
             broadcastChange(CHANGE_TYPE_REMOVED, updated);
             return;
@@ -300,7 +309,7 @@ public class AssociationStore {
             // Check if the MacAddress has changed.
             final MacAddress updatedAddress = getMacAddress(updated);
             final MacAddress currentAddress = getMacAddress(current);
-            macAddressChanged = !Objects.equals(currentAddress, updatedAddress);
+            final boolean macAddressChanged = !Objects.equals(currentAddress, updatedAddress);
 
             broadcastChange(macAddressChanged ? CHANGE_TYPE_UPDATED_ADDRESS_CHANGED
                     : CHANGE_TYPE_UPDATED_ADDRESS_UNCHANGED, updated);
