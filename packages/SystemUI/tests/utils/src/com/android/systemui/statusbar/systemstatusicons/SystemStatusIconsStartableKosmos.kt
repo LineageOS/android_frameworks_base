@@ -35,27 +35,28 @@ import com.android.systemui.statusbar.systemstatusicons.tty.ui.viewmodel.ttyIcon
 import com.android.systemui.statusbar.systemstatusicons.vpn.ui.viewmodel.vpnIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel.wifiIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel.zenModeIconViewModel
+import javax.inject.Provider
 
 val Kosmos.systemStatusIconsStartable by
     Kosmos.Fixture {
         SystemStatusIconsStartable(
-            airplaneModeIconViewModel = airplaneModeIconViewModel,
-            bluetoothIconViewModel = bluetoothIconViewModel,
-            connectedDisplayIconViewModel = connectedDisplayIconViewModel,
-            dataSaverIconViewModel = dataSaverIconViewModel,
-            deviceBasedSatelliteIconViewModel = deviceBasedSatelliteIconViewModel,
-            ethernetIconViewModel = ethernetIconViewModel,
-            headsetIconViewModel = headsetIconViewModel,
-            hotspotIconViewModel = hotspotIconViewModel,
-            managedProfileIconViewModel = managedProfileIconViewModel,
-            mobileSystemStatusIconsViewModel = mobileSystemStatusIconsViewModel,
-            muteIconViewModel = muteIconViewModel,
-            nextAlarmIconViewModel = nextAlarmIconViewModel,
-            ttyIconViewModel = ttyIconViewModel,
-            vibrateIconViewModel = vibrateIconViewModel,
-            vpnIconViewModel = vpnIconViewModel,
-            wifiIconViewModel = wifiIconViewModel,
-            zenModeIconViewModel = zenModeIconViewModel,
+            airplaneModeIconViewModel = Provider { airplaneModeIconViewModel },
+            bluetoothIconViewModel = Provider { bluetoothIconViewModel },
+            connectedDisplayIconViewModel = Provider { connectedDisplayIconViewModel },
+            dataSaverIconViewModel = Provider { dataSaverIconViewModel },
+            deviceBasedSatelliteIconViewModel = Provider { deviceBasedSatelliteIconViewModel },
+            ethernetIconViewModel = Provider { ethernetIconViewModel },
+            headsetIconViewModel = Provider { headsetIconViewModel },
+            hotspotIconViewModel = Provider { hotspotIconViewModel },
+            managedProfileIconViewModel = Provider { managedProfileIconViewModel },
+            mobileSystemStatusIconsViewModel = Provider { mobileSystemStatusIconsViewModel },
+            muteIconViewModel = Provider { muteIconViewModel },
+            nextAlarmIconViewModel = Provider { nextAlarmIconViewModel },
+            ttyIconViewModel = Provider { ttyIconViewModel },
+            vibrateIconViewModel = Provider { vibrateIconViewModel },
+            vpnIconViewModel = Provider { vpnIconViewModel },
+            wifiIconViewModel = Provider { wifiIconViewModel },
+            zenModeIconViewModel = Provider { zenModeIconViewModel },
             scope = applicationCoroutineScope,
         )
     }

@@ -37,6 +37,7 @@ import com.android.systemui.statusbar.systemstatusicons.vpn.ui.viewmodel.VpnIcon
 import com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel.WifiIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel.ZenModeIconViewModel
 import javax.inject.Inject
+import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -45,43 +46,46 @@ import kotlinx.coroutines.launch
 class SystemStatusIconsStartable
 @Inject
 constructor(
-    private val airplaneModeIconViewModel: AirplaneModeIconViewModel,
-    private val bluetoothIconViewModel: BluetoothIconViewModel,
-    private val connectedDisplayIconViewModel: ConnectedDisplayIconViewModel,
-    private val dataSaverIconViewModel: DataSaverIconViewModel,
-    private val deviceBasedSatelliteIconViewModel: DeviceBasedSatelliteIconViewModel,
-    private val ethernetIconViewModel: EthernetIconViewModel,
-    private val headsetIconViewModel: HeadsetIconViewModel,
-    private val hotspotIconViewModel: HotspotIconViewModel,
-    private val managedProfileIconViewModel: ManagedProfileIconViewModel,
-    private val mobileSystemStatusIconsViewModel: MobileSystemStatusIconsViewModel,
-    private val muteIconViewModel: MuteIconViewModel,
-    private val nextAlarmIconViewModel: NextAlarmIconViewModel,
-    private val ttyIconViewModel: TtyIconViewModel,
-    private val vibrateIconViewModel: VibrateIconViewModel,
-    private val vpnIconViewModel: VpnIconViewModel,
-    private val wifiIconViewModel: WifiIconViewModel,
-    private val zenModeIconViewModel: ZenModeIconViewModel,
+    private val airplaneModeIconViewModel: Provider<AirplaneModeIconViewModel>,
+    private val bluetoothIconViewModel: Provider<BluetoothIconViewModel>,
+    private val connectedDisplayIconViewModel: Provider<ConnectedDisplayIconViewModel>,
+    private val dataSaverIconViewModel: Provider<DataSaverIconViewModel>,
+    private val deviceBasedSatelliteIconViewModel: Provider<DeviceBasedSatelliteIconViewModel>,
+    private val ethernetIconViewModel: Provider<EthernetIconViewModel>,
+    private val headsetIconViewModel: Provider<HeadsetIconViewModel>,
+    private val hotspotIconViewModel: Provider<HotspotIconViewModel>,
+    private val managedProfileIconViewModel: Provider<ManagedProfileIconViewModel>,
+    private val mobileSystemStatusIconsViewModel: Provider<MobileSystemStatusIconsViewModel>,
+    private val muteIconViewModel: Provider<MuteIconViewModel>,
+    private val nextAlarmIconViewModel: Provider<NextAlarmIconViewModel>,
+    private val ttyIconViewModel: Provider<TtyIconViewModel>,
+    private val vibrateIconViewModel: Provider<VibrateIconViewModel>,
+    private val vpnIconViewModel: Provider<VpnIconViewModel>,
+    private val wifiIconViewModel: Provider<WifiIconViewModel>,
+    private val zenModeIconViewModel: Provider<ZenModeIconViewModel>,
     @Application private val scope: CoroutineScope,
 ) : CoreStartable {
 
     override fun start() {
-        scope.launch { airplaneModeIconViewModel.activate() }
-        scope.launch { bluetoothIconViewModel.activate() }
-        scope.launch { connectedDisplayIconViewModel.activate() }
-        scope.launch { dataSaverIconViewModel.activate() }
-        scope.launch { deviceBasedSatelliteIconViewModel.activate() }
-        scope.launch { ethernetIconViewModel.activate() }
-        scope.launch { headsetIconViewModel.activate() }
-        scope.launch { hotspotIconViewModel.activate() }
-        scope.launch { managedProfileIconViewModel.activate() }
-        scope.launch { mobileSystemStatusIconsViewModel.activate() }
-        scope.launch { muteIconViewModel.activate() }
-        scope.launch { nextAlarmIconViewModel.activate() }
-        scope.launch { ttyIconViewModel.activate() }
-        scope.launch { vibrateIconViewModel.activate() }
-        scope.launch { vpnIconViewModel.activate() }
-        scope.launch { wifiIconViewModel.activate() }
-        scope.launch { zenModeIconViewModel.activate() }
+        if (!SystemStatusIconsInCompose.isEnabled) {
+            return
+        }
+        scope.launch { airplaneModeIconViewModel.get().activate() }
+        scope.launch { bluetoothIconViewModel.get().activate() }
+        scope.launch { connectedDisplayIconViewModel.get().activate() }
+        scope.launch { dataSaverIconViewModel.get().activate() }
+        scope.launch { deviceBasedSatelliteIconViewModel.get().activate() }
+        scope.launch { ethernetIconViewModel.get().activate() }
+        scope.launch { headsetIconViewModel.get().activate() }
+        scope.launch { hotspotIconViewModel.get().activate() }
+        scope.launch { managedProfileIconViewModel.get().activate() }
+        scope.launch { mobileSystemStatusIconsViewModel.get().activate() }
+        scope.launch { muteIconViewModel.get().activate() }
+        scope.launch { nextAlarmIconViewModel.get().activate() }
+        scope.launch { ttyIconViewModel.get().activate() }
+        scope.launch { vibrateIconViewModel.get().activate() }
+        scope.launch { vpnIconViewModel.get().activate() }
+        scope.launch { wifiIconViewModel.get().activate() }
+        scope.launch { zenModeIconViewModel.get().activate() }
     }
 }
