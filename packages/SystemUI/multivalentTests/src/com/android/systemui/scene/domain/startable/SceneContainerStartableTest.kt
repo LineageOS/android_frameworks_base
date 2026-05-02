@@ -713,16 +713,43 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         }
 
     @Test
-    fun switchToLockscreenWhenDeviceSleepsLocked() =
+    fun switchToLockscreenWhenDeviceSleepsLockedWithoutAod() =
         kosmos.runTest {
+            keyguardRepository.setAodAvailable(false)
             enableSingleShade()
             runCurrent()
             val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-            prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Shade)
-            assertThat(currentSceneKey).isEqualTo(Scenes.Shade)
+            prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Lockscreen)
             underTest.start()
-            powerInteractor.setAsleepForTest()
+            runCurrent()
+            assertThat(currentSceneKey).isEqualTo(Scenes.Gone)
 
+            // Assert that the scene doesn't change until onFinishedGoingToSleep()
+            powerInteractor.onStartedGoingToSleep(PowerManager.GO_TO_SLEEP_REASON_MIN)
+            runCurrent()
+            assertThat(currentSceneKey).isEqualTo(Scenes.Gone)
+
+            powerInteractor.onFinishedGoingToSleep(
+                powerButtonLaunchGestureTriggeredDuringSleep = false
+            )
+            runCurrent()
+            assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
+        }
+
+    @Test
+    fun switchToLockscreenWhenDeviceSleepsLockedWithAod() =
+        kosmos.runTest {
+            keyguardRepository.setAodAvailable(true)
+            enableSingleShade()
+            runCurrent()
+            val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
+            prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Lockscreen)
+            underTest.start()
+            runCurrent()
+            assertThat(currentSceneKey).isEqualTo(Scenes.Gone)
+
+            powerInteractor.setAsleepForTest()
+            runCurrent()
             assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
         }
 
