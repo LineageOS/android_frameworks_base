@@ -3055,187 +3055,131 @@ public class MediaQualityService extends SystemService {
             }
             mHandler.post(() -> {
                 synchronized (mPictureProfileLock) {
-                    // get from map if exists
+                    // Retrieve the previous profile from the in-memory map or database.
                     PictureProfile previous = mOriginalHandleToCurrentPictureProfile
                             .get(profileHandle);
                     if (previous == null) {
-                        Slog.d(TAG, "Previous profile not in the map");
-                        // get from DB if not exists
                         previous = mMqDatabaseUtils.getPictureProfile(profileHandle);
                         if (previous == null) {
-                            Slog.d(TAG, "Previous profile not in the database");
                             return;
                         }
                     }
+
+                    // Parse the profile name and identify the current active stream status.
                     String[] arr = splitNameAndStatus(previous.getName());
                     String profileName = arr[0];
-                    String profileStatus = arr[1];
-                    if (status != StreamStatus.SDR) {
-                        // TODO: merge SDR handling
-                        if (isSameStatus(profileStatus, status)) {
-                            Slog.d(TAG, "The current status is the same as new status");
-                            return;
-                        }
+                    String profileStatus = mActiveStreamStatusMap.getOrDefault(profileHandle,
+                            arr[1].isEmpty() ? PictureProfile.STATUS_SDR : arr[1]);
 
-                        // to new status
-                        String newStatus = toPictureProfileStatus(status);
-                        if (newStatus.isEmpty()) {
-                            Slog.d(TAG, "new status is not a supported status");
-                            return;
-                        }
-                        Slog.d(TAG, "The new status is " + newStatus);
-                        String selection = BaseParameters.PARAMETER_TYPE + " = ? AND "
-                                + BaseParameters.PARAMETER_PACKAGE + " = ? AND "
-                                + BaseParameters.PARAMETER_NAME + " = ?";
-                        List<String> selectionArguments = new ArrayList<>();
-                        selectionArguments.add(Integer.toString(previous.getProfileType()));
-                        selectionArguments.add(previous.getPackageName());
-                        selectionArguments.add(profileName + "/" + newStatus);
-                        if (previous.getInputId() != null) {
-                            if (DEBUG) {
-                                Slog.d(TAG, "onStreamStatusChanged: "
-                                        + "The input is not null for previous picture profile");
-                            }
-                            selection += " AND " + BaseParameters.PARAMETER_INPUT_ID + " = ?";
-                            selectionArguments.add(previous.getInputId());
-                        }
-                        if (DEBUG) {
-                            Slog.d(TAG, "onStreamStatusChanged: "
-                                    + "The selection is " + selection
-                                    + " The selection argument is " + selectionArguments);
-                        }
-                        List<PictureProfile> list =
-                                mMqDatabaseUtils.getPictureProfilesBasedOnConditions(
-                                        MediaQualityUtils.getMediaProfileColumns(true),
-                                        selection,
-                                        selectionArguments.toArray(new String[0]));
-                        if (list.isEmpty()) {
-                            if (DEBUG) {
-                                Slog.d(TAG, "The picture profile list is empty");
-                            }
-                            // Short term solution for b/422302653.
-                            // This has been fixed by b/442893627.
-                            // Signal the HAL when the request stream status is not created by the
-                            // APK.
-                            PictureProfile currentSdr = getSdrPictureProfile(profileName, previous);
-                            if (currentSdr == null) {
-                                Slog.d(TAG, "The current SDR profile is null");
-                                return;
-                            }
+                    // Convert HAL status to string. Ignore unsupported statuses.
+                    String newStatus = toPictureProfileStatus(status);
+                    if (newStatus.isEmpty()) {
+                        return;
+                    }
 
-                            Map<String, PersistableBundle> variants =
-                                    currentSdr.getStreamStatusVariants();
-                            if (variants != null && variants.containsKey(newStatus)) {
-                                PersistableBundle variantParams =
-                                        new PersistableBundle(variants.get(newStatus));
-                                variantParams.putString(PREVIOUS_STREAM_STATUS, profileStatus);
-                                PictureProfile currentCopy = PictureProfile.copyFrom(currentSdr);
-                                currentCopy.addStringParameter(
-                                        PREVIOUS_STREAM_STATUS, profileStatus);
-                                putCurrentPictureProfile(
-                                        profileHandle, currentSdr.getHandle().getId(), currentSdr);
-                                mMqManagerNotifier.notifyOnPictureProfileUpdated(
-                                        currentCopy.getProfileId(), currentCopy,
-                                        Process.INVALID_UID, Process.INVALID_PID);
+                    // Skip transition if the status remains unchanged.
+                    if (isSameStatus(profileStatus, status)
+                            || (status == StreamStatus.SDR && isSdr(profileStatus))) {
+                        return;
+                    }
 
-                                Slog.d(TAG, "Variant handled via grouped stream status: "
-                                        + newStatus);
-                                return;
-                            }
+                    // The SDR profile acts as the base profile for HDR variants.
+                    PictureProfile currentSdr = getSdrPictureProfile(profileName, previous);
+                    if (currentSdr == null) {
+                        return;
+                    }
 
-                            PersistableBundle currentSdrParameter = currentSdr.getParameters();
-                            currentSdrParameter.putString(
-                                    STREAM_STATUS_NOT_CREATED, newStatus);
-                            // Add previous stream status information so that application can use
-                            // this flag to indicate that there is a onStreamStatusChange.
-                            currentSdrParameter.putString(PREVIOUS_STREAM_STATUS, profileStatus);
-                            // PREVIOUS_STREAM_STATUS is used for one time, so copy the current
-                            // profile
-                            PictureProfile currentCopy = PictureProfile.copyFrom(currentSdr);
-                            currentCopy.addStringParameter(PREVIOUS_STREAM_STATUS, profileStatus);
-                            putCurrentPictureProfile(profileHandle, currentSdr.getHandle().getId(),
-                                    currentSdr);
-                            mMqManagerNotifier.notifyOnPictureProfileUpdated(
-                                    currentCopy.getProfileId(), currentCopy, Process.INVALID_UID,
-                                    Process.INVALID_PID);
+                    // Handle transitions back to SDR.
+                    if (status == StreamStatus.SDR) {
+                        Map<String, PersistableBundle> variants =
+                                currentSdr.getStreamStatusVariants();
+                        // If returning from a grouped variant, no HAL IPC is needed.
+                        boolean wasVariant = variants != null
+                                && variants.containsKey(profileStatus);
+                        notifyProfileUpdateForStreamStatus(profileHandle, currentSdr, profileStatus,
+                                newStatus, null, !wasVariant);
+                        return;
+                    }
 
-                            mPictureProfileForHal.add(profileHandle);
-                            mPictureProfileForHal.add(currentSdr.getHandle().getId());
-                            mHalNotifier.notifyHalOnPictureProfileChange(profileHandle,
-                                    currentSdrParameter);
+                    // Fallback for legacy profiles: Search the database for a fully separate
+                    // profile matching the new status.
+                    String selection = BaseParameters.PARAMETER_TYPE + " = ? AND "
+                            + BaseParameters.PARAMETER_PACKAGE + " = ? AND "
+                            + BaseParameters.PARAMETER_NAME + " = ?";
+                    List<String> selectionArguments = new ArrayList<>();
+                    selectionArguments.add(Integer.toString(previous.getProfileType()));
+                    selectionArguments.add(previous.getPackageName());
+                    selectionArguments.add(profileName + "/" + newStatus);
+                    if (previous.getInputId() != null) {
+                        selection += " AND " + BaseParameters.PARAMETER_INPUT_ID + " = ?";
+                        selectionArguments.add(previous.getInputId());
+                    }
 
-                            Slog.d(TAG, "Picture profile not found for status: " + newStatus);
-                            return;
-                        }
-                        PictureProfile current = list.get(0);
-                        PersistableBundle currentProfileParameters = current.getParameters();
-                        // Add previous stream status information so that application can use this
-                        // flag to indicate that there is a onStreamStatusChange.
-                        currentProfileParameters.putString(PREVIOUS_STREAM_STATUS, profileStatus);
-                        // PREVIOUS_STREAM_STATUS is used for one time, so copy the current profile
-                        PictureProfile currentCopy = PictureProfile.copyFrom(current);
-                        currentCopy.addStringParameter(PREVIOUS_STREAM_STATUS, profileStatus);
-                        putCurrentPictureProfile(profileHandle, current.getHandle().getId(),
-                                current);
-                        mActiveStreamStatusMap.put(profileHandle, newStatus);
-                        // TODO: use package name to notify
-                        mMqManagerNotifier.notifyOnPictureProfileUpdated(
-                                currentCopy.getProfileId(), currentCopy, Process.INVALID_UID,
-                                Process.INVALID_PID);
+                    List<PictureProfile> legacyList = mMqDatabaseUtils
+                            .getPictureProfilesBasedOnConditions(
+                                    MediaQualityUtils.getMediaProfileColumns(true),
+                                    selection,
+                                    selectionArguments.toArray(new String[0]));
 
-                        mPictureProfileForHal.add(profileHandle);
-                        mPictureProfileForHal.add(current.getHandle().getId());
-                        mHalNotifier.notifyHalOnPictureProfileChange(profileHandle,
-                                currentProfileParameters);
+                    if (!legacyList.isEmpty()) {
+                        // A legacy separate profile exists. Transition to it and notify HAL.
+                        notifyProfileUpdateForStreamStatus(profileHandle, legacyList.get(0),
+                                profileStatus, newStatus, null, true);
                     } else {
-                        if (DEBUG) {
-                            Slog.d(TAG, "Handle SDR change");
-                        }
-                        if (isSdr(profileStatus)) {
-                            Slog.d(TAG, "Current status is already SDR");
-                            return;
-                        }
-
-                        // to SDR
-                        PictureProfile current = getSdrPictureProfile(profileName, previous);
-                        if (current == null) {
-                            Slog.e(TAG, "The current SDR profile is null");
-                            return;
-                        }
-                        PersistableBundle currentProfileParameters = current.getParameters();
-                        // Add previous stream status information so that application can use this
-                        // flag to indicate that there is a onStreamStatusChange.
-                        currentProfileParameters.putString(PREVIOUS_STREAM_STATUS, profileStatus);
-                        // PREVIOUS_STREAM_STATUS is used for one time, so copy the current profile
-                        PictureProfile currentCopy = PictureProfile.copyFrom(current);
-                        currentCopy.addStringParameter(PREVIOUS_STREAM_STATUS, profileStatus);
-                        putCurrentPictureProfile(profileHandle, current.getHandle().getId(),
-                                current);
-                        mActiveStreamStatusMap.put(profileHandle, PictureProfile.STATUS_SDR);
-                        // TODO: use package name to notify
-                        mMqManagerNotifier.notifyOnPictureProfileUpdated(
-                                currentCopy.getProfileId(), currentCopy, Process.INVALID_UID,
-                                Process.INVALID_PID);
-
-                        mPictureProfileForHal.add(current.getHandle().getId());
-                        mPictureProfileForHal.add(profileHandle);
-
-                        boolean wasVariant = false;
-                        Map<String, PersistableBundle> variants = current.getStreamStatusVariants();
-                        if (variants != null && variants.containsKey(profileStatus)) {
-                            wasVariant = true;
-                        }
-
-                        if (!wasVariant) {
-                            mHalNotifier.notifyHalOnPictureProfileChange(profileHandle,
-                                    currentProfileParameters);
+                        // Otherwise, handle the transition using HDR grouped variants on the base
+                        // SDR profile.
+                        Map<String, PersistableBundle> variants =
+                                currentSdr.getStreamStatusVariants();
+                        if (variants != null && variants.containsKey(newStatus)) {
+                            // Apply the matched variant parameters. HAL is NOT notified since
+                            // variants are pre-loaded.
+                            PersistableBundle variantParams =
+                                    new PersistableBundle(variants.get(newStatus));
+                            notifyProfileUpdateForStreamStatus(profileHandle, currentSdr,
+                                    profileStatus, newStatus, variantParams, false);
                         } else {
-                            Slog.d(TAG, "SDR variant fallback handled via grouped stream status.");
+                            // If no matching variant or legacy profile exists, signal HAL that the
+                            // requested stream status is missing.
+                            PersistableBundle notCreatedParams = currentSdr.getParameters();
+                            notCreatedParams.putString(STREAM_STATUS_NOT_CREATED, newStatus);
+                            notifyProfileUpdateForStreamStatus(profileHandle, currentSdr,
+                                    profileStatus, newStatus, notCreatedParams, true);
                         }
                     }
                 }
             });
+        }
 
+        private void notifyProfileUpdateForStreamStatus(long profileHandle, PictureProfile profile,
+                String oldStatus, String newStatus, PersistableBundle customParams,
+                boolean notifyHal) {
+            // Inject the previous stream status so applications can identify the transition.
+            PersistableBundle paramsToUse =
+                    customParams != null ? customParams : profile.getParameters();
+            paramsToUse.putString(PREVIOUS_STREAM_STATUS, oldStatus);
+
+            PictureProfile currentCopy = PictureProfile.copyFrom(profile);
+            currentCopy.addStringParameter(PREVIOUS_STREAM_STATUS, oldStatus);
+
+            // Update the active profile mapping and internal state.
+            putCurrentPictureProfile(profileHandle, profile.getHandle().getId(), profile);
+            mActiveStreamStatusMap.put(profileHandle, newStatus);
+
+            // Notify observers (apps) about the profile change.
+            mMqManagerNotifier.notifyOnPictureProfileUpdated(
+                    currentCopy.getProfileId(), currentCopy, Process.INVALID_UID,
+                    Process.INVALID_PID);
+
+            // Only notify HAL if moving to a legacy profile, returning to base SDR from legacy,
+            // or notifying of missing status.
+            if (notifyHal) {
+                mPictureProfileForHal.add(profileHandle);
+                mPictureProfileForHal.add(profile.getHandle().getId());
+                mHalNotifier.notifyHalOnPictureProfileChange(profileHandle, paramsToUse);
+            } else {
+                Slog.d(TAG, "Stream status transition handled via grouped variant without "
+                        + "HAL IPC.");
+            }
         }
 
         @NonNull
