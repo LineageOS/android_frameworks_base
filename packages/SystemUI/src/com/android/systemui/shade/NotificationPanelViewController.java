@@ -58,7 +58,6 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.graphics.Region;
-import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.os.Build;
 import android.os.Bundle;
@@ -66,7 +65,6 @@ import android.os.Trace;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
 import android.util.MathUtils;
-import android.view.Display;
 import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
 import android.view.MotionEvent;
@@ -96,6 +94,7 @@ import com.android.systemui.DejankUtils;
 import com.android.systemui.Dumpable;
 import com.android.systemui.Flags;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.brightness.data.repository.BrightnessMirrorShowingRepository;
 import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor;
@@ -570,7 +569,7 @@ public final class NotificationPanelViewController implements
     private final ActivityStarter mActivityStarter;
 
     @Nullable
-    private RenderEffect mBlurRenderEffect = null;
+    private android.graphics.RenderEffect mBlurRenderEffect = null;
 
     @Inject
     public NotificationPanelViewController(NotificationPanelView view,
@@ -988,9 +987,11 @@ public final class NotificationPanelViewController implements
                 statusBarStateIsNotKeyguard || qsExpanded || lockscreenShadeExpanded;
         debugLog("statusBarStateIsNotKeyguard=%s, qsExpanded=%s, lockscreenShadeExpanded=%s",
                 statusBarStateIsNotKeyguard, qsExpanded, lockscreenShadeExpanded);
+        String blurEffectTrackName = "NotificationShade";
         if (isBouncerShowing && shouldBlurShade) {
             if (mBlurRenderEffect == null) {
                 mBlurRenderEffect = RenderEffect.createBlurEffect(
+                        blurEffectTrackName,
                         mBlurConfig.getMaxBlurRadiusPx(),
                         mBlurConfig.getMaxBlurRadiusPx(),
                         Shader.TileMode.CLAMP);
@@ -1000,6 +1001,7 @@ public final class NotificationPanelViewController implements
                     0);
             mView.setRenderEffect(mBlurRenderEffect);
         } else {
+            RenderEffect.endTracing(blurEffectTrackName);
             debugLog("Resetting blur RenderEffect on shade.");
             Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_APP, "ShadeBlurRenderEffect", 0);
             mView.setRenderEffect(null);

@@ -56,7 +56,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.os.Bundle;
@@ -95,6 +94,7 @@ import com.android.keyguard.KeyguardSliceView;
 import com.android.systemui.Dependency;
 import com.android.systemui.Dumpable;
 import com.android.systemui.ExpandHelper;
+import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
 import com.android.systemui.notifications.ui.YSpace;
@@ -548,7 +548,7 @@ public class NotificationStackScrollLayout
 
     /** Radius of the blur effect applied to the content of the NSSL. */
     private float mBlurRadius = 0f;
-    @Nullable private RenderEffect mBlurEffect = null;
+    @Nullable private android.graphics.RenderEffect mBlurEffect = null;
 
     /**
      * The clip Path used to clip the launching notification. This may be different
@@ -6675,11 +6675,14 @@ public class NotificationStackScrollLayout
     }
 
     private void updateBlurEffect() {
+        String blurTrackName = "NotificationStackScrollLayout";
         if (mBlurRadius > 0) {
             mBlurEffect =
-                    RenderEffect.createBlurEffect(mBlurRadius, mBlurRadius, Shader.TileMode.CLAMP);
+                    RenderEffect.createBlurEffect(blurTrackName, mBlurRadius,
+                            mBlurRadius, Shader.TileMode.CLAMP);
             spewLog("Setting up blur RenderEffect for NotificationStackScrollLayout");
         } else {
+            RenderEffect.endTracing(blurTrackName);
             spewLog("Clearing the blur RenderEffect setup for NotificationStackScrollLayout");
             mBlurEffect = null;
         }

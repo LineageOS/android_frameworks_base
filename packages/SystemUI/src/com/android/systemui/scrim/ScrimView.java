@@ -27,7 +27,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuff.Mode;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
-import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -43,6 +42,7 @@ import androidx.core.graphics.ColorUtils;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.colorextraction.ColorExtractor;
+import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.shade.TouchLogger;
 import com.android.systemui.util.LargeScreenUtils;
 
@@ -385,15 +385,18 @@ public class ScrimView extends View {
      * Blur the view with the specific blur radius or clear any blurs if the radius is 0
      */
     public void setBlurRadius(float blurRadius) {
+        String trackName = "ScrimView-" + mScrimName;
         if (blurRadius > 0) {
             debugLog("Apply blur RenderEffect to ScrimView " + mScrimName + " for radius "
                     + blurRadius);
             setRenderEffect(RenderEffect.createBlurEffect(
+                    trackName,
                     blurRadius,
                     blurRadius,
                     Shader.TileMode.CLAMP));
         } else {
             debugLog("Resetting blur RenderEffect to ScrimView " + mScrimName);
+            RenderEffect.endTracing(trackName);
             setRenderEffect(null);
         }
     }

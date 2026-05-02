@@ -32,7 +32,6 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
@@ -40,6 +39,7 @@ import android.graphics.drawable.RippleDrawable
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withClip
+import com.android.systemui.blur.RenderEffect
 import com.android.systemui.res.R
 import com.android.wm.shell.shared.animation.Interpolators
 
@@ -108,7 +108,12 @@ class BaseBackgroundDrawable(private val context: Context) :
                 }
             val blurRadius = context.resources.getDimensionPixelSize(radiusResource).toFloat()
             val blurEffect =
-                RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.MIRROR)
+                RenderEffect.createBlurEffect(
+                    "AnimatedActionBackground",
+                    blurRadius,
+                    blurRadius,
+                    Shader.TileMode.MIRROR,
+                )
             setRenderEffect(blurEffect)
         }
 

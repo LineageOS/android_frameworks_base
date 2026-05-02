@@ -34,7 +34,6 @@ import android.animation.ObjectAnimator;
 import android.content.res.Configuration;
 import android.graphics.Point;
 import android.graphics.RectF;
-import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.os.Trace;
 import android.os.UserHandle;
@@ -62,6 +61,7 @@ import com.android.internal.view.OneShotPreDrawListener;
 import com.android.systemui.Dumpable;
 import com.android.systemui.ExpandHelper;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.classifier.Classifier;
 import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.dagger.SysUISingleton;
@@ -1480,15 +1480,19 @@ public class NotificationStackScrollLayoutController implements Dumpable {
      * @param blurRadius Radius of blur
      */
     public void setBlurRadius(float blurRadius) {
+        String blurTrackName =
+                "NotificationStackScrollLayoutController";
         if (blurRadius > 0.0f) {
             debugLog(() ->
                     "Setting blur RenderEffect for NotificationStackScrollLayoutController with "
                             + "radius " + blurRadius);
             mView.setRenderEffect(RenderEffect.createBlurEffect(
+                    blurTrackName,
                     blurRadius,
                     blurRadius,
                     Shader.TileMode.CLAMP));
         } else {
+            RenderEffect.endTracing(blurTrackName);
             debugLog(() ->
                     "Resetting blur RenderEffect for NotificationStackScrollLayoutController");
             mView.setRenderEffect(null);
