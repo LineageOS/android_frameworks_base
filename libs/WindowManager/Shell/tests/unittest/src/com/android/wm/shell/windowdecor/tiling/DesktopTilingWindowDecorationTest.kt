@@ -236,7 +236,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         )
         whenever(resources.getDimensionPixelSize(any())).thenReturn(3 * split_divider_width)
         assertThrows(NullPointerException::class.java) {
-            tilingDecoration.onDensityChanged(configuration, STABLE_BOUNDS_MOCK, 1.0)
+            tilingDecoration.onDisplayLayoutChanged(configuration, STABLE_BOUNDS_MOCK, 1.0)
         }
         assertThat(tilingDecoration.getDividerBounds().width()).isEqualTo(3 * split_divider_width)
     }
@@ -956,7 +956,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
         tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
         assertThrows(NullPointerException::class.java) {
-            tilingDecoration.onDensityChanged(configuration, STABLE_BOUNDS_MOCK, 1.0)
+            tilingDecoration.onDisplayLayoutChanged(configuration, STABLE_BOUNDS_MOCK, 1.0)
         }
     }
 

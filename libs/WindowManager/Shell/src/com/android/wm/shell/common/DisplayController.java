@@ -255,8 +255,12 @@ public class DisplayController {
         final Rect oldStableBounds = new Rect();
         final Rect newStableBounds = new Rect();
         final DisplayLayout oldDisplayLayout = getDisplayLayout(displayId);
-        if (oldDisplayLayout != null) {
-            oldDisplayLayout.getStableBounds(oldStableBounds);
+        // Create a copy here to avoid referencing the same object if display
+        // did not change.
+        final DisplayLayout oldDisplayLayoutCopy = oldDisplayLayout != null
+                ? new DisplayLayout(oldDisplayLayout) : null;
+        if (oldDisplayLayoutCopy != null) {
+            oldDisplayLayoutCopy.getStableBounds(oldStableBounds);
         }
         final DisplayRecord r = mDisplays.get(displayId);
         if (r != null) {
@@ -267,10 +271,10 @@ public class DisplayController {
             newDisplayLayout.getStableBounds(newStableBounds);
         }
 
-        if (!oldStableBounds.equals(newStableBounds)) {
+        if (oldDisplayLayoutCopy != null && !oldStableBounds.equals(newStableBounds)) {
             for (int i = 0; i < mDisplayChangedListeners.size(); ++i) {
                 mDisplayChangedListeners.get(i).onStableInsetsChanging(
-                        displayId, oldDisplayLayout);
+                        displayId, oldDisplayLayoutCopy);
             }
         }
     }

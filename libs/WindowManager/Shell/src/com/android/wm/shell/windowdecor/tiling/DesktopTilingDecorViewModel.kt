@@ -231,10 +231,9 @@ class DesktopTilingDecorViewModel(
         newToOldDpiRatio: Double,
     ) {
         val handlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
-        val config = newConfig ?: return
         for (handler in handlers.valueIterator()) {
             if (handler.displayId == displayId)
-                handler.onDensityChanged(config, oldStableBounds, newToOldDpiRatio)
+                handler.onDisplayLayoutChanged(newConfig, oldStableBounds, newToOldDpiRatio)
         }
     }
 
