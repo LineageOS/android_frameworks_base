@@ -48,6 +48,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 
+import com.android.server.am.psc.HostingTypes;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
@@ -99,21 +101,25 @@ public final class HostingRecord {
     @Retention(RetentionPolicy.SOURCE)
     public @interface HostingZygoteType {}
 
-    public static final String HOSTING_TYPE_ACTIVITY = "activity";
-    public static final String HOSTING_TYPE_ADDED_APPLICATION = "added application";
-    public static final String HOSTING_TYPE_BACKUP = "backup";
-    public static final String HOSTING_TYPE_BROADCAST = "broadcast";
-    public static final String HOSTING_TYPE_CONTENT_PROVIDER = "content provider";
-    public static final String HOSTING_TYPE_LINK_FAIL = "link fail";
-    public static final String HOSTING_TYPE_ON_HOLD = "on-hold";
-    public static final String HOSTING_TYPE_NEXT_ACTIVITY = "next-activity";
-    public static final String HOSTING_TYPE_NEXT_TOP_ACTIVITY = "next-top-activity";
-    public static final String HOSTING_TYPE_RESTART = "restart";
-    public static final String HOSTING_TYPE_STARTED_SERVICE = "started-service";
-    public static final String HOSTING_TYPE_BOUND_SERVICE = "bound-service";
-    public static final String HOSTING_TYPE_SYSTEM = "system";
-    public static final String HOSTING_TYPE_TOP_ACTIVITY = "top-activity";
-    public static final String HOSTING_TYPE_EMPTY = "";
+    public static final String HOSTING_TYPE_ACTIVITY = HostingTypes.HOSTING_TYPE_ACTIVITY;
+    public static final String HOSTING_TYPE_ADDED_APPLICATION =
+            HostingTypes.HOSTING_TYPE_ADDED_APPLICATION;
+    public static final String HOSTING_TYPE_BACKUP = HostingTypes.HOSTING_TYPE_BACKUP;
+    public static final String HOSTING_TYPE_BROADCAST = HostingTypes.HOSTING_TYPE_BROADCAST;
+    public static final String HOSTING_TYPE_CONTENT_PROVIDER =
+            HostingTypes.HOSTING_TYPE_CONTENT_PROVIDER;
+    public static final String HOSTING_TYPE_LINK_FAIL = HostingTypes.HOSTING_TYPE_LINK_FAIL;
+    public static final String HOSTING_TYPE_ON_HOLD = HostingTypes.HOSTING_TYPE_ON_HOLD;
+    public static final String HOSTING_TYPE_NEXT_ACTIVITY = HostingTypes.HOSTING_TYPE_NEXT_ACTIVITY;
+    public static final String HOSTING_TYPE_NEXT_TOP_ACTIVITY =
+            HostingTypes.HOSTING_TYPE_NEXT_TOP_ACTIVITY;
+    public static final String HOSTING_TYPE_RESTART = HostingTypes.HOSTING_TYPE_RESTART;
+    public static final String HOSTING_TYPE_STARTED_SERVICE =
+            HostingTypes.HOSTING_TYPE_STARTED_SERVICE;
+    public static final String HOSTING_TYPE_BOUND_SERVICE = HostingTypes.HOSTING_TYPE_BOUND_SERVICE;
+    public static final String HOSTING_TYPE_SYSTEM = HostingTypes.HOSTING_TYPE_SYSTEM;
+    public static final String HOSTING_TYPE_TOP_ACTIVITY = HostingTypes.HOSTING_TYPE_TOP_ACTIVITY;
+    public static final String HOSTING_TYPE_EMPTY = HostingTypes.HOSTING_TYPE_EMPTY;
 
     public static final String TRIGGER_TYPE_UNKNOWN = "unknown";
     public static final String TRIGGER_TYPE_ALARM = "alarm";

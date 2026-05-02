@@ -4279,7 +4279,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 reportUidInfoMessageLocked(TAG,
                         "Process " + app.processName + " (pid " + pid + ") has died: "
                         + ProcessList.makeOomAdjString(setAdj, true) + " "
-                        + ProcessList.makeProcStateString(setProcState), app.info.uid);
+                        + ActivityManager.procStateToString(setProcState), app.info.uid);
                 mAppProfiler.setAllowLowerMemLevelLocked(true);
             } else {
                 // Note that we always want to do oom adj to update our state with the
@@ -12075,8 +12075,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                             }
                             if (amt != 0) {
                                 pw.print(" ");
-                                pw.print(ProcessList.makeProcStateString(
-                                            i + ActivityManager.MIN_PROCESS_STATE));
+                                pw.print(ActivityManager.procStateToString(
+                                        i + ActivityManager.MIN_PROCESS_STATE));
                                 pw.print("=");
                                 TimeUtils.formatDuration(amt, pw);
                                 if ((ass.mLastState-ActivityManager.MIN_PROCESS_STATE) == i) {
@@ -14502,7 +14502,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         sb.append("  ");
         sb.append(ProcessList.makeOomAdjString(oomAdj, false));
         sb.append(' ');
-        sb.append(ProcessList.makeProcStateString(procState));
+        sb.append(ActivityManager.procStateToString(procState));
         sb.append(' ');
         ProcessList.appendRamKb(sb, pss);
         sb.append(' ');
@@ -20698,7 +20698,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             if (oldProcState != newProcState) {
                 if (reportDebugMsgs) {
                     String msg = "Proc state change of " + app.processName
-                            + " to " + ProcessList.makeProcStateString(newProcState)
+                            + " to " + ActivityManager.procStateToString(newProcState)
                             + " (" + newProcState + ")" + ": " + app.getAdjType();
                     Slog.d(TAG_OOM_ADJ, msg);
                     reportOomAdjMessageLocked(msg);

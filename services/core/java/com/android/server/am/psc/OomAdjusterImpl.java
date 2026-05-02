@@ -46,6 +46,7 @@ import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
+import static android.app.ActivityManager.procStateToString;
 import static android.content.Context.BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
@@ -107,7 +108,6 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.ServiceThread;
 import com.android.server.am.Flags;
-import com.android.server.am.ProcessList;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.ProcessGraph.GraphEdge;
@@ -2256,7 +2256,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                     reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to " + adjType
                             + ": " + app + ", due to " + client
                             + " adj=" + adj + " procState="
-                            + ProcessList.makeProcStateString(procState));
+                            + procStateToString(procState));
                 }
             }
         }
@@ -2442,7 +2442,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to " + adjType
                         + ": " + app + ", due to " + client
                         + " adj=" + adj + " procState="
-                        + ProcessList.makeProcStateString(procState));
+                        + procStateToString(procState));
             }
         }
 

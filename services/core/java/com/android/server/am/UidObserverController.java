@@ -623,7 +623,7 @@ public class UidObserverController {
             sb.append(' ');
             UserHandle.formatUid(sb, mUid);
             sb.append(' ');
-            sb.append(ProcessList.makeProcStateString(mProcState));
+            sb.append(ActivityManager.procStateToString(mProcState));
             if (mIdle) {
                 sb.append(" idle");
             }
@@ -636,7 +636,7 @@ public class UidObserverController {
         void dumpDebug(ProtoOutputStream proto, long fieldId) {
             final long token = proto.start(fieldId);
             proto.write(UidRecordProto.UID, mUid);
-            proto.write(UidRecordProto.CURRENT, ProcessList.makeProcStateProtoEnum(mProcState));
+            proto.write(UidRecordProto.CURRENT, ActivityManager.processStateAmToProto(mProcState));
             proto.write(UidRecordProto.IDLE, mIdle);
             proto.end(token);
         }

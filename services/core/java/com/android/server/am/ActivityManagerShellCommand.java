@@ -2705,7 +2705,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
                 try {
                     mPw.print(uid);
                     mPw.print(" procstate ");
-                    mPw.print(ProcessList.makeProcStateString(procState));
+                    mPw.print(ActivityManager.procStateToString(procState));
                     mPw.print(" seq ");
                     mPw.print(procStateSeq);
                     mPw.print(" capability ");

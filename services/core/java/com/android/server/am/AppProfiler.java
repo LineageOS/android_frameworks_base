@@ -913,7 +913,7 @@ public class AppProfiler {
             Slog.d(TAG_PSS,
                     "pss of " + proc.toShortString() + ": " + pss
                     + " lastPss=" + profile.getLastPss()
-                    + " state=" + ProcessList.makeProcStateString(procState));
+                    + " state=" + ActivityManager.procStateToString(procState));
         }
         profile.setLastPss(pss);
         profile.setLastSwapPss(swapPss);
@@ -977,7 +977,7 @@ public class AppProfiler {
             Slog.d(TAG_RSS,
                     "rss of " + proc.toShortString() + ": " + rss
                     + " lastRss=" + profile.getLastRss()
-                    + " state=" + ProcessList.makeProcStateString(procState));
+                    + " state=" + ActivityManager.procStateToString(procState));
         }
         profile.setLastRss(rss);
         if (procState >= ActivityManager.PROCESS_STATE_HOME) {

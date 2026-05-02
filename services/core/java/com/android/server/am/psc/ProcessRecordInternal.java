@@ -20,7 +20,6 @@ import static android.app.ActivityManager.PROCESS_CAPABILITY_NONE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
 import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
 
-import static com.android.server.am.ProcessList.makeProcStateProtoEnum;
 import static com.android.server.am.psc.Constants.CACHED_APP_MIN_ADJ;
 import static com.android.server.am.psc.Constants.INVALID_ADJ;
 import static com.android.server.am.psc.Constants.SCHED_GROUP_BACKGROUND;
@@ -1835,9 +1834,9 @@ public abstract class ProcessRecordInternal {
         proto.write(ProcessOomProto.Detail.CUR_ADJ, getCurAdj());
         proto.write(ProcessOomProto.Detail.SET_ADJ, getSetAdj());
         proto.write(ProcessOomProto.Detail.CURRENT_STATE,
-                makeProcStateProtoEnum(getCurProcState()));
+                ActivityManager.processStateAmToProto(getCurProcState()));
         proto.write(ProcessOomProto.Detail.SET_STATE,
-                makeProcStateProtoEnum(getSetProcState()));
+                ActivityManager.processStateAmToProto(getSetProcState()));
         writeProcessCapabilitiesListToProto(proto, getCurCapability());
         proto.write(ProcessOomProto.Detail.CACHED, isCached());
         proto.write(ProcessOomProto.Detail.EMPTY, isEmpty());

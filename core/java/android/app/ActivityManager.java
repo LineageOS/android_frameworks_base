@@ -1197,7 +1197,7 @@ public class ActivityManager {
      * @hide
      */
     @RavenwoodKeep
-    public static final int processStateAmToProto(int amInt) {
+    public static final int processStateAmToProto(@ProcessState int amInt) {
         switch (amInt) {
             case PROCESS_STATE_UNKNOWN:
                 return AppProtoEnums.PROCESS_STATE_UNKNOWN;

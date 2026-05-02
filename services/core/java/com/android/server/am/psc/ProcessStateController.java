@@ -46,7 +46,6 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.ServiceThread;
 import com.android.server.am.Flags;
-import com.android.server.am.HostingRecord;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.annotation.RequiresEnclosingBatchSession;
@@ -1552,7 +1551,7 @@ public class ProcessStateController {
                 mOomAdjInjector = new OomAdjuster.Injector();
             }
             if (mHostingTypeProvider == null) {
-                mHostingTypeProvider = app -> HostingRecord.HOSTING_TYPE_EMPTY;
+                mHostingTypeProvider = app -> HostingTypes.HOSTING_TYPE_EMPTY;
             }
             return new ProcessStateController(mProcessList, mActiveUids, mHandlerThread,
                     mLock, mProcLock, mTopChangeCallback, mProcessLruUpdater, mOomAdjInjector,
