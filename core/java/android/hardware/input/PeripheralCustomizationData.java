@@ -37,7 +37,7 @@ public final class PeripheralCustomizationData implements Parcelable {
 
     private final int mVendorId;
     private final int mProductId;
-    private final @NonNull CustomizationTrigger mTrigger;
+    private final @NonNull AidlCustomizationTrigger mTrigger;
     private final @NonNull SystemAction mSystemAction;
 
 
@@ -59,7 +59,7 @@ public final class PeripheralCustomizationData implements Parcelable {
     public PeripheralCustomizationData(
             int vendorId,
             int productId,
-            @NonNull CustomizationTrigger trigger,
+            @NonNull AidlCustomizationTrigger trigger,
             @NonNull SystemAction systemAction) {
         this.mVendorId = vendorId;
         this.mProductId = productId;
@@ -84,7 +84,7 @@ public final class PeripheralCustomizationData implements Parcelable {
     }
 
     @DataClass.Generated.Member
-    public @NonNull CustomizationTrigger getTrigger() {
+    public @NonNull AidlCustomizationTrigger getTrigger() {
         return mTrigger;
     }
 
@@ -118,7 +118,7 @@ public final class PeripheralCustomizationData implements Parcelable {
 
         int vendorId = in.readInt();
         int productId = in.readInt();
-        CustomizationTrigger trigger = (CustomizationTrigger) in.readTypedObject(CustomizationTrigger.CREATOR);
+        AidlCustomizationTrigger trigger = (AidlCustomizationTrigger) in.readTypedObject(AidlCustomizationTrigger.CREATOR);
         SystemAction systemAction = (SystemAction) in.readTypedObject(SystemAction.CREATOR);
 
         this.mVendorId = vendorId;
@@ -148,10 +148,10 @@ public final class PeripheralCustomizationData implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1775899008158L,
+            time = 1777533554608L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/input/PeripheralCustomizationData.java",
-            inputSignatures = "private final  int mVendorId\nprivate final  int mProductId\nprivate final @android.annotation.NonNull android.hardware.input.CustomizationTrigger mTrigger\nprivate final @android.annotation.NonNull android.hardware.input.SystemAction mSystemAction\nclass PeripheralCustomizationData extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genAidl=true)")
+            inputSignatures = "private final  int mVendorId\nprivate final  int mProductId\nprivate final @android.annotation.NonNull android.hardware.input.AidlCustomizationTrigger mTrigger\nprivate final @android.annotation.NonNull android.hardware.input.SystemAction mSystemAction\nclass PeripheralCustomizationData extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genAidl=true)")
     @Deprecated
     private void __metadata() {}
 

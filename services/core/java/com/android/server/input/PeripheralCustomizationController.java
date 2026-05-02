@@ -19,6 +19,7 @@ import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.content.Context;
+import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.InputManager;
 import android.hardware.input.PeripheralCustomizationData;
@@ -177,20 +178,20 @@ final class PeripheralCustomizationController {
     }
 
     private void validateTrigger(int vendorId, int productId,
-            @NonNull CustomizationTrigger trigger) {
-        if (trigger.getType() == CustomizationTrigger.TRIGGER_TYPE_KEY) {
-            if (!isKeyAllowedForCustomization(vendorId, productId, trigger.getCode())) {
+            @NonNull AidlCustomizationTrigger trigger) {
+        if (trigger.mType == CustomizationTrigger.TRIGGER_TYPE_KEY) {
+            if (!isKeyAllowedForCustomization(vendorId, productId, trigger.mCode)) {
                 throw new IllegalArgumentException(
-                        KeyEvent.keyCodeToString(trigger.getCode())
+                        KeyEvent.keyCodeToString(trigger.mCode)
                                 + " is not allowed for customization");
             }
         } else {
-            throw new IllegalArgumentException("Unsupported trigger type");
+            throw new IllegalArgumentException("Unsupported trigger type: " + trigger.mType);
         }
     }
 
     public void addPeripheralCustomization(PeripheralCustomizationData data) {
-        CustomizationTrigger trigger = data.getTrigger();
+        AidlCustomizationTrigger trigger = data.getTrigger();
         List<InputDevice> devices = validateAndGetDevices(data.getVendorId(), data.getProductId());
         validateTrigger(data.getVendorId(), data.getProductId(), trigger);
 
@@ -203,7 +204,7 @@ final class PeripheralCustomizationController {
         if (toKey != KeyEvent.KEYCODE_UNKNOWN) {
             for (InputDevice device : devices) {
                 mInputDeviceRemapper.remapKey(currentUserId, device.getIdentifier(),
-                        trigger.getCode(),
+                        trigger.mCode,
                         toKey);
             }
         } else {

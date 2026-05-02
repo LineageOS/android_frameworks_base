@@ -106,7 +106,12 @@ class PeripheralCustomizationControllerTest {
         val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
-            PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
+            PeripheralCustomizationData(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                action,
+            )
         )
 
         val identifier = mInputDevice1.identifier
@@ -142,7 +147,12 @@ class PeripheralCustomizationControllerTest {
         val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP)
 
         mPeripheralCustomizationController.addPeripheralCustomization(
-            PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
+            PeripheralCustomizationData(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                action,
+            )
         )
 
         val identifier1 = mInputDevice1.identifier
@@ -173,7 +183,12 @@ class PeripheralCustomizationControllerTest {
 
         assertThrows(IllegalArgumentException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
-                PeripheralCustomizationData(UNKNOWN_VENDOR_ID, UNKNOWN_PRODUCT_ID, trigger, action)
+                PeripheralCustomizationData(
+                    UNKNOWN_VENDOR_ID,
+                    UNKNOWN_PRODUCT_ID,
+                    trigger.getAidlTrigger(),
+                    action,
+                )
             )
         }
     }
@@ -186,7 +201,12 @@ class PeripheralCustomizationControllerTest {
 
         assertThrows(IllegalArgumentException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
-                PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
+                PeripheralCustomizationData(
+                    TEST_VENDOR_ID,
+                    TEST_PRODUCT_ID,
+                    trigger.getAidlTrigger(),
+                    action,
+                )
             )
         }
     }
@@ -202,7 +222,12 @@ class PeripheralCustomizationControllerTest {
 
         assertThrows(IllegalArgumentException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
-                PeripheralCustomizationData(TEST_VENDOR_ID, TEST_PRODUCT_ID, trigger, action)
+                PeripheralCustomizationData(
+                    TEST_VENDOR_ID,
+                    TEST_PRODUCT_ID,
+                    trigger.getAidlTrigger(),
+                    action,
+                )
             )
         }
     }
