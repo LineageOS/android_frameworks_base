@@ -1536,6 +1536,39 @@ public class GameManagerServiceTests {
     }
 
     @Test
+    public void testParseInterventionFromXml_outOfMemoryError_setsDefaultValues() throws Exception {
+        mockModifyGameModeGranted();
+
+        final ApplicationInfo applicationInfo = mMockPackageManager.getApplicationInfoAsUser(
+                mPackageName, PackageManager.GET_META_DATA, USER_ID_1);
+        Bundle metaDataBundle = new Bundle();
+        metaDataBundle.putInt(
+                GameManagerService.GamePackageConfiguration.METADATA_GAME_MODE_CONFIG, 123);
+        applicationInfo.metaData = metaDataBundle;
+        when(mMockPackageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+                .thenReturn(applicationInfo);
+
+        // Simulate an OutOfMemoryError when parsing a large XML file.
+        when(mMockPackageManager.getXml(eq(mPackageName), eq(123), any()))
+                .thenThrow(new OutOfMemoryError("Test OOM"));
+
+        mockDeviceConfigAll();
+        GameManagerService gameManagerService = createServiceAndStartUser(USER_ID_1);
+        GameModeInfo gameModeInfo = gameManagerService.getGameModeInfo(mPackageName, USER_ID_1);
+
+        // Verify default values are set when OOM occurs.
+        // By default, downscaling and FPS override are allowed (true).
+        assertTrue(gameModeInfo.isDownscalingAllowed());
+        assertTrue(gameModeInfo.isFpsOverrideAllowed());
+
+        GameManagerService.GamePackageConfiguration config =
+                gameManagerService.getConfig(mPackageName, USER_ID_1);
+        // By default, the game will not perform optimizations (false).
+        assertFalse(config.willGamePerformOptimizations(GameManager.GAME_MODE_PERFORMANCE));
+        assertFalse(config.willGamePerformOptimizations(GameManager.GAME_MODE_BATTERY));
+    }
+
+    @Test
     public void testSetGameState_loadingRequiresPerformanceMode() {
         mockDeviceConfigNone();
         mockModifyGameModeGranted();
