@@ -24,7 +24,7 @@ import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.BadParcelableException
 import android.util.Log
-import com.android.systemui.biometrics.Utils.toBitmap
+import androidx.core.graphics.drawable.toBitmap
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.util.time.SystemClock
 

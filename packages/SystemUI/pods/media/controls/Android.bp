@@ -17,13 +17,17 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.media.controls_api",
     defaults: ["sysui_api"],
+    package_name: "com.android.systemui.media.controls",
     libs: [
         // go/keep-sorted start
         "SettingsLib",
         "androidx.annotation_annotation",
+        "androidx.core_core",
+        "androidx.core_core-ktx",
+        "com.android.systemui.util.time_api",
         // go/keep-sorted end
     ],
 }
