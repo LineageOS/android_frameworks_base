@@ -55,7 +55,7 @@ soong_config_bool_variable {
 
 prebuilt_etc {
     name: "fonts.xml",
-    src: "fonts.xml",
+    src: ":generate_fonts_xml_output",
 }
 
 prebuilt_etc {
@@ -77,13 +77,8 @@ filegroup {
     ],
 }
 
-genrule {
-    name: "generate_font_fallback",
-    tools: [":generate_fonts_xml"],
-    tool_files: [
-        "alias.json",
-        "fallback_order.json",
-    ],
+filegroup {
+    name: "font_config_inputs",
     srcs: [
         ":CarroisGothicSC",
         ":ComingSoon",
@@ -101,6 +96,16 @@ genrule {
             ":DroidSansMono",
         ],
     }),
+}
+
+genrule {
+    name: "generate_font_fallback",
+    tools: [":generate_fonts_xml"],
+    tool_files: [
+        "alias.json",
+        "fallback_order.json",
+    ],
+    srcs: [":font_config_inputs"],
     exclude_srcs: [
         "alias.json",
         "fallback_order.json",
@@ -110,5 +115,26 @@ genrule {
         "--alias=$(location alias.json) " +
         "--fallback=$(location fallback_order.json) " +
         "$(in) " +
+        "-o $(out)",
+}
+
+genrule {
+    name: "generate_fonts_xml_output",
+    tools: [":generate_fonts_xml"],
+    tool_files: [
+        "alias.json",
+        "fallback_order.json",
+    ],
+    srcs: [":font_config_inputs"],
+    exclude_srcs: [
+        "alias.json",
+        "fallback_order.json",
+    ],
+    out: ["fonts.xml"],
+    cmd: "$(location :generate_fonts_xml) " +
+        "--alias=$(location alias.json) " +
+        "--fallback=$(location fallback_order.json) " +
+        "$(in) " +
+        "--output-legacy-xml " +
         "-o $(out)",
 }

@@ -33,6 +33,7 @@ from family_builder import parse_families_from_json
 @dataclasses.dataclass
 class CommandlineArgs:
   outfile: str
+  output_legacy_xml: bool
   fallback: [FallbackEntry]
   aliases: [Alias]
   families: [Family]
@@ -42,6 +43,7 @@ def _create_argument_parser() -> argparse.ArgumentParser:
   """Create argument parser."""
   parser = argparse.ArgumentParser()
   parser.add_argument('-o', '--output')
+  parser.add_argument('--output-legacy-xml', action='store_true')
   parser.add_argument('--alias')
   parser.add_argument('--fallback')
   return parser
@@ -65,6 +67,7 @@ def parse_commandline(
 
   return CommandlineArgs(
       outfile=args.output,
+      output_legacy_xml=args.output_legacy_xml,
       fallback=parse_fallback_from_json(fileread(args.fallback)),
       aliases=parse_aliases_from_json(fileread(args.alias)),
       families=families,

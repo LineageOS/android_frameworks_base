@@ -65,6 +65,7 @@ class CommandlineTest(unittest.TestCase):
         [
             "-o",
             "output.xml",
+            "--output-legacy-xml",
             "--alias",
             "aliases.json",
             "--fallback",
@@ -76,6 +77,7 @@ class CommandlineTest(unittest.TestCase):
     )
 
     self.assertEqual("output.xml", args.outfile)
+    self.assertTrue(args.output_legacy_xml)
 
     self.assertEqual(1, len(args.aliases))
     self.assertEqual("sans-serif-thin", args.aliases[0].name)
@@ -94,6 +96,34 @@ class CommandlineTest(unittest.TestCase):
     self.assertTrue(args.families[0].name in names)
     self.assertTrue(args.families[1].name in names)
     self.assertTrue(args.families[2].name in names)
+
+  def test_commandline_default_false(self):
+    filemap = {
+        "aliases.json": """[{"name": "sans-serif-thin", "to": "sans-serif", "weight": 100}]""",
+        "fallbacks.json": """[{"lang": "und-Arab"}]""",
+        "family.json": """[{
+          "name": "sans-serif",
+          "fonts": [{
+            "file": "Roboto-Regular.ttf",
+            "weight": "400",
+            "style": "normal"
+          }]
+        }]""",
+    }
+    args = commandline.parse_commandline(
+        [
+            "-o",
+            "output.xml",
+            "--alias",
+            "aliases.json",
+            "--fallback",
+            "fallbacks.json",
+            "family.json",
+        ],
+        functools.partial(CommandlineTest.fileread, filemap),
+    )
+    self.assertEqual("output.xml", args.outfile)
+    self.assertFalse(args.output_legacy_xml)
 
 
 if __name__ == "__main__":
