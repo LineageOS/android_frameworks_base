@@ -451,13 +451,6 @@ flag {
 }
 
 flag {
-     name: "use_concurrent_message_queue_in_apps"
-     namespace: "system_performance"
-     description: "Whether MessageQueue can use the new concurrent implementation in any process"
-     bug: "418770969"
-}
-
-flag {
     name: "use_query_angle_choice"
     namespace: "gpu"
     description: "Use new query for ANGLE choice"
