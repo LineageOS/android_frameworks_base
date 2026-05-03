@@ -894,7 +894,9 @@ void BootAnimation::initShaders() {
 
     GLuint vertexShader = compileShader(GL_VERTEX_SHADER, (const GLchar *)VERTEX_SHADER_SOURCE);
     GLuint imageFragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);
-    GLuint textFragmentShader = compileShader(GL_FRAGMENT_SHADER, (const GLchar *)TEXT_FRAG_SHADER_SOURCE);
+    GLuint textFragmentShader = compileShader(GL_FRAGMENT_SHADER, mCustomShaderEnabled
+        ? (const GLchar *)TEXT_FRAG_SHADER_SOURCE_2026
+        : (const GLchar *)TEXT_FRAG_SHADER_SOURCE);
 
     // Initialize image shader.
     mImageShader = linkShader(vertexShader, imageFragmentShader);
@@ -917,6 +919,10 @@ void BootAnimation::initShaders() {
     uvLocation = glGetAttribLocation(mTextShader, A_UV);
     mTextTextureLocation = glGetUniformLocation(mTextShader, U_TEXTURE);
     mTextCropAreaLocation = glGetUniformLocation(mTextShader, U_CROP_AREA);
+    if (mCustomShaderEnabled) {
+        mTextBoundingBoxLocation = glGetUniformLocation(mTextShader, U_IMAGE_BOUNDING_BOX);
+        mTextDisplaySizeLocation = glGetUniformLocation(mTextShader, U_DISPLAY_SIZE);
+    }
     glEnableVertexAttribArray(positionLocation);
     glVertexAttribPointer(positionLocation, 2,  GL_FLOAT, GL_FALSE, 0, quadPositions);
     glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
@@ -1186,7 +1192,26 @@ void BootAnimation::drawText(const char* str, const Font& font, bool bold,
         float v1 = v0 + 1.0f / FONT_NUM_ROWS / 2;
         float u1 = u0 + 1.0f / FONT_NUM_COLS;
         glUniform4f(mTextCropAreaLocation, u0, v0, u1, v1);
-        drawTexturedQuad(*x, *y, font.char_width, font.char_height, display);
+        if (mCustomShaderEnabled) {
+            glUniform2f(mTextDisplaySizeLocation,
+                        static_cast<float>(display.width),
+                        static_cast<float>(display.height));
+            glUniform4f(mTextBoundingBoxLocation,
+                        static_cast<float>(*x),
+                        static_cast<float>(*y),
+                        static_cast<float>(font.char_width),
+                        static_cast<float>(font.char_height));
+            GLint positionLocation = glGetAttribLocation(mTextShader, A_POSITION);
+            glEnableVertexAttribArray(positionLocation);
+            glVertexAttribPointer(positionLocation, 2, GL_FLOAT, GL_FALSE, 0,
+                                  fullScreenQuadPositions);
+            GLint uvLocation = glGetAttribLocation(mTextShader, A_UV);
+            glEnableVertexAttribArray(uvLocation);
+            glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+        } else {
+            drawTexturedQuad(*x, *y, font.char_width, font.char_height, display);
+        }
 
         *x += font.char_width;
     }

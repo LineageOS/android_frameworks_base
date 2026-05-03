@@ -307,6 +307,8 @@ private:
     GLuint mImageBoundingBoxLocation;
     GLuint mTextCropAreaLocation;
     GLuint mTextTextureLocation;
+    GLuint mTextBoundingBoxLocation;
+    GLuint mTextDisplaySizeLocation;
     GLuint mImageColorProgressLocation;
 };
 

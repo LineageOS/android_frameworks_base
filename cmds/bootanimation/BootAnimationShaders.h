@@ -144,5 +144,27 @@ static const char TEXT_FRAG_SHADER_SOURCE[] = R"(
                        mix(uCropArea.y, uCropArea.w, vUv.y));
         gl_FragColor = texture2D(uTexture, uv);
     })";
+static const char TEXT_FRAG_SHADER_SOURCE_2026[] = R"(
+    precision mediump float;
+    uniform sampler2D uTexture;
+    uniform vec4 uCropArea;
+    uniform vec4 uImageBoundingBox;
+    uniform vec2 uDisplaySize;
+    varying highp vec2 vUv;
+    void main() {
+        vec2 pixelPos = vUv * uDisplaySize;
+        if (pixelPos.x >= uImageBoundingBox.x &&
+            pixelPos.x <= uImageBoundingBox.x + uImageBoundingBox.z &&
+            pixelPos.y >= uImageBoundingBox.y &&
+            pixelPos.y <= uImageBoundingBox.y + uImageBoundingBox.w) {
+            vec2 localUv = vec2((pixelPos.x - uImageBoundingBox.x) / uImageBoundingBox.z,
+                                (pixelPos.y - uImageBoundingBox.y) / uImageBoundingBox.w);
+            vec2 uv = vec2(mix(uCropArea.x, uCropArea.z, localUv.x),
+                           mix(uCropArea.y, uCropArea.w, localUv.y));
+            gl_FragColor = texture2D(uTexture, uv);
+        } else {
+            gl_FragColor = vec4(0.0);
+        }
+    })";
 
 #endif // ANDROID_BOOTANIMATION_SHADERS_H
