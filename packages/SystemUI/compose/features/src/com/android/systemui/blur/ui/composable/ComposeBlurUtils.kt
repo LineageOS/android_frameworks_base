@@ -19,14 +19,18 @@ package com.android.systemui.blur.ui.composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import com.android.app.tracing.coroutines.TrackTracer
 
 /**
  * A blur modifier that takes a lambda for the radius in pixels instead of a value. This prevents
  * unnecessary recompositions when the blur radius changes during animations.
+ *
+ * @param trackName used to log the changes to the blur radius on perfetto traces.
  */
-fun Modifier.blur(radiusProvider: () -> Float): Modifier {
+fun Modifier.blur(trackName: String, radiusProvider: () -> Float): Modifier {
     return graphicsLayer {
         val radius = radiusProvider()
+        TrackTracer.instantForGroup("blur-RenderEffect", trackName, radius)
         this.renderEffect =
             // Only non-zero blur radii are valid BlurEffect parameters
             if (radius > 0f) {

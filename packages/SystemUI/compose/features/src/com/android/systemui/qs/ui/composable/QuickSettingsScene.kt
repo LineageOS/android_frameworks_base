@@ -232,7 +232,7 @@ private fun ContentScope.QuickSettingsScene(
     Box(
         modifier
             .fillMaxSize()
-            .blur { animatedBlurRadiusPx }
+            .blur("QS-scene") { animatedBlurRadiusPx }
             .graphicsLayer {
                 if (onlyPunchHolesInThisScene) {
                     compositingStrategy = CompositingStrategy.Offscreen
