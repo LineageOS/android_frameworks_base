@@ -10,13 +10,6 @@ flag {
 }
 
 flag {
-  name: "filter_session_audio_playback_by_usage"
-  namespace: "media_solutions"
-  description: "Filter audio playback uids used for session tracking by audio usage type (to e.g. ignore notification audio)."
-  bug: "432003816"
-}
-
-flag {
   name: "override_media_session_owner"
   namespace: "media_solutions"
   description: "Allow applications with permission to register media session on behalf of other apps."

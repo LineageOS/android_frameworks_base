@@ -147,8 +147,7 @@ public class MediaSessionService extends SystemService implements Monitor {
 
     /**
      * {@code AudioAttributes.USAGE_} types that are ignored by the 'recent audio playback' tracking
-     * in {@link AudioPlayerStateMonitor} if {@link
-     * com.android.media.mediasession.flags.Flags#filterSessionAudioPlaybackByUsage()} is true.
+     * in {@link AudioPlayerStateMonitor}.
      */
     private static final Set<Integer> IGNORED_AUDIO_USAGE_TYPES_FOR_PLAYBACK_TRACKING =
             Set.of(
@@ -277,10 +276,8 @@ public class MediaSessionService extends SystemService implements Monitor {
         Watchdog.getInstance().addMonitor(this);
         mKeyguardManager = (KeyguardManager) mContext.getSystemService(Context.KEYGUARD_SERVICE);
         mAudioPlayerStateMonitor =
-                com.android.media.mediasession.flags.Flags.filterSessionAudioPlaybackByUsage()
-                        ? AudioPlayerStateMonitor.getInstance(
-                                mContext, IGNORED_AUDIO_USAGE_TYPES_FOR_PLAYBACK_TRACKING)
-                        : AudioPlayerStateMonitor.getInstance(mContext);
+                AudioPlayerStateMonitor.getInstance(
+                        mContext, IGNORED_AUDIO_USAGE_TYPES_FOR_PLAYBACK_TRACKING);
         mAudioPlayerStateMonitor.registerListener(
                 (config, isRemoved) -> {
                     if (DEBUG) {
