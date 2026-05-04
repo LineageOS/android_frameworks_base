@@ -90,6 +90,7 @@ import android.content.pm.PackageManagerInternal;
 import android.net.MacAddress;
 import android.os.Binder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
@@ -956,6 +957,25 @@ public class CompanionDeviceManagerService extends SystemService {
 
             mAssociationStore.getAssociationWithCallerChecks(associationId);
             return mDevicePresenceProcessor.isDevicePresent(associationId);
+        }
+
+        @Override
+        public byte[] encryptPayload(@NonNull byte[] payload, @NonNull DeviceId device) {
+            // TODO: Return the original payload for now will update the logic once CDM trust flow
+            // is ready.
+            enforceCallerIsSystem();
+            return payload;
+        }
+
+        @Override
+        public Bundle decryptPayload(@NonNull byte[] payload) {
+            // TODO: Return the original payload for now will update the logic once CDM trust flow
+            // is ready.
+            enforceCallerIsSystem();
+            Bundle bundle = new Bundle();
+            bundle.putByteArray(android.companion.CompanionDeviceManager.KEY_PAYLOAD, payload);
+            bundle.putParcelable(android.companion.CompanionDeviceManager.KEY_DEVICE_ID, null);
+            return bundle;
         }
 
         @Override
