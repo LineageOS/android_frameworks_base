@@ -32,6 +32,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Environment;
 import android.os.SystemProperties;
+import android.os.UserHandle;
 import android.provider.Settings;
 import android.provider.Settings.Global;
 import android.provider.Settings.Secure;
@@ -117,7 +118,12 @@ final class DatabaseHelper extends SQLiteOpenHelper {
 
     DatabaseHelper(Context context, @UserIdInt int userId) {
         super(context, dbNameForUser(userId), null, DATABASE_VERSION);
-        mContext = context;
+        if (Flags.loadConfigResourcesFromUserContext() && userId != context.getUserId()) {
+            Log.d(TAG, "DatabaseHelper: creating context for user " + userId);
+            mContext = context.createContextAsUser(UserHandle.of(userId), /* flags= */ 0);
+        } else {
+            mContext = context;
+        }
         mUserId = userId;
     }
 
