@@ -89,13 +89,14 @@ fun ImeSwitcherMenuList(
         }
     }
 
-    val specs: LayoutSpecs =
-        if (useLargeScreenLayout) LayoutSpecsDefaults.largeScreen() else LayoutSpecsDefaults.base()
     // TODO(b/308488505): Add scroll indicators to the LazyColumn once implemented.
     if (
         (Flags.imeSwitcherMenuSystemuiStyleUpdate() && !useLargeScreenLayout) ||
             (Flags.imeSwitcherMenuSystemuiStyleUpdateDesktop() && useLargeScreenLayout)
     ) {
+        val specs: LayoutSpecs =
+            if (useLargeScreenLayout) LayoutSpecsDefaults.largeScreen()
+            else LayoutSpecsDefaults.base()
         LazyColumn(
             state = listState,
             modifier = Modifier.heightIn(max = 373.dp),
@@ -121,7 +122,6 @@ fun ImeSwitcherMenuList(
                     index == viewModel.selectedIndex.intValue,
                     viewModel,
                     dismissAction,
-                    specs,
                 )
             }
         }
@@ -135,7 +135,6 @@ fun ImeSwitcherMenuList(
  * @param isSelected whether this is the currently selected item in the list.
  * @param viewModel the view model to get the data from.
  * @param dismissAction the action to invoke when the UI should be dismissed.
- * @param specs the layout specs to use.
  */
 @Composable
 private fun ImeSwitcherMenuListItem(
@@ -143,7 +142,6 @@ private fun ImeSwitcherMenuListItem(
     isSelected: Boolean,
     viewModel: ImeSwitcherMenuViewModel,
     dismissAction: () -> Unit,
-    specs: LayoutSpecs,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (item.hasDivider) {
@@ -198,9 +196,6 @@ private fun ImeSwitcherMenuListItem(
                     .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (specs.showSubtypeIconOrShortLabel) {
-                SubtypeIconOrShortLabel(item, selectedColor, specs)
-            }
             Column(modifier = Modifier.weight(1f)) {
                 val text = if (item.subtypeName.isNullOrEmpty()) item.imeName else item.subtypeName
                 Text(
