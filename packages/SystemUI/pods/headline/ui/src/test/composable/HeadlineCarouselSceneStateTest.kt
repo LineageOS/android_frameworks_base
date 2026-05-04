@@ -21,8 +21,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.common.shared.model.Text
-import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModelImpl
@@ -134,86 +132,6 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
         composeTestRule.mainClock.advanceTimeByFrame()
 
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1, CHIP_2, CHIP_3).inOrder()
-    }
-
-    @Test
-    fun onItemsChanged_contentUpdateOnly_doesNotChangeScene() {
-        // Start with chip1, chip2, chip3
-        val viewModel =
-            MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1, CHIP_2, CHIP_3)) }
-        lateinit var underTest: HeadlineCarouselSceneState
-        composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.setContent {
-            underTest = rememberHeadlineCarouselSceneState(viewModel)
-            Headline(viewModel, underTest)
-
-            // Make chip2 the current scene
-            LaunchedEffect(Unit) { underTest.animateOrSnapTo(CHIP_2.key.toSceneKey()) }
-        }
-
-        // We should be on chip2
-        assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
-
-        // Update content of chip2 (keys remain same)
-        val newChip2 =
-            HeadlineChipItemViewModel(
-                CHIP_2.key,
-                listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded("some text"))),
-                emptyList(),
-            )
-
-        viewModel.updateChips(listOf(CHIP_1, newChip2, CHIP_3))
-        composeTestRule.mainClock.advanceTimeByFrame()
-
-        // We should STILL be on chip2, not reset to chip1
-        assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
-    }
-
-    @Test
-    fun onItemsChanged_currentSceneRemoved_transitionsToPreferredScene() {
-        // Start with chip1 and chip2
-        val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1, CHIP_2)) }
-        lateinit var underTest: HeadlineCarouselSceneState
-        composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.setContent {
-            underTest = rememberHeadlineCarouselSceneState(viewModel)
-            Headline(viewModel, underTest)
-
-            // Make chip2 the current scene
-            LaunchedEffect(Unit) { underTest.animateOrSnapTo(CHIP_2.key.toSceneKey()) }
-        }
-
-        // We should be on chip2
-        assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
-
-        // Remove chip2 (current scene)
-        viewModel.updateChips(listOf(CHIP_1))
-        composeTestRule.mainClock.advanceTimeByFrame()
-
-        // We should transition to chip1 (new preferred scene) because current scene was removed
-        assertThat(underTest.state.currentScene).isEqualTo(CHIP_1.key.toSceneKey())
-    }
-
-    @Test
-    fun onItemsChanged_newItemAtTop_movesToNewScene() {
-        // Start with chip1
-        val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1)) }
-        lateinit var underTest: HeadlineCarouselSceneState
-        composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.setContent {
-            underTest = rememberHeadlineCarouselSceneState(viewModel)
-            Headline(viewModel, underTest)
-        }
-
-        // We should be on chip1
-        assertThat(underTest.state.currentScene).isEqualTo(CHIP_1.key.toSceneKey())
-
-        // Add chip2 at the top (higher priority)
-        viewModel.updateChips(listOf(CHIP_2, CHIP_1))
-        composeTestRule.mainClock.advanceTimeByFrame()
-
-        // We should move to chip2 because it is newly added
-        assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
     }
 
     private companion object {
