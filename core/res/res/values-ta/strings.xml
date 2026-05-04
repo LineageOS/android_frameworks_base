@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"பிழை அறிக்கை"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"கருத்து"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"அமர்வை முடிக்கிறது"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"ஸ்கிரீன்ஷாட்"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"காத்திருப்புப் பயன்முறை"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"பிழை அறிக்கை"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"பின்னணியில் XR தரவை அணுக ஆப்ஸை அனுமதிக்கும்."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"பட்டன்களைக் கட்டுப்படுத்துதல்"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"சிஸ்டம் ஷார்ட்கட்களையும் செயல்களையும் சிஸ்டம் செயலாக்குவதற்கு முன் பட்டன்களைக் கட்டுப்படுத்த ஆப்ஸை அனுமதிக்கும்."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"வீட்டின் நேர மண்டலத்தைப் படித்தல்"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"வீட்டின் நேர மண்டலத்தைப் படிக்க ஆப்ஸை அனுமதிக்கும்."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"பயோமெட்ரிக்ஸைப் பயன்படுத்து"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"பயோமெட்ரிக்ஸையோ திரைப் பூட்டையோ பயன்படுத்து"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"நீங்கள்தான் என உறுதிசெய்க"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"சரி!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"மீண்டும் முயற்சிக்கவும்"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"மீண்டும் முயற்சிக்கவும்"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"அன்லாக் செய்ய கிளிக்/ஸ்வைப் செய்யவும்"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"அன்லாக் செய்ய Enter பட்டனை அழுத்தவும்"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"அன்லாக் செய்ய ஏதேனும் ஒரு பட்டனை அழுத்தலாம்"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"எல்லா அம்சங்கள் &amp; தரவை பெற, அன்லாக் செய்யவும்"</string>

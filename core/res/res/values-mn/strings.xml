@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Алдаа мэдээлэх"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Санал хүсэлт"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Гаргах харилцан үйлдэл"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Дэлгэцийн зураг дарах"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Зогсолтын горим"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Алдааны мэдээ"</string>
@@ -658,7 +660,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Аппад loopback интерфейсээр дамжуулан бусад апптай харилцан үйлдэл хийхийг зөвшөөрнө"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"loopback интерфейсийг хүчээр ашиглах"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Аппад бусад аппаас loopback-н зөвшөөрөл эзэмшихийг шаардахгүйгээр loopback интерфейсээр тэдгээртэй харилцахыг зөвшөөрнө"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"ойр төхөөрөмжүүдийн хоорондох харьцангуй байрлалыг тодорхойл"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"ойр төхөөрөмжүүдийн хоорондох харьцангуй байрлалыг тодорхойлох"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Аппад ойролцоох төхөөрөмжүүдийн хоорондох харьцангуй байрлалыг тодорхойлохыг зөвшөөрнө үү"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Сонгосон NFC төлбөрийн үйлчилгээний мэдээлэл"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Бүртгүүлсэн төхөөрөмж болон маршрутын хүрэх цэг зэрэг сонгосон nfc төлбөрийн үйлчилгээний мэдээллийг авахыг аппад зөвшөөрдөг."</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Аппад ард XR-н өгөгдөлд хандахыг зөвшөөрнө."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"товчийг буулгах"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Систем нь системийн товчлол, үйлдлийг боловсруулах боломжтой болохоос өмнө товчийг буулгахыг аппад зөвшөөрнө."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"гэрийн цагийн бүсийг унших"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Аппад гэрийн цагийн бүсийг уншихыг зөвшөөрнө."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Биометр ашиглах"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Биометр эсвэл дэлгэцийн түгжээ ашиглах"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Өөрийгөө мөн гэдгийг баталгаажуулаарай"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Зөв"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Дахин оролдох"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Дахин оролдох"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Түгжээг тайлахын тулд товших эсвэл шударна уу"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Түгжээг тайлахын тулд Enter дээр дарна уу"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Түгжээг тайлахын тулд дурын товчийг дарна уу"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Бүх онцлог, өгөгдлийн түгжээг тайлах"</string>

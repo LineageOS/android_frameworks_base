@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Fehlerbericht"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Feedback"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Sitzung beenden"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Screenshot"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Standby"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Fehlerbericht"</string>
@@ -648,7 +650,7 @@
     <string name="permdesc_bluetooth_connect" product="default" msgid="4546016548795544617">"Erlaubt der App, sich mit gekoppelten Bluetooth-Geräten zu verbinden"</string>
     <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"Inhalte an Bluetooth-Geräte in der Nähe senden"</string>
     <string name="permdesc_bluetooth_advertise" product="default" msgid="6085174451034210183">"Erlaubt der App, Inhalte an Bluetooth-Geräte in der Nähe zu senden"</string>
-    <string name="permlab_uwb_ranging" msgid="8141915781475770665">"Relative Distanz zwischen Ultrabreitband-Geräten in der Nähe bestimmen"</string>
+    <string name="permlab_uwb_ranging" msgid="8141915781475770665">"Relative Position zu Ultrabreitband-Geräten in der Nähe bestimmen"</string>
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Ermöglicht der App, die relative Distanz zwischen Ultrabreitband-Geräten in der Nähe zu bestimmen"</string>
     <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"Mit WLAN-Geräten in der Nähe interagieren"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"Erlaubt der App, Inhalte an WLAN-Geräte in der Nähe zu senden, sich mit ihnen zu verbinden und ihre relative Position zu ermitteln"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Ermöglicht der App, im Hintergrund auf XR-Daten zuzugreifen."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"Tasteneingaben erfassen"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Ermöglicht der App, Tasteneingaben zu erfassen, bevor das System Tastenkombinationen und Aktionen auf Systemebene verarbeiten kann."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"Heimatzeitzone lesen"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Ermöglicht der App, die Heimatzeitzone zu lesen."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Biometrisches Verfahren nutzen"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Biometrisches Verfahren oder Displaysperre verwenden"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Deine Identität bestätigen"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Korrekt!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Erneut versuchen"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Erneut versuchen"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Zum Entsperren klicken oder wischen"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Drücke zum Entsperren die Eingabetaste"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Zum Entsperren eine beliebige Taste drücken"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Entsperren, um alle Funktionen und Daten zu nutzen"</string>

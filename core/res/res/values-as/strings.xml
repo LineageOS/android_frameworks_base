@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"বাগ সম্পর্কীয় অভিযোগ"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"মতামত"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"ছেশ্বন সমাপ্ত কৰক"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"স্ক্ৰীনশ্বট"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"ষ্টেণ্ডবাই"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"বাগ সম্পর্কীয় অভিযোগ"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"এপ্‌টোক নেপথ্যত XRৰ ডেটা এক্সেছ কৰিবলৈ অনুমতি দিয়ে।"</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"কেপচাৰ কী"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"এপ্‌টোক, ছিষ্টেমে ছিষ্টেমৰ শ্বৰ্টকাট আৰু কাৰ্য প্ৰক্ৰিয়াকৰণ কৰিব পৰাৰ পূৰ্বে কী কেপচাৰ কৰিবলৈ অনুমতি দিয়ে।"</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"গৃহ দেশৰ সময় মণ্ডল পঢ়া"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"এপ্‌টোক গৃহ দেশৰ সময় মণ্ডল পঢ়িবলৈ অনুমতি দিয়ে।"</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"বায়\'মেট্ৰিক ব্যৱহাৰ কৰক"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"বায়\'মেট্ৰিক অথবা স্ক্ৰীন লক ব্যৱহাৰ কৰক"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"এইয়া আপুনিয়েই বুলি সত্যাপন কৰক"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"শুদ্ধ!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"আকৌ চেষ্টা কৰক"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"আকৌ চেষ্টা কৰক"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"আনলক কৰিবলৈ ক্লিক কৰক বা ছোৱাইপ কৰক"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"আনলক কৰিবলৈ এণ্টাৰ টিপক"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"আনলক কৰিবলৈ যিকোনো কী টিপক"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"আটাইবোৰ সুবিধা আৰু ডেটাৰ বাবে আনলক কৰক"</string>

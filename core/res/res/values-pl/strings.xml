@@ -291,6 +291,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Zgłoś błąd"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Opinia"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Zakończ sesję"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Zrzut ekranu"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Tryb gotowości"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Zgłoś błąd"</string>
@@ -708,6 +710,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Zezwala aplikacji na dostęp do danych XR w tle."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"przechwytywanie klawiszy"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Zezwala aplikacji na przechwytywanie klawiszy, zanim system będzie mógł przetworzyć skróty i działania systemowe."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"odczytywanie strefy czasowej domu"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Zezwala aplikacji na odczytywanie strefy czasowej domu."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Używaj biometrii"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Używaj biometrii lub blokady ekranu"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Potwierdź, że to Ty"</string>
@@ -1096,8 +1100,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Poprawnie!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Spróbuj ponownie."</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Spróbuj ponownie."</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Kliknij lub przesuń palcem, aby odblokować"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Aby odblokować, naciśnij Enter"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Naciśnij dowolny klawisz, aby odblokować"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Odblokuj, by używać wszystkich funkcji i danych"</string>

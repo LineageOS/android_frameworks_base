@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"错误报告"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"反馈"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"结束会话"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"屏幕截图"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"待机"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"错误报告"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"允许应用在后台访问扩展现实数据。"</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"捕获按键"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"允许应用在系统处理系统快捷键和操作之前捕获按键。"</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"读取居住地时区"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"允许该应用读取居住地时区。"</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"使用生物识别"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"使用生物识别或屏幕锁定凭证"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"验证是您本人在操作"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"正确！"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"重试"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"重试"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"点击或滑动即可解锁"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"按 Enter 键即可解锁"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"按任意键即可解锁"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"解锁即可使用所有功能和数据"</string>

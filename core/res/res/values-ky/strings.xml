@@ -61,7 +61,7 @@
     <string name="CfMmiBusy" msgid="8543644098718124193">"Чалууну башка номерге багыттоо\nБош эмес болсо"</string>
     <string name="CfMmiNoReply" msgid="6501880217471427075">"Чалууну башка номерге багыттоо\nЖооп бербей жатса"</string>
     <string name="CfMmiNotReachable" msgid="4433114743506186607">"Чалууну башка номерге багыттоо\nЖеткиликсиз болсо"</string>
-    <string name="CfMmiConditional" msgid="2114292476826966972">"Чалууну башка номерге багыттоо\nШарттуу чалууну башка номерге багыттоо"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Чалууну башка номерге багыттоо\nШарттар аткарылса"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Чалууну кармап туруу"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Чалууга тыюу салуу"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Сырсөздү өзгөртүү"</string>
@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Ката тууралуу билдирүү"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Пикир билдирүү"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Сеансты бүтүрүү"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Скриншот"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Көшүү режими"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Мүчүлүштүк жөнүндө кабарлоо"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Колдонмо фондо кеңейтилген чындык дайындарына кире алат."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"баскычтардын басылышын аныктоо"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Бул колдонмого тутумдун ыкчам баскычтарын жана аракеттерин иштетүүдөн мурун баскычтардын басылышын аныктоого уруксат берет."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"үйдөгү убакыт алкагын окуу"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Колдонмого үйдөгү убакыт алкагын окуу мүмкүнчүлүгүн берет."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Биометрикалык параметрлерди колдонуу"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Биометрикалык жөндөөнү же экрандын кулпусун колдонуу"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Өзүңүздү ырастаңыз"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Туура!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Дагы аракет кылыңыз"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Дагы аракет кылыңыз"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Кулпусун ачуу үчүн чыкылдатып же сүрүңүз"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Кулпусун ачуу үчүн \"Enter\" баскычын басыңыз"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Кулпусун ачуу үчүн каалаган баскычты басыңыз"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Функциялар менен колдонмолордун кулпусун ачуу"</string>

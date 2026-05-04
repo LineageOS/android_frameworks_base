@@ -291,6 +291,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Отчет об ошибке"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Отзыв"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Закончить сеанс"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Скриншот"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Режим ожидания"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Отчет об ошибке"</string>
@@ -708,6 +710,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Приложение получит доступ к данным расширенной реальности в фоновом режиме."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"захват клавиш"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Позволяет приложению захватывать клавиши до того, как система обработает системное сочетание клавиш и соответствующее действие."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"доступ к информации о домашнем часовом поясе"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Приложение получит доступ к сведениям о домашнем часовом поясе."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Использовать биометрию"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Использовать биометрию или блокировку экрана"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Подтвердите, что это вы"</string>
@@ -1096,8 +1100,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Правильно!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Повторите попытку"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Повторите попытку"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Нажмите или пролистните, чтобы разблокировать"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Для разблокировки нажмите Ввод"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Для разблокировки нажмите любую клавишу"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Разблок. для доступа ко всем функциям и данным"</string>

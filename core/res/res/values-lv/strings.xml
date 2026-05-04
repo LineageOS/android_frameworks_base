@@ -290,6 +290,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Ziņot par kļūdu"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Atsauksmes"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Beigt sesiju"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Ekrānuzņēmums"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Gaidstāve"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Kļūdas pārskats"</string>
@@ -651,7 +653,7 @@
     <string name="permdesc_bluetooth_advertise" product="default" msgid="6085174451034210183">"Atļauj lietotnei veikt reklamēšanu tuvumā esošās Bluetooth ierīcēs"</string>
     <string name="permlab_uwb_ranging" msgid="8141915781475770665">"novietojums starp tuvējām ultraplatjoslas ierīcēm"</string>
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Atļaut lietotnei noteikt relatīvo atrašanās vietu starp tuvumā esošām ultraplatjoslas ierīcēm"</string>
-    <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"Mijiedarbība ar tuvumā esošām Wi‑Fi ierīcēm"</string>
+    <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"mijiedarbība ar tuvumā esošām Wi‑Fi ierīcēm"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"Atļauj lietotnei nodot datus tuvumā esošām Wi‑Fi ierīcē, izveidot savienojumu ar tām un noteikt to relatīvo pozīciju."</string>
     <string name="permlab_access_local_network" msgid="3420360767259066877">"piekļūt lokālā tīkla ierīcēm"</string>
     <string name="permdesc_access_local_network" msgid="6364679803386822638">"Ļauj lietotnei piekļūt lokālā tīkla ierīcēm."</string>
@@ -659,7 +661,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Ļauj lietotnei mijiedarboties ar citām lietotnēm, izmantojot atgriezeniskās cilpas saskarni."</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"piespiest izmantot atgriezeniskās cilpas saskarni"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Lietotne var mijiedarboties ar citām lietotnēm, izmantojot atgriezeniskās cilpas saskarni, pat ja tā tām nav pieejama."</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"atrašanās vietas noteikšana relatīvi ierīcēm"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"relatīvās pozīcijas noteikšana starp ierīcēm"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Atļaut lietotnei noteikt relatīvo atrašanās vietu starp tuvumā esošām ierīcēm"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informācija par vēlamo NFC maksājumu pakalpojumu"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Ļauj lietotnei iegūt informāciju par vēlamo NFC maksājumu pakalpojumu, piemēram, par reģistrētajiem lietojumprogrammu ID un maršruta galamērķi."</string>
@@ -707,6 +709,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Ļauj lietotnei piekļūt PR datiem fonā."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"taustiņu uztveršana"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Ļauj lietotnei uztvert taustiņus, pirms sistēma var apstrādāt sistēmas saīsnes un darbības."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"mājas laika joslas lasīšana"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Ļauj lietotnei lasīt mājas laika joslu."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Biometrijas izmantošana"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Biometrijas vai ekrāna bloķēšanas izmantošana"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Apstipriniet, ka tas esat jūs"</string>
@@ -1095,8 +1099,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Pareizi!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Mēģināt vēlreiz"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Mēģināt vēlreiz"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Noklikšķiniet vai velciet, lai atbloķētu"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Nospiediet taustiņu Enter, lai atbloķētu"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Nospiediet jebkuru taustiņu, lai atbloķētu"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Atbloķēt visām funkcijām un datiem"</string>

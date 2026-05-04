@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"બગ રિપોર્ટ"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"પ્રતિસાદ"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"સત્ર સમાપ્ત કરો"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"સ્ક્રીનશૉટ"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"સ્ટૅન્ડબાય"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"બગ રિપોર્ટ"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"ઍપને બૅકગ્રાઉન્ડમાં XR ડેટા ઍક્સેસ કરવાની મંજૂરી આપે છે."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"કી કૅપ્ચર કરો"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"સિસ્ટમ શૉર્ટકટ અને ઍક્શન પર સિસ્ટમ પ્રક્રિયા કરી શકે તે પહેલાં ઍપને કી કૅપ્ચર કરવાની મંજૂરી આપે છે."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"ઘરનો ટાઇમ ઝોન વાંચો"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"ઍપને ઘરનો ટાઇમ ઝોન વાંચવાની મંજૂરી આપે છે."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"બાયોમેટ્રિક્સનો ઉપયોગ કરો"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"બાયોમેટ્રિક્સ અથવા સ્ક્રીન લૉકનો ઉપયોગ કરો"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"આ તમે જ છો તેની ચકાસણી કરો"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"સાચું!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"ફરી પ્રયાસ કરો"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"ફરી પ્રયાસ કરો"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"અનલૉક કરવા માટે ક્લિક કરો અથવા સ્વાઇપ કરો"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"અનલૉક કરવા માટે Enter દબાવો"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"અનલૉક કરવા માટે કોઈપણ કી દબાવો"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"તમામ સુવિધાઓ અને ડેટા માટે અનલૉક કરો"</string>

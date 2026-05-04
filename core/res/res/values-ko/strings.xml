@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"버그 신고"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"의견"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"세션 끝내기"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"스크린샷"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"대기"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"버그 신고"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"앱이 백그라운드에서 XR 데이터에 액세스하도록 허용합니다."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"키 캡처"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"시스템이 시스템 단축키 및 작업을 처리하기 전에 앱이 키를 캡처할 수 있도록 허용합니다."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"홈 시간대 읽기"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"앱이 홈 시간대를 읽을 수 있도록 허용합니다."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"생체 인식 사용"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"생체 인식 또는 화면 잠금을 사용"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"본인 확인"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"맞습니다."</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"다시 시도"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"다시 시도"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"클릭 또는 스와이프하여 잠금 해제"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"잠금 해제하려면 Enter 키를 누르세요."</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"잠금 해제하려면 아무 키나 누르세요."</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"모든 기능 및 데이터 잠금 해제"</string>

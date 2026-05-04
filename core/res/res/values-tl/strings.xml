@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Ulat sa bug"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Feedback"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Tapusin ang session"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Screenshot"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Standby"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Ulat ng bug"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Pinapayagan ang app na i-access ang XR data sa background."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"mag-capture ng mga key"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Pinapayagan ang app na mag-capture ng mga key bago maproseso ng system ang mga shortcut at aksyon ng system."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"basahin ang time zone sa bahay"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Pinapayagan ang app na basahin ang time zone sa bahay."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Gumamit ng biometrics"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Gumamit ng biometrics o lock ng screen"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"I-verify na ikaw ito"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Tama!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Subukang muli"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Subukang muli"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Mag-click o mag-swipe para mag-unlock"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Pindutin ang Enter para ma-unlock"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Pumindot ng anumang key para I-unlock"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"I-unlock para sa lahat ng feature at data"</string>

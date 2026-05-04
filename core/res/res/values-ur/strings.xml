@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"بگ کی اطلاع"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"تاثرات"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"سیشن ختم کریں"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"اسکرین شاٹ"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"اسٹینڈ بائی"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"بگ رپورٹ"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"‏ایپ کو پس منظر میں XR ڈیٹا تک رسائی کی اجازت دیتا ہے۔"</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"کلیدیں کیپچر کریں"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"اس سے ایپ کو کلیدوں کو کیپچر کرنے کی اجازت ملتی ہے اس سے پہلے کہ سسٹم سسٹم کے شارٹ کٹس اور کارروائیوں پر کارروائی کرے۔"</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"ہوم ٹائم زون پڑھیں"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"ایپ کو ہوم ٹائم زون پڑھنے کی اجازت دیتا ہے۔"</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"بایو میٹرکس استعمال کریں"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"بایو میٹرکس یا اسکرین لاک استعمال کریں"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"توثیق کریں کہ یہ آپ ہیں"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"صحیح!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"دوبارہ کوشش کریں"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"دوبارہ کوشش کریں"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"غیر مقفل کرنے کے لیے کلک کریں یا سوائپ کریں"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"‏غیر مقفل کرنے کے لیے Enter دبائیں"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"غیر مقفل کرنے کے لیے کوئی بھی کلید دبائیں"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"تمام خصوصیات اور ڈیٹا کیلئے غیر مقفل کریں"</string>
