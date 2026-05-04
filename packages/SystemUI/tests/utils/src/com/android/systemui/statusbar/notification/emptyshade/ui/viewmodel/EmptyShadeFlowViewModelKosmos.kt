@@ -25,9 +25,9 @@ import com.android.systemui.shared.notifications.domain.interactor.notificationS
 import com.android.systemui.statusbar.notification.domain.interactor.seenNotificationsInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.zenModeInteractor
 
-val Kosmos.emptyShadeViewModel by
+val Kosmos.emptyShadeFlowViewModel by
     Kosmos.Fixture {
-        EmptyShadeViewModel(
+        EmptyShadeFlowViewModel(
             applicationContext,
             zenModeInteractor,
             seenNotificationsInteractor,
@@ -38,9 +38,9 @@ val Kosmos.emptyShadeViewModel by
         )
     }
 
-val Kosmos.emptyShadeViewModelFactory: EmptyShadeViewModel.Factory by
+val Kosmos.emptyShadeFlowViewModelFactory: EmptyShadeFlowViewModel.Factory by
     Kosmos.Fixture {
-        object : EmptyShadeViewModel.Factory {
-            override fun create() = emptyShadeViewModel
+        object : EmptyShadeFlowViewModel.Factory {
+            override fun create() = emptyShadeFlowViewModel
         }
     }

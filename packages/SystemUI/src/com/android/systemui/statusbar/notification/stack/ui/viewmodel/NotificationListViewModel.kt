@@ -32,7 +32,7 @@ import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
-import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeViewModel
+import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeFlowViewModel
 import com.android.systemui.statusbar.notification.footer.ui.viewmodel.FooterViewModel
 import com.android.systemui.statusbar.notification.shelf.ui.viewmodel.NotificationShelfViewModel
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackInteractor
@@ -67,7 +67,7 @@ constructor(
     val hideListViewModel: HideListViewModel,
     val shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
     val footerViewModelFactory: FooterViewModel.Factory,
-    val emptyShadeViewModelFactory: EmptyShadeViewModel.Factory,
+    val emptyShadeViewModelFactory: EmptyShadeFlowViewModel.Factory,
     val bundleOnboarding: BundleOnboardingViewModel,
     val summarizationOnboarding: SummarizationOnboardingViewModel,
     val logger: NotificationLoggerViewModel,

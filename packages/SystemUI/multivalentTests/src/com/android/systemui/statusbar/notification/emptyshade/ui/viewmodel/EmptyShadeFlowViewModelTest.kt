@@ -55,7 +55,7 @@ import platform.test.runner.parameterized.Parameters
 
 @RunWith(ParameterizedAndroidJunit4::class)
 @SmallTest
-class EmptyShadeViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
+class EmptyShadeFlowViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos =
         testKosmos().apply {
             useUnconfinedTestDispatcher()
@@ -70,7 +70,7 @@ class EmptyShadeViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     /** Backup of the current locales, to be restored at the end of the test if they are changed. */
     private lateinit var originalLocales: LocaleList
 
-    private val underTest by lazy { kosmos.emptyShadeViewModel }
+    private val underTest by lazy { kosmos.emptyShadeFlowViewModel }
 
     companion object {
         @JvmStatic

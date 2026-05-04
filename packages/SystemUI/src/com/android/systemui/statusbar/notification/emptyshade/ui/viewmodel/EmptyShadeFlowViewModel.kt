@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.onStart
  * notifications.
  */
 @SuppressLint("FlowExposedFromViewModel")
-class EmptyShadeViewModel
+class EmptyShadeFlowViewModel
 @AssistedInject
 constructor(
     @ShadeDisplayAware private val context: Context,
@@ -176,6 +176,6 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(): EmptyShadeViewModel
+        fun create(): EmptyShadeFlowViewModel
     }
 }
