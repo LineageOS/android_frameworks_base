@@ -18,6 +18,7 @@
 package com.android.systemui.shade.ui.composable
 
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
+import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
@@ -592,6 +594,7 @@ private fun ContentScope.Clock(
     textColor: Color? = null,
 ) {
     val layoutDirection = LocalLayoutDirection.current
+    val view = LocalView.current
 
     ElementWithValues(
         key = ShadeHeader.Elements.Clock,
@@ -622,7 +625,7 @@ private fun ContentScope.Clock(
                                 isClickable = true
                                 isFocusable = true
                                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                                setOnClickListener { onClick.invoke() }
+                                setOnClickListener { onClickWithSound(it, "clock", onClick) }
                                 accessibilityDelegate =
                                     object : View.AccessibilityDelegate() {
                                         override fun onInitializeAccessibilityNodeInfo(
@@ -656,7 +659,13 @@ private fun ContentScope.Clock(
                                     0.5f,
                                 )
                         }
-                        .thenIf(onClick != null) { Modifier.clickable { onClick?.invoke() } },
+                        .thenIf(onClick != null) {
+                            Modifier.clickable {
+                                if (onClick != null) {
+                                    onClickWithSound(view, "clock", onClick)
+                                }
+                            }
+                        },
             )
         }
     }
@@ -712,7 +721,11 @@ private fun CarrierTextWithSubscriptionId(
                             .viewModelForSub(subId, StatusBarLocation.SHADE_CARRIER_GROUP)
                             as ShadeCarrierGroupMobileIconViewModel),
                 )
-                .also { it.setOnClickListener { viewModel.onShadeCarrierGroupClicked() } }
+                .also {
+                    it.setOnClickListener {
+                        onClickWithSound(it, "carrier name", viewModel::onShadeCarrierGroupClicked)
+                    }
+                }
         },
         update = { view ->
             view.setStyleAndTint(
@@ -725,7 +738,11 @@ private fun CarrierTextWithSubscriptionId(
 }
 
 @Composable
-private fun CarrierTextNoSubscriptionId(viewModel: ShadeHeaderViewModel) {
+private fun CarrierTextNoSubscriptionId(
+    viewModel: ShadeHeaderViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
     Text(
         text = viewModel.carrierText.toString(),
         modifier = Modifier.basicMarquee(),
@@ -865,7 +882,11 @@ private fun CarrierTextWithSubscriptionIdKairos(
                     kairosNetwork = viewModel.kairosNetwork,
                 )
                 .first
-                .also { it.setOnClickListener { viewModel.onShadeCarrierGroupClicked() } }
+                .also {
+                    it.setOnClickListener {
+                        onClickWithSound(it, "carrier name", viewModel::onShadeCarrierGroupClicked)
+                    }
+                }
         },
         update = { view ->
             view.setStyleAndTint(
@@ -978,6 +999,20 @@ private fun Modifier.bouncy(
             }
             .offset { IntOffset(x = 0, y = animatable.value.roundToInt()) }
     }
+}
+
+private const val TAG = "ShadeHeader"
+
+/**
+ * Helper function to handle click events inside the Shade Header. It plays the standard Android
+ * click sound effect on the provided [view], logs a debug message using [logName], and executes the
+ * actual [onClick] action. //TODO(b/493978894, b/218064821): Migrate from View to whatever Compose
+ * adds later
+ */
+private fun onClickWithSound(view: View, logName: String, onClick: () -> Unit) {
+    Log.d(TAG, "Shade Header $logName clicked, playing click sound")
+    view.playSoundEffect(android.view.SoundEffectConstants.CLICK)
+    onClick()
 }
 
 private fun shouldUseExpandedFormat(state: SceneTransitionLayoutState): Boolean {
