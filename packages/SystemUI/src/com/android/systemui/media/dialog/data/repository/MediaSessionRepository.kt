@@ -26,7 +26,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.controls.util.MediaControllerFactory
 import com.android.systemui.media.dialog.data.model.MediaMetadata
-import com.android.systemui.settings.UserTracker
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
@@ -41,7 +40,6 @@ class MediaSessionRepository
 @Inject
 constructor(
     private val mediaSessionManager: MediaSessionManager,
-    private val userTracker: UserTracker,
     private val mediaControllerFactory: MediaControllerFactory,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Background private val backgroundHandler: Handler,
@@ -59,7 +57,7 @@ constructor(
     fun getMediaSessionState(
         packageName: String?,
         token: MediaSession.Token?,
-        userHandle: UserHandle?,
+        userHandle: UserHandle,
     ): Flow<MediaMetadata?> =
         callbackFlow {
                 val controller = getMediaController(packageName, token, userHandle)
@@ -122,7 +120,7 @@ constructor(
     private fun getMediaController(
         packageName: String?,
         token: MediaSession.Token?,
-        userHandle: UserHandle?,
+        userHandle: UserHandle,
     ): MediaController? {
         if (token != null) {
             return mediaControllerFactory.create(token)
@@ -130,9 +128,8 @@ constructor(
         if (packageName.isNullOrEmpty()) {
             return null
         }
-        val targetUserHandle = userHandle ?: userTracker.userHandle
         return mediaSessionManager
-            .getActiveSessionsForUser(/* notificationListener= */ null, targetUserHandle)
+            .getActiveSessionsForUser(/* notificationListener= */ null, userHandle)
             .firstOrNull { it.packageName == packageName }
     }
 

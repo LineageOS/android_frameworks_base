@@ -104,11 +104,10 @@ constructor(
             if (model is MediaOutputComponentModel.MediaSession) {
                 suspendCancellableCoroutine { continuation ->
                     mediaOutputDialogManager.createAndShowWithController(
+                        userHandle = UserHandle.getUserHandleForUid(model.session.sessionToken.uid),
                         packageName = model.session.packageName,
                         aboveStatusBar = false,
                         controller = expandable?.dialogController(),
-                        userHandle =
-                            UserHandle.getUserHandleForUid(model.session.sessionToken.uid),
                         token = model.session.sessionToken,
                         onDialogEventListener = onDialogEventListener,
                         mediaSwitchingType = mediaSwitchingType,
@@ -119,10 +118,10 @@ constructor(
             } else {
                 suspendCancellableCoroutine { continuation ->
                     mediaOutputDialogManager.createAndShowForSystemRouting(
+                        userHandle = userTracker.userHandle,
                         expandable?.dialogController(),
                         onDialogEventListener,
                         mediaSwitchingType,
-                        userHandle = userTracker.userHandle,
                     )
                     continuation.invokeOnCancellation { mediaOutputDialogManager.dismiss() }
                 }

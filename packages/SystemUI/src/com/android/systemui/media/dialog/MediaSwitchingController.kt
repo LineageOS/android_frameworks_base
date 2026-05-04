@@ -18,7 +18,6 @@ package com.android.systemui.media.dialog
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.WallpaperColors
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -99,8 +98,8 @@ class MediaSwitchingController
 @AssistedInject
 constructor(
     @Assisted private val mContext: Context,
+    @Assisted private val userHandle: UserHandle,
     @Assisted private val mPackageName: String?,
-    @Assisted private val userHandle: UserHandle?,
     @Assisted private val mToken: MediaSession.Token?,
     @Assisted mediaSwitchingType: MediaSwitchingType?,
     private val mMediaSessionManager: MediaSessionManager,
@@ -197,8 +196,8 @@ constructor(
         /** Construct a MediaSwitchingController */
         fun create(
             mContext: Context,
+            userHandle: UserHandle,
             packageName: String?,
-            userHandle: UserHandle?,
             token: MediaSession.Token?,
             mediaSwitchingType: MediaSwitchingType?,
         ): MediaSwitchingController
@@ -382,11 +381,7 @@ constructor(
         }
         try {
             Log.d(TAG, "try to get app icon")
-            return if (userHandle != null) {
-                getPackageManagerForUser(userHandle).getApplicationIcon(packageName)
-            } else {
-                mContext.getPackageManager().getApplicationIcon(packageName)
-            }
+            return getPackageManagerForUser(userHandle).getApplicationIcon(packageName)
         } catch (_: PackageManager.NameNotFoundException) {
             Log.d(TAG, "icon not found")
             return null
@@ -425,12 +420,7 @@ constructor(
         if (packageName.isNullOrEmpty()) {
             return null
         }
-        val packageManager =
-            if (userHandle != null) {
-                getPackageManagerForUser(userHandle)
-            } else {
-                mContext.getPackageManager()
-            }
+        val packageManager = getPackageManagerForUser(userHandle)
         return packageManager.getLaunchIntentForPackage(packageName)
     }
 
@@ -737,13 +727,7 @@ constructor(
      */
     fun getMissingPermissionsWarning(): MissingPermissionsWarning? {
         val permissionsInfo = getMissingPermissionsInfo() ?: return null
-        val pm =
-            if (userHandle != null) {
-                getPackageManagerForUser(userHandle)
-            } else {
-                val userHandle = mLocalMediaManager.userHandle
-                mContext.createContextAsUser(userHandle, 0).packageManager
-            }
+        val pm = getPackageManagerForUser(userHandle)
         val appName =
             getAppName(
                 pm,

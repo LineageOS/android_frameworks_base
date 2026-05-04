@@ -101,8 +101,8 @@ import com.android.systemui.media.controls.ui.binder.SeekBarObserver;
 import com.android.systemui.media.controls.ui.view.GutsViewHolder;
 import com.android.systemui.media.controls.ui.view.MediaViewHolder;
 import com.android.systemui.media.controls.ui.viewmodel.SeekBarViewModel;
-import com.android.systemui.media.controls.util.MediaUiUtils;
 import com.android.systemui.media.controls.util.MediaUiEventLogger;
+import com.android.systemui.media.controls.util.MediaUiUtils;
 import com.android.systemui.media.dialog.MediaOutputDialogManager;
 import com.android.systemui.monet.ColorScheme;
 import com.android.systemui.plugins.ActivityStarter;
@@ -780,10 +780,10 @@ public class MediaControlPanel {
                         }
                     } else {
                         mMediaOutputDialogManager.createAndShow(
+                                UserHandle.getUserHandleForUid(mUid),
                                 mPackageName,
                                 /* aboveStatusBar= */ true,
                                 mMediaViewHolder.getSeamlessButton(),
-                                UserHandle.getUserHandleForUid(mUid),
                                 mToken,
                                 /* useSystemColors= */ false);
                     }

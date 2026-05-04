@@ -41,18 +41,16 @@ constructor(
     var mediaOutputDialogDelegate: MediaOutputDialogDelegate? = null
 
     /** Creates a [MediaOutputDialogDelegate] for the given package. */
-    // TODO: b/321969740 - Make the userHandle non-optional, and place the parameter next to the
-    // package name. The user handle is necessary to disambiguate the same package running on
-    // different users.
     open fun createAndShow(
+        userHandle: UserHandle,
         packageName: String,
         aboveStatusBar: Boolean,
         view: View? = null,
-        userHandle: UserHandle? = null,
         token: MediaSession.Token? = null,
         useSystemColors: Boolean = false,
     ) {
         createAndShowWithController(
+            userHandle,
             packageName,
             aboveStatusBar,
             controller =
@@ -65,21 +63,17 @@ constructor(
                         ),
                     )
                 },
-            userHandle = userHandle,
             token = token,
             useSystemColors = useSystemColors,
         )
     }
 
     /** Creates a [MediaOutputDialogDelegate] for the given package. */
-    // TODO: b/321969740 - Make the userHandle non-optional, and place the parameter next to the
-    // package name. The user handle is necessary to disambiguate the same package running on
-    // different users.
     open fun createAndShowWithController(
+        userHandle: UserHandle,
         packageName: String,
         aboveStatusBar: Boolean,
         controller: DialogTransitionAnimator.Controller?,
-        userHandle: UserHandle? = null,
         token: MediaSession.Token? = null,
         onDialogEventListener: MediaOutputDialogDelegate.OnDialogEventListener? = null,
         mediaSwitchingType: MediaSwitchingType? = null,
@@ -99,10 +93,10 @@ constructor(
     }
 
     open fun createAndShowForSystemRouting(
+        userHandle: UserHandle,
         controller: DialogTransitionAnimator.Controller? = null,
         onDialogEventListener: MediaOutputDialogDelegate.OnDialogEventListener? = null,
         mediaSwitchingType: MediaSwitchingType? = null,
-        userHandle: UserHandle? = null,
     ) {
         createAndShow(
             userHandle,
@@ -116,11 +110,8 @@ constructor(
         )
     }
 
-    // TODO: b/321969740 - Make the userHandle non-optional, and place the parameter next to the
-    // package name. The user handle is necessary to disambiguate the same package running on
-    // different users.
     private fun createAndShow(
-        userHandle: UserHandle?,
+        userHandle: UserHandle,
         packageName: String?,
         aboveStatusBar: Boolean,
         dialogTransitionAnimatorController: DialogTransitionAnimator.Controller?,
@@ -142,8 +133,8 @@ constructor(
         val controller =
             mediaSwitchingControllerFactory.create(
                 targetContext,
-                packageName,
                 userHandle,
+                packageName,
                 token,
                 mediaSwitchingType,
             )

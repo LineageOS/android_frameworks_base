@@ -99,7 +99,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.clearInvocations
@@ -1920,15 +1919,15 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
     }
 
     private fun createMediaSwitchingController(
-        userHandle: UserHandle? = mContext.user,
+        userHandle: UserHandle = mContext.user,
         packageName: String? = mPackageName,
         token: MediaSession.Token? = null,
         mediaSwitchingType: MediaSwitchingType? = null,
     ): MediaSwitchingController {
         return MediaSwitchingController(
             mSpyContext,
+            userHandle,
             mPackageName = packageName,
-            userHandle = userHandle,
             mToken = token,
             mediaSwitchingType = mediaSwitchingType,
             mMediaSessionManager,

@@ -46,10 +46,10 @@ constructor(
     ) {
         if (!TextUtils.isEmpty(packageName)) {
             mMediaOutputDialogManager.createAndShow(
+                userHandle,
                 packageName,
                 aboveStatusBar = false,
                 view = null,
-                userHandle,
                 sessionToken,
             )
         } else {

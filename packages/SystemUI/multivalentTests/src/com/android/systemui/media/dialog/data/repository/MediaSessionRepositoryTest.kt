@@ -23,19 +23,18 @@ import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
+import android.os.UserHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testCase
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.controls.util.FakeMediaControllerFactory
 import com.android.systemui.media.controls.util.fakeMediaControllerFactory
 import com.android.systemui.media.dialog.data.model.MediaMetadata
-import com.android.systemui.settings.fakeUserTracker
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -51,6 +50,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
@@ -69,7 +69,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
     private val testDispatcher = kosmos.testDispatcher
     private val testHandler = mock<Handler>()
     private val testScope = kosmos.testScope
-    private val userTracker = kosmos.fakeUserTracker
+    private val userHandle = UserHandle.of(0)
     private val session = MediaSession(context, "TestSession")
     private val token = session.sessionToken
     private val mediaController =
@@ -77,10 +77,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             on { packageName } doReturn mPackageName
             on { sessionToken } doReturn token
         }
-    private val mediaSessionManager =
-        mock<MediaSessionManager> {
-            on { getActiveSessionsForUser(anyOrNull(), any()) } doReturn listOf(mediaController)
-        }
+    private val mediaSessionManager = mock<MediaSessionManager>()
 
     private lateinit var mediaControllerFactory: FakeMediaControllerFactory
     private lateinit var mediaSessionRepository: MediaSessionRepository
@@ -95,7 +92,6 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
         mediaSessionRepository =
             MediaSessionRepository(
                 mediaSessionManager = mediaSessionManager,
-                userTracker = userTracker,
                 mediaControllerFactory = mediaControllerFactory,
                 backgroundDispatcher = testDispatcher,
                 backgroundHandler = testHandler,
@@ -131,7 +127,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
 
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle = null)
+                    .getMediaSessionState(mPackageName, token, userHandle)
                     .collect { latestMetadata = it }
             }
             runCurrent()
@@ -146,7 +142,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
         testScope.runTest {
             val firstMetadata =
                 mediaSessionRepository
-                    .getMediaSessionState(packageName = null, token = null, userHandle = null)
+                    .getMediaSessionState(packageName = null, token = null, userHandle = userHandle)
                     .first()
 
             assertThat(firstMetadata).isNull()
@@ -155,6 +151,12 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
     @Test
     fun getMediaSessionState_noToken_findsControllerFromManager() =
         testScope.runTest {
+            val otherUserHandle = UserHandle.of(10)
+            mediaSessionManager.stub {
+                on { getActiveSessionsForUser(anyOrNull(), eq(otherUserHandle)) }
+                    .doReturn(listOf(mediaController))
+            }
+
             val metadata =
                 FrameworkMetadata.Builder()
                     .putString(FrameworkMetadata.METADATA_KEY_TITLE, TEST_TITLE)
@@ -178,7 +180,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
 
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle = null)
+                    .getMediaSessionState(mPackageName, token = null, otherUserHandle)
                     .collect { latestMetadata = it }
             }
             runCurrent()
@@ -200,7 +202,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             var latestMetadata: MediaMetadata? = null
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle = null)
+                    .getMediaSessionState(mPackageName, token, userHandle)
                     .collect { latestMetadata = it }
             }
             runCurrent()
@@ -233,7 +235,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             var latestMetadata: MediaMetadata? = null
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle = null)
+                    .getMediaSessionState(mPackageName, token, userHandle)
                     .collect { latestMetadata = it }
             }
             runCurrent()
@@ -271,7 +273,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             var emitCount = 0
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle = null)
+                    .getMediaSessionState(mPackageName, token, userHandle)
                     .collect { emitCount++ }
             }
             runCurrent()
@@ -300,7 +302,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             val callbackCaptor = argumentCaptor<MediaController.Callback>()
             val collectionJob = launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle = null)
+                    .getMediaSessionState(mPackageName, token, userHandle)
                     .collect {}
             }
             runCurrent()
