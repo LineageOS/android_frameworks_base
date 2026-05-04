@@ -306,7 +306,7 @@ class NotificationEntryAdapterTest : SysuiTestCase() {
 
         underTest.onImportanceChanged()
         verify(kosmos.mockVisualStabilityCoordinator)
-            .temporarilyAllowSectionChanges(eq(entry), anyLong())
+            .temporarilyAllowFreeMovement(eq(entry), anyLong())
     }
 
     @Test
