@@ -16,6 +16,7 @@
 
 package com.android.server.wearable;
 
+import static android.app.privatecompute.flags.Flags.enablePccWearableSensingService;
 import static android.service.wearable.WearableSensingService.HOTWORD_AUDIO_STREAM_BUNDLE_KEY;
 import static android.system.OsConstants.F_GETFL;
 import static android.system.OsConstants.O_ACCMODE;
@@ -84,6 +85,10 @@ final class WearableSensingManagerPerUserService
     @GuardedBy("mLock")
     private ComponentName mComponentName;
 
+    @GuardedBy("mLock")
+    private long mMinimumRequiredUptimeMs =
+            RemoteWearableSensingService.DEFAULT_MINIMUM_REQUIRED_UPTIME_MS;
+
     private final Object mSecureChannelLock = new Object();
 
     @GuardedBy("mSecureChannelLock")
@@ -142,11 +147,23 @@ final class WearableSensingManagerPerUserService
         }
     }
 
+    void onPackageUpdated() {
+        if (!enablePccWearableSensingService()) {
+            return;
+        }
+        synchronized (mLock) {
+            if (mRemoteService != null) {
+                mRemoteService.resetCrashCount();
+            }
+        }
+    }
+
     @GuardedBy("mLock")
     private void ensureRemoteServiceInitiated() {
         if (mRemoteService == null) {
             mRemoteService =
                     new RemoteWearableSensingService(getContext(), mComponentName, getUserId());
+            mRemoteService.setMinimumRequiredUptimeMs(mMinimumRequiredUptimeMs);
             mRemoteService.setServiceLifecycleCallbacks(
                     new ServiceConnector.ServiceLifecycleCallbacks<IWearableSensingService>() {
                         @Override
@@ -173,6 +190,16 @@ final class WearableSensingManagerPerUserService
                     LocalServices.getService(VoiceInteractionManagerInternal.class);
         }
         return mVoiceInteractionManagerInternal != null;
+    }
+
+    /** Sets the minimum required uptime configured for the remote service. */
+    public void setMinimumRequiredUptimeMs(long minimumRequiredUptimeMs) {
+        synchronized (mLock) {
+            mMinimumRequiredUptimeMs = minimumRequiredUptimeMs;
+            if (mRemoteService != null) {
+                mRemoteService.setMinimumRequiredUptimeMs(minimumRequiredUptimeMs);
+            }
+        }
     }
 
     /** get the currently bound component name. */
