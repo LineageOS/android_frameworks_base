@@ -288,13 +288,16 @@ public class ApplicationsStateRoboTest {
         Handler bkgHandler = mApplicationsState.mBackgroundHandler;
         ShadowLooper shadowBkgLooper = extract(bkgHandler.getLooper());
         ShadowLooper shadowMainLooper = extract(mainHandler.getLooper());
-        shadowBkgLooper.idle();
-        shadowMainLooper.idle();
+        // Alternate idling loopers until both queues are fully drained.
+        while (!shadowBkgLooper.isIdle() || !shadowMainLooper.isIdle()) {
+            shadowBkgLooper.idle();
+            shadowMainLooper.idle();
+        }
     }
 
-    private AppEntry findAppEntry(List<AppEntry> appEntries, long id) {
+    private AppEntry findAppEntryByPackageName(List<AppEntry> appEntries, String packageName) {
         for (AppEntry appEntry : appEntries) {
-            if (appEntry.id == id) {
+            if (appEntry.info.packageName.equals(packageName)) {
                 return appEntry;
             }
         }
@@ -302,12 +305,18 @@ public class ApplicationsStateRoboTest {
     }
 
     @Test
-    public void testDefaultSession_isResumed_LoadsAll() {
-        mSession.onResume();
+    public void testDefaultSession_isResumed_LoadsAll() throws RemoteException {
+        List<ApplicationInfo> infos = new ArrayList<>();
+        infos.add(createApplicationInfo(HOME_PACKAGE_NAME, 1));
+        infos.add(createApplicationInfo(LAUNCHABLE_PACKAGE_NAME, 2));
+        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
+                .thenReturn(new ParceledListSlice<>(infos));
 
-        addApp(HOME_PACKAGE_NAME, 1);
-        addApp(LAUNCHABLE_PACKAGE_NAME, 2);
+        mSession.onResume();
+        // Wait for background loading to populate mAppEntries.
+        processAllMessages();
         mSession.rebuild(ApplicationsState.FILTER_EVERYTHING, ApplicationsState.SIZE_COMPARATOR);
+        // Wait for rebuild to complete and trigger callbacks.
         processAllMessages();
         verify(mCallbacks).onRebuildComplete(mAppEntriesCaptor.capture());
 
@@ -319,11 +328,11 @@ public class ApplicationsStateRoboTest {
             assertThat(appEntry.icon).isNotNull();
         }
 
-        AppEntry homeEntry = findAppEntry(appEntries, 1);
+        AppEntry homeEntry = findAppEntryByPackageName(appEntries, HOME_PACKAGE_NAME);
         assertThat(homeEntry.isHomeApp).isTrue();
         assertThat(homeEntry.hasLauncherEntry).isFalse();
 
-        AppEntry launchableEntry = findAppEntry(appEntries, 2);
+        AppEntry launchableEntry = findAppEntryByPackageName(appEntries, LAUNCHABLE_PACKAGE_NAME);
         assertThat(launchableEntry.hasLauncherEntry).isTrue();
         assertThat(launchableEntry.launcherEntryEnabled).isTrue();
     }
@@ -342,75 +351,103 @@ public class ApplicationsStateRoboTest {
     }
 
     @Test
-    public void testCustomSessionLoadsIconsOnly() {
+    public void testCustomSessionLoadsIconsOnly() throws RemoteException {
+        List<ApplicationInfo> infos = new ArrayList<>();
+        infos.add(createApplicationInfo(LAUNCHABLE_PACKAGE_NAME, 1));
+        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
+                .thenReturn(new ParceledListSlice<>(infos));
+
         mSession.setSessionFlags(ApplicationsState.FLAG_SESSION_REQUEST_ICONS);
         mSession.onResume();
+        // Wait for background loading to populate mAppEntries.
+        processAllMessages();
 
-        addApp(LAUNCHABLE_PACKAGE_NAME, 1);
         mSession.rebuild(ApplicationsState.FILTER_EVERYTHING, ApplicationsState.SIZE_COMPARATOR);
+        // Wait for rebuild to complete and trigger callbacks.
         processAllMessages();
         verify(mCallbacks).onRebuildComplete(mAppEntriesCaptor.capture());
 
         List<AppEntry> appEntries = mAppEntriesCaptor.getValue();
         assertThat(appEntries.size()).isEqualTo(1);
 
-        AppEntry launchableEntry = findAppEntry(appEntries, 1);
+        AppEntry launchableEntry = findAppEntryByPackageName(appEntries, LAUNCHABLE_PACKAGE_NAME);
         assertThat(launchableEntry.icon).isNotNull();
         assertThat(launchableEntry.size).isEqualTo(-1);
         assertThat(launchableEntry.hasLauncherEntry).isFalse();
     }
 
     @Test
-    public void testCustomSessionLoadsSizesOnly() {
+    public void testCustomSessionLoadsSizesOnly() throws RemoteException {
+        List<ApplicationInfo> infos = new ArrayList<>();
+        infos.add(createApplicationInfo(LAUNCHABLE_PACKAGE_NAME, 1));
+        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
+                .thenReturn(new ParceledListSlice<>(infos));
+
         mSession.setSessionFlags(ApplicationsState.FLAG_SESSION_REQUEST_SIZES);
         mSession.onResume();
+        // Wait for background loading to populate mAppEntries.
+        processAllMessages();
 
-        addApp(LAUNCHABLE_PACKAGE_NAME, 1);
         mSession.rebuild(ApplicationsState.FILTER_EVERYTHING, ApplicationsState.SIZE_COMPARATOR);
+        // Wait for rebuild to complete and trigger callbacks.
         processAllMessages();
         verify(mCallbacks).onRebuildComplete(mAppEntriesCaptor.capture());
 
         List<AppEntry> appEntries = mAppEntriesCaptor.getValue();
         assertThat(appEntries.size()).isEqualTo(1);
 
-        AppEntry launchableEntry = findAppEntry(appEntries, 1);
+        AppEntry launchableEntry = findAppEntryByPackageName(appEntries, LAUNCHABLE_PACKAGE_NAME);
         assertThat(launchableEntry.hasLauncherEntry).isFalse();
         assertThat(launchableEntry.size).isGreaterThan(0L);
     }
 
     @Test
-    public void testCustomSessionLoadsHomeOnly() {
+    public void testCustomSessionLoadsHomeOnly() throws RemoteException {
+        List<ApplicationInfo> infos = new ArrayList<>();
+        infos.add(createApplicationInfo(HOME_PACKAGE_NAME, 1));
+        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
+                .thenReturn(new ParceledListSlice<>(infos));
+
         mSession.setSessionFlags(ApplicationsState.FLAG_SESSION_REQUEST_HOME_APP);
         mSession.onResume();
+        // Wait for background loading to populate mAppEntries.
+        processAllMessages();
 
-        addApp(HOME_PACKAGE_NAME, 1);
         mSession.rebuild(ApplicationsState.FILTER_EVERYTHING, ApplicationsState.SIZE_COMPARATOR);
+        // Wait for rebuild to complete and trigger callbacks.
         processAllMessages();
         verify(mCallbacks).onRebuildComplete(mAppEntriesCaptor.capture());
 
         List<AppEntry> appEntries = mAppEntriesCaptor.getValue();
         assertThat(appEntries.size()).isEqualTo(1);
 
-        AppEntry launchableEntry = findAppEntry(appEntries, 1);
-        assertThat(launchableEntry.hasLauncherEntry).isFalse();
-        assertThat(launchableEntry.size).isEqualTo(-1);
-        assertThat(launchableEntry.isHomeApp).isTrue();
+        AppEntry homeEntry = findAppEntryByPackageName(appEntries, HOME_PACKAGE_NAME);
+        assertThat(homeEntry.hasLauncherEntry).isFalse();
+        assertThat(homeEntry.size).isEqualTo(-1);
+        assertThat(homeEntry.isHomeApp).isTrue();
     }
 
     @Test
-    public void testCustomSessionLoadsLeanbackOnly() {
+    public void testCustomSessionLoadsLeanbackOnly() throws RemoteException {
+        List<ApplicationInfo> infos = new ArrayList<>();
+        infos.add(createApplicationInfo(LAUNCHABLE_PACKAGE_NAME, 1));
+        when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
+                .thenReturn(new ParceledListSlice<>(infos));
+
         mSession.setSessionFlags(ApplicationsState.FLAG_SESSION_REQUEST_LEANBACK_LAUNCHER);
         mSession.onResume();
+        // Wait for background loading to populate mAppEntries.
+        processAllMessages();
 
-        addApp(LAUNCHABLE_PACKAGE_NAME, 1);
         mSession.rebuild(ApplicationsState.FILTER_EVERYTHING, ApplicationsState.SIZE_COMPARATOR);
+        // Wait for rebuild to complete and trigger callbacks.
         processAllMessages();
         verify(mCallbacks).onRebuildComplete(mAppEntriesCaptor.capture());
 
         List<AppEntry> appEntries = mAppEntriesCaptor.getValue();
         assertThat(appEntries.size()).isEqualTo(1);
 
-        AppEntry launchableEntry = findAppEntry(appEntries, 1);
+        AppEntry launchableEntry = findAppEntryByPackageName(appEntries, LAUNCHABLE_PACKAGE_NAME);
         assertThat(launchableEntry.size).isEqualTo(-1);
         assertThat(launchableEntry.isHomeApp).isFalse();
         assertThat(launchableEntry.hasLauncherEntry).isTrue();
