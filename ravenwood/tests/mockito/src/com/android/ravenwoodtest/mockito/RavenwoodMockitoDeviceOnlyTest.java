@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -41,9 +41,14 @@ public class RavenwoodMockitoDeviceOnlyTest {
 
             assertThat(ActivityManager.isUserAMonkey()).isEqualTo(true);
 
-            // Extended mockito's static mocking works on any threads.
+            // Extended mockito's static mocking works on any threads on a real device.
+            // On Ravenwood, however, it's thread-local.
             RavenwoodUtils.runOnMainThreadSync(() -> {
-                assertThat(ActivityManager.isUserAMonkey()).isEqualTo(true);
+                if (RavenwoodRule.isOnRavenwood()) {
+                    assertThat(ActivityManager.isUserAMonkey()).isEqualTo(false);
+                } else {
+                    assertThat(ActivityManager.isUserAMonkey()).isEqualTo(true);
+                }
             });
         } finally {
             mockingSession.finishMocking();
