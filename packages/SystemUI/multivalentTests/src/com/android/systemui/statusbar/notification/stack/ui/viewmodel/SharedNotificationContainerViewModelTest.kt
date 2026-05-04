@@ -1301,6 +1301,53 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         }
 
     @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun alpha_dualShade_notificationsVisibleAfterDozingToGone() =
+        kosmos.runTest {
+            enableDualShade(wideLayout = true)
+
+            val viewState = ViewStateAccessor()
+            val alpha by
+                collectLastValue(underTest.keyguardAlpha(viewState, testScope.backgroundScope))
+            val progress = MutableStateFlow(0f)
+
+            // Start at idle on Gone
+            sceneContainerRepository.setTransitionState(transitionState)
+            transitionState.value = ObservableTransitionState.Idle(currentScene = Scenes.Gone)
+
+            // WHEN the device switches to Dozing.
+            keyguardTransitionRepository.transitionTo(from = GONE, to = DOZING)
+            // THEN Notification Container Alpha is 1 for HUNs to be able to be displayed.
+            assertThat(alpha).isEqualTo(1f)
+
+            // WHEN the device leaves Dozing.
+            keyguardTransitionRepository.transitionTo(from = DOZING, to = GONE)
+            // THEN Notification Container Alpha is 0 to prevent possible flicker.
+            assertThat(alpha).isEqualTo(0f)
+
+            // WHEN the notification shade is started to be opened afterwards
+            shadeTestUtil.setShadeExpansion(0.1f)
+            // THEN Notification Container Alpha is 1 so the user can see the notifications.
+            assertThat(alpha).isEqualTo(1f)
+
+            // WHEN the notification shade is fully opened
+            shadeTestUtil.setShadeExpansion(1f)
+            // THEN Notification Container Alpha is still opaque at 1
+            assertThat(alpha).isEqualTo(1f)
+
+            // WHEN the Qs shade is partially opened
+            shadeTestUtil.setQsExpansion(0.3f)
+            // THEN Notification Container Alpha is reduced to fade out.
+            assertThat(alpha).isEqualTo(0.7f)
+
+            // WHEN the Qs shade is fully opened
+            shadeTestUtil.setQsExpansion(1.0f)
+            // THEN Notification Container is hidden
+            assertThat(alpha).isEqualTo(0.0f)
+        }
+
+    @Test
     @BrokenWithSceneContainer(330311871)
     fun alpha_lockscreenToGone_fadesOutThenResetsTo1f() =
         kosmos.runTest {
