@@ -107,28 +107,27 @@ constructor(
             return
         }
         val surfaceEffect = background as GradientDrawable
-        val blurDrawable = viewRootImpl.createBackgroundBlurDrawable()
-        val dialogCornerRadius: Int =
-            context.resources.getDimensionPixelSize(
-                R.dimen.volume_dialog_floating_slider_background_corner_radius
-            )
-        blurDrawable.setCornerRadius(dialogCornerRadius.toFloat())
-        blurDrawable.setBlurRadius(0)
+        val blurDrawable =
+            viewRootImpl.createBackgroundBlurDrawable().apply {
+                setCornerRadius(
+                    context.resources.getDimension(
+                        R.dimen.volume_dialog_floating_slider_background_corner_radius
+                    )
+                )
+                setBlurRadius(
+                    context.resources.getDimensionPixelSize(
+                        R.dimen.volume_dialog_background_surface_blur_radius
+                    )
+                )
+                setVisible(false, false)
+            }
         background = LayerDrawable(arrayOf<Drawable>(blurDrawable, surfaceEffect))
         setIsBlurSupported(windowRootViewBlurInteractor.isBlurCurrentlySupported.value)
     }
 
     private fun View.setIsBlurSupported(supported: Boolean) {
         val layers = (background as LayerDrawable)
-        (layers.getDrawable(0) as BackgroundBlurDrawable).setBlurRadius(
-            if (supported) {
-                context.resources.getDimensionPixelSize(
-                    R.dimen.volume_dialog_background_surface_blur_radius
-                )
-            } else {
-                0
-            }
-        )
+        (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
         (layers.getDrawable(1) as GradientDrawable).setColor(
             context.getColor(
                 if (supported) {
