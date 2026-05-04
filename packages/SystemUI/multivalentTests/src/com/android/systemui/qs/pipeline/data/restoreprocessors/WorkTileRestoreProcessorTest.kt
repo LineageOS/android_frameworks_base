@@ -20,12 +20,14 @@ import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.qs.panels.data.repository.qsPreferencesRepository
 import com.android.systemui.qs.pipeline.data.model.RestoreData
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -33,58 +35,59 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class WorkTileRestoreProcessorTest : SysuiTestCase() {
 
-    private val underTest = WorkTileRestoreProcessor()
-    @Test
-    fun restoreWithWorkTile_removeTracking() = runTest {
-        val removeTracking by collectLastValue(underTest.removeTrackingForUser(UserHandle.of(USER)))
-        runCurrent()
+    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
-        val restoreData =
-            RestoreData(
-                restoredTiles = listOf(TILE_SPEC),
-                restoredAutoAddedTiles = setOf(TILE_SPEC),
-                USER,
-            )
-
-        underTest.postProcessRestore(restoreData)
-
-        assertThat(removeTracking).isEqualTo(Unit)
-    }
+    private val underTest = WorkTileRestoreProcessor(kosmos.qsPreferencesRepository)
 
     @Test
-    fun restoreWithWorkTile_otherUser_noRemoveTracking() = runTest {
-        val removeTracking by
-            collectLastValue(underTest.removeTrackingForUser(UserHandle.of(USER + 1)))
-        runCurrent()
+    fun restoreWithWorkTile_removeTracking() =
+        kosmos.runTest {
+            val removeTracking by
+                collectLastValue(underTest.removeTrackingForUser(UserHandle.of(USER)))
 
-        val restoreData =
-            RestoreData(
-                restoredTiles = listOf(TILE_SPEC),
-                restoredAutoAddedTiles = setOf(TILE_SPEC),
-                USER,
-            )
+            val restoreData =
+                RestoreData(
+                    restoredTiles = listOf(TILE_SPEC),
+                    restoredAutoAddedTiles = setOf(TILE_SPEC),
+                    USER,
+                )
 
-        underTest.postProcessRestore(restoreData)
+            underTest.postProcessRestore(restoreData)
 
-        assertThat(removeTracking).isNull()
-    }
+            assertThat(removeTracking).isEqualTo(Unit)
+        }
 
     @Test
-    fun restoreWithoutWorkTile_noSignal() = runTest {
-        val removeTracking by collectLastValue(underTest.removeTrackingForUser(UserHandle.of(USER)))
-        runCurrent()
+    fun restoreWithWorkTile_otherUser_noRemoveTracking() =
+        kosmos.runTest {
+            val removeTracking by
+                collectLastValue(underTest.removeTrackingForUser(UserHandle.of(USER + 1)))
 
-        val restoreData =
-            RestoreData(
-                restoredTiles = emptyList(),
-                restoredAutoAddedTiles = emptySet(),
-                USER,
-            )
+            val restoreData =
+                RestoreData(
+                    restoredTiles = listOf(TILE_SPEC),
+                    restoredAutoAddedTiles = setOf(TILE_SPEC),
+                    USER,
+                )
 
-        underTest.postProcessRestore(restoreData)
+            underTest.postProcessRestore(restoreData)
 
-        assertThat(removeTracking).isNull()
-    }
+            assertThat(removeTracking).isNull()
+        }
+
+    @Test
+    fun restoreWithoutWorkTile_noSignal() =
+        kosmos.runTest {
+            val removeTracking by
+                collectLastValue(underTest.removeTrackingForUser(UserHandle.of(USER)))
+
+            val restoreData =
+                RestoreData(restoredTiles = emptyList(), restoredAutoAddedTiles = emptySet(), USER)
+
+            underTest.postProcessRestore(restoreData)
+
+            assertThat(removeTracking).isNull()
+        }
 
     companion object {
         private const val USER = 10

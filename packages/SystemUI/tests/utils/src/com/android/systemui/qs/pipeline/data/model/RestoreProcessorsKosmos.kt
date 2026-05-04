@@ -17,10 +17,12 @@
 package com.android.systemui.qs.pipeline.data.model
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.qs.panels.data.repository.qsPreferencesRepository
 import com.android.systemui.qs.pipeline.data.restoreprocessors.CellTileRestoreProcessor
 import com.android.systemui.qs.pipeline.data.restoreprocessors.WorkTileRestoreProcessor
 
-val Kosmos.workTileRestoreProcessor by Kosmos.Fixture { WorkTileRestoreProcessor() }
+val Kosmos.workTileRestoreProcessor by
+    Kosmos.Fixture { WorkTileRestoreProcessor(qsPreferencesRepository = qsPreferencesRepository) }
 
 val Kosmos.cellTileRestoreProcessor by Kosmos.Fixture { CellTileRestoreProcessor() }
 

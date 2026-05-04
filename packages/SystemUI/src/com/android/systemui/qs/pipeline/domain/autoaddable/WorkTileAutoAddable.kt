@@ -18,7 +18,6 @@ package com.android.systemui.qs.pipeline.domain.autoaddable
 
 import android.content.pm.UserInfo
 import android.os.UserHandle
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.qs.pipeline.data.restoreprocessors.WorkTileRestoreProcessor
 import com.android.systemui.qs.pipeline.domain.model.AutoAddSignal
@@ -27,6 +26,7 @@ import com.android.systemui.qs.pipeline.domain.model.AutoAddable
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.WorkModeTile
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -66,10 +66,14 @@ constructor(
                     // We are looking at the profiles of the correct user.
                     // They need to be a managed enabled profile.
                     if (profiles.any { it.isManagedProfile && it.isEnabled }) {
+                        val (position, large) = workTileRestoreProcessor.pollLastPosition(userId)
                         trySend(
                             AutoAddSignal.Add(
                                 spec,
-                                workTileRestoreProcessor.pollLastPosition(userId),
+                                position,
+                                size =
+                                    if (large) AutoAddSignal.AutoAddSize.LARGE
+                                    else AutoAddSignal.AutoAddSize.DEFAULT,
                             )
                         )
                     } else {
