@@ -1995,7 +1995,7 @@ public class ComputerControlSessionImplTest {
         verify(mInteractionResultReceiver).onInteractionResult(
                 IInteractionResultReceiver.Result.SUCCESS);
 
-        verify(mVirtualDevice, Mockito.times(3)).goToSleep();
+        verify(mVirtualDevice, Mockito.times(2)).goToSleep();
 
         activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
         waitForIdle();
