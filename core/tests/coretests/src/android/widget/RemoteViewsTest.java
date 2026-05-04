@@ -1423,7 +1423,7 @@ public class RemoteViewsTest {
         assertThat(action2.getClass().getSimpleName()).isEqualTo("ImageReflectionAction");
 
         java.lang.reflect.Field mMethodNameField =
-                action2.getClass().getDeclaredField("mMethodName");
+                action2.getClass().getSuperclass().getDeclaredField("mMethodName");
         mMethodNameField.setAccessible(true);
         assertThat(mMethodNameField.get(action2)).isEqualTo("setCustomBitmap");
         java.lang.reflect.Field mValueField = action2.getClass().getDeclaredField("mLocalImage");
