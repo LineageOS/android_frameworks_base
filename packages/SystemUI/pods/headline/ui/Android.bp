@@ -28,6 +28,7 @@ java_library {
         "com.android.systemui.statusbar.chips.ui_api",
         "com.android.systemui.util.time_api",
         "PlatformComposeSceneTransitionLayout",
+        "androidx.compose.animation_animation-core",
         "androidx.compose.ui_ui",
         "androidx.compose.ui_ui-geometry",
         "androidx.compose.ui_ui-graphics",

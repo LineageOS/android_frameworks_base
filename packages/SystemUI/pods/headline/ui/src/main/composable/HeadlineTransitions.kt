@@ -34,7 +34,6 @@ import com.android.compose.animation.scene.TransitionBuilder
 import com.android.compose.animation.scene.and
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.inContent
-import com.android.compose.animation.scene.or
 import com.android.compose.animation.scene.transformation.CustomSharedPropertyTransformation
 import com.android.compose.animation.scene.transformation.InterpolatedPropertyTransformation
 import com.android.compose.animation.scene.transformation.InterpolatedSharedPropertyTransformation
@@ -172,9 +171,20 @@ private fun TransitionBuilder.goneTransition() {
     // TODO(b/449675581): Use MotionScheme springs.
     spec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow)
 
-    val dots = appearingDot() or disappearingDot()
-    fade(dots)
-    scaleDraw(dots, scaleX = 0f, scaleY = 0f)
+    // Since side dots are not shared elements in the Gone transition, they don't follow
+    // the pill's horizontal movement as it shrinks. We fade and scale them out quickly
+    // at the start of the transition to hide this.
+    val disappearingDot = disappearingDot()
+    fractionRange(end = 0.2f) {
+        fade(disappearingDot)
+        scaleDraw(disappearingDot, scaleX = 0f, scaleY = 0f)
+    }
+
+    val appearingDot = appearingDot()
+    fractionRange(start = 0.8f) {
+        fade(appearingDot)
+        scaleDraw(appearingDot, scaleX = 0f, scaleY = 0f)
+    }
 
     interpolatePillSizeAndOffset(appearingPill())
     interpolatePillSizeAndOffset(disappearingPill())
