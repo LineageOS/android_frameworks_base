@@ -65,3 +65,10 @@ TODO(b/494579951) Add more details
 ### Ravenwood Annotations
 
 See `$ANDROID_BUILD_TOP/frameworks/libs/modules-utils/java/android/ravenwood/annotation`
+
+### Disabling a Test Only On Ravenwood
+
+Often, a Ravenwood test is a "bivelant" test, meaning the same test is configured to be included in an `android_test`,
+`android_ravenwood_test`. When a test passes on the device side but not on Ravenwood for some reasons, add
+`@android.platform.test.annotations.DisabledOnRavenwood`, optionally with a reason and/or an associated bug number.
+Make sure the device side test has `static_libs: ["ravenwood-junit"]`, which contains the annotation.

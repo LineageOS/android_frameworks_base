@@ -50,16 +50,6 @@ java_library {
     sdk_version: "core_current",
 }
 
-// This library contains helper classes used in the host side test environment at runtime.
-java_library {
-    name: "hoststubgen-runtime-helper",
-    defaults: ["ravenwood-internal-only-visibility-java"],
-    srcs: ["src-runtime-helper/**/*.java"],
-    libs: ["junit"],
-    sdk_version: "core_current",
-    host_supported: true,
-}
-
 // Host-side stub generator tool.
 java_binary_host {
     name: "hoststubgen",
