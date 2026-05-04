@@ -102,7 +102,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
@@ -199,7 +198,7 @@ import kotlin.math.min
 import kotlinx.coroutines.launch
 
 private val LocalCardRippleEffect = staticCompositionLocalOf<(Offset) -> Unit> { {} }
-private val LocalCardCoordinates = staticCompositionLocalOf<LayoutCoordinates?> { null }
+private val LocalCardCoordinates = staticCompositionLocalOf<() -> LayoutCoordinates?> { { null } }
 
 private val DISABLED_ALPHA = 0.38f
 
@@ -464,41 +463,46 @@ private fun Card(
 
     val activeRipples = remember { mutableStateListOf<RippleEffect>() }
     var cardCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
+    val cardCoordinatesProvider = remember { { cardCoordinates } }
     val scope = rememberCoroutineScope()
 
-    val rippleEffect: (Offset) -> Unit = { offset ->
-        if (Flags.mediaComposeSurfaceEffects()) {
-            val config =
-                RippleAnimationConfig(
-                    rippleShape = RippleShader.RippleShape.CIRCLE,
-                    duration = 1500L,
-                    centerX = offset.x,
-                    centerY = offset.y,
-                    color = colorScheme.primary.toArgb(),
-                    opacity = 100,
-                    sparkleStrength = 0f,
-                    shouldDistort = false,
-                )
-            val shader = RippleShader(config.rippleShape).apply { applyConfig(config) }
-            val animatable = Animatable(0f)
-            val ripple = RippleEffect(config, shader, animatable)
-            activeRipples.add(ripple)
-            scope.launch {
-                animatable.animateTo(
-                    targetValue = 1f,
-                    animationSpec =
-                        tween(durationMillis = config.duration.toInt(), easing = LinearEasing),
-                )
-                activeRipples.remove(ripple)
+    val rippleEffect: (Offset) -> Unit = remember {
+        { offset ->
+            if (Flags.mediaComposeSurfaceEffects()) {
+                val config =
+                    RippleAnimationConfig(
+                        rippleShape = RippleShader.RippleShape.CIRCLE,
+                        duration = 1500L,
+                        centerX = offset.x,
+                        centerY = offset.y,
+                        color = colorScheme.primary.toArgb(),
+                        opacity = 100,
+                        sparkleStrength = 0f,
+                        shouldDistort = false,
+                    )
+                val shader = RippleShader(config.rippleShape).apply { applyConfig(config) }
+                val animatable = Animatable(0f)
+                val brush = ShaderBrush(shader)
+                val ripple = RippleEffect(config, shader, animatable, brush)
+                activeRipples.add(ripple)
+                scope.launch {
+                    animatable.animateTo(
+                        targetValue = 1f,
+                        animationSpec =
+                            tween(durationMillis = config.duration.toInt(), easing = LinearEasing),
+                    )
+                    activeRipples.remove(ripple)
+                }
             }
         }
     }
 
     val boxModifier =
-        modifier.thenIf(Flags.mediaComposeSurfaceEffects()) {
-            modifier
-                .then(Modifier.onGloballyPositioned { cardCoordinates = it })
-                .then(Modifier.multiRippleEffect(activeRipples))
+        remember(modifier, activeRipples) {
+            modifier.thenIf(Flags.mediaComposeSurfaceEffects()) {
+                Modifier.onGloballyPositioned { cardCoordinates = it }
+                    .then(Modifier.multiRippleEffect(activeRipples))
+            }
         }
 
     Box(boxModifier) {
@@ -515,7 +519,7 @@ private fun Card(
 
         CompositionLocalProvider(
             LocalCardRippleEffect provides rippleEffect,
-            LocalCardCoordinates provides cardCoordinates,
+            LocalCardCoordinates provides cardCoordinatesProvider,
         ) {
             Expandable(
                 controller =
@@ -1695,7 +1699,7 @@ private fun ContentScope.PlayPauseAction(
 
     val rippleEffect = LocalCardRippleEffect.current
     val cardCoordinates = LocalCardCoordinates.current
-    var buttonCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
+    var buttonCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     val buttonSize = DpSize(width = 72.dp, height = 48.dp)
     val cornerRadius: Dp by
@@ -1713,7 +1717,11 @@ private fun ContentScope.PlayPauseAction(
             onClick = {
                 viewModel.onClick?.let {
                     it()
-                    playButtonSurfaceEffect(buttonCoordinates, cardCoordinates, rippleEffect)
+                    playButtonSurfaceEffect(
+                        buttonCoordinates.value,
+                        cardCoordinates(),
+                        rippleEffect,
+                    )
                     scope.launch {
                         scaleAnimatable.animateTo(
                             targetValue = 1.125f,
@@ -1730,11 +1738,14 @@ private fun ContentScope.PlayPauseAction(
             colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
             shape = RoundedCornerShape(cornerRadius),
             modifier =
-                Modifier.size(buttonSize).scale(scaleAnimatable.value).thenIf(
-                    Flags.mediaComposeSurfaceEffects()
-                ) {
-                    Modifier.onGloballyPositioned { buttonCoordinates = it }
-                },
+                Modifier.size(buttonSize)
+                    .graphicsLayer {
+                        scaleX = scaleAnimatable.value
+                        scaleY = scaleAnimatable.value
+                    }
+                    .thenIf(Flags.mediaComposeSurfaceEffects()) {
+                        Modifier.onGloballyPositioned { buttonCoordinates.value = it }
+                    },
         ) {
             when (viewModel.state) {
                 is MediaSessionState.Playing,
@@ -1808,13 +1819,13 @@ private fun SecondaryActionContent(
     val sharedModifier = modifier.size(48.dp).padding(13.dp)
     val rippleEffect = LocalCardRippleEffect.current
     val cardCoordinates = LocalCardCoordinates.current
-    var buttonCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
+    var buttonCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     val onClick = {
         if (viewModel is MediaSecondaryActionViewModel.Action) {
             viewModel.onClick?.let {
                 it()
-                playButtonSurfaceEffect(buttonCoordinates, cardCoordinates, rippleEffect)
+                playButtonSurfaceEffect(buttonCoordinates.value, cardCoordinates(), rippleEffect)
             }
         }
     }
@@ -1830,7 +1841,7 @@ private fun SecondaryActionContent(
                             sharedModifier
                                 .sysuiResTag(resId)
                                 .thenIf(Flags.mediaComposeSurfaceEffects()) {
-                                    Modifier.onGloballyPositioned { buttonCoordinates = it }
+                                    Modifier.onGloballyPositioned { buttonCoordinates.value = it }
                                 }
                                 .thenIf(!enabled) { Modifier.alpha(DISABLED_ALPHA) },
                         enabled = enabled,
@@ -1846,7 +1857,7 @@ private fun SecondaryActionContent(
                             sharedModifier
                                 .sysuiResTag(resId)
                                 .thenIf(Flags.mediaComposeSurfaceEffects()) {
-                                    Modifier.onGloballyPositioned { buttonCoordinates = it }
+                                    Modifier.onGloballyPositioned { buttonCoordinates.value = it }
                                 }
                                 .thenIf(!enabled) { Modifier.alpha(DISABLED_ALPHA) },
                         enabled = enabled,
@@ -2164,6 +2175,7 @@ private data class RippleEffect(
     val config: RippleAnimationConfig,
     val shader: RippleShader,
     val animatable: Animatable<Float, AnimationVector1D>,
+    val brush: ShaderBrush,
 )
 
 private fun Modifier.multiRippleEffect(activeRipples: List<RippleEffect>): Modifier =
@@ -2172,7 +2184,8 @@ private fun Modifier.multiRippleEffect(activeRipples: List<RippleEffect>): Modif
         drawContent()
 
         // Then draw any active ripples on top
-        activeRipples.forEach { ripple ->
+        for (i in 0 until activeRipples.size) {
+            val ripple = activeRipples[i]
             val shader = ripple.shader
             val config = ripple.config
             val progress = ripple.animatable.value
@@ -2190,7 +2203,6 @@ private fun Modifier.multiRippleEffect(activeRipples: List<RippleEffect>): Modif
             shader.rawProgress = progress
             shader.distortionStrength = if (config.shouldDistort) 1f - progress else 0f
 
-            val brush = ShaderBrush(shader)
-            drawRect(brush)
+            drawRect(ripple.brush)
         }
     }
