@@ -223,6 +223,7 @@ public class ZenModeHelper {
     private String[] mPriorityOnlyDndExemptPackages;
     private String[] mListenerHintsExemptPackages;
     private String[] mPriorityAndHintsExemptPackages;
+    private boolean mSupportsDeviceEffects;
 
     // List of currently-active modes, updated at the same time as mConsolidatedPolicy. These are
     // used for NotificationRules specifying that a notification should break through a particular
@@ -239,6 +240,9 @@ public class ZenModeHelper {
         mClock = clock;
         addCallback(mMetrics);
         mAppOps = context.getSystemService(AppOpsManager.class);
+
+        mSupportsDeviceEffects = context.getResources().getBoolean(
+                R.bool.config_supportsExtendedModesBehaviors);
 
         mDefaultConfig = ZenModeConfig.getDefaultConfig();
         updateDefaultConfig(mContext, mDefaultConfig);
@@ -1699,6 +1703,9 @@ public class ZenModeHelper {
 
     public void dump(PrintWriter pw, String prefix) {
         pw.print(prefix);
+        pw.print("mSupportsDeviceEffects=");
+        pw.println(mSupportsDeviceEffects);
+        pw.print(prefix);
         pw.print("mZenMode=");
         pw.println(Global.zenModeToString(mZenMode));
         pw.print(prefix);
@@ -2328,6 +2335,9 @@ public class ZenModeHelper {
     }
 
     private void applyConsolidatedDeviceEffects(@ConfigOrigin int source) {
+        if (!mSupportsDeviceEffects) {
+            return;
+        }
         DeviceEffectsApplier applier;
         ZenDeviceEffects effects;
         synchronized (mConfigLock) {
