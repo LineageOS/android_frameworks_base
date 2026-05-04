@@ -981,8 +981,8 @@ class Task extends TaskFragment {
         }
 
         // TODO: Handle incorrect request to move before the actual move, not after.
-        supervisor.handleNonResizableTaskIfNeeded(this, preferredRootTask.getWindowingMode(),
-                mRootWindowContainer.getDefaultTaskDisplayArea(), toRootTask);
+        supervisor.handleNonResizableTaskIfNeeded(this,
+                mRootWindowContainer.getDefaultTaskDisplayArea());
 
         return (preferredRootTask == toRootTask);
     }
