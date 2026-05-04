@@ -40,6 +40,9 @@ interface SelectedUserInteractor {
     /** Returns the ID of the currently-selected user. */
     @UserIdInt fun getSelectedUserId(): Int
 
+    /** Returns true if the currently-selected user is a guest. */
+    fun isGuestUser(): Boolean
+
     /**
      * Returns the user ID of the "main user" of the device. This user may have access to certain
      * features which are limited to at most one user. There will never be more than one main user

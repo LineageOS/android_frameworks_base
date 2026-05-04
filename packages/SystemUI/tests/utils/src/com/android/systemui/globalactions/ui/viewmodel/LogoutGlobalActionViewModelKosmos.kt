@@ -17,12 +17,16 @@
 package com.android.systemui.globalactions.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLogoutInteractor
 
 val Kosmos.logoutGlobalActionViewModelFactory by
     Kosmos.Fixture {
         object : LogoutGlobalActionViewModel.Factory {
             override fun create() =
-                LogoutGlobalActionViewModel(userLogoutInteractor = userLogoutInteractor)
+                LogoutGlobalActionViewModel(
+                    userLogoutInteractor = userLogoutInteractor,
+                    selectedUserInteractor = selectedUserInteractor,
+                )
         }
     }
