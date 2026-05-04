@@ -28,6 +28,7 @@ import android.hardware.biometrics.BiometricRequestConstants.RequestReason
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_ULTRASONIC
 import android.hardware.fingerprint.IUdfpsOverlayControllerCallback
 import android.os.Build
+import android.os.Handler
 import android.os.RemoteException
 import android.os.Trace
 import android.util.Log
@@ -42,6 +43,7 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.KeyguardUpdateMonitor
+import com.android.systemui.biometrics.dagger.UdfpsUiThread
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams
 import com.android.systemui.biometrics.ui.binder.UdfpsTouchOverlayBinder
@@ -94,6 +96,8 @@ constructor(
     private val powerInteractor: PowerInteractor,
     @Application private val scope: CoroutineScope,
     sceneInteractor: Lazy<LegacySceneInteractor>,
+    // TODO: b/505275270 - Use this handler to move UDFPS window ops off the main thread.
+    @UdfpsUiThread private val udfpsUiHandler: Handler,
 ) {
     private val currentStateUpdatedToOffAodDozingOrDreaming: Flow<Unit> =
         merge(
