@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.compose.theme.colorAttr
@@ -118,6 +119,7 @@ import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewM
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarIconBlockListBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarTouchExclusionRegionBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
+import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.view.SystemStatusIconsLayoutHelper
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel.HomeStatusBarViewModelFactory
@@ -478,30 +480,42 @@ private fun addStartSideComposable(
                 }
 
                 if (ClockModernization.isEnabled) {
-                    clockView.visibility = View.GONE
-                    WithAdaptiveTint(
-                        isDarkProvider = { bounds ->
-                            statusBarViewModel.areaDark.isDarkTheme(bounds)
-                        }
-                    ) { tint ->
-                        Clock(
-                            clockViewModel = checkNotNull(clockViewModel),
-                            textColor = tint,
-                            modifier =
-                                Modifier.padding(end = 2.dp)
-                                    .wrapContentSize()
-                                    .onGloballyPositioned { coordinates ->
-                                        val boundsInWindow = coordinates.boundsInWindow()
-                                        val bounds =
-                                            Rect(
-                                                boundsInWindow.left.toInt(),
-                                                boundsInWindow.top.toInt(),
-                                                boundsInWindow.right.toInt(),
-                                                boundsInWindow.bottom.toInt(),
-                                            )
-                                        statusBarBoundsViewModel.updateComposeClockBounds(bounds)
-                                    },
+
+                    /* TODO: b/509988259 - Investigate functional desktop mode test failures when isClockVisible is a hydrated state instead of a Flow. */
+                    val isClockVisible by
+                        statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
+                            initialValue = VisibilityModel(View.INVISIBLE, false)
                         )
+
+                    clockView.visibility = View.GONE
+
+                    ModelDrivenVisibility(isClockVisible) {
+                        WithAdaptiveTint(
+                            isDarkProvider = { bounds ->
+                                statusBarViewModel.areaDark.isDarkTheme(bounds)
+                            }
+                        ) { tint ->
+                            Clock(
+                                clockViewModel = checkNotNull(clockViewModel),
+                                textColor = tint,
+                                modifier =
+                                    Modifier.padding(end = 2.dp)
+                                        .wrapContentSize()
+                                        .onGloballyPositioned { coordinates ->
+                                            val boundsInWindow = coordinates.boundsInWindow()
+                                            val bounds =
+                                                Rect(
+                                                    boundsInWindow.left.toInt(),
+                                                    boundsInWindow.top.toInt(),
+                                                    boundsInWindow.right.toInt(),
+                                                    boundsInWindow.bottom.toInt(),
+                                                )
+                                            statusBarBoundsViewModel.updateComposeClockBounds(
+                                                bounds
+                                            )
+                                        },
+                            )
+                        }
                     }
                 }
 

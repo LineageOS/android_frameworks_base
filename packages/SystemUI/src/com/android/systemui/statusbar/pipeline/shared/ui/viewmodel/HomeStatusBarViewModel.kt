@@ -272,6 +272,7 @@ interface HomeStatusBarViewModel : Activatable {
     }
 }
 
+/** TODO: b/496325387 - Use hydrated states instead of Flows for visibility flags. */
 class HomeStatusBarViewModelImpl
 @AssistedInject
 constructor(
