@@ -924,8 +924,13 @@ public class WindowStateTests extends WindowTestsBase {
         final SurfaceControl.Transaction t = parent.getPendingTransaction();
         child.startAnimation(t, mock(AnimationAdapter.class), false /* hidden */,
                 SurfaceAnimator.ANIMATION_TYPE_WINDOW_ANIMATION);
-        parent.mAnimatingExit = parent.mRemoveOnExit = parent.mWindowRemovalAllowed = true;
-        child.mAnimatingExit = child.mRemoveOnExit = child.mWindowRemovalAllowed = true;
+        parent.mAnimatingExit = true;
+        parent.mWindowRemovalAllowed = true;
+        parent.setRemovalRequested(true);
+
+        child.mAnimatingExit = true;
+        child.mWindowRemovalAllowed = true;
+        child.setRemovalRequested(true);
         final int[] numRemovals = new int[2];
         parent.registerWindowContainerListener(new WindowContainerListener() {
             @Override
@@ -943,7 +948,7 @@ public class WindowStateTests extends WindowTestsBase {
         // parent onExitAnimationDone
         //   -> child onExitAnimationDone() -> no-op because isAnimating()
         //   -> parent destroySurface()
-        //     -> parent removeImmediately() because mDestroying+mRemoveOnExit
+        //     -> parent removeImmediately() because mDestroying+isRemovalRequested
         //       -> child removeImmediately() -> cancelAnimation()
         //       -> child onExitAnimationDone()
         //         -> child destroySurface() because animation is canceled

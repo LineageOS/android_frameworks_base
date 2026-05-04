@@ -258,7 +258,7 @@ class PresentationController implements DisplayManager.DisplayListener {
             win.mWmService.mAtmService.mH.post(() -> {
                 synchronized (win.mWmService.mGlobalLock) {
                     // Invoke removeIfPossible() only if the presentation isn't being removed.
-                    if (!win.mAnimatingExit || !win.mRemoveOnExit) {
+                    if (!win.mAnimatingExit || !win.isRemovalRequested()) {
                         ProtoLog.v(WmProtoLogGroups.WM_DEBUG_PRESENTATION,
                                 "Removing Presentation %s for reason %s",
                                 mPresentations.get(displayId), reason);

@@ -4525,7 +4525,7 @@ final class ActivityRecord extends WindowToken {
             // set the token aside because it has an active animation to be finished
             ProtoLog.v(WM_DEBUG_ADD_REMOVE,
                     "removeAppToken make exiting: %s", this);
-            mIsExiting = true;
+            setRemovalRequested(true);
         } else {
             // Make sure there is no animation running on this token, so any windows associated
             // with it will be removed as soon as their animations are complete
@@ -9440,8 +9440,9 @@ final class ActivityRecord extends WindowToken {
     @Override
     public String toString() {
         if (stringName != null) {
-            return stringName + " t" + (task == null ? INVALID_TASK_ID : task.mTaskId) +
-                    (finishing ? " f}" : "") + (mIsExiting ? " isExiting" : "") + "}";
+            return stringName + " t" + (task == null ? INVALID_TASK_ID : task.mTaskId)
+                    + (finishing ? " f" : "")
+                    + (isRemovalRequested() ? " isRemovalRequested" : "") + "}";
         }
         StringBuilder sb = new StringBuilder(128);
         sb.append("ActivityRecord{");

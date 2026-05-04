@@ -2933,7 +2933,7 @@ public class ActivityRecordTests extends WindowTestsBase {
         final WindowState closingWindow = newWindowBuilder("closingWindow",
                 FIRST_APPLICATION_WINDOW).build();
         closingWindow.mAnimatingExit = true;
-        closingWindow.mRemoveOnExit = true;
+        closingWindow.setRemovalRequested(true);
         closingWindow.mActivityRecord.commitVisibility(
                 false /* visible */, true /* performLayout */);
 

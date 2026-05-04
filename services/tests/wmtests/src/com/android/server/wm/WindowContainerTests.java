@@ -975,14 +975,14 @@ public class WindowContainerTests extends WindowTestsBase {
         // Do not reparent activity to default display when removing the display.
         doReturn(true).when(displayContent).shouldDestroyContentOnRemove();
 
-        // An animating window with mRemoveOnExit can be removed by handleCompleteDeferredRemoval
-        // once it no longer animates.
+        // An animating window with isRemovalRequested can be removed by
+        // handleCompleteDeferredRemoval once it no longer animates.
         final WindowState exitingWindow = newWindowBuilder("exiting window",
                 TYPE_APPLICATION_OVERLAY).setDisplay(displayContent).build();
         exitingWindow.startAnimation(exitingWindow.getPendingTransaction(),
                 mock(AnimationAdapter.class), false /* hidden */,
                 SurfaceAnimator.ANIMATION_TYPE_WINDOW_ANIMATION);
-        exitingWindow.mRemoveOnExit = true;
+        exitingWindow.setRemovalRequested(true);
         exitingWindow.handleCompleteDeferredRemoval();
         // The animation has not finished so the window is not removed.
         assertTrue(exitingWindow.isAnimating());

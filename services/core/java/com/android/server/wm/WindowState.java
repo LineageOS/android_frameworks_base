@@ -599,9 +599,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     /** Currently on the mDestroySurface list? */
     boolean mDestroying;
 
-    /** Completely remove from window manager after exit animation? */
-    boolean mRemoveOnExit;
-
     /** The time when the window was last requested to redraw for orientation change. */
     private long mOrientationChangeRedrawRequestTime;
 
@@ -2522,10 +2519,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             mOnBackInvokedCallbackInfo = null;
 
             ProtoLog.v(WM_DEBUG_APP_TRANSITIONS,
-                    "Remove %s: mSurfaceControl=%s mAnimatingExit=%b mRemoveOnExit=%b "
-                            + "mHasSurface=%b surfaceShowing=%b animating=%b app-animation=%b "
-                            + "callers=%s",
-                    this, mWinAnimator.mSurfaceControl, mAnimatingExit, mRemoveOnExit,
+                    "Remove %s: mSurfaceControl=%s mAnimatingExit=%b "
+                            + "isRemovalRequested=%b mHasSurface=%b surfaceShowing=%b animating=%b "
+                            + "app-animation=%b callers=%s",
+                    this, mWinAnimator.mSurfaceControl, mAnimatingExit, isRemovalRequested(),
                     mHasSurface, mWinAnimator.getShown(),
                     isAnimating(PARENTS, ANIMATION_TYPE_ALL),
                     mActivityRecord != null && mActivityRecord.inTransition(),
@@ -2617,7 +2614,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 }
                 chain.collect(mToken);
                 mAnimatingExit = true;
-                mRemoveOnExit = true;
+                setRemovalRequested(true);
                 mToken.setVisibleRequested(false);
                 // A presentation hides all activities behind on the same display.
                 mDisplayContent.ensureActivitiesVisible(/*starting=*/ null,
@@ -2646,7 +2643,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     }
 
     private void setupWindowForRemoveOnExit() {
-        mRemoveOnExit = true;
+        setRemovalRequested(true);
         setDisplayLayoutNeeded();
         getDisplayContent().getDisplayPolicy().removeWindowLw(this);
         // Request a focus update as this window's input channel is already gone. Otherwise
@@ -3053,7 +3050,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         return "fromTouch= " + fromUserTouch
                 + " isVisibleRequestedOrAdding=" + isVisibleRequestedOrAdding()
                 + " mViewVisibility=" + mViewVisibility
-                + " mRemoveOnExit=" + mRemoveOnExit
+                + " isRemovalRequested=" + isRemovalRequested()
                 + " flags=" + mAttrs.flags
                 + " appWindowsAreFocusable="
                 + (mActivityRecord == null || mActivityRecord.windowsAreFocusable(fromUserTouch))
@@ -3071,7 +3068,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             return true;
         }
         final boolean canReceiveKeys = isVisibleRequestedOrAdding()
-                && (mViewVisibility == View.VISIBLE) && !mRemoveOnExit
+                && (mViewVisibility == View.VISIBLE) && !isRemovalRequested()
                 && ((mAttrs.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0)
                 && (mActivityRecord == null || mActivityRecord.windowsAreFocusable(fromUserTouch))
                 // can it receive touches
@@ -3546,12 +3543,12 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             ProtoLog.e(WM_DEBUG_ADD_REMOVE, "win=%s"
                     + " destroySurfaces: appStopped=%b"
                     + " win.mWindowRemovalAllowed=%b"
-                    + " win.mRemoveOnExit=%b", this, appStopped,
-                    mWindowRemovalAllowed, mRemoveOnExit);
-            if (!cleanupOnResume || mRemoveOnExit) {
+                    + " win.isRemovalRequested=%b", this, appStopped,
+                    mWindowRemovalAllowed, isRemovalRequested());
+            if (!cleanupOnResume || isRemovalRequested()) {
                 destroySurfaceUnchecked();
             }
-            if (mRemoveOnExit) {
+            if (isRemovalRequested()) {
                 removeImmediately();
             }
             if (cleanupOnResume) {
@@ -4326,7 +4323,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         proto.write(VIEW_VISIBILITY, mViewVisibility);
         proto.write(HAS_SURFACE, mHasSurface);
         proto.write(IS_READY_FOR_DISPLAY, isReadyForDisplay());
-        proto.write(REMOVE_ON_EXIT, mRemoveOnExit);
+        proto.write(REMOVE_ON_EXIT, isRemovalRequested());
         proto.write(DESTROYING, mDestroying);
         proto.write(REMOVED, mRemoved);
         proto.write(IS_ON_SCREEN, isOnScreen());
@@ -4481,9 +4478,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         super.dump(pw, prefix, dumpAll);
         pw.println(prefix + mWinAnimator + ":");
         mWinAnimator.dump(pw, prefix + "  ", dumpAll);
-        if (mAnimatingExit || mRemoveOnExit || mDestroying || mRemoved) {
+        if (mAnimatingExit || isRemovalRequested() || mDestroying || mRemoved) {
             pw.println(prefix + "mAnimatingExit=" + mAnimatingExit
-                    + " mRemoveOnExit=" + mRemoveOnExit
+                    + " isRemovalRequested=" + isRemovalRequested()
                     + " mDestroying=" + mDestroying
                     + " mRemoved=" + mRemoved);
         }
@@ -5070,7 +5067,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             }
             ProtoLog.v(WM_DEBUG_ANIM, "onExitAnimationDone in %s"
                             + ": exiting=%b remove=%b selfAnimating=%b anim=%s",
-                    this, mAnimatingExit, mRemoveOnExit, isAnimating(), sw);
+                    this, mAnimatingExit, isRemovalRequested(), isAnimating(), sw);
         }
 
         if (!mChildren.isEmpty()) {
@@ -5097,7 +5094,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         }
 
         ProtoLog.v(WM_DEBUG_ADD_REMOVE, "Exit animation finished in %s: remove=%b",
-                this, mRemoveOnExit);
+                this, isRemovalRequested());
 
         mDestroying = true;
 
@@ -5129,8 +5126,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
     @Override
     boolean handleCompleteDeferredRemoval() {
-        if (mRemoveOnExit && !isSelfAnimating(0 /* flags */, ANIMATION_TYPE_WINDOW_ANIMATION)) {
-            mRemoveOnExit = false;
+        if (isRemovalRequested()
+                && !isSelfAnimating(0 /* flags */, ANIMATION_TYPE_WINDOW_ANIMATION)) {
+            setRemovalRequested(false);
             removeImmediately();
         }
         return super.handleCompleteDeferredRemoval();
@@ -5186,8 +5184,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         result |= (!wasVisible || !isDrawn()) ? RELAYOUT_RES_FIRST_TIME : 0;
 
         if (mAnimatingExit) {
-            Slog.d(TAG, "relayoutVisibleWindow: " + this + " mAnimatingExit=true, mRemoveOnExit="
-                    + mRemoveOnExit + ", mDestroying=" + mDestroying);
+            Slog.d(TAG, "relayoutVisibleWindow: " + this + " mAnimatingExit=true"
+                    + ", isRemovalRequested=" + isRemovalRequested()
+                    + ", mDestroying=" + mDestroying);
 
             mAnimatingExit = false;
             // Cancel the existing exit animation for the next enter animation.

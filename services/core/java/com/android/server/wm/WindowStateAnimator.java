@@ -625,7 +625,7 @@ class WindowStateAnimator {
         }
         ProtoLog.i(WM_SHOW_SURFACE_ALLOC,
                 "Destroying surface %s called by %s", this, Debug.getCallers(8));
-        if (mWin.mIsWallpaper && !mWin.mWindowRemovalAllowed && !mWin.mRemoveOnExit) {
+        if (mWin.mIsWallpaper && !mWin.mWindowRemovalAllowed && !mWin.isRemovalRequested()) {
             // The wallpaper surface should have the same lifetime as its window.
             Slog.e(TAG, "Unexpected removing wallpaper surface of " + mWin
                     + " by " + Debug.getCallers(8));

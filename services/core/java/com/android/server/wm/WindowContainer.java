@@ -300,6 +300,11 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
 
     protected TrustedOverlayHost mOverlayHost;
 
+    /**
+     * See {@link #isRemovalRequested}.
+     */
+    private boolean mRemovalRequested = false;
+
     WindowContainer(WindowManagerService wms) {
         mWmService = wms;
         mTransitionController = mWmService.mAtmService.getTransitionController();
@@ -1371,6 +1376,28 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
     E getBottomChild() {
         final int n = mChildren.size();
         return n == 0 ? null : mChildren.get(0);
+    }
+
+    /**
+     * This indicates whether this window is slated for removal and is going to be removed from
+     * the hierarchy via {@link #handleCompleteDeferredRemoval} once this is possible (e.g. once the
+     * cleanup for its children is done).
+     */
+    boolean isRemovalRequested() {
+        return mRemovalRequested;
+    }
+
+    /**
+     * Set/unset the window request for removal (see {@link #isRemovalRequested}).
+     *
+     * @return `true` if the request for removal state has changed.
+     */
+    boolean setRemovalRequested(boolean removalRequested) {
+        if (mRemovalRequested == removalRequested) {
+            return false;
+        }
+        mRemovalRequested = removalRequested;
+        return true;
     }
 
     /**

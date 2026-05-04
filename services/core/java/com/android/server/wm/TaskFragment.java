@@ -251,9 +251,6 @@ class TaskFragment extends WindowContainer<WindowContainer> {
     @EmbeddedDimArea
     private int mEmbeddedDimArea = EMBEDDED_DIM_AREA_TASK_FRAGMENT;
 
-    /** This task fragment will be removed when the cleanup of its children are done. */
-    private boolean mIsRemovalRequested;
-
     /**
      * The TaskFragments that are adjacent to each other, including this TaskFragment.
      * All TaskFragments in this set share the same set instance.
@@ -2974,7 +2971,7 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         }
         // We don't want to start the transition if the organized TaskFragment is empty, unless
         // it is requested to be removed or the mAllowTransitionWhenEmpty flag is true.
-        if (getTopNonFinishingActivity() != null || mIsRemovalRequested
+        if (getTopNonFinishingActivity() != null || isRemovalRequested()
                 || mAllowTransitionWhenEmpty) {
             return true;
         }
@@ -3047,20 +3044,13 @@ class TaskFragment extends WindowContainer<WindowContainer> {
     }
 
     boolean shouldRemoveSelfOnLastChildRemoval() {
-        if (!mCreatedByOrganizer || mIsRemovalRequested) {
+        if (!mCreatedByOrganizer || isRemovalRequested()) {
             return true;
         }
         // The TaskFragmentOrganizer may be killed while the embedded TaskFragments remains in WM
         // core. The embedded TaskFragment should still be removed when the child activities are
         // all gone (like package force-stopped).
         return mIsEmbedded && mTaskFragmentOrganizer == null;
-    }
-
-    /**
-     * Returns whether this TaskFragment is going to be removed.
-     */
-    boolean isRemovalRequested() {
-        return mIsRemovalRequested;
     }
 
     @Override
@@ -3092,7 +3082,7 @@ class TaskFragment extends WindowContainer<WindowContainer> {
             removeImmediately(reason);
             return;
         }
-        mIsRemovalRequested = true;
+        setRemovalRequested(true);
         // The task order may be changed by finishIfPossible() for adjusting focus if there are
         // nested tasks, so add all activities into a list to avoid missed removals.
         final ArrayList<ActivityRecord> removingActivities = new ArrayList<>();
@@ -3148,7 +3138,7 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         if (asTask() == null) {
             EventLogTags.writeWmTfRemoved(System.identityHashCode(this), getTaskId());
         }
-        mIsRemovalRequested = false;
+        setRemovalRequested(false);
         removeFromAdjacentTaskFragments();
         cleanUpEmbeddedTaskFragment();
         final boolean shouldExecuteAppTransition =
@@ -3367,8 +3357,8 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         if (isAlwaysOnTop()) {
             pw.println(prefix + "  isAlwaysOnTop");
         }
-        if (mIsRemovalRequested) {
-            pw.println(prefix + "  mIsRemovalRequested=true");
+        if (isRemovalRequested()) {
+            pw.println(prefix + "  isRemovalRequested=true");
         }
         pw.println(prefix + "  fullscreenRequestAllowMode="
                 + DebugUtils.valueToString(FullscreenRequestHandler.class,
