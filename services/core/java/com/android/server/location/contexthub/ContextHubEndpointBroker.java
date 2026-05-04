@@ -330,7 +330,6 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
         mUid = Binder.getCallingUid();
 
         mAppOpsManager = context.getSystemService(AppOpsManager.class);
-        mAppOpsManager.startWatchingMode(AppOpsManager.OP_NONE, mPackageName, this);
 
         PowerManager powerManager = context.getSystemService(PowerManager.class);
         mWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG);
@@ -880,6 +879,7 @@ public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
         } else {
             mHubInterface.registerEndpoint(mHalEndpointInfo);
             mIsRegistered = true;
+            mAppOpsManager.startWatchingMode(AppOpsManager.OP_NONE, mPackageName, this);
         }
     }
 
