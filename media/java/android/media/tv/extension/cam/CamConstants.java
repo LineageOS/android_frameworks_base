@@ -132,8 +132,8 @@ public final class CamConstants {
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CamSlotType{}
-    public static final int SLOT_TYPE_PCMCIA = 1;
-    public static final int SLOT_TYPE_USB = 2;
+    public static final int SLOT_TYPE_PCMCIA = 0;
+    public static final int SLOT_TYPE_USB = 1;
 
     /******************************************CAM Profile*****************************************/
     public static final String KEY_CAM_PROFILE_TYPE = "CAM_PROFILE_TYPE";

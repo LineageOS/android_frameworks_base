@@ -267,7 +267,9 @@ public class TvExtensionContract {
         public static final String KEY_EAS_IS_CHANNEL_CHANGE = "eas_channel_change";
 
         /**
-         * parental pin code for cam. Value is a {@link CamType}.
+         * Cam Type. CAM_TYPE_PCMCIA should have slot type PCMCIA, CAM_TYPE_USB should have slot
+         * type USB, and CAM_TYPE_PCMCIA_USB should have slot type either PCMCIA or USB.
+         * Value is a {@link CamType}.
          *
          */
         public static final String KEY_CAM_TYPE = "cam_type";
