@@ -38,7 +38,7 @@ abstract class EnterSplitScreenFromOverviewBenchmark(override val flicker: Flick
             setup {
                 primaryApp.launchViaIntent(wmHelper)
                 secondaryApp.launchViaIntent(wmHelper)
-                tapl.goHome()
+                device.pressHome()
                 wmHelper
                     .StateSyncBuilder()
                     .withAppTransitionIdle()
