@@ -31,6 +31,8 @@ import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtual.VirtualDeviceParams;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -161,6 +163,29 @@ public class AudioPolicy {
     }
 
     /**
+     * Resolves the virtual deviceId owner for audio purposes.
+     *
+     * <p>Returns the {@code deviceId} if the virtual device has a custom audio policy,
+     * otherwise {@link Context#DEVICE_ID_DEFAULT}.
+     *
+     * @param context the Context to use for resolution
+     * @param deviceId the deviceId to resolve
+     * @return the resolved deviceId
+     * @hide
+     */
+    public static int resolveAudioOwnerVirtualDeviceId(@Nullable Context context, int deviceId) {
+        if (deviceId == Context.DEVICE_ID_DEFAULT || context == null) {
+            return Context.DEVICE_ID_DEFAULT;
+        }
+        VirtualDeviceManager vdm = context.getSystemService(VirtualDeviceManager.class);
+        if (vdm != null && vdm.getDevicePolicy(deviceId, VirtualDeviceParams.POLICY_TYPE_AUDIO)
+                == VirtualDeviceParams.DEVICE_POLICY_CUSTOM) {
+            return deviceId;
+        }
+        return Context.DEVICE_ID_DEFAULT;
+    }
+
+    /**
      * The parameters are guaranteed non-null through the Builder
      */
     private AudioPolicy(AudioPolicyConfig config, Context context, Looper looper,
@@ -222,9 +247,8 @@ public class AudioPolicy {
             if (mix == null) {
                 throw new IllegalArgumentException("Illegal null AudioMix argument");
             }
-            if (android.permission.flags.Flags.deviceAwarePermissionApisEnabled()) {
-                mix.setVirtualDeviceId(getAttributionSource(mContext).getDeviceId());
-            }
+            mix.setVirtualDeviceId(resolveAudioOwnerVirtualDeviceId(
+                    mContext, getAttributionSource(mContext).getDeviceId()));
             mMixes.add(mix);
             return this;
         }
@@ -371,13 +395,13 @@ public class AudioPolicy {
                 throw new IllegalStateException("Cannot alter unregistered AudioPolicy");
             }
             final ArrayList<AudioMix> zeMixes = new ArrayList<AudioMix>(mixes.size());
+            final int virtualDeviceId = resolveAudioOwnerVirtualDeviceId(
+                    mContext, getAttributionSource(mContext).getDeviceId());
             for (AudioMix mix : mixes) {
                 if (mix == null) {
                     throw new IllegalArgumentException("Illegal null AudioMix in attachMixes");
                 } else {
-                    if (android.permission.flags.Flags.deviceAwarePermissionApisEnabled()) {
-                        mix.setVirtualDeviceId(getAttributionSource(mContext).getDeviceId());
-                    }
+                    mix.setVirtualDeviceId(virtualDeviceId);
                     zeMixes.add(mix);
                 }
             }
@@ -416,13 +440,13 @@ public class AudioPolicy {
                 throw new IllegalStateException("Cannot alter unregistered AudioPolicy");
             }
             final ArrayList<AudioMix> zeMixes = new ArrayList<AudioMix>(mixes.size());
+            final int virtualDeviceId = resolveAudioOwnerVirtualDeviceId(
+                    mContext, getAttributionSource(mContext).getDeviceId());
             for (AudioMix mix : mixes) {
                 if (mix == null) {
                     throw new IllegalArgumentException("Illegal null AudioMix in detachMixes");
                 } else {
-                    if (android.permission.flags.Flags.deviceAwarePermissionApisEnabled()) {
-                        mix.setVirtualDeviceId(getAttributionSource(mContext).getDeviceId());
-                    }
+                    mix.setVirtualDeviceId(virtualDeviceId);
                     zeMixes.add(mix);
                 }
             }
