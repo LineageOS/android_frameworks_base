@@ -150,7 +150,7 @@ public class AccessibilityFloatingMenuControllerTest extends SysuiTestCase {
         when(mTargetsObserver.getCurrentAccessibilityButtonTargets())
                 .thenReturn("");
         when(mModeObserver.getCurrentAccessibilityButtonMode())
-                .thenReturn(ACCESSIBILITY_BUTTON_MODE_FLOATING_MENU, UserHandle.USER_CURRENT);
+                .thenReturn(ACCESSIBILITY_BUTTON_MODE_FLOATING_MENU);
 
         when(mHeadlessSystemUserMode.isHeadlessSystemUserMode()).thenReturn(false);
     }
