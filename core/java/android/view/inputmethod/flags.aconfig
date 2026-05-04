@@ -289,6 +289,18 @@ flag {
 }
 
 flag {
+  name: "soft_input_state_unchanged_requested_ime_visibility_fix"
+  namespace: "input_method"
+  description: "Ensure that an unfocused editor in a window with SOFT_INPUT_STATE_CHANGED does not"
+               "cause the IME to show itself in presence of config shouldHideImeWhenNoEditorFocus"
+               "even if the focus gain event is delayed."
+  bug: "504353791"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "unify_skip_animation_once_with_initially_visible"
   namespace: "input_method"
   description: "Deprecating skipAnimationOnce and using initiallyVisible instead."

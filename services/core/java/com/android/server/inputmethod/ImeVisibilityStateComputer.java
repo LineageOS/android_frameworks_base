@@ -45,6 +45,7 @@ import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 import android.view.MotionEvent;
 import android.view.WindowManager;
+import android.view.inputmethod.Flags;
 import android.view.inputmethod.ImeTracker;
 import android.view.inputmethod.InputMethodManager;
 
@@ -422,9 +423,16 @@ public final class ImeVisibilityStateComputer {
                         SoftInputShowHideReason.HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR);
             }
         }
-        if (!state.hasEditorFocused() && (mInputShown || imeRequestedVisible)
+        if (!state.hasEditorFocused()
                 && state.isStartInputByWindowGainFocus()
                 && mService.mInputMethodDeviceConfigs.shouldHideImeWhenNoEditorFocus()) {
+            if (Flags.softInputStateUnchangedRequestedImeVisibilityFix()
+                    || (mInputShown || imeRequestedVisible)) {
+                ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
+                        "Window without editor will not request IME to be visible");
+                state.setRequestedImeVisible(false);
+            }
+
             // Hide the soft-keyboard when the system do nothing for softInputModeState
             // of the window being gained focus without an editor. This behavior benefits
             // to resolve some unexpected IME visible cases while that window with following
@@ -432,10 +440,11 @@ public final class ImeVisibilityStateComputer {
             // 1) SOFT_INPUT_STATE_UNCHANGED state without an editor
             // 2) SOFT_INPUT_STATE_VISIBLE state without an editor
             // 3) SOFT_INPUT_STATE_ALWAYS_VISIBLE state without an editor
-            ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Window without editor will hide input");
-            state.setRequestedImeVisible(false);
-            return new ImeVisibilityResult(false /* visible */,
-                    SoftInputShowHideReason.HIDE_WINDOW_GAINED_FOCUS_WITHOUT_EDITOR);
+            if (mInputShown || imeRequestedVisible) {
+                ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Window without editor will hide input");
+                return new ImeVisibilityResult(false /* visible */,
+                        SoftInputShowHideReason.HIDE_WINDOW_GAINED_FOCUS_WITHOUT_EDITOR);
+            }
         }
         return null;
     }
