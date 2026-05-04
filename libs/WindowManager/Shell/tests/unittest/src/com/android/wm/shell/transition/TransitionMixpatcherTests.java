@@ -429,6 +429,25 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         assertEquals(1, anim1.mInfo.getChanges().size());
     }
 
+    @Test
+    public void testStartLocalAnimation() {
+        final TestTransitAnim testAnim = new TestTransitAnim(mMainHandler);
+        final WindowContainerToken opening = createTestContainer("Open");
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(opening, TRANSIT_OPEN).build())
+                .build();
+
+        mMixpatcher.startLocalAnimation(info, testAnim);
+        mMainExecutor.flushAll();
+        assertEquals(1, testAnim.mContainersAnimating.size());
+        assertEquals(opening, testAnim.mContainersAnimating.get(0));
+        // Verify that the debug ID is negative
+        assertTrue(testAnim.mInfo.getDebugId() < 0);
+        testAnim.finishNow();
+        // Verify WM was not notified
+        assertEquals(0, mWmFinishedTransitions.size());
+    }
+
     private static WindowContainerToken createTestContainer(@NonNull String name) {
         return WindowContainerToken.createProxy(name);
     }
