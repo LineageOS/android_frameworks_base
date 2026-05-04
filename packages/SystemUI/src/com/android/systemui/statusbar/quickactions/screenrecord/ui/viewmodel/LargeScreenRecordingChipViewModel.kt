@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 
+import android.media.projection.StopReason
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -85,7 +86,17 @@ constructor(
             is ScreenRecordingStatus.Started -> {
                 QuickActionChipModel.PopupChip(
                     chipId = QuickActionChipId.ScreenRecording,
-                    icons = listOf(ChipIcon(Icon.Resource(R.drawable.ic_screenrecord, null))),
+                    icons =
+                        listOf(
+                            ChipIcon(
+                                Icon.Resource(R.drawable.ic_screenrecord, null),
+                                onClick = {
+                                    screenRecordingServiceInteractor.stopRecording(
+                                        StopReason.STOP_PRIVACY_CHIP
+                                    )
+                                },
+                            )
+                        ),
                     chipContent =
                         ChipContent.Timer(
                             chronometer =
