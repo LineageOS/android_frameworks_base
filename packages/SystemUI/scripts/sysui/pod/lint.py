@@ -19,6 +19,7 @@ import sys
 
 import bp
 from . import create
+from .lint_collector import LintCollector, LintResult
 from .lint_rules import (
     ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
     ApiNoMainDependenciesRule, MainNameRule,
@@ -43,7 +44,13 @@ def initialize_cmd(subparsers):
     lint_parser.add_argument(
         "-f", "--fix",
         action="store_true",
-        help="Whether to attempt to rewrite Android.bp files with lint errors."
+        help="Whether to automatically apply any available fixes to lint errors."
+    )
+
+    lint_parser.add_argument(
+        "--no-fix",
+        action="store_true",
+        help="Do not prompt to fix any errors found."
     )
 
 
@@ -61,44 +68,21 @@ def lint(args):
         sys.exit(0)
 
     lint_collector = LintCollector()
+    parsed_bps = {}
     for android_bp in bps:
-        _lint_bp(pathlib.Path(android_bp), lint_collector)
+        parsed_bps[android_bp] = _lint_bp(pathlib.Path(android_bp), lint_collector)
     lint_collector.print_all()
 
-class LintCollector:
-    """Collects and groups lint errors by pod base directory, file, and module."""
-    def __init__(self):
-        self.errors = OrderedDict()
-
-    def add_error(self, result):
-        pod_base_dir = str(result.pod_base_dir)
-        android_bp = str(result.android_bp.relative_to(result.pod_base_dir))
-        module = result.module
-        msg = result.msg
-        module_name = (module.get("name").value if isinstance(module, bp.parser.Module)
-                       and module.get("name") else "unknown")
-
-        if pod_base_dir not in self.errors:
-            self.errors[pod_base_dir] = OrderedDict()
-        if android_bp not in self.errors[pod_base_dir]:
-            self.errors[pod_base_dir][android_bp] = OrderedDict()
-        if module_name not in self.errors[pod_base_dir][android_bp]:
-            self.errors[pod_base_dir][android_bp][module_name] = []
-
-        self.errors[pod_base_dir][android_bp][module_name].append(msg)
-
-    def print_all(self):
-        for pod_base_dir in sorted(self.errors.keys()):
-            bps = self.errors[pod_base_dir]
-            print(f"{BOLD}{BLUE}{pod_base_dir}:{RESET}")
-            for android_bp in sorted(bps.keys()):
-                modules = bps[android_bp]
-                print(f"    {android_bp}:")
-                for module_name in sorted(modules.keys()):
-                    msgs = modules[module_name]
-                    print(f"        {module_name}:")
-                    for msg in msgs:
-                        print(f"            {BOLD}{RED}ERROR:{RESET} {msg}")
+    if not args.no_fix and lint_collector.fixes_available():
+        apply_fixes = args.fix
+        if not apply_fixes:
+            yn = input("Fixes available. Would you like to apply them? (Y/n) ") or 'y'
+            apply_fixes = yn.lower() == 'y'
+        if apply_fixes:
+            (num_fixes, fixed_bps) = lint_collector.apply_fixes(parsed_bps)
+            for android_bp, parsed_bp in fixed_bps.items():
+                pathlib.Path(android_bp).write_text(bp.writer.write(parsed_bp))
+            print(f"{num_fixes} fixes applied across {len(fixed_bps)} files.")
 
 def _lint_bp(android_bp, lint_collector):
     parsed = bp.parser.parse(android_bp)
@@ -113,7 +97,7 @@ def _lint_bp(android_bp, lint_collector):
             continue
 
     if rel_path is None:
-        return
+        return parsed
 
     _check_api(pod_base_dir, rel_path, parsed, lint_collector)
     _check_copyright(pod_base_dir, rel_path, parsed, lint_collector)
@@ -121,13 +105,13 @@ def _lint_bp(android_bp, lint_collector):
     _check_main(pod_base_dir, rel_path, parsed, lint_collector)
     _check_package_declaration(pod_base_dir, rel_path, parsed, lint_collector)
 
+    return parsed
+
 def _check_api(pod_base_dir, android_bp_path, parsed, lint_collector):
     package_prefix = _package_prefix(pod_base_dir)
 
     expected_package_suffix = str(android_bp_path.parent).replace(os.path.sep, '.')
     expected_api_name = f"{package_prefix}{expected_package_suffix}_api"
-
-    full_path = pod_base_dir / android_bp_path
 
     rules = [
         ApiNameRule(expected_api_name),
@@ -138,7 +122,7 @@ def _check_api(pod_base_dir, android_bp_path, parsed, lint_collector):
 
     for module in _module_iterator(parsed, "_api"):
         for rule in rules:
-            rule.check(module, lint_collector, full_path, pod_base_dir)
+            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
 
 def _check_copyright(pod_base_dir, android_bp, parsed, lint_collector):
     pass
@@ -148,8 +132,6 @@ def _check_dagger(pod_base_dir, android_bp_path, parsed, lint_collector):
     expected_package_suffix = str(android_bp_path.parent).replace(os.path.sep, '.')
     expected_dagger_name = f"{package_prefix}{expected_package_suffix}_dagger"
 
-    full_path = pod_base_dir / android_bp_path
-
     rules = [
         DaggerNameRule(expected_dagger_name),
         ModuleTypeRule(),
@@ -157,15 +139,13 @@ def _check_dagger(pod_base_dir, android_bp_path, parsed, lint_collector):
 
     for module in _module_iterator(parsed, "_dagger"):
         for rule in rules:
-            rule.check(module, lint_collector, full_path, pod_base_dir)
+            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
 
 def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
     package_prefix = _package_prefix(pod_base_dir)
     expected_package_suffix = str(android_bp_path.parent).replace(os.path.sep, '.')
     expected_main_name = f"{package_prefix}{expected_package_suffix}_main"
     expected_api_name = f"{package_prefix}{expected_package_suffix}_api"
-
-    full_path = pod_base_dir / android_bp_path
 
     rules = [
         MainNameRule(expected_main_name),
@@ -177,7 +157,7 @@ def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
 
     for module in _module_iterator(parsed, "_main"):
         for rule in rules:
-            rule.check(module, parsed, lint_collector, full_path, pod_base_dir)
+            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
 
 def _check_package_declaration(pod_base_dir, android_bp_path, parsed, lint_collector):
     pass
@@ -205,11 +185,3 @@ def _module_iterator(parsed, name_suffix):
             continue
 
         yield module
-
-# Standard ANSI codes
-RED   = "\033[1;31m"
-BLUE  = "\033[1;34m"
-CYAN  = "\033[1;36m"
-GREEN = "\033[0;32m"
-RESET = "\033[0;0m"
-BOLD  = "\033[;1m"

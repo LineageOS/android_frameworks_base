@@ -12,20 +12,30 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import abc
+import copy
+
 import bp
+from .lint_collector import LintResult
 
-class LintResult:
-    """Encapsulates the context and message of a lint error."""
-    def __init__(self, pod_base_dir, android_bp, module, msg):
-        self.pod_base_dir = pod_base_dir
-        self.android_bp = android_bp
-        self.module = module
-        self.msg = msg
-
-class ModuleRule:
+class ModuleRule(abc.ABC):
     """Base class for a stateless lint rule that validates a module."""
-    def check(self, module, parsed, lint_collector, full_path, pod_base_dir):
+    def check(self, module, parsed, lint_collector, pod_base_dir, android_bp_path):
+        self._check_inner(
+            module,
+            parsed,
+            lint_collector,
+            LintResult.build_factory(pod_base_dir, android_bp_path, module, self))
+
+    @abc.abstractmethod
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
         pass
+
+    def has_fix(self):
+        return False
+
+    def fix(self, module):
+        raise NotImplementedError
 
 class ModuleTypeRule(ModuleRule):
     """Ensures that modules are either java_library or android_library based on the properties that
@@ -37,18 +47,30 @@ class ModuleTypeRule(ModuleRule):
         resource_zips_prop = module.get("resource_zips")
         return additional_manifest_prop or manifest_prop or resource_dirs_prop or resource_zips_prop
 
-    def check(self, module, parsed, lint_collector, full_path, pod_base_dir):
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
         if self.should_be_android(module):
             if module.module_type != "android_library":
-                lint_collector.add_error(LintResult(
-                    pod_base_dir, full_path, module,
+                lint_collector.add_error(result_factory(
                     f"Module with manifest and/or resources should be 'android_library', but "
                     "is '{module.module_type}'"))
         elif module.module_type != "java_library":
-            lint_collector.add_error(LintResult(
-                pod_base_dir, full_path, module,
+            lint_collector.add_error(result_factory(
                 f"Module without resources or manifest should be 'java_library', but is "
                 f"'{module.module_type}'"))
+
+    def has_fix(self):
+        return True
+
+    def fix(self, module):
+        new_module = copy.deepcopy(module)
+        if self.should_be_android(new_module):
+            new_module.module_type = "android_library"
+        else:
+            new_module.module_type = "java_library"
+            new_module = bp.parser.Module(
+                "java_library",
+                (prop for prop in new_module if not isinstance(prop, bp.parser.Property) or prop.name.value != "package_name"))
+        return new_module
 
 class ModuleNameRule(ModuleRule):
     """Ensures that a given module's name property is what is expected."""
@@ -56,11 +78,10 @@ class ModuleNameRule(ModuleRule):
         self.expected_name = expected_name
         self.pretty_name = pretty_name
 
-    def check(self, module, parsed, lint_collector, full_path, pod_base_dir):
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
         name = module.get("name").value.value
         if name != self.expected_name:
-            lint_collector.add_error(LintResult(
-                pod_base_dir, full_path, module,
+            lint_collector.add_error(result_factory(
                 f"{self.pretty_name} module name '{name}' does not match expected name "
                 f"'{self.expected_name}'"))
 
@@ -71,26 +92,24 @@ class ApiNameRule(ModuleNameRule):
 class ApiManifestNameRule(ModuleRule):
     """Ensures that if an API module has a 'manifest' property, it points to
     'ApiAndroidManifest.xml'."""
-    def check(self, module, parsed, lint_collector, full_path, pod_base_dir):
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
         manifest_prop = module.get("manifest")
         if manifest_prop and manifest_prop.value.value != "ApiAndroidManifest.xml":
-            lint_collector.add_error(LintResult(
-                pod_base_dir, full_path, module,
+            lint_collector.add_error(result_factory(
                 f"API manifest should be 'ApiAndroidManifest.xml', but is "
                 f"'{manifest_prop.value.value}'"))
 
 class ApiNoMainDependenciesRule(ModuleRule):
     """Ensures that API modules do not have dependencies on main pods (modules ending
     in '_main')."""
-    def check(self, module, parsed, lint_collector, full_path, pod_base_dir):
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
         for dep_prop in ["static_libs", "libs"]:
             deps_prop = module.get(dep_prop)
             if not deps_prop:
                 continue
             for dep in deps_prop.value:
                 if isinstance(dep, bp.parser.String) and dep.value.endswith("_main"):
-                    lint_collector.add_error(LintResult(
-                        pod_base_dir, full_path, module,
+                    lint_collector.add_error(result_factory(
                         f"API module should not depend on main pod '{dep.value}' in "
                         f"'{dep_prop}'"))
 
@@ -101,11 +120,10 @@ class MainNameRule(ModuleNameRule):
 class MainManifestNameRule(ModuleRule):
     """Ensures that if an main module has a 'manifest' property, it points to
     'AndroidManifest.xml'."""
-    def check(self, module, parsed, lint_collector, full_path, pod_base_dir):
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
         manifest_prop = module.get("manifest")
         if manifest_prop and manifest_prop.value.value != "AndroidManifest.xml":
-            lint_collector.add_error(LintResult(
-                pod_base_dir, full_path, module,
+            lint_collector.add_error(result_factory(
                 f"Main manifest should be 'AndroidManifest.xml', but is "
                 f"'{manifest_prop.value.value}'"))
 
@@ -115,7 +133,7 @@ class MainApiDependencyRule(ModuleRule):
     def __init__(self, expected_api_name):
         self.expected_api_name = expected_api_name
 
-    def check(self, module, parsed, lint_collector, full_path, pod_base_dir):
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
         try:
             bp.parser.find_module_with_name(parsed, self.expected_api_name)
         except LookupError:
@@ -130,15 +148,14 @@ class MainApiDependencyRule(ModuleRule):
                     api_dep_found = True
                     break
         if not api_dep_found:
-            lint_collector.add_error(LintResult(
-                pod_base_dir, full_path, module,
+            lint_collector.add_error(result_factory(
                 f"Main module should depend on its API module '{self.expected_api_name}' in "
                 f"'static_libs'"))
 
 class MainOtherMainDependencyRule(ModuleRule):
     """Ensures that the main module does not depend on other main pods
     (modules ending in '_main')."""
-    def check(self, module, parsed, lint_collector, full_path, pod_base_dir):
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
         name = module.get("name").value.value
         for dep_prop in ["static_libs", "libs"]:
             deps_prop = module.get(dep_prop)
@@ -146,10 +163,11 @@ class MainOtherMainDependencyRule(ModuleRule):
                 continue
             for dep in deps_prop.value:
                 if isinstance(dep, bp.parser.String) and dep.value.endswith("_main") and dep.value != name:
-                    lint_collector.add_error(LintResult(
-                        pod_base_dir, full_path, module,
-                        f"Main module should not depend on other main pod '{dep.value}' in "
-                        f"'{dep_prop}'"))
+                    # Allow dependency if it's a dagger or test-fixtures target (heuristically)
+                    if not (dep.value.endswith("_dagger") or dep.value.endswith("_test-fixtures")):
+                        lint_collector.add_error(result_factory(
+                            f"Main module should not depend on other main pod '{dep.value}' in "
+                            f"'{dep_prop}'"))
 
 class DaggerNameRule(ModuleNameRule):
     def __init__(self, expected_dagger_name):

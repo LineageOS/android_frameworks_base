@@ -243,7 +243,7 @@ def create_api(name, android_bp):
         static_libs = parser.List(static_libs.value)
 
         main_module = composer.addProperties(main_module, {"static_libs": static_libs}, update=True)
-        _upsert_module(main_module, android_bp)
+        upsert_module(main_module, android_bp)
 
     return api_module
 
@@ -263,7 +263,7 @@ def create_api_manifest(name, directory, android_bp):
                     "defaults": parser.List([parser.String("sysui_api_android")]),
                     "manifest": "ApiAndroidManifest.xml"
                 }, update=True)
-        _upsert_module(api_module, android_bp)
+        upsert_module(api_module, android_bp)
 
     return api_module
 
@@ -332,7 +332,7 @@ def create_manifest(name, directory, android_bp):
                     "defaults": parser.List([parser.String("sysui_main_android")]),
                     "manifest": "AndroidManifest.xml"
                 }, update=True)
-        _upsert_module(main_module, android_bp)
+        upsert_module(main_module, android_bp)
 
     return main_module
 
@@ -372,7 +372,7 @@ def create_preview_manifest(name, directory, android_bp):
                     "defaults": parser.List([parser.String("sysui_preview_android")]),
                     "manifest": "PreviewAndroidManifest.xml"
                 }, update=True)
-        _upsert_module(preview_module, android_bp)
+        upsert_module(preview_module, android_bp)
 
     return preview_module
 
@@ -437,7 +437,7 @@ def create_test_manifest(name, directory, android_bp):
                     "defaults": parser.List([parser.String("sysui_testlib_android")]),
                     "manifest": "TestAndroidManifest.xml"
                 }, update=True)
-        _upsert_module(test_module, android_bp)
+        upsert_module(test_module, android_bp)
 
     return test_module
 
@@ -477,7 +477,7 @@ def _get_module(name, type, android_bp):
     return None
 
 
-def _upsert_module(module, android_bp):
+def upsert_module(module, android_bp):
     for i, m in enumerate(android_bp):
         if not isinstance(m, parser.Module):
             continue

@@ -1,3 +1,4 @@
+import collections
 import pathlib
 import unittest
 
@@ -20,6 +21,8 @@ class TestLintRules(unittest.TestCase):
         self.collector = FakeLintCollector()
         self.pod_base_dir = pathlib.Path("frameworks/base/packages/SystemUI/pods")
         self.android_bp = self.pod_base_dir / "foo/Android.bp"
+        Result = collections.namedtuple('Result', ['msg'])
+        self.result_factory = lambda msg: Result(msg)
 
     def assertNoErrors(self):
         if len(self.collector.errors) > 0:
@@ -32,13 +35,13 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_api")),
             Property("manifest", String("ApiAndroidManifest.xml"))
         ])
-        rule.check(module, [module], self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_ModuleTypeRule_javaLibraryWithoutManifest_passes(self):
         rule = ModuleTypeRule()
         module = Module("java_library", [Property("name", String("foo_api"))])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_ModuleTypeRule_javaLibraryWithManifest_fails(self):
@@ -47,19 +50,49 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_api")),
             Property("manifest", String("ApiAndroidManifest.xml"))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
+
+    def test_ModuleTypeRule_fix_androidLibrary(self):
+        rule = ModuleTypeRule()
+        module = Module("java_library", [
+            Property("name", String("foo_api")),
+            Property("manifest", String("ApiAndroidManifest.xml"))
+        ])
+        new_module = rule.fix(module)
+        self.assertEqual(new_module.module_type, "android_library")
+        self.assertEqual(module.module_type, "java_library")
+
+    def test_ModuleTypeRule_fix_javaLibrary(self):
+        rule = ModuleTypeRule()
+        module = Module("android_library", [
+            Property("name", String("foo_api"))
+        ])
+        new_module = rule.fix(module)
+        self.assertEqual(new_module.module_type, "java_library")
+        self.assertEqual(module.module_type, "android_library")
+
+    def test_ModuleTypeRule_fix_javaLibrary_removesPackageName(self):
+        rule = ModuleTypeRule()
+        module = Module("android_library", [
+            Property("name", String("foo_api")),
+            Property("package_name", String("com.android.systemui.foo"))
+        ])
+        new_module = rule.fix(module)
+        self.assertEqual(new_module.module_type, "java_library")
+        self.assertNotIn("package_name", new_module)
+        self.assertIn("package_name", module)
 
     def test_ApiNameRule_passes(self):
         rule = ApiNameRule("expected_api_name")
         module = Module("java_library", [Property("name", String("expected_api_name"))])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_ApiNameRule_fails(self):
         rule = ApiNameRule("expected_api_name")
         module = Module("java_library", [Property("name", String("wrong_api_name"))])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
         self.assertIn("does not match expected name", self.collector.errors[0].msg)
 
@@ -69,7 +102,7 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_api")),
             Property("manifest", String("ApiAndroidManifest.xml"))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_ApiManifestNameRule_fails(self):
@@ -78,7 +111,7 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_api")),
             Property("manifest", String("WrongManifest.xml"))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
     def test_ApiNoMainDependenciesRule_passes(self):
@@ -87,7 +120,7 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_api")),
             Property("static_libs", List([String("other_api")]))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_ApiNoMainDependenciesRule_fails(self):
@@ -96,19 +129,19 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_api")),
             Property("static_libs", List([String("foo_main")]))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
     def test_MainNameRule_passes(self):
         rule = MainNameRule("expected_main_name")
         module = Module("java_library", [Property("name", String("expected_main_name"))])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_MainNameRule_fails(self):
         rule = MainNameRule("expected_main_name")
         module = Module("java_library", [Property("name", String("wrong_main_name"))])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
     def test_MainManifestNameRule_passes(self):
@@ -117,7 +150,7 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_main")),
             Property("manifest", String("AndroidManifest.xml"))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_MainManifestNameRule_fails(self):
@@ -126,7 +159,7 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_main")),
             Property("manifest", String("WrongManifest.xml"))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
     def test_MainApiDependencyRule_passesNoApi(self):
@@ -135,7 +168,7 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_main")),
             Property("static_libs", List([String("foo_api")]))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_MainApiDependencyRule_passesWithApi(self):
@@ -148,12 +181,11 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_main")),
             Property("static_libs", List([String("fooapi"), String("other_api")]))
         ])
-        rule.check(
+        rule._check_inner(
             main_module,
             [api_module, main_module],
             self.collector,
-            self.android_bp,
-            self.pod_base_dir
+            self.result_factory
         )
         self.assertEqual(len(self.collector.errors), 1)
 
@@ -167,12 +199,11 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_main")),
             Property("static_libs", List([String("other_api")]))
         ])
-        rule.check(
+        rule._check_inner(
             main_module,
             [api_module, main_module],
             self.collector,
-            self.android_bp,
-            self.pod_base_dir
+            self.result_factory
         )
         self.assertEqual(len(self.collector.errors), 1)
 
@@ -182,7 +213,7 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_main")),
             Property("static_libs", List([String("foo_main"), String("foo_api")]))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_MainOtherMainDependencyRule_fails(self):
@@ -191,19 +222,19 @@ class TestLintRules(unittest.TestCase):
             Property("name", String("foo_main")),
             Property("static_libs", List([String("bar_main")]))
         ])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
     def test_DaggerNameRule_passes(self):
         rule = DaggerNameRule("foo_dagger")
         module = Module("java_library", [Property("name", String("foo_dagger"))])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertNoErrors()
 
     def test_DaggerNameRule_fails(self):
         rule = DaggerNameRule("foo_dagger")
         module = Module("java_library", [Property("name", String("wrong_dagger"))])
-        rule.check(module, [module] , self.collector, self.android_bp, self.pod_base_dir)
+        rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
 if __name__ == "__main__":

@@ -104,7 +104,8 @@ def plugin_install(args):
 def plugin_uninstall(args):
     target = args.target
 
-    (bp_file, module) = bp.parser.find_module_with_name(bp.locate.find_bp_files(*args.path), target)
+    (bp_file, module) = bp.parser.find_module_with_name_in_files(
+        bp.locate.find_bp_files(*args.path), target)
 
     bp_file = pathlib.Path(bp_file)
     manifest = module.get('manifest', 'AndroidManifest.xml')
