@@ -2734,16 +2734,15 @@ public class RemoteViews implements Parcelable, Filter {
         }
     }
 
-    class ImageReflectionAction extends Action {
+    class ImageReflectionAction extends BaseReflectionAction {
         int mImageId;
-        String mMethodName;
         LocalImage mLocalImage;
 
         ImageReflectionAction(@IdRes int viewId, String methodName, int imageId) {
-            this.mImageId = imageId;
-            this.mMethodName = methodName;
-            this.mViewId = viewId;
-            this.mLocalImage = mImageCache.getLocalImage(this.mImageId);
+            super(viewId, "setImageBitmap".equals(methodName) ? "setImageIcon" : methodName,
+                    BaseReflectionAction.ICON);
+            mImageId = imageId;
+            mLocalImage = mImageCache.getLocalImage(mImageId);
         }
 
         ImageReflectionAction(@IdRes int viewId, String methodName, Icon icon) {
@@ -2751,29 +2750,20 @@ public class RemoteViews implements Parcelable, Filter {
         }
 
         ImageReflectionAction(Parcel in) {
-            mViewId = in.readInt();
-            mMethodName = in.readString8();
+            super(in);
             mImageId = in.readInt();
             mLocalImage = mImageCache.getLocalImage(mImageId);
         }
 
         @Override
         public void writeToParcel(Parcel dest, int flags) {
-            dest.writeInt(mViewId);
-            dest.writeString8(mMethodName);
+            super.writeToParcel(dest, flags);
             dest.writeInt(mImageId);
         }
 
         @Override
-        public void apply(View root, ViewGroup rootParent, ActionApplyParams params)
-                throws ActionException {
-            LocalImage image = mImageCache.getLocalImage(mImageId);
-            if (image == null) return;
-
-            String methodName = "setImageBitmap".equals(mMethodName) ? "setImageIcon" : mMethodName;
-            ReflectionAction ra = new ReflectionAction(mViewId, methodName,
-                    BaseReflectionAction.ICON, image.getIcon());
-            ra.apply(root, rootParent, params);
+        protected Object getParameterValue(@Nullable View view) throws ActionException {
+            return mImageCache.getIconForId(mImageId);
         }
 
         @Override
@@ -2786,31 +2776,8 @@ public class RemoteViews implements Parcelable, Filter {
         }
 
         @Override
-        public void visitIcons(@NonNull Consumer<Icon> visitor) {
-            if (mLocalImage != null) {
-                visitor.accept(mLocalImage.getIcon());
-            }
-        }
-
-        @Override
-        public void visitUris(@NonNull Consumer<Uri> visitor) {
-            if (mLocalImage != null) {
-                Icon icon = mLocalImage.getIcon();
-                if (icon.getType() == Icon.TYPE_URI
-                        || icon.getType() == Icon.TYPE_URI_ADAPTIVE_BITMAP) {
-                    visitor.accept(icon.getUri());
-                }
-            }
-        }
-
-        @Override
         public int getActionTag() {
             return IMAGE_REFLECTION_ACTION_TAG;
-        }
-
-        @Override
-        public String getUniqueKey() {
-            return super.getUniqueKey() + this.mMethodName + BaseReflectionAction.ICON;
         }
 
         @Override
