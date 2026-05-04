@@ -32,8 +32,7 @@ class TestParseAll(unittest.TestCase):
         self.maxDiff = None
         result = parser.parse("test_data/Good-Android-bp")
         expected = [
-            OrderedDict([
-                ("module_type", "rule_a"),
+            parser.Module("rule_a", [
                 ("prop_string", "foo"),
                 ("prop_bool", True),
                 ("prop_int", 1245),
@@ -45,15 +44,33 @@ class TestParseAll(unittest.TestCase):
                     ("f", ["baz"]),
                     ("g", OrderedDict([("h", "i")]))
                 ])),
-                ("prop_addition", "abracadabra")
+                ("prop_addition", parser.Addition(["abra", "ca", "dabra"]))
             ]),
-            OrderedDict([
-                ("module_type", "rule_a"),
-            ]),
-            OrderedDict([
-                ("module_type", "rule_b"),
+            parser.Module("rule_a"),
+            parser.Module("rule_b", [
                 ("another_prop", False)
             ]),
+        ]
+        self.assertEqual(result, expected)
+        self.assertEqual(result[0].module_type, "rule_a")
+        self.assertEqual(result[2].module_type, "rule_b")
+
+    def test_parseVariables(self):
+        self.maxDiff = None
+        result = parser.parse("test_data/Variables-Android-bp")
+
+        v_a = parser.Variable("a", "foo")
+        va_a = parser.VariableAppend("a", "bar")
+        v_b = parser.Variable("b", parser.Addition([v_a, va_a]))
+
+        expected = [
+            v_a,
+            va_a,
+            v_b,
+            parser.Module("rule", [
+                ("p", v_b),
+                ("u", parser.Variable("unresolved"))
+            ])
         ]
         self.assertEqual(result, expected)
 

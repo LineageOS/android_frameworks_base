@@ -38,13 +38,48 @@ class TokenKind(Enum):
     SKIP = auto()
     MISMATCH = auto()
 
-class UnresolvedVariable:
-    def __init__(self, name):
-        self.name = name
+class Addition:
+    def __init__(self, operands):
+        self.operands = operands
     def __repr__(self):
-        return f"Variable({self.name})"
-    def to_dict(self):
-        return OrderedDict([("@type", "variable_reference"), ("name", self.name)])
+        return " + ".join(map(str, self.operands))
+    def __eq__(self, other):
+        return isinstance(other, Addition) and self.operands == other.operands
+
+class Variable:
+    def __init__(self, name, value=None):
+        self.name = name
+        self.value = value
+    def __repr__(self):
+        if self.value is None:
+            return f"Variable({self.name})"
+        return f"Variable({self.name} = {self.value})"
+    def __eq__(self, other):
+        return (isinstance(other, Variable) and
+                self.name == other.name and
+                self.value == other.value)
+
+class VariableAppend:
+    def __init__(self, name, value):
+        self.name = name
+        self.value = value
+    def __repr__(self):
+        return f"VariableAppend({self.name} += {self.value})"
+    def __eq__(self, other):
+        return (isinstance(other, VariableAppend) and
+                self.name == other.name and
+                self.value == other.value)
+
+class Module(OrderedDict):
+    def __init__(self, module_type, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.module_type = module_type
+    def __eq__(self, other):
+        return (isinstance(other, Module) and
+                self.module_type == other.module_type and
+                super().__eq__(other))
+    def __repr__(self):
+        return f"Module({self.module_type}, {super().__repr__()})"
 
 def tokenize(s):
     _TOKEN_SPECIFICATION = [
@@ -87,7 +122,7 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = list(tokens)
         self.pos = 0
-        self.variables = OrderedDict()
+        self.variables = OrderedDict() # name -> current value (Variable, VariableAppend, or Addition)
 
     def parse(self):
         result = []
@@ -99,21 +134,26 @@ class Parser:
                 if next_kind == TokenKind.ASSIGN:
                     self._eat(TokenKind.ASSIGN)
                     val = self._parse_expression()
-                    self.variables[id_val] = val
+                    var = Variable(id_val, val)
+                    self.variables[id_val] = var
+                    result.append(var)
                 elif next_kind == TokenKind.ASSIGN_PLUS:
                     self._eat(TokenKind.ASSIGN_PLUS)
                     val = self._parse_expression()
+                    var_append = VariableAppend(id_val, val)
+                    result.append(var_append)
                     if id_val in self.variables:
-                        self.variables[id_val] = self._apply_plus(self.variables[id_val], val)
+                        prev = self.variables[id_val]
+                        if isinstance(prev, Addition):
+                            prev.operands.append(var_append)
+                        else:
+                            self.variables[id_val] = Addition([prev, var_append])
                     else:
-                        self.variables[id_val] = val
+                        self.variables[id_val] = var_append
                 elif next_kind == TokenKind.LBRACE:
                     module_type = id_val
                     module_props = self._parse_map()
-                    module_props['module_type'] = module_type
-                    # module_type comes first
-                    module_props.move_to_end('module_type', False)
-                    result.append(module_props)
+                    result.append(Module(module_type, module_props))
                 else:
                     raise RuntimeError(f'Unexpected token after ID {id_val}: {next_kind}')
             else:
@@ -134,25 +174,41 @@ class Parser:
 
     def _finalize(self, data):
         """Recursively convert internal objects to simple OrderedDicts/lists if needed."""
+        if isinstance(data, Module):
+            finalized = Module(data.module_type)
+            for k, v in data.items():
+                finalized[k] = self._finalize(v)
+            return finalized
         if isinstance(data, (dict, OrderedDict)):
             return OrderedDict([(k, self._finalize(v)) for k, v in data.items()])
         if isinstance(data, list):
             return [self._finalize(v) for v in data]
-        if isinstance(data, UnresolvedVariable):
-            return data.to_dict()
+        if isinstance(data, Variable):
+            data.value = self._finalize(data.value)
+            return data
+        if isinstance(data, VariableAppend):
+            data.value = self._finalize(data.value)
+            return data
+        if isinstance(data, Addition):
+            data.operands = [self._finalize(o) for o in data.operands]
+            return data
         return data
 
     def _parse_expression(self):
         left = self._parse_primary()
+        operands = None
         while True:
             kind, value = self._peek()
             if kind == TokenKind.PLUS:
                 self._eat(TokenKind.PLUS)
                 right = self._parse_primary()
-                left = self._apply_plus(left, right)
+                if operands is None:
+                    operands = [left, right]
+                else:
+                    operands.append(right)
             else:
                 break
-        return left
+        return Addition(operands) if operands else left
 
     def _parse_primary(self):
         kind, value = self._peek()
@@ -183,7 +239,7 @@ class Parser:
                 return OrderedDict([("@type", "function_call"), ("name", name), ("args", args)])
             if name in self.variables:
                 return self.variables[name]
-            return UnresolvedVariable(name)
+            return Variable(name)
         elif kind == TokenKind.LPAR:
             self._eat(TokenKind.LPAR)
             expr = self._parse_expression()
@@ -240,34 +296,16 @@ class Parser:
                 raise RuntimeError(f'Expected , or }}, got {peek_kind}')
         return res
 
-    def _apply_plus(self, left, right):
-        if isinstance(left, int) and isinstance(right, int):
-            return left + right
-        if isinstance(left, str) and isinstance(right, str):
-            return left + right
-        if isinstance(left, list) and isinstance(right, list):
-            return left + right
-        if isinstance(left, (dict, OrderedDict)) and isinstance(right, (dict, OrderedDict)):
-            new_map = left.copy()
-            for k, v in right.items():
-                if k in new_map:
-                    new_map[k] = self._apply_plus(new_map[k], v)
-                else:
-                    new_map[k] = v
-            return new_map
-        return ['+', left, right]
-
-
 def parse(path):
     """
-    Parses an Android.bp file into a list of module declarations.
+    Parses an Android.bp file into a list of declarations (Modules, Variables, VariableAppends).
     
-    Top-level module declarations are returned in a list in the order they appear in the file.
-    Variable assignments within the file are resolved and applied to module properties.
-    The '+' operator is supported for strings, lists, and maps.
+    Declarations are returned in a list in the order they appear in the file.
+    Variable assignments within the file are captured and applied to module properties
+    as Variable objects (for references) or Additions.
     
     Returns:
-        A list of OrderedDicts where each OrderedDict contains module properties.
+        A list of objects (Module, Variable, or VariableAppend).
     """
     if not os.path.exists(path):
         raise FileNotFoundError(f"File not found: {path}")
@@ -289,7 +327,7 @@ def parse_multiple(files):
 def find_module_with_name(files, name):
     bps = parse_multiple(files)
     for bp in bps:
-        for module in bps[bp]:
-            if 'name' in module and module['name'] == name:
-                return (bp, module)
+        for decl in bps[bp]:
+            if isinstance(decl, Module) and decl.get('name') == name:
+                return (bp, decl)
     raise LookupError(f"Could not find {name} in supplied files")
