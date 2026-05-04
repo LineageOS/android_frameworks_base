@@ -38,6 +38,7 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.BitmapCache;
 import android.graphics.BitmapFactory;
 import android.graphics.BlendMode;
 import android.graphics.ImageDecoder;
@@ -213,7 +214,7 @@ public final class Icon implements Parcelable {
         } else {
             mObj1 = b;
         }
-        mCachedAshmem = false;
+        mCachedAshmem = ((Bitmap) mObj1).isShared();
     }
 
     /**
@@ -765,9 +766,19 @@ public final class Icon implements Parcelable {
         if ((mType == TYPE_BITMAP || mType == TYPE_ADAPTIVE_BITMAP) &&
             getBitmap().isMutable() &&
             getBitmap().getAllocationByteCount() >= MIN_ASHMEM_ICON_SIZE) {
-            setBitmap(getBitmap().asShared());
+            setBitmap(BitmapCache.getShared(getBitmap()));
         }
-        mCachedAshmem = true;
+    }
+
+    /**
+     * Scales down the original bitmap into an ashmem bitmap if possible.
+     * Returns true if such a change is made, false if nothing changed.
+     *
+     * @hide
+     */
+    @UnsupportedAppUsage
+    public boolean scaleDownToAshmem(int maxWidth, int maxHeight) {
+        return scaleDownIfNecessary(maxWidth, maxHeight, true /* forceAshmem */);
     }
 
     /**
@@ -1303,7 +1314,7 @@ public final class Icon implements Parcelable {
             case TYPE_BITMAP:
             case TYPE_ADAPTIVE_BITMAP:
                 if (!mCachedAshmem) {
-                    mObj1 = ((Bitmap) mObj1).asShared();
+                    mObj1 = BitmapCache.getShared((Bitmap) mObj1);
                     mCachedAshmem = true;
                 }
                 getBitmap().writeToParcel(dest, flags);
@@ -1346,15 +1357,12 @@ public final class Icon implements Parcelable {
     };
 
     /**
-     * Scale down a bitmap to a given max width and max height. The scaling will be done in a uniform way
-     * @param bitmap the bitmap to scale down
-     * @param maxWidth the maximum width allowed
-     * @param maxHeight the maximum height allowed
-     *
-     * @return the scaled bitmap if necessary or the original bitmap if no scaling was needed
-     * @hide
+     * Scale down a bitmap to a given max width and max height. The scaling will be done
+     * in a uniform way.  If forceAshmem is true, the result will be an ashmem bitmap
+     * regardless of whether it's scaled, its mutability or its size.
      */
-    public static Bitmap scaleDownIfNecessary(Bitmap bitmap, int maxWidth, int maxHeight) {
+    private static Bitmap scaleDownIfNecessary(
+            Bitmap bitmap, int maxWidth, int maxHeight, boolean forceAshmem) {
         int bitmapWidth = bitmap.getWidth();
         int bitmapHeight = bitmap.getHeight();
         if (bitmapWidth > maxWidth || bitmapHeight > maxHeight) {
@@ -1363,34 +1371,34 @@ public final class Icon implements Parcelable {
             int newWidth = Math.max(1, (int) (scale * bitmapWidth));
             int newHeight = Math.max(1, (int) (scale * bitmapHeight));
 
-            if (bitmap.isMutable() && bitmap.getAllocationByteCount() >= MIN_ASHMEM_ICON_SIZE) {
+            if (forceAshmem || (bitmap.isMutable() &&
+                    bitmap.getAllocationByteCount() >= MIN_ASHMEM_ICON_SIZE)) {
                 StrictMode.noteSlowCall("Downscaling oversized Icon Bitmap to ashmem");
                 // Downscale directly to ashmem in anticipation of parceling.
-                return Bitmap.createScaledAshmemBitmap(bitmap, newWidth, newHeight, true);
+                return BitmapCache.getShared(bitmap, newWidth, newHeight);
             }
 
             StrictMode.noteSlowCall("Downscaling oversized Icon Bitmap");
-            bitmap = Bitmap.createScaledBitmap(bitmap,
+            return Bitmap.createScaledBitmap(bitmap,
                     newWidth,
                     newHeight,
                     true /* filter */);
+        }
+        if (forceAshmem) {
+            return BitmapCache.getShared(bitmap);
         }
         return bitmap;
     }
 
     /**
-     * Scale down this icon to a given max width and max height.
-     * The scaling will be done in a uniform way and currently only bitmaps are supported.
-     * @param maxWidth the maximum width allowed
-     * @param maxHeight the maximum height allowed
-     *
-     * @return true if the icon was modified as a result of this call.
-     * @hide
+     * Scale down this icon to a given max width and max height. If the icon has a bitmap,
+     * the bitmap will be scaled down in a uniform way. If forceAshmem is true, the scaled
+     * bitmap will be converted to an ashmem bitmap regardless of its mutability and size.
      */
-    public boolean scaleDownIfNecessary(int maxWidth, int maxHeight) {
+    private boolean scaleDownIfNecessary(int maxWidth, int maxHeight, boolean forceAshmem) {
         if (mType == TYPE_BITMAP || mType == TYPE_ADAPTIVE_BITMAP) {
             Bitmap bitmap = getBitmap();
-            Bitmap scaled = scaleDownIfNecessary(bitmap, maxWidth, maxHeight);
+            Bitmap scaled = scaleDownIfNecessary(bitmap, maxWidth, maxHeight, forceAshmem);
             if (scaled != bitmap) {
                 setBitmap(scaled);
                 return true;
@@ -1405,6 +1413,34 @@ public final class Icon implements Parcelable {
         }
         return false;
     }
+
+    /**
+     * Scale down a bitmap to a given max width and max height. The scaling will be done in
+     * a uniform way
+     * @param bitmap the bitmap to scale down
+     * @param maxWidth the maximum width allowed
+     * @param maxHeight the maximum height allowed
+     *
+     * @return the scaled bitmap if necessary or the original bitmap if no scaling was needed
+     * @hide
+     */
+    public static Bitmap scaleDownIfNecessary(Bitmap bitmap, int maxWidth, int maxHeight) {
+        return scaleDownIfNecessary(bitmap, maxWidth, maxHeight, false /* forceAshmem */);
+    }
+
+    /**
+     * Scale down this icon to a given max width and max height.
+     * The scaling will be done in a uniform way and currently only bitmaps are supported.
+     * @param maxWidth the maximum width allowed
+     * @param maxHeight the maximum height allowed
+     *
+     * @return true if the icon was modified as a result of this call.
+     * @hide
+     */
+    public boolean scaleDownIfNecessary(int maxWidth, int maxHeight) {
+        return scaleDownIfNecessary(maxWidth, maxHeight, false /* forceAshmem */);
+    }
+
 
     /**
      * Implement this interface to receive a callback when

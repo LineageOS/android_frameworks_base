@@ -82,6 +82,12 @@ public final class Bitmap implements Parcelable {
     // pixel data.
     private static final long NATIVE_ALLOCATION_SIZE = 32;
 
+    // Parcel as a blob in place instead of using ashmem if the size is within this limit
+    // See the same definition in libs/hwui/jni/Bitmap.cpp
+    // LINT.IfChange(blob_inplace_limit)
+    private static final long BLOB_INPLACE_LIMIT = 12 * 1024;
+    // LINT.ThenChange(libs/hwui/jni/Bitmap.cpp:blob_inplace_limit)
+
     // Convenience for JNI access
     @UnsupportedAppUsage
     private final long mNativePtr;
@@ -834,6 +840,20 @@ public final class Bitmap implements Parcelable {
             throw new RuntimeException("Failed to create shared Bitmap!");
         }
         return shared;
+    }
+
+    /**
+     * Returns true if the bitmap is backed by ashmem
+     *
+     * @hide
+     */
+    @android.ravenwood.annotation.RavenwoodReplace(reason = "ashmem not supported")
+    public boolean isShared() {
+        return nativeIsBackedByAshmem(mNativePtr);
+    }
+
+    private boolean isShared$ravenwood() {
+        return false;
     }
 
     /**
@@ -2613,12 +2633,28 @@ public final class Bitmap implements Parcelable {
                  */
                 public Bitmap createFromParcel(Parcel p) {
                     long sourceId = p.readLong();
+                    boolean hasGainmap = p.readBoolean();
+
+                    if (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap) {
+                        Bitmap received = BitmapCache.getReceived(sourceId);
+                        if (received != null) {
+                            // we still need to read the parcel to skip the content
+                            // in the case of a match, we do this by passing -1 as
+                            // the sourceId
+                            nativeCreateFromParcel(p, -1);
+                            return received;
+                        }
+                    }
+
                     Bitmap bm = nativeCreateFromParcel(p, sourceId);
                     if (bm == null) {
                         throw new RuntimeException("Failed to unparcel Bitmap");
                     }
-                    if (p.readBoolean()) {
+                    if (hasGainmap) {
                         bm.setGainmap(p.readTypedObject(Gainmap.CREATOR));
+                    }
+                    if (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap) {
+                        BitmapCache.putReceived(sourceId, bm);
                     }
                     bm.mSourceId = sourceId;
                     return bm;
@@ -2648,15 +2684,19 @@ public final class Bitmap implements Parcelable {
         checkRecycled("Can't parcel a recycled bitmap");
         noteHardwareBitmapSlowCall();
 
-        p.writeLong(mId);
-        if (!nativeWriteToParcel(mNativePtr, mDensity, p)) {
+        boolean hasGainmap = this.hasGainmap();
+        Bitmap b = (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap() &&
+                    getAllocationByteCount() > BLOB_INPLACE_LIMIT) ?
+                BitmapCache.getShared(this) : this;
+
+        p.writeLong(b.mId);
+        p.writeBoolean(hasGainmap);
+
+        if (!nativeWriteToParcel(b.mNativePtr, b.mDensity, p)) {
             throw new RuntimeException("native writeToParcel failed");
         }
-        if (hasGainmap()) {
-            p.writeBoolean(true);
-            p.writeTypedObject(mGainmap, flags);
-        } else {
-            p.writeBoolean(false);
+        if (hasGainmap) {
+            p.writeTypedObject(b.mGainmap, flags);
         }
     }
 
