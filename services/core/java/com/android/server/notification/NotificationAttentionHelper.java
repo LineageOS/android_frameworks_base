@@ -80,8 +80,6 @@ import androidx.annotation.Nullable;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags.NotificationFlags;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
@@ -172,7 +170,6 @@ public final class NotificationAttentionHelper {
     private final TelephonyManager mTelephonyManager;
     private final UserManager mUm;
     private final NotificationManagerPrivate mNMP;
-    private final SystemUiSystemPropertiesFlags.FlagResolver mFlagResolver;
     private AccessibilityManager mAccessibilityManager;
     private KeyguardManager mKeyguardManager;
     private AudioManager mAudioManager;
@@ -230,11 +227,17 @@ public final class NotificationAttentionHelper {
     private final PolitenessStrategy mStrategy;
     private int mCurrentWorkProfileId = UserHandle.USER_NULL;
 
+    private final int mCooldownPoliteMillis;
+    private final int mCooldownMuteMillis;
+    private final int mCooldownVolumePolitePercentage;
+    private final int mCooldownVolumeMutePercentage;
+    private final int mCooldownCounterReset;
+    final int mAvalancheTimeoutMillis;
+
     public NotificationAttentionHelper(Context context, Object lock, LightsManager lightsManager,
             AccessibilityManager accessibilityManager, PackageManager packageManager,
             UserManager userManager, NotificationUsageStats usageStats,
             NotificationManagerPrivate notificationManagerPrivate,
-            SystemUiSystemPropertiesFlags.FlagResolver flagResolver,
             VibrationStatsWriter vibrationStatsWriter) {
         mContext = context;
         mLock = lock;
@@ -244,7 +247,6 @@ public final class NotificationAttentionHelper {
         mUm = userManager;
         mNMP = notificationManagerPrivate;
         mUsageStats = usageStats;
-        mFlagResolver = flagResolver;
         mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
 
         mVibratorHelper = new VibratorHelper(context);
@@ -262,6 +264,19 @@ public final class NotificationAttentionHelper {
         mEnableNotificationAccessibilityEvents =
                 resources.getBoolean(
                         com.android.internal.R.bool.config_enableNotificationAccessibilityEvents);
+
+        mCooldownPoliteMillis = resources.getInteger(
+                com.android.internal.R.integer.config_notifCooldownPoliteMillis);
+        mCooldownMuteMillis = resources.getInteger(
+                com.android.internal.R.integer.config_notifCooldownMuteMillis);
+        mCooldownVolumePolitePercentage = resources.getInteger(
+                com.android.internal.R.integer.config_notifVolumePolitePercentage);
+        mCooldownVolumeMutePercentage = resources.getInteger(
+                com.android.internal.R.integer.config_notifVolumeMutePercentage);
+        mCooldownCounterReset = resources.getInteger(
+                com.android.internal.R.integer.config_notifCooldownCounterReset);
+        mAvalancheTimeoutMillis = resources.getInteger(
+                com.android.internal.R.integer.config_notifAvalancheTimeoutMillis);
 
         // Don't start allowing notifications until the setup wizard has run once.
         // After that, including subsequent boots, init with notifications turned on.
@@ -311,11 +326,11 @@ public final class NotificationAttentionHelper {
 
     private PolitenessStrategy createPolitenessStrategy() {
         PolitenessStrategy appStrategy = new StrategyPerApp(
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T1),
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T2),
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME1),
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME2),
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_COUNTER_RESET),
+                mCooldownPoliteMillis,
+                mCooldownMuteMillis,
+                mCooldownVolumePolitePercentage,
+                mCooldownVolumeMutePercentage,
+                mCooldownCounterReset,
                 record -> {
                     final String category = record.getNotification().category;
                     if (Notification.CATEGORY_ALARM.equals(category)
@@ -332,11 +347,11 @@ public final class NotificationAttentionHelper {
                 });
 
         return new StrategyAvalanche(
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T1),
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T2),
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME1),
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME2),
-                mFlagResolver.getIntValue(NotificationFlags.NOTIF_AVALANCHE_TIMEOUT),
+                mCooldownPoliteMillis,
+                mCooldownMuteMillis,
+                mCooldownVolumePolitePercentage,
+                mCooldownVolumeMutePercentage,
+                mAvalancheTimeoutMillis,
                 appStrategy, appStrategy.mExemptionProvider);
     }
 
@@ -1620,8 +1635,6 @@ public final class NotificationAttentionHelper {
         }
     }
 
-    // TODO b/270456865: Only one of the two strategies will be released.
-    //  The other one need to be removed
     /**
      *  Polite notification strategy 1:
      *   - Transitions from default (loud) => polite (lower volume) state if a notification

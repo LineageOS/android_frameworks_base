@@ -6658,6 +6658,13 @@
 
   <java-symbol type="bool" name="config_supportsExtendedModesBehaviors" />
 
+  <java-symbol type="integer" name="config_notifCooldownPoliteMillis"/>
+  <java-symbol type="integer" name="config_notifCooldownMuteMillis"/>
+  <java-symbol type="integer" name="config_notifVolumePolitePercentage"/>
+  <java-symbol type="integer" name="config_notifVolumeMutePercentage"/>
+  <java-symbol type="integer" name="config_notifCooldownCounterReset"/>
+  <java-symbol type="integer" name="config_notifAvalancheTimeoutMillis"/>
+
   <!-- Allow Theme_Dialog_Confirmation to use Material3 -->
   <java-symbol type="style" name="Theme.Dialog.Confirmation" />
 </resources>

@@ -86,8 +86,6 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags.NotificationFlags;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.notification.NotificationChannelGroupsHelper;
 import com.android.internal.util.FrameworkStatsLog;
@@ -1335,8 +1333,7 @@ public class PreferencesHelper implements RankingConfig {
                 changed = true;
             }
 
-            if (fromUser && SystemUiSystemPropertiesFlags.getResolver().isEnabled(
-                    NotificationFlags.PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS)) {
+            if (fromUser) {
                 updateChildrenConversationChannels(r, channel, updatedChannel);
                 // No need to update changed or needsDndChanged as the child channel(s) cannot be
                 // relevantly affected without the parent channel already having been.

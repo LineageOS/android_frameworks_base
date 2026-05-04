@@ -8166,4 +8166,24 @@
     <!-- Whether the device supports full attention management mode behaviors (vs only supporting
          notification filtering) -->
     <bool name="config_supportsExtendedModesBehaviors">true</bool>
+
+    <!-- Notification cooldown settings -->
+    <!-- Transitions from default (loud) => polite (lower volume) state if a notification
+         alerts the same notification channel before this cooldown. -->
+    <integer name="config_notifCooldownPoliteMillis">60000</integer>
+    <!-- Transitions from polite => muted state if a notification alerts the same
+         notificationchannel before config_notifCooldownMuteMillis OR transitions back to the
+         default state if a notification alerts after config_notifCooldownPoliteMillis. -->
+    <integer name="config_notifCooldownMuteMillis">10000</integer>
+    <!-- Volume percentage for the 'polite' stage' -->
+    <integer name="config_notifVolumePolitePercentage">30</integer>
+    <!-- Volume percentage for the 'muted' stage' -->
+    <integer name="config_notifVolumeMutePercentage">0</integer>
+    <!-- Transitions from muted => default state if the muted notificationchannel received more than
+         config_notifCooldownCounterReset notifications OR transitions back to the polite state if a 
+         notification alerts after config_notifCooldownMuteMillis. -->
+    <integer name="config_notifCooldownCounterReset">10</integer>
+    <!-- Time after an avalanche event where the avalanche cooldown strategy is in effect -->
+    <integer name="config_notifAvalancheTimeoutMillis">120000</integer>
+
 </resources>

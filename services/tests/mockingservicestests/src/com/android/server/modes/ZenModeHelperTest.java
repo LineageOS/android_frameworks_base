@@ -84,7 +84,6 @@ import static android.service.notification.ZenPolicy.VISUAL_EFFECT_FULL_SCREEN_I
 import static android.service.notification.ZenPolicy.VISUAL_EFFECT_LIGHTS;
 import static android.service.notification.ZenPolicy.VISUAL_EFFECT_PEEK;
 
-import static com.android.internal.config.sysui.SystemUiSystemPropertiesFlags.NotificationFlags.LOG_DND_STATE_EVENTS;
 import static com.android.media.audio.Flags.FLAG_FILTER_CALL_ON_LISTENER_HINT;
 import static com.android.os.dnd.DNDProtoEnums.CONV_IMPORTANT;
 import static com.android.os.dnd.DNDProtoEnums.PEOPLE_STARRED;
@@ -299,7 +298,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     DeviceEffectsApplier mDeviceEffectsApplier;
     @Mock
     AppOpsManager mAppOps;
-    TestableFlagResolver mTestFlagResolver = new TestableFlagResolver();
     ZenModeEventLoggerFake mZenModeEventLogger;
     private String mPkg;
 
@@ -344,7 +342,7 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
         mConditionProviders.addSystemProvider(schedule);
         mZenModeEventLogger = new ZenModeEventLoggerFake(mPackageManager);
         mZenModeHelper = new ZenModeHelper(mContext, mTestableLooper.getLooper(), mTestClock,
-                mConditionProviders, mTestFlagResolver, mZenModeEventLogger);
+                mConditionProviders, mZenModeEventLogger);
 
         ResolveInfo ri = new ResolveInfo();
         ri.activityInfo = new ActivityInfo();
@@ -3565,7 +3563,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     @Test
     public void testZenModeEventLog_setManualZenMode()
             throws IllegalArgumentException {
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // Turn zen mode on (to important_interruptions)
@@ -3628,7 +3625,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     @Test
     public void testZenModeEventLog_automaticRules()
             throws IllegalArgumentException {
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // Add a new automatic zen rule that's enabled
@@ -3734,7 +3730,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     @Test
     public void testZenModeEventLog_automaticRuleActivatedFromAppByAppAndUser()
             throws IllegalArgumentException {
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // Ann app adds an automatic zen rule
@@ -3824,7 +3819,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     @Test
     public void testZenModeEventLog_policyChanges()
             throws IllegalArgumentException {
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // First just turn zen mode on
@@ -3879,7 +3873,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
 
     @Test
     public void testZenModeEventLog_ruleCounts() throws IllegalArgumentException {
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         AutomaticZenRule zenRule = new AutomaticZenRule("name",
@@ -3980,7 +3973,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     @Test
     public void testZenModeEventLog_noLogWithNoConfigChange() throws IllegalArgumentException {
         // If evaluateZenMode is called independently of a config change, don't log.
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // Artificially turn zen mode "on". Re-evaluating zen mode should cause it to turn back off
@@ -4000,7 +3992,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
             throws IllegalArgumentException {
         // Test that, only in specific cases, we reassign the calling UID to one associated with
         // the automatic rule owner.
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // Explicitly set up all rules with the same policy as the manual rule so there will be
@@ -4105,7 +4096,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     @Test
     public void testZenModeEventLog_channelsBypassingChanges() {
         // Verify that the right thing happens when the canBypassDnd value changes.
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // Turn on zen mode with a manual rule with an enabler set. This should *not* count
@@ -4172,8 +4162,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     public void testZenModeEventLog_policyAllowChannels() {
         // Ensure that any change in allow_channels gets logged, even when there are no other
         // changes.
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
-
         // Default zen config has allow channels = priority (aka on)
         setupZenConfig();
 
@@ -4219,7 +4207,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
 
     @Test
     public void testZenModeEventLog_ruleWithInterruptionFilterAll_notLoggedAsDndChange() {
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // An app adds an automatic zen rule
@@ -4260,7 +4247,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
 
     @Test
     public void testZenModeEventLog_activeRuleTypes() {
-        mTestFlagResolver.setFlagOverride(LOG_DND_STATE_EVENTS, true);
         setupZenConfig();
 
         // Create bedtime rule
@@ -5653,7 +5639,7 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
                 com.android.internal.R.bool.config_supportsExtendedModesBehaviors,
                 false);
         mZenModeHelper = new ZenModeHelper(mContext, mTestableLooper.getLooper(), mTestClock,
-                mConditionProviders, mTestFlagResolver, mZenModeEventLogger);
+                mConditionProviders, mZenModeEventLogger);
         mZenModeHelper.mPm = mPackageManager;
         if (android.service.notification.Flags.listenerHintExemptPackages()) {
             mZenModeHelper.setExemptPackages(new String[]{}, new String[]{});

@@ -49,7 +49,6 @@ import android.util.AtomicFile;
 import androidx.annotation.Nullable;
 import androidx.test.InstrumentationRegistry;
 
-import com.android.internal.config.sysui.TestableFlagResolver;
 import com.android.internal.logging.InstanceIdSequenceFake;
 import com.android.internal.logging.UiEventLogger;
 import com.android.server.LocalServices;
@@ -172,7 +171,7 @@ public class TestableNotificationManagerService extends NotificationManagerServi
                 mock(ActivityManagerInternal.class),
                 mock(MultiRateLimiter.class), mock(PermissionHelper.class),
                 mock(UsageStatsManagerInternal.class), mock(TelecomManager.class),
-                mock(NotificationChannelLogger.class), new TestableFlagResolver(),
+                mock(NotificationChannelLogger.class),
                 mock(PermissionManager.class),
                 mock(PowerManager.class),
                 new NotificationManagerService.PostNotificationTrackerFactory() {},
