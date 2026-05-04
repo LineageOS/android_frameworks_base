@@ -28,6 +28,7 @@ import static com.android.wm.shell.shared.split.SplitScreenConstants.FADE_DURATI
 import static com.android.wm.shell.shared.split.SplitScreenConstants.FLAG_IS_DIVIDER_BAR;
 import static com.android.wm.shell.splitscreen.SplitScreen.stageTypeToString;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_DRAG_DIVIDER;
+import static com.android.wm.shell.splitscreen.SplitScreenController.FLAG_ENABLE_3_APP_SPLIT;
 import static com.android.wm.shell.splitscreen.SplitScreenController.exitReasonToString;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_SPLIT_CANCEL;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_SPLIT_DISMISS;
@@ -54,6 +55,7 @@ import com.android.wm.shell.common.split.SplitDecorManager;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.TransitionUtil;
+import com.android.wm.shell.shared.split.SplitLaunchRequest;
 import com.android.wm.shell.shared.split.SplitScreenConstants;
 import com.android.wm.shell.transition.OneShotRemoteHandler;
 import com.android.wm.shell.transition.Transitions;
@@ -429,6 +431,26 @@ class SplitScreenTransitions {
         return transition;
     }
 
+    IBinder startEnterTransition(
+            @WindowManager.TransitionType int transitType,
+            WindowContainerTransaction wct,
+            Transitions.TransitionHandler handler,
+            SplitLaunchRequest splitLaunchRequest,
+            @Nullable RemoteTransition remoteTransition) {
+        if (!FLAG_ENABLE_3_APP_SPLIT || mPendingEnter != null) {
+            ProtoLog.v(WM_SHELL_TRANSITIONS, "  2x1 splitTransition "
+                    + " skip to start enter split transition since it already exist. ");
+            return null;
+        }
+        if (mSplitInvocationListenerExecutor != null && mSplitInvocationListener != null) {
+            mSplitInvocationListenerExecutor.execute(() -> mSplitInvocationListener
+                    .onSplitAnimationInvoked(true /*animationRunning*/));
+        }
+        final IBinder transition = mTransitions.startTransition(transitType, wct, handler);
+        setEnterTransition(transitType, transition, splitLaunchRequest, remoteTransition);
+        return transition;
+    }
+
     /** Sets a transition to enter split. */
     void setEnterTransition(@NonNull IBinder transition,
             @Nullable RemoteTransition remoteTransition,
@@ -440,6 +462,16 @@ class SplitScreenTransitions {
         ProtoLog.v(WM_SHELL_TRANSITIONS, "  splitTransition deduced Enter split screen");
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "setEnterTransition: transitType=%d resize=%b",
                 extraTransitType, resizeAnim);
+    }
+
+    void setEnterTransition(int transitType, @NonNull IBinder transition,
+            @NonNull SplitLaunchRequest splitLaunchRequest, RemoteTransition remoteTransition) {
+        mPendingEnter = new EnterSession(transitType, transition, splitLaunchRequest,
+                remoteTransition);
+
+        ProtoLog.v(WM_SHELL_TRANSITIONS, "  splitTransition deduced Enter split screen");
+        ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "setEnterTransition: splitLaunchRequest=%s",
+                splitLaunchRequest);
     }
 
     /** Sets a transition to enter split. */
@@ -751,10 +783,12 @@ class SplitScreenTransitions {
 
     /** Bundled information of enter transition. */
     class EnterSession extends TransitSession {
-        final boolean mResizeAnim;
+        boolean mResizeAnim;
         /** The starting snap position we'll enter into with this transition. */
-        final @SplitScreenConstants.PersistentSnapPosition int mEnteringPosition;
-        final boolean mRequireRootsInTransition;
+        @SplitScreenConstants.PersistentSnapPosition int mEnteringPosition;
+        boolean mRequireRootsInTransition;
+        /** Used only with the FLAG_ENABLE_3_APP_SPLIT flag*/
+        SplitLaunchRequest mSplitLaunchRequest;
 
         EnterSession(IBinder transition,
                 @Nullable RemoteTransition remoteTransition,
@@ -764,6 +798,14 @@ class SplitScreenTransitions {
             this.mResizeAnim = resizeAnim;
             this.mEnteringPosition = snapPosition;
             this.mRequireRootsInTransition = remoteTransition != null;
+        }
+
+        /** Used only with the FLAG_ENABLE_3_APP_SPLIT flag*/
+        public EnterSession(int transitType, IBinder transition,
+                SplitLaunchRequest splitLaunchRequest, RemoteTransition remoteTransition) {
+            super(transition, null /*consumedCallback*/, null /*finishedCallback*/,
+                    remoteTransition, transitType);
+            mSplitLaunchRequest = splitLaunchRequest;
         }
     }
 

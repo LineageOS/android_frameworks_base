@@ -25,26 +25,41 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
+import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
 class LayoutEngineTest {
 
     private lateinit var layoutEngine: LayoutEngine
-    private lateinit var taskA: RunningTaskInfo
-    private lateinit var taskB: RunningTaskInfo
+    private lateinit var taskA: StageTaskListener
+    private lateinit var taskB: StageTaskListener
 
     @Before
     fun setUp() {
         layoutEngine = LayoutEngine()
-        taskA = mock(RunningTaskInfo::class.java)
-        taskB = mock(RunningTaskInfo::class.java)
+
+        val taskInfoA = mock(RunningTaskInfo::class.java)
+        taskInfoA.taskId = 1
+        taskA = mock(StageTaskListener::class.java).stub {
+            on { runningTaskInfo }.thenReturn(taskInfoA)
+        }
+
+        val taskInfoB = mock(RunningTaskInfo::class.java)
+        taskInfoB.taskId = 2
+        taskB = mock(StageTaskListener::class.java).stub {
+            on { runningTaskInfo }.thenReturn(taskInfoB)
+        }
     }
 
     @Test
     fun deeplyNestedFlexibleSplit_mainChildIndex0_shouldCalculateCorrectBounds() {
         // ARRANGE: Set up the complex, nested tree structure and input values.
         val dividerSize = 10
-        val taskC = mock(RunningTaskInfo::class.java)
+        val taskInfoC = mock(RunningTaskInfo::class.java)
+        taskInfoC.taskId = 3
+        val taskC = mock(StageTaskListener::class.java).stub {
+            on { runningTaskInfo }.thenReturn(taskInfoC)
+        }
 
         // Create nodes from the inside out for clarity.
         val leaf1 = LeafNode(taskC, debugName = "L1")

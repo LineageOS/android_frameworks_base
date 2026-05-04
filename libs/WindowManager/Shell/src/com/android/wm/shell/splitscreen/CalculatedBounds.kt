@@ -30,13 +30,13 @@ data class CalculatedBounds(
         val sb = StringBuilder("LayoutResult:\n")
         sb.append("  Leaf Node Bounds:\n")
         leafNodeBounds.forEach { (leaf, bounds) ->
-            val taskId = leaf.taskInfo?.taskId ?: "null"
+            val taskId = leaf.getNodeRootId()
             sb.append("    - Task($taskId): $bounds\n")
         }
         sb.append("  Divider Bounds:\n")
         dividerBounds.forEach { (nodes, bounds) ->
-            val task1 = (nodes.first as? LeafNode)?.taskInfo?.taskId ?: "Branch"
-            val task2 = (nodes.second as? LeafNode)?.taskInfo?.taskId ?: "Branch"
+            val task1 = (nodes.first as? LeafNode)?.getNodeRootId() ?: "Branch"
+            val task2 = (nodes.second as? LeafNode)?.getNodeRootId() ?: "Branch"
             sb.append("    - Divider($task1 | $task2): $bounds\n")
         }
         return sb.toString()

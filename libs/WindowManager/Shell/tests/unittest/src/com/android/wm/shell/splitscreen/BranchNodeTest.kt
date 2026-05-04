@@ -28,13 +28,13 @@ import org.mockito.Mockito.mock
 @RunWith(AndroidJUnit4::class)
 class BranchNodeTest {
 
-    private lateinit var taskA: RunningTaskInfo
-    private lateinit var taskB: RunningTaskInfo
+    private lateinit var taskA: StageTaskListener
+    private lateinit var taskB: StageTaskListener
 
     @Before
     fun setUp() {
-        taskA = mock(RunningTaskInfo::class.java)
-        taskB = mock(RunningTaskInfo::class.java)
+        taskA = mock(StageTaskListener::class.java)
+        taskB = mock(StageTaskListener::class.java)
     }
 
     @Test

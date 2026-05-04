@@ -16,17 +16,16 @@
 
 package com.android.wm.shell.splitscreen
 
-import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.Rect
 
 /**
  * A terminal node in the layout tree that holds a single application task.
  *
- * @param taskInfo The task information for the application in this node.
+ * @param stageTaskListener The stage task listener for the application in this node.
  * @param weight The proportional weight of this node within its parent.
  */
 class LeafNode(
-    val taskInfo: RunningTaskInfo,
+    val stageTaskListener: StageTaskListener,
     override var weight: Float = 1.0f,
     override val debugName: String? = null,
 ) : LayoutNode {
@@ -35,6 +34,11 @@ class LeafNode(
     override var parent: BranchNode? = null
 
     override fun toString(): String {
-        return "LeafNode(${debugName ?: ""}, w=$weight, taskId=${taskInfo.taskId})"
+        return "LeafNode(${debugName ?: ""}, w=$weight, " +
+                "taskId=${stageTaskListener.runningTaskInfo.taskId})"
+    }
+
+    fun getNodeRootId() : Int {
+        return stageTaskListener.runningTaskInfo.taskId
     }
 }
