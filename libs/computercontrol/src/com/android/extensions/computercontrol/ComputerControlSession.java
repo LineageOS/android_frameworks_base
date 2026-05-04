@@ -912,11 +912,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @return {@code true} if the session successfully resumed or changed its block reason;
      *         {@code false} if the session was not blocked or if the blockage could not be
      *         resolved and the session remained in the exact same blocked state.
-     * @hide
      */
-    // TODO: b/479510954 - Determine if we want to commit this as an API to allow the client to
-    //  exit the Blocked state, or if we want to expose this functionality through platform-driven
-    //  UI in the MirrorView.
     public boolean requestResume() {
         return mSession.requestResume();
     }

@@ -30,6 +30,7 @@ package com.android.extensions.computercontrol {
     method public void notifySuspend();
     method @Deprecated public void performAction(int);
     method public void performAction(int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
+    method public boolean requestResume();
     method public void requestScreenshot(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.media.Image, com.android.extensions.computercontrol.ComputerControlSession.ScreenshotException>, @Nullable android.os.CancellationSignal);
     method public void setLifecycleCallback(@NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.LifecycleCallback);
     method public void setPreviewIntent(@Nullable android.app.PendingIntent);
