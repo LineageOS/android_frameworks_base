@@ -290,7 +290,7 @@ flag {
   name: "notification_rules_ui"
   namespace: "notifications"
   description: "Enables UI for user created notification rules"
-  bug: "438704204"
+  bug: "509545059"
 }
 
 
