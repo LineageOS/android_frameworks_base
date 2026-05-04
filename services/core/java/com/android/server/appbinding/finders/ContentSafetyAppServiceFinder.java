@@ -27,14 +27,12 @@ import android.os.IBinder;
 import android.os.UserHandle;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.appbinding.AppBindingConstants;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
@@ -125,7 +123,7 @@ public class ContentSafetyAppServiceFinder
 
         boolean isManagedDevice = mDevicePolicyManagerInternal.isDeviceOrganizationManaged();
         boolean isManagedUser = mDevicePolicyManagerInternal.isUserOrganizationManaged(userId);
-        boolean isAffiliated = mDevicePolicyManagerInternal.isUserAffiliatedWithDevice(userId);
+        boolean isAffiliated = mDevicePolicyManagerInternal.hasAffiliationWithDevice(userId);
 
         return !(isManagedDevice && isManagedUser && isAffiliated);
     }
