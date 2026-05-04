@@ -22,4 +22,20 @@ java_library_host {
         "ow2-asm-util",
         "apache-commons-compress",
     ],
+    visibility: [
+        "//frameworks/base/ravenwood:__subpackages__",
+    ],
+}
+
+// This library contains helper classes used in the host side test environment at runtime.
+java_library {
+    name: "hoststubgen-runtime-helper",
+    defaults: ["ravenwood-internal-only-visibility-java"],
+    srcs: ["src-runtime-helper/**/*.java"],
+    libs: ["junit"],
+    sdk_version: "core_current",
+    host_supported: true,
+    visibility: [
+        "//frameworks/base/ravenwood:__subpackages__",
+    ],
 }
