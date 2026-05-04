@@ -18,21 +18,25 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"കമ്പാനിയൻ ഉപകരണ മാനേജർ"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ആക്‌സസ് ചെയ്യാൻ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്ന ആപ്പിനെ അനുവദിക്കണോ?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"ഈ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> എന്നതിൽ <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ഓണാക്കിയിട്ടുണ്ടെന്ന് ഉറപ്പുവരുത്തുക, നിങ്ങളുടെ <xliff:g id="PROFILE_NAME">%3$s</xliff:g> സമീപം വയ്ക്കുക."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"ഈ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> എന്നതിൽ <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ഓണാക്കിയിട്ടുണ്ടെന്ന് ഉറപ്പുവരുത്തുക, <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> സമീപം വയ്ക്കുക."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"ഉപകരണങ്ങളൊന്നും കണ്ടെത്തിയില്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കുക."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"ബ്ലൂടൂത്ത്"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"വൈഫൈ"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"ബ്ലൂടൂത്തും വൈഫൈയും"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"വാച്ച്"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"ഒരു വാച്ച്"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"നിങ്ങളുടെ വാച്ച്"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ഉപയോഗിച്ച് മാനേജ് ചെയ്യുന്നതിന് ഒരു ഉപകരണം തിരഞ്ഞെടുക്കുക"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"സജ്ജീകരിക്കാൻ <xliff:g id="PROFILE_NAME">%1$s</xliff:g> തിരഞ്ഞെടുക്കുക"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> തിരയുകയാണ്"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"സജ്ജീകരിക്കാൻ <xliff:g id="PROFILE_NAME">%1$s</xliff:g> തിരഞ്ഞെടുക്കുക"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> എന്നതിനായി തിരയുകയാണ്"</string>
     <string name="summary_watch" msgid="8134580124808507407">"വിളിക്കുന്നയാളുടെ പേര് പോലുള്ള വിവരങ്ങൾ സമന്വയിപ്പിക്കാനും നിങ്ങളുടെ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> എന്നതിൽ ഈ അനുമതികൾ ആക്സസ് ചെയ്യാനും ഈ ആപ്പിനെ അനുവദിക്കും"</string>
-    <string name="profile_name_fitness_tracker" msgid="3107192493390199691">"ഫിറ്റ്‌നസ് ട്രാക്കർ"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"ഫിറ്റ്‌നസ് ട്രാക്കർ"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"നിങ്ങളുടെ ഫിറ്റ്‌നസ് ട്രാക്കർ"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;? മാനേജ് ചെയ്യാൻ, &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്നതിനെ അനുവദിക്കുക"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"ഉപകരണം"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"ഗ്ലാസുകൾ"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"നിങ്ങളുടെ ഗ്ലാസസ്"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"നിങ്ങളുടെ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> എന്നതിൽ ഇനിപ്പറയുന്ന അനുമതികൾ ആക്‌സസ് ചെയ്യാൻ ഈ ആപ്പിനെ അനുവദിക്കും"</string>
-    <string name="profile_name_medical" msgid="5617160509499466400">"മെഡിക്കൽ ഉപകരണം"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"മെഡിക്കൽ ഉപകരണം"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"നിങ്ങളുടെ മെഡിക്കൽ ഉപകരണം"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"നിങ്ങളുടെ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>, &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; എന്നിവയ്ക്കിടയിൽ ആപ്പുകളും സിസ്റ്റം ഫീച്ചറുകളും സ്ട്രീം ചെയ്യാൻ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ആപ്പിനെ അനുവദിക്കണോ?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> എന്നതിന് ഇനിപ്പറയുന്ന അനുമതികൾ നൽകും:"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"നിങ്ങളുടെ ഉപകരണങ്ങളിൽ ഒന്നിൽ നിന്ന് അടുത്തതിലേക്ക് ആപ്പുകളും സിസ്റ്റം ഫീച്ചറുകളും സ്ട്രീം ചെയ്യാൻ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> എന്ന ഉപകരണത്തിന് വേണ്ടി <xliff:g id="APP_NAME">%1$s</xliff:g> അനുമതി അഭ്യർത്ഥിക്കുന്നു"</string>
@@ -45,7 +49,8 @@
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"നിങ്ങളുടെ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> എന്നതിൽ നിന്ന് ആപ്പുകൾ സ്ട്രീം ചെയ്യാൻ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> എന്നതിന്റെ പേരിൽ <xliff:g id="APP_NAME">%1$s</xliff:g> അനുമതി അഭ്യർത്ഥിക്കുന്നു"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"നിങ്ങളുടെ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>, &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; എന്നിവയ്ക്കിടയിൽ ഓഡിയോയും സിസ്റ്റം ഫീച്ചറുകളും സ്ട്രീം ചെയ്യാൻ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ആപ്പിനെ അനുവദിക്കണോ?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> എന്നതിന് ഇനിപ്പറയുന്ന അനുമതികൾ നൽകും:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"ഉപകരണം"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"ഒരു ഉപകരണം"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"നിങ്ങളുടെ ഉപകരണം"</string>
     <string name="summary_generic" msgid="1761976003668044801">"വിളിക്കുന്നയാളുടെ പേര് പോലുള്ള വിവരങ്ങൾ നിങ്ങളുടെ ഫോണിനും തിരഞ്ഞെടുത്ത ഉപകരണത്തിനും ഇടയിൽ സമന്വയിപ്പിക്കുന്നതിന് ഈ ആപ്പിന് കഴിയും"</string>
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"നിങ്ങളുടെ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> എന്നതിൽ നിന്ന് വിളിക്കുന്നയാളുടെ വിവരങ്ങൾ പോലുള്ള വിവരങ്ങൾ സമന്വയിപ്പിക്കാനും സ്‌മാർട്ട് പ്രവർത്തനങ്ങൾ റൺ ചെയ്യാനും &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്നതിനെ അനുവദിക്കുക"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"നിങ്ങളുടെ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> എന്നതിൽ നിന്ന് വിളിക്കുന്നയാളുടെ വിവരങ്ങൾ പോലുള്ള വിവരങ്ങൾ സമന്വയിപ്പിക്കാനും സ്‌മാർട്ട് പ്രവർത്തനങ്ങൾ റൺ ചെയ്യാനും &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്നതിന് അനുമതി നൽകുക"</string>

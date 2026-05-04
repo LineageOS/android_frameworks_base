@@ -18,21 +18,35 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"កម្មវិធី​គ្រប់​គ្រង​ឧបករណ៍ដៃគូ"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"អនុញ្ញាតឱ្យកម្មវិធី &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ចូលប្រើ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ឬ?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"សូមប្រាកដថា<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>នេះបានបើក<xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> និងទុក<xliff:g id="PROFILE_NAME">%3$s</xliff:g>របស់អ្នកនៅ​ជិតអ្នក។"</string>
+    <!-- no translation found for message_discovery_soft_timeout (6412923886025453755) -->
+    <skip />
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"រកមិន​ឃើញ​ឧបករណ៍ទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។"</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"ប៊្លូធូស"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"ប៊្លូធូស និង Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"នាឡិកា"</string>
+    <!-- no translation found for profile_name_watch (8908790865722968970) -->
+    <skip />
+    <!-- no translation found for profile_name_watch_possessive (9098859583374977853) -->
+    <skip />
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"ជ្រើសរើសឧបករណ៍ ដើម្បីដាក់ក្រោម​ការគ្រប់គ្រងរបស់ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"ជ្រើសរើស<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ដើម្បីរៀបចំ"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"កំពុងស្វែងរក<xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <!-- no translation found for chooser_title (7103215193250597865) -->
+    <skip />
+    <!-- no translation found for single_device_title (8323880259368823570) -->
+    <skip />
     <string name="summary_watch" msgid="8134580124808507407">"កម្មវិធីនេះនឹងត្រូវបានអនុញ្ញាតឱ្យធ្វើសមកាលកម្មព័ត៌មាន ដូចជាឈ្មោះមនុស្សដែលហៅទូរសព្ទជាដើម និងចូលប្រើការអនុញ្ញាតទាំងនេះនៅលើ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> របស់អ្នក"</string>
-    <string name="profile_name_fitness_tracker" msgid="3107192493390199691">"ឧបករណ៍តាមដានលំហាត់ប្រាណ"</string>
+    <!-- no translation found for profile_name_fitness_tracker (7142684543012588220) -->
+    <skip />
+    <!-- no translation found for profile_name_fitness_tracker_possessive (2585639986464863858) -->
+    <skip />
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"អនុញ្ញាតឱ្យ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; គ្រប់គ្រង &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ឬ?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"ឧបករណ៍"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"វ៉ែនតា"</string>
+    <!-- no translation found for profile_name_glasses_possessive (893948226442469725) -->
+    <skip />
     <string name="summary_glasses" msgid="5469208629679579157">"កម្មវិធីនេះ​នឹងត្រូវបានអនុញ្ញាតឱ្យ​ចូលប្រើការអនុញ្ញាតទាំងនេះ​នៅលើ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> របស់អ្នក"</string>
-    <string name="profile_name_medical" msgid="5617160509499466400">"ឧបករណ៍វេជ្ជសាស្ត្រ"</string>
+    <!-- no translation found for profile_name_medical (2430189417021222794) -->
+    <skip />
+    <!-- no translation found for profile_name_medical_possessive (5938871981810330748) -->
+    <skip />
     <string name="title_app_streaming" msgid="237666000400427614">"អនុញ្ញាតឱ្យ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ផ្សាយកម្មវិធី និងមុខងារប្រព័ន្ធរវាង&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; និង<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>របស់អ្នកឬ?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> នឹងទទួលបានការអនុញ្ញាតខាងក្រោម៖"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> កំពុងស្នើសុំការអនុញ្ញាតជំនួសឱ្យ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ដើម្បីផ្សាយកម្មវិធី និងមុខងារប្រព័ន្ធរវាងឧបករណ៍របស់អ្នក"</string>
@@ -45,7 +59,10 @@
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> កំពុងស្នើសុំការអនុញ្ញាតជំនួសឱ្យ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ដើម្បីផ្សាយកម្មវិធីពី<xliff:g id="DEVICE_TYPE">%3$s</xliff:g>របស់អ្នក"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"អនុញ្ញាតឱ្យ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ចាក់សំឡេង និងមុខងារប្រព័ន្ធរវាង <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> និង &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; របស់អ្នកឬ?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> នឹងទទួលបានការអនុញ្ញាតខាងក្រោម៖"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"ឧបករណ៍"</string>
+    <!-- no translation found for profile_name_generic (9037971213437655561) -->
+    <skip />
+    <!-- no translation found for profile_name_generic_possessive (2842026347988759159) -->
+    <skip />
     <string name="summary_generic" msgid="1761976003668044801">"កម្មវិធីនេះនឹងអាច​ធ្វើសមកាលកម្មព័ត៌មាន ដូចជាឈ្មោះមនុស្សដែលហៅទូរសព្ទជាដើម​ រវាងឧបករណ៍ដែលបានជ្រើសរើស និងទូរសព្ទរបស់អ្នក"</string>
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"អនុញ្ញាតឱ្យ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ធ្វើសមកាលកម្មព័ត៌មាន ដូចជាព័ត៌មានអ្នកហៅទូរសព្ទ និងដំណើរការសកម្មភាពឆ្លាតវៃពី<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>របស់អ្នក"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"ផ្ដល់ការអនុញ្ញាតឱ្យ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ធ្វើសមកាលកម្មព័ត៌មាន ដូចជាព័ត៌មានអ្នកហៅទូរសព្ទ និងដំណើរការសកម្មភាពឆ្លាតវៃពី<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>របស់អ្នក"</string>
