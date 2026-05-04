@@ -60,7 +60,7 @@ import java.util.concurrent.Executor
 import javax.inject.Qualifier
 
 /** Dagger module for all things biometric. */
-@Module(includes = [CameraSensorPrivacyModule::class])
+@Module(includes = [CameraSensorPrivacyModule::class, UdfpsThreadModule::class])
 interface BiometricsModule {
     /** Starts AuthController. */
     @Binds
