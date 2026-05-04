@@ -274,17 +274,21 @@ constructor(
                     val resolvedSpecs = newTileMap.keys.toList()
                     specsToTiles.clear()
                     specsToTiles.putAll(newTileMap)
+                    // Expandables instantiate new state that is accessed during composition, so
+                    // they must be instantiated on the main thread to avoid race conditions
+                    // (accessing state that didn't exist when the current snapshot was created).
                     val newResolvedTiles =
-                        newTileMap
-                            .filter { it.value is TileOrNotInstalled.Tile }
-                            .map {
-                                val tileExpandable = Expandable.empty()
-                                TileModel(
-                                    it.key,
-                                    (it.value as TileOrNotInstalled.Tile).tile,
-                                    tileExpandable,
-                                )
-                            }
+                        withContext(mainDispatcher) {
+                            newTileMap
+                                .filter { it.value is TileOrNotInstalled.Tile }
+                                .map {
+                                    TileModel(
+                                        it.key,
+                                        (it.value as TileOrNotInstalled.Tile).tile,
+                                        Expandable.empty(),
+                                    )
+                                }
+                        }
 
                     _currentSpecsAndTiles.value = newResolvedTiles
                     logger.logTilesNotInstalled(
