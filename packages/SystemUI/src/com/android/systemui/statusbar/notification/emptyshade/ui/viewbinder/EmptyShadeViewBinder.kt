@@ -22,14 +22,14 @@ import com.android.systemui.statusbar.notification.NotificationActivityStarter
 import com.android.systemui.statusbar.notification.emptyshade.ui.shared.flag.ShowIconInEmptyShade
 import com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeIconView
 import com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeView
-import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeViewModel
+import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeFlowViewModel
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView
 import kotlinx.coroutines.coroutineScope
 
 object EmptyShadeViewBinder {
     suspend fun bind(
         view: StackScrollerDecorView,
-        viewModel: EmptyShadeViewModel,
+        viewModel: EmptyShadeFlowViewModel,
         notificationActivityStarter: NotificationActivityStarter,
     ) = coroutineScope {
         if (ShowIconInEmptyShade.isEnabled) {
@@ -59,7 +59,7 @@ object EmptyShadeViewBinder {
         }
     }
 
-    private suspend fun bindFooter(view: EmptyShadeView, viewModel: EmptyShadeViewModel) =
+    private suspend fun bindFooter(view: EmptyShadeView, viewModel: EmptyShadeFlowViewModel) =
         coroutineScope {
             // Bind the resource IDs
             view.setFooterText(viewModel.footer.messageId)

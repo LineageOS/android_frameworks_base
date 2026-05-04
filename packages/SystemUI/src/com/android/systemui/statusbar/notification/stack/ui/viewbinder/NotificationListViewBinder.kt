@@ -43,7 +43,7 @@ import com.android.systemui.statusbar.notification.emptyshade.ui.shared.flag.Sho
 import com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeIconView
 import com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeView
 import com.android.systemui.statusbar.notification.emptyshade.ui.viewbinder.EmptyShadeViewBinder
-import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeViewModel
+import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeFlowViewModel
 import com.android.systemui.statusbar.notification.footer.ui.view.FooterView
 import com.android.systemui.statusbar.notification.footer.ui.viewbinder.FooterViewBinder
 import com.android.systemui.statusbar.notification.footer.ui.viewmodel.FooterViewModel
@@ -262,7 +262,7 @@ constructor(
     }
 
     private suspend fun reinflateAndBindEmptyShade(
-        emptyShadeViewModel: EmptyShadeViewModel,
+        emptyShadeViewModel: EmptyShadeFlowViewModel,
         parentView: NotificationStackScrollLayout,
     ) {
         // The empty shade needs to be re-inflated every time the theme or the font size
@@ -300,7 +300,7 @@ constructor(
 
     private suspend fun bindEmptyShade(
         emptyShadeView: StackScrollerDecorView,
-        emptyShadeViewModel: EmptyShadeViewModel,
+        emptyShadeViewModel: EmptyShadeFlowViewModel,
     ): Unit = coroutineScope {
         launch {
             emptyShadeView.repeatWhenAttachedToWindow {
