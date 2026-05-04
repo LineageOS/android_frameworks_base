@@ -21,6 +21,9 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -63,7 +66,7 @@ constructor(
     interactor: BouncerInteractor,
     private val inputMethodInteractor: InputMethodInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
-    @Assisted isInputEnabled: StateFlow<Boolean>,
+    @Assisted isInputEnabled: () -> Boolean,
     @Assisted private val onIntentionalUserInput: () -> Unit,
     @Assisted bouncerHapticPlayer: BouncerHapticPlayer,
 ) :
@@ -97,12 +100,11 @@ constructor(
     val isImeSwitcherButtonVisible: StateFlow<Boolean> = _isImeSwitcherButtonVisible.asStateFlow()
 
     /** Whether the text field element currently has focus. */
-    private val isTextFieldFocused = MutableStateFlow(false)
+    private var isTextFieldFocused: Boolean by mutableStateOf(false)
 
-    private val _isTextFieldFocusRequested =
-        MutableStateFlow(isInputEnabled.value && !isTextFieldFocused.value)
     /** Whether the UI should request focus on the text field element. */
-    val isTextFieldFocusRequested = _isTextFieldFocusRequested.asStateFlow()
+    val isTextFieldFocusRequested: Boolean
+        get() = isInputEnabled() && !isTextFieldFocused && !wasSuccessfullyAuthenticated
 
     private val _isPasswordRevealed = MutableStateFlow(false)
     /** Informs the UI whether the password should be currently revealed in clear text. */
@@ -160,12 +162,6 @@ constructor(
                         }
                     }
                 }
-            }
-            launch {
-                combine(isInputEnabled, isTextFieldFocused) { hasInput, hasFocus ->
-                        hasInput && !hasFocus && !wasSuccessfullyAuthenticated
-                    }
-                    .collect { _isTextFieldFocusRequested.value = it }
             }
             launch { selectedUserInteractor.selectedUser.collect { _selectedUserId.value = it } }
             launch {
@@ -262,7 +258,7 @@ constructor(
 
     /** Notifies that the password text field has gained or lost focus. */
     fun onTextFieldFocusChanged(isFocused: Boolean) {
-        isTextFieldFocused.value = isFocused
+        isTextFieldFocused = isFocused
     }
 
     fun shouldResetFocus(transitionState: TransitionState): Boolean {
@@ -276,13 +272,13 @@ constructor(
     }
 
     fun resetTextFieldFocus() {
-        isTextFieldFocused.value = false
+        isTextFieldFocused = false
     }
 
     @AssistedFactory
     interface Factory {
         fun create(
-            isInputEnabled: StateFlow<Boolean>,
+            isInputEnabled: () -> Boolean,
             onIntentionalUserInput: () -> Unit,
             bouncerHapticPlayer: BouncerHapticPlayer,
         ): PasswordBouncerViewModel

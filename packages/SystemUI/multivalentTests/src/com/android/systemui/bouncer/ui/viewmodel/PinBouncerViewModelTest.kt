@@ -49,7 +49,6 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.testKosmos
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import org.junit.Before
 import org.junit.Test
@@ -68,7 +67,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
 
     private val underTest by lazy {
         kosmos.pinBouncerViewModelFactory.create(
-            isInputEnabled = MutableStateFlow(true),
+            isInputEnabled = { true },
             onIntentionalUserInput = onIntentionalUserInputMock,
             authenticationMethod = AuthenticationMethodModel.Pin,
             bouncerHapticPlayer = kosmos.bouncerHapticPlayer,
@@ -97,7 +96,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val underTest =
                 pinBouncerViewModelFactory.create(
-                    isInputEnabled = MutableStateFlow(true),
+                    isInputEnabled = { true },
                     onIntentionalUserInput = {},
                     authenticationMethod = AuthenticationMethodModel.Sim,
                     bouncerHapticPlayer = bouncerHapticPlayer,
@@ -123,7 +122,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val underTest =
                 pinBouncerViewModelFactory.create(
-                    isInputEnabled = MutableStateFlow(true),
+                    isInputEnabled = { true },
                     onIntentionalUserInput = {},
                     authenticationMethod = AuthenticationMethodModel.Pin,
                     bouncerHapticPlayer = bouncerHapticPlayer,
@@ -139,7 +138,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val underTest =
                 pinBouncerViewModelFactory.create(
-                    isInputEnabled = MutableStateFlow(true),
+                    isInputEnabled = { true },
                     onIntentionalUserInput = {},
                     authenticationMethod = AuthenticationMethodModel.Sim,
                     bouncerHapticPlayer = bouncerHapticPlayer,

@@ -95,7 +95,6 @@ internal fun ContentScope.PasswordBouncer(
         }
     }
 
-    val isInputEnabled: Boolean by viewModel.isInputEnabled.collectAsStateWithLifecycle()
     val isImeSwitcherButtonVisible by
         viewModel.isImeSwitcherButtonVisible.collectAsStateWithLifecycle()
     val isPasswordRevealed by viewModel.isPasswordRevealed.collectAsStateWithLifecycle()
@@ -117,7 +116,7 @@ internal fun ContentScope.PasswordBouncer(
             SelectedUserAwareLocalContext(selectedUserId) {
                 OutlinedSecureTextField(
                     state = viewModel.textFieldState,
-                    enabled = isInputEnabled,
+                    enabled = viewModel.isInputEnabled(),
                     textStyle =
                         LocalTextStyle.current.copy(
                             textAlign =
@@ -246,8 +245,7 @@ private fun ImeSwitcherButton(viewModel: PasswordBouncerViewModel, color: Color)
  */
 @Composable
 private fun RequestFocus(focusRequester: FocusRequester, viewModel: PasswordBouncerViewModel) {
-    val isTextFieldFocusRequested by
-        viewModel.isTextFieldFocusRequested.collectAsStateWithLifecycle()
+    val isTextFieldFocusRequested = viewModel.isTextFieldFocusRequested
     LaunchedEffect(isTextFieldFocusRequested) {
         if (isTextFieldFocusRequested) {
             focusRequester.requestFocus()

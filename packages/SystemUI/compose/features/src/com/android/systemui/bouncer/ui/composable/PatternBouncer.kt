@@ -110,7 +110,6 @@ fun PatternBouncer(
     // The dots selected so far, if the user is currently dragging.
     val selectedDots: List<PatternDotViewModel> by
         viewModel.selectedDots.collectAsStateWithLifecycle()
-    val isInputEnabled: Boolean by viewModel.isInputEnabled.collectAsStateWithLifecycle()
     val isAnimationEnabled: Boolean by viewModel.isPatternVisible.collectAsStateWithLifecycle()
 
     // Map of animatables for the scale of each dot, keyed by dot.
@@ -241,7 +240,7 @@ fun PatternBouncer(
                     liveRegion = LiveRegionMode.Assertive
                     contentDescription = viewModel.patternAreaContentDescription
                 }
-                .thenIf(isInputEnabled) {
+                .thenIf(viewModel.isInputEnabled()) {
                     Modifier.pointerInput(
                         gridCoordinates,
                         scale,

@@ -32,7 +32,6 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.testKosmos
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -50,7 +49,7 @@ class AuthMethodBouncerViewModelTest : SysuiTestCase() {
     private val authInteractionProperties = AuthInteractionProperties()
     private val underTest =
         kosmos.pinBouncerViewModelFactory.create(
-            isInputEnabled = MutableStateFlow(true),
+            isInputEnabled = { true },
             onIntentionalUserInput = {},
             authenticationMethod = AuthenticationMethodModel.Pin,
             bouncerHapticPlayer = bouncerHapticPlayer,

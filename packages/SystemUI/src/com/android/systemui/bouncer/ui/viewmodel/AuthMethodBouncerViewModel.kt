@@ -28,7 +28,6 @@ import com.android.systemui.bouncer.ui.helper.BouncerHapticPlayer
 import com.android.systemui.lifecycle.HydratedActivatable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 
@@ -41,7 +40,7 @@ sealed class AuthMethodBouncerViewModel(
      * If `false`, user input should be completely ignored in the UI as the user is "locked out" of
      * being able to attempt to unlock the device.
      */
-    val isInputEnabled: StateFlow<Boolean>,
+    val isInputEnabled: () -> Boolean,
 
     /** Name to use for performance tracing purposes. */
     val traceName: String,
@@ -67,7 +66,7 @@ sealed class AuthMethodBouncerViewModel(
     @get:StringRes abstract val lockoutMessageId: Int
 
     /** This will be true if an authentication attempt was successful. */
-    protected var wasSuccessfullyAuthenticated = false
+    protected var wasSuccessfullyAuthenticated: Boolean by mutableStateOf(false)
 
     /**
      * Whether the authentication method is ready to be invoked.
@@ -92,7 +91,7 @@ sealed class AuthMethodBouncerViewModel(
     override suspend fun onActivated(): Nothing {
         try {
             authenticationRequests.receiveAsFlow().collectLatest { request ->
-                if (!isInputEnabled.value) {
+                if (!isInputEnabled()) {
                     return@collectLatest
                 }
 

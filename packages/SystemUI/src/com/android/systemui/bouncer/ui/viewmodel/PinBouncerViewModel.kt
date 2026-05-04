@@ -24,6 +24,8 @@ import android.view.KeyEvent.KEYCODE_NUMPAD_0
 import android.view.KeyEvent.KEYCODE_NUMPAD_9
 import android.view.KeyEvent.isConfirmKey
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import com.android.app.tracing.coroutines.launchTraced as launch
@@ -59,7 +61,7 @@ constructor(
     private val simBouncerInteractor: SimBouncerInteractor,
     keyguardKeyboardInteractor: KeyguardKeyboardInteractor,
     @Assisted bouncerHapticPlayer: BouncerHapticPlayer,
-    @Assisted isInputEnabled: StateFlow<Boolean>,
+    @Assisted isInputEnabled: () -> Boolean,
     @Assisted private val onIntentionalUserInput: () -> Unit,
     @Assisted override val authenticationMethod: AuthenticationMethodModel,
 ) :
@@ -96,15 +98,12 @@ constructor(
     /** The length of the PIN for which we should show a hint. */
     val hintedPinLength: StateFlow<Int?> = _hintedPinLength.asStateFlow()
 
-    // If `true`, some element of PinBouncer currently has keyboard focus.
-    private val _isFocused = MutableStateFlow<Boolean>(false)
-
-    // The initial value is true if input is enabled, so PinBouncer requests keyboard focus when it
-    // appears.
-    private val _isFocusRequested = MutableStateFlow(isInputEnabled.value)
+    /** If `true`, some element of PinBouncer currently has keyboard focus. */
+    private var isFocused: Boolean by mutableStateOf(false)
 
     /** Whether the PinBouncer UI should request keyboard focus. */
-    val isFocusRequested = _isFocusRequested.asStateFlow()
+    val isFocusRequested: Boolean
+        get() = isInputEnabled() && !isFocused && !wasSuccessfullyAuthenticated
 
     /** Appearance of the backspace button. */
     val backspaceButtonAppearance: ActionButtonAppearance by
@@ -168,14 +167,6 @@ constructor(
                 interactor.isPinEnhancedPrivacyEnabled
                     .map { !it }
                     .collect { _isDigitButtonAnimationEnabled.value = it }
-            }
-            launch {
-                // This re-requests focus when input becomes re-enabled, or if focus gets lost, e.g.
-                // due to b/453871684.
-                combine(isInputEnabled, _isFocused) { hasInput, isFocused ->
-                        hasInput && !isFocused && !wasSuccessfullyAuthenticated
-                    }
-                    .collect { _isFocusRequested.value = it }
             }
             awaitCancellation()
         }
@@ -315,13 +306,13 @@ constructor(
      * @param isFocused `true` means that that any element of PinBouncer has keyboard focus.
      */
     fun onFocusChanged(isFocused: Boolean) {
-        _isFocused.value = isFocused
+        this.isFocused = isFocused
     }
 
     @AssistedFactory
     interface Factory {
         fun create(
-            isInputEnabled: StateFlow<Boolean>,
+            isInputEnabled: () -> Boolean,
             onIntentionalUserInput: () -> Unit,
             authenticationMethod: AuthenticationMethodModel,
             bouncerHapticPlayer: BouncerHapticPlayer,
