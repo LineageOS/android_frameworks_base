@@ -108,7 +108,6 @@ public final class NotificationAttentionHelper {
             "debug.notification.interruptiveness", false);
 
     private static final float DEFAULT_VOLUME = 1.0f;
-    // TODO (b/291899544): remove for release
     private static final int DEFAULT_NOTIFICATION_COOLDOWN_ENABLED = 1;
     private static final int DEFAULT_NOTIFICATION_COOLDOWN_ENABLED_FOR_WORK = 1;
     private static final int DEFAULT_NOTIFICATION_COOLDOWN_ALL = 1;
@@ -275,11 +274,8 @@ public final class NotificationAttentionHelper {
                 .build();
         mInCallNotificationVolume = resources.getFloat(R.dimen.config_inCallNotificationVolume);
 
-        if (Flags.politeNotifications()) {
-            mStrategy = createPolitenessStrategy();
-        } else {
-            mStrategy = null;
-        }
+        mStrategy = createPolitenessStrategy();
+
 
         mSettingsObserver = new SettingsObserver();
         loadUserSettings();
@@ -373,18 +369,16 @@ public final class NotificationAttentionHelper {
                             UserHandle.USER_ALL);
         }
 
-        if (Flags.politeNotifications()) {
-            mCurrentWorkProfileId = getManagedProfileId(ActivityManager.getCurrentUser());
-            mContext.getContentResolver().registerContentObserver(
-                    SettingsObserver.NOTIFICATION_COOLDOWN_ENABLED_URI, false, mSettingsObserver,
-                    UserHandle.USER_ALL);
-            mContext.getContentResolver().registerContentObserver(
-                    SettingsObserver.NOTIFICATION_COOLDOWN_ALL_URI, false, mSettingsObserver,
-                    UserHandle.USER_ALL);
-            mContext.getContentResolver().registerContentObserver(
-                    SettingsObserver.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI, false,
-                    mSettingsObserver, UserHandle.USER_ALL);
-        }
+        mCurrentWorkProfileId = getManagedProfileId(ActivityManager.getCurrentUser());
+        mContext.getContentResolver().registerContentObserver(
+                SettingsObserver.NOTIFICATION_COOLDOWN_ENABLED_URI, false, mSettingsObserver,
+                UserHandle.USER_ALL);
+        mContext.getContentResolver().registerContentObserver(
+                SettingsObserver.NOTIFICATION_COOLDOWN_ALL_URI, false, mSettingsObserver,
+                UserHandle.USER_ALL);
+        mContext.getContentResolver().registerContentObserver(
+                SettingsObserver.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI, false,
+                mSettingsObserver, UserHandle.USER_ALL);
     }
 
     private void loadUserSettings() {
@@ -397,38 +391,36 @@ public final class NotificationAttentionHelper {
             }
         }
 
-        if (Flags.politeNotifications()) {
-            try {
-                mCurrentWorkProfileId = getManagedProfileId(ActivityManager.getCurrentUser());
+        try {
+            mCurrentWorkProfileId = getManagedProfileId(ActivityManager.getCurrentUser());
 
-                mNotificationCooldownEnabled =
+            mNotificationCooldownEnabled =
                     Settings.System.getIntForUser(mContext.getContentResolver(),
-                        Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
-                        DEFAULT_NOTIFICATION_COOLDOWN_ENABLED, UserHandle.USER_CURRENT) != 0;
-                if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
-                    mNotificationCooldownForWorkEnabled = Settings.System.getIntForUser(
+                            Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
+                            DEFAULT_NOTIFICATION_COOLDOWN_ENABLED, UserHandle.USER_CURRENT) != 0;
+            if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
+                mNotificationCooldownForWorkEnabled = Settings.System.getIntForUser(
                         mContext.getContentResolver(),
                         Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
                         DEFAULT_NOTIFICATION_COOLDOWN_ENABLED_FOR_WORK, mCurrentWorkProfileId)
                         != 0;
-                } else {
-                    mNotificationCooldownForWorkEnabled = false;
-                }
-                mNotificationCooldownApplyToAll = Settings.System.getIntForUser(
+            } else {
+                mNotificationCooldownForWorkEnabled = false;
+            }
+            mNotificationCooldownApplyToAll = Settings.System.getIntForUser(
                     mContext.getContentResolver(),
                     Settings.System.NOTIFICATION_COOLDOWN_ALL, DEFAULT_NOTIFICATION_COOLDOWN_ALL,
                     UserHandle.USER_CURRENT) != 0;
-                mStrategy.setApplyCooldownPerPackage(mNotificationCooldownApplyToAll);
-                if (Flags.vibrateWhileUnlocked()) {
-                    mNotificationCooldownVibrateUnlocked = Settings.System.getIntForUser(
+            mStrategy.setApplyCooldownPerPackage(mNotificationCooldownApplyToAll);
+            if (Flags.vibrateWhileUnlocked()) {
+                mNotificationCooldownVibrateUnlocked = Settings.System.getIntForUser(
                         mContext.getContentResolver(),
                         Settings.System.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED,
                         DEFAULT_NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED,
                         UserHandle.USER_CURRENT) != 0;
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to read Settings: " + e);
             }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to read Settings: " + e);
         }
 
         if (favoritesIncomingCallLights()) {
@@ -667,17 +659,14 @@ public final class NotificationAttentionHelper {
                     getPolitenessState(record), shouldMuteReason);
         }
 
-        if (Flags.politeNotifications()) {
-            // Update last alert time
-            if (buzz || beep) {
-                mStrategy.setLastNotificationUpdateTimeMs(record, System.currentTimeMillis());
-            }
-
-            record.setAudiblyAlerted((buzz || beep)
-                    && getPolitenessState(record) != PolitenessStrategy.POLITE_STATE_MUTED);
-        } else {
-            record.setAudiblyAlerted(buzz || beep);
+        // Update last alert time
+        if (buzz || beep) {
+            mStrategy.setLastNotificationUpdateTimeMs(record, System.currentTimeMillis());
         }
+
+        record.setAudiblyAlerted((buzz || beep)
+                && getPolitenessState(record) != PolitenessStrategy.POLITE_STATE_MUTED);
+
         return buzzBeepBlinkLoggingCode;
     }
 
@@ -842,11 +831,6 @@ public final class NotificationAttentionHelper {
     }
 
     private boolean isPoliteNotificationFeatureEnabled(final NotificationRecord record) {
-        // Check feature flag
-        if (!Flags.politeNotifications()) {
-            return false;
-        }
-
         // The user can enable/disable notifications cooldown from the Settings app
         if (!mNotificationCooldownEnabled) {
             return false;
@@ -1974,41 +1958,39 @@ public final class NotificationAttentionHelper {
                     updateLightsLocked();
                 }
             }
-            if (Flags.politeNotifications()) {
-                if (NOTIFICATION_COOLDOWN_ENABLED_URI.equals(uri)) {
-                    mNotificationCooldownEnabled = Settings.System.getIntForUser(
+            if (NOTIFICATION_COOLDOWN_ENABLED_URI.equals(uri)) {
+                mNotificationCooldownEnabled = Settings.System.getIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
+                        DEFAULT_NOTIFICATION_COOLDOWN_ENABLED,
+                        UserHandle.USER_CURRENT) != 0;
+
+                if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
+                    mNotificationCooldownForWorkEnabled = Settings.System.getIntForUser(
                             mContext.getContentResolver(),
                             Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
-                            DEFAULT_NOTIFICATION_COOLDOWN_ENABLED,
-                            UserHandle.USER_CURRENT) != 0;
-
-                    if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
-                        mNotificationCooldownForWorkEnabled = Settings.System.getIntForUser(
-                                mContext.getContentResolver(),
-                                Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
-                                DEFAULT_NOTIFICATION_COOLDOWN_ENABLED_FOR_WORK,
-                                mCurrentWorkProfileId)
-                                != 0;
-                    } else {
-                        mNotificationCooldownForWorkEnabled = false;
-                    }
-                }
-                if (NOTIFICATION_COOLDOWN_ALL_URI.equals(uri)) {
-                    mNotificationCooldownApplyToAll = Settings.System.getIntForUser(
-                            mContext.getContentResolver(),
-                            Settings.System.NOTIFICATION_COOLDOWN_ALL,
-                            DEFAULT_NOTIFICATION_COOLDOWN_ALL, UserHandle.USER_CURRENT)
+                            DEFAULT_NOTIFICATION_COOLDOWN_ENABLED_FOR_WORK,
+                            mCurrentWorkProfileId)
                             != 0;
-                    mStrategy.setApplyCooldownPerPackage(mNotificationCooldownApplyToAll);
+                } else {
+                    mNotificationCooldownForWorkEnabled = false;
                 }
-                if (Flags.vibrateWhileUnlocked()) {
-                    if (NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI.equals(uri)) {
-                        mNotificationCooldownVibrateUnlocked = Settings.System.getIntForUser(
+            }
+            if (NOTIFICATION_COOLDOWN_ALL_URI.equals(uri)) {
+                mNotificationCooldownApplyToAll = Settings.System.getIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.System.NOTIFICATION_COOLDOWN_ALL,
+                        DEFAULT_NOTIFICATION_COOLDOWN_ALL, UserHandle.USER_CURRENT)
+                        != 0;
+                mStrategy.setApplyCooldownPerPackage(mNotificationCooldownApplyToAll);
+            }
+            if (Flags.vibrateWhileUnlocked()) {
+                if (NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI.equals(uri)) {
+                    mNotificationCooldownVibrateUnlocked = Settings.System.getIntForUser(
                             mContext.getContentResolver(),
                             Settings.System.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED,
                             DEFAULT_NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED,
                             UserHandle.USER_CURRENT) != 0;
-                    }
                 }
             }
         }

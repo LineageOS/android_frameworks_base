@@ -4339,9 +4339,7 @@ public class NotificationManagerService extends SystemService {
                 getRealUserId(r.getSbn().getUserId()),
                 UsageEvents.Event.USER_INTERACTION);
 
-        if (Flags.politeNotifications()) {
-            mAttentionHelper.onUserInteraction(r);
-        }
+        mAttentionHelper.onUserInteraction(r);
     }
 
     private int getRealUserId(int userId) {
