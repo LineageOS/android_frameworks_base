@@ -77,12 +77,10 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     fun onShown() =
         kosmos.runTest {
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            val selectedDots by collectLastValue(underTest.selectedDots)
-            val currentDot by collectLastValue(underTest.currentDot)
             lockDeviceAndOpenPatternBouncer()
 
-            assertThat(selectedDots).isEmpty()
-            assertThat(currentDot).isNull()
+            assertThat(underTest.selectedDots).isEmpty()
+            assertThat(underTest.currentDot).isNull()
             assertThat(currentOverlays).contains(Overlays.Bouncer)
             assertThat(underTest.authenticationMethod).isEqualTo(AuthenticationMethodModel.Pattern)
         }
@@ -91,8 +89,6 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     fun onDragStart() =
         kosmos.runTest {
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            val selectedDots by collectLastValue(underTest.selectedDots)
-            val currentDot by collectLastValue(underTest.currentDot)
             lockDeviceAndOpenPatternBouncer()
 
             verify(onIntentionalUserInputMock, never()).invoke()
@@ -100,8 +96,8 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
             underTest.onDragStart(Offset(0f, 0f))
 
             verify(onIntentionalUserInputMock, times(1)).invoke()
-            assertThat(selectedDots).isEmpty()
-            assertThat(currentDot).isNull()
+            assertThat(underTest.selectedDots).isEmpty()
+            assertThat(underTest.currentDot).isNull()
             assertThat(currentOverlays).contains(Overlays.Bouncer)
         }
 
@@ -109,22 +105,20 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     fun onDragEnd_whenCorrect() =
         kosmos.runTest {
             val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
-            val selectedDots by collectLastValue(underTest.selectedDots)
-            val currentDot by collectLastValue(underTest.currentDot)
             lockDeviceAndOpenPatternBouncer()
             underTest.onDragStart(Offset(0f, 0f))
-            assertThat(currentDot).isNull()
+            assertThat(underTest.currentDot).isNull()
             CORRECT_PATTERN.forEachIndexed { index, coordinate ->
                 dragToCoordinate(coordinate)
                 assertWithMessage("Wrong selected dots for index $index")
-                    .that(selectedDots)
+                    .that(underTest.selectedDots)
                     .isEqualTo(
                         CORRECT_PATTERN.subList(0, index + 1).map {
                             PatternDotViewModel(x = it.x, y = it.y)
                         }
                     )
                 assertWithMessage("Wrong current dot for index $index")
-                    .that(currentDot)
+                    .that(underTest.currentDot)
                     .isEqualTo(
                         PatternDotViewModel(
                             x = CORRECT_PATTERN.subList(0, index + 1).last().x,
@@ -142,23 +136,20 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     fun onDragEnd_whenWrong() =
         kosmos.runTest {
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            val selectedDots by collectLastValue(underTest.selectedDots)
-            val currentDot by collectLastValue(underTest.currentDot)
             lockDeviceAndOpenPatternBouncer()
             underTest.onDragStart(Offset(0f, 0f))
             CORRECT_PATTERN.subList(0, 3).forEach { coordinate -> dragToCoordinate(coordinate) }
 
             underTest.onDragEnd()
 
-            assertThat(selectedDots).isEmpty()
-            assertThat(currentDot).isNull()
+            assertThat(underTest.selectedDots).isEmpty()
+            assertThat(underTest.currentDot).isNull()
             assertThat(currentOverlays).contains(Overlays.Bouncer)
         }
 
     @Test
     fun onDrag_shouldIncludeDotsThatWereSkippedOverAlongTheSameRow() =
         kosmos.runTest {
-            val selectedDots by collectLastValue(underTest.selectedDots)
             lockDeviceAndOpenPatternBouncer()
 
             /*
@@ -171,7 +162,7 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
             // Select (0,0), Skip over (1,0) and select (2,0)
             dragOverCoordinates(Point(0, 0), Point(2, 0))
 
-            assertThat(selectedDots)
+            assertThat(underTest.selectedDots)
                 .isEqualTo(
                     listOf(
                         PatternDotViewModel(0, 0),
@@ -184,7 +175,6 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun onDrag_shouldIncludeDotsThatWereSkippedOverAlongTheSameColumn() =
         kosmos.runTest {
-            val selectedDots by collectLastValue(underTest.selectedDots)
             lockDeviceAndOpenPatternBouncer()
 
             /*
@@ -197,7 +187,7 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
             // Select (1,0), Skip over (1,1) and select (1, 2)
             dragOverCoordinates(Point(1, 0), Point(1, 2))
 
-            assertThat(selectedDots)
+            assertThat(underTest.selectedDots)
                 .isEqualTo(
                     listOf(
                         PatternDotViewModel(1, 0),
@@ -210,7 +200,6 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun onDrag_shouldIncludeDotsThatWereSkippedOverAlongTheDiagonal() =
         kosmos.runTest {
-            val selectedDots by collectLastValue(underTest.selectedDots)
             lockDeviceAndOpenPatternBouncer()
 
             /*
@@ -225,7 +214,7 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
              */
             dragOverCoordinates(Point(2, 0), Point(0, 2))
 
-            assertThat(selectedDots)
+            assertThat(underTest.selectedDots)
                 .isEqualTo(
                     listOf(
                         PatternDotViewModel(2, 0),
@@ -238,7 +227,6 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun onDrag_shouldNotIncludeDotIfItIsNotOnTheLine() =
         kosmos.runTest {
-            val selectedDots by collectLastValue(underTest.selectedDots)
             lockDeviceAndOpenPatternBouncer()
 
             /*
@@ -252,7 +240,7 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
              */
             dragOverCoordinates(Point(0, 0), Point(1, 0), Point(2, 0), Point(0, 1))
 
-            assertThat(selectedDots)
+            assertThat(underTest.selectedDots)
                 .isEqualTo(
                     listOf(
                         PatternDotViewModel(0, 0),
@@ -266,7 +254,6 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun onDrag_shouldNotIncludeSkippedOverDotsIfTheyAreAlreadySelected() =
         kosmos.runTest {
-            val selectedDots by collectLastValue(underTest.selectedDots)
             lockDeviceAndOpenPatternBouncer()
 
             /*
@@ -280,7 +267,7 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
              */
             dragOverCoordinates(Point(1, 0), Point(1, 1), Point(0, 0), Point(2, 0))
 
-            assertThat(selectedDots)
+            assertThat(underTest.selectedDots)
                 .isEqualTo(
                     listOf(
                         PatternDotViewModel(1, 0),
@@ -289,6 +276,40 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
                         PatternDotViewModel(2, 0),
                     )
                 )
+        }
+
+    @Test
+    fun onDrag_withOffsets_shouldDetectDotsCorrectly() =
+        kosmos.runTest {
+            lockDeviceAndOpenPatternBouncer()
+
+            val horizontalOffset = 10f
+            val verticalOffset = 20f
+
+            underTest.onDragStart(Offset(0f, 0f))
+
+            // Touch first dot (0,0) with offset
+            underTest.onDrag(
+                xPx = dotSize * 0 + 15f + horizontalOffset,
+                yPx = dotSize * 0 + 15f + verticalOffset,
+                containerSizePx = containerSize,
+                horizontalOffsetPx = horizontalOffset,
+                verticalOffsetPx = verticalOffset,
+            )
+
+            assertThat(underTest.selectedDots).isEqualTo(listOf(PatternDotViewModel(0, 0)))
+
+            // Touch second dot (1,1) with offset
+            underTest.onDrag(
+                xPx = dotSize * 1 + 15f + horizontalOffset,
+                yPx = dotSize * 1 + 15f + verticalOffset,
+                containerSizePx = containerSize,
+                horizontalOffsetPx = horizontalOffset,
+                verticalOffsetPx = verticalOffset,
+            )
+
+            assertThat(underTest.selectedDots)
+                .isEqualTo(listOf(PatternDotViewModel(0, 0), PatternDotViewModel(1, 1)))
         }
 
     @Test
@@ -321,15 +342,13 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
     fun onDragEnd_correctAfterWrong() =
         kosmos.runTest {
             val authResult by collectLastValue(authenticationInteractor.onAuthenticationResult)
-            val selectedDots by collectLastValue(underTest.selectedDots)
-            val currentDot by collectLastValue(underTest.currentDot)
             lockDeviceAndOpenPatternBouncer()
 
             underTest.onDragStart(Offset(0f, 0f))
             CORRECT_PATTERN.subList(2, 7).forEach(::dragToCoordinate)
             underTest.onDragEnd()
-            assertThat(selectedDots).isEmpty()
-            assertThat(currentDot).isNull()
+            assertThat(underTest.selectedDots).isEmpty()
+            assertThat(underTest.currentDot).isNull()
             assertThat(authResult).isFalse()
 
             // Enter the correct pattern:
