@@ -752,6 +752,38 @@ public class ActivityStartInterceptorTest {
 
     @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
     @Test
+    public void testDistractingPackage_intercepted_clearsLaunchAdjacentFlag() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        // GIVEN the original intent has FLAG_ACTIVITY_LAUNCH_ADJACENT
+        Intent originalIntent = new Intent();
+        originalIntent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                originalIntent, null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is intercepted
+        assertThat(intercepted).isTrue();
+        // THEN the FLAG_ACTIVITY_LAUNCH_ADJACENT flag is cleared in the original intent
+        assertThat((originalIntent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)).isEqualTo(0);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
     public void testDistractingPackage_hasForegroundActivity_notIntercepted() {
         // GIVEN the package is currently marked as distracting with speedbumps restriction
         when(mPackageManagerInternal.getDistractingPackageRestrictions(
