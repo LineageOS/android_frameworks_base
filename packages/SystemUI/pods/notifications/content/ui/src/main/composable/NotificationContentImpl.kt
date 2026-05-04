@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.android.systemui.notifications.content.ui.composable.component.Expander
+import com.android.systemui.notifications.content.ui.composable.component.LargeIcon
+import com.android.systemui.notifications.content.ui.composable.component.NotificationIcon
 import com.android.systemui.notifications.content.ui.composable.component.TextContent
 import com.android.systemui.notifications.content.ui.composable.component.Title
 import com.android.systemui.notifications.content.ui.composable.component.TopLineText
@@ -32,8 +35,7 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
     @Composable
     override fun Expanded(viewModel: NotificationContentViewModel, modifier: Modifier) {
         NotificationRow(
-            viewModel,
-            expanded = true,
+            startIcon = { NotificationIcon(viewModel.icon) },
             firstLine = {
                 TopLineText(
                     modifier = Modifier.padding(vertical = 2.dp),
@@ -49,7 +51,12 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
             // TODO: b/431222735 - Consider showing the expanded text here when there is no title.
             //  This would require a mechanism for getting the text to wrap around the large icon.
             secondLine = { Title(viewModel.title(expanded = true) ?: "") },
-            modifier.heightIn(max = 358.dp.fontScaled()),
+            endIcon =
+                viewModel.largeIcon?.let {
+                    { LargeIcon(it, maxAspectRatio = viewModel.maxLargeIconAspectRatio) }
+                },
+            endButton = { Expander(expanded = true) },
+            modifier = modifier.heightIn(max = 358.dp.fontScaled()),
         ) {
             viewModel.text(expanded = true)?.let {
                 TextContent(it, maxLines = viewModel.maxContentLines(expanded = true))
@@ -60,8 +67,7 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
     @Composable
     override fun Collapsed(viewModel: NotificationContentViewModel, modifier: Modifier) {
         NotificationRow(
-            viewModel,
-            expanded = false,
+            startIcon = { NotificationIcon(viewModel.icon) },
             firstLine = {
                 TopLineText(
                     modifier = Modifier.padding(vertical = 2.dp),
@@ -80,16 +86,19 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
                     TextContent(it, maxLines = viewModel.maxContentLines(expanded = false))
                 }
             },
-            modifier.heightIn(max = 72.dp.fontScaled()),
+            endIcon =
+                viewModel.largeIcon?.let {
+                    { LargeIcon(it, maxAspectRatio = viewModel.maxLargeIconAspectRatio) }
+                },
+            endButton = { Expander(expanded = false) },
+            modifier = modifier.heightIn(max = 72.dp.fontScaled()),
         )
     }
 
     @Composable
     override fun Preview(viewModel: NotificationContentViewModel, modifier: Modifier) {
         NotificationRow(
-            viewModel,
-            // Previews don't have an expand button.
-            expanded = null,
+            startIcon = { NotificationIcon(viewModel.icon) },
             firstLine = {
                 TopLineText(
                     modifier = Modifier.padding(vertical = 2.dp),
@@ -108,7 +117,13 @@ class NotificationContentImpl @Inject constructor() : NotificationContent {
                     TextContent(it, maxLines = viewModel.maxContentLines(expanded = false))
                 }
             },
-            modifier.heightIn(max = 72.dp.fontScaled()),
+            endIcon =
+                viewModel.largeIcon?.let {
+                    { LargeIcon(it, maxAspectRatio = viewModel.maxLargeIconAspectRatio) }
+                },
+            // Previews don't have an expand button.
+            endButton = null,
+            modifier = modifier.heightIn(max = 72.dp.fontScaled()),
         )
     }
 }
