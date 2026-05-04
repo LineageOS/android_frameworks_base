@@ -32,6 +32,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ImageDecoder;
 import android.graphics.RecordingCanvas;
 import android.graphics.Region;
 import android.net.Uri;
@@ -937,6 +938,103 @@ public class IconTest {
             assertThat(icon1.sameAs(icon2)).isTrue();
         } finally {
             parcel.recycle();
+        }
+    }
+
+    @Test
+    public void testAllocatorHint_parcel() throws Exception {
+        Uri uri = Uri.parse("content://test/image");
+        Icon icon1 = Icon.createWithContentUri(uri);
+        icon1.setAllocatorHint(ImageDecoder.ALLOCATOR_HARDWARE);
+
+        Parcel parcel = Parcel.obtain();
+        try {
+            icon1.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            Icon icon2 = Icon.CREATOR.createFromParcel(parcel);
+
+            assertThat(icon1.sameAs(icon2)).isTrue();
+
+            assertThat(icon2.getAllocatorHint()).isEqualTo(ImageDecoder.ALLOCATOR_HARDWARE);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ICON_ALLOCATOR_HINT)
+    @DisabledOnRavenwood(reason = "HARDWARE bitmaps are not supported on Ravenwood (host)")
+    public void testAllocatorHint_hardwareDecode() throws Exception {
+        File file = new File(mContext.getCacheDir(), "testimage_hardware.png");
+        try {
+            Bitmap bitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+
+            Icon icon = Icon.createWithContentUri(Uri.fromFile(file));
+            icon.setAllocatorHint(ImageDecoder.ALLOCATOR_HARDWARE);
+
+            Drawable drawable = icon.loadDrawable(mContext);
+            assertThat(drawable).isNotNull();
+            assertThat(drawable instanceof BitmapDrawable).isTrue();
+            Bitmap resultBitmap = ((BitmapDrawable) drawable).getBitmap();
+
+            assertThat(resultBitmap.getConfig()).isEqualTo(Bitmap.Config.HARDWARE);
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ICON_ALLOCATOR_HINT)
+    @DisabledOnRavenwood(reason = "HARDWARE bitmaps are not supported on Ravenwood (host)")
+    public void testAllocatorHint_hardwareDecode_flagDisabled() throws Exception {
+        File file = new File(mContext.getCacheDir(), "testimage_hardware_disabled.png");
+        try {
+            Bitmap bitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+
+            Icon icon = Icon.createWithContentUri(Uri.fromFile(file));
+            icon.setAllocatorHint(ImageDecoder.ALLOCATOR_HARDWARE);
+
+            Drawable drawable = icon.loadDrawable(mContext);
+            assertThat(drawable).isNotNull();
+            assertThat(drawable instanceof BitmapDrawable).isTrue();
+            Bitmap resultBitmap = ((BitmapDrawable) drawable).getBitmap();
+
+            assertThat(resultBitmap.getConfig()).isNotEqualTo(Bitmap.Config.HARDWARE);
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ICON_ALLOCATOR_HINT)
+    @DisabledOnRavenwood(reason = "HARDWARE bitmaps are not supported on Ravenwood (host)")
+    public void testAllocatorHint_invalidHintIsIgnored() throws Exception {
+        File file = new File(mContext.getCacheDir(), "testimage_invalid_hint.png");
+        try {
+            Bitmap bitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+
+            Icon icon = Icon.createWithContentUri(Uri.fromFile(file));
+            // 99 is an invalid allocator hint value (valid are 0, 1, 2, 3)
+            icon.setAllocatorHint(99);
+
+            // Should NOT crash and decode successfully by falling back
+            Drawable drawable = icon.loadDrawable(mContext);
+            assertThat(drawable).isNotNull();
+            assertThat(drawable instanceof BitmapDrawable).isTrue();
+            Bitmap resultBitmap = ((BitmapDrawable) drawable).getBitmap();
+
+            assertThat(resultBitmap.getConfig()).isNotEqualTo(Bitmap.Config.HARDWARE);
+        } finally {
+            file.delete();
         }
     }
 
