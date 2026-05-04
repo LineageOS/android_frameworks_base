@@ -23,7 +23,7 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_START_RECEIVER;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UI_VISIBILITY;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_BROADCAST_RECEIVER;
 
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_OOM_ADJ;
+import static com.android.server.am.psc.Constants.DEBUG;
 import static com.android.server.am.psc.Constants.SCHED_GROUP_UNDEFINED;
 
 import android.annotation.ElapsedRealtimeLong;
@@ -858,7 +858,7 @@ public class ProcessStateController {
     @GuardedBy("mLock")
     public void setHasTopUi(@NonNull ProcessRecordInternal proc, boolean hasTopUi) {
         if (proc.getHasTopUi() == hasTopUi) return;
-        if (DEBUG_OOM_ADJ) {
+        if (DEBUG) {
             Slog.d(TAG, "Setting hasTopUi=" + hasTopUi + " for pid=" + proc.getPid());
         }
         proc.setHasTopUi(hasTopUi);
@@ -883,7 +883,7 @@ public class ProcessStateController {
     public void setRunningRemoteAnimation(@NonNull ProcessRecordInternal proc,
             boolean runningRemoteAnimation) {
         if (proc.isRunningRemoteAnimation() == runningRemoteAnimation) return;
-        if (DEBUG_OOM_ADJ) {
+        if (DEBUG) {
             Slog.i(TAG, "Setting runningRemoteAnimation=" + runningRemoteAnimation
                     + " for pid=" + proc.getPid());
         }
