@@ -588,32 +588,62 @@ public class InputMethodService extends AbstractInputMethodService {
     SoftInputWindow mWindow;
     boolean mInitialized;
     boolean mViewsCreated;
-    // IME views visibility.
+
+    /**
+     * Whether the IME window has most recently been requested to be shown ({@code true}) or hidden
+     * ({@code false}).
+     */
     boolean mDecorViewVisible;
+
+    /** The previous state of {@link #mDecorViewVisible} as tracked in {@link #showWindow}. */
     boolean mDecorViewWasVisible;
+
+    /**
+     * Variable tracking whether {@link #showWindow} is in the current call stack in order to
+     * short-circuit recursive calls.
+     */
     boolean mInShowWindow;
-    // IME window visibility.
-    // Use (mDecorViewVisible && mWindowVisible) to check if IME is visible to the user.
+
+    /**
+     * Whether the IME window has most recently been requested to be shown (true) or hidden (false).
+     * This generally mirrors {@link #mDecorViewVisible}, except it is set to {@code true} after and
+     * set to {@code false} before potentially notifying the IME of relevant visibility changes such
+     * as via {@link #onStartInputView}.
+     */
     boolean mWindowVisible;
 
     ViewGroup mFullscreenArea;
     FrameLayout mExtractFrame;
     FrameLayout mCandidatesFrame;
     FrameLayout mInputFrame;
-    
+
     IBinder mToken;
-    
+
     InputBinding mInputBinding;
     InputConnection mInputConnection;
+
+    /**
+     * Whether input is started, i.e. {@link #mStartedInputConnection} and {@link #mInputEditorInfo}
+     * are valid.
+     */
     boolean mInputStarted;
+
     boolean mInputViewStarted;
     boolean mCandidatesViewStarted;
     InputConnection mStartedInputConnection;
     EditorInfo mInputEditorInfo;
 
     int mShowInputFlags;
+
+    /** Whether the IME window has most recently been successfully requested to be shown. */
     boolean mShowInputRequested;
+
+    /**
+     * The previous value of {@link #mShowInputRequested} as tracked in {@link
+     * #updateFullscreenMode}.
+     */
     boolean mLastShowInputRequested;
+
     int mCandidatesVisibility;
     CompletionInfo[] mCurCompletions;
 
@@ -629,10 +659,17 @@ public class InputMethodService extends AbstractInputMethodService {
     View mExtractAction;
     ExtractedText mExtractedText;
     int mExtractedToken;
-    
+
     View mInputView;
+
+    /**
+     * Whether {@link #mInputFrame} is set as visible. Notably, this can diverge from {@link
+     * #mDecorViewVisible}; for instance, under the default logic of
+     * {@link #onEvaluateInputViewShown}, it always stays {@code false} when a physical keyboard is
+     * connected.
+     */
     boolean mIsInputViewShown;
-    
+
     int mStatusIcon;
 
     /** Latest reported value of back disposition mode. */
@@ -2362,9 +2399,7 @@ public class InputMethodService extends AbstractInputMethodService {
      * Re-evaluate whether the soft input area should currently be shown, and
      * update its UI if this has changed since the last time it
      * was evaluated.  This will call {@link #onEvaluateInputViewShown()} to
-     * determine whether the input view should currently be shown.  You
-     * can use {@link #isInputViewShown()} to determine if the input view
-     * is currently shown.
+     * determine whether the input view should currently be shown.
      */
     public void updateInputViewShown() {
         boolean isShown = mShowInputRequested && onEvaluateInputViewShown();
@@ -2380,18 +2415,19 @@ public class InputMethodService extends AbstractInputMethodService {
             }
         }
     }
-    
+
     /**
-     * Returns true if we have been asked to show our input view.
+     * Returns whether the window is currently requested to be shown with the input area
+     * <em>and</em> can currently be shown. Note that the returned value does not reflect the
+     * window's <em>actual</em> visibility.
      */
     public boolean isShowInputRequested() {
         return mShowInputRequested;
     }
 
     /**
-     * Return whether the soft input view is <em>currently</em> shown to the
-     * user.  This is the state that was last determined and
-     * applied by {@link #updateInputViewShown()}.
+     * Returns whether the window is currently requested to be shown. Note that despite the method's
+     * name, the returned value does not reflect the window's <em>actual</em> visibility.
      */
     public boolean isInputViewShown() {
         return mDecorViewVisible;
