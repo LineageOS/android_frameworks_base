@@ -18,6 +18,7 @@ package com.android.wm.shell.pip2.animation;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
@@ -29,18 +30,21 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableLooper;
 import android.view.Surface;
 import android.view.SurfaceControl;
+import android.view.animation.LinearInterpolator;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.wm.shell.Flags;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTarget;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -83,6 +87,8 @@ public class PipExpandAnimatorTest {
 
     @Mock private Runnable mMockEndCallback;
 
+    @Mock private TaskLayerPropertyHandoverTarget mMockHandoverTarget;
+
     private PipExpandAnimator mPipExpandAnimator;
     private Rect mBaseBounds;
     private Rect mStartBounds;
@@ -117,6 +123,8 @@ public class PipExpandAnimatorTest {
                 mPipSurfaceTransactionHelper);
         when(mPipSurfaceTransactionHelper.round(any(), any(), anyBoolean())).thenReturn(
                 mPipSurfaceTransactionHelper);
+        when(mPipSurfaceTransactionHelper.round(any(), any(), anyFloat(), anyFloat())).thenReturn(
+                mPipSurfaceTransactionHelper);
 
         mTestLeash = new SurfaceControl.Builder()
                 .setContainerLayer()
@@ -135,7 +143,7 @@ public class PipExpandAnimatorTest {
                 mPipSurfaceTransactionHelper, mTestLeash,
                 mMockStartTransaction, mMockFinishTransaction,
                 mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
-                mRotation, false /* isPipInDesktopMode */);
+                mRotation, mMockHandoverTarget, false /* isPipInDesktopMode */);
         mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
 
         mPipExpandAnimator.setAnimationStartCallback(mMockStartCallback);
@@ -159,7 +167,7 @@ public class PipExpandAnimatorTest {
                 mPipSurfaceTransactionHelper, mTestLeash,
                 mMockStartTransaction, mMockFinishTransaction,
                 mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
-                mRotation, false /* isPipInDesktopMode */);
+                mRotation, mMockHandoverTarget, false /* isPipInDesktopMode */);
         mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
 
         mPipExpandAnimator.setAnimationStartCallback(mMockStartCallback);
@@ -184,7 +192,7 @@ public class PipExpandAnimatorTest {
                 mPipSurfaceTransactionHelper, mTestLeash,
                 mMockStartTransaction, mMockFinishTransaction,
                 mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
-                mRotation, false /* isPipInDesktopMode */);
+                mRotation, mMockHandoverTarget, false /* isPipInDesktopMode */);
         mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
 
         mPipExpandAnimator.setAnimationStartCallback(mMockStartCallback);
@@ -213,7 +221,7 @@ public class PipExpandAnimatorTest {
                 mPipSurfaceTransactionHelper, mTestLeash,
                 mMockStartTransaction, mMockFinishTransaction,
                 mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
-                mRotation, false /* isPipInDesktopMode */);
+                mRotation, mMockHandoverTarget, false /* isPipInDesktopMode */);
         mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
 
         mPipExpandAnimator.setAnimationStartCallback(mMockStartCallback);
@@ -239,7 +247,7 @@ public class PipExpandAnimatorTest {
                 mPipSurfaceTransactionHelper, mTestLeash,
                 mMockStartTransaction, mMockFinishTransaction,
                 mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
-                mRotation, false /* isPipInDesktopMode */);
+                mRotation, mMockHandoverTarget, false /* isPipInDesktopMode */);
         mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
 
         mPipExpandAnimator.setAnimationStartCallback(mMockStartCallback);
@@ -265,7 +273,7 @@ public class PipExpandAnimatorTest {
                 mPipSurfaceTransactionHelper, mTestLeash,
                 mMockStartTransaction, mMockFinishTransaction,
                 mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
-                mRotation, false /* isPipInDesktopMode */);
+                mRotation, mMockHandoverTarget, false /* isPipInDesktopMode */);
         mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
 
         mPipExpandAnimator.setAnimationStartCallback(mMockStartCallback);
@@ -291,7 +299,34 @@ public class PipExpandAnimatorTest {
     }
 
     @Test
-    public void onAnimationEnd_expandInDesktopMode_setRoundedCorners() {
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void onAnimationUpdate_expandInDesktopMode_setRoundedCornersWithFraction() {
+        float targetRadius = 20f;
+        when(mMockHandoverTarget.getTargetCornerRadius()).thenReturn(targetRadius);
+
+        mRotation = Surface.ROTATION_0;
+        mBaseBounds = new Rect(0, 0, 1_000, 2_000);
+        mStartBounds = new Rect(500, 1_000, 1_000, 2_000);
+        mEndBounds = new Rect(mBaseBounds);
+        mPipExpandAnimator = new PipExpandAnimator(mMockContext,
+                mPipSurfaceTransactionHelper, mTestLeash,
+                mMockStartTransaction, mMockFinishTransaction,
+                mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
+                mRotation, mMockHandoverTarget, true /* isPipInDesktopMode */);
+        mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mPipExpandAnimator.setInterpolator(new LinearInterpolator());
+            mPipExpandAnimator.setCurrentFraction(0.5f);
+        });
+
+        verify(mPipSurfaceTransactionHelper, atLeastOnce())
+                .round(eq(mMockTransaction), eq(mTestLeash), eq(targetRadius), eq(0.5f));
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void onAnimationEnd_expandInDesktopMode_keepDesktopModeRoundedCorners() {
         mRotation = Surface.ROTATION_0;
         mBaseBounds = new Rect(200, 200, 1_000, 2_000);
         mStartBounds = new Rect(500, 1_000, 1_000, 2_000);
@@ -300,7 +335,7 @@ public class PipExpandAnimatorTest {
                 mPipSurfaceTransactionHelper, mTestLeash,
                 mMockStartTransaction, mMockFinishTransaction,
                 mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
-                mRotation, true /* isPipInDesktopMode */);
+                mRotation, mMockHandoverTarget, true /* isPipInDesktopMode */);
         mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
 
         mPipExpandAnimator.setAnimationStartCallback(mMockStartCallback);
@@ -313,17 +348,40 @@ public class PipExpandAnimatorTest {
         });
 
 
-        verify(mMockFinishTransaction).setScale(eq(mTestLeash), eq(1.0f), eq(1.0f));
-        verify(mMockFinishTransaction).setPosition(eq(mTestLeash), eq((float) mEndBounds.left),
-                eq((float) mEndBounds.top));
-        Rect offsetBounds = new Rect(0, 0, 1_000 - 200, 2_000 - 200);
-        verify(mMockFinishTransaction).setCrop(eq(mTestLeash), eq(offsetBounds));
-
         verify(mPipSurfaceTransactionHelper, atLeastOnce())
                 .round(eq(mMockTransaction), eq(mTestLeash), eq(true));
         verify(mPipSurfaceTransactionHelper, atLeastOnce())
-                .shadow(eq(mMockTransaction), eq(mTestLeash), eq(false));
-        verify(mPipSurfaceTransactionHelper, atLeastOnce())
                 .round(eq(mMockFinishTransaction), eq(mTestLeash), eq(true));
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void onAnimationEnd_expandInDesktopMode_setRoundedCorners() {
+        float targetRadius = 20f;
+        when(mMockHandoverTarget.getTargetCornerRadius()).thenReturn(targetRadius);
+
+        mRotation = Surface.ROTATION_0;
+        mBaseBounds = new Rect(200, 200, 1_000, 2_000);
+        mStartBounds = new Rect(500, 1_000, 1_000, 2_000);
+        mEndBounds = new Rect(mBaseBounds);
+        mPipExpandAnimator = new PipExpandAnimator(mMockContext,
+                mPipSurfaceTransactionHelper, mTestLeash,
+                mMockStartTransaction, mMockFinishTransaction,
+                mBaseBounds, mStartBounds, mEndBounds, mSourceRectHint,
+                mRotation, mMockHandoverTarget, true /* isPipInDesktopMode */);
+        mPipExpandAnimator.setSurfaceControlTransactionFactory(mMockFactory);
+
+        mPipExpandAnimator.setAnimationStartCallback(mMockStartCallback);
+        mPipExpandAnimator.setAnimationEndCallback(mMockEndCallback);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mPipExpandAnimator.start();
+            clearInvocations(mMockTransaction);
+            clearInvocations(mMockFinishTransaction);
+            mPipExpandAnimator.end();
+        });
+
+        verify(mPipSurfaceTransactionHelper, atLeastOnce())
+                .round(eq(mMockFinishTransaction), eq(mTestLeash), eq(targetRadius), eq(1.0f));
+        verify(mMockHandoverTarget).setTaskCornerRadiusAndHandOver(eq(mMockFinishTransaction));
     }
 }

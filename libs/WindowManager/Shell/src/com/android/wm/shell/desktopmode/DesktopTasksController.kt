@@ -195,6 +195,7 @@ import com.android.wm.shell.transition.Transitions.TransitionHandler
 import com.android.wm.shell.windowdecor.MoveToDesktopAnimator
 import com.android.wm.shell.windowdecor.OnTaskRepositionAnimationListener
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTargetById
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isMultiWindow
@@ -386,6 +387,10 @@ class DesktopTasksController(
     private val deskDeactivationFromOverviewScheduler =
         DeskDeactivationFromOverviewScheduler(shellController, this, displayController)
 
+    // The interface used to obtain the layer property handover target for a desktop task
+    lateinit var taskLayerPropertyHandoverTargetById: TaskLayerPropertyHandoverTargetById
+        private set
+
     init {
         if (desktopState.canEnterDesktopMode) {
             shellInit.addInitCallback({ onInit() }, this)
@@ -450,6 +455,12 @@ class DesktopTasksController(
             desktopImmersiveController.ifPresent { it.onTaskResizeAnimationListener = listener }
         }
         desktopFullscreenRequestHandler.onTaskResizeAnimationListener = listener
+    }
+
+    fun setTaskLayerPropertyHandoverTargetById(
+        targetLayerPropertyHandoverTargetById: TaskLayerPropertyHandoverTargetById
+    ) {
+        taskLayerPropertyHandoverTargetById = targetLayerPropertyHandoverTargetById
     }
 
     fun setOnTaskRepositionAnimationListener(listener: OnTaskRepositionAnimationListener) {

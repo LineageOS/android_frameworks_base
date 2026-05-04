@@ -69,6 +69,7 @@ import com.android.wm.shell.common.pip.PipBoundsAlgorithm;
 import com.android.wm.shell.common.pip.PipBoundsState;
 import com.android.wm.shell.common.pip.PipDesktopState;
 import com.android.wm.shell.common.pip.PipDisplayLayoutState;
+import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
 import com.android.wm.shell.pip2.animation.PipAlphaAnimator;
 import com.android.wm.shell.pip2.animation.PipExpandAnimator;
@@ -111,6 +112,7 @@ public class PipExpandHandlerTest {
     @Mock private PipInteractionHandler mMockPipInteractionHandler;
     @Mock private PipScheduler mMockPipScheduler;
     @Mock private SplitScreenController mMockSplitScreenController;
+    @Mock private DesktopTasksTransitionHandler mMockDesktopTasksTransitionHandler;
 
     @Mock private IBinder mMockTransitionToken;
     @Mock private TransitionRequestInfo mMockRequestInfo;
@@ -170,17 +172,21 @@ public class PipExpandHandlerTest {
                 mMockDisplayAreaInfo);
         when(mMockDisplayController.getDisplayLayout(DEFAULT_DISPLAY_ID)).thenReturn(
                 mMockDisplayLayout);
+        when(mMockDesktopTasksTransitionHandler.getTaskLayerPropertyHandoverTargetById())
+                .thenReturn((taskId) -> null);
 
         mPipExpandHandler = new PipExpandHandler(mMockContext,
                 mPipSurfaceTransactionHelper,
                 mMockPipBoundsState,
                 mMockPipBoundsAlgorithm, mMockPipTransitionState, mMockPipDisplayLayoutState,
                 mMockPipDesktopState, mMockPipInteractionHandler, mMockPipScheduler,
-                Optional.of(mMockSplitScreenController), mMockDisplayController);
+                Optional.of(mMockSplitScreenController), mMockDisplayController,
+                mMockDesktopTasksTransitionHandler);
         mPipExpandHandler.setPipExpandAnimatorSupplier(
                 (context, pipSurfaceTransactionHelper, leash, startTransaction,
                         finishTransaction, baseBounds, startBounds, endBounds,
-                        sourceRectHint, rotation, isPipInDesktopMode) -> mMockPipExpandAnimator);
+                        sourceRectHint, rotation, handoverTarget, isPipInDesktopMode) ->
+                        mMockPipExpandAnimator);
         mPipExpandHandler.setPipExpandAlphaAnimatorSupplier(
                 (context, pipSurfaceTransactionHelper, leash, startTransaction,
                         finishTransaction, FADE_IN) -> mMockPipAlphaAnimator);

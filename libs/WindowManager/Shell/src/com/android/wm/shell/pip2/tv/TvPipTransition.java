@@ -365,6 +365,7 @@ public class TvPipTransition extends PipTransitionController implements
                 mPipSurfaceTransactionHelper, pipLeash,
                 startTransaction, finishTransaction, destinationBounds, startBounds,
                 destinationBounds, /* sourceRectHint= */ null, Surface.ROTATION_0,
+                /* desktopModeTaskLayerPropertyHandoverTarget= */ null,
                 /* isPipInDesktopMode= */ false);
 
         animator.addUpdateListener(animation -> {
