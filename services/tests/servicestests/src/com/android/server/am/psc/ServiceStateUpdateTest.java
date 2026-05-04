@@ -33,8 +33,6 @@ import android.content.ComponentName;
 import android.platform.test.annotations.Presubmit;
 import android.util.MutableInt;
 
-import com.android.server.wm.ActivityServiceConnectionsHolder;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -565,7 +563,12 @@ public class ServiceStateUpdateTest {
         }
 
         @Override
-        public ActivityServiceConnectionsHolder getActivity() {
+        public boolean isClientActivityVisible() {
+            return false;
+        }
+
+        @Override
+        public Object getActivityAdjSource() {
             return null;
         }
 
