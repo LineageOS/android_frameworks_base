@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.PlatformButton
 import com.android.compose.PlatformOutlinedButton
@@ -43,9 +45,11 @@ fun TopRowKeyTutorialDialogContent(onAddFeaturesClick: () -> Unit, onCancelClick
         AlertDialogContent(
             title = {
                 Text(
-                    stringResource(
-                        R.string.accessibility_shortcutchooser_toprow_tutorial_dialog_title
-                    )
+                    text =
+                        stringResource(
+                            R.string.accessibility_shortcutchooser_toprow_tutorial_dialog_title
+                        ),
+                    modifier = Modifier.semantics { heading() },
                 )
             },
             content = {

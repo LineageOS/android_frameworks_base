@@ -26,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.PlatformButton
 import com.android.compose.dialog.AlertDialogContent
@@ -58,7 +60,10 @@ fun QuickAccessDialogContent(
                 )
             },
             title = {
-                Text(text = stringResource(R.string.accessibility_quick_access_dialog_title))
+                Text(
+                    text = stringResource(R.string.accessibility_quick_access_dialog_title),
+                    modifier = Modifier.semantics { heading() },
+                )
             },
             content = {
                 ShortcutTargetsList(targets, modifier = Modifier.heightIn(max = 450.dp)) {
