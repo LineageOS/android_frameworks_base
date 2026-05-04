@@ -18,7 +18,6 @@ package com.android.wm.shell.windowdecor.caption.fullscreenheader
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.AppCompatTaskInfo
-import android.graphics.Rect
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.InputDevice
@@ -66,16 +65,12 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
 
     @Before
     fun setup() {
-        val emptyRect = Rect(0, 0, 0, 0)
         val emptyInsets = DrawableInsets(0)
-        whenever(mockHeaderDimensions.windowControlButtonHeight).thenReturn(10)
-        whenever(mockHeaderDimensions.windowControlButtonWidth).thenReturn(10)
-        whenever(mockHeaderDimensions.windowControlButtonPadding).thenReturn(emptyRect)
+        whenever(mockHeaderDimensions.windowControlButtonSize).thenReturn(10)
+        whenever(mockHeaderDimensions.windowControlButtonPadding).thenReturn(0)
         whenever(mockHeaderDimensions.appChipBackgroundInsets).thenReturn(emptyInsets)
-        whenever(mockHeaderDimensions.minimizeBackgroundInsets).thenReturn(emptyInsets)
-        whenever(mockHeaderDimensions.maximizeBackgroundInsets).thenReturn(emptyInsets)
-        whenever(mockHeaderDimensions.closeBackgroundInsets).thenReturn(emptyInsets)
-        whenever(mockHeaderDimensions.buttonCornerRadius).thenReturn(0)
+        whenever(mockHeaderDimensions.windowControlButtonBackgroundInsets).thenReturn(emptyInsets)
+        whenever(mockHeaderDimensions.windowControlButtonCornerRadius).thenReturn(0)
 
         mockTaskInfo.taskId = 1
         mockTaskInfo.appCompatTaskInfo = mockAppCompatTaskInfo

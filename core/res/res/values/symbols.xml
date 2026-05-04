@@ -6499,10 +6499,8 @@
   <!-- Enable OEMs to support scale up anim across tasks.-->
   <java-symbol type="bool" name="config_enableCrossTaskScaleUpAnimation" />
 
-  <!-- Default height of desktop view's header for desktop tasks on launch. -->
+  <!-- Default height of desktop view's app header for desktop tasks on launch. -->
   <java-symbol type="dimen" name="desktop_view_default_header_height" />
-  <!-- Default height of desktop view's large header for desktop tasks on launch. -->
-  <java-symbol type="dimen" name="desktop_view_default_large_header_height" />
 
   <!-- The cascading offset in desktop mode. -->
   <java-symbol type="dimen" name="desktop_mode_cascading_offset" />

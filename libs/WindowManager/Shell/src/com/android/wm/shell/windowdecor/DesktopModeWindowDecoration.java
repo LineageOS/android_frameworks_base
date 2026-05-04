@@ -119,7 +119,7 @@ import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder;
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleIdentifier;
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleViewHolder;
 import com.android.wm.shell.windowdecor.caption.appheader.AppHeaderViewHolder;
-import com.android.wm.shell.windowdecor.caption.util.LargeHeaderDimensions;
+import com.android.wm.shell.windowdecor.caption.util.DefaultHeaderDimensions;
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil;
 import com.android.wm.shell.windowdecor.common.ExclusionRegionListener;
 import com.android.wm.shell.windowdecor.common.Theme;
@@ -1052,7 +1052,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                         return Unit.INSTANCE;
                     },
                     mDesktopModeUiEventLogger,
-                    /* dimensions= */ new LargeHeaderDimensions(
+                    /* dimensions= */ new DefaultHeaderDimensions(
                             mDecorWindowContext.getResources()),
                     mFocusTransitionObserver,
                     mDecorThemeUtilFactory

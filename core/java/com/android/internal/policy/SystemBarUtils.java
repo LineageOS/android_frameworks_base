@@ -116,6 +116,6 @@ public final class SystemBarUtils {
      */
     @DimenRes
     public static int getDesktopViewAppHeaderHeightId() {
-        return R.dimen.desktop_view_default_large_header_height;
+        return R.dimen.desktop_view_default_header_height;
     }
 }

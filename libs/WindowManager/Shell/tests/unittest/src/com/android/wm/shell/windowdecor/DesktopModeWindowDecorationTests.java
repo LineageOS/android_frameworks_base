@@ -1142,7 +1142,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
     public void updateRelayoutParams_largeHeader_hasDisplayCutout_ignoreCutoutInCaptionHeight() {
         // Have cutout be larger than desktop header so it would affect the size if used
         final int desktopHeaderHeight = mContext.getResources().getDimensionPixelSize(
-                R.dimen.desktop_view_default_large_header_height);
+                R.dimen.desktop_view_default_header_height);
         final int cutoutHeight = desktopHeaderHeight + 100;
         final DisplayCutout cutout = createDisplayCutout(cutoutHeight);
         when(mDefaultDisplay.getCutout()).thenReturn(cutout);

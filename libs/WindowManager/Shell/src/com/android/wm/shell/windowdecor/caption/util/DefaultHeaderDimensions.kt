@@ -17,7 +17,6 @@ package com.android.wm.shell.windowdecor.caption.util
 
 import android.annotation.DimenRes
 import android.content.res.Resources
-import android.graphics.Rect
 import com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightId
 import com.android.wm.shell.R
 import com.android.wm.shell.windowdecor.common.DrawableInsets
@@ -26,14 +25,14 @@ import com.android.wm.shell.windowdecor.common.DrawableInsets
 class DefaultHeaderDimensions(private val resources: Resources) : HeaderDimensions {
     override val height: Int = getDimensionPixelSize(getDesktopViewAppHeaderHeightId())
 
-    override val buttonCornerRadius: Int =
-        getDimensionPixelSize(R.dimen.desktop_mode_header_buttons_ripple_radius)
+    override val windowControlButtonCornerRadius: Int =
+        getDimensionPixelSize(R.dimen.desktop_mode_header_window_control_button_ripple_radius)
 
     override val appNameMaxWidth: Int =
         getDimensionPixelSize(R.dimen.desktop_mode_header_app_name_max_width)
 
     override val expandMenuErrorImageWidth: Int =
-        getDimensionPixelSize(R.dimen.desktop_mode_header_expand_menu_error_image_width)
+        getDimensionPixelSize(R.dimen.desktop_mode_header_expand_menu_error_image_size)
 
     override val expandMenuErrorImageMargin: Int =
         getDimensionPixelSize(R.dimen.desktop_mode_header_expand_menu_error_image_margin)
@@ -44,54 +43,22 @@ class DefaultHeaderDimensions(private val resources: Resources) : HeaderDimensio
                 getDimensionPixelSize(R.dimen.desktop_mode_header_app_chip_ripple_inset_vertical)
         )
 
-    override val minimizeBackgroundInsets: DrawableInsets =
+    override val windowControlButtonBackgroundInsets: DrawableInsets =
         DrawableInsets(
-            vertical =
-                getDimensionPixelSize(R.dimen.desktop_mode_header_minimize_ripple_inset_vertical),
-            horizontal =
-                getDimensionPixelSize(R.dimen.desktop_mode_header_minimize_ripple_inset_horizontal),
+            insets =
+                getDimensionPixelSize(
+                    R.dimen.desktop_mode_header_window_control_button_ripple_inset
+                )
         )
 
-    override val maximizeBackgroundInsets: DrawableInsets =
-        DrawableInsets(
-            vertical =
-                getDimensionPixelSize(R.dimen.desktop_mode_header_maximize_ripple_inset_vertical),
-            horizontal =
-                getDimensionPixelSize(R.dimen.desktop_mode_header_maximize_ripple_inset_horizontal),
-        )
+    override val windowControlButtonSize: Int =
+        getDimensionPixelSize(R.dimen.desktop_mode_header_window_control_button_size)
 
-    override val closeBackgroundInsets: DrawableInsets =
-        DrawableInsets(
-            vertical =
-                getDimensionPixelSize(R.dimen.desktop_mode_header_close_ripple_inset_vertical),
-            horizontal =
-                getDimensionPixelSize(R.dimen.desktop_mode_header_close_ripple_inset_horizontal),
-        )
-
-    override val windowControlButtonWidth: Int =
-        getDimensionPixelSize(R.dimen.desktop_mode_header_window_control_button_width)
-
-    override val windowControlButtonHeight: Int =
-        getDimensionPixelSize(R.dimen.desktop_mode_header_window_control_button_height)
-
-    override val windowControlButtonPadding: Rect =
-        Rect(
-            getDimensionPixelSize(
-                R.dimen.desktop_mode_header_window_control_button_padding_horizontal
-            ),
-            getDimensionPixelSize(
-                R.dimen.desktop_mode_header_window_control_button_padding_vertical
-            ),
-            getDimensionPixelSize(
-                R.dimen.desktop_mode_header_window_control_button_padding_horizontal
-            ),
-            getDimensionPixelSize(
-                R.dimen.desktop_mode_header_window_control_button_padding_vertical
-            ),
-        )
+    override val windowControlButtonPadding: Int =
+        getDimensionPixelSize(R.dimen.desktop_mode_header_window_control_button_padding)
 
     override val windowControlButtonMarginEnd: Int =
-        getDimensionPixelSize(R.dimen.desktop_mode_header_window_control_button_padding_end)
+        getDimensionPixelSize(R.dimen.desktop_mode_header_window_control_button_margin_end)
 
     override val customizableRegionMarginStart: Int =
         getDimensionPixelSize(R.dimen.desktop_mode_customizable_caption_margin_start)
@@ -99,7 +66,7 @@ class DefaultHeaderDimensions(private val resources: Resources) : HeaderDimensio
     override val customizableRegionMarginEnd: Int
         get() {
             val numOfButtons = 3
-            return (windowControlButtonWidth + windowControlButtonMarginEnd) * numOfButtons +
+            return (windowControlButtonSize + windowControlButtonMarginEnd) * numOfButtons +
                 customizableRegionEmptyDragSpace
         }
 

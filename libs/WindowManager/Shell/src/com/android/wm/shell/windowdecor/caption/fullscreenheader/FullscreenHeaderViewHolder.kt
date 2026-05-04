@@ -42,6 +42,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.postDelayed
+import androidx.core.view.setPadding
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
@@ -67,6 +68,7 @@ import com.android.wm.shell.windowdecor.common.Theme
 import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.identityHashCode
 import com.android.wm.shell.windowdecor.extension.isLightCaptionBarAppearance
+import com.android.wm.shell.windowdecor.extension.setDimensions
 import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
 
 /**
@@ -159,44 +161,26 @@ class FullscreenHeaderViewHolder(
         exitFullscreenButtonView.onHoverAnimationFinishedListener =
             onExitFullscreenHoverAnimationFinishedListener
 
-        openMenuButton.layoutParams =
-            openMenuButton.layoutParams.apply { height = dimensions.windowControlButtonHeight }
+        // Bind the header dimensions to the views
         if (Flags.enableHideMinimizeButtonInFullscreen()) {
-            closeWindowButton.layoutParams =
-                closeWindowButton.layoutParams.apply {
-                    width = dimensions.windowControlButtonWidth
-                    height = dimensions.windowControlButtonHeight
-                }
-            closeWindowButton.setPadding(
-                dimensions.windowControlButtonPadding.left,
-                dimensions.windowControlButtonPadding.top,
-                dimensions.windowControlButtonPadding.right,
-                dimensions.windowControlButtonPadding.bottom,
+            closeWindowButton.setDimensions(
+                width = dimensions.windowControlButtonSize,
+                height = dimensions.windowControlButtonSize,
             )
+            closeWindowButton.setPadding(dimensions.windowControlButtonPadding)
         } else {
             listOf(minimizeWindowButton, closeWindowButton).forEach { button ->
-                button.layoutParams =
-                    button.layoutParams.apply {
-                        width = dimensions.windowControlButtonWidth
-                        height = dimensions.windowControlButtonHeight
-                    }
-                button.setPadding(
-                    dimensions.windowControlButtonPadding.left,
-                    dimensions.windowControlButtonPadding.top,
-                    dimensions.windowControlButtonPadding.right,
-                    dimensions.windowControlButtonPadding.bottom,
+                button.setDimensions(
+                    width = dimensions.windowControlButtonSize,
+                    height = dimensions.windowControlButtonSize,
                 )
+                button.setPadding(dimensions.windowControlButtonPadding)
             }
         }
         exitFullscreenButtonView.setDimensions(
-            dimensions.windowControlButtonWidth,
-            dimensions.windowControlButtonHeight,
-            Rect(
-                dimensions.windowControlButtonPadding.left,
-                dimensions.windowControlButtonPadding.top,
-                dimensions.windowControlButtonPadding.right,
-                dimensions.windowControlButtonPadding.bottom,
-            ),
+            width = dimensions.windowControlButtonSize,
+            height = dimensions.windowControlButtonSize,
+            padding = dimensions.windowControlButtonPadding,
         )
 
         if (Flags.enableHideMinimizeButtonInFullscreen()) {
@@ -468,7 +452,7 @@ class FullscreenHeaderViewHolder(
             background =
                 createBackgroundDrawable(
                     color = foregroundColor,
-                    cornerRadius = dimensions.buttonCornerRadius,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.appChipBackgroundInsets,
                 )
             expandMenuButton.imageTintList = colorStateList
@@ -495,8 +479,8 @@ class FullscreenHeaderViewHolder(
             background =
                 createBackgroundDrawable(
                     color = foregroundColor,
-                    cornerRadius = dimensions.buttonCornerRadius,
-                    drawableInsets = dimensions.minimizeBackgroundInsets,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
                 )
         }
         // Exit fullscreen button.
@@ -508,8 +492,8 @@ class FullscreenHeaderViewHolder(
                 backgroundDrawable =
                     createBackgroundDrawable(
                         color = foregroundColor,
-                        cornerRadius = dimensions.buttonCornerRadius,
-                        drawableInsets = dimensions.maximizeBackgroundInsets,
+                        cornerRadius = dimensions.windowControlButtonCornerRadius,
+                        drawableInsets = dimensions.windowControlButtonBackgroundInsets,
                     ),
             )
             setIcon(R.drawable.decor_desktop_mode_immersive_or_maximize_exit_button_dark)
@@ -520,8 +504,8 @@ class FullscreenHeaderViewHolder(
             background =
                 createBackgroundDrawable(
                     color = foregroundColor,
-                    cornerRadius = dimensions.buttonCornerRadius,
-                    drawableInsets = dimensions.closeBackgroundInsets,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
                 )
         }
         exitFullscreenButtonView.hoverDisabled = false
