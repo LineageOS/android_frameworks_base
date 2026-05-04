@@ -757,3 +757,12 @@ flag {
     bug: "507967118"
 }
 
+flag {
+    name: "uri_grant_package_name_check_enabled"
+    namespace: "permissions"
+    description: "Check that the package name of a URI grant matches the package name of the calling UID."
+    bug: "371192522"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
