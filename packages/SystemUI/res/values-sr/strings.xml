@@ -207,8 +207,11 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"Изаберите екран за дељење"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"Дели звук"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"Прозор за дељење апликације"</string>
+    <string name="screen_share_app_window_sharing_title_with_hint" msgid="1247855540622401923">"Делите прозор апликације са: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"Делите картицу"</string>
+    <string name="screen_share_tab_sharing_title_with_hint" msgid="2360537125593420651">"Делите картицу са: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"Делите цео екран"</string>
+    <string name="screen_share_entire_screen_sharing_title_with_hint" msgid="5299475821206029589">"Делите цео екран са: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"Када делите апликацију, <xliff:g id="APP_NAME">%1$s</xliff:g> види сав садржај који се приказује или пушта у њој. Будите пажљиви са осетљивим информацијама."</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"Када делите картицу, <xliff:g id="APP_NAME">%1$s</xliff:g> види сав садржај на њој. Будите пажљиви са осетљивим информацијама."</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"Када делите цео екран, <xliff:g id="APP_NAME">%1$s</xliff:g> види све што је на њему. Будите пажљиви са осетљивим информацијама."</string>
@@ -220,8 +223,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Дељење апликације <xliff:g id="APP_NAME">%1$s</xliff:g> је заустављено. Екран се не дели ни са ким."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Дељење картице <xliff:g id="TAB_TITLE">%1$s</xliff:g> је заустављено. Екран се не дели ни са ким."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Дељење екрана <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> је заустављено. Екран се не дели ни са ким."</string>
-    <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Није изабрано. Притисните Enter да бисте изабрали."</string>
-    <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"Изабрано: <xliff:g id="ITEM_NAME">%1$s</xliff:g>. Идите на дугме Дели да бисте почели да делите."</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Направи снимак екрана прозора апликације"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Сними прозор апликације"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Направи снимак екрана изабране области"</string>
@@ -490,6 +491,7 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"Јачина звука микрофона се аутоматски прилагођава"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"Ефекти"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"Осветљеност"</string>
+    <string name="brightness_dialog_title" msgid="4825333776724111824">"Дијалог за осветљеност"</string>
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"Инверзија боја"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"Корекција боја"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"Величина фонта"</string>
@@ -579,7 +581,8 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Алатке"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Титл уживо"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Подешавања"</string>
-    <string name="quick_settings_notes_label" msgid="1028004078001002623">"Белешка"</string>
+    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
+    <skip />
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Тастатура"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Желите да одблокирате микрофон уређаја?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Желите да одблокирате камеру уређаја?"</string>
@@ -841,6 +844,8 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"онемогућите"</string>
     <string name="sound_settings" msgid="8874581353127418308">"Звук и вибрирање"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"Подешавања"</string>
+    <!-- no translation found for volume_settings (827026192222493520) -->
+    <skip />
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"Титл уживо"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"Звук је смањен на безбедну јачину"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"Звук у слушалицама је био гласан дуже него што се препоручује"</string>
@@ -981,8 +986,10 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Готово"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Примени"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Искључи"</string>
-    <string name="bridged_source_device" msgid="2233591993331607836">"изворни уређај"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="6885442224230065508">"Отвори подешавања за <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <!-- no translation found for bridged_source_device (3547318634370157430) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"Нечујно"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Подразумевано"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Аутоматска"</string>

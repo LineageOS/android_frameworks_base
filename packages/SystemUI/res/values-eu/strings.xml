@@ -207,8 +207,14 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"Hautatu partekatzeko pantaila"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"Partekatu audioa"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"Partekatu aplikazioaren leihoa"</string>
+    <!-- no translation found for screen_share_app_window_sharing_title_with_hint (1247855540622401923) -->
+    <skip />
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"Partekatu fitxa"</string>
+    <!-- no translation found for screen_share_tab_sharing_title_with_hint (2360537125593420651) -->
+    <skip />
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"Partekatu pantaila osoa"</string>
+    <!-- no translation found for screen_share_entire_screen_sharing_title_with_hint (5299475821206029589) -->
+    <skip />
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"Aplikazio bat partekatzen ari zarenean, bertan agertzen edo erreproduzitzen ari den guztia ikus dezake <xliff:g id="APP_NAME">%1$s</xliff:g> aplikazioak. Beraz, adi kontuzko informazioarekin."</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"Fitxa bat partekatzen ari zarenean, fitxan dagoen guztia ikus dezake <xliff:g id="APP_NAME">%1$s</xliff:g> aplikazioak. Beraz, adi kontuzko informazioarekin."</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"Pantaila osoa partekatzen ari zarenean, pantailan duzun guztia ikus dezake <xliff:g id="APP_NAME">%1$s</xliff:g> aplikazioak. Beraz, adi kontuzko informazioarekin."</string>
@@ -220,8 +226,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"<xliff:g id="APP_NAME">%1$s</xliff:g> aplikazioa partekatzeari utzi diozu. Pantaila ez da partekatu inorekin."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"<xliff:g id="TAB_TITLE">%1$s</xliff:g> fitxa partekatzeari utzi diozu. Pantaila ez da partekatu inorekin."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g> pantaila partekatzeari utzi diozu. Pantaila ez da partekatu inorekin."</string>
-    <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Hautatu gabe. Hautatzeko, sakatu Sartu."</string>
-    <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> hautatu duzu. Nabigatu partekatzeko botoira partekatzen hasteko."</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Atera leihoaren pantaila-argazkia"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Grabatu leihoa"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Atera hautatutako eremuaren pantaila-argazki bat"</string>
@@ -490,6 +494,8 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"Automatikoki doituko da mikrofonoaren bolumena"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"Efektuak"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"Distira"</string>
+    <!-- no translation found for brightness_dialog_title (4825333776724111824) -->
+    <skip />
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"Koloreen alderantzikatzea"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"Koloreen zuzenketa"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"Letra-tamaina"</string>
@@ -579,7 +585,8 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Tresnak"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Istanteko azpitituluak"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Ezarpenak"</string>
-    <string name="quick_settings_notes_label" msgid="1028004078001002623">"Oharra"</string>
+    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
+    <skip />
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Teklatua"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Gailuaren mikrofonoa desblokeatu nahi duzu?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Gailuaren kamera desblokeatu nahi duzu?"</string>
@@ -841,6 +848,8 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"desgaitu"</string>
     <string name="sound_settings" msgid="8874581353127418308">"Soinua eta dardara"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"Ezarpenak"</string>
+    <!-- no translation found for volume_settings (827026192222493520) -->
+    <skip />
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"Istanteko azpitituluak"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"Bolumena maila seguruago batera jaitsi da"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"Entzungailuen bolumena gomendatutako denbora baino luzaroago egon da ozen"</string>
@@ -981,8 +990,10 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Eginda"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Aplikatu"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Desaktibatu"</string>
-    <string name="bridged_source_device" msgid="2233591993331607836">"iturburuko gailua"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="6885442224230065508">"Ireki <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> gailuaren ezarpenak"</string>
+    <!-- no translation found for bridged_source_device (3547318634370157430) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"Isila"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Lehenetsia"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automatikoa"</string>

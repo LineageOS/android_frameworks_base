@@ -207,8 +207,14 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"பகிர டிஸ்ப்ளேவைத் தேர்வுசெய்க"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"ஆடியோவைப் பகிர்தல்"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"ஆப்ஸ் சாளரத்தைப் பகிர்தல்"</string>
+    <!-- no translation found for screen_share_app_window_sharing_title_with_hint (1247855540622401923) -->
+    <skip />
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"பிரிவைப் பகிர்தல்"</string>
+    <!-- no translation found for screen_share_tab_sharing_title_with_hint (2360537125593420651) -->
+    <skip />
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"முழுத் திரையையும் பகிருங்கள்"</string>
+    <!-- no translation found for screen_share_entire_screen_sharing_title_with_hint (5299475821206029589) -->
+    <skip />
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"ஆப்ஸைப் பகிரும்போது அதில் தோன்றும்/பிளேயாகும் அனைத்தையும் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸால் பார்க்க முடியும். எனவே கவனமாக இருங்கள்."</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"ஒரு பக்கத்தைப் பகிரும்போது, அதிலுள்ள அனைத்தையும் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸால் பார்க்க முடியும். எனவே கவனமாக இருங்கள்."</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"உங்கள் முழுத்திரையையும் பகிரும்போது, அதிலுள்ள அனைத்தையும் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸால் பார்க்க முடியும். எனவே பாதுகாக்க வேண்டிய தகவலைப் பகிரும்போது கவனமாக இருங்கள்."</string>
@@ -220,8 +226,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸைப் பகிர்வது நிறுத்தப்பட்டது. திரை யாருடனும் பகிரப்படவில்லை."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"<xliff:g id="TAB_TITLE">%1$s</xliff:g> பிரிவைப் பகிர்வது நிறுத்தப்பட்டது. திரை யாருடனும் பகிரப்படவில்லை."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g> டிஸ்பிளேவைப் பகிர்வது நிறுத்தப்பட்டது. திரை யாருடனும் பகிரப்படவில்லை."</string>
-    <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. தேர்ந்தெடுக்கப்படவில்லை. தேர்ந்தெடுக்க Enter பட்டனை அழுத்தவும்."</string>
-    <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> தேர்ந்தெடுக்கப்பட்டது. பகிர்வைத் தொடங்க பகிர்வதற்கான பட்டனுக்குச் செல்லும்."</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"சாளரத்தை ஸ்கிரீன்ஷாட் எடுக்கும்"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"சாளரத்தை ரெக்கார்டு செய்யும்"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"தேர்ந்தெடுக்கப்பட்ட பகுதியை ஸ்கிரீன்ஷாட் எடுக்கும்"</string>
@@ -490,6 +494,8 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"மைக் ஒலியளவு தானாகவே சரிசெய்யப்படும்"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"எஃபெக்ட்டுகள்"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"ஒளிர்வு"</string>
+    <!-- no translation found for brightness_dialog_title (4825333776724111824) -->
+    <skip />
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"கலர் இன்வெர்ஷன்"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"கலர் கரெக்‌ஷன்"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"எழுத்து அளவு"</string>
@@ -579,7 +585,8 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"கருவிகள்"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"உடனடி சப்டைட்டில்"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"அமைப்புகள்"</string>
-    <string name="quick_settings_notes_label" msgid="1028004078001002623">"குறிப்பு"</string>
+    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
+    <skip />
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"கீபோர்டு"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"சாதனத்தின் மைக்ரோஃபோனுக்கான தடுப்பை நீக்கவா?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"சாதனத்தின் கேமராவுக்கான தடுப்பை நீக்கவா?"</string>
@@ -616,7 +623,7 @@
     <string name="zen_modes_dialog_settings" msgid="2310248023728936697">"அமைப்புகள்"</string>
     <string name="zen_mode_on" msgid="9085304934016242591">"இயக்கப்பட்டுள்ளது"</string>
     <string name="zen_mode_on_with_details" msgid="7416143430557895497">"ஆன் • <xliff:g id="TRIGGER_DESCRIPTION">%1$s</xliff:g>"</string>
-    <string name="zen_mode_off" msgid="1736604456618147306">"முடக்கப்பட்டுள்ளது"</string>
+    <string name="zen_mode_off" msgid="1736604456618147306">"ஆஃப்"</string>
     <string name="zen_mode_set_up" msgid="8231201163894922821">"அமைக்கப்படவில்லை"</string>
     <string name="zen_mode_no_manual_invocation" msgid="1769975741344633672">"அமைப்புகளில் நிர்வகியுங்கள்"</string>
     <string name="zen_mode_active_modes" msgid="1625850411578488856">"{count,plural, =0{செயலிலுள்ள பயன்முறைகள் எதுவுமில்லை}=1{{mode} செயலில் உள்ளது}other{# பயன்முறைகள் செயலில் உள்ளன}}"</string>
@@ -841,6 +848,8 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"முடக்கும்"</string>
     <string name="sound_settings" msgid="8874581353127418308">"ஒலி &amp; அதிர்வு"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"அமைப்புகள்"</string>
+    <!-- no translation found for volume_settings (827026192222493520) -->
+    <skip />
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"உடனடி சப்டைட்டில்"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"பாதுகாப்பான நிலைக்கு ஒலியளவு குறைக்கப்பட்டது"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"ஹெட்ஃபோன் ஒலியளவு பரிந்துரைக்கப்பட்டதைவிட அதிகளவில் நீண்ட நேரமாக உள்ளது"</string>
@@ -981,8 +990,10 @@
     <string name="inline_done_button" msgid="6043094985588909584">"முடிந்தது"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"பயன்படுத்து"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"ஆஃப் செய்"</string>
-    <string name="bridged_source_device" msgid="2233591993331607836">"முதன்மைச் சாதனம்"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="6885442224230065508">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> அமைப்புகளைத் திற"</string>
+    <!-- no translation found for bridged_source_device (3547318634370157430) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"சைலன்ட்"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"இயல்புநிலை"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"தானியங்கு"</string>
