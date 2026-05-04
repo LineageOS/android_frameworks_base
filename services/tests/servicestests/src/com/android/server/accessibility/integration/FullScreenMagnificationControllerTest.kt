@@ -40,6 +40,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.compatibility.common.util.SettingsStateChangerRule
+import com.android.compatibility.common.util.SystemUtil
 import com.android.internal.accessibility.common.ShortcutConstants
 import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
@@ -58,8 +59,6 @@ import org.junit.runner.RunWith
 /** End-to-end tests for full screen magnification controller. */
 @RunWith(AndroidJUnit4::class)
 class FullScreenMagnificationControllerTest {
-
-    private val TAG = FullScreenMagnificationControllerTest::class.java.simpleName
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private lateinit var uiAutomation: UiAutomation
@@ -334,24 +333,28 @@ class FullScreenMagnificationControllerTest {
     class TestActivity : Activity()
 
     companion object {
+        private val TAG = FullScreenMagnificationControllerTest::class.java.simpleName
+
         private val MAGNIFICATION_TIMEOUT = 3.seconds
 
         @BeforeClass
         @JvmStatic
         fun setupBeforeClass() {
             // Disables showing an SDK version dialog to prevent it from interfering with the test.
-            InstrumentationRegistry.getInstrumentation().uiAutomation
-                .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 1")
-                .close()
+            SystemUtil.runShellCommand(
+                InstrumentationRegistry.getInstrumentation(),
+                "setprop debug.wm.disable_deprecated_target_sdk_dialog 1"
+            )
         }
 
         @AfterClass
         @JvmStatic
         fun teardownAfterClass() {
             // Re-enable SDK version dialog.
-            InstrumentationRegistry.getInstrumentation().uiAutomation
-                .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 0")
-                .close()
+            SystemUtil.runShellCommand(
+                InstrumentationRegistry.getInstrumentation(),
+                "setprop debug.wm.disable_deprecated_target_sdk_dialog 0"
+            )
         }
     }
 }
