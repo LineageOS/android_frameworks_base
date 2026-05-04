@@ -2618,13 +2618,13 @@ Constant pool:
       x: #x()
         android.hosttest.annotation.HostSideTestKeep
 
-  private static java.lang.Integer lambda$getSupplier_static$3();
+  private static java.lang.Integer lambda$getSupplier_static$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested
-         x: ldc           #x                 // String lambda$getSupplier_static$3
+         x: ldc           #x                 // String lambda$getSupplier_static$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: bipush        8
@@ -2637,13 +2637,13 @@ Constant pool:
           reason="is-synthetic-method [inner-reason: annotation]"
         )
 
-  private static java.lang.Integer lambda$getSupplier$2();
+  private static java.lang.Integer lambda$getSupplier$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested
-         x: ldc           #x                 // String lambda$getSupplier$2
+         x: ldc           #x                 // String lambda$getSupplier$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: bipush        7
@@ -2656,13 +2656,13 @@ Constant pool:
           reason="is-synthetic-method [inner-reason: annotation]"
         )
 
-  private static java.lang.Integer lambda$static$1();
+  private static java.lang.Integer lambda$static$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested
-         x: ldc           #x                 // String lambda$static$1
+         x: ldc           #x                 // String lambda$static$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: bipush        6
@@ -2737,17 +2737,17 @@ BootstrapMethods:
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$getSupplier$2:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$getSupplier$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$getSupplier_static$3:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$getSupplier_static$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$static$1:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$static$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
 NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.class
@@ -2857,13 +2857,13 @@ Constant pool:
       x: #x()
         android.hosttest.annotation.HostSideTestKeep
 
-  private static java.lang.Integer lambda$getSupplier_static$3();
+  private static java.lang.Integer lambda$getSupplier_static$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas
-         x: ldc           #x                 // String lambda$getSupplier_static$3
+         x: ldc           #x                 // String lambda$getSupplier_static$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: iconst_4
@@ -2876,13 +2876,13 @@ Constant pool:
           reason="is-synthetic-method [inner-reason: annotation]"
         )
 
-  private static java.lang.Integer lambda$getSupplier$2();
+  private static java.lang.Integer lambda$getSupplier$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas
-         x: ldc           #x                 // String lambda$getSupplier$2
+         x: ldc           #x                 // String lambda$getSupplier$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: iconst_3
@@ -2895,13 +2895,13 @@ Constant pool:
           reason="is-synthetic-method [inner-reason: annotation]"
         )
 
-  private static java.lang.Integer lambda$static$1();
+  private static java.lang.Integer lambda$static$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas
-         x: ldc           #x                 // String lambda$static$1
+         x: ldc           #x                 // String lambda$static$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: iconst_2
@@ -2976,17 +2976,17 @@ BootstrapMethods:
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$getSupplier$2:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$getSupplier$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$getSupplier_static$3:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$getSupplier_static$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$static$1:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$static$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
 NestMembers:
   com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested
