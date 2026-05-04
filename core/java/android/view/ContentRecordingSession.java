@@ -57,6 +57,10 @@ public final class ContentRecordingSession implements Parcelable {
      * MediaProjection session.
      */
     public static final int RECORD_CONTENT_BELOW_OVERLAY = 2;
+    /**
+     * Capturing a specific piece of app content (e.g. a browser tab).
+     */
+    public static final int RECORD_CONTENT_APP_CONTENT = 3;
 
     /** Full screen sharing (app is not selected). */
     public static final int TARGET_UID_FULL_SCREEN = -1;
@@ -157,6 +161,12 @@ public final class ContentRecordingSession implements Parcelable {
                 .setTaskId(taskId);
     }
 
+    /** Returns an instance initialized for app content sharing. */
+    public static ContentRecordingSession createAppContentSession() {
+        return new ContentRecordingSession()
+                .setContentToRecord(RECORD_CONTENT_APP_CONTENT);
+    }
+
     /** Returns an instance initialized for "below overlay" recording. */
     public static ContentRecordingSession createOverlaySession(
             int displayToMirror,
@@ -192,7 +202,10 @@ public final class ContentRecordingSession implements Parcelable {
                 session.getContentToRecord() == RECORD_CONTENT_BELOW_OVERLAY
                         && session.getDisplayToRecord() > INVALID_DISPLAY
                         && session.getRecordingOwnerUid() > Process.INVALID_UID;
-        return isValidTaskSession || isValidDisplaySession || isValidOverlaySession;
+        final boolean isValidAppContentSession =
+                session.getContentToRecord() == RECORD_CONTENT_APP_CONTENT;
+        return isValidTaskSession || isValidDisplaySession || isValidOverlaySession
+                || isValidAppContentSession;
     }
 
     /**
@@ -224,7 +237,8 @@ public final class ContentRecordingSession implements Parcelable {
     @IntDef(prefix = "RECORD_CONTENT_", value = {
         RECORD_CONTENT_DISPLAY,
         RECORD_CONTENT_TASK,
-        RECORD_CONTENT_BELOW_OVERLAY
+        RECORD_CONTENT_BELOW_OVERLAY,
+        RECORD_CONTENT_APP_CONTENT
     })
     @Retention(RetentionPolicy.SOURCE)
     @DataClass.Generated.Member
@@ -239,6 +253,8 @@ public final class ContentRecordingSession implements Parcelable {
                     return "RECORD_CONTENT_TASK";
             case RECORD_CONTENT_BELOW_OVERLAY:
                     return "RECORD_CONTENT_BELOW_OVERLAY";
+            case RECORD_CONTENT_APP_CONTENT:
+                    return "RECORD_CONTENT_APP_CONTENT";
             default: return Integer.toHexString(value);
         }
     }
@@ -280,12 +296,14 @@ public final class ContentRecordingSession implements Parcelable {
 
         if (!(mContentToRecord == RECORD_CONTENT_DISPLAY)
                 && !(mContentToRecord == RECORD_CONTENT_TASK)
-                && !(mContentToRecord == RECORD_CONTENT_BELOW_OVERLAY)) {
+                && !(mContentToRecord == RECORD_CONTENT_BELOW_OVERLAY)
+                && !(mContentToRecord == RECORD_CONTENT_APP_CONTENT)) {
             throw new java.lang.IllegalArgumentException(
                     "contentToRecord was " + mContentToRecord + " but must be one of: "
                             + "RECORD_CONTENT_DISPLAY(" + RECORD_CONTENT_DISPLAY + "), "
                             + "RECORD_CONTENT_TASK(" + RECORD_CONTENT_TASK + "), "
-                            + "RECORD_CONTENT_BELOW_OVERLAY(" + RECORD_CONTENT_BELOW_OVERLAY + ")");
+                            + "RECORD_CONTENT_BELOW_OVERLAY(" + RECORD_CONTENT_BELOW_OVERLAY + "), "
+                            + "RECORD_CONTENT_APP_CONTENT(" + RECORD_CONTENT_APP_CONTENT + ")");
         }
 
         this.mDisplayToRecord = displayToRecord;
@@ -423,12 +441,14 @@ public final class ContentRecordingSession implements Parcelable {
 
         if (!(mContentToRecord == RECORD_CONTENT_DISPLAY)
                 && !(mContentToRecord == RECORD_CONTENT_TASK)
-                && !(mContentToRecord == RECORD_CONTENT_BELOW_OVERLAY)) {
+                && !(mContentToRecord == RECORD_CONTENT_BELOW_OVERLAY)
+                && !(mContentToRecord == RECORD_CONTENT_APP_CONTENT)) {
             throw new java.lang.IllegalArgumentException(
                     "contentToRecord was " + mContentToRecord + " but must be one of: "
                             + "RECORD_CONTENT_DISPLAY(" + RECORD_CONTENT_DISPLAY + "), "
                             + "RECORD_CONTENT_TASK(" + RECORD_CONTENT_TASK + "), "
-                            + "RECORD_CONTENT_BELOW_OVERLAY(" + RECORD_CONTENT_BELOW_OVERLAY + ")");
+                            + "RECORD_CONTENT_BELOW_OVERLAY(" + RECORD_CONTENT_BELOW_OVERLAY + "), "
+                            + "RECORD_CONTENT_APP_CONTENT(" + RECORD_CONTENT_APP_CONTENT + ")");
         }
 
         return this;
@@ -603,12 +623,14 @@ public final class ContentRecordingSession implements Parcelable {
 
         if (!(mContentToRecord == RECORD_CONTENT_DISPLAY)
                 && !(mContentToRecord == RECORD_CONTENT_TASK)
-                && !(mContentToRecord == RECORD_CONTENT_BELOW_OVERLAY)) {
+                && !(mContentToRecord == RECORD_CONTENT_BELOW_OVERLAY)
+                && !(mContentToRecord == RECORD_CONTENT_APP_CONTENT)) {
             throw new java.lang.IllegalArgumentException(
                     "contentToRecord was " + mContentToRecord + " but must be one of: "
                             + "RECORD_CONTENT_DISPLAY(" + RECORD_CONTENT_DISPLAY + "), "
                             + "RECORD_CONTENT_TASK(" + RECORD_CONTENT_TASK + "), "
-                            + "RECORD_CONTENT_BELOW_OVERLAY(" + RECORD_CONTENT_BELOW_OVERLAY + ")");
+                            + "RECORD_CONTENT_BELOW_OVERLAY(" + RECORD_CONTENT_BELOW_OVERLAY + "), "
+                            + "RECORD_CONTENT_APP_CONTENT(" + RECORD_CONTENT_APP_CONTENT + ")");
         }
 
         this.mDisplayToRecord = displayToRecord;
@@ -830,10 +852,10 @@ public final class ContentRecordingSession implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1775846821708L,
+            time = 1778518758161L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/ContentRecordingSession.java",
-            inputSignatures = "public static final  int RECORD_CONTENT_DISPLAY\npublic static final  int RECORD_CONTENT_TASK\npublic static final  int RECORD_CONTENT_BELOW_OVERLAY\npublic static final  int TARGET_UID_FULL_SCREEN\npublic static final  int TARGET_UID_UNKNOWN\npublic static final  int TASK_ID_UNKNOWN\nprivate  int mTaskId\nprivate  int mRecordingOwnerUid\nprivate  int mVirtualDisplayId\nprivate @android.view.ContentRecordingSession.RecordContent int mContentToRecord\nprivate  int mDisplayToRecord\nprivate @android.annotation.Nullable android.os.IBinder mTokenToRecord\nprivate @android.annotation.Nullable android.os.IBinder mRecordingOverlayToken\nprivate  boolean mWaitingForConsent\nprivate  int mTargetUid\npublic static  android.view.ContentRecordingSession createDisplaySession(int)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder,int)\npublic static  android.view.ContentRecordingSession createOverlaySession(int,int,android.os.IBinder)\npublic static  boolean isValid(android.view.ContentRecordingSession)\npublic static  boolean isProjectionOnSameDisplay(android.view.ContentRecordingSession,android.view.ContentRecordingSession)\nclass ContentRecordingSession extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genToString=true, genSetters=true, genEqualsHashCode=true)")
+            inputSignatures = "public static final  int RECORD_CONTENT_DISPLAY\npublic static final  int RECORD_CONTENT_TASK\npublic static final  int RECORD_CONTENT_BELOW_OVERLAY\npublic static final  int RECORD_CONTENT_APP_CONTENT\npublic static final  int TARGET_UID_FULL_SCREEN\npublic static final  int TARGET_UID_UNKNOWN\npublic static final  int TASK_ID_UNKNOWN\nprivate  int mTaskId\nprivate  int mRecordingOwnerUid\nprivate  int mVirtualDisplayId\nprivate @android.view.ContentRecordingSession.RecordContent int mContentToRecord\nprivate  int mDisplayToRecord\nprivate @android.annotation.Nullable android.os.IBinder mTokenToRecord\nprivate @android.annotation.Nullable android.os.IBinder mRecordingOverlayToken\nprivate  boolean mWaitingForConsent\nprivate  int mTargetUid\npublic static  android.view.ContentRecordingSession createDisplaySession(int)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder,int)\npublic static  android.view.ContentRecordingSession createAppContentSession()\npublic static  android.view.ContentRecordingSession createOverlaySession(int,int,android.os.IBinder)\npublic static  boolean isValid(android.view.ContentRecordingSession)\npublic static  boolean isProjectionOnSameDisplay(android.view.ContentRecordingSession,android.view.ContentRecordingSession)\nclass ContentRecordingSession extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genToString=true, genSetters=true, genEqualsHashCode=true)")
     @Deprecated
     private void __metadata() {}
 

@@ -24,6 +24,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.ContentRecordingSession.RECORD_CONTENT_BELOW_OVERLAY;
 import static android.view.ContentRecordingSession.RECORD_CONTENT_DISPLAY;
 import static android.view.ContentRecordingSession.RECORD_CONTENT_TASK;
+import static android.view.ContentRecordingSession.RECORD_CONTENT_APP_CONTENT;
 
 import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_STATE_CHANGED__CREATION_SOURCE__CREATION_SOURCE_UNKNOWN;
 import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_STATE_CHANGED__STATE__MEDIA_PROJECTION_STATE_APP_SELECTOR_DISPLAYED;
@@ -45,6 +46,7 @@ import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_STATE
 import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_STATE_CHANGED__STOP_SOURCE__STOP_SOURCE_UNKNOWN;
 import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_STATE_CHANGED__STOP_SOURCE__STOP_SOURCE_USER_SWITCH;
 import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_APP_TASK;
+import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_APP_CONTENT;
 import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_DISPLAY;
 import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_OVERLAY;
 import static com.android.internal.util.FrameworkStatsLog.MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_UNKNOWN;
@@ -639,6 +641,45 @@ public class MediaProjectionMetricsLoggerTest {
                 TEST_CONTENT_TO_RECORD, TEST_HOST_UID, TEST_TARGET_UID, TEST_WINDOWING_MODE);
         verifyWindowingModeLogged(testTargetWindowingMode);
     }
+    @Test
+    public void logTargetChanged_logsTargetChangedAtomId() {
+        mLogger.logTargetChanged(TEST_HOST_UID, TEST_TARGET_UID, RECORD_CONTENT_APP_CONTENT);
+
+        verifyTargetChangedAtomIdLogged();
+    }
+
+    @Test
+    public void logTargetChanged_logsCurrentSessionId() {
+        int currentSessionId = 987;
+        when(mSessionIdGenerator.getCurrentSessionId()).thenReturn(currentSessionId);
+
+        mLogger.logTargetChanged(TEST_HOST_UID, TEST_TARGET_UID, RECORD_CONTENT_APP_CONTENT);
+
+        verifyTargetChangedSessionIdLogged(currentSessionId);
+    }
+
+    @Test
+    public void logTargetChanged_logsTargetType() {
+        mLogger.logTargetChanged(TEST_HOST_UID, TEST_TARGET_UID, RECORD_CONTENT_APP_CONTENT);
+
+        verifyTargetTypeLogged(
+                MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_APP_CONTENT);
+    }
+
+    @Test
+    public void logTargetChanged_logsHostUid() {
+        mLogger.logTargetChanged(TEST_HOST_UID, TEST_TARGET_UID, RECORD_CONTENT_APP_CONTENT);
+
+        verifyTargetChangedHostUidLogged(TEST_HOST_UID);
+    }
+
+    @Test
+    public void logTargetChanged_logsTargetUid() {
+        mLogger.logTargetChanged(TEST_HOST_UID, TEST_TARGET_UID, RECORD_CONTENT_APP_CONTENT);
+
+        verifyTargetChangedTargetUidLogged(TEST_TARGET_UID);
+    }
+
 
     @Test
     public void testContentToRecordToTargetType() {
@@ -647,6 +688,9 @@ public class MediaProjectionMetricsLoggerTest {
 
         mExpect.that(mLogger.contentToRecordToTargetType(RECORD_CONTENT_BELOW_OVERLAY))
                 .isEqualTo(MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_OVERLAY);
+
+        mExpect.that(mLogger.contentToRecordToTargetType(RECORD_CONTENT_APP_CONTENT))
+                .isEqualTo(MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_APP_CONTENT);
 
         mExpect.that(mLogger.contentToRecordToTargetType(RECORD_CONTENT_TASK))
                 .isEqualTo(MEDIA_PROJECTION_TARGET_CHANGED__TARGET_TYPE__TARGET_TYPE_APP_TASK);
@@ -920,4 +964,21 @@ public class MediaProjectionMetricsLoggerTest {
                         /* centerY= */ anyInt(),
                         /* targetChangeType= */ anyInt());
     }
+
+    private void verifyTargetChangedSessionIdLogged(int sessionId) {
+        verify(mFrameworkStatsLogWrapper)
+                .writeTargetChanged(
+                        /* code= */ anyInt(),
+                        eq(sessionId),
+                        /* targetType= */ anyInt(),
+                        /* hostUid= */ anyInt(),
+                        /* targetUid= */ anyInt(),
+                        /* targetWindowingMode= */ anyInt(),
+                        /* width= */ anyInt(),
+                        /* height= */ anyInt(),
+                        /* centerX= */ anyInt(),
+                        /* centerY= */ anyInt(),
+                        /* targetChangeType= */ anyInt());
+    }
+
 }

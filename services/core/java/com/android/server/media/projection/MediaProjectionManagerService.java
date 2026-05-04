@@ -26,6 +26,7 @@ import static android.media.projection.IMediaProjectionManager.EXTRA_USER_REVIEW
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CANCEL;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_DISPLAY;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_TASK;
+import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_APP_CONTENT;
 import static android.media.projection.ReviewGrantedConsentResult.UNKNOWN;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
@@ -602,7 +603,8 @@ public final class MediaProjectionManagerService extends SystemService
             @Nullable IMediaProjection projection) {
         synchronized (mLock) {
             final boolean consentGranted =
-                    consentResult == RECORD_CONTENT_DISPLAY || consentResult == RECORD_CONTENT_TASK;
+                    consentResult == RECORD_CONTENT_DISPLAY || consentResult == RECORD_CONTENT_TASK
+                            || consentResult == RECORD_CONTENT_APP_CONTENT;
             if (consentGranted && !isCurrentProjection(
                     projection == null ? null : projection.asBinder())) {
                 Slog.v(TAG, "Reusing token: Ignore consent result of " + consentResult + " for a "
@@ -640,6 +642,14 @@ public final class MediaProjectionManagerService extends SystemService
                     //  that window manager mirroring is not enabled (it is always enabled for MP).
                     setReviewedConsentSessionLocked(ContentRecordingSession.createDisplaySession(
                             DEFAULT_DISPLAY));
+                    break;
+                case RECORD_CONTENT_APP_CONTENT:
+                    setReviewedConsentSessionLocked(
+                            ContentRecordingSession.createAppContentSession());
+                    // Explicitly log App Content target; unlike Display/Task, it may not trigger
+                    // standard windowing/bounds events that record the target type.
+                    mMediaProjectionMetricsLogger.logTargetChanged(mProjectionGrant.uid,
+                            ContentRecordingSession.TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
                     break;
                 case RECORD_CONTENT_TASK:
                     IBinder taskWindowContainerToken =
@@ -725,12 +735,22 @@ public final class MediaProjectionManagerService extends SystemService
             if (mProjectionGrant != null && mProjectionGrant.uid == uid
                     && Objects.equals(mProjectionGrant.packageName, packageName)) {
                 mProjectionGrant.setAppContentCallback(callback);
+                // Explicitly log App Content target; unlike Display/Task, it may not trigger
+                // standard windowing/bounds events that record the target type.
+                mMediaProjectionMetricsLogger.logTargetChanged(uid,
+                        ContentRecordingSession.TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
                 return mProjectionGrant;
             }
         }
         MediaProjection projection = createProjectionInternal(uid, packageName,
                 MediaProjectionManager.TYPE_APP_CONTENT, false, DEFAULT_DISPLAY);
         projection.setAppContentCallback(callback);
+
+        // Explicitly log App Content target; unlike Display/Task, it may not trigger
+        // standard windowing/bounds events that record the target type.
+        mMediaProjectionMetricsLogger.logTargetChanged(uid,
+                ContentRecordingSession.TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
+
         return projection;
     }
 

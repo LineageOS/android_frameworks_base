@@ -18,12 +18,12 @@ package com.android.server.media.projection;
 
 
 import static android.Manifest.permission.RECORD_SENSITIVE_CONTENT;
-import static android.Manifest.permission.REMOTE_DISPLAY_PROVIDER;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.content.pm.ApplicationInfo.PRIVATE_FLAG_PRIVILEGED;
 import static android.media.projection.MediaProjectionManager.TYPE_MIRRORING;
 import static android.media.projection.MediaProjectionManager.TYPE_SCREEN_CAPTURE;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CANCEL;
+import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_APP_CONTENT;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_DISPLAY;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_TASK;
 import static android.media.projection.ReviewGrantedConsentResult.UNKNOWN;
@@ -92,7 +92,6 @@ import android.view.ContentRecordingSession;
 import android.view.ContentRecordingSession.RecordContent;
 import android.view.Display;
 
-import android.view.View;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.FlakyTest;
 import androidx.test.filters.SmallTest;
@@ -1529,6 +1528,40 @@ public class MediaProjectionManagerServiceTest {
                 displayId);
     }
 
+    @Test
+    public void setUserReviewGrantedConsentResult_appContent_logsMetrics() throws Exception {
+        mService = new MediaProjectionManagerService(mContext,
+                mMediaProjectionMetricsLoggerInjector);
+        MediaProjectionManagerService.MediaProjection projection =
+                startProjectionPreconditions(mService);
+        projection.start(mIMediaProjectionCallback);
+
+        // Simulate the state where the system is waiting for the user to review consent
+        doReturn(true).when(mWindowManagerInternal)
+                .setContentRecordingSession(any(ContentRecordingSession.class));
+        mService.setContentRecordingSession(mWaitingDisplaySession);
+
+        // Act: User approves app content sharing
+        mService.setUserReviewGrantedConsentResult(RECORD_CONTENT_APP_CONTENT, projection);
+
+        // Assert: Verify the metrics logger was notified
+        verify(mMediaProjectionMetricsLogger)
+                .logTargetChanged(UID, TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
+    }
+
+    @Test
+    public void createProjectionForAppContent_logsMetrics() throws Exception {
+        mService = new MediaProjectionManagerService(mContext,
+                mMediaProjectionMetricsLoggerInjector);
+        IAppContentProjectionCallback callback = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session = mock(IAppContentProjectionSession.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+
+        createAppContentProjection(session, callback);
+
+        verify(mMediaProjectionMetricsLogger)
+                .logTargetChanged(UID, TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
+    }
     private IMediaProjection createAppContentProjection(
             IAppContentProjectionSession session, IAppContentProjectionCallback callback)
             throws NameNotFoundException {
