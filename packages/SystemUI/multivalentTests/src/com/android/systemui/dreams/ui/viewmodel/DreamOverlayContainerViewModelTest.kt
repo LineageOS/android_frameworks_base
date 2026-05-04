@@ -19,8 +19,10 @@ package com.android.systemui.dreams.ui.viewmodel
 import android.content.ComponentName
 import android.content.DialogInterface
 import android.content.Intent
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_DREAM_OCCLUSION_REFACTOR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.dreams.data.repository.dreamRepository
 import com.android.systemui.dreams.data.repository.fake
@@ -32,14 +34,23 @@ import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.dreams.ui.DreamSwitcherDialogDelegate
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.power.data.repository.fakePowerRepository
+import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.data.repository.Idle
+import com.android.systemui.scene.data.repository.setSceneTransition
+import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.userTracker
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.testKosmos
+import com.android.systemui.util.Assert
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import org.junit.Before
 import org.junit.Test
@@ -102,6 +113,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
                 dreamOcclusionInteractor,
                 dialogDelegateFactory,
                 dreamEdgeSwipeViewModelFactory,
+                powerInteractor,
             )
         }
 
@@ -171,6 +183,56 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.showDialog()
             assertDreamSwitcherDialogShowing(true)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun occlusionTimeout_triggersUnocclude() =
+        kosmos.runTest {
+            // Make dream occluded by switching to Shade scene
+            setSceneTransition(Idle(Scenes.Shade))
+
+            Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(16.seconds) }
+
+            // Verify unocclude was called by checking if scene changed back to Dream
+            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun occlusionTimeout_cancelledWhenUnoccluded() =
+        kosmos.runTest {
+            setSceneTransition(Idle(Scenes.Shade))
+
+            advanceTimeBy(5.seconds)
+
+            // Unocclude by switching back to Dream scene
+            setSceneTransition(Idle(Scenes.Dream))
+
+            advanceTimeBy(11.seconds)
+
+            // Should still be on Dream scene
+            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun occlusionTimeout_resetOnUserTouch() =
+        kosmos.runTest {
+            setSceneTransition(Idle(Scenes.Shade))
+
+            advanceTimeBy(5.seconds)
+            fakePowerRepository.userTouch()
+
+            advanceTimeBy(14.seconds)
+
+            // Should still be on Shade scene (not timed out yet)
+            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+
+            Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(2.seconds) }
+
+            // Now it should have timed out and switched to Dream scene
+            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
         }
 
     private fun Kosmos.setDreamPlaylist(

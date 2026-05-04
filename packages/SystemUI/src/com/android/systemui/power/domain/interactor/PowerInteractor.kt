@@ -118,6 +118,9 @@ constructor(
     /** The physical on/off state of the display. */
     val screenPowerState: StateFlow<ScreenPowerState> = repository.screenPowerState
 
+    /** Timestamp of the last user touch in uptimeMillis. */
+    val lastUserTouchTime: StateFlow<Long> = repository.lastUserTouchTime
+
     /** The screen state, related to power and controlled by [DozeScreenState] */
     val dozeScreenState: StateFlow<DozeScreenStateModel> = repository.dozeScreenState.asStateFlow()
 

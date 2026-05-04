@@ -23,11 +23,18 @@ import com.android.systemui.dreams.shared.model.AccessibilityActionModel
 import com.android.systemui.dreams.touch.DreamSwipeDelegate
 import com.android.systemui.dreams.ui.DreamSwitcherDialogDelegate
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialog.registerDismissListener
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** View model for the [com.android.systemui.dreams.DreamOverlayContainerView] */
@@ -37,9 +44,11 @@ constructor(
     private val dreamOcclusionInteractor: DreamOcclusionInteractor,
     private val dialogDelegateFactory: DreamSwitcherDialogDelegate.Factory,
     edgeSwipeViewModelFactory: DreamEdgeSwipeViewModel.Factory,
+    private val powerInteractor: PowerInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true), DreamDialogController {
-    private companion object {
-        const val TAG = "DreamOverlayContainerViewModel"
+    companion object {
+        private const val TAG = "DreamOverlayContainerViewModel"
+        val OCCLUSION_TIMEOUT = 15.seconds
     }
 
     private val dialogDelegate: DreamSwitcherDialogDelegate by lazy {
@@ -91,9 +100,28 @@ constructor(
         coroutineScopeTraced("$TAG#onActivated") {
             if (DreamOcclusionRefactor.isEnabled) {
                 launch { dreamOcclusionInteractor.hydrateOcclusionReasons() }
+                launch { listenForOcclusionTimeout() }
             }
             launch { edgeSwipeViewModel.activate() }
         }
+    }
+
+    /**
+     * Monitors dream occlusion state and user interaction to automatically unocclude the dream
+     * after a timeout of inactivity.
+     */
+    private suspend fun listenForOcclusionTimeout() {
+        dreamOcclusionInteractor.occlusionReasons
+            .map { it.isNotEmpty() }
+            .distinctUntilChanged()
+            .flatMapLatest { isOccluded ->
+                if (isOccluded) {
+                    powerInteractor.lastUserTouchTime.debounce(OCCLUSION_TIMEOUT)
+                } else {
+                    flowOf()
+                }
+            }
+            .collect { dreamOcclusionInteractor.unocclude("timeout") }
     }
 
     override suspend fun onDeactivated() {

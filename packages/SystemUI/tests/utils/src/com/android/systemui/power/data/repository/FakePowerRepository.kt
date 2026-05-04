@@ -25,6 +25,8 @@ import com.android.systemui.power.shared.model.ScreenPowerState
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessModel
 import com.android.systemui.power.shared.model.WakefulnessState
+import com.android.systemui.util.mockito.mock
+import com.android.systemui.util.time.SystemClock
 import dagger.Binds
 import dagger.Module
 import javax.inject.Inject
@@ -36,7 +38,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 @SysUISingleton
-class FakePowerRepository @Inject constructor() : PowerRepository {
+class FakePowerRepository @Inject constructor(private val systemClock: SystemClock = mock()) :
+    PowerRepository {
     private val _isInteractive = MutableStateFlow(true)
     override val isInteractive: StateFlow<Boolean> = _isInteractive.asStateFlow()
 
@@ -63,6 +66,9 @@ class FakePowerRepository @Inject constructor() : PowerRepository {
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
+    private val _lastUserTouchTime = MutableStateFlow(0L)
+    override val lastUserTouchTime = _lastUserTouchTime.asStateFlow()
+
     var lastWakeWhy: String? = null
     var lastWakeReason: Int? = null
 
@@ -79,6 +85,7 @@ class FakePowerRepository @Inject constructor() : PowerRepository {
 
     override fun userTouch(noChangeLights: Boolean) {
         userTouchRegistered = true
+        _lastUserTouchTime.value = systemClock.uptimeMillis()
     }
 
     override fun updateWakefulness(

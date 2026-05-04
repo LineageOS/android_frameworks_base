@@ -26,23 +26,25 @@ import com.android.app.tracing.coroutines.withContextTraced
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dreams.domain.interactor.DreamInteractor
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.shared.model.toUiState
 import com.android.systemui.dreams.ui.model.DreamItemUiModel
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.plugins.ActivityStartOptions
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.settings.UserTracker
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /** View model for the dream switcher dialog. */
@@ -54,6 +56,7 @@ constructor(
     private val userTracker: UserTracker,
     @param:Background private val bgDispatcher: CoroutineDispatcher,
     private val activityStarter: ActivityStarter,
+    private val powerInteractor: PowerInteractor,
     @Assisted private val dialogController: DreamDialogController,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
 
@@ -66,15 +69,21 @@ constructor(
 
     /** Called when user interaction is detected. */
     fun onUserInteraction() {
-        interactionChannel.trySend(Unit)
+        if (DreamOcclusionRefactor.isEnabled) {
+            powerInteractor.onUserTouch()
+        } else {
+            interactionChannel.trySend(Unit)
+        }
     }
 
     override suspend fun onActivated() {
         coroutineScopeTraced("$TAG#onActivated") {
-            launch {
-                merge(flowOf(Unit), interactionChannel.receiveAsFlow()).collectLatest {
-                    delay(DISMISS_DELAY_MS)
-                    dialogController.dismissDialog()
+            if (!DreamOcclusionRefactor.isEnabled) {
+                launch {
+                    merge(flowOf(Unit), interactionChannel.receiveAsFlow()).collectLatest {
+                        delay(DISMISS_DELAY_MS)
+                        dialogController.dismissDialog()
+                    }
                 }
             }
         }

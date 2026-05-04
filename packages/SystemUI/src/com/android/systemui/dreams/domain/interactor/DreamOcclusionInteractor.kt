@@ -194,7 +194,7 @@ constructor(
         if (currentReasons.contains(OcclusionReason.ALTERNATE_BOUNCER)) {
             keyguardViewController.hideAlternateBouncer(true, true)
         }
-        sceneInteractor.changeScene(Scenes.Dream, "unocclude dream")
+        sceneInteractor.changeScene(Scenes.Dream, "unocclude dream: $reason")
         broadcastSender.closeSystemDialogs()
     }
 

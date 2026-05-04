@@ -17,6 +17,7 @@
 package com.android.systemui.power.data.repository
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.util.time.systemClock
 
 var Kosmos.powerRepository: PowerRepository by Kosmos.Fixture { fakePowerRepository }
-val Kosmos.fakePowerRepository by Kosmos.Fixture { FakePowerRepository() }
+val Kosmos.fakePowerRepository by Kosmos.Fixture { FakePowerRepository(systemClock) }
