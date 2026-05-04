@@ -1681,6 +1681,42 @@ public final class MediaQualityManager {
         }
     }
 
+    /**
+     * Controls the hardware-level mute state of the entire display panel.
+     *
+     * When panel mute is enabled, the display output is completely driven to black
+     * at the hardware/SoC level, including OSD and System UI.
+     *
+     * @param enabled True to force the panel to black, false to restore output.
+     * @return true if the operation was successful, false otherwise.
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+    @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
+    public boolean setPanelMute(boolean enabled) {
+        try {
+            return mService.setPanelMute(enabled, mUserHandle.getIdentifier());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Retrieves the current mute state of the display panel.
+     *
+     * @return True if the entire panel is currently blanked.
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
+    @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE)
+    public boolean isPanelMuted() {
+        try {
+            return mService.isPanelMuted(mUserHandle.getIdentifier());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
     private static final class ActiveProcessingPictureListenerRecord {
         private final Consumer<List<ActiveProcessingPicture>> mListener;
         private final Executor mExecutor;

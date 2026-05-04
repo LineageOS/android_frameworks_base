@@ -113,6 +113,9 @@ interface IMediaQualityManager {
     DolbyAudioProcessingSettings getDolbyAudioProcessingSettings(int userId);
     void setDolbyAudioProcessingSettings(in DolbyAudioProcessingSettings settings, int userId);
 
+    boolean setPanelMute(boolean enabled, int userId);
+    boolean isPanelMuted(int userId);
+
     DtsVirtualXCapabilities getDtsVirtualXCapabilities(int userId);
     DtsVirtualXSettings getDtsVirtualXSettings(int userId);
     void setDtsVirtualXSettings(in DtsVirtualXSettings settings, int userId);
