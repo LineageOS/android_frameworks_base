@@ -1147,7 +1147,6 @@
         <activity
             android:name=".dreams.ui.activity.DreamSetupActivity"
             android:theme="@style/Theme.Transparent"
-            android:label=""
             android:exported="false"
             android:excludeFromRecents="true"
             android:finishOnTaskLaunch="true"
