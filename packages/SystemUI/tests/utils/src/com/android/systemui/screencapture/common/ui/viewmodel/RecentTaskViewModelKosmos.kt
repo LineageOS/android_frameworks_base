@@ -27,7 +27,7 @@ var Kosmos.recentTaskViewModelFactory by
         object : RecentTaskViewModel.Factory {
             override fun create(model: ScreenCaptureRecentTask): RecentTaskViewModel =
                 RecentTaskViewModel(
-                    model = model,
+                    initialModel = model,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,

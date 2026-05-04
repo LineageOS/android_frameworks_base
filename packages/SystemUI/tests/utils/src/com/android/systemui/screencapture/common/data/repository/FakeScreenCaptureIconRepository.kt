@@ -27,6 +27,7 @@ class FakeScreenCaptureIconRepository : ScreenCaptureIconRepository {
 
     var fakeIcon: Result<Bitmap> = Result.success(createBitmap(100, 100))
     val loadAppIconCalls = mutableListOf<Triple<ComponentName, Int, Boolean>>()
+    var onLoadIcon: (suspend (ComponentName) -> Result<Bitmap>)? = null
 
     override suspend fun loadIcon(
         component: ComponentName,
@@ -34,8 +35,11 @@ class FakeScreenCaptureIconRepository : ScreenCaptureIconRepository {
         badged: Boolean,
     ): Result<Bitmap> {
         loadAppIconCalls.add(Triple(component, userId, badged))
-        loadIconDeferred.await()
-        return fakeIcon
+        return onLoadIcon?.invoke(component)
+            ?: run {
+                loadIconDeferred.await()
+                fakeIcon
+            }
     }
 
     fun setLoadIconSuspends(suspends: Boolean) {

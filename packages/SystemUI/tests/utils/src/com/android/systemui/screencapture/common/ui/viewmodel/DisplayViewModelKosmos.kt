@@ -25,7 +25,7 @@ var Kosmos.displayViewModelFactory: DisplayViewModel.Factory by
         object : DisplayViewModel.Factory {
             override fun create(model: ScreenCaptureDisplay): DisplayViewModel =
                 DisplayViewModel(
-                    model = model,
+                    initialModel = model,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
                 )
         }
