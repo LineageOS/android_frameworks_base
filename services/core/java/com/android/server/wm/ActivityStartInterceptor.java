@@ -548,6 +548,9 @@ class ActivityStartInterceptor {
             mIntent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
         }
 
+        // Clear split screen flag to force full screen when launched from speedbump.
+        mIntent.setFlags(mIntent.getFlags() & ~Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+
         final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
                 targetFlags);
         newIntent.putExtra(Intent.EXTRA_INTENT, target);
