@@ -55,6 +55,10 @@ constructor(private val repository: UserRepository, @Application val scope: Coro
         return repository.getSelectedUserInfo().id
     }
 
+    override fun isGuestUser(): Boolean {
+        return repository.getSelectedUserInfo().isGuest
+    }
+
     @UserIdInt
     override fun getMainUserId(): Int? {
         return repository.mainUserId

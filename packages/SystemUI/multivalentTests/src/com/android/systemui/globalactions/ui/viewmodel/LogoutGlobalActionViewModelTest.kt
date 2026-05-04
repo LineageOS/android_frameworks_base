@@ -86,6 +86,38 @@ class LogoutGlobalActionViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun state_whenEnabledByUserManager_isVisible_guest() =
+        kosmos.runTest {
+            // GIVEN logout is enabled via user manager
+            fakeUserRepository.setUserManagerLogoutEnabled(true)
+            // GIVEN user is guest
+            val guestUserInfo =
+                android.content.pm.UserInfo(
+                    10,
+                    "Guest",
+                    null,
+                    0,
+                    android.os.UserManager.USER_TYPE_FULL_GUEST,
+                )
+            fakeUserRepository.setUserInfos(listOf(guestUserInfo))
+            fakeUserRepository.setSelectedUserInfo(guestUserInfo)
+
+            val state = underTest.state
+            assertThat(state).isInstanceOf(GlobalActionUiState.Visible::class.java)
+            val visibleState = state as GlobalActionUiState.Visible
+            assertThat(visibleState.key).isEqualTo(GlobalActionType.LOGOUT)
+            // VERIFY guest string is used
+            assertThat(visibleState.textResId).isEqualTo(R.string.global_action_exit_guest)
+            assertThat((visibleState.icon as Icon.Resource).resId)
+                .isEqualTo(com.android.systemui.res.R.drawable.ic_global_actions_logout)
+
+            // VERIFY it clicks through to the proper repository method
+            visibleState.onClick()
+
+            assertThat(fakeUserRepository.logOutWithUserManagerCallCount).isEqualTo(1)
+        }
+
+    @Test
     fun state_whenDisabled_isHidden() =
         kosmos.runTest {
             // GIVEN neither policy nor user manager enable logout (set in setup)

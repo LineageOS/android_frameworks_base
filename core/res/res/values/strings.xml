@@ -818,6 +818,9 @@
     <!-- label for item that logouts the current user [CHAR LIMIT=24]-->
     <string name="global_action_logout">End session</string>
 
+    <!-- label for item that exits the guest user [CHAR LIMIT=24]-->
+    <string name="global_action_exit_guest">Exit guest</string>
+
     <!-- label for screenshot item in power menu [CHAR LIMIT=24]-->
     <string name="global_action_screenshot">Screenshot</string>
 

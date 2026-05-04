@@ -20,9 +20,12 @@ import androidx.compose.runtime.getValue
 import com.android.internal.R
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.globalactions.shared.model.GlobalActionType
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
@@ -31,20 +34,31 @@ import kotlinx.coroutines.flow.map
  */
 class LogoutGlobalActionViewModel
 @AssistedInject
-constructor(private val userLogoutInteractor: UserLogoutInteractor) : GlobalActionViewModel() {
+constructor(
+    private val userLogoutInteractor: UserLogoutInteractor,
+    private val selectedUserInteractor: SelectedUserInteractor,
+) : GlobalActionViewModel() {
 
     override val key = GlobalActionType.LOGOUT
 
     override val state: GlobalActionUiState by
-        userLogoutInteractor.isLogoutEnabled
-            .map { it.toUiState() }
-            .hydratedStateOf(
-                traceName = "sign_out_action_state",
-                initialValue = userLogoutInteractor.isLogoutEnabled.value.toUiState(),
-            )
+        combine(
+            userLogoutInteractor.isLogoutEnabled,
+            selectedUserInteractor.selectedUserInfo.map { it.isGuest }.distinctUntilChanged(),
+        ) { isLogoutEnabled, isGuest ->
+            toUiState(isLogoutEnabled, isGuest)
+        }
+        .hydratedStateOf(
+            traceName = "sign_out_action_state",
+            initialValue =
+                toUiState(
+                    userLogoutInteractor.isLogoutEnabled.value,
+                    selectedUserInteractor.isGuestUser(),
+                ),
+        )
 
-    private fun Boolean.toUiState(): GlobalActionUiState {
-        return if (this) {
+    private fun toUiState(isLogoutEnabled: Boolean, isGuest: Boolean): GlobalActionUiState {
+        return if (isLogoutEnabled) {
             GlobalActionUiState.Visible(
                 key = key,
                 icon =
@@ -52,7 +66,12 @@ constructor(private val userLogoutInteractor: UserLogoutInteractor) : GlobalActi
                         resId = com.android.systemui.res.R.drawable.ic_global_actions_logout,
                         contentDescription = null,
                     ),
-                textResId = R.string.global_action_logout,
+                textResId =
+                    if (isGuest) {
+                        R.string.global_action_exit_guest
+                    } else {
+                        R.string.global_action_logout
+                    },
                 onClick = { userLogoutInteractor.logOut() },
             )
         } else {
