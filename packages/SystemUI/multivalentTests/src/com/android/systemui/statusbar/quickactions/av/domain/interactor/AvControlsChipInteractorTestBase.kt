@@ -59,6 +59,19 @@ abstract class AvControlsChipInteractorTestBase() : SysuiTestCase() {
                 SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA_AND_MICROPHONE)
         )
 
+    protected fun screenSharingModel() =
+        AvControlsChipModel(
+            sensorActivityModel = SensorActivityModel.Inactive,
+            isScreenSharing = true,
+        )
+
+    protected fun cameraAndScreenSharingModel() =
+        AvControlsChipModel(
+            sensorActivityModel =
+                SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA),
+            isScreenSharing = true,
+        )
+
     protected fun inactiveModel() =
         AvControlsChipModel(sensorActivityModel = SensorActivityModel.Inactive)
 
