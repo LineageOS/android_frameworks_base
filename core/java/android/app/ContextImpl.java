@@ -81,6 +81,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.StrictMode;
+import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -113,6 +114,7 @@ import android.window.WindowTokenClient;
 import android.window.WindowTokenClientController;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
 
 import dalvik.system.BlockGuard;
@@ -214,6 +216,12 @@ class ReceiverRestrictedContext extends ContextWrapper {
 class ContextImpl extends Context {
     private static final String TAG = "ContextImpl";
     private static final boolean DEBUG = false; // Should never be merged as true
+
+    // When this system property is set, logException() will log just the message, not the
+    // the exception. This is useful on development to avoid log spam.
+    @VisibleForTesting
+    static final String SYSPROP_LOG_MESSAGE_ONLY_ISSUE =
+            "debug.fw.ctx_log_message_only";
 
     private static final String XATTR_INODE_CACHE = "user.inode_cache";
     private static final String XATTR_INODE_CODE_CACHE = "user.inode_code_cache";
@@ -959,7 +967,12 @@ class ContextImpl extends Context {
     // the args) and in theory should be guarded. But since these warnings
     // don't (or shouldn't :-) happen that frequently, that's fine.
     private static void logException(Exception e, String msgFmt, @Nullable Object... msgArgs) {
-        Log.w(TAG, String.format(msgFmt, msgArgs), e);
+        String msg = String.format(msgFmt, msgArgs);
+        if (SystemProperties.getBoolean(SYSPROP_LOG_MESSAGE_ONLY_ISSUE, false)) {
+            Log.w(TAG, msg + ": " + e);
+            return;
+        }
+        Log.w(TAG, msg, e);
     }
 
     @Override

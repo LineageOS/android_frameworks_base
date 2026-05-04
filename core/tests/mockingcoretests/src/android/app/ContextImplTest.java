@@ -16,6 +16,7 @@
 
 package android.app;
 
+import static android.app.ContextImpl.SYSPROP_LOG_MESSAGE_ONLY_ISSUE;
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.CONTEXT_METHOD;
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.CONTEXT_IMPL_METHOD;
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.START_ACTIVITY_WITH_INTENT;
@@ -25,6 +26,7 @@ import static android.os.Process.myUid;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.any;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyBoolean;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyInt;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
@@ -47,6 +49,7 @@ import android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.os.Process;
+import android.os.SystemProperties;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -80,6 +83,7 @@ public final class ContextImplTest {
 
     @Rule
     public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
+            .mockStatic(SystemProperties.class)
             .spyStatic(Log.class)
             .spyStatic(Os.class)
             .spyStatic(Process.class)
@@ -173,6 +177,29 @@ public final class ContextImplTest {
 
         assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
                 + "unlock[ing|ed]:N/A)", mMyPackageName, myUid(), mMyUserId);
+        verifyExceptionNotLogged(e);
+    }
+
+    // We don't need a test method for every scenario above, one is enough (NOTE: we could try
+    // to test logException() directly, but it would require exposing it (as package protected)
+    // and using reflection
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetSharedPreferencesPath_doesntLogStackTraceWhenSyspropIsSet()
+            throws Exception {
+        mockGetSystemProperty(SYSPROP_LOG_MESSAGE_ONLY_ISSUE, true);
+
+        Exception e = mockUserUnlockingOrUnlockedThrowsPermissionException();
+        String msg = String.format(" (package:%s, uid:%d, contextUser:%d, unlock[ing|ed]:N/A)",
+                mMyPackageName, myUid(), mMyUserId);
+        File dataDir = mockGetDataDir("whatever");
+        mockMkdirFailure(dataDir, mErrornoException);
+
+        File prefsPath = mSpiedContext.getSharedPreferencesPath("whatsoever");
+
+        assertWithMessage("getSharedPreferencesPath(whatever)").that(prefsPath).isNotNull();
+        verifyWarningLogged("Failed to ensure %s%s: %s", prefsPath.getParentFile(),
+                msg, mErrornoException);
         verifyExceptionNotLogged(e);
     }
 
@@ -334,6 +361,10 @@ public final class ContextImplTest {
     }
 
 
+    private void mockGetSystemProperty(String name, boolean value) {
+        doReturn(value).when(() -> SystemProperties.getBoolean(eq(name), anyBoolean()));
+    }
+
     @FormatMethod
     private void verifyWarningLogged(Throwable exception, @FormatString String msgFmt,
             @Nullable Object... msgArgs) {
@@ -344,6 +375,11 @@ public final class ContextImplTest {
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(() -> Slog.w(eq(CONTEXT_IMPL_TAG), captor.capture()));
         return captor;
+    }
+
+    @FormatMethod
+    private void verifyWarningLogged(@FormatString String msgFmt, @Nullable Object... msgArgs) {
+        verify(() -> Log.w(CONTEXT_IMPL_TAG, String.format(msgFmt, msgArgs)));
     }
 
     private void verifyExceptionNotLogged(Throwable exception) {
