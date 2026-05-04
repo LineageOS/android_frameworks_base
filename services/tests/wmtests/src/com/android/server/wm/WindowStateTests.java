@@ -748,6 +748,16 @@ public class WindowStateTests extends WindowTestsBase {
                 win.destroySurface(false /* cleanupOnResume */, true /* appStopped */));
         assertFalse(win.mDestroying);
         assertFalse(win.mHasSurface);
+
+        // Verifies that the pending state is set if the removal uses pending transaction. The
+        // state prevents misordering if sync transactions occur shortly after the removal.
+        if (WindowManager.useClientSurface()) {
+            final WindowState win2 = newWindowBuilder("win", TYPE_BASE_APPLICATION).build();
+            win2.mHasSurface = true;
+            win2.mInRelayout = true;
+            win2.destroySurfaceUnchecked();
+            assertEquals(WindowAnimator.PENDING_STATE_HAS_CHANGES, mWm.mAnimator.mPendingState);
+        }
     }
 
     @Test
