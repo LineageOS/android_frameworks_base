@@ -1875,6 +1875,16 @@ flag {
 }
 
 flag {
+    name: "udfps_dedicated_window_thread"
+    namespace: "systemui"
+    description: "Move UDFPS window add/remove operations to a dedicated thread"
+    bug: "505275270"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "upright_charging_dreams_setup"
   namespace: "systemui"
   description: "Trigger a setup component based on the first time the user is upright + charging"
