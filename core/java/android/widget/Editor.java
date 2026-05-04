@@ -192,10 +192,11 @@ public class Editor {
     private static final int ACTION_MODE_MENU_ITEM_ORDER_COPY = 5;
     private static final int ACTION_MODE_MENU_ITEM_ORDER_PASTE = 6;
     private static final int ACTION_MODE_MENU_ITEM_ORDER_SHARE = 7;
-    private static final int ACTION_MODE_MENU_ITEM_ORDER_SELECT_ALL = 8;
-    private static final int ACTION_MODE_MENU_ITEM_ORDER_REPLACE = 9;
-    private static final int ACTION_MODE_MENU_ITEM_ORDER_AUTOFILL = 10;
-    private static final int ACTION_MODE_MENU_ITEM_ORDER_PASTE_AS_PLAIN_TEXT = 11;
+    private static final int ACTION_MODE_MENU_ITEM_ORDER_LOOK_UP = 8;
+    private static final int ACTION_MODE_MENU_ITEM_ORDER_SELECT_ALL = 9;
+    private static final int ACTION_MODE_MENU_ITEM_ORDER_REPLACE = 10;
+    private static final int ACTION_MODE_MENU_ITEM_ORDER_AUTOFILL = 11;
+    private static final int ACTION_MODE_MENU_ITEM_ORDER_PASTE_AS_PLAIN_TEXT = 12;
     private static final int ACTION_MODE_MENU_ITEM_ORDER_SECONDARY_ASSIST_ACTIONS_START = 50;
     private static final int ACTION_MODE_MENU_ITEM_ORDER_PROCESS_TEXT_INTENT_ACTIONS_START = 100;
 
@@ -3259,6 +3260,7 @@ public class Editor {
                 android.R.attr.actionModePasteDrawable,
                 android.R.attr.actionModeSelectAllDrawable,
                 android.R.attr.actionModeShareDrawable,
+                android.R.attr.actionModeLookUpDrawable,
         });
 
         final int menuItemOrderUndo = 2;
@@ -3269,7 +3271,8 @@ public class Editor {
         final int menuItemOrderPasteAsPlainText = 7;
         final int menuItemOrderSelectAll = 8;
         final int menuItemOrderShare = 9;
-        final int menuItemOrderAutofill = 10;
+        final int menuItemOrderLookUp = 10;
+        final int menuItemOrderAutofill = 11;
 
         if (mTextView.canUndo()) {
             menu.add(CONTEXT_MENU_GROUP_UNDO_REDO, TextView.ID_UNDO, menuItemOrderUndo,
@@ -3332,6 +3335,13 @@ public class Editor {
             menu.add(CONTEXT_MENU_GROUP_MISC, TextView.ID_SHARE, menuItemOrderShare,
                             com.android.internal.R.string.share)
                     .setIcon(a.getDrawable(6))
+                    .setOnMenuItemClickListener(mOnContextMenuItemClickListener);
+        }
+
+        if (mTextView.canLookUpText()) {
+            menu.add(CONTEXT_MENU_GROUP_MISC, TextView.ID_LOOK_UP, menuItemOrderLookUp,
+                            com.android.internal.R.string.look_up)
+                    .setIcon(a.getDrawable(7))
                     .setOnMenuItemClickListener(mOnContextMenuItemClickListener);
         }
 
@@ -4734,6 +4744,12 @@ public class Editor {
             if (mTextView.canShare()) {
                 menu.add(Menu.NONE, TextView.ID_SHARE, ACTION_MODE_MENU_ITEM_ORDER_SHARE,
                         com.android.internal.R.string.share)
+                        .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+            }
+
+            if (mTextView.canLookUpText()) {
+                menu.add(Menu.NONE, TextView.ID_LOOK_UP, ACTION_MODE_MENU_ITEM_ORDER_LOOK_UP,
+                        com.android.internal.R.string.look_up)
                         .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
             }
 

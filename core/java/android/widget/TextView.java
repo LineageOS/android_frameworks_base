@@ -34,6 +34,7 @@ import static android.view.accessibility.Flags.a11yTextChangeTypesApi;
 import static android.view.inputmethod.CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION;
 import static android.view.inputmethod.EditorInfo.STYLUS_HANDWRITING_ENABLED_ANDROIDX_EXTRAS_KEY;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
+import static android.widget.flags.Flags.enableContextMenuLookUp;
 
 import static com.android.text.flags.Flags.FLAG_FIX_LINE_HEIGHT_FOR_LOCALE;
 import static com.android.text.flags.Flags.FLAG_USE_BOUNDS_FOR_WIDTH;
@@ -502,6 +503,9 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      */
     @Hide
     static final int ACCESSIBILITY_ACTION_SMART_START_ID = 0x10001000;
+
+    // Accessibility action to look up selected text.
+    private static final int ACCESSIBILITY_ACTION_LOOK_UP = 0x10010000;
 
     // Stable extra data keys supported by TextView.
     private static final List<String> ACCESSIBILITY_EXTRA_DATA_KEYS = List.of(
@@ -14344,6 +14348,12 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                         ACCESSIBILITY_ACTION_SHARE,
                         getResources().getString(com.android.internal.R.string.share)));
             }
+            if (canLookUpText()) {
+                info.addAction(
+                        new AccessibilityNodeInfo.AccessibilityAction(
+                                ACCESSIBILITY_ACTION_LOOK_UP,
+                                getResources().getString(com.android.internal.R.string.look_up)));
+            }
             if (canProcessText()) {  // also implies mEditor is not null.
                 mEditor.mProcessTextIntentActionsHandler.onInitializeAccessibilityNodeInfo(info);
                 mEditor.onInitializeSmartActionsAccessibilityNodeInfo(info);
@@ -15067,6 +15077,13 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                     }
                 }
             } return false;
+            case ACCESSIBILITY_ACTION_LOOK_UP: {
+                if (isFocused() && canLookUpText()) {
+                    if (onTextContextMenuItem(ID_LOOK_UP)) {
+                        return true;
+                    }
+                }
+            } return false;
             case AccessibilityNodeInfo.ACTION_SET_TEXT: {
                 if (!isEnabled() || (mBufferType != BufferType.EDITABLE)) {
                     return false;
@@ -15282,6 +15299,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     static final int ID_COPY = android.R.id.copy;
     static final int ID_PASTE = android.R.id.paste;
     static final int ID_SHARE = android.R.id.shareText;
+    static final int ID_LOOK_UP = android.R.id.lookUpText;
     static final int ID_PASTE_AS_PLAIN_TEXT = android.R.id.pasteAsPlainText;
     static final int ID_REPLACE = android.R.id.replaceText;
     static final int ID_ASSIST = android.R.id.textAssist;
@@ -15291,7 +15309,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * Called when a context menu option for the text view is selected.  Currently
      * this will be one of {@link android.R.id#selectAll}, {@link android.R.id#cut},
      * {@link android.R.id#copy}, {@link android.R.id#paste},
-     * {@link android.R.id#pasteAsPlainText} (starting at API level 23) or
+     * {@link android.R.id#pasteAsPlainText} (starting at API level 23),
+     * {@link android.R.id#lookUpText} (starting at API level 37) or
      * {@link android.R.id#shareText}.
      *
      * @return true if the context menu item action was performed.
@@ -15367,6 +15386,10 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             return true;
         } else if (id == ID_AUTOFILL) {
             requestAutofill();
+            stopTextActionMode();
+            return true;
+        } else if (id == ID_LOOK_UP) {
+            lookUpSelectedText();
             stopTextActionMode();
             return true;
         }
@@ -15474,6 +15497,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * {@link android.view.Menu#removeItem(int)} and passing {@link android.R.id#selectAll},
      * {@link android.R.id#cut}, {@link android.R.id#copy}, {@link android.R.id#paste},
      * {@link android.R.id#pasteAsPlainText} (starting at API level 23),
+     * {@link android.R.id#lookUpText} (starting at API level 37),
      * {@link android.R.id#replaceText} or {@link android.R.id#shareText} ids as parameters.
      *
      * <p>Returning false from
@@ -15759,6 +15783,24 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return canCopy();
     }
 
+    boolean canLookUpText() {
+        // Check prerequisite conditions for showing the Look Up item.
+        // `canCopy` covers basic checks, such as presence of selection and passwords.
+        if (!enableContextMenuLookUp()
+                || !canCopy()
+                || !getContext().canStartActivityForResult()
+                || !isDeviceProvisioned()) {
+            return false;
+        }
+
+        String selectedText = getSelectedText();
+        if (selectedText.isBlank()) {
+            return false;
+        }
+        Intent intent = createLookUpTextIntent(selectedText);
+        return intent.resolveActivity(getContext().getPackageManager()) != null;
+    }
+
     boolean isDeviceProvisioned() {
         if (mDeviceProvisionedState == DEVICE_PROVISIONED_UNKNOWN) {
             mDeviceProvisionedState = Settings.Global.getInt(
@@ -15882,6 +15924,26 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             sharingIntent.putExtra(android.content.Intent.EXTRA_TEXT, selectedText);
             getContext().startActivity(Intent.createChooser(sharingIntent, null));
             Selection.setSelection(mSpannable, getSelectionEnd());
+        }
+    }
+
+    private Intent createLookUpTextIntent(String selectedText) {
+        Intent intent = new Intent(Intent.ACTION_LOOK_UP_TEXT);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TEXT, TextUtils.trimToParcelableSize(selectedText));
+        return intent;
+    }
+
+    /**
+     * Sends a LOOK_UP_TEXT intent with the selected text.
+     * Does not check for preconditions such as whether the target activity is valid.
+     * Use {@link #canLookUpText} to check if this call is valid or not.
+     */
+    private void lookUpSelectedText() {
+        String selectedText = getSelectedText();
+        if (!selectedText.isBlank()) {
+            Intent intent = createLookUpTextIntent(selectedText);
+            getContext().startActivity(intent);
         }
     }
 

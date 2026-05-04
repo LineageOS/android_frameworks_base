@@ -127,9 +127,13 @@
     <public name="backgroundDimColor"/>
     <public name="removed_embeddedViewTheme"/>
     <public name="removed_inlineSuggestion"/>
+    <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+    <public name="actionModeLookUpDrawable"/>
   </staging-public-group>
 
   <staging-public-group type="id" first-id="0x019a0000">
+    <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+    <public name="lookUpText" />
   </staging-public-group>
 
   <staging-public-group type="style" first-id="0x01990000">
@@ -145,6 +149,9 @@
     <!-- @FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ENABLE_ON_DEVICE_INTELLIGENCE_MODULE)
      @hide @SystemApi -->
     <public name="config_defaultOnDeviceIntelligenceDeviceConfigNamespace" />
+    <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+    <public name="look_up" />
+    <public name="removed_config_textLookUpPackageName" />
   </staging-public-group>
 
   <staging-public-group type="dimen" first-id="0x01970000">

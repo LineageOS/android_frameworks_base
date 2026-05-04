@@ -3558,6 +3558,9 @@
     <!-- Item on EditText context menu. This action is used to request autofill. -->
     <string name="autofill">Autofill</string>
 
+    <!-- Item on EditText context menu. This action is used to look up the selected text. [CHAR LIMIT=20] -->
+    <string name="look_up">Look up</string>
+
     <!-- Text selection contextual mode title, displayed in the CAB. [CHAR LIMIT=20] -->
     <string name="textSelectionCABTitle">Text selection</string>
 
