@@ -356,7 +356,7 @@ public class ComputerControlSessionImplTest {
             spy(new ContextWrapper(
                     InstrumentationRegistry.getInstrumentation().getTargetContext()));
     private final EditorInfo mEditorInfo = new EditorInfo();
-    private final ScheduledExecutorService mScheduler =
+    private ScheduledExecutorService mScheduler =
             Executors.newSingleThreadScheduledExecutor();
 
     @Before
@@ -1919,6 +1919,163 @@ public class ComputerControlSessionImplTest {
 
             verify(mVirtualDevice).goToSleep();
         }
+    }
+
+    /**
+     * Verifies the entire display wakeup and frame rendering synchronization pipeline during a
+     * screenshot request when the display starts in the OFF state under the Blocked state.
+     */
+    @Test
+    public void requestScreenshot_fromDisplayOff_fullSequence() throws Exception {
+        ScheduledExecutorService mockScheduler = Mockito.mock(ScheduledExecutorService.class);
+        Mockito.doAnswer((inv) -> {
+            ((Runnable) inv.getArguments()[0]).run();
+            return null;
+        }).when(mockScheduler).execute(any(Runnable.class));
+
+        mScheduler = mockScheduler;
+
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        ArgumentCaptor<VirtualDisplay.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(VirtualDisplay.Callback.class);
+        verify(mVirtualDevice).createVirtualDisplay(any(), any(), callbackCaptor.capture());
+        VirtualDisplay.Callback displayCallback = callbackCaptor.getValue();
+
+        ArgumentCaptor<VirtualDeviceManager.ActivityListener> activityListenerCaptor =
+                ArgumentCaptor.forClass(VirtualDeviceManager.ActivityListener.class);
+        verify(mVirtualDevice).addActivityListener(
+                any(), activityListenerCaptor.capture());
+        VirtualDeviceManager.ActivityListener activityListener =
+                activityListenerCaptor.getValue();
+
+        // Step 1: Start with the display in the OFF state and transition the session to the
+        // Blocked state to ensure that mShouldTurnOffWhenInactive is true.
+        displayCallback.onPaused();
+
+        when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
+                anyInt(), anyLong(), any(), any())).thenReturn(true);
+
+        activityListener.onSecureWindowShown(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
+        waitForIdle();
+        verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SECURE_CONTENT, TARGET_PACKAGE_1);
+        clearInvocations(mLifecycleCallback);
+
+        waitForIdle();
+        clearInvocations(mWindowManagerInternal);
+
+        // Step 2: Request a screenshot interaction. Since the display is currently OFF, this
+        // initiates the display wakeup sequence and requests a wake lock to keep it awake.
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        verify(mVirtualDevice).wakeUp();
+
+        // Step 3: Simulate the display reporting ON. This triggers the 1-second delay task,
+        // which in turn forces a window draw and enables the hardware renderer output.
+        displayCallback.onResumed();
+
+        ArgumentCaptor<Runnable> delayTaskCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mockScheduler).schedule(delayTaskCaptor.capture(), eq(1L), eq(TimeUnit.SECONDS));
+        delayTaskCaptor.getValue().run();
+
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), eq(1000L),
+                mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+
+        verify(mWindowManagerInternal, times(2)).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), eq(1000L),
+                mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+
+        // Step 4: Notify that the screenshot is complete. This releases all active interaction
+        // handles and verify that the display successfully powers down (goes to sleep).
+        mSession.notifyScreenshotResult();
+
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
+
+        verify(mVirtualDevice, Mockito.times(3)).goToSleep();
+
+        activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
+        waitForIdle();
+    }
+
+    /**
+     * Verifies the display wakeup, forced frame rendering, and touchscreen interaction pipeline
+     * when a tap interaction is requested while the display starts in the OFF state.
+     */
+    @Test
+    public void tap_fromDisplayOff_fullSequence() throws Exception {
+        ScheduledExecutorService mockScheduler = Mockito.mock(ScheduledExecutorService.class);
+        Mockito.doAnswer((inv) -> {
+            ((Runnable) inv.getArguments()[0]).run();
+            return null;
+        }).when(mockScheduler).execute(any(Runnable.class));
+
+        mScheduler = mockScheduler;
+
+        createComputerControlSession(mDefaultParams);
+
+        ArgumentCaptor<VirtualDisplay.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(VirtualDisplay.Callback.class);
+        verify(mVirtualDevice).createVirtualDisplay(any(), any(), callbackCaptor.capture());
+        VirtualDisplay.Callback displayCallback = callbackCaptor.getValue();
+
+        ArgumentCaptor<VirtualDeviceManager.ActivityListener> activityListenerCaptor =
+                ArgumentCaptor.forClass(VirtualDeviceManager.ActivityListener.class);
+        verify(mVirtualDevice).addActivityListener(
+                any(), activityListenerCaptor.capture());
+        VirtualDeviceManager.ActivityListener activityListener =
+                activityListenerCaptor.getValue();
+
+        // Step 1: Start with the display in the OFF state while the session is in the Active
+        // state (meaning mShouldTurnOffWhenInactive starts as false).
+        displayCallback.onPaused();
+
+        when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
+                anyInt(), anyLong(), any(), any())).thenReturn(true);
+
+        clearInvocations(mVirtualDevice, mWindowManagerInternal);
+
+        // Step 2: Request a tap interaction. Since the display is currently OFF, this
+        // initiates the display wakeup sequence.
+        mSession.tap(60, 200, mInteractionResultReceiver);
+        verify(mVirtualDevice).wakeUp();
+
+        // Step 3: Simulate the display reporting ON, triggering the 1-second delay and forced
+        // window draw. Verify that touch events are successfully sent once display is ready.
+        displayCallback.onResumed();
+
+        ArgumentCaptor<Runnable> delayTaskCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mockScheduler).schedule(delayTaskCaptor.capture(), eq(1L), eq(TimeUnit.SECONDS));
+        delayTaskCaptor.getValue().run();
+
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), eq(1000L),
+                mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+
+        verify(mVirtualTouchscreen).sendTouchEvent(argThat(
+                new MatchesTouchEvent(60, 200, VirtualTouchEvent.ACTION_DOWN)));
+        verify(mVirtualTouchscreen).sendTouchEvent(argThat(
+                new MatchesTouchEvent(60, 200, VirtualTouchEvent.ACTION_UP)));
+
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
+
+        verify(mVirtualDevice, never()).goToSleep();
+
+        // Step 4: Transition the session to the Blocked state. This sets
+        // mShouldTurnOffWhenInactive to true and immediately powers down the display
+        // (goToSleep) since no handles are held.
+        activityListener.onSecureWindowShown(
+                VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
+        waitForIdle();
+        verify(mVirtualDevice).goToSleep();
+
+        activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
+        waitForIdle();
     }
 
     @Test
