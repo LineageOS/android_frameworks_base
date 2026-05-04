@@ -919,6 +919,15 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             return false;
         }
 
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            if ((w.mAttrs.inputFeatures
+                    & WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH) != 0) {
+                ProtoLog.v(WM_DEBUG_FOCUS, "findFocusedWindow: Window %s has "
+                        + "INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH", w);
+                return false;
+            }
+        }
+
         // IME windows remain visibleRequested while switching apps to maintain a smooth animation.
         // This persists until the new app is focused, so they can be visibleRequested despite not
         // being visible to the user (i.e. occluded). These rank higher in the window hierarchy than
