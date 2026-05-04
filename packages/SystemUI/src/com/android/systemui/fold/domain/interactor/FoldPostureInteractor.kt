@@ -17,6 +17,7 @@
 package com.android.systemui.fold.domain.interactor
 
 import android.content.Context
+import android.view.WindowManager
 import androidx.window.layout.WindowLayoutInfo
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
@@ -49,11 +50,13 @@ constructor(
         get() = repository.layoutInfo
 
     override fun start() {
+        val windowContext =
+            context.createWindowContext(WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE, null)
         displayAwareScope.launch(backgroundContext) {
-            windowInfoTrackerFactory.getOrCreate(context).windowLayoutInfo(context).collect {
-                layoutInfo ->
-                repository.layoutInfo = layoutInfo
-            }
+            windowInfoTrackerFactory
+                .getOrCreate(windowContext)
+                .windowLayoutInfo(windowContext)
+                .collect { layoutInfo -> repository.layoutInfo = layoutInfo }
         }
     }
 }
