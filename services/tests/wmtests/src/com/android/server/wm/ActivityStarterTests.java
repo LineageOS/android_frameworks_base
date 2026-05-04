@@ -271,7 +271,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         if (containsConditions(preconditions, PRECONDITION_CANNOT_START_ANY_ACTIVITY)) {
             doReturn(false).when(service.mTaskSupervisor).checkStartAnyActivityPermission(
                     any(), any(), any(), anyInt(), anyInt(), anyInt(), any(), any(),
-                    anyBoolean(), anyBoolean(), any(), any(), any());
+                    anyBoolean(), anyBoolean(), any(), any());
         }
 
         try {

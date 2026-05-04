@@ -1295,9 +1295,6 @@ class ActivityStarter {
             err = mUserHelper.checkRequest(request);
         }
 
-        final Task resultRootTask = resultRecord == null
-                ? null : resultRecord.getRootTask();
-
         if (err != START_SUCCESS) {
             if (resultRecord != null) {
                 resultRecord.sendResult(INVALID_UID, resultWho, requestCode, RESULT_CANCELED,
@@ -1312,8 +1309,7 @@ class ActivityStarter {
         try {
             abort = !mSupervisor.checkStartAnyActivityPermission(intent, aInfo, resultWho,
                     requestCode, callingPid, callingUid, callingPackage, callingFeatureId,
-                    request.ignoreTargetSecurity, inTask != null, callerApp, resultRecord,
-                    resultRootTask);
+                    request.ignoreTargetSecurity, inTask != null, callerApp, resultRecord);
         } catch (SecurityException e) {
             // Return activity not found for the explicit intent if the caller can't see the target
             // to prevent the disclosure of package existence.
@@ -1348,8 +1344,7 @@ class ActivityStarter {
             try {
                 if (!mSupervisor.checkStartAnyActivityPermission(intent, aInfo, resultWho,
                         requestCode, 0, intentCreatorUid, intentCreatorPackage, "",
-                        request.ignoreTargetSecurity, inTask != null, null, resultRecord,
-                        resultRootTask)) {
+                        request.ignoreTargetSecurity, inTask != null, null, resultRecord)) {
                     abort = logAndAbortForIntentRedirect(mService.mContext,
                             ActivityStarter.INTENT_REDIRECT_ABORT_START_ANY_ACTIVITY_PERMISSION,
                             intent, intentCreatorUid, intentCreatorPackage, callingUid,
