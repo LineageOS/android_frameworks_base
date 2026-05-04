@@ -114,6 +114,8 @@ import android.app.admin.flags.Flags;
 import android.content.Context;
 import android.os.UserManager;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -462,7 +464,8 @@ public class PermissionChecker implements IPermissionChecker {
     private static final List<String> UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS =
             new ArrayList();
 
-    private static final HashMap<Integer, List<String>> DPC_PERMISSIONS = new HashMap<>();
+    @VisibleForTesting
+    static final HashMap<Integer, List<String>> DPC_PERMISSIONS = new HashMap<>();
 
     static {
         // Organisation owned profile owners have all the permission of a profile owner plus
