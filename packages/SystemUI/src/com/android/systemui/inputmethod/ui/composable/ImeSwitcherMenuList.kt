@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -247,21 +249,41 @@ private fun SubtypeIconOrShortLabel(
     color: Color,
     specs: LayoutSpecs,
 ) {
-    val modifier = Modifier.padding(specs.iconOrShortLabelPadding).size(specs.iconOrShortLabelSize)
-    if (item.subtypeIcon != null) {
-        SysuiIconComposable(
-            icon = item.subtypeIcon,
-            modifier = modifier.testTag("SubtypeIcon"),
-            tint = color,
-        )
-    } else if (!item.subtypeShortLabel.isNullOrEmpty()) {
-        Text(
-            text = item.subtypeShortLabel.toString(),
-            modifier = modifier.wrapContentHeight(Alignment.CenterVertically),
-            style = MaterialTheme.typography.labelSmallEmphasized,
-            color = color,
-            textAlign = TextAlign.Center,
-        )
+    Box(
+        modifier = Modifier.padding(specs.iconOrShortLabelPadding),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val modifier = Modifier.size(specs.iconOrShortLabelSize)
+        if (item.subtypeIcon != null) {
+            SysuiIconComposable(
+                icon = item.subtypeIcon,
+                modifier = modifier.testTag("SubtypeIcon"),
+                tint = color,
+            )
+        } else {
+            item.subtypeShortLabel?.let { text ->
+                Text(
+                    text = text.toString(),
+                    modifier = modifier.wrapContentHeight(Alignment.CenterVertically),
+                    style =
+                        MaterialTheme.typography.labelSmallEmphasized.copy(
+                            fontSize =
+                                with(LocalDensity.current) {
+                                    when (text.length) {
+                                        1 -> 11.dp.toSp()
+                                        2 -> 11.dp.toSp()
+                                        3 -> 9.dp.toSp()
+                                        else -> 8.dp.toSp()
+                                    }
+                                }
+                        ),
+                    color = color,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
     }
 }
 
@@ -480,22 +502,22 @@ private object LayoutSpecsDefaults {
     fun largeScreen() =
         base()
             .copy(
-            titleColor = MaterialTheme.colorScheme.onSurface,
-            titleRowHeight = 50.dp,
-            titleRowPadding =
-                PaddingValues(start = 30.dp, top = 0.dp, end = 30.dp, bottom = 2.dp),
-            itemRowHeight = 52.dp,
-            itemRowSelectedHeight = 52.dp,
-            itemRowPadding = PaddingValues(horizontal = 14.dp),
-            itemPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            itemTitleStyle = MaterialTheme.typography.titleSmallEmphasized,
-            itemSubtitleStyle = MaterialTheme.typography.labelMedium,
-            showSubtypeIconOrShortLabel = true,
-            showSelectedIcon = false,
-            itemBackgroundColor = AndroidColorScheme(LocalContext.current).surfaceEffect1,
-            itemSelectedBackgroundColor = MaterialTheme.colorScheme.primary,
-            itemSelectedTitleColor = MaterialTheme.colorScheme.onPrimary,
-            itemSelectedSubtitleColor = MaterialTheme.colorScheme.onPrimary,
-            hasConnectedButtonsStyle = false,
-        )
+                titleColor = MaterialTheme.colorScheme.onSurface,
+                titleRowHeight = 50.dp,
+                titleRowPadding =
+                    PaddingValues(start = 30.dp, top = 0.dp, end = 30.dp, bottom = 2.dp),
+                itemRowHeight = 52.dp,
+                itemRowSelectedHeight = 52.dp,
+                itemRowPadding = PaddingValues(horizontal = 14.dp),
+                itemPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                itemTitleStyle = MaterialTheme.typography.titleSmallEmphasized,
+                itemSubtitleStyle = MaterialTheme.typography.labelMedium,
+                showSubtypeIconOrShortLabel = true,
+                showSelectedIcon = false,
+                itemBackgroundColor = AndroidColorScheme(LocalContext.current).surfaceEffect1,
+                itemSelectedBackgroundColor = MaterialTheme.colorScheme.primary,
+                itemSelectedTitleColor = MaterialTheme.colorScheme.onPrimary,
+                itemSelectedSubtitleColor = MaterialTheme.colorScheme.onPrimary,
+                hasConnectedButtonsStyle = false,
+            )
 }
