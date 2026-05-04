@@ -16,6 +16,7 @@ from collections import OrderedDict
 import os
 import pathlib
 import sys
+import subprocess
 
 import bp
 from . import create
@@ -53,16 +54,54 @@ def initialize_cmd(subparsers):
         help="Do not prompt to fix any errors found."
     )
 
+    lint_parser.add_argument(
+        "bps",
+        nargs="*",
+        help="Arbitrary Android.bp files to validate."
+    )
 
 def lint(args):
-    os.chdir(os.environ["ANDROID_BUILD_TOP"])
     bps = []
-    if not args.all:
-        print("Linting only pending changes is not yet supported", file=sys.stderr)
-        sys.exit(-1)
-    else:
+    build_top = pathlib.Path(os.environ["ANDROID_BUILD_TOP"]).resolve()
+
+    # If an explicit list of bps is passed in...
+    if args.bps:
+        for f in args.bps:
+            if not f.endswith(".bp"):
+                print(f"Error: Argument '{f}' does not end in '.bp'", file=sys.stderr)
+                sys.exit(-1)
+
+            abs_path = pathlib.Path(f).resolve()
+            try:
+                rel_path = abs_path.relative_to(build_top)
+                bps.append(rel_path)
+            except ValueError:
+                print(f"Error: File '{f}' is not under ANDROID_BUILD_TOP ({build_top})", file=sys.stderr)
+                sys.exit(-1)
+    # else try to detect changed bp files
+    elif not args.all:
+        cwd = pathlib.Path.cwd().resolve()
+        try:
+            # Test if we're in a git repo, and if we are, lint any changed bp files
+            subprocess.run(
+                ["git", "rev-parse", "--is-inside-work-tree"],
+                cwd=cwd,
+                capture_output=True,
+                check=True
+            )
+            bps = _get_changed_bp_files(build_top, cwd)
+        except subprocess.CalledProcessError:
+            # If we're not in a git repo then look for changes in all the pod directories we know of
+            for pod_dir in create.POD_DIRECTORIES.values():
+                pod_abs = (build_top / pod_dir).resolve()
+                bps.extend(_get_changed_bp_files(build_top, pod_abs))
+
+    os.chdir(build_top)
+
+    if not bps and args.all:
         dirs = create.POD_DIRECTORIES.values()
         bps = bp.locate.find_bp_files(*dirs)
+
     if not bps:
         print("No Android.bp to lint")
         sys.exit(0)
@@ -71,7 +110,12 @@ def lint(args):
     parsed_bps = {}
     for android_bp in bps:
         parsed_bps[android_bp] = _lint_bp(pathlib.Path(android_bp), lint_collector)
+    print(f"{len(bps)} files checked:")
+    for android_bp in bps:
+        print(f"    {android_bp}")
     lint_collector.print_all()
+    if not lint_collector.has_findings():
+        print("Everything checks out!")
 
     if not args.no_fix and lint_collector.fixes_available():
         apply_fixes = args.fix
@@ -83,6 +127,46 @@ def lint(args):
             for android_bp, parsed_bp in fixed_bps.items():
                 pathlib.Path(android_bp).write_text(bp.writer.write(parsed_bp))
             print(f"{num_fixes} fixes applied across {len(fixed_bps)} files.")
+
+def _get_changed_bp_files(build_top, search_path):
+    """Finds modified, added, or untracked .bp files in the Git repository under search_path."""
+    bps = []
+    if not search_path.exists():
+        return bps
+    try:
+        git_root_res = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=search_path,
+            capture_output=True, text=True, check=True
+        )
+        git_root = pathlib.Path(git_root_res.stdout.strip())
+
+        git_status_res = subprocess.run(
+            ["git", "status", "--porcelain", "-uall", str(search_path)],
+            cwd=search_path,
+            capture_output=True, text=True, check=True
+        )
+
+        for line in git_status_res.stdout.splitlines():
+            if len(line) < 4:
+                continue
+            status = line[:2]
+            file_part = line[3:]
+            if "->" in file_part:
+                file_part = file_part.split("->")[-1].strip()
+            file_part = file_part.strip('"')
+
+            abs_path = (git_root / file_part).resolve()
+            if abs_path.suffix == ".bp" and abs_path.is_file():
+                try:
+                    rel_path = abs_path.relative_to(build_top)
+                    bps.append(rel_path)
+                except ValueError:
+                    continue
+    except subprocess.CalledProcessError:
+        return []
+
+    return bps
 
 def _lint_bp(android_bp, lint_collector):
     parsed = bp.parser.parse(android_bp)

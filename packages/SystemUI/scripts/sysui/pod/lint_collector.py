@@ -12,6 +12,9 @@ class LintCollector:
     def add_error(self, result):
         self.errors.append(result)
 
+    def has_findings(self):
+        return len(self.errors) != 0
+
     def fixes_available(self):
         return any((e.has_fix() for e in self.errors))
 
