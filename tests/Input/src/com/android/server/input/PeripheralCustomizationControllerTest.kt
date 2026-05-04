@@ -30,6 +30,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -101,6 +102,12 @@ class PeripheralCustomizationControllerTest {
 
     @After
     fun tearDown() {
+        mPeripheralCustomizationController.removeAllPeripheralCustomizations(
+            USER_ID,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+        )
+
         mainLooperManager.release()
     }
 
@@ -464,5 +471,58 @@ class PeripheralCustomizationControllerTest {
             )
 
         assertNull(result)
+    }
+
+    @Test
+    fun testGetAllPeripheralCustomizations_returnsAllAddedActions() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F2))).thenReturn(booleanArrayOf(true))
+
+        val trigger1 =
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+        val action1 = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
+
+        val trigger2 =
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2)
+        val action2 = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE)
+
+        val data1 =
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                trigger = trigger1.getAidlTrigger()
+                systemAction = action1.getAidlSystemAction()
+            }
+
+        val data2 =
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                trigger = trigger2.getAidlTrigger()
+                systemAction = action2.getAidlSystemAction()
+            }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(USER_ID, data1)
+        mPeripheralCustomizationController.addPeripheralCustomization(USER_ID, data2)
+        val results =
+            mPeripheralCustomizationController.getAllPeripheralCustomizations(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+            )
+
+        assertThat(results).containsExactly(data1, data2)
+    }
+
+    @Test
+    fun testGetAllPeripheralCustomizations_noCustomizationsAdded_returnsEmptyList() {
+        val results =
+            mPeripheralCustomizationController.getAllPeripheralCustomizations(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+            )
+
+        assertThat(results).isEmpty()
     }
 }

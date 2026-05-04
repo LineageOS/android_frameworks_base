@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 /** @hide */
+@JavaDerive(equals=true, toString=true)
 parcelable AidlCustomizationTrigger {
     int mType;
     int mCode;

@@ -419,4 +419,10 @@ interface IInputManager {
             + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
     AidlPeripheralCustomizationData getPeripheralCustomization(int vendorId, int productId,
             in AidlCustomizationTrigger trigger);
+
+    @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
+            @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+                    + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
+    List<AidlPeripheralCustomizationData> getAllPeripheralCustomizations(int vendorId,
+            int productId);
 }

@@ -384,4 +384,57 @@ final class PeripheralCustomizationController {
             };
         }
     }
+
+    @NonNull
+    public List<AidlPeripheralCustomizationData> getAllPeripheralCustomizations(
+            @UserIdInt int userId, int vendorId, int productId) {
+        validateAndGetDevices(vendorId, productId);
+        List<AidlPeripheralCustomizationData> customizations = new ArrayList<>();
+
+        synchronized (mUserLock) {
+            if (userId != mCurrentUserId) {
+                // TODO(b/494449948): Support background user customizations once
+                // persistence is implemented.
+                return customizations;
+            }
+
+            Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
+                    mPeripheralCustomizations.get(userId);
+            if (userMap == null) {
+                return customizations;
+            }
+
+            PeripheralCustomizationRecord record = userMap.get(new Pair<>(vendorId, productId));
+            if (record == null || record.keyRemappingMap() == null) {
+                return customizations;
+            }
+
+            for (Map.Entry<CustomizationTrigger, CustomizationAction> entry :
+                    record.keyRemappingMap().entrySet()) {
+                CustomizationAction action = entry.getValue();
+                if (action == null) {
+                    continue;
+                }
+
+                AidlPeripheralCustomizationData data = switch (action) {
+                    case SystemAction systemAction -> {
+                        AidlPeripheralCustomizationData aidlData =
+                                new AidlPeripheralCustomizationData();
+                        aidlData.vendorId = vendorId;
+                        aidlData.productId = productId;
+                        aidlData.trigger = entry.getKey().getAidlTrigger();
+                        aidlData.systemAction = systemAction.getAidlSystemAction();
+                        yield aidlData;
+                    }
+                    default -> throw new IllegalArgumentException(
+                            "Unknown CustomizationAction type: " + action.getClass().getName());
+                };
+
+                if (data != null) {
+                    customizations.add(data);
+                }
+            }
+        }
+        return customizations;
+    }
 }
