@@ -10613,6 +10613,16 @@
         android:protectionLevel="normal"
         android:featureFlag="com.android.window.flags.request_fullscreen_api_permission" />
 
+    <!-- Must be required by implementations of {@link android.companion.CompanionMessageService}
+         <p>Protection level: signature
+         @FlaggedApi(android.companion.Flags.FLAG_MESSAGE_RECEIVER)
+         @SystemApi
+         @hide
+    -->
+    <permission android:name="android.permission.BIND_COMPANION_MESSAGE_SERVICE"
+        android:protectionLevel="signature"
+        android:featureFlag="android.companion.message_receiver" />
+
     <!-- Attribution for Geofencing service. -->
     <attribution android:tag="GeofencingService" android:label="@string/geofencing_service"/>
     <!-- Attribution for Country Detector. -->

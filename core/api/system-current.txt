@@ -66,6 +66,7 @@ package android {
     field public static final String BIND_CALL_DIAGNOSTIC_SERVICE = "android.permission.BIND_CALL_DIAGNOSTIC_SERVICE";
     field public static final String BIND_CALL_STREAMING_SERVICE = "android.permission.BIND_CALL_STREAMING_SERVICE";
     field public static final String BIND_CELL_BROADCAST_SERVICE = "android.permission.BIND_CELL_BROADCAST_SERVICE";
+    field @FlaggedApi("android.companion.message_receiver") public static final String BIND_COMPANION_MESSAGE_SERVICE = "android.permission.BIND_COMPANION_MESSAGE_SERVICE";
     field @Deprecated public static final String BIND_CONNECTION_SERVICE = "android.permission.BIND_CONNECTION_SERVICE";
     field public static final String BIND_CONTENT_CAPTURE_SERVICE = "android.permission.BIND_CONTENT_CAPTURE_SERVICE";
     field @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") public static final String BIND_CONTENT_SAFETY_SERVICE = "android.permission.BIND_CONTENT_SAFETY_SERVICE";
@@ -3975,6 +3976,13 @@ package android.companion {
 
   public static interface CompanionDeviceManager.OnAssociationsChangedListener {
     method public void onAssociationsChanged(@NonNull java.util.List<android.companion.AssociationInfo>);
+  }
+
+  @FlaggedApi("android.companion.message_receiver") public abstract class CompanionMessageService extends android.app.Service {
+    ctor public CompanionMessageService();
+    method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
+    method @MainThread public abstract void onMessageReceived(int, int, @NonNull byte[]);
+    field public static final String SERVICE_INTERFACE = "android.companion.CompanionMessageService";
   }
 
   @FlaggedApi("android.companion.enable_data_sync") public static final class DevicePresenceEvent.Builder {
