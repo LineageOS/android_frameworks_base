@@ -63,6 +63,7 @@ fun TransitionBuilder.toSingleShadeTransition(
         translate(Notifications.Elements.NotificationScrim, Edge.Top, false)
         fractionRange(start = .42f, easing = Easings.Legacy) {
             fade(Notifications.Elements.StackPlaceholder)
+            fade(Notifications.Elements.EmptyShadeContent)
         }
     }
 

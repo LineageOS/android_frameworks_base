@@ -28,6 +28,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.emptyshade.ui.shared.flag.ShowIconInEmptyShade
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState
 
 /**
@@ -40,6 +41,10 @@ import com.android.systemui.statusbar.notification.stack.ExpandableViewState
  */
 class EmptyShadeIconView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     StackScrollerDecorView(context, attrs), LaunchableView {
+
+    init {
+        EmptyShadeInCompose.assertInLegacyMode()
+    }
 
     private lateinit var textView: TextView
     private lateinit var iconView: ImageView
