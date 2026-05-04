@@ -291,8 +291,8 @@ public class NotificationSectionsManagerTest extends SysuiTestCase {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_RICH_ONGOING_IMPROVEMENTS)
-    public void hasRoundedCorners_groupingDisabledChildInGroup_returnsFalse() {
-        // GIVEN - Notification is in FGS section
+    public void hasRoundedCorners_roundedCornersDisabledSection_childInGroup_returnsFalse() {
+        // GIVEN - Notification is in FGS section (which disables rounded clusters)
         final ExpandableNotificationRow fgs = mKosmos.createRow(
                 mKosmos.buildNotificationEntry(builder -> {
                     builder.setBucket(BUCKET_FOREGROUND_SERVICE);
@@ -320,18 +320,18 @@ public class NotificationSectionsManagerTest extends SysuiTestCase {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_RICH_ONGOING_IMPROVEMENTS)
-    public void isGroupingDisabled_for_fgs_returnsTrue() {
+    public void areRoundedClustersEnabled_forFgs_returnsFalse() {
         ExpandableNotificationRow fgsRow = mKosmos.createRow(
                 mKosmos.buildNotificationEntry(builder -> {
                     builder.setBucket(BUCKET_FOREGROUND_SERVICE);
                     return builder.done();
                 }));
-        assertThat(mSectionsManager.isGroupingDisabled(fgsRow)).isTrue();
+        assertThat(mSectionsManager.areRoundedClustersEnabled(fgsRow)).isFalse();
     }
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_RICH_ONGOING_IMPROVEMENTS)
-    public void isGroupingDisabled_for_non_fgs_returnsFalse() {
+    public void areRoundedClustersEnabled_forNonFgs_returnsTrue() {
         for (int bucket : PriorityBucket.Companion.getAllInOrder()) {
             if (bucket == BUCKET_FOREGROUND_SERVICE) {
                 continue;
@@ -343,7 +343,7 @@ public class NotificationSectionsManagerTest extends SysuiTestCase {
                         return builder.done();
                     }));
 
-            assertThat(mSectionsManager.isGroupingDisabled(nonFgsNotif)).isFalse();
+            assertThat(mSectionsManager.areRoundedClustersEnabled(nonFgsNotif)).isTrue();
         }
     }
 

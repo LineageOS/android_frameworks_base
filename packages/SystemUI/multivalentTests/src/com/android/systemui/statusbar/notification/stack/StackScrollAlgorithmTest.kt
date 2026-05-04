@@ -113,7 +113,8 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val headsUpZ = px(R.dimen.heads_up_pinned_elevation)
     private val bigGap = notifSectionDividerGap
     private val smallGap = px(R.dimen.notification_section_divider_height_lockscreen)
-    private val groupingDisabledSectionGapHeight = px(R.dimen.grouping_disabled_section_gap_height)
+    private val roundedClustersDisabledSectionGapHeight =
+        px(R.dimen.rounded_clusters_disabled_section_gap_height)
     private val headsUpCyclingPadding = px(R.dimen.heads_up_cycling_padding)
 
     companion object {
@@ -139,6 +140,9 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         whenever(notificationRow.roundableState)
             .thenReturn(RoundableState(notificationRow, notificationRow, 0f))
         ambientState.isSmallScreen = true
+
+        whenever(kosmos.stackScrollAlgorithmSectionProvider.areRoundedClustersEnabled(any()))
+            .thenReturn(true)
 
         hostView.addView(notificationRow)
 
@@ -1310,7 +1314,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
             stackScrollAlgorithm.getGapForLocation(
                 /* fractionToShade= */ 0f,
                 /* onKeyguard= */ true,
-                /* isGroupingDisabled= */ false,
+                /* areRoundedClustersEnabled= */ true,
             )
         assertThat(gap).isEqualTo(smallGap)
     }
@@ -1321,7 +1325,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
             stackScrollAlgorithm.getGapForLocation(
                 /* fractionToShade= */ 0.5f,
                 /* onKeyguard= */ true,
-                /* isGroupingDisabled= */ false,
+                /* areRoundedClustersEnabled= */ true,
             )
         assertThat(gap).isEqualTo(smallGap * 0.5f + bigGap * 0.5f)
     }
@@ -1332,31 +1336,31 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
             stackScrollAlgorithm.getGapForLocation(
                 /* fractionToShade= */ 0f,
                 /* onKeyguard= */ false,
-                /* isGroupingDisabled= */ false,
+                /* areRoundedClustersEnabled= */ true,
             )
         assertThat(gap).isEqualTo(bigGap)
     }
 
     @Test
-    fun getGapForLocation_for_groupingDisabled_onLockscreen_returnsGroupingDisabledGap() {
+    fun getGapForLocation_for_roundedClustersDisabled_onLockscreen_returnsRoundedClustersDisabledGap() {
         val gap =
             stackScrollAlgorithm.getGapForLocation(
                 /* fractionToShade= */ 0f,
                 /* onKeyguard= */ true,
-                /* isGroupingDisabled= */ true,
+                /* areRoundedClustersEnabled= */ false,
             )
-        assertThat(gap).isEqualTo(groupingDisabledSectionGapHeight)
+        assertThat(gap).isEqualTo(roundedClustersDisabledSectionGapHeight)
     }
 
     @Test
-    fun getGapForLocation_for_groupingDisabled_notOnLockscreen_returnsGroupingDisabledGap() {
+    fun getGapForLocation_for_roundedClustersDisabled_notOnLockscreen_returnsRoundedClustersDisabledGap() {
         val gap =
             stackScrollAlgorithm.getGapForLocation(
                 /* fractionToShade= */ 0f,
                 /* onKeyguard= */ false,
-                /* isGroupingDisabled= */ true,
+                /* areRoundedClustersEnabled= */ false,
             )
-        assertThat(gap).isEqualTo(groupingDisabledSectionGapHeight)
+        assertThat(gap).isEqualTo(roundedClustersDisabledSectionGapHeight)
     }
 
     @Test
