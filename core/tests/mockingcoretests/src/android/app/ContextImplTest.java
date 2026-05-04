@@ -18,6 +18,7 @@ package android.app;
 
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.CONTEXT_METHOD;
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.CONTEXT_IMPL_METHOD;
+import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.START_ACTIVITY_WITH_INTENT;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myUid;
 
@@ -271,6 +272,18 @@ public final class ContextImplTest {
         caller.contextImplMethod();
 
         verifyLoggedMessageDoesntContainContextMethods(CONTEXT_IMPL_METHOD);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testStartActivity_dontCallWarnIfCallingFromSystemProcessTwice() {
+        var caller =
+                new WarnsIfCallingFromSystemProcessCaller(new ContextWrapper(getContextImpl()));
+        mockCalledFromSystemProcess();
+
+        caller.startActivityWithIntent();
+
+        verifyLoggedMessageDoesntContainContextMethods(START_ACTIVITY_WITH_INTENT);
     }
 
     private void verifyLoggedMessageDoesntContainContextMethods(StackTraceWith expectedCaller) {
