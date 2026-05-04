@@ -84,17 +84,18 @@ public class MediaShellCommand extends ShellCommand {
                     "Can't connect to media session service; is the system running?");
         }
 
+        int exitCode = 0;
         try {
             if (cmd.equals("dispatch")) {
-                runDispatch();
+                exitCode = runDispatch();
             } else if (cmd.equals("list-sessions")) {
-                runListSessions();
+                exitCode = runListSessions();
             } else if (cmd.equals("monitor")) {
-                runMonitor();
+                exitCode = runMonitor();
             } else if (cmd.equals("volume")) {
-                runVolume();
+                exitCode = runVolume();
             } else if (cmd.equals("expire-temp-engaged-sessions")) {
-                expireTempEngagedSessions();
+                exitCode = expireTempEngagedSessions();
             } else {
                 showError("Error: unknown command '" + cmd + "'");
                 return -1;
@@ -103,7 +104,7 @@ public class MediaShellCommand extends ShellCommand {
             showError(e.toString());
             return -1;
         }
-        return 0;
+        return exitCode;
     }
 
     @Override
@@ -136,11 +137,11 @@ public class MediaShellCommand extends ShellCommand {
         }
     }
 
-    private void runMonitor() throws Exception {
+    private int runMonitor() throws Exception {
         String id = getNextArgRequired();
         if (id == null) {
             showError("Error: must include a session id");
-            return;
+            return -1;
         }
 
         boolean success = false;
@@ -164,10 +165,12 @@ public class MediaShellCommand extends ShellCommand {
         }
         if (!success) {
             mErrorWriter.println("No session found with id " + id);
+            return -1;
         }
+        return 0;
     }
 
-    private void runDispatch() throws Exception {
+    private int runDispatch() throws Exception {
         String cmd = getNextArgRequired();
         int keycode;
         if ("play".equals(cmd)) {
@@ -194,13 +197,14 @@ public class MediaShellCommand extends ShellCommand {
             keycode = KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
         } else {
             showError("Error: unknown dispatch code '" + cmd + "'");
-            return;
+            return -1;
         }
         final long now = SystemClock.uptimeMillis();
         sendMediaKey(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keycode, 0, 0,
                 KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD));
         sendMediaKey(new KeyEvent(now, now, KeyEvent.ACTION_UP, keycode, 0, 0,
                 KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD));
+        return 0;
     }
 
     void log(String code, String msg) {
@@ -350,7 +354,7 @@ public class MediaShellCommand extends ShellCommand {
         }
     }
 
-    private void runListSessions() {
+    private int runListSessions() {
         mWriter.println("Sessions:");
         try {
             List<MediaController> controllers = sMediaSessionManager.getActiveSessions(null);
@@ -366,16 +370,20 @@ public class MediaShellCommand extends ShellCommand {
             }
         } catch (Exception e) {
             mErrorWriter.println("***Error listing sessions***");
+            return -1;
         }
+        return 0;
     }
 
     //=================================
     // "volume" command for stream volume control
-    private void runVolume() throws Exception {
-        VolumeCtrl.run(this);
+    private int runVolume() throws Exception {
+        return VolumeCtrl.run(this);
     }
 
-    private void expireTempEngagedSessions() throws Exception {
+    private int expireTempEngagedSessions() throws Exception {
         mSessionService.expireTempEngagedSessions();
+        // This currently has no way to indicate failure beyond throwing an Exception
+        return 0;
     }
 }
