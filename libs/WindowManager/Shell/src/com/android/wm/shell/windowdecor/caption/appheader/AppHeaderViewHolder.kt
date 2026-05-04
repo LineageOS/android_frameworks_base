@@ -54,6 +54,7 @@ import com.android.internal.R.color.materialColorSurfaceContainerHigh
 import com.android.internal.R.color.materialColorSurfaceContainerLow
 import com.android.internal.R.color.materialColorSurfaceDim
 import com.android.internal.util.FrameworkStatsLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
@@ -95,6 +96,7 @@ class AppHeaderViewHolder(
     private val onLongClickListener: OnLongClickListener,
     onCaptionGenericMotionListener: View.OnGenericMotionListener,
     onMaximizeHoverAnimationFinishedListener: () -> Unit,
+    onOpenMenuClickedListener: () -> Unit,
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
     private val dimensions: HeaderDimensions,
     private val focusTransitionObserver: FocusTransitionObserver,
@@ -171,8 +173,7 @@ class AppHeaderViewHolder(
             View.OnTouchListener { _, event ->
                 // Only move to front on down to prevent 2+ tasks from fighting
                 // (and thus flickering) for front status when drag-moving them simultaneously
-                // with
-                // two pointers.
+                // with two pointers.
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                     windowDecorationActions.onCaptionViewReceivedInteraction(currentTaskInfo)
                 }
@@ -199,12 +200,10 @@ class AppHeaderViewHolder(
                 )
             }
         }
-        minimizeWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->
+        minimizeWindowButton.throttleFirstClicks(CLICK_DELAY) { _ ->
             windowDecorationActions.onMinimize(currentTaskInfo)
         }
-        openMenuButton.throttleFirstClicks(CLICK_DELAY) { v ->
-            windowDecorationActions.onOpenHandleMenu(currentTaskInfo.taskId)
-        }
+        openMenuButton.throttleFirstClicks(CLICK_DELAY) { _ -> onOpenMenuClickedListener() }
 
         maximizeWindowButton.setOnGenericMotionListener(onCaptionGenericMotionListener)
         maximizeWindowButton.onLongClickListener = onLongClickListener
@@ -733,9 +732,23 @@ class AppHeaderViewHolder(
         captionView.visibility = v
     }
 
-    override fun onHandleMenuOpened() {}
+    private fun rotateIcon(orientation: Float) {
+        expandMenuButton.rotation = orientation
+    }
 
-    override fun onHandleMenuClosed() {}
+    override fun onHandleMenuOpened() {
+        // TODO: b/479397730 - Add icon orientation switch animation
+        if (Flags.enableHandleMenuBelowHeader()) {
+            rotateIcon(CLOSE_MENU_ICON_ORIENTATION)
+        }
+    }
+
+    override fun onHandleMenuClosed() {
+        // TODO: b/479397730 - Add icon orientation switch animation
+        if (Flags.enableHandleMenuBelowHeader()) {
+            rotateIcon(OPEN_MENU_ICON_ORIENTATION)
+        }
+    }
 
     fun onMaximizeWindowHoverExit() {
         maximizeButtonView.cancelHoverAnimation()
@@ -765,6 +778,11 @@ class AppHeaderViewHolder(
             /* right = */ appChipBoundsInWindow[0] + openMenuButton.width,
             /* bottom = */ appChipBoundsInWindow[1] + openMenuButton.height,
         )
+    }
+
+    /** Returns the position of the handle menu on the screen relative to the caption bounds. */
+    fun getOpenMenuButtonBounds(): Rect {
+        return Rect().apply { openMenuButton.getBoundsInWindow(this, /* clipToParent= */ false) }
     }
 
     fun requestAccessibilityFocus() {
@@ -1015,6 +1033,8 @@ class AppHeaderViewHolder(
         private const val FOCUSED_OPACITY = 255
         private const val CLICK_DELAY: Long = 500
         private const val WINDOW_CONTROLS_BUTTONS_COUNT = 3
+        private const val OPEN_MENU_ICON_ORIENTATION = 0F
+        private const val CLOSE_MENU_ICON_ORIENTATION = 180F
     }
 
     /** Factory for creating [AppHeaderViewHolder] instances. */
@@ -1027,6 +1047,7 @@ class AppHeaderViewHolder(
             onLongClickListener: OnLongClickListener,
             onCaptionGenericMotionListener: View.OnGenericMotionListener,
             onMaximizeHoverAnimationFinishedListener: () -> Unit,
+            onOpenMenuClickedListener: () -> Unit,
             desktopModeUiEventLogger: DesktopModeUiEventLogger,
             dimensions: HeaderDimensions,
             focusTransitionObserver: FocusTransitionObserver,
@@ -1044,6 +1065,7 @@ class AppHeaderViewHolder(
             onLongClickListener: OnLongClickListener,
             onCaptionGenericMotionListener: View.OnGenericMotionListener,
             onMaximizeHoverAnimationFinishedListener: () -> Unit,
+            onOpenMenuClickedListener: () -> Unit,
             desktopModeUiEventLogger: DesktopModeUiEventLogger,
             dimensions: HeaderDimensions,
             focusTransitionObserver: FocusTransitionObserver,
@@ -1057,6 +1079,7 @@ class AppHeaderViewHolder(
                 onLongClickListener,
                 onCaptionGenericMotionListener,
                 onMaximizeHoverAnimationFinishedListener,
+                onOpenMenuClickedListener,
                 desktopModeUiEventLogger,
                 dimensions,
                 focusTransitionObserver,

@@ -75,6 +75,7 @@ class AppHeaderViewHolderTest : ShellTestCase() {
     private val mockOnLongClickListener = mock<View.OnLongClickListener>()
     private val mockOnCaptionGenericMotionListener = mock<View.OnGenericMotionListener>()
     private val mockOnMaximizeHoverAnimationFinishedListener = mock<() -> Unit>()
+    private val mockOnOpenMenuClicked = mock<() -> Unit>()
     private val mockDesktopModeUiEventLogger = mock<DesktopModeUiEventLogger>()
     private val mockDimensions = mock<HeaderDimensions>()
     private val mockFocusTransitionObserver = mock<FocusTransitionObserver>()
@@ -164,6 +165,7 @@ class AppHeaderViewHolderTest : ShellTestCase() {
                 mockOnLongClickListener,
                 mockOnCaptionGenericMotionListener,
                 mockOnMaximizeHoverAnimationFinishedListener,
+                mockOnOpenMenuClicked,
                 mockDesktopModeUiEventLogger,
                 mockDimensions,
                 mockFocusTransitionObserver,

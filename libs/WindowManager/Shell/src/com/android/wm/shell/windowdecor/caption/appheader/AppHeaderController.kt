@@ -509,6 +509,7 @@ class AppHeaderController(
                     // TODO(b/409648813): Have handle menus use [CaptionType]
                     layoutResId = R.layout.desktop_mode_app_header,
                     splitScreenController = splitScreenController,
+                    shouldShowAppInfoPill = !Flags.enableHandleMenuBelowHeader(),
                     shouldShowWindowingPill =
                         !Flags.enableConsolidatedWindowOptions() &&
                             desktopState.canEnterDesktopModeOrShowAppHandle,
@@ -519,6 +520,7 @@ class AppHeaderController(
                     shouldShowDesktopModeButton =
                         desktopState.isDesktopModeSupportedOnDisplay(display),
                     shouldShowRestartButton = shouldShowRestartButton,
+                    shouldOffsetMenuBelowCaption = Flags.enableHandleMenuBelowHeader(),
                     appToWebData = appToWebData,
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     captionView = viewHolder.rootView,
@@ -540,7 +542,21 @@ class AppHeaderController(
                         },
                         onOpenByDefaultClickListener = { createOpenByDefaultDialog() },
                         onCloseMenuClickListener = { closeHandleMenu() },
-                        onOutsideTouchListener = { closeHandleMenu() },
+                        onOutsideTouchListener = { x, y ->
+                            if (!Flags.enableHandleMenuBelowHeader()) {
+                                closeHandleMenu()
+                                return@show
+                            }
+                            // Ignore outside touch if it interacts with the open handle menu button
+                            val taskBounds = taskInfo.configuration.windowConfiguration.bounds
+                            val openMenuButtonBounds =
+                                viewHolder.getOpenMenuButtonBounds().apply {
+                                    offset(taskBounds.left, taskBounds.top)
+                                }
+                            if (!openMenuButtonBounds.contains(x.toInt(), y.toInt())) {
+                                closeHandleMenu()
+                            }
+                        },
                         onHandleMenuClicked = { closeHandleMenu() },
                         forceShowSystemBars = inFullImmersive,
                     )
@@ -589,8 +605,8 @@ class AppHeaderController(
                 },
                 onOutsideClickListener = { closeManageWindowsMenu() },
                 onCloseInstanceListener = { requestedTaskId ->
-                        closeManageWindowsMenu()
-                        windowDecorationActions.onClose(requestedTaskId)
+                    closeManageWindowsMenu()
+                    windowDecorationActions.onClose(requestedTaskId)
                 },
                 decorThemeUtilFactory = decorThemeUtilFactory,
             )
@@ -636,6 +652,13 @@ class AppHeaderController(
                 onLongClickListener = onLongClickListener,
                 onCaptionGenericMotionListener = onCaptionGenericMotionListener,
                 onMaximizeHoverAnimationFinishedListener = { createLayoutMenu() },
+                onOpenMenuClickedListener = {
+                    if (isHandleMenuActive) {
+                        closeHandleMenu()
+                    } else {
+                        windowDecorationActions.onOpenHandleMenu(taskInfo.taskId)
+                    }
+                },
                 desktopModeUiEventLogger = desktopModeUiEventLogger,
                 dimensions = dimensions,
                 focusTransitionObserver = focusTransitionObserver,

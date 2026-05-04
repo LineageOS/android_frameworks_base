@@ -343,6 +343,51 @@ class HandleMenuTest : ShellTestCase() {
         assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
+    fun testAppInfoPill_shownWhenConfigured() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = true)
+
+        val appInfoPillBtn = handleMenu.handleMenuView!!.appInfoPillBtn
+        assertThat(appInfoPillBtn.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
+    fun testAppInfoPill_hiddenWhenConfigured() = runTest {
+        createTaskInfo(WINDOWING_MODE_FULLSCREEN)
+        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = false)
+
+        val appInfoPillBtn = handleMenu.handleMenuView!!.appInfoPillBtn
+        assertThat(appInfoPillBtn.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
+    fun relayout_shouldShowAppInfoPill_doesNotCrash() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = false)
+
+        // Relayout should not crash even if shouldShowAppInfoPill is false
+        handleMenu.relayout(
+            SurfaceControl.Transaction(),
+            mContext.resources.configuration,
+            captionX = 0,
+            captionY = 0,
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
+    fun offsetCaptionHeight_placesMenuBelowCaption() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldOffsetMenuBelowHeader = true)
+
+        // Verify menu is shifted below caption
+        assertEquals((MENU_TOP_MARGIN + CAPTION_HEIGHT).toFloat(), handleMenu.handleMenuPosition.y)
+    }
+
     private suspend fun createTaskInfo(
         windowingMode: Int,
         splitPosition: Int? = null,
@@ -386,7 +431,9 @@ class HandleMenuTest : ShellTestCase() {
     private fun TestScope.createAndShowHandleMenu(
         splitPosition: Int? = null,
         forceShowSystemBars: Boolean = false,
+        shouldShowAppInfoPill: Boolean = true,
         shouldShowWindowingPill: Boolean = true,
+        shouldOffsetMenuBelowHeader: Boolean = false,
         layoutResId: Int? = null,
     ): HandleMenu {
         val layoutId =
@@ -426,6 +473,7 @@ class HandleMenuTest : ShellTestCase() {
                     mockTaskResourceLoader,
                     layoutId,
                     splitScreenController,
+                    shouldShowAppInfoPill = shouldShowAppInfoPill,
                     shouldShowWindowingPill = shouldShowWindowingPill,
                     shouldShowNewWindowButton = true,
                     shouldShowManageWindowsButton = false,
@@ -433,11 +481,12 @@ class HandleMenuTest : ShellTestCase() {
                     shouldShowGameControlsButton = false,
                     shouldShowDesktopModeButton = true,
                     shouldShowRestartButton = true,
+                    shouldOffsetMenuBelowCaption = shouldOffsetMenuBelowHeader,
                     appToWebData = null,
                     mockDesktopModeUiEventLogger,
                     captionView = captionView,
                     captionWidth = HANDLE_WIDTH,
-                    captionHeight = 50,
+                    captionHeight = CAPTION_HEIGHT,
                     captionX = captionX,
                     captionY = 0,
                     decorThemeUtilFactory = decorThemeUtilFactory,
@@ -464,7 +513,7 @@ class HandleMenuTest : ShellTestCase() {
                     mockDesktopModeUiEventLogger,
                     captionView = captionView,
                     captionWidth = HANDLE_WIDTH,
-                    captionHeight = 50,
+                    captionHeight = CAPTION_HEIGHT,
                     captionX = captionX,
                     captionY = 0,
                     decorThemeUtilFactory = decorThemeUtilFactory,
@@ -492,6 +541,7 @@ class HandleMenuTest : ShellTestCase() {
         private const val MENU_TOP_MARGIN = 10
         private const val MENU_PADDING = 20
         private const val MENU_PILL_SPACING_MARGIN = 4
+        private const val CAPTION_HEIGHT = 50
         private const val HANDLE_WIDTH = 80
         private const val APP_NAME = "Test App"
         private const val EXTERNAL_DISPLAY_ID = 1

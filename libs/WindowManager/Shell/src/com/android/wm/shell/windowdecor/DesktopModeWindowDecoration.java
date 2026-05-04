@@ -1047,6 +1047,10 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                         createLayoutMenu();
                         return Unit.INSTANCE;
                     },
+                    /* onOpenMenuClicked= */ () -> {
+                        mWindowDecorationActions.onOpenHandleMenu(mTaskInfo.taskId);
+                        return Unit.INSTANCE;
+                    },
                     mDesktopModeUiEventLogger,
                     /* dimensions= */ new LargeHeaderDimensions(
                             mDecorWindowContext.getResources()),
@@ -1676,7 +1680,10 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                     return Unit.INSTANCE;
                 },
                 /* onCloseMenuClickListener= */ mCloseHandleMenuFunction,
-                /* onOutsideTouchListener= */ mCloseHandleMenuFunction,
+                /* onOutsideTouchListener= */ (x, y) -> {
+                    mCloseHandleMenuFunction.invoke();
+                    return Unit.INSTANCE;
+                },
                 /* onHandleMenuClickedListener= */ mCloseHandleMenuFunction,
                 /* forceShowSystemBars= */ inDesktopImmersive
         );

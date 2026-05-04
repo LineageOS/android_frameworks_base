@@ -432,6 +432,7 @@ class AppHandleController(
                     // TODO(b/409648813): Have handle menus use [CaptionType]
                     layoutResId = R.layout.desktop_mode_app_handle,
                     splitScreenController = splitScreenController,
+                    shouldShowAppInfoPill = true,
                     shouldShowWindowingPill = desktopState.canEnterDesktopModeOrShowAppHandle,
                     shouldShowNewWindowButton = supportsMultiInstance,
                     shouldShowManageWindowsButton = shouldShowManageWindowsButton,
@@ -440,6 +441,7 @@ class AppHandleController(
                     shouldShowDesktopModeButton =
                         desktopState.isDesktopModeSupportedOnDisplay(display),
                     shouldShowRestartButton = shouldShowRestartButton,
+                    shouldOffsetMenuBelowCaption = false,
                     appToWebData = appToWebData,
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     captionView = viewHolder.captionHandle,
@@ -458,7 +460,7 @@ class AppHandleController(
                         },
                         onOpenByDefaultClickListener = { createOpenByDefaultDialog() },
                         onCloseMenuClickListener = { closeHandleMenu() },
-                        onOutsideTouchListener = { closeHandleMenu() },
+                        onOutsideTouchListener = { _, _ -> closeHandleMenu() },
                         onHandleMenuClicked = { closeHandleMenu() },
                         forceShowSystemBars = true,
                     )
