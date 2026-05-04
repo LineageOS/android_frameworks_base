@@ -398,6 +398,9 @@ public class InputRouteManagerTest {
         // 2. Action: Select the first USB device.
         MediaDevice usbDevice1 = getInputDeviceById(INPUT_USB_DEVICE_ID);
         mInputRouteManager.selectDevice(usbDevice1);
+        when(mAudioManager.getDevicesForAttributes(INPUT_ATTRIBUTES))
+                .thenReturn(
+                        Collections.singletonList(getUsbDeviceAttributesWithAddress("address1")));
         onPreferredDevicesForCapturePresetChanged(); // This triggers dispatchInputDeviceListUpdate.
 
         // 3. Assertions.
@@ -498,9 +501,10 @@ public class InputRouteManagerTest {
         mInputRouteManager.selectDevice(inputWiredHeadset);
         mInputRouteManager.mAudioDeviceCallback.onAudioDevicesRemoved(devices);
 
-        // Called three times, one after initiation, one at devices added
+        // Called four times, one after initiation, one at devices added,
+        // one at onPreferredDevicesForCapturePresetChanged call in addListOfAudioDevices,
         // and the other after onAudioDevicesRemoved call.
-        verify(mAudioManager, times(3)).getDevicesForAttributes(INPUT_ATTRIBUTES);
+        verify(mAudioManager, times(4)).getDevicesForAttributes(INPUT_ATTRIBUTES);
         for (@MediaRecorder.Source int preset : PRESETS) {
             verify(mAudioManager, times(3))
                     .setPreferredDeviceForCapturePreset(preset, getBuiltinMicDeviceAttributes());
