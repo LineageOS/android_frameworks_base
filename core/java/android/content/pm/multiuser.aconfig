@@ -329,9 +329,9 @@ flag {
 }
 
 flag {
-     name: "user_switching_dialog_use_system_wallpaper"
+     name: "user_switching_dialog_show_wallpaper"
      namespace: "multiuser"
-     description: "Use the system wallpaper as the background for the UserSwitchingDialog"
+     description: "Show the current wallpaper as the background for the UserSwitchingDialog"
      bug: "476060010"
 }
 

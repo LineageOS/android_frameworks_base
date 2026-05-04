@@ -47,7 +47,6 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.AlphaAnimation;
-import android.view.animation.TranslateYAnimation;
 import android.view.animation.Animation;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -88,6 +87,7 @@ class UserSwitchingDialog extends Dialog {
     protected final Context mContext;
     private final int mTraceCookie;
     private final Boolean mIsLogout;
+    private final Boolean mShowWallpaper;
 
     UserSwitchingDialog(Context context, UserInfo oldUser, UserInfo newUser, Handler handler,
             @Nullable String switchingFromUserMessage, @Nullable String switchingToUserMessage) {
@@ -110,6 +110,10 @@ class UserSwitchingDialog extends Dialog {
                         && mContext.getResources()
                                 .getBoolean(R.bool.config_userSwitchingMustGoThroughLoginScreen);
 
+        mShowWallpaper = getContext().getResources().getBoolean(
+                com.android.internal.R.bool.config_showWallpaperDuringUserSwitch)
+                && Flags.userSwitchingDialogShowWallpaper();
+
         inflateContent();
         configureWindow();
     }
@@ -130,6 +134,14 @@ class UserSwitchingDialog extends Dialog {
     void inflateContent() {
         setCancelable(false);
         setContentView(R.layout.user_switching_dialog);
+
+        final View outerContainerView = findViewById(R.id.outer_container);
+        if (mShowWallpaper && outerContainerView != null) {
+            final int blurRadiusPx = getContext().getResources().getDimensionPixelSize(
+                    R.dimen.user_switching_dialog_background_blur);
+            new WallpaperBackgroundDecorator(getContext(), blurRadiusPx)
+                    .attachToView(outerContainerView);
+        }
 
         final TextView textView = findViewById(R.id.message);
         if (textView != null) {

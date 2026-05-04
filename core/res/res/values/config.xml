@@ -3356,9 +3356,9 @@
          away from them. -->
     <bool name="config_multiuserSkipKeyguardWhenSwitchingToUnlockedUsers">false</bool>
 
-     <!-- Whether the UserSwitchingDialog should use the system wallpaper as the background during
+     <!-- Whether the UserSwitchingDialog should show the current wallpaper as the background during
           the user switching animation. -->
-    <bool name="config_useSystemWallpaperDuringUserSwitch">false</bool>
+    <bool name="config_showWallpaperDuringUserSwitch">false</bool>
 
      <!-- Whether the UserSwitchingDialog should render the user avatar as a 12-sided cookie instead
           of a circle, and animate it by rotating its border.  -->
