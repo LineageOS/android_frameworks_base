@@ -392,10 +392,7 @@ java_defaults {
     libs: [
         "androidx.annotation_annotation",
         "app-compat-annotations",
-        // Uncomment dependency below to check ErrorProne violations locally. Example:
-        // RUN_ERROR_PRONE=true m framework-minus-apex
-        //
-        // "error_prone_annotations",
+        "error_prone_annotations",
         "ext",
         "framework-updatable-stubs-module_libs_api",
         "unsupportedappusage",
