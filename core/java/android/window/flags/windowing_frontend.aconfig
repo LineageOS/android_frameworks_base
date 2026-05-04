@@ -111,16 +111,6 @@ flag {
 }
 
 flag {
-  name: "lite_task_description_changed"
-  namespace: "windowing_frontend"
-  description: "Optimize TaskDescription change events dispatching"
-  bug: "489914754"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "one_way_set_task_description"
   namespace: "windowing_frontend"
   description: "Reduce blocking calls that are usually called on UI thread"
