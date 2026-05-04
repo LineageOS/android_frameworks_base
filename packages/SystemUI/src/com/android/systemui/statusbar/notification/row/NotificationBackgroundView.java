@@ -25,6 +25,7 @@ import android.graphics.Canvas;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -62,7 +63,6 @@ public class NotificationBackgroundView extends View implements Dumpable,
     @Nullable private Integer mRippleColor;
     private final float[] mCornerRadii = new float[8];
     private final float[] mFocusOverlayCornerRadii = new float[8];
-    private float mFocusOverlayStroke = 0;
     private boolean mBottomIsRounded;
     private boolean mBottomAmountClips = true;
     private int mActualHeight = -1;
@@ -93,7 +93,6 @@ public class NotificationBackgroundView extends View implements Dumpable,
         mDarkColoredStatefulColors = getResources().getColorStateList(
                 R.color.notification_state_color_dark);
         mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
-        mFocusOverlayStroke = getResources().getDimension(R.dimen.notification_focus_stroke_width);
         mBlurRadius = getResources().getDimensionPixelSize(
                 R.dimen.notification_background_blur_radius);
     }
@@ -265,6 +264,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
     @Override
     protected void drawableStateChanged() {
         setState(getDrawableState());
+        // Force a redraw to clear the focus ring when focus is lost.
+        invalidate();
     }
 
     @Override
@@ -353,7 +354,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     private Drawable getStatefulBackgroundLayer() {
-        return ((LayerDrawable) mBackground).getDrawable(1);
+        Drawable layer = ((LayerDrawable) mBackground).getDrawable(1);
+        if (layer instanceof DrawableWrapper wrapper) {
+            return wrapper.getDrawable();
+        }
+        return layer;
     }
 
     public void setTint(int tintColor) {
@@ -498,33 +503,20 @@ public class NotificationBackgroundView extends View implements Dumpable,
         if (mBackground instanceof LayerDrawable layerDrawable) {
             int numberOfLayers = layerDrawable.getNumberOfLayers();
             for (int i = 0; i < numberOfLayers; i++) {
-                GradientDrawable gradientDrawable = (GradientDrawable) layerDrawable.getDrawable(i);
-                gradientDrawable.setCornerRadii(mCornerRadii);
+                Drawable layer = layerDrawable.getDrawable(i);
+                if (layer instanceof DrawableWrapper wrapper) {
+                    layer = wrapper.getDrawable();
+                }
+                if (layer instanceof GradientDrawable gradient) {
+                    gradient.setCornerRadii(mCornerRadii);
+                }
             }
-            updateFocusOverlayRadii(layerDrawable);
         }
         if (mBlurDrawable != null) {
             mBlurDrawable.setCornerRadius(mCornerRadii[0], mCornerRadii[1],
                     mCornerRadii[2], mCornerRadii[3], mCornerRadii[4], mCornerRadii[5],
                     mCornerRadii[6], mCornerRadii[7]);
         }
-    }
-
-    private void updateFocusOverlayRadii(LayerDrawable background) {
-        GradientDrawable overlay =
-                (GradientDrawable) background.findDrawableByLayerId(
-                        R.id.notification_focus_overlay);
-        if (overlay == null) {
-            return;
-        }
-        for (int i = 0; i < mCornerRadii.length; i++) {
-            // in theory subtracting mFocusOverlayStroke/2 should be enough but notification
-            // background is still peeking a bit from below - probably due to antialiasing or
-            // overlay uneven scaling. So let's subtract full mFocusOverlayStroke to make sure the
-            // radius is a bit smaller and covers background corners fully
-            mFocusOverlayCornerRadii[i] = Math.max(0, mCornerRadii[i] - mFocusOverlayStroke);
-        }
-        overlay.setCornerRadii(mFocusOverlayCornerRadii);
     }
 
     /** Set the current expand animation size. */
