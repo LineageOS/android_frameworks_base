@@ -449,12 +449,56 @@ class SupervisionServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_USE_ROLE_HOLDERS_FOR_IS_ACTIVE_SUPERVISION_APP)
     fun isActiveSupervisionApp_supervisionUid_supervisionEnabled_returnsTrue() {
         whenever(mockPackageManager.getPackagesForUid(APP_UID))
             .thenReturn(arrayOf(systemSupervisionPackage))
         setSupervisionEnabledForUser(USER_ID, true)
 
         assertThat(service.mInternal.isActiveSupervisionApp(APP_UID)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_ROLE_HOLDERS_FOR_IS_ACTIVE_SUPERVISION_APP)
+    fun isActiveSupervisionApp_flagEnabled_systemSupervisionPackageIsRoleHolder_returnsTrue() {
+        whenever(mockPackageManager.getPackagesForUid(APP_UID))
+            .thenReturn(arrayOf(systemSupervisionPackage))
+        setSupervisionEnabledForUser(USER_ID, true)
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf(systemSupervisionPackage),
+        )
+
+        assertThat(service.mInternal.isActiveSupervisionApp(APP_UID)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_ROLE_HOLDERS_FOR_IS_ACTIVE_SUPERVISION_APP)
+    fun isActiveSupervisionApp_flagEnabled_customRoleHolder_returnsTrue() {
+        val customPackage = "com.example.customholder"
+        whenever(mockPackageManager.getPackagesForUid(APP_UID))
+            .thenReturn(arrayOf(customPackage))
+        setSupervisionEnabledForUser(USER_ID, true)
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf(customPackage),
+        )
+
+        assertThat(service.mInternal.isActiveSupervisionApp(APP_UID)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_ROLE_HOLDERS_FOR_IS_ACTIVE_SUPERVISION_APP)
+    fun isActiveSupervisionApp_flagEnabled_notRoleHolder_returnsFalse() {
+        val nonRoleHolderPackage = "com.example.nonholder"
+        whenever(mockPackageManager.getPackagesForUid(APP_UID))
+            .thenReturn(arrayOf(nonRoleHolderPackage))
+        setSupervisionEnabledForUser(USER_ID, true)
+        // Empty role holders
+
+        assertThat(service.mInternal.isActiveSupervisionApp(APP_UID)).isFalse()
     }
 
     @Test

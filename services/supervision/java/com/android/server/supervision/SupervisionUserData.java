@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 public class SupervisionUserData {
     public final @UserIdInt int userId;
     public boolean supervisionEnabled;
-    @Nullable public String supervisionAppPackage;
+    @Deprecated @Nullable public String supervisionAppPackage;
     public boolean supervisionLockScreenEnabled;
     @Nullable public PersistableBundle supervisionLockScreenOptions;
     ArraySet<String> supervisionRoleHolders = new ArraySet<>();

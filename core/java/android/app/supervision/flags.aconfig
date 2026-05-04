@@ -242,3 +242,14 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "use_role_holders_for_is_active_supervision_app"
+  is_exported: false
+  namespace: "supervision"
+  description: "Uses role holders to determine if there is an active supervision app."
+  bug: "429401617"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
