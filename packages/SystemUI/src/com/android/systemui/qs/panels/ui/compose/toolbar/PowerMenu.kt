@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -130,17 +132,23 @@ private fun ActionRow(viewModel: GlobalActionUiState.Visible, modifier: Modifier
         modifier =
             modifier
                 .fillMaxWidth()
+                .height(PowerMenuConstants.ActionRowHeight)
                 .clickable(
                     role = Role.Button,
                     onClick = viewModel.onClick,
                     indication = ripple(bounded = true, radius = Dp.Unspecified),
                     interactionSource = remember { MutableInteractionSource() },
                 )
-                .padding(horizontal = PowerMenuConstants.ActionHorizontalPadding)
-                .height(PowerMenuConstants.ActionHeight),
+                .padding(horizontal = PowerMenuConstants.ActionHorizontalPadding),
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Icon(viewModel.icon)
+            Icon(
+                icon = viewModel.icon,
+                modifier = Modifier
+                    .size(PowerMenuConstants.ActionIconContainerSize)
+                    .wrapContentSize(Alignment.Center)
+                    .size(PowerMenuConstants.ActionIconSize),
+            )
             Text(
                 text = stringResource(viewModel.textResId),
                 style = MaterialTheme.typography.labelMediumEmphasized,
@@ -165,10 +173,12 @@ private object AnchorBottomEndProvider : PopupPositionProvider {
 
 private object PowerMenuConstants {
     val MenuWidth = 172.dp
-    val MenuTopPadding = 8.dp
-    val ActionHeight = 44.dp
-    val ActionHorizontalPadding = 12.dp
+    val MenuTopPadding = 4.dp
+    val ActionRowHeight = 44.dp
+    val ActionHorizontalPadding = 14.dp
     val ActionIconTextSpacing = 12.dp
+    val ActionIconContainerSize = 24.dp
+    val ActionIconSize = 18.dp
     val ShadowElevation = 50.dp
     val CornerRadiusLarge = 20.dp
     val CornerRadiusSmall = 4.dp

@@ -282,7 +282,11 @@ private fun PowerMenuToggleButton(
                 MaterialTheme.colorScheme.onSurface
             }
 
-        Icon(icon = viewModel.icon, tint = fgColor)
+        Icon(
+            icon = viewModel.icon,
+            tint = fgColor,
+            modifier = Modifier.size(PowerMenuToggleButtonConstants.PowerIconSize),
+        )
 
         val chevronRotation by
             animateFloatAsState(targetValue = viewModel.chevronRotation, label = "ChevronRotation")
@@ -290,7 +294,10 @@ private fun PowerMenuToggleButton(
         Icon(
             icon = viewModel.chevron,
             tint = fgColor,
-            modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
+            modifier =
+                Modifier.size(PowerMenuToggleButtonConstants.ChevronSize).graphicsLayer {
+                    rotationZ = chevronRotation
+                },
         )
     }
 }
@@ -340,10 +347,12 @@ private object Toolbar {
 private object PowerMenuToggleButtonConstants {
     val DefaultCornerRadius = 16.dp
     val SelectedCornerRadius = 4.dp
-    val PaddingStart = 8.dp
-    val PaddingEnd = 4.dp
-    val PaddingVertical = 4.dp
-    val IconSpacing = 6.dp
+    val PaddingStart = 6.dp
+    val PaddingEnd = 6.dp
+    val PaddingVertical = 6.dp
+    val IconSpacing = 4.dp
+    val PowerIconSize = 18.dp
+    val ChevronSize = 20.dp
 }
 
 object IconButtonDimensions {
