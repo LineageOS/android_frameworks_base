@@ -1830,6 +1830,10 @@ public class BubbleController implements ConfigurationChangeListener,
                     mBubbleTaskViewFactory, mBubblePositioner, mStackView, mLayerView,
                     mBubbleIconFactory, mHomeIntentProvider, dragData, mInflateSynchronously);
         }
+        if (dragData == null) {
+            // fullscreen task was converted to a bubble using the app handle
+            mLogger.log(b, BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE);
+        }
     }
 
     /**
@@ -3081,9 +3085,11 @@ public class BubbleController implements ConfigurationChangeListener,
                 mMainExecutor.execute(() -> callback.accept(expanded)));
     }
 
-    private void moveDraggedBubbleToFullscreen(String key, Point dropLocation) {
+    @VisibleForTesting
+    void moveDraggedBubbleToFullscreen(String key, Point dropLocation) {
         Bubble b = mBubbleData.getBubbleInStackWithKey(key);
         mBubbleTransitions.startDraggedBubbleIconToFullscreen(b, dropLocation);
+        mLogger.log(b, BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_ICON_DRAG);
     }
 
     // TODO (b/498703683) -- We can easily allow app bubbles being added while the device is locked,

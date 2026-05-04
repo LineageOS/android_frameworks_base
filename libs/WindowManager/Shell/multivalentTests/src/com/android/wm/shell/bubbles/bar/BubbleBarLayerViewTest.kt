@@ -25,6 +25,7 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.os.Handler
 import android.os.UserManager
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.IWindowManager
 import android.view.MotionEvent
@@ -39,6 +40,8 @@ import com.android.internal.logging.InstanceIdSequence
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.statusbar.IStatusBarService
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN
+import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.bubbles.Bubble
@@ -482,6 +485,49 @@ class BubbleBarLayerViewTest {
         assertThat(uiEventLoggerFake.logs[0]).hasBubbleInfo(bubble)
     }
 
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @Test
+    fun testEventLogging_moveToFullscreen() {
+        val bubble = createBubble("first")
+        bubblePositioner.bubbleBarLocation = BubbleBarLocation.RIGHT
+
+        getInstrumentation().runOnMainSync {
+            bubbleBarLayerView.showExpandedView(bubble)
+            bubble.bubbleBarExpandedView!!.onContentVisibilityChanged(true /* visible */)
+        }
+        waitForExpandedViewAnimation()
+
+        val handleView = bubbleBarLayerView.findViewById<View>(R.id.bubble_bar_handle_view)
+        assertThat(handleView).isNotNull()
+
+        val dragZones =
+            dragZoneFactory.createSortedDragZones(
+                DraggedObject.ExpandedView(BubbleBarLocation.RIGHT)
+            )
+        val rightDragZone = dragZones.filterIsInstance<DragZone.Bubble.Right>().first()
+        val rightPoint =
+            PointF(
+                rightDragZone.bounds.rect.centerX().toFloat(),
+                rightDragZone.bounds.rect.centerY().toFloat(),
+            )
+        val fullscreenDragZone = dragZones.filterIsInstance<DragZone.FullScreen>().first()
+        val fullscreenPoint =
+            PointF(
+                fullscreenDragZone.bounds.rect.centerX().toFloat(),
+                fullscreenDragZone.bounds.rect.centerY().toFloat(),
+            )
+
+        // Drag from right to fullscreen
+        handleView.dispatchTouchEvent(0L, MotionEvent.ACTION_DOWN, rightPoint)
+        handleView.dispatchTouchEvent(10L, MotionEvent.ACTION_MOVE, fullscreenPoint)
+        handleView.dispatchTouchEvent(20L, MotionEvent.ACTION_UP, fullscreenPoint)
+
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.logs[0].eventId)
+            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_EXPANDED_VIEW_DRAG.id)
+        assertThat(uiEventLoggerFake.logs[0]).hasBubbleInfo(bubble)
+    }
+
     @Test
     fun dragExpandedViewRight_shouldUpdateBubbleBarLocation() {
         val bubble = createBubble("first")
@@ -785,7 +831,8 @@ class BubbleBarLayerViewTest {
     private fun createBubble(key: String): Bubble {
         val bubble =
             FakeBubbleFactory.createChatBubble(context, key).also { testBubblesList.add(it) }
-        val bubbleTaskView = FakeBubbleTaskViewFactory(context, mainExecutor).create()
+        val bubbleTaskViewFactory = FakeBubbleTaskViewFactory(context, mainExecutor)
+        val bubbleTaskView = bubble.getOrCreateBubbleTaskView(bubbleTaskViewFactory)
         bubbleTaskView.listener.onTaskCreated(/* taskId= */ 1, ComponentName("package", "class"))
         val bubbleBarExpandedView =
             FakeBubbleFactory.createExpandedView(
