@@ -19,8 +19,11 @@ package com.android.server.companion.datatransfer.continuity.messages;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.testing.AndroidTestingRunner;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.util.List;
 
 @RunWith(AndroidTestingRunner.class)
 public abstract class ProtoTest<T extends Proto> {
@@ -32,7 +35,17 @@ public abstract class ProtoTest<T extends Proto> {
         verifyRoundTrip(newBuilder().build());
     }
 
+    @Test
+    public void testDefaultValue_chunkedRoundTrip_works() throws Exception {
+        verifyChunkedRoundTrip(newBuilder().build(), 1);
+    }
+
     protected void verifyRoundTrip(T value) throws Exception {
         assertThat(newBuilder().readFromBytes(Proto.toBytes(value)).build()).isEqualTo(value);
+    }
+
+    protected void verifyChunkedRoundTrip(T value, int chunkSize) throws Exception {
+        List<byte[]> chunks = Proto.toChunkedBytes(value, chunkSize);
+        assertThat(newBuilder().readFromChunks(chunks).build()).isEqualTo(value);
     }
 }

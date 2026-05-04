@@ -20,8 +20,12 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /** Represents a proto message that can be serialized to a {@link ProtoOutputStream}. */
@@ -63,12 +67,60 @@ public interface Proto {
         return baos.toByteArray();
     }
 
+    /**
+     * Converts the proto message to a list of {@link ByteBuffer}s of the given chunk size.
+     *
+     * @param chunkSize the size of each chunk
+     * @return a list of {@link ByteBuffer}s
+     * @throws IOException if an error occurs while converting
+     */
+    @NonNull
+    public static List<byte[]> toChunkedBytes(@NonNull Proto proto, int chunkSize)
+            throws IOException {
+        Objects.requireNonNull(proto);
+
+        byte[] bytes = Proto.toBytes(proto);
+        ByteBuffer buffer = ByteBuffer.wrap(bytes);
+        List<byte[]> chunks = new ArrayList<>();
+
+        while (buffer.hasRemaining()) {
+            int currentChunkSize = Math.min(buffer.remaining(), chunkSize);
+            byte[] chunk = new byte[currentChunkSize];
+            buffer.get(chunk);
+            chunks.add(chunk);
+        }
+
+        return chunks;
+    }
+
     public abstract class Builder<T extends Proto> {
 
         public Builder<T> readFromBytes(@NonNull byte[] bytes) throws IOException {
             ProtoInputStream pis = new ProtoInputStream(bytes);
             readFromStream(pis);
             return this;
+        }
+
+        /**
+         * Reads the proto message from the given list of byte arrays.
+         *
+         * @param chunks the list of byte arrays to read from
+         * @return this builder
+         * @throws IOException if an error occurs while reading
+         */
+        @NonNull
+        public Builder<T> readFromChunks(@NonNull List<byte[]> chunks) throws IOException {
+            int totalSize = 0;
+            for (byte[] chunk : chunks) {
+                totalSize += chunk.length;
+            }
+
+            ByteBuffer buffer = ByteBuffer.allocate(totalSize);
+            for (byte[] chunk : chunks) {
+                buffer.put(chunk);
+            }
+
+            return readFromBytes(buffer.array());
         }
 
         public Builder<T> readFromField(@NonNull ProtoInputStream pis, long fieldNumber)
