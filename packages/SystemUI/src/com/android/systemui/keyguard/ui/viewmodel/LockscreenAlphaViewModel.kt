@@ -118,7 +118,7 @@ constructor(
                         toLockscreenEndStateTransitionViewModel.lockscreenAlpha,
                         toAodEndStateTransitionViewModel.lockscreenAlpha,
                     )
-                    .onStart { emit(0f) },
+                    .onStart { emit(1f) },
             ) { hideKeyguard, alpha ->
                 if (hideKeyguard) {
                     0f

@@ -312,6 +312,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha() =
         testScope.runTest {
             val dismissAlpha by collectLastValue(underTest.dismissAlpha)
@@ -333,6 +334,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha_whenShadeResetsEmitsOne() =
         testScope.runTest {
             val dismissAlpha by collectValues(underTest.dismissAlpha)
@@ -357,6 +359,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha_doesNotEmitWhenNotDismissible() =
         testScope.runTest {
             val dismissAlpha by collectValues(underTest.dismissAlpha)
@@ -380,6 +383,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha_doesNotEmitWhenQsIsExpandedAndKeyguardDismissible() =
         testScope.runTest {
             val dismissAlpha by collectValues(underTest.dismissAlpha)
@@ -440,6 +444,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha_doesNotEmitWhileTransitioning() =
         testScope.runTest {
             val dismissAlpha by collectLastValue(underTest.dismissAlpha)
