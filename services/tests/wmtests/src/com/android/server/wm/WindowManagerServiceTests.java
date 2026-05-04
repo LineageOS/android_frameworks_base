@@ -1610,6 +1610,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final Session session = mock(Session.class);
         final int callingUid = Process.FIRST_APPLICATION_UID;
         final int callingPid = 1234;
+        final String callingPackage = mContext.getPackageName();
         final SurfaceControl surfaceControl = mock(SurfaceControl.class);
         final IBinder window = new Binder();
         final InputTransferToken inputTransferToken = mock(InputTransferToken.class);
@@ -1625,7 +1626,8 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         invalidParams.inputFeatures = INPUT_FEATURE_SPY;
         invalidParams.inputHandleName = "TestInputChannel";
         assertThrows(SecurityException.class, () ->
-                mWm.grantInputChannel(session, callingUid, callingPid, invalidParams));
+                mWm.grantInputChannel(session, callingUid, callingPid, callingPackage,
+                        invalidParams));
     }
 
     @Test
@@ -1633,6 +1635,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final Session session = mock(Session.class);
         final int callingUid = Process.SYSTEM_UID;
         final int callingPid = 1234;
+        final String callingPackage = mContext.getPackageName();
         final SurfaceControl surfaceControl = mock(SurfaceControl.class);
         final IBinder window = new Binder();
         final InputTransferToken inputTransferToken = mock(InputTransferToken.class);
@@ -1647,7 +1650,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         params.privateFlags = PRIVATE_FLAG_TRUSTED_OVERLAY;
         params.inputFeatures = INPUT_FEATURE_SPY;
         params.inputHandleName = "TestInputChannel";
-        mWm.grantInputChannel(session, callingUid, callingPid, params);
+        mWm.grantInputChannel(session, callingUid, callingPid, callingPackage, params);
 
         verify(mTransaction).setInputWindowInfo(
                 eq(surfaceControl),
@@ -1659,6 +1662,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final Session session = mock(Session.class);
         final int callingUid = Process.FIRST_APPLICATION_UID;
         final int callingPid = 1234;
+        final String callingPackage = mContext.getPackageName();
         final SurfaceControl surfaceControl = mock(SurfaceControl.class);
         final IBinder window = new Binder();
         final InputTransferToken inputTransferToken = mock(InputTransferToken.class);
@@ -1673,7 +1677,8 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         invalidParams.inputFeatures = INPUT_FEATURE_DISPLAY_TOPOLOGY_AWARE;
         invalidParams.inputHandleName = "TestInputChannel";
         assertThrows(SecurityException.class, () ->
-                mWm.grantInputChannel(session, callingUid, callingPid, invalidParams));
+                mWm.grantInputChannel(session, callingUid, callingPid, callingPackage,
+                        invalidParams));
     }
 
     @Test
@@ -1681,6 +1686,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final Session session = mock(Session.class);
         final int callingUid = Process.FIRST_APPLICATION_UID;
         final int callingPid = 1234;
+        final String callingPackage = mContext.getPackageName();
         final SurfaceControl surfaceControl = mock(SurfaceControl.class);
         final IBinder window = new Binder();
         final InputTransferToken inputTransferToken = mock(InputTransferToken.class);
@@ -1695,7 +1701,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         params.privateFlags = PRIVATE_FLAG_TRUSTED_OVERLAY;
         params.inputHandleName = "TestInputChannel";
         final InputChannel inputChannel = mWm.grantInputChannel(session, callingUid, callingPid,
-                params);
+                callingPackage, params);
         verify(mTransaction).setInputWindowInfo(
                 eq(surfaceControl),
                 argThat(h -> (h.inputConfig & InputConfig.SPY) == 0));
@@ -1715,6 +1721,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final Session session = mock(Session.class);
         final int callingUid = Process.SYSTEM_UID;
         final int callingPid = 1234;
+        final String callingPackage = mContext.getPackageName();
         final SurfaceControl surfaceControl = mock(SurfaceControl.class);
         final IBinder window = new Binder();
         final InputTransferToken inputTransferToken = mock(InputTransferToken.class);
@@ -1729,7 +1736,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         params.privateFlags = PRIVATE_FLAG_TRUSTED_OVERLAY;
         params.inputHandleName = "TestInputChannel";
         final InputChannel inputChannel = mWm.grantInputChannel(session, callingUid, callingPid,
-                params);
+                callingPackage, params);
         verify(mTransaction).setInputWindowInfo(
                 eq(surfaceControl),
                 argThat(h -> (h.inputConfig & InputConfig.SPY) == 0));
@@ -1752,6 +1759,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final Session session = mock(Session.class);
         final int callingUid = Process.FIRST_APPLICATION_UID;
         final int callingPid = 1234;
+        final String callingPackage = mContext.getPackageName();
         final SurfaceControl surfaceControl = mock(SurfaceControl.class);
         final IBinder window = new Binder();
         final InputTransferToken inputTransferToken = mock(InputTransferToken.class);
@@ -1766,7 +1774,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         invalidParams.inputFeatures = INPUT_FEATURE_SENSITIVE_FOR_PRIVACY;
         invalidParams.inputHandleName = "TestInputChannel";
         assertThrows(SecurityException.class, () -> mWm.grantInputChannel(session, callingUid,
-                callingPid, invalidParams));
+                callingPid, callingPackage, invalidParams));
 
         final WindowInputChannelParams params = new WindowInputChannelParams();
         params.displayId = DEFAULT_DISPLAY;
@@ -1777,7 +1785,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         params.flags = FLAG_NOT_FOCUSABLE;
         params.inputHandleName = "TestInputChannel";
         final InputChannel inputChannel = mWm.grantInputChannel(session, callingUid, callingPid,
-                params);
+                callingPackage, params);
 
         final WindowInputChannelParams updateParams = new WindowInputChannelParams();
         updateParams.displayId = DEFAULT_DISPLAY;

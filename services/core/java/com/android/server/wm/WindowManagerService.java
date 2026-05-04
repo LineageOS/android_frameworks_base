@@ -6934,7 +6934,7 @@ public class WindowManagerService extends IWindowManager.Stub
     @Nullable
     @GuardedBy("mGlobalLock")
     final WindowState windowForClient(@Nullable Session session, @NonNull IBinder client) {
-        WindowState win = mWindowMap.get(client);
+        WindowState win = windowForClient(client);
         if (DEBUG) Slog.v(TAG_WM, "Looking up client " + client + ": " + win);
         if (win == null) {
             ProtoLog.w(WM_ERROR, "Failed looking up window session=%s callers=%s", session,
@@ -6948,6 +6948,12 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         return win;
+    }
+
+    @Nullable
+    @GuardedBy("mGlobalLock")
+    final WindowState windowForClient(@NonNull IBinder client) {
+        return mWindowMap.get(client);
     }
 
     void checkDrawnWindowsLocked() {
@@ -10154,7 +10160,7 @@ public class WindowManagerService extends IWindowManager.Stub
      * views.
      */
     InputChannel grantInputChannel(Session session, int callingUid, int callingPid,
-            @NonNull WindowInputChannelParams params) {
+            String callingPackage, @NonNull WindowInputChannelParams params) {
         final int sanitizedType = sanitizeWindowType(session, params.displayId, params.windowToken,
                 params.type);
         final InputApplicationHandle applicationHandle;
@@ -10167,7 +10173,7 @@ public class WindowManagerService extends IWindowManager.Stub
                     ? mInputToWindowMap.get(params.hostInputTransferToken.getToken()) : null;
             EmbeddedWindowController.EmbeddedWindow win =
                     new EmbeddedWindowController.EmbeddedWindow(session, this, params.clientToken,
-                            hostWindowState, callingUid, callingPid, sanitizedType,
+                            hostWindowState, callingUid, callingPid, callingPackage, sanitizedType,
                             params.displayId, params.inputTransferToken,
                             params.inputHandleName, (params.flags & FLAG_NOT_FOCUSABLE) == 0);
             win.setAttachedToWindowContainer(params.attachedToToken);

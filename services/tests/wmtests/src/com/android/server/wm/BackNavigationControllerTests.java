@@ -822,8 +822,8 @@ public class BackNavigationControllerTests extends WindowTestsBase {
         final Session mockSession = mock(Session.class);
         final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
                 new EmbeddedWindowController.EmbeddedWindow(mockSession, mWm, mock(IBinder.class),
-                        null /* hostWindow */, 0 /* callingUid */,
-                        0 /* callingPid */, TYPE_APPLICATION_OVERLAY, 0 /* displayId */,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY, 0 /* displayId */,
                         inputTransferToken, "inputHandleName", true /* isFocusable */);
         InputChannel channel = embeddedWindow.openInputChannel();
         mWm.mEmbeddedWindowController.add(mock(IBinder.class), embeddedWindow);

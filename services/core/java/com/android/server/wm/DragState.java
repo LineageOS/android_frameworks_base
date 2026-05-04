@@ -22,7 +22,6 @@ import static android.content.ClipDescription.MIMETYPE_APPLICATION_SHORTCUT;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_TASK;
 import static android.os.InputConstants.DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
-import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_ORIENTATION;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_SHOW_TRANSACTIONS;
@@ -46,7 +45,6 @@ import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.Binder;
-import android.os.Build;
 import android.os.IBinder;
 import android.os.InputConfig;
 import android.os.PersistableBundle;
@@ -96,13 +94,23 @@ class DragState {
 
     final WindowManagerService mService;
     final DragDropController mDragDropController;
-    IBinder mToken;
+    /**
+     * A unique drag token that describes this drag gesture.
+     */
+    IBinder mDragToken;
+    /**
+     * Set upon initialization, tracks the origin window of the drag.
+     */
+    DragWindow mDragOriginWindow;
+    /**
+     * Set after drop, used to validate the drop result comes only from the reported window.
+     */
+    DragWindow mDropWindow;
     /**
      * Do not use the variable from the out of animation thread while mAnimator is not null.
      */
     SurfaceControl mSurfaceControl;
     int mFlags;
-    IBinder mLocalWin;
     int mPid;
     int mUid;
     int mSourceUserId;
@@ -120,7 +128,7 @@ class DragState {
     float mCurrentDisplayX, mCurrentDisplayY;
     float mThumbOffsetX, mThumbOffsetY;
     InputInterceptor mInputInterceptor;
-    ArrayList<WindowState> mNotifiedWindows;
+    ArrayList<DragWindow> mNotifiedWindows;
     private boolean mDragInProgress;
     // Set to non -1 value if a valid app requests DRAG_FLAG_HIDE_CALLING_TASK_ON_DRAG_START
     int mCallingTaskIdToHide;
@@ -164,14 +172,15 @@ class DragState {
     // unhandled drag listener.
     DragEvent mUnhandledDropEvent;
 
-    DragState(WindowManagerService service, DragDropController controller, IBinder token,
-            SurfaceControl surface, int flags, IBinder localWin, int inputSource, int metaState) {
+    DragState(WindowManagerService service, DragDropController controller, IBinder dragToken,
+            SurfaceControl surface, int flags, DragWindow dragOriginWindow, int inputSource,
+                    int metaState) {
         mService = service;
         mDragDropController = controller;
-        mToken = token;
+        mDragToken = dragToken;
         mSurfaceControl = surface;
         mFlags = flags;
-        mLocalWin = localWin;
+        mDragOriginWindow = dragOriginWindow;
         mInputSource = inputSource;
         mMetaState = metaState;
         mNotifiedWindows = new ArrayList<>();
@@ -231,14 +240,16 @@ class DragState {
         // Send drag end broadcast if drag start has been sent.
         if (mDragInProgress) {
             if (DEBUG_DRAG) Slog.d(TAG_WM, "Broadcasting DRAG_ENDED");
-            for (WindowState ws : mNotifiedWindows) {
+            for (DragWindow notifiedDragWindow : mNotifiedWindows) {
                 float inWindowX = 0;
                 float inWindowY = 0;
                 boolean includeDragSurface = false;
-                if (!mDragResult && (ws.mSession.mPid == mPid)) {
+                if (!mDragResult && (notifiedDragWindow.getPid() == mPid)) {
                     // Report unconsumed drop location back to the app that started the drag.
-                    inWindowX = ws.translateToWindowX(mCurrentDisplayX);
-                    inWindowY = ws.translateToWindowY(mCurrentDisplayY);
+                    final PointF windowCoords = notifiedDragWindow.getWindowCoordinates(
+                            mCurrentDisplayX, mCurrentDisplayY);
+                    inWindowX = windowCoords.x;
+                    inWindowY = windowCoords.y;
                     if (relinquishDragSurfaceToDragSource()) {
                         // If requested (and allowed), report the drag surface back to the app
                         // starting the drag to handle the return animation
@@ -247,14 +258,15 @@ class DragState {
                 }
                 DragEvent event = obtainDragEndedEvent(inWindowX, inWindowY, includeDragSurface);
                 try {
-                    if (DEBUG_DRAG) Slog.d(TAG_WM, "Sending DRAG_ENDED to " + ws);
-                    ws.mClient.dispatchDragEvent(event);
+                    if (DEBUG_DRAG) Slog.d(TAG_WM, "Sending DRAG_ENDED to "
+                            + notifiedDragWindow.getName());
+                    notifiedDragWindow.getIWindow().dispatchDragEvent(event);
                 } catch (RemoteException e) {
-                    Slog.w(TAG_WM, "Unable to drag-end window " + ws);
+                    Slog.w(TAG_WM, "Unable to drag-end window " + notifiedDragWindow.getName());
                 }
                 // if the current window is in the same process,
                 // the dispatch has already recycled the event
-                if (MY_PID != ws.mSession.mPid) {
+                if (MY_PID != notifiedDragWindow.getPid()) {
                     event.recycle();
                 }
             }
@@ -283,8 +295,9 @@ class DragState {
                     "Unexpectedly destroying mSurfaceControl while animation is running");
         }
         mFlags = 0;
-        mLocalWin = null;
-        mToken = null;
+        mDragOriginWindow = null;
+        mDropWindow = null;
+        mDragToken = null;
         mData = null;
         mThumbOffsetX = mThumbOffsetY = 0;
         mNotifiedWindows = null;
@@ -310,13 +323,13 @@ class DragState {
     /**
      * Creates the drop event for this drag gesture.
      */
-    private DragEvent createDropEvent(float inWindowX, float inWindowY, WindowState touchedWin) {
-        final int targetUserId = UserHandle.getUserId(touchedWin.getOwningUid());
+    private DragEvent createDropEvent(float inWindowX, float inWindowY, DragWindow dropWindow) {
+        final int targetUserId = UserHandle.getUserId(dropWindow.getOwningUid());
         final DragAndDropPermissionsHandler dragAndDropPermissions;
         if ((mFlags & View.DRAG_FLAG_GLOBAL) != 0 && (mFlags & DRAG_FLAGS_URI_ACCESS) != 0
                 && mData != null) {
             dragAndDropPermissions = new DragAndDropPermissionsHandler(mService.mGlobalLock, mData,
-                    mUid, touchedWin.getOwningPackage(), mFlags & DRAG_FLAGS_URI_PERMISSIONS,
+                    mUid, dropWindow.getPackage(), mFlags & DRAG_FLAGS_URI_PERMISSIONS,
                     mSourceUserId, targetUserId);
         } else {
             dragAndDropPermissions = null;
@@ -326,7 +339,7 @@ class DragState {
                 mData.fixUris(mSourceUserId);
             }
         }
-        final boolean targetInterceptsGlobalDrag = targetInterceptsGlobalDrag(touchedWin);
+        final boolean targetInterceptsGlobalDrag = dropWindow.canInterceptGlobalDrag();
         return obtainDragEvent(DragEvent.ACTION_DROP, inWindowX, inWindowY, mDataDescription, mData,
                 /* includeDragSurface= */ targetInterceptsGlobalDrag,
                 /* includeDragFlags= */ targetInterceptsGlobalDrag, dragAndDropPermissions);
@@ -346,8 +359,8 @@ class DragState {
      *             coordinate space of the display where the drop occurred.
      * @param metaState The state of the meta keys at the end of the drag event.
      */
-    boolean reportDropWindowLock(IBinder token, float windowX, float windowY, float rawX,
-            float rawY, int metaState) {
+    boolean reportDropWindowLock(IBinder inputChannelToken, float windowX, float windowY,
+            float rawX, float rawY, int metaState) {
         if (mAnimator != null) {
             return false;
         }
@@ -358,21 +371,25 @@ class DragState {
             // its end.
             mMetaState = metaState;
 
-            return reportDropWindowLockInner(token, windowX, windowY, rawX, rawY);
+            return reportDropWindowLockInner(inputChannelToken, windowX, windowY, rawX, rawY);
         } finally {
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
         }
     }
 
-    private boolean reportDropWindowLockInner(IBinder token, float windowX, float windowY,
-            float rawX, float rawY) {
+    private boolean reportDropWindowLockInner(IBinder inputChannelToken, float windowX,
+            float windowY, float rawX, float rawY) {
         if (mAnimator != null) {
             return false;
         }
 
-        final WindowState touchedWin = mService.mInputToWindowMap.get(token);
-        if (!isWindowNotified(touchedWin)) {
-            if (DEBUG_DRAG) Slog.d(TAG_WM, "Received drop for unnotified window " + touchedWin);
+        final DragWindow dropWindow =
+                DragWindow.createFromInputChannelToken(mService, inputChannelToken);
+        if (!isWindowNotified(dropWindow)) {
+            final String name = dropWindow != null
+                    ? dropWindow.getName()
+                    : inputChannelToken.toString();
+            if (DEBUG_DRAG) Slog.d(TAG_WM, "Received drop for unnotified window " + name);
             final DragEvent unhandledDropEvent = createUnhandledDropEvent(rawX, rawY);
             // Delegate to the unhandled drag listener as a first pass
             if (mDragDropController.notifyUnhandledDrop(unhandledDropEvent, "unhandled-drop")) {
@@ -385,34 +402,32 @@ class DragState {
             // "drop" outside a valid window -- no recipient to apply a timeout to, and we can send
             // the drag-ended message immediately.
             endDragLocked(false /* consumed */, false /* relinquishDragSurfaceToDropTarget */);
-            if (DEBUG_DRAG) Slog.d(TAG_WM, "Drop outside a valid window " + touchedWin);
+            if (DEBUG_DRAG) Slog.d(TAG_WM, "Drop outside a valid window " + name);
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
             return false;
         }
 
-        if (DEBUG_DRAG) Slog.d(TAG_WM, "Sending DROP to " + touchedWin);
+        if (DEBUG_DRAG) Slog.d(TAG_WM, "Sending DROP to " + dropWindow.getName());
         final DragEvent unhandledDropEvent = createUnhandledDropEvent(rawX, rawY);
-
-        final IBinder clientToken = touchedWin.mClient.asBinder();
-        final DragEvent event = createDropEvent(windowX, windowY, touchedWin);
+        final DragEvent event = createDropEvent(windowX, windowY, dropWindow);
         try {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "DragDropController#dispatchDrop");
-            touchedWin.mClient.dispatchDragEvent(event);
+            dropWindow.getIWindow().dispatchDragEvent(event);
 
             // 5 second timeout for this window to respond to the drop
-            mDragDropController.sendTimeoutMessage(MSG_DRAG_END_TIMEOUT, clientToken,
+            mDragDropController.sendTimeoutMessage(MSG_DRAG_END_TIMEOUT, dropWindow.getToken(),
                     DragDropController.DRAG_TIMEOUT_MS);
         } catch (RemoteException e) {
-            Slog.w(TAG_WM, "can't send drop notification to win " + touchedWin);
+            Slog.w(TAG_WM, "can't send drop notification to win " + dropWindow.getName());
             endDragLocked(false /* consumed */, false /* relinquishDragSurfaceToDropTarget */);
             return false;
         } finally {
-            if (MY_PID != touchedWin.mSession.mPid) {
+            if (MY_PID != dropWindow.getPid()) {
                 event.recycle();
             }
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
         }
-        mToken = clientToken;
+        mDropWindow = dropWindow;
         mUnhandledDropEvent = unhandledDropEvent;
         return true;
     }
@@ -517,8 +532,34 @@ class DragState {
 
         final boolean containsAppExtras = containsApplicationExtras(mDataDescription);
         mService.mRoot.forAllWindows(w -> {
-            sendDragStartedLocked(w, touchX, touchY, containsAppExtras);
+            final DragWindow window = new DragWindow(mService, w.mClient.asBinder());
+            if (DEBUG_DRAG) {
+                Slog.d(TAG_WM, "Requesting start for window: " + window.getName());
+            }
+            sendDragStartedLocked(window, touchX, touchY, containsAppExtras);
         }, false /* traverseTopToBottom */);
+        mService.mEmbeddedWindowController.forAllEmbeddedWindows(w -> {
+            final DragWindow window = new DragWindow(mService, w.getWindowToken());
+            if (DEBUG_DRAG) {
+                Slog.d(TAG_WM, "Requesting start for embedded window: " + window.getName());
+            }
+            sendDragStartedLocked(window, touchX, touchY, containsAppExtras);
+        });
+    }
+
+    /* helper - send a ACTION_DRAG_STARTED event only if the window has not
+     * previously been notified, i.e. it became visible after the drag operation
+     * was begun.  This is a rare case.
+     */
+    void sendDragStartedIfNeededLocked(DragWindow newWindow) {
+        if (mDragInProgress) {
+            // If we have sent the drag-started, we needn't do so again
+            if (isWindowNotified(newWindow)) {
+                return;
+            }
+            sendDragStartedLocked(newWindow, mCurrentDisplayX, mCurrentDisplayY,
+                    containsApplicationExtras(mDataDescription));
+        }
     }
 
     /* helper - send a ACTION_DRAG_STARTED event, if the
@@ -529,12 +570,19 @@ class DragState {
      * This method clones the 'event' parameter if it's being delivered to the same
      * process, so it's safe for the caller to call recycle() on the event afterwards.
      */
-    private void sendDragStartedLocked(WindowState newWin, float touchX, float touchY,
+    private void sendDragStartedLocked(DragWindow dragWindow, float touchX, float touchY,
             boolean containsAppExtras) {
-        final boolean interceptsGlobalDrag = targetInterceptsGlobalDrag(newWin);
-        if (mDragInProgress && isValidDropTarget(newWin, containsAppExtras, interceptsGlobalDrag)) {
+        final boolean interceptsGlobalDrag = dragWindow.canInterceptGlobalDrag();
+        final boolean isValidDropTarget = isValidDropTarget(dragWindow, containsAppExtras,
+                interceptsGlobalDrag);
+        if (!isValidDropTarget) {
             if (DEBUG_DRAG) {
-                Slog.d(TAG_WM, "Sending DRAG_STARTED to new window " + newWin);
+                Slog.d(TAG_WM, "Can not send drag started to window " + dragWindow.getName());
+            }
+        }
+        if (mDragInProgress && isValidDropTarget) {
+            if (DEBUG_DRAG) {
+                Slog.d(TAG_WM, "Sending DRAG_STARTED to new window " + dragWindow.getName());
             }
             // Only allow the extras to be dispatched to a global-intercepting drag target
             ClipData data = null;
@@ -553,17 +601,15 @@ class DragState {
             ClipDescription description = data != null ? data.getDescription() : mDataDescription;
 
             // Note this can be negative numbers if touch coords are left or top of the window.
-            PointF relativeToWindowCoords = new PointF(newWin.translateToWindowX(touchX),
-                    newWin.translateToWindowY(touchY));
-            if (mCurrentDisplayContent.getDisplayId() != newWin.getDisplayId()) {
+            PointF relativeToWindowCoords = dragWindow.getWindowCoordinates(touchX, touchY);
+            if (mCurrentDisplayContent.getDisplayId() != dragWindow.getDisplayId()) {
                 // Currently DRAG_STARTED coords are sent relative to the window target in **px**
                 // coordinates. However, this cannot be extended to connected displays scenario,
                 // as there's only global **dp** coordinates and no global **px** coordinates.
                 // Hence, the coords sent here will only try to indicate that drag started outside
                 // this window display, but relative distance should not be calculated or depended
                 // on.
-                relativeToWindowCoords = new PointF(-newWin.getBounds().left - 1,
-                        -newWin.getBounds().top - 1);
+                relativeToWindowCoords = dragWindow.getOutsideOfWindowCoordinates();
             }
 
             DragEvent event = obtainDragEvent(DragEvent.ACTION_DRAG_STARTED,
@@ -571,14 +617,14 @@ class DragState {
                     false /* includeDragSurface */, true /* includeDragFlags */,
                     null /* dragAndDropPermission */);
             try {
-                newWin.mClient.dispatchDragEvent(event);
+                dragWindow.getIWindow().dispatchDragEvent(event);
                 // track each window that we've notified that the drag is starting
-                mNotifiedWindows.add(newWin);
+                mNotifiedWindows.add(dragWindow);
             } catch (RemoteException e) {
-                Slog.w(TAG_WM, "Unable to drag-start window " + newWin);
+                Slog.w(TAG_WM, "Unable to drag-start window " + dragWindow.getName());
             } finally {
                 // if the callee was local, the dispatch has already recycled the event
-                if (MY_PID != newWin.mSession.mPid) {
+                if (MY_PID != dragWindow.getPid()) {
                     event.recycle();
                 }
             }
@@ -597,28 +643,24 @@ class DragState {
                 || desc.hasMimeType(MIMETYPE_APPLICATION_TASK);
     }
 
-    private boolean isValidDropTarget(WindowState targetWin, boolean containsAppExtras,
+    private boolean isValidDropTarget(DragWindow targetWindow, boolean containsAppExtras,
             boolean interceptsGlobalDrag) {
-        if (targetWin == null) {
-            return false;
-        }
-
         final boolean isGlobalSameAppDrag = (mFlags & View.DRAG_FLAG_GLOBAL_SAME_APPLICATION) != 0;
-        final boolean isLocalWindow = mLocalWin == targetWin.mClient.asBinder();
-        final boolean isWindowSameUid = mUid == targetWin.getUid();
+        final boolean isLocalWindow = mDragOriginWindow.isSameWindow(targetWindow);
+        final boolean isWindowSameUid = mUid == targetWindow.getUid();
         final boolean isInternalTarget = isLocalWindow || (isGlobalSameAppDrag && isWindowSameUid);
         if (!isInternalTarget && !interceptsGlobalDrag && containsAppExtras) {
             // App-drags can only go to local windows or windows that can intercept global drag, and
             // not to other app windows
             return false;
         }
-        if (!targetWin.isPotentialDragTarget(interceptsGlobalDrag)) {
+        if (!targetWindow.isPotentialDropTarget(interceptsGlobalDrag)) {
             // Window should not be a target
             return false;
         }
         final boolean isGlobalDrag = (mFlags & View.DRAG_FLAG_GLOBAL) != 0;
         final boolean isAnyGlobalDrag = isGlobalDrag || isGlobalSameAppDrag;
-        if (!isAnyGlobalDrag || !targetWindowSupportsGlobalDrag(targetWin)) {
+        if (!isAnyGlobalDrag || !targetWindow.supportsGlobalDrag()) {
             // Drag is limited to the current window.
             if (!isLocalWindow) {
                 return false;
@@ -634,44 +676,12 @@ class DragState {
 
         return interceptsGlobalDrag
                 || mCrossProfileCopyAllowed
-                || mSourceUserId == UserHandle.getUserId(targetWin.getOwningUid());
+                || mSourceUserId == UserHandle.getUserId(targetWindow.getOwningUid());
     }
 
-    private boolean targetWindowSupportsGlobalDrag(WindowState targetWin) {
-        // Global drags are limited to system windows, and windows for apps that are targeting N and
-        // above.
-        return targetWin.mActivityRecord == null
-                || targetWin.mActivityRecord.mTargetSdk >= Build.VERSION_CODES.N;
-    }
-
-    /**
-     * @return whether the given window {@code targetWin} can intercept global drags.
-     */
-    public boolean targetInterceptsGlobalDrag(@Nullable WindowState targetWin) {
-        if (targetWin == null) {
-            return false;
-        }
-        return (targetWin.mAttrs.privateFlags & PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP) != 0;
-    }
-
-    /* helper - send a ACTION_DRAG_STARTED event only if the window has not
-     * previously been notified, i.e. it became visible after the drag operation
-     * was begun.  This is a rare case.
-     */
-    void sendDragStartedIfNeededLocked(WindowState newWin) {
-        if (mDragInProgress) {
-            // If we have sent the drag-started, we needn't do so again
-            if (isWindowNotified(newWin)) {
-                return;
-            }
-            sendDragStartedLocked(newWin, mCurrentDisplayX, mCurrentDisplayY,
-                    containsApplicationExtras(mDataDescription));
-        }
-    }
-
-    boolean isWindowNotified(WindowState newWin) {
-        for (WindowState ws : mNotifiedWindows) {
-            if (ws == newWin) {
+    boolean isWindowNotified(DragWindow dragWindow) {
+        for (DragWindow notifiedDragWindow : mNotifiedWindows) {
+            if (notifiedDragWindow.isSameWindow(dragWindow)) {
                 return true;
             }
         }
@@ -904,6 +914,14 @@ class DragState {
         return animator;
     }
 
+    boolean isAccessibilityDragDrop() {
+        return (mFlags & View.DRAG_FLAG_ACCESSIBILITY_ACTION) != 0;
+    }
+
+    private boolean relinquishDragSurfaceToDragSource() {
+        return (mFlags & View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION) != 0;
+    }
+
     private class AnimationListener
             implements ValueAnimator.AnimatorUpdateListener, Animator.AnimatorListener {
         @Override
@@ -941,13 +959,5 @@ class DragState {
             // AnimationThread.
             mDragDropController.sendHandlerMessage(MSG_ANIMATION_END, null);
         }
-    }
-
-    boolean isAccessibilityDragDrop() {
-        return (mFlags & View.DRAG_FLAG_ACCESSIBILITY_ACTION) != 0;
-    }
-
-    private boolean relinquishDragSurfaceToDragSource() {
-        return (mFlags & View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION) != 0;
     }
 }

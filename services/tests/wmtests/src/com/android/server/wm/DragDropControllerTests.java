@@ -117,7 +117,7 @@ public class DragDropControllerTests extends WindowTestsBase {
     private WindowProcessController mDragSourceProcess;
     private WindowProcessController mOtherAppProcess;
     private WindowState mWindow;
-    private IBinder mToken;
+    private IBinder mDragToken;
 
     static class TestDragDropController extends DragDropController {
         private Runnable mCloseCallback;
@@ -241,8 +241,8 @@ public class DragDropControllerTests extends WindowTestsBase {
         if (!mTarget.dragDropActiveLocked()) {
             return;
         }
-        if (mToken != null) {
-            mTarget.cancelDragAndDrop(mToken, false);
+        if (mDragToken != null) {
+            mTarget.cancelDragAndDrop(mDragToken, false);
         }
         latch = new CountDownLatch(1);
         mTarget.setOnClosedCallbackLocked(latch::countDown);
@@ -361,7 +361,6 @@ public class DragDropControllerTests extends WindowTestsBase {
                     mTarget.reportDropWindow(globalInterceptWindow.mInputChannelToken, 0, 0, 0, 0,
                             0);
                     mTarget.handleMotionEvent(false, globalInterceptWindow.getDisplayId(), 0, 0);
-                    mToken = globalInterceptWindow.mClient.asBinder();
 
                     // Verify the drop event is only sent for the global intercept window
                     assertTrue(otherAppWindowDragEvents.isEmpty());
@@ -424,7 +423,6 @@ public class DragDropControllerTests extends WindowTestsBase {
                     mTarget.reportDropWindow(globalInterceptWindow.mInputChannelToken, 0, 0, 0, 0,
                             0);
                     mTarget.handleMotionEvent(false, globalInterceptWindow.getDisplayId(), 0, 0);
-                    mToken = globalInterceptWindow.mClient.asBinder();
 
                     // Verify the drop event is only sent for the global intercept window
                     assertTrue(otherAppWindowDragEvents.isEmpty());
@@ -520,7 +518,7 @@ public class DragDropControllerTests extends WindowTestsBase {
                                 window2.getBounds().top + dropCoordsPx, /*metaState=*/0);
                         mTarget.handleMotionEvent(false, window2.getDisplayId(), dropCoordsPx,
                                 dropCoordsPx);
-                        mToken = window2.mClient.asBinder();
+
                         // Verify only window2 received the DROP event and coords are sent as-is.
                         assertEquals(1, dragEvents.size());
                         assertEquals(2, dragEvents2.size());
@@ -584,7 +582,7 @@ public class DragDropControllerTests extends WindowTestsBase {
                                 window2.getBounds().top + dropCoordsPx, /*metaState=*/0);
                         mTarget.handleMotionEvent(false, testDisplay.getDisplayId(), dropCoordsPx,
                                 dropCoordsPx);
-                        mToken = window2.mClient.asBinder();
+
                         // Verify only window2 received the DROP event and coords are sent as-is
                         assertEquals(1, dragEvents.size());
                         assertEquals(2, dragEvents2.size());
@@ -625,7 +623,6 @@ public class DragDropControllerTests extends WindowTestsBase {
                     mTarget.reportDropWindow(mWindow.mInputChannelToken, 0, 0, 0, 0, 0);
                     mTarget.handleMotionEvent(false /* keepHandling */, mWindow.getDisplayId(), 0,
                             0);
-                    mToken = mWindow.mClient.asBinder();
                 });
     }
 
@@ -655,7 +652,6 @@ public class DragDropControllerTests extends WindowTestsBase {
                     mTarget.reportDropWindow(mWindow.mInputChannelToken, 0, 0, 0, 0, 0);
                     mTarget.handleMotionEvent(false /* keepHandling */, mWindow.getDisplayId(), 0,
                             0);
-                    mToken = mWindow.mClient.asBinder();
                 });
     }
 
@@ -860,7 +856,6 @@ public class DragDropControllerTests extends WindowTestsBase {
                     // Verify after consuming that the drag surface is relinquished
                     mTarget.reportDropWindow(otherWindow.mInputChannelToken, 0, 0, 0, 0, 0);
                     mTarget.handleMotionEvent(false, otherWindow.getDisplayId(), 0, 0);
-                    mToken = otherWindow.mClient.asBinder();
                     mTarget.reportDropResult(otherIWindow, true);
 
                     // Verify the DRAG_ENDED event does NOT include the drag surface
@@ -896,7 +891,6 @@ public class DragDropControllerTests extends WindowTestsBase {
                     // Verify after consuming that the drag surface is relinquished
                     mTarget.reportDropWindow(otherWindow.mInputChannelToken, 0, 0, 0, 0, 0);
                     mTarget.handleMotionEvent(false, otherWindow.getDisplayId(), 0, 0);
-                    mToken = otherWindow.mClient.asBinder();
                     mTarget.reportDropResult(otherIWindow, false);
 
                     // Verify the DRAG_ENDED event includes the drag surface
@@ -937,7 +931,7 @@ public class DragDropControllerTests extends WindowTestsBase {
                             displayXY, displayXY);
                     mTarget.reportDropResult(mWindow.mClient, false);
                     mTarget.onUnhandledDropCallback(true);
-                    mToken = null;
+                    mDragToken = null;
                     try {
                         final ArgumentCaptor<DragEvent> dragEventCaptor =
                                 ArgumentCaptor.forClass(DragEvent.class);
@@ -968,7 +962,7 @@ public class DragDropControllerTests extends WindowTestsBase {
                     mTarget.handleMotionEvent(false /* keepHandling */, mWindow.getDisplayId(),
                             invalidXY, invalidXY);
                     mTarget.onUnhandledDropCallback(true);
-                    mToken = null;
+                    mDragToken = null;
                     try {
                         verify(listener, times(1)).onUnhandledDrop(any(), any());
                     } catch (RemoteException e) {
@@ -989,7 +983,7 @@ public class DragDropControllerTests extends WindowTestsBase {
                     invalidXY, /*metaState=*/0);
             mTarget.handleMotionEvent(false /* keepHandling */, mDisplayContent.getDisplayId(),
                     invalidXY, invalidXY);
-            mToken = null;
+            mDragToken = null;
             try {
                 verify(listener, never()).onUnhandledDrop(any(), any());
             } catch (RemoteException e) {
@@ -1022,7 +1016,7 @@ public class DragDropControllerTests extends WindowTestsBase {
                             Message.obtain(handler, MSG_UNHANDLED_DROP_LISTENER_TIMEOUT));
                     assertFalse(handler.hasMessages(MSG_UNHANDLED_DROP_LISTENER_TIMEOUT));
                     assertFalse(mTarget.dragDropActiveLocked());
-                    mToken = null;
+                    mDragToken = null;
                 });
     }
 
@@ -1053,7 +1047,6 @@ public class DragDropControllerTests extends WindowTestsBase {
                     dropY, /*metaState=*/0);
             mTarget.handleMotionEvent(false /* keepHandling */, mWindow.getDisplayId(), dropX,
                     dropY);
-            mToken = mWindow.mClient.asBinder();
         });
     }
 
@@ -1075,9 +1068,9 @@ public class DragDropControllerTests extends WindowTestsBase {
                     "drag surface").setBufferSize(100, 100).setFormat(
                     PixelFormat.TRANSLUCENT).build();
             assertTrue(mWm.mInputManager.startDragAndDrop(new Binder(), new Binder()));
-            mToken = mTarget.performDrag(TEST_PID, TEST_UID, mWindow.mClient, flag, surface,
+            mDragToken = mTarget.performDrag(TEST_PID, TEST_UID, mWindow.mClient, flag, surface,
                     InputDevice.SOURCE_MOUSE, 0, 0, 0, startInWindowX, startInWindowY, 0, 0, data);
-            assertNotNull(mToken);
+            assertNotNull(mDragToken);
 
             c.accept(surface);
         } finally {
@@ -1092,14 +1085,13 @@ public class DragDropControllerTests extends WindowTestsBase {
         doReturn(accessibilityManager).when(mTarget).getAccessibilityManager();
         startA11yDrag(flags, data, () -> {
             boolean dropped = mTarget.dropForAccessibility(mWindow.mClient, dropX, dropY);
-            mToken = mWindow.mClient.asBinder();
         });
     }
 
     private void startA11yDrag(int flags, ClipData data, Runnable r) {
-        mToken = mTarget.performDrag(0, 0, mWindow.mClient,
+        mDragToken = mTarget.performDrag(0, 0, mWindow.mClient,
                 flags | View.DRAG_FLAG_ACCESSIBILITY_ACTION, null, 0, 0, 0, 0, 0, 0, 0, 0, data);
-        assertNotNull(mToken);
+        assertNotNull(mDragToken);
         r.run();
     }
 }
