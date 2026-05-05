@@ -32,6 +32,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.dock.DockManagerFake
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.fakeFeatureFlagsClassic
 import com.android.systemui.haptics.msdl.msdlPlayer
 import com.android.systemui.inputdevice.domain.interactor.pointerDeviceInteractor
@@ -54,6 +55,7 @@ import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInterac
 import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
 import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
 import com.android.systemui.keyguard.shared.model.KeyguardState.LOCKSCREEN
+import com.android.systemui.keyguard.shared.model.KeyguardState.UNDEFINED
 import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.keyguard.shared.quickaffordance.ActivationState
 import com.android.systemui.keyguard.shared.quickaffordance.KeyguardQuickAffordancePosition
@@ -63,6 +65,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.Idle
+import com.android.systemui.scene.data.repository.Transition
 import com.android.systemui.scene.data.repository.setTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
@@ -82,7 +85,9 @@ import kotlin.math.min
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -798,6 +803,34 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
 
             intendedShadeAlphaMutableStateFlow.value = 0.3f
             assertEquals(0.7f, underTest())
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun shadeExpansionAlpha_changes_whenTransitioningFromShadeToLockscreen() =
+        testScope.runTest {
+            kosmos.setTransition(
+                sceneTransition = Idle(Scenes.Shade),
+                stateTransition = TransitionStep(from = LOCKSCREEN, to = UNDEFINED, value = 1f),
+            )
+
+            // Ignores shadeInteractor if not in transition
+            intendedShadeAlphaMutableStateFlow.value = 0.25f
+            val alpha by collectLastValue(underTest.transitionAlpha)
+            assertEquals(0f, alpha)
+
+            kosmos.setTransition(
+                sceneTransition =
+                    Transition(
+                        from = Scenes.Shade,
+                        to = Scenes.Lockscreen,
+                        progress = flowOf(0.1f),
+                    ),
+                stateTransition = TransitionStep(from = UNDEFINED, to = LOCKSCREEN, value = 0.1f),
+            )
+            runCurrent()
+            intendedShadeAlphaMutableStateFlow.value = 0.3f
+            assertEquals(0.7f, alpha)
         }
 
     @Test
