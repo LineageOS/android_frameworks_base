@@ -21,8 +21,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.util.ArrayMap
 import android.view.Display.DEFAULT_DISPLAY
-import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
@@ -249,6 +247,10 @@ class DesktopRepositoryInitializerImpl(
                     )
                 }
 
+                if (task.hasBoundsBeforePeek()) {
+                    repository.saveBoundsBeforePeek(task.taskId, task.boundsBeforePeek.toRect())
+                }
+
                 if (isVisible) {
                     visibleTasksCount++
                 } else {
@@ -305,10 +307,9 @@ class DesktopRepositoryInitializerImpl(
         userId: Int,
     ): Set<Desktop> {
         // TODO: b/365873835 - what about desks that won't be restored?
-        return state.desktopMap.keys
-            .mapNotNullTo(mutableSetOf()) { deskId ->
-                persistentRepository.readDesktop(userId, deskId)
-            }
+        return state.desktopMap.keys.mapNotNullTo(mutableSetOf()) { deskId ->
+            persistentRepository.readDesktop(userId, deskId)
+        }
     }
 
     private suspend fun getPreservedDesksToRestore(state: DesktopRepositoryState): Set<Desktop> {

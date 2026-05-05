@@ -554,6 +554,7 @@ private fun isClosingExitingInstance(intentFlags: Int) =
 fun createActivityOptionsForStartTask(
     deskId: Int = INVALID_DESK_ID,
     desksOrganizer: DesksOrganizer,
+    launchBounds: Rect? = null,
 ): ActivityOptions {
     val activityOptions =
         ActivityOptions.makeBasic().apply {
@@ -562,6 +563,9 @@ fun createActivityOptionsForStartTask(
         }
     if (deskId != INVALID_DESK_ID) {
         desksOrganizer.addLaunchDeskToActivityOptions(activityOptions, deskId)
+    }
+    if (launchBounds != null && !launchBounds.isEmpty) {
+        activityOptions.launchBounds = launchBounds
     }
     return activityOptions
 }

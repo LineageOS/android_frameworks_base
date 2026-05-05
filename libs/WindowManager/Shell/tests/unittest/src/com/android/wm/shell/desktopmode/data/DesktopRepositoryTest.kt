@@ -2721,6 +2721,42 @@ class DesktopRepositoryTest : ShellTestCase() {
         assertThat(lastDefault.newDefault).isEqualTo(1)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun boundsBeforePeek_addAndRemove_returnsCorrectBounds() {
+        val taskId = 1
+        val bounds = Rect(10, 20, 30, 40)
+
+        repo.saveBoundsBeforePeek(taskId, bounds)
+        val removedBounds = repo.removeBoundsBeforePeek(taskId)
+
+        assertThat(removedBounds).isEqualTo(bounds)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun boundsBeforePeek_saveAndGet_returnsCorrectBounds() {
+        val taskId = 1
+        val bounds = Rect(10, 20, 30, 40)
+
+        repo.saveBoundsBeforePeek(taskId, bounds)
+        val peekedBounds = repo.getBoundsBeforePeek(taskId)
+
+        assertThat(peekedBounds).isEqualTo(bounds)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun boundsBeforePeek_saveAndRemove_peekingDisabled_doesNothing() {
+        val taskId = 1
+        val bounds = Rect(10, 20, 30, 40)
+
+        repo.saveBoundsBeforePeek(taskId, bounds)
+        val removedBounds = repo.removeBoundsBeforePeek(taskId)
+
+        assertThat(removedBounds).isNull()
+    }
+
     private class TestDeskChangeListener : DesktopRepository.DeskChangeListener {
         var lastAddition: LastAddition? = null
             private set
