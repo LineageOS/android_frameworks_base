@@ -186,8 +186,7 @@ class NormalAppLayerController(
                 wct.reorder(taskInfo.token, /* onTop= */ true, /* includingParents= */ true)
             }
         } else if (
-            Flags.allowDragAndDropWhenInteractiveBugfix() &&
-                Flags.enableInteractivePipFloatOverFullscreenBugfix() &&
+            Flags.enableInteractivePipFloatOverFullscreenBugfix() &&
                 !desktopState.isHomeOrDesktopWallpaperInteractive(displayId)
         ) {
             logV(

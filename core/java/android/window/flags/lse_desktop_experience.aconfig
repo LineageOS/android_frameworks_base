@@ -3,16 +3,6 @@ container: "system"
 
 # go/keep-sorted start block=yes newline_separated=yes
 flag {
-    name: "allow_drag_and_drop_when_interactive_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Changes display's drag&drop eligibility based on the home interactivity."
-    bug: "463648549"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "appheader_launch_color_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fixes a bug where we use the wrong app header color during app launch."

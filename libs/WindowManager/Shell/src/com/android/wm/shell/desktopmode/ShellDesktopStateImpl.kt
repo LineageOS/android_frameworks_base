@@ -68,25 +68,17 @@ class ShellDesktopStateImpl(
         // TODO(b/493524961): Simplify the code during flag cleanup.
         return if (
             Flags.enableInteractivePipFloatOverFullscreenBugfix() &&
-                Flags.allowDragAndDropWhenInteractiveBugfix() &&
                 pinnedLayerController.get().map { it.isPinned(taskId) }.orElse(false)
         ) {
             isDesktopModeSupportedOnDisplay(displayId)
-        } else if (Flags.allowDragAndDropWhenInteractiveBugfix()) {
+        } else {
             isActiveDeskInteractive(displayId) ||
                 (isDesktopModeSupportedOnDisplay(displayId) &&
                     isHomeOrDesktopWallpaperInteractive(displayId))
-        } else {
-            isInDesktop(displayId) ||
-                (desktopState.isDesktopModeSupportedOnDisplay(displayId) &&
-                    isHomeFocused(displayId))
         }
     }
 
     override fun isHomeOrDesktopWallpaperInteractive(displayId: Int): Boolean {
-        if (!Flags.allowDragAndDropWhenInteractiveBugfix()) {
-            return false
-        }
         val tasks = shellTaskOrganizer.getRunningTasks(displayId)
         return tasks.any { task ->
             (task.activityType == ACTIVITY_TYPE_HOME ||
