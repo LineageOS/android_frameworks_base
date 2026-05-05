@@ -22,10 +22,12 @@ import static android.content.Context.DEVICE_ID_DEFAULT;
 import android.content.AttributionSourceState;
 import android.content.res.CameraCompatibilityInfo;
 import android.hardware.CameraInfo;
+import android.hardware.CameraStatus;
 import android.hardware.ICamera;
 import android.hardware.ICameraClient;
 import android.hardware.ICameraService;
 import android.hardware.ICameraServiceListener;
+import android.hardware.TorchStatus;
 import android.hardware.camera2.CameraMetadataInfo;
 import android.hardware.camera2.ICameraDeviceCallbacks;
 import android.hardware.camera2.ICameraDeviceUser;
@@ -313,6 +315,12 @@ public class CameraBinderTest extends AndroidTestCase {
             Log.v(TAG, "Camera " + cameraId +  " is opened in shared mode by "
                     + "client package "  + clientPackageName + " as primary client="
                     + primaryClient);
+        }
+
+        @Override
+        public void onStatusChangedBatched(
+                CameraStatus[] cameraStatuses, TorchStatus[] torchStatuses) {
+            Log.v(TAG, "Camera onStatusChangedBatched called");
         }
     }
 
