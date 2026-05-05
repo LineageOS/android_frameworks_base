@@ -2756,6 +2756,71 @@ package android.app.motioncues {
 
 package android.app.people {
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Entity implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.people.EntityId getId();
+    method @NonNull public java.util.List<String> getLabels();
+    method @FloatRange(from=java.lang.Double.MIN_VALUE, to=java.lang.Double.MAX_VALUE) public double getScore();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.Entity> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class Entity.Builder {
+    ctor public Entity.Builder(@NonNull android.app.people.EntityId);
+    method @NonNull public android.app.people.Entity build();
+    method @NonNull public android.app.people.EntityId getId();
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class EntityId implements android.os.Parcelable {
+    method @NonNull public static android.app.people.EntityId contactId(long);
+    method public int describeContents();
+    method @NonNull public static android.app.people.EntityId emailAddress(@NonNull String);
+    method public long getContactId();
+    method @Nullable public String getEmailAddress();
+    method @Nullable public String getName();
+    method @Nullable public String getPhoneNumber();
+    method @Nullable public android.content.pm.ShareTargetId getShareTargetId();
+    method @Nullable public android.content.pm.ShortcutId getShortcutId();
+    method public int getType();
+    method @Nullable public android.content.pm.UserPackage getUserPackage();
+    method @NonNull public static android.app.people.EntityId name(@NonNull String);
+    method @NonNull public static android.app.people.EntityId phoneNumber(@NonNull String);
+    method @NonNull public static android.app.people.EntityId shareTargetId(@NonNull android.content.pm.ShareTargetId);
+    method @NonNull public static android.app.people.EntityId shortcutId(@NonNull android.content.pm.ShortcutId);
+    method @NonNull public static android.app.people.EntityId userPackage(@NonNull android.content.pm.UserPackage);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.EntityId> CREATOR;
+    field public static final int TYPE_CONTACT_ID = 1; // 0x1
+    field public static final int TYPE_EMAIL_ADDRESS = 3; // 0x3
+    field public static final int TYPE_NAME = 2; // 0x2
+    field public static final int TYPE_PHONE_NUMBER = 4; // 0x4
+    field public static final int TYPE_SHARE_TARGET_ID = 6; // 0x6
+    field public static final int TYPE_SHORTCUT_ID = 5; // 0x5
+    field public static final int TYPE_USER_PACKAGE = 7; // 0x7
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Feature implements android.os.Parcelable {
+    method @NonNull public static android.app.people.Feature booleanFeature(@NonNull java.util.List<Boolean>);
+    method @NonNull public static android.app.people.Feature bytesFeature(@NonNull java.util.List<byte[]>);
+    method public int describeContents();
+    method @NonNull public static android.app.people.Feature doubleFeature(@NonNull java.util.List<Double>);
+    method @NonNull public java.util.List<Boolean> getBooleanValues();
+    method @NonNull public java.util.List<byte[]> getBytesValues();
+    method @NonNull public java.util.List<Double> getDoubleValues();
+    method public int getKind();
+    method @NonNull public java.util.List<Long> getLongValues();
+    method @NonNull public java.util.List<String> getStringValues();
+    method @NonNull public static android.app.people.Feature longFeature(@NonNull java.util.List<Long>);
+    method @NonNull public static android.app.people.Feature stringFeature(@NonNull java.util.List<String>);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.Feature> CREATOR;
+    field public static final int KIND_BOOLEAN = 1; // 0x1
+    field public static final int KIND_BYTES = 5; // 0x5
+    field public static final int KIND_DOUBLE = 3; // 0x3
+    field public static final int KIND_LONG = 2; // 0x2
+    field public static final int KIND_STRING = 4; // 0x4
+  }
+
   @RestrictedForEnvironment(environments=android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIME, from=android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) public final class PeopleManager {
     method @RequiresPermission(android.Manifest.permission.READ_PEOPLE_DATA) public boolean isConversation(@NonNull String, @NonNull String);
   }
@@ -5220,6 +5285,25 @@ package android.content.pm {
     field public boolean handleAllWebDataURI;
   }
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class ShareTargetId implements android.os.Parcelable {
+    ctor public ShareTargetId(@NonNull android.content.pm.UserPackage, @NonNull String, @NonNull String);
+    method public int describeContents();
+    method @NonNull public String getClassName();
+    method @NonNull public String getId();
+    method @NonNull public android.content.pm.UserPackage getUserPackage();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.ShareTargetId> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class ShortcutId implements android.os.Parcelable {
+    ctor public ShortcutId(@NonNull android.content.pm.UserPackage, @NonNull String);
+    method public int describeContents();
+    method @NonNull public String getId();
+    method @NonNull public android.content.pm.UserPackage getUserPackage();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.ShortcutId> CREATOR;
+  }
+
   public final class ShortcutInfo implements android.os.Parcelable {
     method @Nullable public android.app.Person[] getPersons();
   }
@@ -5266,6 +5350,18 @@ package android.content.pm {
     method @NonNull public android.content.pm.SuspendDialogInfo.Builder setNeutralButtonText(@NonNull String);
     method @NonNull public android.content.pm.SuspendDialogInfo.Builder setTitle(@StringRes int);
     method @NonNull public android.content.pm.SuspendDialogInfo.Builder setTitle(@NonNull String);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class UserPackage implements android.os.Parcelable {
+    method public int describeContents();
+    method public static int numEntriesForUser(int);
+    method @NonNull public static android.content.pm.UserPackage of(int, @NonNull String);
+    method public static void removeFromCache(int, @NonNull String);
+    method public static void setValidUserIds(@NonNull int[]);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.UserPackage> CREATOR;
+    field @NonNull public final String packageName;
+    field public final int userId;
   }
 
   public final class UserProperties implements android.os.Parcelable {

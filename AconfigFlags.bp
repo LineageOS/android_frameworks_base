@@ -34,6 +34,7 @@ aconfig_declarations_group {
         "android.app.jank.flags-aconfig-java",
         "android.app.lskfreset.flags-aconfig-java",
         "android.app.ondeviceintelligence-aconfig-java",
+        "android.app.people.flags-aconfig-java",
         "android.app.privatecompute.flags-aconfig-java",
         "android.app.search.flags-aconfig-java",
         "android.app.smartspace.flags-aconfig-java",
@@ -2720,5 +2721,19 @@ java_aconfig_library {
 java_aconfig_library {
     name: "android.graphics.egl.flags-aconfig-java",
     aconfig_declarations: "egl_flags",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
+}
+
+// App People
+aconfig_declarations {
+    name: "android.app.people.flags-aconfig",
+    package: "android.app.people.flags",
+    container: "system",
+    srcs: ["core/java/android/app/people/flags.aconfig"],
+}
+
+java_aconfig_library {
+    name: "android.app.people.flags-aconfig-java",
+    aconfig_declarations: "android.app.people.flags-aconfig",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
