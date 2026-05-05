@@ -33,6 +33,7 @@ import com.android.systemui.notifications.intelligence.rules.data.repository.Not
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleActionConversionHelper.validPrimaryActionValues
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleTimeConditionConversionHelper.toInternalModel
 import com.android.systemui.notifications.intelligence.rules.data.repository.NotificationRuleToExternalHelpers.toExternalRuleFormat
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesLog
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
@@ -50,6 +51,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * A note on flagging:
+ * - [NmContextualDisplayLaunch] guards code that's needed for system rules.
+ * - [NotificationRulesUi] guards code that's only used for user-created custom rules.
+ */
 @SysUISingleton
 class NotificationRulesRepositoryImpl
 @Inject
@@ -74,7 +80,7 @@ constructor(
     private val availableRuleIds = mutableStateListOf<Int>()
 
     override fun start() {
-        if (!NotificationRulesUi.isEnabled) {
+        if (!NmContextualDisplayLaunch.isEnabled) {
             return
         }
 
@@ -88,7 +94,7 @@ constructor(
     }
 
     override fun fetchCurrentRules() {
-        if (!NotificationRulesUi.isEnabled) {
+        if (!NmContextualDisplayLaunch.isEnabled) {
             return
         }
 
@@ -101,17 +107,23 @@ constructor(
             rules.clear()
             rules.addAll(currentRules)
 
-            val currentAvailableRuleIds: List<Int> =
-                mutableListOf<Int>().apply {
-                    addAll(RULE_ID_RANGE)
-                    removeAll(currentRuleIds)
-                }
-            availableRuleIds.clear()
-            availableRuleIds.addAll(currentAvailableRuleIds)
+            // `availableRuleIds` are only used for custom rules, which is guarded behind the
+            // `NotificationRulesUi` flag.
+            if (NotificationRulesUi.isEnabled) {
+                val currentAvailableRuleIds: List<Int> =
+                    mutableListOf<Int>().apply {
+                        addAll(RULE_ID_RANGE)
+                        removeAll(currentRuleIds)
+                    }
+                availableRuleIds.clear()
+                availableRuleIds.addAll(currentAvailableRuleIds)
+            }
         }
     }
 
     private suspend fun fetchCurrentRulesFromNotificationManager(): List<RuleModel> {
+        NmContextualDisplayLaunch.expectInNewMode()
+
         val currentNotificationManager = perUserServicesRepository.notificationManager
         if (currentNotificationManager == null) {
             logger.e({ "Null NotificationManager when trying to fetch rules" }) {}
@@ -129,20 +141,26 @@ constructor(
                 isValidAction
             }
             .map { it.toInternalModel() }
+            .filter {
+                if (NotificationRulesUi.isEnabled) {
+                    true
+                } else {
+                    // If the custom rules flag is disabled, just return system rules
+                    it.isSystemRule
+                }
+            }
     }
 
     override suspend fun createDraftRuleFromFreeformText(
         action: ActionModel,
         text: String,
     ): ResponseModel<DraftRuleModel> {
+        NotificationRulesUi.expectInNewMode()
+
         return freeformRuleRepository.createDraftRuleFromFreeformText(action, text)
     }
 
     override suspend fun saveRule(rule: DraftRuleModel): Boolean {
-        if (NotificationRulesUi.isUnexpectedlyInLegacyMode()) {
-            return false
-        }
-
         return when (rule) {
             is DraftRuleModel.New -> createNewRule(rule)
             is DraftRuleModel.PreExisting -> updateExistingRule(rule)
@@ -150,6 +168,10 @@ constructor(
     }
 
     private suspend fun createNewRule(newRule: DraftRuleModel.New): Boolean {
+        if (NotificationRulesUi.isUnexpectedlyInLegacyMode()) {
+            return false
+        }
+
         val currentNotificationManager = perUserServicesRepository.notificationManager
         if (currentNotificationManager == null) {
             logger.e({ "Null NotificationManager when trying to create rule" }) {}
@@ -236,6 +258,8 @@ constructor(
 
     @MainThread // Keep on the main thread so that two rules can't take the same ID
     private fun generateIdForNewRule(): Int {
+        NotificationRulesUi.expectInNewMode()
+
         if (availableRuleIds.isEmpty()) {
             // TODO: b/478225883 - In the UI, don't allow a user to start creating a rule if they're
             //  already maxed out.
