@@ -117,6 +117,9 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
 
+import com.google.errorprone.annotations.FormatMethod;
+import com.google.errorprone.annotations.FormatString;
+
 import dalvik.system.BlockGuard;
 
 import libcore.io.Memory;
@@ -966,7 +969,9 @@ class ContextImpl extends Context {
     // NOTE: this method costs an extra object allocation (the Object[] with
     // the args) and in theory should be guarded. But since these warnings
     // don't (or shouldn't :-) happen that frequently, that's fine.
-    private static void logException(Exception e, String msgFmt, @Nullable Object... msgArgs) {
+    @FormatMethod
+    private static void logException(Exception e, @FormatString String msgFmt,
+            @Nullable Object... msgArgs) {
         String msg = String.format(msgFmt, msgArgs);
         if (SystemProperties.getBoolean(SYSPROP_LOG_MESSAGE_ONLY_ISSUE, false)) {
             Log.w(TAG, msg + ": " + e);
