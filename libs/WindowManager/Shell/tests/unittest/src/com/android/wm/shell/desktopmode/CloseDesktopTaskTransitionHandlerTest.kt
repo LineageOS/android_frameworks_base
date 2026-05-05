@@ -138,10 +138,11 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
     @Test
     fun startAnimation_closeTransitionClosingFreeformTask_returnsTrueAndAppliesTransaction() {
         val startTransaction = mock<SurfaceControl.Transaction>()
+        val info = createTransitionInfo(task = createTask(WINDOWING_MODE_FREEFORM))
         val animates =
             handler.startAnimation(
                 transition = mock(),
-                info = createTransitionInfo(task = createTask(WINDOWING_MODE_FREEFORM)),
+                info,
                 startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
