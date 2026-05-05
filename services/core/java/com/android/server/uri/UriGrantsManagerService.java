@@ -585,37 +585,16 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
             boolean checkUser) {
         final ArrayMap<GrantUri, UriPermission> perms = mGrantedUriPermissions.get(callingUid);
         if (perms != null) {
-            final boolean sourcePackageNameCheckEnabled =
-                    android.permission.flags.Flags.uriGrantPackageNameCheckEnabled();
             for (int i = perms.size() - 1; i >= 0; i--) {
-                if (sourcePackageNameCheckEnabled) {
-                    final UriPermission perm = perms.valueAt(i);
-                    if ((perm.uri.sourceUserId == userId || !checkUser)
-                            && matchesProvider(perm, cpi)) {
+                GrantUri grantUri = perms.keyAt(i);
+                if (grantUri.sourceUserId == userId || !checkUser) {
+                    if (matchesProvider(grantUri.uri, cpi)) {
                         return true;
-                    }
-                } else {
-                    GrantUri grantUri = perms.keyAt(i);
-                    if (grantUri.sourceUserId == userId || !checkUser) {
-                        if (matchesProvider(grantUri.uri, cpi)) {
-                            return true;
-                        }
                     }
                 }
             }
         }
         return false;
-    }
-
-    /**
-     * Returns true if the uri authority is one of the authorities specified in the provider
-     * and the current owner of the provider matches the original grantor's package name.
-     */
-    private boolean matchesProvider(UriPermission perm, ProviderInfo cpi) {
-        if (perm.sourcePkg == null || !Objects.equals(perm.sourcePkg, cpi.packageName)) {
-            return false;
-        }
-        return matchesProvider(perm.uri.uri, cpi);
     }
 
     /** Returns true if the uri authority is one of the authorities specified in the provider. */
@@ -1528,7 +1507,7 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
             // Require they hold a strong enough Uri permission
             final boolean res;
             synchronized (mLock) {
-                res = checkUriPermissionLocked(grantUri, callingUid, modeFlags, pi.packageName);
+                res = checkUriPermissionLocked(grantUri, callingUid, modeFlags);
             }
             if (!res) {
                 if (android.Manifest.permission.MANAGE_DOCUMENTS.equals(pi.readPermission)) {
@@ -1601,7 +1580,7 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
 
         // Check if it has explicitly granted permissions to the URI
         synchronized (mLock) {
-            return checkUriPermissionLocked(grantUri, uid, modeFlags, pi.packageName);
+            return checkUriPermissionLocked(grantUri, uid, modeFlags);
         }
     }
 
@@ -1615,8 +1594,7 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
     }
 
     @GuardedBy("mLock")
-    private boolean checkUriPermissionLocked(GrantUri grantUri, int uid, final int modeFlags,
-            String sourcePkg) {
+    private boolean checkUriPermissionLocked(GrantUri grantUri, int uid, final int modeFlags) {
         final boolean persistable = (modeFlags & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0;
         final int minStrength = persistable ? UriPermission.STRENGTH_PERSISTABLE
                 : UriPermission.STRENGTH_OWNED;
@@ -1631,27 +1609,16 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
 
         // First look for exact match
         final UriPermission exactPerm = perms.get(grantUri);
-        final boolean sourcePackageNameCheckEnabled =
-                android.permission.flags.Flags.uriGrantPackageNameCheckEnabled();
         if (exactPerm != null && exactPerm.getStrength(modeFlags) >= minStrength) {
-            final boolean exactPackageNameMatches =
-                    !sourcePackageNameCheckEnabled
-                    || (sourcePkg == null || sourcePkg.equals(exactPerm.sourcePkg));
-            if (exactPackageNameMatches) {
-                return true;
-            }
+            return true;
         }
 
         // No exact match, look for prefixes
         final int N = perms.size();
         for (int i = 0; i < N; i++) {
             final UriPermission perm = perms.valueAt(i);
-            final boolean packageNameMatches =
-                    !sourcePackageNameCheckEnabled
-                    || (sourcePkg == null || sourcePkg.equals(perm.sourcePkg));
             if (perm.uri.prefix && grantUri.uri.isPathPrefixMatch(perm.uri.uri)
-                    && perm.getStrength(modeFlags) >= minStrength
-                    && packageNameMatches) {
+                    && perm.getStrength(modeFlags) >= minStrength) {
                 return true;
             }
         }
@@ -1851,15 +1818,9 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
                 return UriGrantsManagerService.this.checkContentUriPermissionFullUnlocked(grantUri,
                         uid, modeFlags);
             }
-            final String authority = grantUri.uri.getAuthority();
-            final ProviderInfo pi = getProviderInfo(authority, grantUri.sourceUserId,
-                    MATCH_DIRECT_BOOT_AUTO, SYSTEM_UID);
-            if (pi == null) {
-                return false;
-            }
             synchronized (mLock) {
                 return UriGrantsManagerService.this.checkUriPermissionLocked(grantUri, uid,
-                        modeFlags, pi.packageName);
+                        modeFlags);
             }
         }
 
