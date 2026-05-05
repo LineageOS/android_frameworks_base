@@ -455,9 +455,12 @@ static void ImageReader_init(JNIEnv* env, jobject thiz, jobject weakThiz, jint w
     uint64_t consumerUsage = 0;
 #endif
 
+    // ImageReaders were historically considered to be "controlledByApp", but that notion is poorly
+    // defined and better expressed via an alternative set of APIs.
+    bool controlledByApp =
+            !com::android::graphics::libgui::flags::remove_controlled_by_app_imagereader_only();
     auto [bufferConsumer, surface] =
-            BufferItemConsumer::create((uint64_t)consumerUsage, (int)maxImages,
-                                       /*controlledByApp*/ true);
+            BufferItemConsumer::create((uint64_t)consumerUsage, (int)maxImages, controlledByApp);
     sp<IGraphicBufferProducer> gbProducer = surface->getIGraphicBufferProducer();
     if (bufferConsumer == nullptr) {
         jniThrowExceptionFmt(env, "java/lang/RuntimeException",
