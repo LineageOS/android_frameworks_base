@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -138,9 +139,9 @@ constructor(
      */
     private val CLEAR_PASSWORD_IF_REVEALABLE_DELAY = 30.seconds
 
-    private val _selectedUserId = MutableStateFlow(selectedUserInteractor.getSelectedUserId())
     /** The ID of the currently-selected user. */
-    val selectedUserId: StateFlow<Int> = _selectedUserId.asStateFlow()
+    var selectedUserId: Int by mutableIntStateOf(selectedUserInteractor.getSelectedUserId())
+        private set
 
     private val requests = Channel<Request>(Channel.BUFFERED)
 
@@ -163,7 +164,7 @@ constructor(
                     }
                 }
             }
-            launch { selectedUserInteractor.selectedUser.collect { _selectedUserId.value = it } }
+            launch { selectedUserInteractor.selectedUser.collect { selectedUserId = it } }
             launch {
                 // Re-fetch the currently-enabled IMEs whenever the selected user changes, and
                 // whenever
