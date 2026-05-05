@@ -39,7 +39,6 @@ import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLAS
 import static com.android.window.flags.Flags.protectSetLaunchWindowingModeApi;
 
 import android.annotation.Nullable;
-import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.AppGlobals;
 import android.app.PendingIntent;
@@ -433,9 +432,9 @@ public class SafeActivityOptions {
             @Nullable WindowProcessController callerApp, ActivityOptions options, int callingPid,
             int callingUid) {
         if (options.getLaunchWindowingMode() == WINDOWING_MODE_UNDEFINED
-                || ActivityManager.isRunningInUserTestHarness()) {
-            // setting launch windowing mode is @TestApi and is used by dozens of tests. Instead
-            // of requesting the permission in all of them, let's allow this flag for test harness
+                || (callerApp != null && callerApp.isInstrumenting())) {
+            // setting launch windowing mode is @TestApi and is used by many tests. Instead of
+            // requesting the permission in all of them, let's allow this flag for instrumentation
             return;
         }
         final int setLaunchWindowingModePerm = ActivityTaskManagerService.checkPermission(
