@@ -21,6 +21,7 @@ package com.android.compose.animation.scene
 import android.util.Log
 import android.view.ViewRootImpl
 import androidx.annotation.VisibleForTesting
+import androidx.collection.ArraySet
 import androidx.collection.MutableScatterMap
 import androidx.collection.ScatterMap
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -401,7 +402,7 @@ fun MutableSceneTransitionLayoutState(
     initialScene: SceneKey,
     motionScheme: MotionScheme,
     transitions: SceneTransitions = SceneTransitions.Empty,
-    initialOverlays: Set<OverlayKey> = emptySet(),
+    initialOverlays: Set<OverlayKey> = ArraySet(),
     canChangeScene: (SceneKey) -> Boolean = { true },
     canShowOverlay: (OverlayKey) -> Boolean = { true },
     canHideOverlay: (OverlayKey) -> Boolean = { true },
@@ -508,7 +509,7 @@ fun rememberMutableSceneTransitionLayoutState(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal class MutableSceneTransitionLayoutStateImpl(
     initialScene: SceneKey,
-    initialOverlays: Set<OverlayKey> = emptySet(),
+    initialOverlays: Set<OverlayKey> = ArraySet(),
     internal var canChangeScene: (SceneKey) -> Boolean,
     internal var canShowOverlay: (OverlayKey) -> Boolean,
     internal var canHideOverlay: (OverlayKey) -> Boolean,
