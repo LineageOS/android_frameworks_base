@@ -161,6 +161,9 @@ public class MetadataPublisherImpl
     public void onDeviceChanged(RemoteDevice device) {
         int userId = device.getUserId();
         synchronized (mLock) {
+            if (!mInitialized) {
+                return;
+            }
             if (mUserBroadcastMessages.containsKey(userId)
                     || mUserBroadcastMessages.containsKey(UserHandle.USER_ALL)) {
                 // Already entered broadcast phase for user. No need to send unicast ping.
