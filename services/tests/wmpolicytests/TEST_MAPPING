@@ -1,0 +1,28 @@
+{
+  "wm": [
+    {
+      "name": "WmPolicyTests-policy-DeferredKeyActionExecutorTests"
+    },
+    {
+      "name": "WmPolicyTests-policy-KeyGestureEventTests"
+    },
+    {
+      "name": "WmPolicyTests-policy-KeyGestureEventTvTests"
+    },
+    {
+      "name": "WmPolicyTests-policy-PhoneWindowManagerTests"
+    },
+    {
+      "name": "WmPolicyTests-policy-PowerKeyGestureTests"
+    },
+    {
+      "name": "WmPolicyTests-policy-SingleKeyGestureTests"
+    },
+    {
+      "name": "WmPolicyTests-policy-StemKeyGestureTests"
+    },
+    {
+      "name": "WmPolicyTests-policy-WindowWakeUpPolicyTests"
+    }
+  ]
+}

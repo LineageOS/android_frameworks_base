@@ -379,62 +379,6 @@ test_module_config {
 }
 
 test_module_config {
-    name: "WmTests-policy-DeferredKeyActionExecutorTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.DeferredKeyActionExecutorTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-KeyGestureEventTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.KeyGestureEventTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-KeyGestureEventTvTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.KeyGestureEventTvTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-PhoneWindowManagerTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.PhoneWindowManagerTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-PowerKeyGestureTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.PowerKeyGestureTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-SingleKeyGestureTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.SingleKeyGestureTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-StemKeyGestureTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.StemKeyGestureTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-WindowWakeUpPolicyTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.WindowWakeUpPolicyTests"],
-}
-
-test_module_config {
     name: "WmTests-wm-ActivityInterceptorCallbackRegistryTest",
     base: "WmTests",
     test_suites: ["device-tests"],
