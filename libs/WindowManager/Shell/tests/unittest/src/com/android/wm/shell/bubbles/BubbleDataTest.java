@@ -404,6 +404,74 @@ public class BubbleDataTest extends ShellTestCase {
     }
 
     @Test
+    public void testDismissAll_cancel_bubbles() {
+        sendUpdatedEntryAtTime(mEntryA1, 1000);
+        sendUpdatedEntryAtTime(mEntryA2, 2000);
+        mBubbleData.setListener(mListener);
+
+        // Cancel them
+        mBubbleData.dismissAll(Bubbles.DISMISS_NOTIF_CANCEL);
+
+        // Verify
+        verifyUpdateReceived();
+        assertBubbleRemovedContains(mBubbleA1, Bubbles.DISMISS_NOTIF_CANCEL);
+        assertBubbleRemovedContains(mBubbleA2, Bubbles.DISMISS_NOTIF_CANCEL);
+        assertThat(mBubbleData.getBubbles()).isEmpty();
+        assertThat(mBubbleData.getOverflowBubbles()).isEmpty();
+    }
+
+    @Test
+    public void testDismissAll_cancel_overflowBubbles() {
+        sendUpdatedEntryAtTime(mEntryA1, 1000);
+        sendUpdatedEntryAtTime(mEntryA2, 2000);
+        mBubbleData.setListener(mListener);
+
+        // Overflow all the bubbles
+        mBubbleData.dismissBubbleWithKey(mEntryA1.getKey(), Bubbles.DISMISS_USER_GESTURE);
+        verifyUpdateReceived();
+        assertBubbleRemoved(mBubbleA1, Bubbles.DISMISS_USER_GESTURE);
+
+        mBubbleData.dismissBubbleWithKey(mEntryA2.getKey(), Bubbles.DISMISS_USER_GESTURE);
+        verifyUpdateReceived();
+        assertBubbleRemoved(mBubbleA2, Bubbles.DISMISS_USER_GESTURE);
+
+        assertThat(mBubbleData.getBubbles()).isEmpty();
+        assertThat(mBubbleData.getOverflowBubbles()).isNotEmpty();
+
+        // Cancel them
+        mBubbleData.dismissAll(Bubbles.DISMISS_NOTIF_CANCEL);
+
+        // Verify
+        verifyUpdateReceived();
+        assertOverflowRemoved(mBubbleA1);
+        assertOverflowRemoved(mBubbleA2);
+        assertThat(mBubbleData.getOverflowBubbles()).isEmpty();
+    }
+
+    @Test
+    public void testDismissAll_cancel_suppressedBubbles() {
+        sendUpdatedEntryAtTime(mEntryLocusId, 1000);
+        mBubbleData.setListener(mListener);
+
+        // Suppress the bubble
+        mBubbleData.onLocusVisibilityChanged(100, mEntryLocusId.getLocusId(), true /* visible */);
+        verifyUpdateReceived();
+        assertBubbleSuppressed(mBubbleLocusId);
+        assertOrderNotChanged();
+        assertBubbleListContains(/* empty list */);
+
+        // Cancel it
+        mBubbleData.dismissAll(Bubbles.DISMISS_NOTIF_CANCEL);
+
+        // Verify
+        verifyUpdateReceived();
+        assertBubbleRemoved(mBubbleLocusId, Bubbles.DISMISS_NOTIF_CANCEL);
+        assertThat(mBubbleData.getBubbles()).isEmpty();
+        assertThat(mBubbleData.getOverflowBubbles()).isEmpty();
+    }
+
+
+    @Test
     public void ifSuppress_hideFlyout() {
         // Setup
         mBubbleData.setListener(mListener);
@@ -1782,6 +1850,12 @@ public class BubbleDataTest extends ShellTestCase {
         BubbleData.Update update = mUpdateCaptor.getValue();
         assertWithMessage("removedBubbles").that(update.removedBubbles)
                 .isEqualTo(ImmutableList.of(Pair.create(expected, reason)));
+    }
+
+    private void assertBubbleRemovedContains(Bubble expected, @Bubbles.DismissReason int reason) {
+        BubbleData.Update update = mUpdateCaptor.getValue();
+        assertWithMessage("removedBubbles").that(update.removedBubbles)
+                .contains(Pair.create(expected, reason));
     }
 
     private void assertOrderNotChanged() {

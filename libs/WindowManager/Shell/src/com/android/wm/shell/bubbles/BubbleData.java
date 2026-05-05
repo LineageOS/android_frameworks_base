@@ -869,16 +869,8 @@ public class BubbleData {
             mPendingBubbles.remove(key);
         }
 
-        boolean shouldRemoveHiddenBubble = reason == Bubbles.DISMISS_NOTIF_CANCEL
-                || reason == Bubbles.DISMISS_GROUP_CANCELLED
-                || reason == Bubbles.DISMISS_NO_LONGER_BUBBLE
-                || reason == Bubbles.DISMISS_BLOCKED
-                || reason == Bubbles.DISMISS_SHORTCUT_REMOVED
-                || reason == Bubbles.DISMISS_PACKAGE_REMOVED
-                || reason == Bubbles.DISMISS_USER_CHANGED
-                || reason == Bubbles.DISMISS_USER_ACCOUNT_REMOVED;
-
-        int indexToRemove = indexForKey(key);
+        final boolean shouldRemoveHiddenBubble = isHiddenBubbleRemovalReason(reason);
+        final int indexToRemove = indexForKey(key);
         if (indexToRemove == -1) {
             if (hasOverflowBubbleWithKey(key)
                     && shouldRemoveHiddenBubble) {
@@ -939,6 +931,20 @@ public class BubbleData {
         if (mPositioner.isShowingInBubbleBar()) {
             logBubbleBarBubbleRemoved(bubbleToRemove, reason);
         }
+    }
+
+    /**
+     * @return whether this removal reason should apply to overflowed or suppressed bubbles.
+     */
+    private boolean isHiddenBubbleRemovalReason(@DismissReason int reason) {
+        return reason == Bubbles.DISMISS_NOTIF_CANCEL
+                || reason == Bubbles.DISMISS_GROUP_CANCELLED
+                || reason == Bubbles.DISMISS_NO_LONGER_BUBBLE
+                || reason == Bubbles.DISMISS_BLOCKED
+                || reason == Bubbles.DISMISS_SHORTCUT_REMOVED
+                || reason == Bubbles.DISMISS_PACKAGE_REMOVED
+                || reason == Bubbles.DISMISS_USER_CHANGED
+                || reason == Bubbles.DISMISS_USER_ACCOUNT_REMOVED;
     }
 
     private void logBubbleBarBubbleRemoved(Bubble bubble, @DismissReason int reason) {
@@ -1096,7 +1102,8 @@ public class BubbleData {
 
     public void dismissAll(@DismissReason int reason) {
         BubbleLog.d("BubbleData.dismissAll() reason=%s", dismissReasonToString(reason));
-        if (mBubbles.isEmpty() && mSuppressedBubbles.isEmpty()) {
+        if (mBubbles.isEmpty() && mSuppressedBubbles.isEmpty() && mOverflowBubbles.isEmpty()) {
+            // Nothing to remove
             return;
         }
         setExpandedInternal(false);
@@ -1104,9 +1111,14 @@ public class BubbleData {
         while (!mBubbles.isEmpty()) {
             doRemove(mBubbles.get(0).getKey(), reason);
         }
-        while (!mSuppressedBubbles.isEmpty()) {
-            Bubble bubble = mSuppressedBubbles.removeAt(0);
-            doRemove(bubble.getKey(), reason);
+        if (isHiddenBubbleRemovalReason(reason)) {
+            while (!mSuppressedBubbles.isEmpty()) {
+                Bubble bubble = mSuppressedBubbles.valueAt(0);
+                doRemove(bubble.getKey(), reason);
+            }
+            while (!mOverflowBubbles.isEmpty()) {
+                doRemove(mOverflowBubbles.get(0).getKey(), reason);
+            }
         }
         dispatchPendingChanges();
     }
