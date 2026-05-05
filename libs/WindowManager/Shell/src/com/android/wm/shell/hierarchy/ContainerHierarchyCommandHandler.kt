@@ -23,8 +23,8 @@ import com.android.wm.shell.sysui.ShellInit
 import java.io.PrintWriter
 
 /**
- * Implements shell commands related to the container hierarchy.
- * Usage: adb shell wm shell hierarchy <command>
+ * Implements shell commands related to the container hierarchy. Usage: adb shell wm shell hierarchy
+ * <command>
  */
 class ContainerHierarchyCommandHandler(
     private val hierarchy: ContainerHierarchy,
@@ -53,20 +53,24 @@ class ContainerHierarchyCommandHandler(
         pw.println("$prefix   Dumps the container hierarchy")
     }
 
-    override fun onShellCommand(
-        rawArgs: Array<out String?>?,
-        pw: PrintWriter?
-    ): Boolean {
+    private fun printHelpWithHeader(pw: PrintWriter?): Boolean {
+        pw!!.println("hierarchy commands:")
+        printShellCommandHelp(pw, "\t")
+        return true
+    }
+
+    override fun onShellCommand(rawArgs: Array<out String?>?, pw: PrintWriter?): Boolean {
         if (rawArgs!!.isEmpty()) {
-            return false
+            return printHelpWithHeader(pw)
         }
         val args = rawArgs.filterNotNull()
-        when (args[0]) {
-            "modes" -> return listModes(pw!!)
-            "mode" -> return callMode(args.drop(1).toMutableList(), pw!!)
-            "dump" -> return dumpContainerHierarchy(pw!!)
+        return when (args[0]) {
+            "help" -> printHelpWithHeader(pw)
+            "modes" -> listModes(pw!!)
+            "mode" -> callMode(args.drop(1).toMutableList(), pw!!)
+            "dump" -> dumpContainerHierarchy(pw!!)
+            else -> false
         }
-        return false
     }
 
     private fun listModes(pw: PrintWriter): Boolean {
