@@ -327,6 +327,7 @@ fun DefaultEditTileGrid(
                                 listState,
                                 selectionState,
                                 tabsViewModel,
+                                layoutTabViewModel,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -672,7 +673,8 @@ private fun AutoScrollGrid(
 }
 
 private enum class EditModeHeaderState {
-    Place,
+    PlaceTile,
+    PlaceComponent,
     Idle,
 }
 
@@ -680,16 +682,20 @@ private enum class EditModeHeaderState {
 private fun rememberEditModeState(
     listState: EditTileListState,
     selectionState: MutableSelectionState,
+    layoutTabViewModel: EditModeLayoutTabViewModel,
 ): State<EditModeHeaderState> {
     val editGridHeaderState = remember { mutableStateOf(EditModeHeaderState.Idle) }
     LaunchedEffect(
         listState.dragInProgress,
         selectionState.selected,
         selectionState.placementEnabled,
+        layoutTabViewModel.selectedComponentForMove,
     ) {
         editGridHeaderState.value =
             when {
-                selectionState.placementEnabled -> EditModeHeaderState.Place
+                selectionState.placementEnabled -> EditModeHeaderState.PlaceTile
+                layoutTabViewModel.selectedComponentForMove != null ->
+                    EditModeHeaderState.PlaceComponent
                 else -> EditModeHeaderState.Idle
             }
     }
@@ -702,9 +708,10 @@ private fun TopBarSubtitle(
     listState: EditTileListState,
     selectionState: MutableSelectionState,
     tabsViewModel: EditModeTabsViewModel?,
+    layoutTabViewModel: EditModeLayoutTabViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val editGridHeaderState by rememberEditModeState(listState, selectionState)
+    val editGridHeaderState by rememberEditModeState(listState, selectionState, layoutTabViewModel)
 
     AnimatedContent(
         targetState = editGridHeaderState,
@@ -713,7 +720,9 @@ private fun TopBarSubtitle(
     ) { state ->
         val text =
             when (state) {
-                EditModeHeaderState.Place -> stringResource(id = R.string.tap_to_position_tile)
+                EditModeHeaderState.PlaceTile -> stringResource(id = R.string.tap_to_position_tile)
+                EditModeHeaderState.PlaceComponent ->
+                    stringResource(id = R.string.tap_to_position_component)
                 EditModeHeaderState.Idle -> {
                     val resId =
                         tabsViewModel?.selectedTab?.headerResId

@@ -28,8 +28,22 @@ interface EditModeLayoutTabViewModel {
     /** Current state of a drag movement. */
     val dragState: DragState?
 
-    /** Callback when [source] is dragged over [target]. */
-    fun onHover(source: QsShadeComponent, target: QsShadeComponent?)
+    /**
+     * Component currently selected for move.
+     *
+     * Null if no component is selected. This does not track the component being actively dragged,
+     * which is tracked by [dragState] instead.
+     */
+    val selectedComponentForMove: QsShadeComponent?
+
+    /** Callback when a component is double tapped. */
+    fun onComponentDoubleTap(component: QsShadeComponent)
+
+    /** Callback when a component is tapped. */
+    fun onComponentTap(component: QsShadeComponent)
+
+    /** Callback when [source] is moved to [target]'s position. */
+    fun onMove(source: QsShadeComponent, target: QsShadeComponent?)
 
     /**
      * Callback when a drag is started on [component].

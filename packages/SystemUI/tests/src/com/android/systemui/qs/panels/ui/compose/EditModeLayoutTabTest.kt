@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -99,7 +100,52 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         }
     }
 
-    // TODO(b/493588479): Implement and test double-tap to place
+    @Test
+    fun doubleTapToMove_shouldMove() =
+        kosmos.runTest {
+            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+            kosmos.qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+
+            composeRule.setLayoutTabContent()
+
+            // Assert components are displayed in default order
+            kosmos.assertShadeComponents(isDualShade = false, defaultOrdering)
+
+            // Double tap Brightness
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performTouchInput {
+                doubleClick()
+            }
+
+            // Tap Media
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).performClick()
+
+            // Assert ordering changed
+            val expectedOrdering = QsShadeComponentOrdering(listOf(MEDIA, BRIGHTNESS, TILES_GRID))
+            kosmos.assertShadeComponents(isDualShade = false, expectedOrdering)
+        }
+
+    @Test
+    fun doubleTapToMove_cancelByTappingSame_shouldNotMove() =
+        kosmos.runTest {
+            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+            kosmos.qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+
+            composeRule.setLayoutTabContent()
+
+            // Double tap Brightness
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performTouchInput {
+                doubleClick()
+            }
+
+            // Tap Brightness again
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performClick()
+
+            // Assert ordering did not change
+            kosmos.assertShadeComponents(isDualShade = false, defaultOrdering)
+        }
+
     @Test
     fun draggedComponent_singleShade_shouldMove() =
         kosmos.runTest {

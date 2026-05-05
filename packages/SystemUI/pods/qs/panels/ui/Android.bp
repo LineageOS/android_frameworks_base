@@ -64,6 +64,7 @@ java_library {
         "androidx.compose.ui_ui-unit",
         "androidx.compose.ui_ui-util",
         "androidx.lifecycle_lifecycle-common",
+        "com.android.systemui.common.ui.compose.gestures_api",
         "com.android.systemui.common.ui.icons_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.domain_api",
