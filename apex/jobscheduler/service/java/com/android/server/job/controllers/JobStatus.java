@@ -2300,9 +2300,7 @@ public final class JobStatus {
             mReasonReadyToUnready = JobParameters.STOP_REASON_UNDEFINED;
         }
 
-        final int unsatisfiedConstraints = ~satisfiedConstraints
-                & (requiredConstraints | mDynamicConstraints | IMPLICIT_CONSTRAINTS);
-        populatePendingJobReasonsHistoryMap(isReady, nowElapsed, unsatisfiedConstraints);
+        populatePendingJobReasonsHistoryMap(isReady, nowElapsed, unsatisfiedConstraints());
         final int historySize = mPendingJobReasonsHistory.size();
         if (historySize >= PENDING_JOB_HISTORY_TRIM_THRESHOLD) {
             // Ensure trimming doesn't occur too often - max history we currently return is 10
@@ -2403,6 +2401,14 @@ public final class JobStatus {
      */
     private static boolean hasConstraintFlag(int bitmask, int flag) {
         return (bitmask & flag) != 0;
+    }
+
+    /**
+     * Returns bit mask of all unsatisfied constraints.
+     */
+    private int unsatisfiedConstraints() {
+        return ~satisfiedConstraints
+                & (requiredConstraints | mDynamicConstraints | IMPLICIT_CONSTRAINTS);
     }
 
     /**
@@ -2594,9 +2600,7 @@ public final class JobStatus {
      */
     @NonNull
     public int[] getPendingJobReasons(@Nullable JobRestriction restriction) {
-        final int unsatisfiedConstraints = ~satisfiedConstraints
-                & (requiredConstraints | mDynamicConstraints | IMPLICIT_CONSTRAINTS);
-        final ArrayList<Integer> reasons = constraintsToPendingJobReasons(unsatisfiedConstraints);
+        final ArrayList<Integer> reasons = constraintsToPendingJobReasons(unsatisfiedConstraints());
 
         if (restriction != null) {
             // Currently only ThermalStatusRestriction extends the JobRestriction class and
@@ -2726,9 +2730,7 @@ public final class JobStatus {
                     new ParcelDuration(mPendingJobReasonsStats.valueAt(i)));
         }
 
-        final int unsatisfiedConstraints = ~satisfiedConstraints
-                & (requiredConstraints | mDynamicConstraints | IMPLICIT_CONSTRAINTS);
-        final ArrayList<Integer> reasons = constraintsToPendingJobReasons(unsatisfiedConstraints);
+        final ArrayList<Integer> reasons = constraintsToPendingJobReasons(unsatisfiedConstraints());
         final long timeNow = JobSchedulerService.sElapsedRealtimeClock.millis();
         // Append each constraint that the job is still pending because of
         for (int i = reasons.size() - 1; i >= 0; i--) {
@@ -3083,9 +3085,7 @@ public final class JobStatus {
             sb.append(" READY");
         } else {
             sb.append(" satisfied:0x").append(Integer.toHexString(satisfiedConstraints));
-            final int requiredConstraints = mRequiredConstraintsOfInterest | IMPLICIT_CONSTRAINTS;
-            sb.append(" unsatisfied:0x").append(Integer.toHexString(
-                    (satisfiedConstraints & requiredConstraints) ^ requiredConstraints));
+            sb.append(" unsatisfied:0x").append(Integer.toHexString(unsatisfiedConstraints()));
         }
         sb.append("}");
         return sb.toString();
@@ -3267,6 +3267,12 @@ public final class JobStatus {
         }
         if ((constraints & CONSTRAINT_BACKGROUND_NOT_RESTRICTED) != 0) {
             proto.write(fieldId, JobServerProtoEnums.CONSTRAINT_BACKGROUND_NOT_RESTRICTED);
+        }
+        if ((constraints & CONSTRAINT_PREFETCH) != 0) {
+            proto.write(fieldId, JobServerProtoEnums.CONSTRAINT_PREFETCH);
+        }
+        if ((constraints & CONSTRAINT_FLEXIBLE) != 0) {
+            proto.write(fieldId, JobServerProtoEnums.CONSTRAINT_FLEXIBILITY);
         }
     }
 
@@ -3479,9 +3485,7 @@ public final class JobStatus {
             dumpConstraints(pw, satisfiedConstraints);
             pw.println();
             pw.print("Unsatisfied constraints:");
-            dumpConstraints(pw,
-                    ((requiredConstraints | CONSTRAINT_WITHIN_QUOTA)
-                            & ~satisfiedConstraints));
+            dumpConstraints(pw, unsatisfiedConstraints());
             pw.println();
             if (hasFlexibilityConstraint()) {
                 pw.print("Num Required Flexible constraints: ");
@@ -3738,7 +3742,7 @@ public final class JobStatus {
         if (full) {
             dumpConstraints(proto, JobStatusDumpProto.SATISFIED_CONSTRAINTS, satisfiedConstraints);
             dumpConstraints(proto, JobStatusDumpProto.UNSATISFIED_CONSTRAINTS,
-                    ((requiredConstraints | CONSTRAINT_WITHIN_QUOTA) & ~satisfiedConstraints));
+                    unsatisfiedConstraints());
             proto.write(JobStatusDumpProto.IS_DOZE_WHITELISTED, appHasDozeExemption);
             proto.write(JobStatusDumpProto.IS_UID_ACTIVE, uidActive);
             proto.write(JobStatusDumpProto.IS_EXEMPTED_FROM_APP_STANDBY,
