@@ -1653,7 +1653,7 @@ public class Process {
     /**
      * @return The advertised memory of the system, as the end user would encounter in a retail
      * display environment. If the advertised memory is not defined, it returns
-     * {@code getTotalMemory()} rounded.
+     * {@code getTotalMemory()}.
      *
      * @hide
      */
@@ -1662,7 +1662,7 @@ public class Process {
         long memSize = FileUtils.parseSize(formatSize);
 
         if (memSize <= 0) {
-            return FileUtils.roundStorageSize(getTotalMemory());
+            return getTotalMemory();
         }
 
         return memSize;
