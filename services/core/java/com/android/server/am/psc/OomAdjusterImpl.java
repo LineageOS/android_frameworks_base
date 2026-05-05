@@ -1608,16 +1608,22 @@ public class OomAdjusterImpl extends OomAdjuster {
         // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateForceToImportantPolicy)
 
         // LINT.IfChange(computeOomAdjLSP_toasts)
-        if (adj > PERCEPTIBLE_APP_ADJ
-                || procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
-            if (app.isToastActive()) {
+        if (app.isToastActive()) {
+            if (adj > PERCEPTIBLE_APP_ADJ) {
                 adj = PERCEPTIBLE_APP_ADJ;
-                procState = PROCESS_STATE_TRANSIENT_BACKGROUND;
                 app.setAdjType("toast");
                 app.setAdjSource(TOAST_TOKEN);
                 schedGroup = SCHED_GROUP_DEFAULT;
                 if (reportDebugMsgs) {
-                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to toast: " + app);
+                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to toast: " + app);
+                }
+            }
+            if (procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
+                procState = PROCESS_STATE_TRANSIENT_BACKGROUND;
+                // Schedgroup is not updated if the ADJ was good enough in consistency with other
+                // policies.
+                if (reportDebugMsgs) {
+                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise procstate to toast: " + app);
                 }
             }
         }
