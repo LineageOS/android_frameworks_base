@@ -18,21 +18,35 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"Companion Device Manager"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"Vil du gi &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;-appen tilgang til &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"Sørg for at denne enheten (<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>) har <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> slått på, og hold den andre enheten (<xliff:g id="PROFILE_NAME">%3$s</xliff:g>) i nærheten."</string>
+    <!-- no translation found for message_discovery_soft_timeout (6412923886025453755) -->
+    <skip />
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Fant ingen enheter. Prøv på nytt senere."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wifi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth og wifi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"klokke"</string>
+    <!-- no translation found for profile_name_watch (8908790865722968970) -->
+    <skip />
+    <!-- no translation found for profile_name_watch_possessive (9098859583374977853) -->
+    <skip />
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Velg en enhet som skal administreres av &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"Velg enheten (<xliff:g id="PROFILE_NAME">%1$s</xliff:g>) som skal konfigureres"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"Ser etter <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <!-- no translation found for chooser_title (7103215193250597865) -->
+    <skip />
+    <!-- no translation found for single_device_title (8323880259368823570) -->
+    <skip />
     <string name="summary_watch" msgid="8134580124808507407">"Denne appen får tillatelse til å synkronisere informasjon, for eksempel navnet til folk som ringer, og har disse tillatelsene på enheten din (<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>)"</string>
-    <string name="profile_name_fitness_tracker" msgid="3107192493390199691">"treningsarmbånd"</string>
+    <!-- no translation found for profile_name_fitness_tracker (7142684543012588220) -->
+    <skip />
+    <!-- no translation found for profile_name_fitness_tracker_possessive (2585639986464863858) -->
+    <skip />
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"Vil du la &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; administrere &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"enheten"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"briller"</string>
+    <!-- no translation found for profile_name_glasses_possessive (893948226442469725) -->
+    <skip />
     <string name="summary_glasses" msgid="5469208629679579157">"Denne appen får disse tillatelsene på enheten din (<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>)"</string>
-    <string name="profile_name_medical" msgid="5617160509499466400">"medisinsk utstyr"</string>
+    <!-- no translation found for profile_name_medical (2430189417021222794) -->
+    <skip />
+    <!-- no translation found for profile_name_medical_possessive (5938871981810330748) -->
+    <skip />
     <string name="title_app_streaming" msgid="237666000400427614">"Vil du la &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; strømme apper og systemfunksjoner mellom <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> og &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> får disse tillatelsene:"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> ber om tillatelse til å strømme apper og systemfunksjoner mellom enhetene dine på vegne av <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -45,7 +59,10 @@
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> ber om tillatelse til å strømme apper fra <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> på vegne av <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Vil du la &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; strømme lyd og systemfunksjoner mellom <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> og &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> får disse tillatelsene:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"enhet"</string>
+    <!-- no translation found for profile_name_generic (9037971213437655561) -->
+    <skip />
+    <!-- no translation found for profile_name_generic_possessive (2842026347988759159) -->
+    <skip />
     <string name="summary_generic" msgid="1761976003668044801">"Denne appen kan synkronisere informasjon, for eksempel navnet til noen som ringer, mellom telefonen og den valgte enheten"</string>
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Vil du la &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; synkronisere informasjon, for eksempel anropsinformasjon, og kjøre smarthandlinger fra <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>?"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Vil du la &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; synkronisere informasjon, for eksempel anropsinformasjon, og kjøre smarthandlinger fra <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>?"</string>
