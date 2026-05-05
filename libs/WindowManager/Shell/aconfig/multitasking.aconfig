@@ -400,3 +400,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "task_view_clear_pending"
+    namespace: "multitasking"
+    description: "Remove all pending transitions for a task view when it's removed/unregistered"
+    bug: "492270412"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
