@@ -236,10 +236,6 @@ public final class ComputerControlSessionProcessor {
     public void processNewSessionRequest(@NonNull ComputerControlSessionRequest request) {
         validateRequest(request);
         startHandlerThreadIfNeeded();
-
-        final int opResult = mAppOpsManager.noteOpNoThrow(
-                AppOpsManager.OP_COMPUTER_CONTROL, request.attributionSource(),
-                "create session");
         final List<String> targetPackagesForConsentRequest = new ArrayList<>();
         if (android.companion.virtualdevice.flags.Flags.computerControlPerAppConsent()) {
             for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
@@ -257,6 +253,9 @@ public final class ComputerControlSessionProcessor {
                 }
             }
         } else {
+            final int opResult = mAppOpsManager.noteOpNoThrow(
+                    AppOpsManager.OP_COMPUTER_CONTROL, request.attributionSource(),
+                    "create session");
             if (opResult == AppOpsManager.MODE_IGNORED || opResult == AppOpsManager.MODE_ERRORED) {
                 Slog.w(TAG, "No permission to request computer control session: " + request.name());
                 dispatchSessionCreationFailed(request,
