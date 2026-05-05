@@ -72,6 +72,8 @@ public class SurfaceFlingerPerfTest {
     private int mIterations = 7;
     private int mProfilingDurationMs = 5000;
     private double mCvThreshold = 0.01;
+    // Capture Perfetto trace for each simpleperf run
+    private boolean mCapturePerfettoPerRun = false;
     private static final String OUTPUT_DIR = "/data/local/tmp/SurfaceFlingerPerfTests";
     private static final double ONE_MILLION = 1_000_000.0;
 
@@ -123,6 +125,8 @@ public class SurfaceFlingerPerfTest {
         mIterations = Integer.parseInt(args.getString("iterations", "7"));
         mProfilingDurationMs = Integer.parseInt(args.getString("profiling-duration-ms", "5000"));
         mCvThreshold = Double.parseDouble(args.getString("cv-threshold", "0.01"));
+        mCapturePerfettoPerRun = Boolean.parseBoolean(
+                args.getString("capture-perfetto-per-run", "false"));
         SurfaceControl.Transaction t = new SurfaceControl.Transaction();
         for (int i = 0; i < MAX_BUFFERS; i++) {
             SurfaceControl sc = createSurfaceControl();
@@ -184,6 +188,7 @@ public class SurfaceFlingerPerfTest {
         UiDevice uiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
         String sfPid = mSimpleperfHelper.getPID("surfaceflinger");
 
+
         AtomicBoolean stopFlag = new AtomicBoolean(false);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             final Choreographer.VsyncCallback[] callbackHolder = new Choreographer.VsyncCallback[1];
@@ -198,10 +203,22 @@ public class SurfaceFlingerPerfTest {
             Choreographer.getInstance().postVsyncCallback(callbackHolder[0]);
         });
 
+        if (!mCapturePerfettoPerRun) {
+            try (PerfettoSession perfettoSession = new PerfettoSession(
+                    uiDevice, testName, 0, OUTPUT_DIR, mProfilingDurationMs)) {
+                // Do nothing - the PerfettoSession will run for the duration specified
+
+            }
+        }
+
         for (int i = 0; i < iterations; i++) {
             SimpleperfSession session = new SimpleperfSession(
                     uiDevice, sfPid, i + 1, testName, OUTPUT_DIR);
-            try (SimpleperfSession s = session) {
+            PerfettoSession perfettoSession = mCapturePerfettoPerRun
+                    ? new PerfettoSession(
+                            uiDevice, testName, i + 1, OUTPUT_DIR, mProfilingDurationMs)
+                    : null;
+            try (SimpleperfSession s = session; PerfettoSession p = perfettoSession) {
                 Thread.sleep(mProfilingDurationMs);
             }
 
