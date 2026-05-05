@@ -286,6 +286,7 @@ public class CompanionAppBinder {
                                 String.valueOf(serviceConnector.isPrimary()));
                     }
                 }
+                out.append("\n");
             }
         }
 
@@ -299,6 +300,7 @@ public class CompanionAppBinder {
                     out.append("<u").append(String.valueOf(app.first)).append(", ")
                             .append(app.second).append(">");
                 }
+                out.append("\n");
             }
         }
     }
