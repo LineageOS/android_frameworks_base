@@ -111,9 +111,7 @@ internal fun elementState(
     trace.appendTrace {
         " >> No match found. This is expected to happen for alwaysComposed scenes that are currently not visible. Returning virtual Idle."
     }
-
-    // TODO: We need to cache this idle state as we shouldn't allocate it here (too hot)
-    return TransitionState.Idle(stlState.currentScene, stlState.currentOverlays)
+    return stlState.idleRepresentation
 }
 
 private fun getChildByContent(
@@ -262,8 +260,7 @@ private fun searchInCurrentContent(
                     "locally composed in the currentScene (${stlState.currentScene.debugName}) " +
                     "therefore returning virtual Idle."
             }
-            // TODO: We need to cache this idle state as we shouldn't allocate it here (too hot)
-            return TransitionState.Idle(stlState.currentScene, stlState.currentOverlays)
+            return stlState.idleRepresentation
         }
         stlState.currentOverlays.fastAny { isComposedInContent(stateByContent, it) } -> {
             trace.appendTrace {
@@ -271,8 +268,7 @@ private fun searchInCurrentContent(
                     "locally composed in currentOverlays ${stlState.currentOverlays} " +
                     "therefore returning virtual Idle."
             }
-            // TODO: We need to cache this idle state as we shouldn't allocate it here (too hot)
-            return TransitionState.Idle(stlState.currentScene, stlState.currentOverlays)
+            return stlState.idleRepresentation
         }
     }
 
