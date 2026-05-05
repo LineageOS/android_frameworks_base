@@ -20,12 +20,17 @@ import random
 import sys
 import unittest
 
+import os
+import tempfile
+from xml.etree import ElementTree
+
 from alias_builder import parse_aliases_from_json
 from commandline import CommandlineArgs
 from fallback_builder import parse_fallback_from_json
 from family_builder import parse_family_from_json
 from xml_builder import FallbackOrder
 from xml_builder import generate_xml
+from xml_builder import write_fonts_xml
 
 _SANS_SERIF = parse_family_from_json("""{
   "name": "sans-serif",
@@ -338,6 +343,86 @@ class XmlBuilderTest(unittest.TestCase):
     self.assertEqual("serif", xml.families[4].fonts[1].fallback_for)
     self.assertEqual("ja", xml.families[5].lang)  # _HANS (_HANS_SERIF)
     self.assertEqual("serif", xml.families[5].fonts[1].fallback_for)
+
+  def test_write_fonts_xml(self):
+    xml = generate_xml(
+        fallback=_FALLBACK,
+        aliases=_ALIASES,
+        families=[
+            _SANS_SERIF,
+            _SERIF,
+            _ROBOTO_FLEX,
+        ],
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      outfile = os.path.join(tmpdir, "fonts.xml")
+      write_fonts_xml(outfile, xml)
+
+      self.assertTrue(os.path.exists(outfile))
+
+      tree = ElementTree.parse(outfile)
+      root = tree.getroot()
+
+      self.assertEqual(root.tag, "familyset")
+      self.assertEqual(root.attrib.get("version"), "23")
+
+      families = root.findall("family")
+      self.assertEqual(len(families), 3)
+
+      # Verify _SANS_SERIF expansion (Roboto-Regular.ttf, wght,ital)
+      sans_serif_family = families[0]
+      self.assertEqual(sans_serif_family.attrib.get("name"), "sans-serif")
+      fonts = sans_serif_family.findall("font")
+      self.assertEqual(len(fonts), 18)
+
+      expected_weights = [100, 200, 300, 400, 500, 600, 700, 800, 900]
+      for i, style in enumerate(["normal", "italic"]):
+        for j, weight in enumerate(expected_weights):
+          font = fonts[i * 9 + j]
+          self.assertEqual(font.attrib.get("weight"), str(weight))
+          self.assertEqual(font.attrib.get("style"), style)
+          self.assertIsNone(font.attrib.get("supportedAxes"))
+          self.assertEqual(font.text.strip(), "Roboto-Regular.ttf")
+
+          axes = font.findall("axis")
+          self.assertEqual(len(axes), 3)
+          self.assertEqual(axes[0].attrib.get("tag"), "ital")
+          self.assertEqual(axes[0].attrib.get("stylevalue"), "1" if style == "italic" else "0")
+          self.assertEqual(axes[1].attrib.get("tag"), "wdth")
+          self.assertEqual(axes[1].attrib.get("stylevalue"), "100.0")
+          self.assertEqual(axes[2].attrib.get("tag"), "wght")
+          self.assertEqual(axes[2].attrib.get("stylevalue"), str(weight))
+
+      # Verify _SERIF (non-variable)
+      serif_family = families[1]
+      self.assertEqual(serif_family.attrib.get("name"), "serif")
+      serif_fonts = serif_family.findall("font")
+      self.assertEqual(len(serif_fonts), 4)
+      self.assertEqual(serif_fonts[0].attrib.get("weight"), "400")
+      self.assertEqual(serif_fonts[0].attrib.get("style"), "normal")
+      self.assertIsNone(serif_fonts[0].attrib.get("supportedAxes"))
+      self.assertEqual(serif_fonts[0].text.strip(), "NotoSerif-Regular.ttf")
+
+      # Verify _ROBOTO_FLEX expansion (RobotoFlex-Regular.ttf, wght)
+      roboto_flex_family = families[2]
+      self.assertEqual(roboto_flex_family.attrib.get("name"), "roboto-flex")
+      rf_fonts = roboto_flex_family.findall("font")
+      self.assertEqual(len(rf_fonts), 9)
+
+      for j, weight in enumerate(expected_weights):
+        font = rf_fonts[j]
+        self.assertEqual(font.attrib.get("weight"), str(weight))
+        self.assertEqual(font.attrib.get("style"), "normal")
+        self.assertIsNone(font.attrib.get("supportedAxes"))
+        self.assertEqual(font.text.strip(), "RobotoFlex-Regular.ttf")
+
+        axes = font.findall("axis")
+        self.assertEqual(len(axes), 2)
+        self.assertEqual(axes[0].attrib.get("tag"), "wdth")
+        self.assertEqual(axes[0].attrib.get("stylevalue"), "100.0")
+        self.assertEqual(axes[1].attrib.get("tag"), "wght")
+        self.assertEqual(axes[1].attrib.get("stylevalue"), str(weight))
 
 
 if __name__ == "__main__":
