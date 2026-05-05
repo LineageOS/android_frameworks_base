@@ -37,6 +37,13 @@ interface ContextualCursorInteractor {
      *
      * @param entryPoint The entry point that triggered the contextual cursor.
      * @param displayId The ID of the display to launch on, defaults to Display.DEFAULT_DISPLAY.
+     * @param x The x-coordinate of the cursor when triggered.
+     * @param y The y-coordinate of the cursor when triggered.
      */
-    fun onUserTrigger(entryPoint: EntryPointType, displayId: Int = Display.DEFAULT_DISPLAY)
+    fun onUserTrigger(
+        entryPoint: EntryPointType,
+        displayId: Int = Display.DEFAULT_DISPLAY,
+        x: Float = 0f,
+        y: Float = 0f,
+    )
 }

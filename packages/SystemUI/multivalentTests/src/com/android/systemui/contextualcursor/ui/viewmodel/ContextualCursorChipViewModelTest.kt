@@ -93,6 +93,8 @@ class ContextualCursorChipViewModelTest : SysuiTestCase() {
             assertThat(fakeInteractor.userTriggerCalled).isTrue()
             assertThat(fakeInteractor.triggeredEntryPoint).isEqualTo(EntryPointType.STATUS_BAR_ICON)
             assertThat(fakeInteractor.triggeredDisplayId).isEqualTo(Display.DEFAULT_DISPLAY)
+            assertThat(fakeInteractor.triggeredX).isEqualTo(0f)
+            assertThat(fakeInteractor.triggeredY).isEqualTo(0f)
         }
 
     class FakeContextualCursorInteractor : ContextualCursorInteractor {
@@ -101,11 +103,15 @@ class ContextualCursorChipViewModelTest : SysuiTestCase() {
         var userTriggerCalled = false
         var triggeredEntryPoint: EntryPointType? = null
         var triggeredDisplayId: Int? = null
+        var triggeredX: Float = 0f
+        var triggeredY: Float = 0f
 
-        override fun onUserTrigger(entryPoint: EntryPointType, displayId: Int) {
+        override fun onUserTrigger(entryPoint: EntryPointType, displayId: Int, x: Float, y: Float) {
             userTriggerCalled = true
             triggeredEntryPoint = entryPoint
             triggeredDisplayId = displayId
+            triggeredX = x
+            triggeredY = y
         }
     }
 }
