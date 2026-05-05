@@ -30,12 +30,14 @@ object CodeUtils {
      * Returns a stable hash of a string. We reimplement String::hashCode() for readability reasons.
      */
     fun hash(
-        position: String,
+        filePath: String,
+        lineNumber: Int,
         messageString: String,
         logLevel: LogLevel,
         logGroup: LogGroup,
     ): Long {
-        val fullStringIdentifier = position + messageString + logLevel.name + logGroup.name
+        val fullStringIdentifier =
+            "${filePath}${lineNumber}${messageString}${logLevel.name}${logGroup.name}"
         return UUID.nameUUIDFromBytes(fullStringIdentifier.toByteArray()).mostSignificantBits
     }
 

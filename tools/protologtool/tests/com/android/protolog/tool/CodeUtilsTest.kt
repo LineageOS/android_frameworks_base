@@ -38,128 +38,183 @@ class CodeUtilsTest {
 
     @Test
     fun hash() {
-        assertEquals(3883826472308915399, CodeUtils.hash("Test.java:50", "test",
-                LogLevel.DEBUG, LogGroup("test", true, true, "TAG", 1)))
+        assertEquals(
+            7894231456980679279,
+            CodeUtils.hash(
+                "Test.java",
+                50,
+                "test",
+                LogLevel.DEBUG,
+                LogGroup("test", true, true, "TAG", 1),
+            ),
+        )
     }
 
     @Test
     fun hash_changeLocation() {
-        assertEquals(4125273133972468649, CodeUtils.hash("Test.java:10", "test2",
-                LogLevel.DEBUG, LogGroup("test", true, true, "TAG", 1)))
+        assertEquals(
+            8000145378918740220,
+            CodeUtils.hash(
+                "Test.java",
+                10,
+                "test2",
+                LogLevel.DEBUG,
+                LogGroup("test", true, true, "TAG", 1),
+            ),
+        )
     }
 
     @Test
     fun hash_changeLevel() {
-        assertEquals(2618535069521361990, CodeUtils.hash("Test.java:50", "test",
-                LogLevel.ERROR, LogGroup("test", true, true, "TAG", 1)))
+        assertEquals(
+            18397027126359778,
+            CodeUtils.hash(
+                "Test.java",
+                50,
+                "test",
+                LogLevel.ERROR,
+                LogGroup("test", true, true, "TAG", 1),
+            ),
+        )
     }
 
     @Test
     fun hash_changeMessage() {
-        assertEquals(8907822592109789043, CodeUtils.hash("Test.java:50", "test2",
-                LogLevel.DEBUG, LogGroup("test", true, true, "TAG", 1)))
+        assertEquals(
+            2917596034965322370,
+            CodeUtils.hash(
+                "Test.java",
+                50,
+                "test2",
+                LogLevel.DEBUG,
+                LogGroup("test", true, true, "TAG", 1),
+            ),
+        )
     }
 
     @Test
     fun hash_changeGroup() {
-        assertEquals(-1299517016176640015, CodeUtils.hash("Test.java:50", "test2",
-                LogLevel.DEBUG, LogGroup("test2", true, true, "TAG", 1)))
+        assertEquals(
+            4537723554800218576,
+            CodeUtils.hash(
+                "Test.java",
+                50,
+                "test2",
+                LogLevel.DEBUG,
+                LogGroup("test2", true, true, "TAG", 1),
+            ),
+        )
     }
 
     @Test(expected = IllegalImportException::class)
     fun checkWildcardStaticImported_true() {
-        val code = """package org.example.test;
+        val code =
+            """package org.example.test;
             import static org.example.Test.*;
         """
-        CodeUtils.checkWildcardStaticImported(
-                StaticJavaParser.parse(code), "org.example.Test", "")
+        CodeUtils.checkWildcardStaticImported(StaticJavaParser.parse(code), "org.example.Test", "")
     }
 
     @Test
     fun checkWildcardStaticImported_notStatic() {
-        val code = """package org.example.test;
+        val code =
+            """package org.example.test;
             import org.example.Test.*;
         """
-        CodeUtils.checkWildcardStaticImported(
-                StaticJavaParser.parse(code), "org.example.Test", "")
+        CodeUtils.checkWildcardStaticImported(StaticJavaParser.parse(code), "org.example.Test", "")
     }
 
     @Test
     fun checkWildcardStaticImported_differentClass() {
-        val code = """package org.example.test;
+        val code =
+            """package org.example.test;
             import static org.example.Test2.*;
         """
-        CodeUtils.checkWildcardStaticImported(
-                StaticJavaParser.parse(code), "org.example.Test", "")
+        CodeUtils.checkWildcardStaticImported(StaticJavaParser.parse(code), "org.example.Test", "")
     }
 
     @Test
     fun checkWildcardStaticImported_notWildcard() {
-        val code = """package org.example.test;
+        val code =
+            """package org.example.test;
             import org.example.Test.test;
         """
-        CodeUtils.checkWildcardStaticImported(
-                StaticJavaParser.parse(code), "org.example.Test", "")
+        CodeUtils.checkWildcardStaticImported(StaticJavaParser.parse(code), "org.example.Test", "")
     }
 
     @Test
     fun isClassImportedOrSamePackage_imported() {
-        val code = """package org.example.test;
+        val code =
+            """package org.example.test;
             import org.example.Test;
         """
-        assertTrue(CodeUtils.isClassImportedOrSamePackage(
-                StaticJavaParser.parse(code), "org.example.Test"))
+        assertTrue(
+            CodeUtils.isClassImportedOrSamePackage(StaticJavaParser.parse(code), "org.example.Test")
+        )
     }
 
     @Test
     fun isClassImportedOrSamePackage_samePackage() {
-        val code = """package org.example.test;
+        val code =
+            """package org.example.test;
         """
-        assertTrue(CodeUtils.isClassImportedOrSamePackage(
-                StaticJavaParser.parse(code), "org.example.test.Test"))
+        assertTrue(
+            CodeUtils.isClassImportedOrSamePackage(
+                StaticJavaParser.parse(code),
+                "org.example.test.Test",
+            )
+        )
     }
 
     @Test
     fun isClassImportedOrSamePackage_false() {
-        val code = """package org.example.test;
+        val code =
+            """package org.example.test;
             import org.example.Test;
         """
-        assertFalse(CodeUtils.isClassImportedOrSamePackage(
-                StaticJavaParser.parse(code), "org.example.Test2"))
+        assertFalse(
+            CodeUtils.isClassImportedOrSamePackage(
+                StaticJavaParser.parse(code),
+                "org.example.Test2",
+            )
+        )
     }
 
     @Test
     fun staticallyImportedMethods_ab() {
-        val code = """
+        val code =
+            """
             import static org.example.Test.a;
             import static org.example.Test.b;
         """
-        val imported = CodeUtils.staticallyImportedMethods(StaticJavaParser.parse(code),
-                "org.example.Test")
+        val imported =
+            CodeUtils.staticallyImportedMethods(StaticJavaParser.parse(code), "org.example.Test")
         assertTrue(imported.containsAll(listOf("a", "b")))
         assertEquals(2, imported.size)
     }
 
     @Test
     fun staticallyImportedMethods_differentClass() {
-        val code = """
+        val code =
+            """
             import static org.example.Test.a;
             import static org.example.Test2.b;
         """
-        val imported = CodeUtils.staticallyImportedMethods(StaticJavaParser.parse(code),
-                "org.example.Test")
+        val imported =
+            CodeUtils.staticallyImportedMethods(StaticJavaParser.parse(code), "org.example.Test")
         assertTrue(imported.containsAll(listOf("a")))
         assertEquals(1, imported.size)
     }
 
     @Test
     fun staticallyImportedMethods_notStatic() {
-        val code = """
+        val code =
+            """
             import static org.example.Test.a;
             import org.example.Test.b;
         """
-        val imported = CodeUtils.staticallyImportedMethods(StaticJavaParser.parse(code),
-                "org.example.Test")
+        val imported =
+            CodeUtils.staticallyImportedMethods(StaticJavaParser.parse(code), "org.example.Test")
         assertTrue(imported.containsAll(listOf("a")))
         assertEquals(1, imported.size)
     }
@@ -173,7 +228,8 @@ class CodeUtilsTest {
 
     @Test
     fun concatMultilineString_double() {
-        val str = """
+        val str =
+            """
             "test" + "abc"
         """
         val code = StaticJavaParser.parseExpression<BinaryExpr>(str)
@@ -183,7 +239,8 @@ class CodeUtilsTest {
 
     @Test
     fun concatMultilineString_multiple() {
-        val str = """
+        val str =
+            """
             "test" + "abc" + "1234" + "test"
         """
         val code = StaticJavaParser.parseExpression<BinaryExpr>(str)
@@ -193,80 +250,108 @@ class CodeUtilsTest {
 
     @Test
     fun concatMultilineString_singleTextBlock() {
-        val expr = StaticJavaParser.parseExpression<Expression>("""
-            ${"\"\"\""}
-            Line 1
-            Line 2
-            ${"\"\"\""}
-        """.trimIndent())
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                    ${"\"\"\""}
+                    Line 1
+                    Line 2
+                    ${"\"\"\""}
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("Line 1\nLine 2\n", out)
     }
 
     @Test
     fun concatMultilineString_textBlockWithIndentation() {
-        val expr = StaticJavaParser.parseExpression<Expression>("""
-            ${"\"\"\""}
-                Indented Line 1
-                    Indented Line 2
-            ${"\"\"\""}
-        """.trimIndent())
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                    ${"\"\"\""}
+                        Indented Line 1
+                            Indented Line 2
+                    ${"\"\"\""}
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("    Indented Line 1\n        Indented Line 2\n", out)
     }
 
     @Test
     fun concatMultilineString_emptyTextBlock() {
-        val expr = StaticJavaParser.parseExpression<Expression>("""
-            ${"\"\"\""}${"\"\"\""}
-            """.trimIndent())
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                ${"\"\"\""}${"\"\"\""}
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("", out)
     }
 
     @Test
     fun concatMultilineString_textBlockWithOnlyNewlines() {
-         val expr = StaticJavaParser.parseExpression<Expression>("""
-            ${"\"\"\""}
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                ${"\"\"\""}
 
 
-            ${"\"\"\""}
-            """.trimIndent())
+                ${"\"\"\""}
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("\n\n", out)
     }
 
     @Test
     fun concatMultilineString_textBlockAndStringLiteral() {
-        val expr = StaticJavaParser.parseExpression<Expression>("""
-            ${"\"\"\""}
-            Line 1
-            ${"\"\"\""} + " StringLiteral"
-            """.trimIndent())
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                ${"\"\"\""}
+                Line 1
+                ${"\"\"\""} + " StringLiteral"
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("Line 1\n StringLiteral", out)
     }
 
     @Test
     fun concatMultilineString_StringLiteralAndTextBlock() {
-        val expr = StaticJavaParser.parseExpression<Expression>("""
-            "StringLiteral " + ${"\"\"\""}
-            Line 1
-            ${"\"\"\""}
-            """.trimIndent())
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                "StringLiteral " + ${"\"\"\""}
+                Line 1
+                ${"\"\"\""}
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("StringLiteral Line 1\n", out)
     }
 
     @Test
     fun concatMultilineString_twoTextBlocks() {
-        val expr = StaticJavaParser.parseExpression<Expression>("""
-            ${"\"\"\""}
-            Block 1 Line 1
-            ${"\"\"\""} + ${"\"\"\""}
-            Block 2 Line 1
-            ${"\"\"\""}
-        """.trimIndent())
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                    ${"\"\"\""}
+                    Block 1 Line 1
+                    ${"\"\"\""} + ${"\"\"\""}
+                    Block 2 Line 1
+                    ${"\"\"\""}
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("Block 1 Line 1\nBlock 2 Line 1\n", out)
     }
@@ -275,24 +360,32 @@ class CodeUtilsTest {
     fun concatMultilineString_textBlockWithEscapes() {
         // Note: JavaParser handles the escape sequences in text blocks.
         // \n is a newline, \\ is a backslash, \s is a space.
-        val expr = StaticJavaParser.parseExpression<Expression>("""
-            ${"\"\"\""}
-            First Line\nSecond Line\\Escaped Backslash\sEndSpace
-            ${"\"\"\""}
-        """.trimIndent())
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                    ${"\"\"\""}
+                    First Line\nSecond Line\\Escaped Backslash\sEndSpace
+                    ${"\"\"\""}
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("First Line\\nSecond Line\\\\Escaped Backslash\\sEndSpace\n", out)
     }
 
     @Test
     fun concatMultilineString_complexConcatenation() {
-        val expr = StaticJavaParser.parseExpression<Expression>("""
-            "Start " + ${"\"\"\""}
-            Block 1
-            ${"\"\"\""} + " Middle " + ${"\"\"\""}
-            Block 2
-            ${"\"\"\""} + " End"
-            """.trimIndent())
+        val expr =
+            StaticJavaParser.parseExpression<Expression>(
+                """
+                "Start " + ${"\"\"\""}
+                Block 1
+                ${"\"\"\""} + " Middle " + ${"\"\"\""}
+                Block 2
+                ${"\"\"\""} + " End"
+                """
+                    .trimIndent()
+            )
         val out = CodeUtils.concatMultilineString(expr, ParsingContext())
         assertEquals("Start Block 1\n Middle Block 2\n End", out)
     }
