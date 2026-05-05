@@ -1074,6 +1074,8 @@ public final class DisplayManagerService extends SystemService {
 
     private void scheduleTopologiesReload(final int userId, final boolean isUserSwitching) {
         // Need background thread due to xml files read operations not allowed on Display thread
+        Slog.d(TAG, "Scheduling topologies reload, userId=" + userId + " isUserSwitching="
+                + isUserSwitching);
         BackgroundThread.getHandler().post(() ->
                 mDisplayTopologyCoordinator.reloadTopologies(
                         userId, isUserSwitching));
