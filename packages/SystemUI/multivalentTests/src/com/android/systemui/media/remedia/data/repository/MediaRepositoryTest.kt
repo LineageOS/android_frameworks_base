@@ -31,6 +31,7 @@ import com.android.internal.logging.InstanceId
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.keyguard.data.repository.biometricSettingsRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.util.fakeMediaControllerFactory
@@ -319,6 +320,20 @@ class MediaRepositoryTest : SysuiTestCase() {
                 UserHandle.USER_CURRENT,
             )
 
+            assertThat(allowMediaOnLockscreen).isTrue()
+        }
+
+    @Test
+    fun carouselNotAllowedInLockdown() =
+        testScope.runTest {
+            val allowMediaOnLockscreen by collectLastValue(underTest.allowMediaPlayerOnLockscreen)
+
+            assertThat(allowMediaOnLockscreen).isTrue()
+
+            kosmos.biometricSettingsRepository.setIsUserInLockdown(true)
+            assertThat(allowMediaOnLockscreen).isFalse()
+
+            kosmos.biometricSettingsRepository.setIsUserInLockdown(false)
             assertThat(allowMediaOnLockscreen).isTrue()
         }
 

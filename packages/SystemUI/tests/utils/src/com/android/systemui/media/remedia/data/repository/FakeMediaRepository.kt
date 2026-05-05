@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.internal.logging.InstanceId
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.model.MediaDataModel
 import com.android.systemui.util.settings.FakeSettings
@@ -41,6 +42,7 @@ constructor(
     private val applicationScope: CoroutineScope,
     val backgroundDispatcher: CoroutineDispatcher,
     private val fakeUserSettings: FakeSettings,
+    private val deviceUnlockedInteractor: DeviceUnlockedInteractor,
 ) :
     MediaRepository,
     MediaPipelineRepository(
@@ -48,6 +50,7 @@ constructor(
         applicationScope,
         backgroundDispatcher,
         fakeUserSettings,
+        deviceUnlockedInteractor,
     ) {
 
     override var currentMedia by mutableStateOf(emptyList<MediaDataModel>())
