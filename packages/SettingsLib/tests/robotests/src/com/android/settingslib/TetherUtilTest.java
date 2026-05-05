@@ -21,7 +21,13 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 
+import android.app.admin.DevicePolicyManager;
+import android.app.admin.EnforcingAdmin;
+import android.app.admin.PolicyEnforcementInfo;
+import android.content.ComponentName;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.os.UserHandle;
@@ -47,6 +53,14 @@ public class TetherUtilTest {
     private ConnectivityManager mConnectivityManager;
     @Mock
     private UserManager mUserManager;
+    @Mock
+    private DevicePolicyManager mDevicePolicyManager;
+    @Mock
+    private PolicyEnforcementInfo mPolicyEnforcementInfo;
+    @Mock
+    private PolicyEnforcementInfo mEmptyPolicyEnforcementInfo;
+    @Mock
+    private EnforcingAdmin mEnforcingAdmin;
 
     @Before
     public void setUp() {
@@ -57,6 +71,8 @@ public class TetherUtilTest {
                 .when(mContext).getSystemService(Context.CONNECTIVITY_SERVICE);
         doReturn(mUserManager)
                 .when(mContext).getSystemService(Context.USER_SERVICE);
+        doReturn(mDevicePolicyManager)
+                .when(mContext).getSystemService(Context.DEVICE_POLICY_SERVICE);
     }
 
     @Test
@@ -129,6 +145,20 @@ public class TetherUtilTest {
                     UserManager.RESTRICTION_SOURCE_DEVICE_OWNER));
             enforcingUsers.add(new UserManager.EnforcingUser(userId,
                     UserManager.RESTRICTION_SOURCE_PROFILE_OWNER));
+
+            when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                    .thenReturn(mPolicyEnforcementInfo);
+            when(mPolicyEnforcementInfo.getAllAdmins()).thenReturn(List.of(mEnforcingAdmin));
+            when(mPolicyEnforcementInfo.isOnlyEnforcedBySystem()).thenReturn(false);
+            when(mPolicyEnforcementInfo.getMostImportantEnforcingAdmin())
+                    .thenReturn(mEnforcingAdmin);
+            when(mEnforcingAdmin.getComponentName())
+                    .thenReturn(new ComponentName("test", "test"));
+            when(mEnforcingAdmin.getUserHandle()).thenReturn(UserHandle.of(userId));
+        } else {
+            when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                    .thenReturn(mEmptyPolicyEnforcementInfo);
+            when(mEmptyPolicyEnforcementInfo.getAllAdmins()).thenReturn(List.of());
         }
         when(mUserManager.getUserRestrictionSources(
                 UserManager.DISALLOW_CONFIG_TETHERING, UserHandle.of(userId)))
