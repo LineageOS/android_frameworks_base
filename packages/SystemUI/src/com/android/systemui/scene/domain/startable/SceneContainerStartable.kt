@@ -67,7 +67,6 @@ import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.FalsingManager.FalsingBeliefListener
 import com.android.systemui.power.data.model.PowerButtonLaunchEvent
 import com.android.systemui.power.domain.interactor.PowerInteractor
-import com.android.systemui.power.shared.model.WakefulnessState
 import com.android.systemui.scene.data.model.asIterable
 import com.android.systemui.scene.data.model.peek
 import com.android.systemui.scene.domain.SceneFrameworkTableLog
@@ -461,39 +460,17 @@ constructor(
                 }
             }
         }
-
-        applicationScope.launch {
-            powerInteractor.detailedWakefulness.collect { wakefulness ->
-                if (keyguardInteractor.isAodAvailable.value) return@collect
-                // Special case when going to Dozing. The default screen-off animation will be run.
-                // Do not run any other animations for this case, as they are not necessary. Snap
-                // scene to Lockscreen.
-                if (wakefulness.internalWakefulnessState == WakefulnessState.ASLEEP) {
-                    switchToScene(
-                        targetSceneKey = Scenes.Lockscreen,
-                        loggingReason = "device is finished sleeping without aod",
-                        instantlySnapScenes = true,
-                        keyguardState = getKeyguardStateForWakefulness(isAwake = false),
-                        freezeAndAnimateToCurrentState = true,
-                    )
-                }
-            }
-        }
-
         applicationScope.launch {
             powerInteractor.isAsleep.collect { isAsleep ->
                 if (isAsleep) {
                     alternateBouncerInteractor.hide()
                     dismissCallbackRegistry.notifyDismissCancelled()
-
-                    // This comes from the starting-to-sleep event. If the device will go to Aod,
-                    // proceed. Otherwise the coroutines above will handle Dozing.
-                    if (!keyguardInteractor.isAodAvailable.value) return@collect
+                    val isAodAvailable = keyguardInteractor.isAodAvailable.value
 
                     switchToScene(
                         targetSceneKey = Scenes.Lockscreen,
-                        loggingReason = "device is starting to sleep with aod",
-                        transitionKey = ToAlwaysOnDisplay,
+                        loggingReason = "device is starting to sleep",
+                        transitionKey = ToAlwaysOnDisplay.takeIf { isAodAvailable },
                         keyguardState = getKeyguardStateForWakefulness(isAwake = false),
                         freezeAndAnimateToCurrentState = true,
                     )
@@ -945,8 +922,7 @@ constructor(
         if (isDream || isOccluded) {
             val targetScene =
                 when {
-                    wakeDirectlyToGoneInteractor.canWakeDirectlyToGone.value || isDeviceEntered ->
-                        Scenes.Gone
+                    isDeviceEntered -> Scenes.Gone
                     backScene == Scenes.Communal -> Scenes.Communal
                     else -> Scenes.Lockscreen
                 }
