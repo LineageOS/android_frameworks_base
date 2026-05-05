@@ -24,6 +24,7 @@ import com.android.hoststubgen.asm.ClassNodes
 import com.android.hoststubgen.asm.NameValue
 import com.android.hoststubgen.asm.UnifiedVisitor
 import com.android.hoststubgen.asm.UnifiedVisitor.Companion.addParams
+import com.android.hoststubgen.asm.addObjectArgToMethodDescriptor
 import com.android.hoststubgen.asm.adjustStackForConstructorRedirection
 import com.android.hoststubgen.asm.changeMethodDescriptorReturnType
 import com.android.hoststubgen.asm.getPackageNameFromFullClassName
@@ -330,8 +331,14 @@ class ImplGeneratingAdapter(
             // If it's a substitute-from method, then skip (== remove).
             // Instead of this method, we rename the substitute-to method with the original
             // name, in the "Maybe rename the method" part below.
+            //
+            // EXCEPT, if it's a CTOR replace, we handle it differently (in a simpler way).
+            // If it's a ctor, we keep the original method but update the body to make it call
+            // the "replace-to" method.
+            // Non-ctor replace could probably do it too, but non-ctor methods could be native, etc,
+            // so it'd more a bit more complicated than this.
             val policy = filter.getPolicyForMethod(currentClassName, name, descriptor)
-            if (policy.policy == FilterPolicy.Substitute) {
+            if (policy.policy == FilterPolicy.Substitute && name != CTOR_NAME) {
                 log.d("Skipping %s%s %s", name, descriptor, policy)
                 return null
             }
@@ -452,6 +459,13 @@ class ImplGeneratingAdapter(
                     return IgnoreMethodAdapter(descriptor, forceCreateBody, innerVisitor)
                         .withAnnotation(HostStubGenProcessedAsIgnore.CLASS_DESCRIPTOR, policy.reason)
                 }
+                FilterPolicy.Substitute -> {
+                    if (name == CTOR_NAME) {
+                        log.v("Substituting constructor...")
+                        return ConstructorDelegatingMethodAdapter(descriptor, innerVisitor)
+                            .withAnnotation(HostStubGenProcessedAsSubstitute.CLASS_DESCRIPTOR, policy.reason)
+                    }
+                }
                 FilterPolicy.Redirect -> {
                     log.v("Redirecting method...")
 
@@ -536,6 +550,25 @@ class ImplGeneratingAdapter(
     ) : BodyReplacingMethodVisitor(createBody, next) {
         override fun emitNewCode() {
             writeByteCodeToReturnDefault(descriptor, this)
+            visitMaxs(0, 0) // We let ASM figure them out.
+        }
+    }
+
+    /**
+     * A method adapter that replaces the constructor body with a delegation to another
+     * constructor in the same class which has an extra `Object` argument.
+     */
+    private inner class ConstructorDelegatingMethodAdapter(
+        val descriptor: String,
+        next: MethodVisitor?
+    ) : BodyReplacingMethodVisitor(true, next) {
+        override fun emitNewCode() {
+            val targetDescriptor = addObjectArgToMethodDescriptor(descriptor)
+            visitVarInsn(Opcodes.ALOAD, 0)
+            writeByteCodeToPushArguments(descriptor, this, 1)
+            visitInsn(Opcodes.ACONST_NULL)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, currentClassName, CTOR_NAME, targetDescriptor, false)
+            visitInsn(Opcodes.RETURN)
             visitMaxs(0, 0) // We let ASM figure them out.
         }
     }

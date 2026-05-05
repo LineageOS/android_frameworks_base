@@ -21,7 +21,9 @@ import com.android.hoststubgen.InvalidAnnotationException
 import com.android.hoststubgen.addLists
 import com.android.hoststubgen.asm.CLASS_INITIALIZER_DESC
 import com.android.hoststubgen.asm.CLASS_INITIALIZER_NAME
+import com.android.hoststubgen.asm.CTOR_NAME
 import com.android.hoststubgen.asm.ClassNodes
+import com.android.hoststubgen.asm.addObjectArgToMethodDescriptor
 import com.android.hoststubgen.asm.findAllAnnotations
 import com.android.hoststubgen.asm.findAnnotationValueAsString
 import com.android.hoststubgen.asm.findAnyAnnotation
@@ -30,6 +32,7 @@ import com.android.hoststubgen.asm.resolveClassNameWithDefaultPackage
 import com.android.hoststubgen.asm.toHumanReadableClassName
 import com.android.hoststubgen.asm.toHumanReadableMethodName
 import com.android.hoststubgen.asm.toJvmClassName
+import com.android.hoststubgen.filters.AnnotationBasedFilter.Companion.convertToJvmNames
 import com.android.hoststubgen.log
 import com.android.hoststubgen.utils.ClassPredicate
 import org.objectweb.asm.tree.AnnotationNode
@@ -335,18 +338,30 @@ class AnnotationBasedFilter(
                 if (policy.policy != FilterPolicy.Substitute) continue
 
                 // Handle substitution
+                // TODO: We no longer use the "suffix" field in `@RavenwoodReplace`. We only use
+                // it in tiny-framework-test. Let's just hardcode it -- maybe we can take it from
+                // an argument -- and clean up the code.
+                //
                 val suffix = getAnnotationField(an, "suffix", false) ?: "\$ravenwood"
-                val replacement = mn.name + suffix
 
-                if (replacement == mn.name) {
-                    errors.onErrorFound("@SubstituteWith require a different name")
-                } else {
-                    // The replacement method has to be renamed
-                    methodPolicies[MethodKey(replacement, mn.desc)] =
+                if (mn.name == CTOR_NAME) {
+                    val replacementDesc = addObjectArgToMethodDescriptor(mn.desc)
+                    methodPolicies[MethodKey(mn.name, replacementDesc)] =
                         FilterPolicy.Keep.withReason(REASON_ANNOTATION)
-                    renamedMethods[MethodKey(replacement, mn.desc)] = mn.name
+                    renamedMethods[MethodKey(mn.name, replacementDesc)] = mn.name
+                } else {
+                    val replacement = mn.name + suffix
 
-                    log.v("Substitution found: %s%s -> %s", replacement, mn.desc, mn.name)
+                    if (replacement == mn.name) {
+                        errors.onErrorFound("@SubstituteWith require a different name")
+                    } else {
+                        // The replacement method has to be renamed
+                        methodPolicies[MethodKey(replacement, mn.desc)] =
+                            FilterPolicy.Keep.withReason(REASON_ANNOTATION)
+                        renamedMethods[MethodKey(replacement, mn.desc)] = mn.name
+
+                        log.v("Substitution found: %s%s -> %s", replacement, mn.desc, mn.name)
+                    }
                 }
             }
         }

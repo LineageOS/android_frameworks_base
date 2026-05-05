@@ -329,6 +329,28 @@ com.android.hoststubgen.test.tinyframework
   1
   1
 com.android.hoststubgen.test.tinyframework
+  TinyFrameworkConstructorReplacement
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkConstructorReplacement
+  <init>
+  <init>()V
+  1
+  Substitute
+  annotation
+  1
+  1
+com.android.hoststubgen.test.tinyframework
+  TinyFrameworkConstructorReplacement
+  0
+  com.android.hoststubgen.test.tinyframework.TinyFrameworkConstructorReplacement
+  <init>
+  <init>(Ljava/lang/Object;)V
+  1
+  Keep
+  annotation
+  1
+  1
+com.android.hoststubgen.test.tinyframework
   TinyFrameworkEnumComplex
   0
   com.android.hoststubgen.test.tinyframework.TinyFrameworkEnumComplex

@@ -15,6 +15,7 @@
  */
 package android.hosttest.annotation;
 
+import static java.lang.annotation.ElementType.CONSTRUCTOR;
 import static java.lang.annotation.ElementType.METHOD;
 
 import java.lang.annotation.Retention;
@@ -24,10 +25,10 @@ import java.lang.annotation.Target;
 /**
  * Only used for HostStubGen tests. It's not used by Ravenwood.
  */
-@Target({METHOD})
+@Target({METHOD, CONSTRUCTOR})
 @Retention(RetentionPolicy.CLASS)
 public @interface HostSideTestSubstitute {
-    // TODO We should add "_host" as default. We're not doing it yet, because extractign the default
-    // value with ASM doesn't seem trivial. (? not sure.)
-    String suffix();
+    // TODO We don't use this field in @RavenwoodReplace and hardcode "$ravenwood". We should
+    // do the same thing here too -- remove this field, and update the test accordingly.
+    String suffix() default "";
 }
