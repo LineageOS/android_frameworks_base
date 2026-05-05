@@ -386,9 +386,9 @@ class DragState {
         final DragWindow dropWindow =
                 DragWindow.createFromInputChannelToken(mService, inputChannelToken);
         if (!isWindowNotified(dropWindow)) {
-            final String name = dropWindow != null
+            final Object name = dropWindow != null
                     ? dropWindow.getName()
-                    : inputChannelToken.toString();
+                    : inputChannelToken;
             if (DEBUG_DRAG) Slog.d(TAG_WM, "Received drop for unnotified window " + name);
             final DragEvent unhandledDropEvent = createUnhandledDropEvent(rawX, rawY);
             // Delegate to the unhandled drag listener as a first pass
