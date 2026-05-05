@@ -334,6 +334,59 @@ public class BiometricPromptTest {
         verify(delegate).onHostTokenAvailable(Display.DEFAULT_DISPLAY, hostToken, 500, 1000);
     }
 
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testOnAuthenticationFinished_propagatesToDelegateOnError() throws RemoteException {
+        final ArgumentCaptor<IBiometricServiceReceiver> biometricServiceReceiverCaptor =
+                ArgumentCaptor.forClass(IBiometricServiceReceiver.class);
+        final EmbeddedBiometricPrompt.AuthenticationCallback callback =
+                mock(EmbeddedBiometricPrompt.AuthenticationCallback.class);
+        final BiometricPrompt.EmbeddedPromptDelegate delegate =
+                mock(BiometricPrompt.EmbeddedPromptDelegate.class);
+
+        mBiometricPrompt.setEmbeddedPromptDelegate(delegate);
+        mBiometricPrompt.startAuthenticationSessionInternal(mCancellationSignal, mExecutor,
+                callback, START_MODE_IMMEDIATE);
+        mLooper.dispatchAll();
+
+        verify(mService).authenticate(any(), anyLong(), anyInt(),
+                biometricServiceReceiverCaptor.capture(), anyString(), any());
+
+        biometricServiceReceiverCaptor.getValue().onError(
+                BiometricAuthenticator.TYPE_FINGERPRINT,
+                BiometricPrompt.BIOMETRIC_ERROR_CANCELED,
+                0 /* vendorCode */);
+        mLooper.dispatchAll();
+
+        verify(delegate).onAuthenticationFinished();
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testOnAuthenticationFinished_propagatesToDelegateOnDialogDismissed()
+            throws RemoteException {
+        final ArgumentCaptor<IBiometricServiceReceiver> biometricServiceReceiverCaptor =
+                ArgumentCaptor.forClass(IBiometricServiceReceiver.class);
+        final EmbeddedBiometricPrompt.AuthenticationCallback callback =
+                mock(EmbeddedBiometricPrompt.AuthenticationCallback.class);
+        final BiometricPrompt.EmbeddedPromptDelegate delegate =
+                mock(BiometricPrompt.EmbeddedPromptDelegate.class);
+
+        mBiometricPrompt.setEmbeddedPromptDelegate(delegate);
+        mBiometricPrompt.startAuthenticationSessionInternal(mCancellationSignal, mExecutor,
+                callback, START_MODE_IMMEDIATE);
+        mLooper.dispatchAll();
+
+        verify(mService).authenticate(any(), anyLong(), anyInt(),
+                biometricServiceReceiverCaptor.capture(), anyString(), any());
+
+        biometricServiceReceiverCaptor.getValue().onDialogDismissed(
+                BiometricPrompt.DISMISSED_REASON_NEGATIVE);
+        mLooper.dispatchAll();
+
+        verify(delegate).onAuthenticationFinished();
+    }
+
     private String generateRandomString(int charNum) {
         final Random random = new Random();
         final StringBuilder longString = new StringBuilder(charNum);
