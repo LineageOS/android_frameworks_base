@@ -207,8 +207,14 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"Kies skerm om te deel"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"Deel oudio"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"Deel appvenster"</string>
+    <!-- no translation found for screen_share_app_window_sharing_title_with_hint (1247855540622401923) -->
+    <skip />
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"Deel oortjie"</string>
+    <!-- no translation found for screen_share_tab_sharing_title_with_hint (2360537125593420651) -->
+    <skip />
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"Deel hele skerm"</string>
+    <!-- no translation found for screen_share_entire_screen_sharing_title_with_hint (5299475821206029589) -->
+    <skip />
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"As jy ’n app deel, kan <xliff:g id="APP_NAME">%1$s</xliff:g>enigiets sien wat daarop wys of speel. Oppas dus met sensitiewe inligting."</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"As jy ’n oortjie deel, kan <xliff:g id="APP_NAME">%1$s</xliff:g> enigiets in die oortjie sien. Oppas dus met sensitiewe inligting."</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"As jy jou hele skerm deel, kan <xliff:g id="APP_NAME">%1$s</xliff:g> enigiets op jou skerm sien. Oppas dus met sensitiewe inligting."</string>
@@ -220,8 +226,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Het opgehou om app te deel: <xliff:g id="APP_NAME">%1$s</xliff:g>. Skerm word nie met enigiemand gedeel nie."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"Het opgehou om oortjie te deel: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Skerm word nie met enigiemand gedeel nie."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"Het opgehou om skerm te deel: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Skerm word nie met enigiemand gedeel nie."</string>
-    <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> is nie gekies nie. Druk Enter om te kies."</string>
-    <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> is gekies. Navigeer na die deelknoppie om te begin deel."</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Neem skermskoot van venster"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Neem venster op"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Neem ’n skermskoot van die geselekteerde area"</string>
@@ -490,6 +494,8 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"Mikrofoon se volume sal outomaties aangepas word"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"Effekte"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"Helderheid"</string>
+    <!-- no translation found for brightness_dialog_title (4825333776724111824) -->
+    <skip />
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"Kleuromkering"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"Kleurregstelling"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"Lettergrootte"</string>
@@ -579,7 +585,8 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Nutsgoed"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Intydse Onderskrifte"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Instellings"</string>
-    <string name="quick_settings_notes_label" msgid="1028004078001002623">"Nota"</string>
+    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
+    <skip />
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Sleutelbord"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Deblokkeer toestelmikrofoon?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Deblokkeer toestelkamera?"</string>
@@ -841,6 +848,8 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"deaktiveer"</string>
     <string name="sound_settings" msgid="8874581353127418308">"Klank en vibrasie"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"Instellings"</string>
+    <!-- no translation found for volume_settings (827026192222493520) -->
+    <skip />
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"Intydse Onderskrifte"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"Volume is verlaag na ’n veiliger vlak"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"Oorfoonvolume was langer as wat aanbeveel word hoog"</string>
@@ -981,8 +990,10 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Klaar"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Pas toe"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Skakel af"</string>
-    <string name="bridged_source_device" msgid="2233591993331607836">"brontoestel"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="6885442224230065508">"Maak <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>-instellings oop"</string>
+    <!-- no translation found for bridged_source_device (3547318634370157430) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"Stil"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Verstek"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Outomaties"</string>

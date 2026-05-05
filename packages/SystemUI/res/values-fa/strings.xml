@@ -207,8 +207,14 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"انتخاب نمایشگر برای هم‌رسانی"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"هم‌رسانی صدا"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"هم‌رسانی پنجره برنامه"</string>
+    <!-- no translation found for screen_share_app_window_sharing_title_with_hint (1247855540622401923) -->
+    <skip />
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"هم‌رسانی کردن زبانه"</string>
+    <!-- no translation found for screen_share_tab_sharing_title_with_hint (2360537125593420651) -->
+    <skip />
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"هم‌رسانی کل صفحه‌نمایش"</string>
+    <!-- no translation found for screen_share_entire_screen_sharing_title_with_hint (5299475821206029589) -->
+    <skip />
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"وقتی برنامه‌ای را هم‌رسانی می‌کنید، هر چیزی که در آن برنامه نمایش داده شود یا پخش شود برای <xliff:g id="APP_NAME">%1$s</xliff:g> قابل‌مشاهده خواهد بود. بنابراین درخصوص اطلاعات حساس احتیاط کنید."</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"وقتی زبانه‌ای را هم‌رسانی می‌کنید، هر آنچه در آن زبانه باشد برای <xliff:g id="APP_NAME">%1$s</xliff:g> قابل‌مشاهده است. پس درباره اطلاعات حساس دقت کنید."</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"وقتی کل صفحه‌نمایش را هم‌رسانی می‌کنید، هر چیزی که روی صفحه‌نمایش شما وجود داشته باشد برای <xliff:g id="APP_NAME">%1$s</xliff:g> قابل‌مشاهده خواهد بود. بنابراین درخصوص اطلاعات حساس احتیاط کنید."</string>
@@ -220,8 +226,6 @@
     <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"هم‌رسانی برنامه <xliff:g id="APP_NAME">%1$s</xliff:g> متوقف شد. صفحه‌نمایش با کسی هم‌رسانی نشد."</string>
     <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"هم‌رسانی برگه <xliff:g id="TAB_TITLE">%1$s</xliff:g> متوقف شد. صفحه‌نمایش با کسی هم‌رسانی نشد."</string>
     <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"هم‌رسانی نمایشگر <xliff:g id="DISPLAY_NAME">%1$s</xliff:g> متوقف شد. صفحه‌نمایش با کسی هم‌رسانی نشد."</string>
-    <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"‏<xliff:g id="ITEM_NAME">%1$s</xliff:g>انتخاب‌نشده برای انتخاب کردن، کلید Enter را فشار دهید."</string>
-    <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"‫<xliff:g id="ITEM_NAME">%1$s</xliff:g> انتخاب شد. برای شروع هم‌رسانی، به دکمه هم‌رسانی پیمایش کنید."</string>
     <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"گرفتن نماگرفت از پنجره"</string>
     <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"ضبط کردن پنجره"</string>
     <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"گرفتن نماگرفت از ناحیه انتخاب شده"</string>
@@ -490,6 +494,8 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"صدای میکروفون به‌طور خودکار تنظیم خواهد شد"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"جلوه‌ها"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"روشنایی"</string>
+    <!-- no translation found for brightness_dialog_title (4825333776724111824) -->
+    <skip />
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"وارونگی رنگ"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"تصحیح رنگ"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"اندازه قلم"</string>
@@ -579,7 +585,8 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"ابزارها"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"زیرنویس زنده ناشنوایان"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"تنظیمات"</string>
-    <string name="quick_settings_notes_label" msgid="1028004078001002623">"یادداشت"</string>
+    <!-- no translation found for quick_settings_notes_label (7813807932395565827) -->
+    <skip />
     <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"صفحه‌کلید"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"میکروفون دستگاه لغو انسداد شود؟"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"دوربین دستگاه لغو انسداد شود؟"</string>
@@ -841,6 +848,8 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"غیرفعال کردن"</string>
     <string name="sound_settings" msgid="8874581353127418308">"صدا و لرزش"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"تنظیمات"</string>
+    <!-- no translation found for volume_settings (827026192222493520) -->
+    <skip />
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"زیرنویس زنده ناشنوایان"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"صدا به سطح ایمن‌تر کاهش یافت"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"صدای هدفون برای مدتی طولانی‌تر از حد توصیه‌شده بلند بوده است"</string>
@@ -981,8 +990,10 @@
     <string name="inline_done_button" msgid="6043094985588909584">"تمام"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"اعمال"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"خاموش کردن"</string>
-    <string name="bridged_source_device" msgid="2233591993331607836">"دستگاه منبع"</string>
-    <string name="inline_bridged_open_associated_device_settings" msgid="6885442224230065508">"باز کردن تنظیمات <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <!-- no translation found for bridged_source_device (3547318634370157430) -->
+    <skip />
+    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
+    <skip />
     <string name="notification_silence_title" msgid="8608090968400832335">"بی‌صدا"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"پیش‌فرض"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"خودکار"</string>
