@@ -26,12 +26,15 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardQuickAffordanceInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.domain.model.KeyguardQuickAffordanceModel
+import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.quickaffordance.ActivationState
 import com.android.systemui.keyguard.shared.quickaffordance.KeyguardQuickAffordancePosition
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
+import com.android.systemui.util.kotlin.BooleanFlowOperators.anyOf
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -87,7 +90,16 @@ constructor(
     private val previewMode = MutableStateFlow(PreviewMode())
 
     private val showingLockscreen: Flow<Boolean> =
-        transitionInteractor.isFinishedIn(KeyguardState.LOCKSCREEN)
+        if (SceneContainerFlag.isEnabled) {
+            anyOf(
+                transitionInteractor.isFinishedIn(KeyguardState.LOCKSCREEN),
+                transitionInteractor.isInTransition(
+                    Edge.create(from = Scenes.Shade, to = KeyguardState.LOCKSCREEN)
+                ),
+            )
+        } else {
+            transitionInteractor.isFinishedIn(KeyguardState.LOCKSCREEN)
+        }
 
     /** The only time the expansion is important is while lockscreen is actively displayed */
     private val shadeExpansionAlpha =
