@@ -23,6 +23,7 @@ import android.graphics.text.PositionedGlyphs
 import android.text.Layout
 import android.text.TextPaint
 import android.text.TextShaper
+import android.util.Log
 import android.util.MathUtils.lerp
 import androidx.core.graphics.withSave
 import com.android.internal.graphics.ColorUtils
@@ -440,13 +441,12 @@ class TextInterpolator(
                         }
                     }
 
-                    // The passing base font and target font is already interpolatable, so just
-                    // check new font can be interpolatable with base font.
-                    require(FontInterpolator.canInterpolate(newFont, fontRun.baseFont)) {
-                        "New font cannot be interpolated with existing font. $newFont, ${fontRun.baseFont}"
-                    }
-
-                    if (updateBase) {
+                    val currentFont = if (updateBase) fontRun.targetFont else fontRun.baseFont
+                    if (!FontInterpolator.canInterpolate(newFont, currentFont)) {
+                        Log.w(TAG, "Cannot interpolate between $newFont and $currentFont.")
+                        fontRun.baseFont = newFont
+                        fontRun.targetFont = newFont
+                    } else if (updateBase) {
                         fontRun.baseFont = newFont
                     } else {
                         fontRun.targetFont = newFont
@@ -564,6 +564,8 @@ class TextInterpolator(
     }
 
     companion object {
+        private val TAG = TextInterpolator::class.simpleName!!
+
         private fun Layout.getLineDrawOrigin(lineNo: Int): Float {
             return if (getParagraphDirection(lineNo) == Layout.DIR_LEFT_TO_RIGHT) {
                 getLineLeft(lineNo)
