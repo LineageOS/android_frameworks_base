@@ -16,6 +16,7 @@ java_library {
     srcs: ["java/**/*.java"],
     visibility: [
         "//frameworks/base/services",
+        "//frameworks/base/services/tests/mockingservicestests",
     ],
     libs: [
         "services.core",
