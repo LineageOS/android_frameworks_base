@@ -2776,6 +2776,16 @@ public class VoiceInteractionManagerService extends SystemService {
             final int userId = UserHandle.getUserId(uid);
             enforceCrossUserPermission(userId, "getReadScreenContextRequestState");
 
+            // TODO(b/483764744): Update this check once Wear support is added
+            // TODO(b/483765004): Update this check once Auto support is added
+            if (mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+                    || mContext.getPackageManager()
+                            .hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                    || mContext.getPackageManager()
+                            .hasSystemFeature(PackageManager.FEATURE_WATCH)) {
+                return READ_SCREEN_CONTEXT_REQUEST_STATE_UNREQUESTABLE;
+            }
+
             String roleHolder = getAssistantRoleHolderForUser(userId);
             if (roleHolder == null) {
                 if (DEBUG) {
