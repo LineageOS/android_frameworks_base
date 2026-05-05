@@ -158,7 +158,7 @@ class Parser:
                     raise RuntimeError(f'Unexpected token after ID {id_val}: {next_kind}')
             else:
                 raise RuntimeError(f'Unexpected token at top level: {kind} ({value})')
-        return self._finalize(result)
+        return result
 
     def _peek(self):
         if self.pos < len(self.tokens):
@@ -171,28 +171,6 @@ class Parser:
             raise RuntimeError(f'Expected {expected_kind}, got {kind} ({value}) at token {self.pos}')
         self.pos += 1
         return value
-
-    def _finalize(self, data):
-        """Recursively convert internal objects to simple OrderedDicts/lists if needed."""
-        if isinstance(data, Module):
-            finalized = Module(data.module_type)
-            for k, v in data.items():
-                finalized[k] = self._finalize(v)
-            return finalized
-        if isinstance(data, (dict, OrderedDict)):
-            return OrderedDict([(k, self._finalize(v)) for k, v in data.items()])
-        if isinstance(data, list):
-            return [self._finalize(v) for v in data]
-        if isinstance(data, Variable):
-            data.value = self._finalize(data.value)
-            return data
-        if isinstance(data, VariableAppend):
-            data.value = self._finalize(data.value)
-            return data
-        if isinstance(data, Addition):
-            data.operands = [self._finalize(o) for o in data.operands]
-            return data
-        return data
 
     def _parse_expression(self):
         left = self._parse_primary()
