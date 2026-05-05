@@ -56,7 +56,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
         tapl.enableBlockTimeout(true)
 
-        tapl.goHome()
+        device.pressHome()
         SplitScreenUtils.createShortcutOnHotseatIfNotExist(tapl, secondaryApp.appName)
         primaryApp.launchViaIntent(wmHelper)
     }
