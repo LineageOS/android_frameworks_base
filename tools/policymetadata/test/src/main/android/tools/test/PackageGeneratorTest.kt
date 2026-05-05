@@ -55,6 +55,7 @@ class PackageGeneratorTest {
                         /* requiredPermission= */ null,
                         /* requiredCrossUserPermission= */ null,
                         /* allowedDpcTypes= */ Set.of(),
+                        /* featureFlag= */ null,
                         /* resolutionMechanism= */ null
                     ));
                 """,
@@ -82,6 +83,7 @@ class PackageGeneratorTest {
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null,
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.NotCoexistable()
                   ));
                 """,

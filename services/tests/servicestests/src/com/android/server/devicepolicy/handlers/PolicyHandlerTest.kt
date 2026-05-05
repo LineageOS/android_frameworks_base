@@ -127,6 +127,7 @@ open class PolicyHandlerTest {
         mock<PolicyHandler.Delegate> {
             on { getDpcType(any()) } doReturn NOT_A_DPC
             on { getPermissionChecker() } doReturn permissionChecker
+            on { isFeatureFlagEnabled(any()) } doReturn true
         }
 
     private val intCallCheckingHandler =
@@ -148,6 +149,68 @@ open class PolicyHandlerTest {
         definition: PolicyDefinition<Int> = EnumPolicy.definition,
         delegate: PolicyHandler.Delegate = this.mockDelegate,
     ) = PolicyHandler<Int>(key, metadata, definition, delegate)
+
+    @Test
+    fun setPolicyUnchecked_policyDisabledByFlag_throwsException() {
+        val metadata = EnumPolicy.metadata.copy(featureFlag = "disabledFlag")
+        val handler = createHandler(metadata = metadata)
+        mockDelegate.stub { on { isFeatureFlagEnabled("disabledFlag") } doReturn false }
+
+        assertFailsWith<UnsupportedOperationException> {
+            handler.setPolicyUnchecked(anyCaller, anyScope, EnumPolicy.anyTransportValue)
+        }
+    }
+
+    @Test
+    fun setPolicyUnchecked_flagIsNull_shouldNotCheckFlag() {
+        val metadata = EnumPolicy.metadata.copy(featureFlag = null)
+        val handler = createHandler(metadata = metadata)
+
+        handler.setPolicyUnchecked(anyCaller, anyScope, EnumPolicy.anyTransportValue)
+
+        verify(mockDelegate, never()).isFeatureFlagEnabled(any())
+    }
+
+    @Test
+    fun getPolicyUnchecked_policyDisabledByFlag_throwsException() {
+        val metadata = EnumPolicy.metadata.copy(featureFlag = "disabledFlag")
+        val handler = createHandler(metadata = metadata)
+        mockDelegate.stub { on { isFeatureFlagEnabled("disabledFlag") } doReturn false }
+
+        assertFailsWith<UnsupportedOperationException> {
+            handler.getPolicyUnchecked(anyCaller, anyScope)
+        }
+    }
+
+    @Test
+    fun getResolvedPerUserPolicyUnchecked_policyDisabledByFlag_throwsException() {
+        val metadata =
+            EnumPolicy.metadata.copy(
+                featureFlag = "disabledFlag",
+                affectedResource = RESOURCE_PER_USER,
+            )
+        val handler = createHandler(metadata = metadata)
+        mockDelegate.stub { on { isFeatureFlagEnabled("disabledFlag") } doReturn false }
+
+        assertFailsWith<UnsupportedOperationException> {
+            handler.getResolvedPerUserPolicyUnchecked(anyUid)
+        }
+    }
+
+    @Test
+    fun getResolvedDeviceWidePolicyUnchecked_policyDisabledByFlag_throwsException() {
+        val metadata =
+            EnumPolicy.metadata.copy(
+                featureFlag = "disabledFlag",
+                affectedResource = RESOURCE_DEVICE_WIDE,
+            )
+        val handler = createHandler(metadata = metadata)
+        mockDelegate.stub { on { isFeatureFlagEnabled("disabledFlag") } doReturn false }
+
+        assertFailsWith<UnsupportedOperationException> {
+            handler.getResolvedDeviceWidePolicyUnchecked()
+        }
+    }
 
     @Test
     fun setPolicyUnchecked_shouldCallMethodsInOrder() {
@@ -379,6 +442,7 @@ open class PolicyHandlerTest {
                 /* requiredPermission= */ null,
                 /* requiredCrossUserPermission= */ "testCrossUserPermission",
                 /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
                 /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
                 /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
             )
@@ -405,6 +469,7 @@ open class PolicyHandlerTest {
                 /* requiredPermission= */ "thePermission",
                 /* requiredCrossUserPermission= */ null,
                 /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
                 /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
                 /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
             )
@@ -813,6 +878,7 @@ open class PolicyHandlerTest {
                 /* requiredPermission= */ null,
                 /* requiredCrossUserPermission= */ "testCrossUserPermission",
                 /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
                 /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
                 /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
             )
@@ -841,6 +907,7 @@ open class PolicyHandlerTest {
                 /* requiredPermission= */ null,
                 /* requiredCrossUserPermission= */ "testCrossUserPermission",
                 /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
                 /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
                 /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
             )

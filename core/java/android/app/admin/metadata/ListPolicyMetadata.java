@@ -39,7 +39,8 @@ public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
             @NonNull PolicyMetadata<T> elementMetadata,
             @Nullable ResolutionMechanismMetadata<List<T>> resolutionMechanism,
             boolean emptyListAllowed,
-            int maxListLength) {
+            int maxListLength,
+            @Nullable String featureFlag) {
         super(
                 id,
                 elementMetadata.getAllowedScopes(),
@@ -47,6 +48,7 @@ public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
                 elementMetadata.getRequiredPermission(),
                 elementMetadata.getRequiredCrossUserPermission(),
                 elementMetadata.getAllowedDpcTypes(),
+                featureFlag,
                 resolutionMechanism);
 
         mElementMetadata = elementMetadata;

@@ -37,6 +37,7 @@ public class EnumPolicyMetadata extends PolicyMetadata<Integer> {
             @Nullable String requiredPermission,
             @Nullable String requiredCrossUserPermission,
             @NonNull Set<Integer> allowedDpcTypes,
+            @Nullable String featureFlag,
             @Nullable ResolutionMechanismMetadata resolutionMechanism,
             @NonNull Set<Integer> allowedValues) {
         super(
@@ -46,6 +47,7 @@ public class EnumPolicyMetadata extends PolicyMetadata<Integer> {
                 requiredPermission,
                 requiredCrossUserPermission,
                 allowedDpcTypes,
+                featureFlag,
                 resolutionMechanism);
         mAllowedValues = allowedValues;
     }

@@ -34,7 +34,8 @@ public class BooleanPolicyMetadata extends PolicyMetadata<Boolean> {
             int affectedResource,
             @Nullable String requiredPermission,
             @Nullable String requiredCrossUserPermission,
-            @NonNull Set<Integer> allowedDpcTypes) {
+            @NonNull Set<Integer> allowedDpcTypes,
+            @Nullable String featureFlag) {
         super(
                 id,
                 allowedScopes,
@@ -42,6 +43,7 @@ public class BooleanPolicyMetadata extends PolicyMetadata<Boolean> {
                 requiredPermission,
                 requiredCrossUserPermission,
                 allowedDpcTypes,
+                featureFlag,
                 null);
     }
 }

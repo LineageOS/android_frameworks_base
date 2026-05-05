@@ -176,6 +176,7 @@ public class PolicyHandler<T> {
             @NonNull CallerIdentity caller,
             @PolicyScope int scope,
             @Nullable PolicyValueTransport transportValue) {
+        validateFlag();
         validateScope(scope);
 
         T value = convertValue(transportValue);
@@ -193,6 +194,7 @@ public class PolicyHandler<T> {
      */
     public @Nullable PolicyValueTransport getPolicyUnchecked(
             @NonNull CallerIdentity caller, @PolicyScope int scope) {
+        validateFlag();
         validateScope(scope);
 
         T value = getPolicyValue(caller, scope);
@@ -207,6 +209,7 @@ public class PolicyHandler<T> {
 
     /** Retrieves the effective value of the per-user policy. Does not check permissions. */
     public PolicyValueTransport getResolvedPerUserPolicyUnchecked(int userId) {
+        validateFlag();
         if (getPolicyMetadata().getAffectedResource() != RESOURCE_PER_USER) {
             throw new IllegalArgumentException(
                     "Policy "
@@ -224,6 +227,7 @@ public class PolicyHandler<T> {
 
     /** Retrieves the effective value of the device-wide policy. Does not check permissions. */
     public PolicyValueTransport getResolvedDeviceWidePolicyUnchecked() {
+        validateFlag();
         if (getPolicyMetadata().getAffectedResource() != RESOURCE_DEVICE_WIDE) {
             throw new IllegalArgumentException(
                     "Policy "
@@ -232,6 +236,14 @@ public class PolicyHandler<T> {
         }
 
         return convertValue(getResolvedDeviceWidePolicyValue());
+    }
+
+    private void validateFlag() {
+        String flag = getPolicyMetadata().getFeatureFlag();
+        if (flag != null && !getDelegate().isFeatureFlagEnabled(flag)) {
+            throw new UnsupportedOperationException(
+                    "Policy " + getKey().getId() + " is disabled by feature flag.");
+        }
     }
 
     /**
@@ -484,6 +496,9 @@ public class PolicyHandler<T> {
 
     /** Helper class that provides access to helper methods used while processing policies. */
     public interface Delegate {
+        /** Returns if the given feature flag is enabled. */
+        boolean isFeatureFlagEnabled(String flag);
+
         /** Returns the DPC type of the given caller. */
         @DpcType
         int getDpcType(@NonNull CallerIdentity caller);
