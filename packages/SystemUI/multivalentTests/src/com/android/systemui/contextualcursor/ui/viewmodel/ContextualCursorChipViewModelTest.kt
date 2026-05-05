@@ -16,12 +16,15 @@
 
 package com.android.systemui.contextualcursor.ui.viewmodel
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor
@@ -51,6 +54,7 @@ class ContextualCursorChipViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
     fun chip_interactorAbsent_isHidden() =
         kosmos.runTest {
             val underTestAbsent =
@@ -61,6 +65,7 @@ class ContextualCursorChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
     fun chip_interactorPresent_statusIconNull_isHidden() =
         kosmos.runTest {
             fakeInteractor.statusIcon = null
@@ -70,6 +75,7 @@ class ContextualCursorChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
     fun chip_interactorPresent_statusIconNonNull_isLaunchChip() =
         kosmos.runTest {
             val icon = Icon.Resource(resId = 123, contentDescription = null)
@@ -82,6 +88,7 @@ class ContextualCursorChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
     fun chip_click_callsOnUserTrigger() =
         kosmos.runTest {
             val icon = Icon.Resource(resId = 123, contentDescription = null)
@@ -93,6 +100,17 @@ class ContextualCursorChipViewModelTest : SysuiTestCase() {
             assertThat(fakeInteractor.userTriggerCalled).isTrue()
             assertThat(fakeInteractor.triggeredEntryPoint).isEqualTo(EntryPointType.STATUS_BAR_ICON)
             assertThat(fakeInteractor.triggeredDisplayId).isEqualTo(Display.DEFAULT_DISPLAY)
+        }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
+    fun chip_flagDisabled_isHidden() =
+        kosmos.runTest {
+            val icon = Icon.Resource(resId = 123, contentDescription = null)
+            fakeInteractor.statusIcon = StatusIconState(isSelected = false, icon = icon)
+
+            assertThat(underTest.chip)
+                .isEqualTo(QuickActionChipModel.Hidden(QuickActionChipId.ContextualCursor))
         }
 
     class FakeContextualCursorInteractor : ContextualCursorInteractor {

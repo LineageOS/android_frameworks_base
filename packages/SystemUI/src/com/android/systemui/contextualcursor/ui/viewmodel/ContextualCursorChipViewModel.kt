@@ -18,6 +18,7 @@ package com.android.systemui.contextualcursor.ui.viewmodel
 
 import android.view.Display
 import androidx.compose.runtime.getValue
+import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.EntryPointType
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.StatusIconState
@@ -38,8 +39,11 @@ constructor(private val optionalContextualCursorInteractor: Optional<ContextualC
 
     override val chip: QuickActionChipModel
         get() =
-            optionalContextualCursorInteractor.getOrNull()?.statusIcon?.toChipModel()
-                ?: QuickActionChipModel.Hidden(QuickActionChipId.ContextualCursor)
+            if (enableContextualCursorDesktopEntrypoints()) {
+                optionalContextualCursorInteractor.getOrNull()?.statusIcon?.toChipModel()
+            } else {
+                null
+            } ?: QuickActionChipModel.Hidden(QuickActionChipId.ContextualCursor)
 
     private fun StatusIconState.toChipModel() =
         QuickActionChipModel.LaunchChip(
