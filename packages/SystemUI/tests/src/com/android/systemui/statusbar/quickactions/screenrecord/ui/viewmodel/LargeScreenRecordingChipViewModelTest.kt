@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 
+import android.media.projection.StopReason
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -44,6 +45,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -117,5 +119,20 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
             assertThat((timerContent.chronometer as Chronometer.Running).eventTime)
                 .isEqualTo(EventTime.ElapsedRealtime(1000L))
             assertThat(popupChip.icons).isNotEmpty()
+        }
+
+    @Test
+    fun chip_startedState_iconClick_stopsRecording() =
+        testScope.runTest {
+            underTest.activateIn(testScope)
+
+            statusFlow.value =
+                ScreenRecordingStatus.Started(parameters = screenRecordingParameters())
+            runCurrent()
+
+            val popupChip = underTest.chip as QuickActionChipModel.PopupChip
+            popupChip.icons.first().onClick?.invoke()
+
+            verify(interactor).stopRecording(StopReason.STOP_PRIVACY_CHIP)
         }
 }
