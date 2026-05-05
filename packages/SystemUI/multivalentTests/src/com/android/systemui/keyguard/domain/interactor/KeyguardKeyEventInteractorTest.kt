@@ -202,6 +202,16 @@ class KeyguardKeyEventInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_PRESS_ANY_KEY_TO_ACCESS_BOUNCER)
+    fun dispatchKeyEvent_tabActionUp_doesNothing() {
+        powerInteractor.setAwakeForTest()
+        whenever(statusBarStateController.state).thenReturn(StatusBarState.SHADE_LOCKED)
+
+        verifyActionsDoNothing(KeyEvent.KEYCODE_TAB)
+        verifyActionsDoNothing(KeyEvent.KEYCODE_VOLUME_UP)
+    }
+
+    @Test
     fun dispatchKeyEventPreIme_back_keyguard_onBackRequested() {
         whenever(statusBarStateController.state).thenReturn(StatusBarState.KEYGUARD)
         whenever(statusBarKeyguardViewManager.dispatchBackKeyEventPreIme()).thenReturn(true)
