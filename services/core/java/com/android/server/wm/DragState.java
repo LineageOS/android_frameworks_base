@@ -160,8 +160,6 @@ class DragState {
 
     final SurfaceControl.Transaction mTransaction;
 
-    private final Rect mTmpClipRect = new Rect();
-
     /**
      * Whether we are finishing this drag and drop. This starts with {@code false}, and is set to
      * {@code true} when {@link #closeLocked()} is called.
@@ -208,17 +206,9 @@ class DragState {
             return;
         }
 
-        // Crop the input surface to the display size.
-        mTmpClipRect.set(0, 0, mDisplaySize.x, mDisplaySize.y);
-
-        // Make trusted overlay to not block any touches while D&D ongoing and allowing
-        // touches to pass through to windows underneath. This allows user to interact with the
-        // UI to navigate while dragging.
-        h.setTrustedOverlay(mTransaction, mInputSurface, true);
         mTransaction.show(mInputSurface)
                 .setInputWindowInfo(mInputSurface, h)
                 .setLayer(mInputSurface, Integer.MAX_VALUE)
-                .setCrop(mInputSurface, mTmpClipRect)
                 .apply();
     }
 
