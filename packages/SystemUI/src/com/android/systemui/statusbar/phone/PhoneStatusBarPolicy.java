@@ -29,6 +29,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.media.AudioManager;
 import android.os.Handler;
@@ -156,11 +157,13 @@ public class PhoneStatusBarPolicy
     private final RingerModeTracker mRingerModeTracker;
     private final PrivacyLogger mPrivacyLogger;
     private final ZenModeInteractor mZenModeInteractor;
+    private final PackageManager mPackageManager;
 
     private boolean mZenVisible;
     private boolean mVibrateVisible;
     private boolean mMuteVisible;
     private boolean mCurrentUserSetup;
+    private boolean mHasCallingFeature;
 
     private boolean mProfileIconVisible = false;
 
@@ -168,7 +171,8 @@ public class PhoneStatusBarPolicy
     private AlarmManager.AlarmClockInfo mNextAlarm;
 
     @Inject
-    public PhoneStatusBarPolicy(StatusBarIconController iconController,
+    public PhoneStatusBarPolicy(PackageManager packageManager,
+            StatusBarIconController iconController,
             CommandQueue commandQueue, BroadcastDispatcher broadcastDispatcher,
             @Main Executor mainExecutor, @UiBackground Executor uiBgExecutor, @Main Looper looper,
             @Main Resources resources,
@@ -219,6 +223,7 @@ public class PhoneStatusBarPolicy
         mRingerModeTracker = ringerModeTracker;
         mPrivacyLogger = privacyLogger;
         mZenModeInteractor = zenModeInteractor;
+        mPackageManager = packageManager;
         mJavaAdapter = javaAdapter;
 
         mSlotConnectedDisplay = resources.getString(
@@ -270,6 +275,9 @@ public class PhoneStatusBarPolicy
         mUserTracker.addCallback(mUserSwitchListener, mMainExecutor);
 
         // TTY status
+        mHasCallingFeature =
+            mPackageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING);
+
         updateTTY();
 
         // bluetooth status
@@ -491,7 +499,7 @@ public class PhoneStatusBarPolicy
     }
 
     private final void updateTTY() {
-        if (mTelecomManager == null) {
+        if (mTelecomManager == null || !mHasCallingFeature) {
             updateTTY(TelecomManager.TTY_MODE_OFF);
         } else {
             updateTTY(mTelecomManager.getCurrentTtyMode());
