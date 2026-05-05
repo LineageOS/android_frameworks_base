@@ -107,6 +107,11 @@ interface PowerRepository {
     /** More granular display states, mainly for use in dozing. */
     val dozeScreenState: MutableStateFlow<DozeScreenStateModel>
 
+    /**
+     * Timestamp of the last user touch in uptimeMillis. Sourced from [SystemClock.uptimeMillis].
+     */
+    val lastUserTouchTime: StateFlow<Long>
+
     /** Wakes up the device. */
     fun wakeUp(why: String, @PowerManager.WakeReason wakeReason: Int)
 
@@ -182,6 +187,9 @@ constructor(
 ) : PowerRepository {
 
     override val dozeScreenState = MutableStateFlow(DozeScreenStateModel.UNKNOWN)
+
+    private val _lastUserTouchTime = MutableStateFlow(0L)
+    override val lastUserTouchTime = _lastUserTouchTime.asStateFlow()
 
     override val isInteractive: StateFlow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
@@ -288,19 +296,17 @@ constructor(
 
     @SuppressLint("MissingPermission")
     override fun userTouch(noChangeLights: Boolean) {
+        val now = systemClock.uptimeMillis()
+        _lastUserTouchTime.value = now
         val pmFlags = if (noChangeLights) PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS else 0
         if (Flags.bouncerUiRevamp()) {
             userActivityNotifier.notifyUserActivity(
-                timeOfActivity = systemClock.uptimeMillis(),
+                timeOfActivity = now,
                 event = PowerManager.USER_ACTIVITY_EVENT_TOUCH,
                 flags = pmFlags,
             )
         } else {
-            manager.userActivity(
-                systemClock.uptimeMillis(),
-                PowerManager.USER_ACTIVITY_EVENT_TOUCH,
-                pmFlags,
-            )
+            manager.userActivity(now, PowerManager.USER_ACTIVITY_EVENT_TOUCH, pmFlags)
         }
     }
 
