@@ -50,6 +50,19 @@ interface HierarchyUpdateRequester {
     }
 
     /**
+     * Requests an update to the Shell hierarchy using a transaction. This will be converted
+     * into a TransitionInfo and applied via a synthetic transition.
+     *
+     * This should only be used if there is not an ongoing transition.
+     */
+    fun local(
+        reason: String,
+        updateHierarchyCallback: (affectedContainersOut: MutableList<Container>) -> Unit,
+    ) {
+        throw IllegalStateException("Requesting update before initialization")
+    }
+
+    /**
      * Requests an update to the WindowManager hierarchy. This request will be sent to WM to be
      * applied, and then the container hierarchy will be updated when a new WM Transition is started
      * as a result of the requested changes (if there are any).

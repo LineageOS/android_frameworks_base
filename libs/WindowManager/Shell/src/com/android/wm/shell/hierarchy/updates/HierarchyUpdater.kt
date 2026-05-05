@@ -44,6 +44,8 @@ import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
+import com.android.wm.shell.hierarchy.containers.NULL_SURFACE
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.modes.NULL_SURFACE_TRANSACTION
 import com.android.wm.shell.hierarchy.properties.ActivityContainerProperties
@@ -102,6 +104,11 @@ class HierarchyUpdater(
     // We only use this to calculate the folded state without duplicating DSM logic
     @VisibleForTesting lateinit var foldStateListener: DeviceStateManager.FoldStateListener
 
+    // One-shot callbacks to be run for local transitions when the local transition is observed
+    // (in order to ensure that ordering of changes to the hierarchy with other ongoing transitions)
+    private val oneShotLocalTransitionCallbacks =
+        mutableMapOf<IBinder, (affectedContainersOut: MutableList<Container>) -> Unit>()
+
     init {
         if (Flags.enableShellModes()) {
             shellInit.addInitCallback(this::onInit, this)
@@ -143,6 +150,20 @@ class HierarchyUpdater(
         deviceStateManager.registerCallback(mainExecutor, DeviceStateUpdater())
         val foldSettings = FoldSettingsUpdater(appContext, mainHandler)
         foldSettings.register()
+    }
+
+    /**
+     * Adds a one-shot callback for when the given local transition plays.
+     * This callback is always called before the modes are notified.
+     */
+    fun addOneShotLocalTransitionCallback(
+        transitionToken: IBinder,
+        callback: (affectedContainersOut: MutableList<Container>) -> Unit
+    ) {
+        if (transitionToken in oneShotLocalTransitionCallbacks) {
+            throw IllegalArgumentException("Unexpected pending local transition callback")
+        }
+        oneShotLocalTransitionCallbacks[transitionToken] = callback
     }
 
     /** Common logic for notifying modes, and MUST be called after the hierarchy is updated. */
@@ -255,6 +276,7 @@ class HierarchyUpdater(
     }
 
     fun observeTransition(
+        transitionToken: IBinder,
         plan: AnimationPlan,
         fullInfo: TransitionInfo,
         plannableInfo: TransitionInfo,
@@ -274,6 +296,16 @@ class HierarchyUpdater(
 
         // Update the hierarchy
         updateHierarchyFromTransition(fullInfo)
+
+        // Notify the one-shot callbacks for local transitions if necessary
+        val localTransitionCallback = oneShotLocalTransitionCallbacks.remove(transitionToken)
+        if (localTransitionCallback != null) {
+            val affectedContainers = mutableListOf<Container>()
+            localTransitionCallback.invoke(affectedContainers)
+            for (container in affectedContainers) {
+                plannableInfo.addChange(TransitionInfo.Change(container.token, NULL_SURFACE))
+            }
+        }
 
         // Notify all the modes & states, at this point we are only updating from the transition and
         // should not set any animations in the animation plan, only detaching if necessary
@@ -567,7 +599,7 @@ class HierarchyUpdater(
             startTransaction: SurfaceControl.Transaction,
         ) {
             // Note: the plannableInfo is necessary to add local transition changes
-            observeTransition(plan, fullInfo, plannableInfo, startTransaction)
+            observeTransition(transition, plan, fullInfo, plannableInfo, startTransaction)
         }
 
         override fun getDebugName(): String {
