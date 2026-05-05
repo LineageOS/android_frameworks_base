@@ -91,9 +91,6 @@ class WindowToken extends WindowContainer<WindowState> {
     // Is key dispatching paused for this token?
     boolean paused = false;
 
-    /** Whether this container should be removed when it no longer animates. */
-    boolean mIsExiting;
-
     /** The owner has {@link android.Manifest.permission#MANAGE_APP_TOKENS} */
     final boolean mOwnerCanManageAppTokens;
 
@@ -235,17 +232,17 @@ class WindowToken extends WindowContainer<WindowState> {
             // Defer removing this container until the transition is finished. So the removal can
             // execute after the finish transaction (see Transition#buildFinishTransaction) which
             // may reparent it to original parent.
-            mIsExiting = true;
+            setRemovalRequested(true);
             return;
         }
-        mIsExiting = false;
+        setRemovalRequested(false);
         removeAllWindowsIfPossible();
         removeImmediately();
     }
 
     @Override
     boolean handleCompleteDeferredRemoval() {
-        if (mIsExiting) {
+        if (isRemovalRequested()) {
             removeIfPossible();
         }
         return super.handleCompleteDeferredRemoval();
@@ -776,8 +773,8 @@ class WindowToken extends WindowContainer<WindowState> {
             pw.print("fixedRotationConfig=");
             pw.println(mFixedRotationTransformState.mRotatedOverrideConfiguration);
         }
-        if (mIsExiting) {
-            pw.print(prefix); pw.println("isExiting=true");
+        if (isRemovalRequested()) {
+            pw.print(prefix); pw.println("isRemovalRequested=true");
         }
     }
 

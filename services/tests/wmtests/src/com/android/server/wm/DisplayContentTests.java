@@ -210,7 +210,7 @@ public class DisplayContentTests extends WindowTestsBase {
                 .build();
         final ActivityRecord exitingApp = exitingAppWin.mActivityRecord;
         doReturn(true).when(exitingApp).isExitAnimationRunningSelfOrChild();
-        exitingApp.mIsExiting = true;
+        exitingApp.setRemovalRequested(true);
         // If the activity is animating, its window should not be removed.
         mDisplayContent.handleCompleteDeferredRemoval();
 

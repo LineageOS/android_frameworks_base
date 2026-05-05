@@ -181,12 +181,12 @@ public class WindowTokenTests extends WindowTestsBase {
         spyOn(transitionController);
         doReturn(true).when(transitionController).isPlayingTarget(token);
         window2.removeImmediately();
-        assertTrue(token.mIsExiting);
+        assertTrue(token.isRemovalRequested());
         assertNotNull("Defer removal for playing transition", token.getParent());
 
         doReturn(false).when(transitionController).isPlayingTarget(token);
         token.handleCompleteDeferredRemoval();
-        assertFalse(token.mIsExiting);
+        assertFalse(token.isRemovalRequested());
         // Verify that the token is no-longer attached to its parent
         assertNull(token.getParent());
         // Verify that the token windows are no longer attached to it.

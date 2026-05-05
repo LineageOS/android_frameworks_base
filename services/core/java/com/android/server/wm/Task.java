@@ -3253,7 +3253,8 @@ class Task extends TaskFragment {
      * this activity.
      */
     ActivityRecord getTopVisibleActivity() {
-        return getActivity((r) -> !r.mIsExiting && r.isClientVisible() && r.isVisibleRequested());
+        return getActivity(
+                (r) -> !r.isRemovalRequested() && r.isClientVisible() && r.isVisibleRequested());
     }
 
     ActivityRecord getTopWaitSplashScreenActivity() {

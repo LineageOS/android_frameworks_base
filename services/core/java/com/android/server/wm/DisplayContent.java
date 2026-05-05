@@ -588,9 +588,6 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     private final Configuration mTmpConfiguration = new Configuration();
 
-    /** Remove this display when animation on it has completed. */
-    private boolean mDeferredRemoval;
-
     @NonNull
     final PinnedTaskController mPinnedTaskController;
 
@@ -3841,7 +3838,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
     @Override
     void removeIfPossible() {
         if (shouldDeferRemoval()) {
-            mDeferredRemoval = true;
+            setRemovalRequested(true);
             return;
         }
         removeImmediately();
@@ -3849,7 +3846,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     @Override
     void removeImmediately() {
-        mDeferredRemoval = false;
+        setRemovalRequested(false);
         try {
             if (DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()
                     && mWmService.mDisplayWindowSettings.shouldShowSystemDecorsLocked(this)) {
@@ -3895,7 +3892,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         final boolean stillDeferringRemoval =
                 super.handleCompleteDeferredRemoval() || shouldDeferRemoval();
 
-        if (!stillDeferringRemoval && mDeferredRemoval) {
+        if (!stillDeferringRemoval && isRemovalRequested()) {
             removeImmediately();
             return false;
         }
@@ -4139,7 +4136,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         pw.print("x"); pw.print(mDisplayInfo.smallestNominalAppHeight);
         pw.print("-"); pw.print(mDisplayInfo.largestNominalAppWidth);
         pw.print("x"); pw.println(mDisplayInfo.largestNominalAppHeight);
-        pw.print(subPrefix + "deferred=" + mDeferredRemoval
+        pw.print(subPrefix + "isRemovalRequested=" + isRemovalRequested()
                 + " mLayoutNeeded=" + mLayoutNeeded);
 
         pw.println();
