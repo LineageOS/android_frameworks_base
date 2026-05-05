@@ -154,7 +154,7 @@ status_t NativeInputEventSender::sendMotionEvent(uint32_t seq, const MotionEvent
                                                    event->getDeviceId(), event->getSource(),
                                                    event->getDisplayId(), event->getHmac(),
                                                    event->getAction(), event->getActionButton(),
-                                                   event->getFlags().get(), event->getMetaState(),
+                                                   event->getFlags(), event->getMetaState(),
                                                    event->getButtonState(),
                                                    event->getClassification(),
                                                    event->getTransform(), event->getXPrecision(),
