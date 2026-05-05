@@ -323,3 +323,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "vdm_propagate_device_id_to_attribution_context"
+    namespace: "virtual_devices"
+    description: "Propagate device ID from next attribution source in createContext"
+    bug: "333702183"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
