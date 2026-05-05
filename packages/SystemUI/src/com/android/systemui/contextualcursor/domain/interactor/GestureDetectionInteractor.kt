@@ -50,7 +50,7 @@ constructor(
 ) {
     interface OnShakeGestureListener {
         /** Notifies that a shake gesture has been detected. */
-        fun onShakeGestureDetected(displayId: Int)
+        fun onShakeGestureDetected(displayId: Int, x: Float, y: Float)
     }
 
     private val listeners = ConcurrentHashMap.newKeySet<OnShakeGestureListener>()
@@ -148,29 +148,32 @@ constructor(
                     }
                     // Detect whether a shaking event occurred in the window.
                     .map { state ->
-                        val (displayId, duration) =
+                        val (lastPosition, duration) =
                             timeSource.measureTimedValue {
                                 val positions = state.recentPositions
-                                if (isCursorShaking(positions)) positions.last().pos.displayId
-                                else null
+                                if (isCursorShaking(positions)) positions.last().pos else null
                             }
                         Log.d(TAG, "Latency: detection time: $duration")
-                        displayId
+                        lastPosition
                     }
                     // De-duplicate states.
                     .distinctUntilChanged()
                     // Skip the state change if a cooldown is still in effect after the last shake,
                     // otherwise notify listeners.
-                    .scan(CooldownState(0L, false)) { state, displayId ->
+                    .scan(CooldownState(0L, false)) { state, lastPosition ->
                         val currentTime = systemClock.currentTimeMillis()
-                        if (displayId != null && currentTime - state.lastShakeTime >= COOLDOWN_MS) {
-                            CooldownState(currentTime, true, displayId)
+                        if (
+                            lastPosition != null && currentTime - state.lastShakeTime >= COOLDOWN_MS
+                        ) {
+                            CooldownState(currentTime, true, lastPosition)
                         } else {
-                            CooldownState(state.lastShakeTime, false, state.displayId)
+                            CooldownState(state.lastShakeTime, false, state.lastPosition)
                         }
                     }
                     .filter { it.isShaking }
-                    .collect { notifyListeners(it.displayId) }
+                    .collect { state ->
+                        state.lastPosition?.let { notifyListeners(it.displayId, it.x, it.y) }
+                    }
             }
     }
 
@@ -179,8 +182,8 @@ constructor(
         detectionJob = null
     }
 
-    private fun notifyListeners(displayId: Int) {
-        listeners.forEach { it.onShakeGestureDetected(displayId) }
+    private fun notifyListeners(displayId: Int, x: Float, y: Float) {
+        listeners.forEach { it.onShakeGestureDetected(displayId, x, y) }
     }
 
     // Compute kinematics between a new position and the previous one.
@@ -334,7 +337,7 @@ constructor(
     private data class CooldownState(
         val lastShakeTime: Long,
         val isShaking: Boolean,
-        val displayId: Int = android.view.Display.DEFAULT_DISPLAY,
+        val lastPosition: CursorPosition? = null,
     )
 
     // TODO b/484184229 - Create flags for trigger parameters.

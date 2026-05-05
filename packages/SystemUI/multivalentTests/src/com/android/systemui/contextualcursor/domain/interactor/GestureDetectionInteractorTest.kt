@@ -53,6 +53,7 @@ import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -156,7 +157,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     fun isShakeGestureDetected_initialStateIsFalse() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
     // Negative case: still cursor.
@@ -165,7 +166,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsStill)
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
     // Negative case: small movements.
@@ -174,7 +175,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsSmall)
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
     // Positive case: simple shaking pattern.
@@ -183,7 +184,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsSimple)
-            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
         }
 
     // Positive case: pencil scribble pattern.
@@ -192,7 +193,27 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsScribble)
-            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
+        }
+
+    @Test
+    fun isShakeGestureDetected_reportsCorrectPosition() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+            val x = 10f
+            val y = 20f
+            val points =
+                listOf(
+                    Pair(0f, 0f), // T=0
+                    Pair(100f, 100f), // T=10
+                    Pair(0f, 0f), // T=20, Turn 1
+                    Pair(100f, 100f), // T=30, Turn 2
+                    Pair(x, y), // T=40, Turn 3 -> Trigger!
+                )
+
+            simulateCursorMovement(points)
+
+            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), eq(x), eq(y))
         }
 
     @Test
@@ -204,7 +225,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
 
             simulateCursorMovement(pointsSimple, displayId = secondaryDisplayId)
 
-            verify(mockListener).onShakeGestureDetected(secondaryDisplayId)
+            verify(mockListener).onShakeGestureDetected(eq(secondaryDisplayId), any(), any())
         }
 
     // Negative case: pattern similar to positive simple shaking case, except it's too slow.
@@ -213,7 +234,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
             simulateCursorMovement(pointsSimple, timeStepMs = 300)
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
     // Once a trigger is detected, there is a cooldown before detection starts again.
@@ -225,26 +246,26 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // First shake: Should be detected
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
             clearInvocations(mockListener)
 
             // Make a non-shake move
             systemClock.advanceTime(10)
             newCursorPosition(200f, 200f)
 
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
             // Second shake: Advance time by less than COOLDOWN_MS, shake not detected.
             systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS / 2)
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
             // Third shake attempt: Should be detected as cooldown has passed
             systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS * 2)
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
         }
 
     // After a long idle period, initial movement should be ignored for WINDOW_SIZE_MS.
@@ -268,13 +289,13 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // This shake happens within [70100, 70160], which is < 70400
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
             // Movement after ignore window
             systemClock.advanceTime(500) // Now T = 70160 + 10 + 500 = 70670 > 70400
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
         }
 
     @Test
@@ -288,7 +309,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // ACTION_MOVE (drag) shaking
             simulateCursorMovement(pointsSimple, action = MotionEvent.ACTION_MOVE)
 
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
     @Test
@@ -303,13 +324,13 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             systemClock.advanceTime(100)
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener, never()).onShakeGestureDetected(any())
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
             // Movement after 300ms
             systemClock.advanceTime(300)
             simulateCursorMovement(pointsSimple)
 
-            verify(mockListener).onShakeGestureDetected(Display.DEFAULT_DISPLAY)
+            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
         }
 
     private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =

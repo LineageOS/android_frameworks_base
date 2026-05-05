@@ -277,7 +277,7 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
         )
 
         verify(contextualCursorInteractor)
-            .onUserTrigger(eq(EntryPointType.KEYBOARD_SHORTCUT), any())
+            .onUserTrigger(eq(EntryPointType.KEYBOARD_SHORTCUT), any(), any(), any())
     }
 
     @Test
