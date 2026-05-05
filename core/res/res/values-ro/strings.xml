@@ -290,6 +290,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Raport de eroare"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Feedback"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Încheie sesiunea"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Instantaneu"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Standby"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Raport de eroare"</string>
@@ -659,7 +661,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Permite aplicației să interacționeze cu alte aplicații prin interfața loopback"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"forțează folosirea interfeței loopback"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Îi permite aplicației să interacționeze cu alte aplicații prin interfața loopback, fără a necesita ca aplicația cealaltă să aibă permisiuni loopback"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"stabilește poziția dispozitivelor din apropiere"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"să stabilească poziția dispozitivelor din apropiere"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Permite-i aplicației să stabilească poziția relativă dintre dispozitivele din apropiere"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informații despre serviciul de plăți NFC preferat"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permite aplicației să obțină informații despre serviciul de plăți NFC preferat, de exemplu, identificatorii de aplicație înregistrați și destinația traseului."</string>
@@ -707,6 +709,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Permite aplicației să acceseze datele XR în fundal."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"să înregistreze tastele"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Permite aplicației să înregistreze tastele înainte ca sistemul să poată procesa comenzile rapide și acțiunile de sistem."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"citește fusul orar de acasă"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Permite aplicației să citească fusul orar de acasă."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Folosește sistemele biometrice"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Folosește sistemele biometrice sau blocarea ecranului"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Confirmă-ți identitatea"</string>
@@ -1095,8 +1099,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Corect!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Încearcă din nou"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Încearcă din nou"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Dă clic sau glisează pentru a debloca"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Apasă Enter pentru a debloca."</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Apasă orice tastă pentru a debloca"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Deblochează pentru toate funcțiile și datele"</string>

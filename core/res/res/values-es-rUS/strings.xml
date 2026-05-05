@@ -290,6 +290,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Informe de errores"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Comentarios"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Finalizar sesión"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Captura de pantalla"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"En espera"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Informe de errores"</string>
@@ -643,23 +645,23 @@
     <string name="permdesc_bluetooth" product="tablet" msgid="3053222571491402635">"Permite que la aplicación vea la configuración de Bluetooth de la tablet y que cree y acepte conexiones con los dispositivos vinculados."</string>
     <string name="permdesc_bluetooth" product="tv" msgid="8851534496561034998">"Permite que la app vea la configuración de Bluetooth del dispositivo Android TV, así como que cree y acepte conexiones con los dispositivos vinculados."</string>
     <string name="permdesc_bluetooth" product="default" msgid="2779606714091276746">"Permite que la aplicación vea la configuración de Bluetooth del dispositivo y que cree y acepte conexiones con los dispositivos vinculados."</string>
-    <string name="permlab_bluetooth_scan" msgid="5402587142833124594">"Descubrir y vincular disp. Bluetooth cercanos"</string>
+    <string name="permlab_bluetooth_scan" msgid="5402587142833124594">"descubrir y vincular dispositivos Bluetooth cercanos"</string>
     <string name="permdesc_bluetooth_scan" product="default" msgid="6540723536925289276">"Permite que la app descubra dispositivos Bluetooth cercanos y se conecte a ellos"</string>
-    <string name="permlab_bluetooth_connect" msgid="6657463246355003528">"Conectarse a dispositivos Bluetooth vinculados"</string>
+    <string name="permlab_bluetooth_connect" msgid="6657463246355003528">"conectarse a dispositivos Bluetooth vinculados"</string>
     <string name="permdesc_bluetooth_connect" product="default" msgid="4546016548795544617">"Permite que la app se conecte a dispositivos Bluetooth vinculados"</string>
-    <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"Mostrar anuncios a dispositivos Bluetooth cercanos"</string>
+    <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"ser visible para dispositivos Bluetooth cercanos"</string>
     <string name="permdesc_bluetooth_advertise" product="default" msgid="6085174451034210183">"Permite que la app muestre anuncios a dispositivos Bluetooth cercanos"</string>
-    <string name="permlab_uwb_ranging" msgid="8141915781475770665">"Definir posición entre dispositivos de banda ultraancha"</string>
+    <string name="permlab_uwb_ranging" msgid="8141915781475770665">"definir posición entre dispositivos de banda ultraancha"</string>
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Permite que la app determine la posición relativa con dispositivos Ultra Wideband cercanos"</string>
-    <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"Interactuar con dispositivos Wi-Fi cercanos"</string>
+    <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"interactuar con dispositivos Wi-Fi cercanos"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"Permite que la app muestre anuncios, se conecte y determine la posición relativa de los dispositivos Wi-Fi cercanos"</string>
-    <string name="permlab_access_local_network" msgid="3420360767259066877">"Acceder a dispositivos de la red local"</string>
+    <string name="permlab_access_local_network" msgid="3420360767259066877">"acceder a dispositivos de la red local"</string>
     <string name="permdesc_access_local_network" msgid="6364679803386822638">"Permite que la app acceda a dispositivos de la red local"</string>
     <string name="permlab_use_loopback_interface" msgid="8032765172835686213">"uso de interfaz de bucle invertido"</string>
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Permite que la app interactúe con otras a través de la interfaz de bucle invertido"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"forzar uso de la interfaz de bucle invertido"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Permite a la app interactuar con otras a través de una interfaz de bucle invertido sin requerir que estas tengan esos permisos"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"determinar posición relativa entre disp. cercanos"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"definir posición relativa entre dispositivos cercanos"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Permite que la app determine la posición relativa con dispositivos cercanos"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Información sobre servicio de pago NFC preferido"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permite que la app reciba información del servicio de pago NFC preferido, como el servicio de asistencia registrado y el destino de la ruta."</string>
@@ -707,6 +709,10 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Permite que la app acceda a los datos de realidad extendida en segundo plano."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"capturar teclas"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Permite que la app capture las teclas antes de que el sistema pueda procesar sus acciones y combinaciones de teclas."</string>
+    <!-- no translation found for permlab_readHomeTimeZone (3237629359936018181) -->
+    <skip />
+    <!-- no translation found for permdesc_readHomeTimeZone (1617639728302246672) -->
+    <skip />
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Usar datos biométricos"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Usar datos biométricos o bloqueo de pantalla"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Comprueba que eres tú"</string>
@@ -858,11 +864,11 @@
     <string name="permdesc_readMediaAudio" msgid="5299772574434619399">"Permite que la app lea los archivos de audio del almacenamiento compartido."</string>
     <string name="permlab_readMediaVideo" msgid="7768003311260655007">"leer los archivos de video del almacenamiento compartido"</string>
     <string name="permdesc_readMediaVideo" msgid="3846400073770403528">"Permite que la app lea los archivos de video del almacenamiento compartido."</string>
-    <string name="permlab_readMediaImages" msgid="4057590631020986789">"Leer los archivos de imagen del almacenamiento compartido"</string>
+    <string name="permlab_readMediaImages" msgid="4057590631020986789">"leer los archivos de imagen del almacenamiento compartido"</string>
     <string name="permdesc_readMediaImages" msgid="5836219373138469259">"Permite que la app lea los archivos de imagen del almacenamiento compartido."</string>
     <string name="permlab_readMediaDocuments" msgid="5716810755602938263">"leer los archivos de documento del almacenamiento compartido"</string>
     <string name="permdesc_readMediaDocuments" msgid="5665930210237304120">"Permite que la app lea los archivos de documento del almacenamiento compartido."</string>
-    <string name="permlab_readVisualUserSelect" msgid="5516204215354667586">"Leer los archivos de imagen y video que el usuario haya seleccionado del almacenamiento compartido"</string>
+    <string name="permlab_readVisualUserSelect" msgid="5516204215354667586">"leer los archivos de imagen y video que el usuario haya seleccionado del almacenamiento compartido"</string>
     <string name="permdesc_readVisualUserSelect" msgid="8027174717714968217">"Permite que la app lea los archivos de imagen y video que selecciones del almacenamiento compartido."</string>
     <string name="permlab_sdcardWrite" msgid="4863021819671416668">"cambiar o borrar contenido de almacenamiento compartido"</string>
     <string name="permdesc_sdcardWrite" msgid="8376047679331387102">"Editar almacen. compartido"</string>
@@ -1095,8 +1101,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Correcto"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Vuelve a intentarlo."</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Volver a intentarlo"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Haz clic o desliza para desbloquear"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Presiona Intro para desbloquear"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Presiona cualquier tecla para desbloquear"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Desbloquea para acceder a funciones y datos"</string>
@@ -1488,7 +1493,7 @@
     <string name="carrier_app_notification_title" msgid="5815477368072060250">"Nueva SIM insertada"</string>
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Presiona para configurar"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Se cambió tu zona horaria"</string>
-    <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Ahora estás en la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Cambio de horario"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Los relojes se adelantaron <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Los relojes se atrasaron <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>

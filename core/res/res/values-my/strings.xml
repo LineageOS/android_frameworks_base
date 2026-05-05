@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"အမှားရှာပြင် မှတ်တမ်း"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"အကြံပြုချက်"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"စက်ရှင် ပြီးဆုံးပြီ"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"ဖန်သားပြင်ပုံ"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"အသင့်အနေအထား"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"ချွတ်ယွင်းချက်အစီရင်ခံစာ"</string>
@@ -646,7 +648,7 @@
     <string name="permdesc_bluetooth_scan" product="default" msgid="6540723536925289276">"အနီးတစ်ဝိုက်ရှိ ဘလူးတုသ်သုံးစက်များကို ရှာဖွေပြီးတွဲချိတ်ရန် အက်ပ်ကိုခွင့်ပြုမည်"</string>
     <string name="permlab_bluetooth_connect" msgid="6657463246355003528">"တွဲချိတ်ထားသော ဘလူးတုသ်စက်များနှင့် ချိတ်ဆက်ခြင်း"</string>
     <string name="permdesc_bluetooth_connect" product="default" msgid="4546016548795544617">"တွဲချိတ်ထားသော ဘလူးတုသ်သုံးစက်များနှင့် ချိတ်ဆက်ရန် အက်ပ်ကိုခွင့်ပြုမည်"</string>
-    <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"အနီးတစ်ဝိုက်ရှိ ဘလူးတုသ်သုံးစက်များတွင် ကြော်ငြာခြင်း"</string>
+    <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"အနီးရှိ ဘလူးတုသ်များသို့ အချက်ပြထုတ်လွှင့်ခြင်း"</string>
     <string name="permdesc_bluetooth_advertise" product="default" msgid="6085174451034210183">"အနီးတစ်ဝိုက်ရှိ ဘလူးတုသ်သုံးစက်များတွင် ကြော်ငြာရန် အက်ပ်အား ခွင့်ပြုမည်"</string>
     <string name="permlab_uwb_ranging" msgid="8141915781475770665">"အနီးရှိ ‘အလွန်ကျယ်ပြန့်သော လှိုင်းအလျားသုံးစက်များ’ ကြား မှန်းခြေနေရာကို သတ်မှတ်ခြင်း"</string>
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"အနီးရှိ ‘အလွန်ကျယ်ပြန့်သော လှိုင်းအလျားသုံးစက်များ’ ကြား မှန်းခြေနေရာကို သတ်မှတ်ရန် အက်ပ်ကို ခွင့်ပြုမည်"</string>
@@ -658,7 +660,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"အက်ပ်အား နောက်ပြန်ကျော့ခြင်း အင်တာဖေ့စ်မှတစ်ဆင့် အခြားအက်ပ်များနှင့် ပြန်လှန်တုံ့ပြန်ခွင့်ပြုသည်"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"နောက်ပြန်ကျော့အင်တာဖေ့စ် မဖြစ်မနေသုံးခြင်း"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"အခြားအက်ပ်တွင် နောက်ပြန်ကျော့ခွင့်မလိုဘဲ အက်ပ်အား အခြားအက်ပ်နှင့် နောက်ပြန်ကျော့အင်တာဖေ့စ်မှ ပြန်လှန်တုံ့ပြန်ခွင့်ပြုသည်"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"အနီးတစ်ဝိုက်ရှိ စက်များကြား ဆက်စပ်နေရာသတ်မှတ်ခြင်း"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"အနီးရှိ စက်များ၏ တည်နေရာဆက်နွယ်မှုကို ရှာဖွေခြင်း"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"အနီးတစ်ဝိုက်ရှိ စက်များကြား ဆက်စပ်နေရာသတ်မှတ်ရန် အက်ပ်ကိုခွင့်ပြုသည်"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ဦးစားပေး NFC ငွေပေးချေမှုဆိုင်ရာ ဝန်ဆောင်မှု အချက်အလက်များ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"အက်ပ်အား ဦစားပေး NFC ငွေပေးချေမှုဆိုင်ရာ ဝန်ဆောင်မှု အချက်အလက်များဖြစ်သည့် မှတ်ပုံတင်ထားသော အကူအညီများနှင့် သွားလာရာ လမ်းကြောင်းတို့ကို ရယူရန် ခွင့်ပြုသည်။"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"XR ဒေတာကို နောက်ခံတွင်သုံးရန် အက်ပ်အား ခွင့်ပြုသည်။"</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"ကီးများ မှတ်သားခြင်း"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"စနစ်က စနစ်ဖြတ်လမ်းနှင့် လုပ်ဆောင်ချက်များကို မဆောင်ရွက်မီ ကီးများကို အက်ပ်အား မှတ်သားခွင့်ပြုသည်။"</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"နေထိုင်ရာ ဒေသစံတော်ချိန် ဖတ်ခြင်း"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"အက်ပ်အား နေထိုင်ရာ ဒေသစံတော်ချိန်ကို ဖတ်ခွင့်ပြုသည်။"</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"ဇီဝမက်ထရစ်အချက်အလက်များ သုံးခြင်း"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"ဇီဝမက်ထရစ်အချက်အလက်များ (သို့) ဖန်သားပြင်လော့ခ်ချခြင်းကို သုံးခြင်း"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"သင်ဖြစ်ကြောင်း အတည်ပြုပါ"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"မှန်ပါသည်"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"ထပ် စမ်းပါ"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"ထပ် စမ်းပါ"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"ဖွင့်ရန် နှိပ်ပါ (သို့) ပွတ်ဆွဲပါ"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"လော့ခ်ဖွင့်ရန် Enter နှိပ်ပါ"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"လော့ခ်ဖွင့်ရန် ကီးတစ်ခုခု နှိပ်ပါ"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"ဝန်ဆောင်မှုနှင့် ဒေတာအားလုံးသုံးရန် လော့ခ်ဖွင့်ပါ"</string>

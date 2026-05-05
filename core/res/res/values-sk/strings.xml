@@ -291,6 +291,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Hlásenie o chybách"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Spätná väzba"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Ukončiť reláciu"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Snímka obrazovky"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Pohotovostný režim"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Nahlásiť chybu"</string>
@@ -708,6 +710,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Umožňuje aplikácii získať prístup k údajom UR na pozadí."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"zaznamenávať klávesy"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Umožňuje aplikácii zaznamenávať klávesy ešte predtým, ako systém spracuje systémové skratky a akcie."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"čítanie domáceho časového pásma"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Umožňuje aplikácii čítať domáce časové pásmo."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Použiť biometrické údaje"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Použiť biometrické údaje alebo zámku obrazovky"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Potvrďte, že ste to vy"</string>
@@ -1096,8 +1100,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Správne!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Skúsiť znova"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Skúsiť znova"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Odomknite kliknutím alebo potiahnutím"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Odomknete stlačením klávesa Enter"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Odomknite stlačením ľubovoľného klávesa"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Všetky funkcie a dáta získate po odomknutí"</string>
@@ -1489,7 +1492,7 @@
     <string name="carrier_app_notification_title" msgid="5815477368072060250">"Bola vložená nová SIM karta"</string>
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Nastavte ju klepnutím"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Vaše časové pásmo sa zmenilo"</string>
-    <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Teraz ste v oblasti <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Teraz ste v oblasti: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Zmena hodín"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Hodiny boli posunuté dopredu o <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teraz ste v časovom pásme <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)"</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Hodiny boli posunuté dozadu o <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teraz ste v časovom pásme <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)"</string>

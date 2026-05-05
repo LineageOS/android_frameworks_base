@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Հաղորդում վրիպակի մասին"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Կարծիք հայտնել"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Ավարտել աշխատաշրջանը"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Սքրինշոթ"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Սպասման ռեժիմ"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Հաղորդում վրիպակի մասին"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Թույլ է տալիս հավելվածին ֆոնային ռեժիմում օգտագործել XR տվյալները։"</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"պահել ստեղները"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Հավելվածին թույլ է տալիս պահել ստեղները, նախքան համակարգը կմշակի ստեղների համակարգային համադրությունը և համապատասխան գործողությունը։"</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"կարդալ տեղական ժամային գոտու մասին տվյալները"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Թույլ է տալիս հավելվածին կարդալ տան ժամային գոտին։"</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Կենսաչափական համակարգեր"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Օգտագործել կենսաչափական համակարգեր կամ էկրանի կողպում"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Հաստատեք ձեր ինքնությունը"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Ճիշտ է:"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Կրկին փորձեք"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Կրկին փորձեք"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Սեղմեք կամ սահեցրեք՝ ապակողպելու համար"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Սեղմեք Enter՝ ապակողպելու համար"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Սեղմեք որևէ ստեղն՝ ապակողպելու համար"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Ապակողպեք՝ բոլոր գործառ․ ու տվյալների համար"</string>

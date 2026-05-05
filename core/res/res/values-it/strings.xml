@@ -290,6 +290,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Segnalazione di bug"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Feedback"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Termina sessione"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"Screenshot"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Standby"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Segnalazione di bug"</string>
@@ -707,6 +709,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Consente all\'app di accedere ai dati XR in background."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"acquisire i tasti"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Consente all\'app di acquisire i tasti prima che il sistema possa elaborare le scorciatoie e le azioni di sistema."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"leggere il fuso orario di casa"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Consente all\'app di leggere il fuso orario di casa."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Usa la biometria"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Usa la biometria o il blocco schermo"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Verifica la tua identità"</string>
@@ -1095,8 +1099,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Corretta."</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Riprova"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Riprova"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Fai clic o scorri per sbloccare"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Premi Invio per sbloccare"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Premi un tasto qualsiasi per sbloccare"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Sblocca per accedere a funzioni e dati"</string>

@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"របាយការណ៍អំពីបញ្ហា"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"មតិកែលម្អ"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"បញ្ចប់​សម័យ"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"រូបថតអេក្រង់"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"ផ្អាក​ដំណើរការ"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"របាយការណ៍អំពីបញ្ហា"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"អនុញ្ញាតឱ្យកម្មវិធីចូលប្រើទិន្នន័យ XR នៅផ្ទៃខាងក្រោយ។"</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"ថតកូដ"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"អនុញ្ញាតឱ្យកម្មវិធីថតកូដ មុនពេលប្រព័ន្ធអាចដំណើរការសកម្មភាព និងផ្លូវកាត់ប្រព័ន្ធ។"</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"អានល្វែងម៉ោងផ្ទះ"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"អនុញ្ញាតឱ្យកម្មវិធីអានល្វែងម៉ោងផ្ទះ។"</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"ប្រើ​ជីវមាត្រ"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"ប្រើជីវមាត្រ ឬ​ការចាក់សោអេក្រង់"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"ផ្ទៀងផ្ទាត់ថាជាអ្នក"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"ត្រឹមត្រូវ!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"ព្យាយាម​ម្ដង​ទៀត"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"ព្យាយាម​ម្ដង​ទៀត"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"ចុច ឬអូស ដើម្បីដោះសោ"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"ចុច Enter ដើម្បី​ដោះសោ"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"ចុចគ្រាប់ចុចណាក៏បាន ដើម្បីដោះសោ"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"ដោះសោមុខងារ និងទិន្នន័យទាំងអស់"</string>

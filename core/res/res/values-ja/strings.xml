@@ -289,6 +289,8 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"バグレポート"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"フィードバック"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"セッションを終了"</string>
+    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
+    <skip />
     <string name="global_action_screenshot" msgid="2610053466156478564">"画面の保存"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"スタンバイ"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"バグレポート"</string>
@@ -706,6 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"XR データへのバックグラウンドでのアクセスをアプリに許可します。"</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"キーを取得"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"システムがシステム ショートカットと操作を処理する前に、キーを取得することをアプリに許可します。"</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"自宅のタイムゾーンの読み取り"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"自宅のタイムゾーンの読み取りをアプリに許可します。"</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"生体認証の使用"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"生体認証または画面ロックの使用"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"本人確認"</string>
@@ -1094,8 +1098,7 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"一致しました"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"もう一度お試しください"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"もう一度お試しください"</string>
-    <!-- no translation found for lockscreen_click_to_unlock_hint (5512503138583163339) -->
-    <skip />
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"クリックまたはスワイプしてロック解除"</string>
     <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"ロック解除するには Enter キーを押します"</string>
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"いずれかのキーを押してロックを解除"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"すべての機能とデータを利用するにはロック解除"</string>
