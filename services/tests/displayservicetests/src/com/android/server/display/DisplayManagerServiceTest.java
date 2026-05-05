@@ -363,6 +363,11 @@ public class DisplayManagerServiceTest {
                 long getDefaultDisplayDelayTimeout() {
                     return SHORT_DEFAULT_DISPLAY_TIMEOUT_MILLIS;
                 }
+
+                @Override
+                PersistentDataStoreDelegate getPersistentDataStore() {
+                    return createInMemoryPersistentDataStore();
+                }
             };
 
     class BasicInjector extends DisplayManagerService.Injector {
