@@ -29,6 +29,7 @@ import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_ULTRA
 import android.hardware.fingerprint.IUdfpsOverlayControllerCallback
 import android.os.Build
 import android.os.Handler
+import android.os.Looper
 import android.os.RemoteException
 import android.util.Log
 import android.util.RotationUtils
@@ -52,6 +53,7 @@ import com.android.systemui.biometrics.ui.viewmodel.DefaultUdfpsTouchOverlayView
 import com.android.systemui.biometrics.ui.viewmodel.DeviceEntryUdfpsTouchOverlayViewModel
 import com.android.systemui.biometrics.ui.viewmodel.PromptUdfpsTouchOverlayViewModel
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.power.domain.interactor.PowerInteractor
@@ -99,6 +101,7 @@ constructor(
     sceneInteractor: Lazy<LegacySceneInteractor>,
     // TODO: b/505275270 - Use this handler to move UDFPS window ops off the main thread.
     @UdfpsUiThread private val udfpsUiHandler: Handler,
+    @Main private val mainHandler: Handler,
 ) {
     private val currentStateUpdatedToOffAodDozingOrDreaming: Flow<Unit> =
         merge(
@@ -248,12 +251,12 @@ constructor(
                     touchExplorationEnabled = accessibilityManager.isTouchExplorationEnabled
                     overlayTouchListener = TouchExplorationStateChangeListener {
                         if (accessibilityManager.isTouchExplorationEnabled) {
-                            setOnHoverListener { v, event -> onTouch(v, event) }
+                            setOnHoverListener { v, event -> wrapOnTouch(v, event) }
                             setOnTouchListener(null)
                             touchExplorationEnabled = true
                         } else {
                             setOnHoverListener(null)
-                            setOnTouchListener { v, event -> onTouch(v, event) }
+                            setOnTouchListener { v, event -> wrapOnTouch(v, event) }
                             touchExplorationEnabled = false
                         }
                     }
@@ -444,6 +447,28 @@ constructor(
 
         // on the keyguard, make sure we don't rotate if we're going to sleep or not occluded
         return !(keyguardUpdateMonitor.isGoingToSleep || !keyguardStateController.isOccluded)
+    }
+
+    private fun assertIsUdfpsUiThread() {
+        if (UdfpsDedicatedWindowThread.isEnabled) {
+            check(android.os.Looper.myLooper() == udfpsUiHandler.looper) {
+                "Must be called on UdfpsUiThread"
+            }
+        }
+    }
+
+    private fun wrapOnTouch(v: View, event: MotionEvent): Boolean {
+        assertIsUdfpsUiThread()
+        if (UdfpsDedicatedWindowThread.isEnabled) {
+            val copy = MotionEvent.obtain(event)
+            mainHandler.post {
+                onTouch(v, copy)
+                copy.recycle()
+            }
+            return true
+        } else {
+            return onTouch(v, event)
+        }
     }
 }
 

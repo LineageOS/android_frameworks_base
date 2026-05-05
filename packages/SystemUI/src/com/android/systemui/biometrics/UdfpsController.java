@@ -228,6 +228,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
     // TODO: b/505275270 - Use this handler to move UDFPS window ops off the main thread.
     @NonNull
     private final Handler mUdfpsUiHandler;
+    @NonNull private final Handler mMainHandler;
     private final boolean mIgnoreRefreshRate;
     private final KeyguardTransitionInteractor mKeyguardTransitionInteractor;
 
@@ -368,8 +369,9 @@ public class UdfpsController implements DozeReceiver, Dumpable {
                                             mPowerInteractor,
                                             mScope,
                                             mLegacySceneInteractorLazy,
-                                            mUdfpsUiHandler
-                                    )));
+                                            mUdfpsUiHandler,
+                                            mMainHandler
+                    )));
         }
 
         @Override
@@ -828,6 +830,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
         mMsdlPlayer = msdlPlayer;
         mLegacySceneInteractorLazy = sceneInteractorLazy;
         mUdfpsUiHandler = udfpsUiHandler;
+        mMainHandler = mainHandler;
 
         mDumpManager.registerDumpable(TAG, this);
 
