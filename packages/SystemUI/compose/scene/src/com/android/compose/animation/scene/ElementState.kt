@@ -17,6 +17,7 @@
 package com.android.compose.animation.scene
 
 import com.android.compose.animation.scene.Element.State
+import com.android.compose.animation.scene.content.state.SceneTransitionLayoutStateNode
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StlDebugConfig.logElementsVerbose
 import com.android.compose.animation.scene.debug.filterOutElementExclusive
@@ -27,11 +28,11 @@ internal fun elementStateWithInterruption(
     element: Element,
     transitionStates: List<List<TransitionState>>,
 ): TransitionState? {
-    val rootState = layoutImpl.getRootState()
-    val trace = initTrace(element, rootState)
-
+    var trace: StringBuilder? = null
     val state =
         if (Flags.redesignElementState()) {
+            val rootState = layoutImpl.phaseSafeState
+            trace = initTrace(element, rootState)
             elementState(rootState, element.key, element.stateByContent, trace)
         } else {
             elementState(
@@ -66,10 +67,7 @@ private fun handlePotentialInterruption(
     }
 }
 
-private fun initTrace(
-    element: Element,
-    rootState: MutableSceneTransitionLayoutStateImpl,
-): StringBuilder? {
+private fun initTrace(element: Element, rootState: SceneTransitionLayoutStateNode): StringBuilder? {
     if (!logElementsVerbose() || filterOutElementExclusive(element.key)) return null
     return StringBuilder().apply {
         appendLine(
@@ -85,12 +83,11 @@ internal fun elementState(
     layoutImpl: SceneTransitionLayoutImpl,
     element: Element,
 ): TransitionState {
-    val rootState = layoutImpl.getRootState()
-    return elementState(rootState, element.key, element.stateByContent)
+    return elementState(layoutImpl.phaseSafeState, element.key, element.stateByContent)
 }
 
 internal fun elementState(
-    stlState: MutableSceneTransitionLayoutStateImpl,
+    stlState: SceneTransitionLayoutStateNode,
     elementKey: ElementKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder? = null,
@@ -118,13 +115,13 @@ internal fun elementState(
 }
 
 private fun getChildByContent(
-    stlState: MutableSceneTransitionLayoutStateImpl,
+    stlState: SceneTransitionLayoutStateNode,
     content: ContentKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder?,
-): MutableSceneTransitionLayoutStateImpl {
+): SceneTransitionLayoutStateNode {
     val contentToChild =
-        stlState.childrenInContent[content]?.childContentToChild
+        stlState.nestedStateMap[content]
             ?: error("There are no children for $content in \n$stlState.\n$trace")
     val childContent =
         stateByContent.keys.firstOrNull { contentToChild[it] != null }
@@ -133,7 +130,7 @@ private fun getChildByContent(
 }
 
 private fun searchInTransitions(
-    stlState: MutableSceneTransitionLayoutStateImpl,
+    stlState: SceneTransitionLayoutStateNode,
     elementKey: ElementKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder?,
@@ -196,7 +193,7 @@ private fun searchInTransitions(
 }
 
 private fun searchInIdle(
-    stlState: MutableSceneTransitionLayoutStateImpl,
+    stlState: SceneTransitionLayoutStateNode,
     elementKey: ElementKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder?,
@@ -251,7 +248,7 @@ private fun searchInIdle(
 }
 
 private fun searchInCurrentContent(
-    stlState: MutableSceneTransitionLayoutStateImpl,
+    stlState: SceneTransitionLayoutStateNode,
     elementKey: ElementKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder?,

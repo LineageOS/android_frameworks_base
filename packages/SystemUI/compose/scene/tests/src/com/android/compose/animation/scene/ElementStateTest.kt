@@ -18,13 +18,15 @@ package com.android.compose.animation.scene
 
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.collection.MutableScatterMap
-import androidx.collection.MutableScatterSet
+import androidx.collection.ScatterMap
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.animation.scene.content.state.SceneTransitionLayoutStateNode
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.content.state.TransitionState.Idle
 import com.android.compose.animation.scene.content.state.TransitionState.Transition
+import com.android.compose.animation.scene.content.state.toSceneTransitionStateHolder
 import com.android.compose.animation.scene.transformation.Fade
 import com.android.compose.animation.scene.transformation.Transformation
 import com.android.compose.animation.scene.transformation.TransformationMatcher
@@ -957,39 +959,22 @@ class ElementStateTest {
                 )
             }
 
-            var currentChildren = state.childrenInContent
+            val newChildrenInContent =
+                MutableScatterMap<
+                    ContentKey,
+                    ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
+                >()
 
             children.forEach { (parentContent, childContentToChild) ->
-                val parentNode = currentChildren[parentContent] ?: NestedStatesImpl()
-
-                val newStates =
-                    MutableScatterSet<MutableSceneTransitionLayoutStateImpl>().apply {
-                        addAll(parentNode.states)
-                        childContentToChild.forEach { (_, childState) -> add(childState) }
-                    }
-
-                val newChildContentToChild =
-                    MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>().apply {
-                        putAll(parentNode.childContentToChild)
-                        childContentToChild.forEach { (childContent, childState) ->
-                            put(childContent, childState)
-                        }
-                    }
-
-                val newParentNode =
-                    NestedStatesImpl(
-                        states = newStates,
-                        childContentToChild = newChildContentToChild,
-                    )
-
-                currentChildren =
-                    MutableScatterMap<ContentKey, NestedStatesImpl>().apply {
-                        putAll(currentChildren)
-                        put(parentContent, newParentNode)
-                    }
+                val innerMap =
+                    MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>()
+                childContentToChild.forEach { (childContent, childState) ->
+                    innerMap[childContent] = childState
+                }
+                newChildrenInContent[parentContent] = innerMap
             }
 
-            state.childrenInContent = currentChildren
+            state.nestedStateMap = newChildrenInContent
 
             return state
         }
@@ -1000,28 +985,28 @@ class ElementStateTest {
         initialScene: SceneKey = SceneA,
         initialOverlays: Set<OverlayKey> = emptySet(),
         builder: FakeSceneStateBuilder.() -> Unit,
-    ): MutableSceneTransitionLayoutStateImpl {
+    ): SceneTransitionLayoutStateNode {
         val b = FakeSceneStateBuilder(scope, initialScene, initialOverlays)
         b.builder()
-        return b.build()
+        return b.build().toSceneTransitionStateHolder()
     }
 
-    private fun MutableSceneTransitionLayoutStateImpl.elementComposedInContent(
+    private fun SceneTransitionLayoutStateNode.elementComposedInContent(
         vararg contents: ContentKey
     ): Map<ContentKey, Element.State> {
         val stateByContent = mutableMapOf<ContentKey, Element.State>()
 
         fun findPath(
-            currentState: MutableSceneTransitionLayoutStateImpl,
+            currentState: SceneTransitionLayoutStateNode,
             targetContent: ContentKey,
             currentPath: List<ContentKey>,
         ): List<ContentKey>? {
-            currentState.childrenInContent.forEach { parentContent, nestedNode ->
-                if (nestedNode.childContentToChild.containsKey(targetContent)) {
+            currentState.nestedStateMap.forEach { parentContent, childContentToChild ->
+                if (childContentToChild.containsKey(targetContent)) {
                     return currentPath + parentContent + targetContent
                 }
 
-                nestedNode.childContentToChild.forEach { _, childState ->
+                childContentToChild.forEach { _, childState ->
                     val path = findPath(childState, targetContent, currentPath + parentContent)
                     if (path != null) return path
                 }

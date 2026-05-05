@@ -22,9 +22,7 @@ import android.util.Log
 import android.view.ViewRootImpl
 import androidx.annotation.VisibleForTesting
 import androidx.collection.MutableScatterMap
-import androidx.collection.MutableScatterSet
 import androidx.collection.ScatterMap
-import androidx.collection.ScatterSet
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -569,11 +567,19 @@ internal class MutableSceneTransitionLayoutStateImpl(
         }
 
     /**
-     * For each NestedSTL the state is stored under the [ContentKey] it appears in. This makes this
-     * state effectively a tree and therefore represents the full state of this STL including all of
-     * it's NestedSTLs.
+     * From the perspective of the (this) parent this maps the parent content in which the NestedSTL
+     * appears in to its NestedSTL states. The NestedSTL states are organized in a map in itself,
+     * which maps the child's content to its state.
+     *
+     * So effectively to get to a child state you need to know which parent content it appears in
+     * and then know any of the content you look for in the child. e.g.: Lockscreen (parent content)
+     * contains a NestedSTL, and it has two contents: SmallClock and LargeClock. To get the nested
+     * State you query childContentToChild[Lockscreen][SmallClock]. The first map value will be
+     * unique while the inner map value is not unique as it maps all child contents to the same
+     * [MutableSceneTransitionLayoutStateImpl].
      */
-    var childrenInContent: ScatterMap<ContentKey, NestedStatesImpl> by
+    var nestedStateMap:
+        ScatterMap<ContentKey, ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>> by
         mutableStateOf(MutableScatterMap())
 
     /** The transitions that are finished, i.e. for which [finishTransition] was called. */
@@ -965,24 +971,27 @@ internal class MutableSceneTransitionLayoutStateImpl(
         sb.append(", currentOverlays=${currentOverlays.map { it.debugName + ", " }}")
         sb.append(", transitionStates=$transitionStates)")
 
-        childrenInContent.forEach { content, nestedNode ->
+        nestedStateMap.forEach { content, childContentToChild ->
             sb.appendLine()
             sb.append("  ".repeat(depth))
             sb.append("└─ In content: ${content.debugName}")
 
-            nestedNode.states.forEach { state ->
-                sb.appendLine()
-                state.buildStringTree(sb, depth + 2)
-                sb.appendLine()
-                sb.append("  ".repeat(depth + 2))
-                sb.append("Child has content: ")
-                nestedNode.childContentToChild.forEach { key, value ->
-                    if (state === value) {
-                        sb.append(key.debugName)
-                        sb.append(", ")
+            val printedStates = mutableSetOf<MutableSceneTransitionLayoutStateImpl>()
+            childContentToChild.forEach { _, state ->
+                if (printedStates.add(state)) {
+                    sb.appendLine()
+                    state.buildStringTree(sb, depth + 2)
+                    sb.appendLine()
+                    sb.append("  ".repeat(depth + 2))
+                    sb.append("Child has content: ")
+                    childContentToChild.forEach { key, value ->
+                        if (state === value) {
+                            sb.append(key.debugName)
+                            sb.append(", ")
+                        }
                     }
+                    sb.setLength(sb.length - 2)
                 }
-                sb.setLength(sb.length - 2)
             }
         }
     }
@@ -1121,18 +1130,6 @@ internal class HoistedSceneTransitionLayoutStateImpl(
         return "HoistedSceneTransitionLayoutState(delegate=$mutableDelegate)"
     }
 }
-
-internal class NestedStatesImpl(
-    /** A set of all child states (NestedSTLs) */
-    val states: ScatterSet<MutableSceneTransitionLayoutStateImpl> = MutableScatterSet(),
-
-    /**
-     * A map from a *child's* [ContentKey] to the state of the child. This is required such that we
-     * can know which [Content] appears in which nestedSTL without searching all of them.
-     */
-    val childContentToChild: ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl> =
-        MutableScatterMap(),
-)
 
 private const val TAG = "SceneTransitionLayoutState"
 

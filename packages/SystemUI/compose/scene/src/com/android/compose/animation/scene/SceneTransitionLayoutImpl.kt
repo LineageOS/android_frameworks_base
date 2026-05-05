@@ -18,7 +18,7 @@ package com.android.compose.animation.scene
 
 import androidx.annotation.VisibleForTesting
 import androidx.collection.MutableScatterMap
-import androidx.collection.MutableScatterSet
+import androidx.collection.ScatterMap
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.clickable
@@ -29,9 +29,11 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -64,7 +66,9 @@ import com.android.compose.animation.scene.UserActionResult.ShowOverlay.HideCurr
 import com.android.compose.animation.scene.content.Content
 import com.android.compose.animation.scene.content.Overlay
 import com.android.compose.animation.scene.content.Scene
+import com.android.compose.animation.scene.content.state.SceneTransitionLayoutStateNode
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.content.state.toSceneTransitionStateHolder
 import com.android.compose.animation.scene.debug.StateLogger
 import com.android.compose.animation.scene.debug.StlDebugConfig
 import com.android.compose.animation.scene.debug.debugContent
@@ -232,6 +236,28 @@ internal class SceneTransitionLayoutImpl(
     // TODO(b/399825091): Remove this.
     private var scenesToAlwaysCompose: MutableList<Scene>? = null
     private var overlaysToAlwaysCompose: MutableList<Overlay>? = null
+
+    /**
+     * This state is written once during composition of the root [SceneTransitionLayoutImpl]. It
+     * contains the full tree representation of ongoing transitions of this STL including it's
+     * nested STLs.
+     *
+     * Because it is written in the composition phase first, we can guarantee that this is "phase
+     * safe", meaning that it can be read in Layout, and we can be sure that the composition phase
+     * has already seen this state.
+     *
+     * Not doing this can lead to rare bugs because Layout/Draw phase may see a state before
+     * composition did.
+     */
+    private var _phaseSafeState by mutableStateOf<SceneTransitionLayoutStateNode?>(null)
+    var phaseSafeState: SceneTransitionLayoutStateNode
+        get() {
+            return getRootStl()._phaseSafeState
+                ?: error("phaseSafeState was read before being initialized")
+        }
+        private set(value) {
+            _phaseSafeState = value
+        }
 
     private val currentTransitionStatesHolder =
         if (SysUiFlags.stlNoTransitionReadDuringElementComposition()) {
@@ -489,74 +515,60 @@ internal class SceneTransitionLayoutImpl(
         if (!Flags.redesignElementState()) return
         if (ancestors.isEmpty()) return
         val parent = ancestors.last()
-        val currentChildren = parent.layoutImpl.state.childrenInContent
-        val parentNode = currentChildren[parent.inContent] ?: NestedStatesImpl()
+        val currentChildren = parent.layoutImpl.state.nestedStateMap
+        val childContentToChild = currentChildren[parent.inContent] ?: MutableScatterMap()
 
-        val newStates =
-            MutableScatterSet<MutableSceneTransitionLayoutStateImpl>().apply {
-                addAll(parentNode.states)
-                add(state)
-            }
         val newChildContentToChild =
             MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>().apply {
-                putAll(parentNode.childContentToChild)
+                putAll(childContentToChild)
                 put(key, state)
             }
 
-        val newParentNode =
-            NestedStatesImpl(states = newStates, childContentToChild = newChildContentToChild)
-
-        parent.layoutImpl.state.childrenInContent =
-            MutableScatterMap<ContentKey, NestedStatesImpl>().apply {
-                putAll(currentChildren)
-                put(parent.inContent, newParentNode)
-            }
+        parent.layoutImpl.state.nestedStateMap =
+            MutableScatterMap<
+                    ContentKey,
+                    ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
+                >()
+                .apply {
+                    putAll(currentChildren)
+                    put(parent.inContent, newChildContentToChild)
+                }
     }
 
     private fun updateParentAboutRemovedContent(key: ContentKey) {
         if (!Flags.redesignElementState()) return
         if (ancestors.isEmpty()) return
         val parent = ancestors.last()
-        val currentChildren = parent.layoutImpl.state.childrenInContent
-        val parentNode = currentChildren[parent.inContent] ?: return
-        val stateToRemove = parentNode.childContentToChild[key] ?: return
+        val currentChildren = parent.layoutImpl.state.nestedStateMap
+        val childContentToChild = currentChildren[parent.inContent] ?: return
+        childContentToChild[key] ?: return
 
         val newChildContentToChild =
             MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>().apply {
-                putAll(parentNode.childContentToChild)
+                putAll(childContentToChild)
                 remove(key)
             }
 
-        var hasOtherContentForState = false
-        newChildContentToChild.forEach { _, value ->
-            if (value === stateToRemove) {
-                hasOtherContentForState = true
-            }
-        }
-
-        val newStates =
-            MutableScatterSet<MutableSceneTransitionLayoutStateImpl>().apply {
-                addAll(parentNode.states)
-                if (!hasOtherContentForState) {
-                    remove(stateToRemove)
-                }
-            }
-
-        val newParentNode =
-            NestedStatesImpl(states = newStates, childContentToChild = newChildContentToChild)
-
         if (newChildContentToChild.isEmpty()) {
-            parent.layoutImpl.state.childrenInContent =
-                MutableScatterMap<ContentKey, NestedStatesImpl>().apply {
-                    putAll(currentChildren)
-                    remove(parent.inContent)
-                }
+            parent.layoutImpl.state.nestedStateMap =
+                MutableScatterMap<
+                        ContentKey,
+                        ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
+                    >()
+                    .apply {
+                        putAll(currentChildren)
+                        remove(parent.inContent)
+                    }
         } else {
-            parent.layoutImpl.state.childrenInContent =
-                MutableScatterMap<ContentKey, NestedStatesImpl>().apply {
-                    putAll(currentChildren)
-                    put(parent.inContent, newParentNode)
-                }
+            parent.layoutImpl.state.nestedStateMap =
+                MutableScatterMap<
+                        ContentKey,
+                        ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
+                    >()
+                    .apply {
+                        putAll(currentChildren)
+                        put(parent.inContent, newChildContentToChild)
+                    }
         }
     }
 
@@ -564,18 +576,12 @@ internal class SceneTransitionLayoutImpl(
         if (!Flags.redesignElementState()) return
         if (ancestors.isEmpty()) return
         val parent = ancestors.last()
-        val currentChildren = parent.layoutImpl.state.childrenInContent
-        val parentNode = currentChildren[parent.inContent] ?: return
-
-        val newStates =
-            MutableScatterSet<MutableSceneTransitionLayoutStateImpl>().apply {
-                addAll(parentNode.states)
-                remove(state)
-            }
+        val currentChildren = parent.layoutImpl.state.nestedStateMap
+        val childContentToChild = currentChildren[parent.inContent] ?: return
 
         val newChildContentToChild =
             MutableScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>().apply {
-                putAll(parentNode.childContentToChild)
+                putAll(childContentToChild)
             }
 
         val keysToRemove = mutableListOf<ContentKey>()
@@ -586,21 +592,26 @@ internal class SceneTransitionLayoutImpl(
         }
         keysToRemove.forEach { newChildContentToChild.remove(it) }
 
-        val newParentNode =
-            NestedStatesImpl(states = newStates, childContentToChild = newChildContentToChild)
-
         if (newChildContentToChild.isEmpty()) {
-            parent.layoutImpl.state.childrenInContent =
-                MutableScatterMap<ContentKey, NestedStatesImpl>().apply {
-                    putAll(currentChildren)
-                    remove(parent.inContent)
-                }
+            parent.layoutImpl.state.nestedStateMap =
+                MutableScatterMap<
+                        ContentKey,
+                        ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
+                    >()
+                    .apply {
+                        putAll(currentChildren)
+                        remove(parent.inContent)
+                    }
         } else {
-            parent.layoutImpl.state.childrenInContent =
-                MutableScatterMap<ContentKey, NestedStatesImpl>().apply {
-                    putAll(currentChildren)
-                    put(parent.inContent, newParentNode)
-                }
+            parent.layoutImpl.state.nestedStateMap =
+                MutableScatterMap<
+                        ContentKey,
+                        ScatterMap<ContentKey, MutableSceneTransitionLayoutStateImpl>,
+                    >()
+                    .apply {
+                        putAll(currentChildren)
+                        put(parent.inContent, newChildContentToChild)
+                    }
         }
     }
 
@@ -648,9 +659,16 @@ internal class SceneTransitionLayoutImpl(
 
     @Composable
     internal fun Content(modifier: Modifier) {
+        if (Flags.redesignElementState() && isRootStl()) {
+            if (_phaseSafeState == null) {
+                _phaseSafeState = state.toSceneTransitionStateHolder()
+            }
+        }
+
         // Update currentTransitionStatesHolder with the current transitions. This State is read by
         // Modifier.element() during layout and drawing, and we update it here during composition to
         // ensure that composition sees new values of transitionStates before layout and drawing.
+        // TODO(b/507386095): Flag this off
         if (currentTransitionStatesHolder != null) {
             currentTransitionStatesHolder.value = getAllNestedTransitionStates(layoutImpl = this)
         }
@@ -700,6 +718,10 @@ internal class SceneTransitionLayoutImpl(
                 Scenes()
                 Overlays()
             }
+        }
+
+        if (Flags.redesignElementState() && isRootStl()) {
+            _phaseSafeState = state.toSceneTransitionStateHolder()
         }
     }
 
@@ -886,8 +908,12 @@ internal class SceneTransitionLayoutImpl(
 
     @VisibleForTesting internal fun overlaysOrNullForTest(): Map<OverlayKey, Overlay>? = _overlays
 
-    internal fun getRootState(): MutableSceneTransitionLayoutStateImpl {
-        return ancestors.firstOrNull()?.layoutImpl?.state ?: state
+    private fun getRootStl(): SceneTransitionLayoutImpl {
+        return ancestors.firstOrNull()?.layoutImpl ?: this
+    }
+
+    private fun isRootStl(): Boolean {
+        return ancestors.isEmpty()
     }
 }
 
