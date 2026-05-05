@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 
 private const val TAG = "ScreenCaptureTargetDisplayInteractor"
 
@@ -40,16 +41,30 @@ constructor(
     private val focusedDisplayRepository: FocusedDisplayRepository,
     private val displayRepository: DisplayRepository,
 ) {
-    /** The target display where the screen capture UI should be shown. */
+    /**
+     * A reactive stream that identifies the target [Display] where screen capture UI should be
+     * presented.
+     *
+     * This flow determines the "active" display by monitoring two primary signals:
+     * 1. The current cursor position.
+     * 2. The ID of the currently focused display.
+     *
+     * It merges these signals so that the UI can dynamically "follow" the user's attention. For
+     * example, if a user moves their mouse to a secondary monitor, this flow will emit that monitor
+     * as the new target.
+     */
     val targetDisplay: Flow<Display> =
         combine(
-                cursorPositionRepository.cursorPositions
-                    .map { it?.displayId }
+                merge(
+                        cursorPositionRepository.cursorPositions
+                            .map { it?.displayId }
+                            .filterNotNull()
+                            .distinctUntilChanged(),
+                        focusedDisplayRepository.focusedDisplayId,
+                    )
                     .distinctUntilChanged(),
-                focusedDisplayRepository.focusedDisplayId,
                 displayRepository.displays,
-            ) { cursorDisplayId, focusedDisplayId, displays ->
-                val id = cursorDisplayId ?: focusedDisplayId
+            ) { id, displays ->
                 displays.firstOrNull { it.displayId == id }
                     ?: run {
                         Log.w(TAG, "Couldn't find display for id=$id. Falling back to first.")
