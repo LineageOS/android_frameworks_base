@@ -202,9 +202,8 @@ public class OverlayManagerImpl {
                         overlayName, false /* requireSeparator */, true /* requireFilename */);
         Preconditions.checkArgument(
                 checkOverlayNameResult == null,
-                TextUtils.formatSimple(
-                        "Invalid overlayName \"%s\". The check result is %s.",
-                        overlayName, checkOverlayNameResult));
+                "Invalid overlayName \"%s\". The check result is %s.",
+                overlayName, checkOverlayNameResult);
         return overlayName;
     }
 
@@ -212,8 +211,7 @@ public class OverlayManagerImpl {
         Preconditions.checkStringNotEmpty(packageName);
         Preconditions.checkArgument(
                 TextUtils.equals(mContext.getPackageName(), packageName),
-                TextUtils.formatSimple(
-                        "UID %d doesn't own the package %s", Process.myUid(), packageName));
+                "UID %d doesn't own the package %s", Process.myUid(), packageName);
     }
 
     /**

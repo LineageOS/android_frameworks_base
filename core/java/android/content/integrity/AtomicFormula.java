@@ -542,8 +542,8 @@ public abstract class AtomicFormula extends IntegrityFormula {
             super(key);
             checkArgument(
                     key == PRE_INSTALLED || key == STAMP_TRUSTED,
-                    String.format(
-                            "Key %s cannot be used with BooleanAtomicFormula", keyToString(key)));
+                    "Key %s cannot be used with BooleanAtomicFormula",
+                    keyToString(key));
             mValue = null;
         }
 
@@ -559,8 +559,8 @@ public abstract class AtomicFormula extends IntegrityFormula {
             super(key);
             checkArgument(
                     key == PRE_INSTALLED || key == STAMP_TRUSTED,
-                    String.format(
-                            "Key %s cannot be used with BooleanAtomicFormula", keyToString(key)));
+                    "Key %s cannot be used with BooleanAtomicFormula",
+                    keyToString(key));
             mValue = value;
         }
 

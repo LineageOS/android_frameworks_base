@@ -732,7 +732,7 @@ public final class Dataset implements Parcelable {
             if (content != null) {
                 for (int i = 0; i < content.getItemCount(); i++) {
                     Preconditions.checkArgument(content.getItemAt(i).getIntent() == null,
-                            "Content items cannot contain an Intent: content=" + content);
+                            "Content items cannot contain an Intent: content=%s", content);
                 }
             }
             setLifeTheUniverseAndEverything(id, null, null, null, null, null, null);
