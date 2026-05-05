@@ -14,7 +14,8 @@
   ~ limitations under the License.
   -->
 
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:id="@+id/dismiss_button_pill_colorized_layer">
         <shape>
             <corners android:radius="@dimen/notification_dismiss_button_size" />
@@ -26,5 +27,9 @@
             <corners android:radius="@dimen/notification_dismiss_button_size" />
             <solid android:color="@color/notification_dismiss_button_background_state_tint" />
         </shape>
+    </item>
+    <item>
+        <com.google.android.material.focus.FocusRingDrawable
+            app:focusRingsRadius="@dimen/notification_dismiss_button_size" />
     </item>
 </layer-list>
