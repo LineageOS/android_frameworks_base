@@ -28,7 +28,4 @@ import java.lang.annotation.Target;
 @Target({METHOD, CONSTRUCTOR})
 @Retention(RetentionPolicy.CLASS)
 public @interface HostSideTestSubstitute {
-    // TODO We don't use this field in @RavenwoodReplace and hardcode "$ravenwood". We should
-    // do the same thing here too -- remove this field, and update the test accordingly.
-    String suffix() default "";
 }

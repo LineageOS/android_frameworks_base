@@ -34,7 +34,7 @@ public class TinyFrameworkClassWideAnnotations {
         return value + 1;
     }
 
-    @HostSideTestSubstitute(suffix = "_host")
+    @HostSideTestSubstitute
     public int addTwo(int value) {
         throw new RuntimeException("not supported on host side");
     }

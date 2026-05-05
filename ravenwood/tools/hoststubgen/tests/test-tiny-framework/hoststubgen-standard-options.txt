@@ -61,5 +61,8 @@
 --keep-static-initializer-annotation
     android.hosttest.annotation.HostSideTestStaticInitializerKeep
 
+--replace-suffix
+    _host
+
 --throw-exception
     com.android.hoststubgen.test.tinyframework.TinyFrameworkUnsupportedApiException

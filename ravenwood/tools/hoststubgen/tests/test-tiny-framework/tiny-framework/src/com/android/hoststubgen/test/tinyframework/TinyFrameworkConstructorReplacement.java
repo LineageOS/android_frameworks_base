@@ -23,7 +23,7 @@ public class TinyFrameworkConstructorReplacement {
     @HostSideTestKeep
     public final String mData;
 
-    @HostSideTestSubstitute(suffix = "$ravenwood")
+    @HostSideTestSubstitute
     public TinyFrameworkConstructorReplacement() {
         mData = "original";
     }

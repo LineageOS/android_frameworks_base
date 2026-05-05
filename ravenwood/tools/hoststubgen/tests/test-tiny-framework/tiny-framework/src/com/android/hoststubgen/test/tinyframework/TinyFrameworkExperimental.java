@@ -26,7 +26,7 @@ public class TinyFrameworkExperimental {
     @HostSideTestKeep
     public void keep() {}
 
-    @HostSideTestSubstitute(suffix = "_host")
+    @HostSideTestSubstitute
     public void replace() {
         throw new RuntimeException();
     }
