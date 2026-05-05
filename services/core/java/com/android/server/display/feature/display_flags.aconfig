@@ -340,6 +340,13 @@ flag {
     namespace: "display_manager"
     description: "Enable LogicalDisplayEventController to handle all logical display events"
     bug: "377856043"
+}
+
+flag {
+    name: "show_cursor_on_secure_mirrors"
+    namespace: "lse_desktop_experience"
+    description: "Show the cursor on secure displays when mirroring regardless of content."
+    bug: "431795649"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
