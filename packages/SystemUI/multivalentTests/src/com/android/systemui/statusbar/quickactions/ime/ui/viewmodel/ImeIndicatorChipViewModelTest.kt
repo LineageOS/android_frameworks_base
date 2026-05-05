@@ -42,7 +42,7 @@ import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupReposi
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.avControlsPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
 import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.mediaControlPopupViewModelFactory
-import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.largeScreenStopRecordingPopupViewModel2Factory
+import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.largeScreenStopRecordingPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
@@ -396,7 +396,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
                 QuickActionPanelModel(
                     QuickActionChipId.ScreenRecording,
                     ANCHOR_BOUNDS,
-                    largeScreenStopRecordingPopupViewModel2Factory,
+                    largeScreenStopRecordingPopupViewModelFactory,
                 )
             )
             testScope.runCurrent()
@@ -411,7 +411,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
                 QuickActionPanelModel(
                     QuickActionChipId.ScreenRecording,
                     ANCHOR_BOUNDS,
-                    largeScreenStopRecordingPopupViewModel2Factory,
+                    largeScreenStopRecordingPopupViewModelFactory,
                 )
             )
             testScope.runCurrent()

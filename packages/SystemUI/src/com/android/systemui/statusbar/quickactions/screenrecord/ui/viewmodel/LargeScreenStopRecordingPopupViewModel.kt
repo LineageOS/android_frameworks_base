@@ -26,7 +26,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
 /** ViewModel used to display screen recording popup in the status bar. */
-class LargeScreenStopRecordingPopupViewModel2
+class LargeScreenStopRecordingPopupViewModel
 @AssistedInject
 constructor(
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
@@ -45,6 +45,6 @@ constructor(
     @AssistedFactory
     @ScreenCaptureUiScope
     interface Factory : StatusBarPopupViewModel.Factory.ScreenRecording {
-        override fun create(): LargeScreenStopRecordingPopupViewModel2
+        override fun create(): LargeScreenStopRecordingPopupViewModel
     }
 }

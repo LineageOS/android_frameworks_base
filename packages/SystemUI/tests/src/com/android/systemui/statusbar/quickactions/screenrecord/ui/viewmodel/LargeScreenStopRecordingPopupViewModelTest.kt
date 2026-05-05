@@ -38,19 +38,19 @@ import org.mockito.kotlin.verify
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class LargeScreenStopRecordingPopupViewModel2Test : SysuiTestCase() {
+class LargeScreenStopRecordingPopupViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val testScope = kosmos.testScope
     private val screenRecordingServiceInteractor = mock<ScreenRecordingServiceInteractor>()
     private val screenCaptureUiInteractor = mock<ScreenCaptureUiInteractor>()
 
-    private lateinit var underTest: LargeScreenStopRecordingPopupViewModel2
+    private lateinit var underTest: LargeScreenStopRecordingPopupViewModel
 
     @Before
     fun setUp() {
         kosmos.screenRecordingServiceInteractor = screenRecordingServiceInteractor
         kosmos.screenCaptureUiInteractor = screenCaptureUiInteractor
-        underTest = kosmos.largeScreenStopRecordingPopupViewModel2Factory.create()
+        underTest = kosmos.largeScreenStopRecordingPopupViewModelFactory.create()
     }
 
     @Test

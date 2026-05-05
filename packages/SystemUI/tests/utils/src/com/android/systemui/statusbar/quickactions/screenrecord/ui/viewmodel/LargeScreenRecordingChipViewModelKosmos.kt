@@ -25,15 +25,15 @@ import com.android.systemui.util.time.fakeSystemClock
 val Kosmos.largeScreenRecordingChipViewModel by Fixture {
     LargeScreenRecordingChipViewModel(
         screenRecordingServiceInteractor = screenRecordingServiceInteractor,
-        popupViewModelFactory = largeScreenStopRecordingPopupViewModel2Factory,
+        popupViewModelFactory = largeScreenStopRecordingPopupViewModelFactory,
         systemClock = fakeSystemClock,
     )
 }
 
-val Kosmos.largeScreenStopRecordingPopupViewModel2Factory by Fixture {
-    object : LargeScreenStopRecordingPopupViewModel2.Factory {
-        override fun create(): LargeScreenStopRecordingPopupViewModel2 {
-            return LargeScreenStopRecordingPopupViewModel2(
+val Kosmos.largeScreenStopRecordingPopupViewModelFactory by Fixture {
+    object : LargeScreenStopRecordingPopupViewModel.Factory {
+        override fun create(): LargeScreenStopRecordingPopupViewModel {
+            return LargeScreenStopRecordingPopupViewModel(
                 screenRecordingServiceInteractor = screenRecordingServiceInteractor,
                 screenCaptureUiInteractor = screenCaptureUiInteractor,
             )
