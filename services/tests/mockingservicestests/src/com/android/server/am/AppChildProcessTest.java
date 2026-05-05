@@ -30,6 +30,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -45,7 +46,9 @@ import android.util.ArraySet;
 import com.android.dx.mockito.inline.extended.StaticMockitoSession;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -90,6 +93,7 @@ public class AppChildProcessTest {
 
     @Before
     public void setUp() {
+        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
         mMockitoSession = mockitoSession()
             .spyStatic(Process.class)
@@ -122,6 +126,7 @@ public class AppChildProcessTest {
 
     @After
     public void tearDown() {
+        PlatformCompatCache.resetForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         if (mMockitoSession != null) {
             mMockitoSession.finishMocking();
@@ -298,6 +303,11 @@ public class AppChildProcessTest {
     private class TestInjector extends ActivityManagerService.Injector {
         TestInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mock(PlatformCompat.class);
         }
 
         @Override

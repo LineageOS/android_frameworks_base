@@ -18,7 +18,6 @@ package com.android.server.am;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
-import static com.android.server.am.BroadcastQueueImpl.ENFORCE_ENQUEUED_BROADCAST_LIMITS_FOR_SENDER;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -67,6 +66,7 @@ import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.AlarmManagerInternal;
 import com.android.server.DropBoxManagerInternal;
 import com.android.server.LocalServices;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.firewall.IntentFirewall;
@@ -173,6 +173,7 @@ public abstract class BaseBroadcastQueueTest {
     SparseArray<ReceiverList> mRegisteredReceivers = new SparseArray<>();
 
     public void setUp() throws Exception {
+        PlatformCompatCache.resetForTesting();
         System.loadLibrary("mockingservicestestjni");
 
         MockitoAnnotations.initMocks(this);
@@ -232,10 +233,11 @@ public abstract class BaseBroadcastQueueTest {
         doReturn(mAppStartInfoTracker).when(mProcessList).getAppStartInfoTracker();
 
         doReturn(true).when(mPlatformCompat).isChangeEnabledInternalNoLogging(
-                eq(ENFORCE_ENQUEUED_BROADCAST_LIMITS_FOR_SENDER), any(ApplicationInfo.class));
+                anyLong(), any(ApplicationInfo.class));
     }
 
     public void tearDown() throws Exception {
+        PlatformCompatCache.resetForTesting();
         if (mHandlerThread != null) {
             mHandlerThread.quit();
         }

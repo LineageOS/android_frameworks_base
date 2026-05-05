@@ -42,7 +42,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -68,6 +70,7 @@ public class ContentProviderHelperTest {
     private static final String TEST_SYSTEM_UI_COMPONENT = "com.test.systemui/.SystemUIService";
 
     @Mock private PackageManagerInternal mPmi;
+    @Mock private PlatformCompat mPlatformCompat;
 
     private ActivityManagerService mAms;
     private ContentProviderHelper mHelper;
@@ -75,6 +78,7 @@ public class ContentProviderHelperTest {
 
     @Before
     public void setUp() {
+        PlatformCompatCache.resetForTesting();
         final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
         doReturn(ComponentName.unflattenFromString(TEST_SYSTEM_UI_COMPONENT))
@@ -93,6 +97,7 @@ public class ContentProviderHelperTest {
 
     @After
     public void tearDown() {
+        PlatformCompatCache.resetForTesting();
         LocalServices.removeAllServicesForTest();
         if (mHandlerThread != null) {
             mHandlerThread.quit();
@@ -145,6 +150,11 @@ public class ContentProviderHelperTest {
         @Override
         public Handler getUiHandler(ActivityManagerService service) {
             return new Handler(mHandlerThread.getLooper());
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mPlatformCompat;
         }
     }
 

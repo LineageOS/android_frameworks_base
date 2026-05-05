@@ -30,6 +30,7 @@ import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
 import android.Manifest;
@@ -63,7 +64,9 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.LocalServices;
 import com.android.server.am.psc.MockUtils;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
@@ -172,6 +175,7 @@ public class AppLockLocalServiceTest {
 
     @Before
     public void setUp() throws Exception {
+        PlatformCompatCache.resetForTesting();
         getInstrumentation().getUiAutomation().adoptShellPermissionIdentity(
                 Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE);
         mMockingSession = mockitoSession().initMocks(this).mockStatic(AppGlobals.class)
@@ -233,6 +237,7 @@ public class AppLockLocalServiceTest {
 
     @After
     public void tearDown() throws Exception {
+        PlatformCompatCache.resetForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
         LocalServices.removeServiceForTest(AppLockInternal.class);
@@ -1031,6 +1036,11 @@ public class AppLockLocalServiceTest {
     private class TestActivityManagerServiceInjector extends ActivityManagerService.Injector {
         TestActivityManagerServiceInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mock(PlatformCompat.class);
         }
 
         @Override
