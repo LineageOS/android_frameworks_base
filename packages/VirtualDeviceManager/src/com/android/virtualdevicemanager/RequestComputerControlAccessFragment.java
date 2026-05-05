@@ -152,6 +152,7 @@ public class RequestComputerControlAccessFragment extends DialogFragment {
 
         Dialog dialog = new Dialog(activity);
         dialog.setContentView(view);
+        dialog.setTitle(title);
         return dialog;
     }
 

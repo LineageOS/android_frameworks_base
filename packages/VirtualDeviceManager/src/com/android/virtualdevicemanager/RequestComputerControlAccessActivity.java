@@ -26,6 +26,7 @@ import android.os.Looper;
 import android.os.ResultReceiver;
 
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.FragmentActivity;
 
 import java.util.ArrayDeque;
@@ -43,6 +44,7 @@ public class RequestComputerControlAccessActivity extends FragmentActivity {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ViewCompat.setAccessibilityPaneTitle(getWindow().getDecorView(), "");
         getWindow().addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
 
         mResultReceiver = getIntent().getParcelableExtra(
