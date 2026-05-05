@@ -54,6 +54,7 @@ class SystemUIIssueRegistry : IssueRegistry() {
                 RegisterContentObserverSyncViaSettingsProxyDetector.SYNC_WARNING,
                 RegisterContentObserverViaContentResolverDetector.CONTENT_RESOLVER_ERROR,
                 RegisterReceiverViaContextDetector.ISSUE,
+                RenderEffectCreateBlurEffectDetector.ISSUE,
                 RunBlockingDetector.ISSUE,
                 RunTestShouldUseKosmosDetector.ISSUE,
                 ShadeDisplayAwareDetector.ISSUE,
