@@ -14,6 +14,7 @@
 
 package android.testing;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -31,10 +32,34 @@ public abstract class TestableSettingsProviderBase extends MockContentProvider {
 
     protected final HashMap<String, String> mValues = new HashMap<>();
 
+    public interface Callback {
+        /** Called whenever a setting's value changes. */
+        void onUriChanged(int userId, Uri uri);
+    }
+
+    private Callback mCallback;
+
     public static void clearSettingsProvider() {
         Settings.Global.clearProviderForTest();
         Settings.Secure.clearProviderForTest();
         Settings.System.clearProviderForTest();
+    }
+
+    private static Uri getUriFor(String table, String key) {
+        switch (table) {
+            case "system":
+                return Settings.System.getUriFor(key);
+            case "secure":
+                return Settings.Secure.getUriFor(key);
+            case "global":
+                return Settings.Global.getUriFor(key);
+            default:
+                throw new UnsupportedOperationException("Unknown settings table " + table);
+        }
+    }
+
+    public final void setOnChangeCallback(Callback callback) {
+        mCallback = callback;
     }
 
     protected abstract Bundle onMissingValue(String method, String arg, Bundle extras);
@@ -68,6 +93,9 @@ public abstract class TestableSettingsProviderBase extends MockContentProvider {
             case "PUT":
                 value = extras.getString(Settings.NameValueTable.VALUE, null);
                 mValues.put(k, value);
+                if (mCallback != null) {
+                    mCallback.onUriChanged(userId, getUriFor(table, arg));
+                }
                 break;
             case "RESET":
                 switch (table) {

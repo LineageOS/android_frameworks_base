@@ -26,8 +26,7 @@ java_defaults {
         "guava",
         "androidx.test.rules",
         "hamcrest-library",
-        "mockito-target-inline-minus-junit4",
-        "mockito-target-extended",
+        "mockito-target-extended-minus-junit4",
         "platform-compat-test-rules",
         "platform-test-annotations",
         "platformprotosnano",
@@ -72,6 +71,7 @@ java_defaults {
     // These are not normally accessible from apps so they must be explicitly included.
     jni_libs: [
         "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
         "libmultiplejvmtiagentsinterferenceagent",
         "libbase",
         "libbinder",
@@ -162,6 +162,9 @@ android_test {
         ":notification-zen-srcs",
         ":shared-srcs",
     ],
-    defaults: ["FrameworksUiServicesTests-defaults"],
+    defaults: [
+        "FrameworksUiServicesTests-defaults",
+        "modules-utils-extended-mockito-rule-defaults",
+    ],
     test_config: "notification-zen-tests.xml",
 }

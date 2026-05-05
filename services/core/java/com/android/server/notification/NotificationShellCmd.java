@@ -16,6 +16,7 @@
 
 package com.android.server.notification;
 
+import static android.app.Flags.refactorModesCode;
 import static android.app.NotificationManager.INTERRUPTION_FILTER_ALARMS;
 import static android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
 import static android.app.NotificationManager.INTERRUPTION_FILTER_NONE;
@@ -30,6 +31,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Person;
+import android.app.modes.IContextualModeManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -41,8 +43,10 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.ServiceManager;
 import android.os.ShellCommand;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -123,11 +127,16 @@ public class NotificationShellCmd extends ShellCommand {
     private final NotificationManagerService mDirectService;
     private final INotificationManager mBinderService;
     private final PackageManager mPm;
+    Context mContext;
+    private final IContextualModeManager mModeManager;
 
     public NotificationShellCmd(NotificationManagerService service) {
         mDirectService = service;
         mBinderService = service.getBinderService();
         mPm = mDirectService.getContext().getPackageManager();
+        mContext = mDirectService.getContext();
+        mModeManager = IContextualModeManager.Stub.asInterface(
+                ServiceManager.getService(Context.CONTEXTUAL_MODE_SERVICE));
     }
 
     protected boolean checkShellCommandPermission(int callingUid) {
@@ -188,8 +197,13 @@ public class NotificationShellCmd extends ShellCommand {
                             interruptionFilter = INTERRUPTION_FILTER_ALL;
                     }
                     final int filter = interruptionFilter;
-                    mBinderService.setInterruptionFilter(callingPackage, filter,
-                            /* fromUser= */ true);
+                    if (refactorModesCode()) {
+                        mModeManager.setInterruptionFilter(callingPackage, filter,
+                                /* fromUser= */ true);
+                    } else {
+                        mBinderService.setInterruptionFilter(callingPackage, filter,
+                                /* fromUser= */ true);
+                    }
                 }
                 break;
                 case "allow_dnd": {
@@ -198,8 +212,13 @@ public class NotificationShellCmd extends ShellCommand {
                     if (peekNextArg() != null) {
                         userId = Integer.parseInt(getNextArgRequired());
                     }
-                    mBinderService.setNotificationPolicyAccessGrantedForUser(
-                            packageName, userId, true);
+                    if (refactorModesCode()) {
+                        mModeManager.setNotificationPolicyAccessGrantedForUser(
+                                packageName, userId, true);
+                    } else {
+                        mBinderService.setNotificationPolicyAccessGrantedForUser(
+                                packageName, userId, true);
+                    }
                 }
                 break;
 
@@ -209,8 +228,13 @@ public class NotificationShellCmd extends ShellCommand {
                     if (peekNextArg() != null) {
                         userId = Integer.parseInt(getNextArgRequired());
                     }
-                    mBinderService.setNotificationPolicyAccessGrantedForUser(
-                            packageName, userId, false);
+                    if (refactorModesCode()) {
+                        mModeManager.setNotificationPolicyAccessGrantedForUser(
+                                packageName, userId, false);
+                    } else {
+                        mBinderService.setNotificationPolicyAccessGrantedForUser(
+                                packageName, userId, false);
+                    }
                 }
                 break;
                 case "allow_listener": {

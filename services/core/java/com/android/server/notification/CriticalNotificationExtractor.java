@@ -25,8 +25,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.util.Slog;
 
-import com.android.server.modes.ZenModeHelper;
-
 /**
  * Sets the criticality of a notification record. This is used to allow a bypass to all other
  * ranking signals. It is required in the automotive use case to facilitate placing emergency and
@@ -78,9 +76,4 @@ public class CriticalNotificationExtractor implements NotificationSignalExtracto
     @Override
     public void setConfig(RankingConfig config) {
     }
-
-    @Override
-    public void setZenHelper(ZenModeHelper helper) {
-    }
-
 }

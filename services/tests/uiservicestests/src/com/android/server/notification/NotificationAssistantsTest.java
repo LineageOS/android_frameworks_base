@@ -104,6 +104,7 @@ import com.android.os.notification.NotificationExtensionAtoms;
 import com.android.os.notification.NotificationProtoEnums;
 import com.android.server.LocalServices;
 import com.android.server.UiServiceTestCase;
+import com.android.server.modes.ContextualModeManagerInternal;
 import com.android.server.notification.NotificationManagerService.NotificationAssistants;
 import com.android.server.pm.UserManagerInternal;
 
@@ -236,6 +237,8 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
     public void init() throws Exception {
         MockitoAnnotations.initMocks(this);
 
+        LocalServices.addService(ContextualModeManagerInternal.class, mock(
+                ContextualModeManagerInternal.class));
         LocalServices.removeServiceForTest(UserManagerInternal.class);
         LocalServices.addService(UserManagerInternal.class, mUmInternal);
         mContext.setMockPackageManager(mPm);

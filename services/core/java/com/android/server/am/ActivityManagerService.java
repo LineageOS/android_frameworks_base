@@ -550,6 +550,7 @@ import com.android.server.criticalevents.CriticalEventLog;
 import com.android.server.firewall.IntentFirewall;
 import com.android.server.graphics.fonts.FontManagerInternal;
 import com.android.server.job.JobSchedulerInternal;
+import com.android.server.modes.ContextualModeManagerInternal;
 import com.android.server.net.NetworkManagementInternal;
 import com.android.server.os.NativeTombstoneManager;
 import com.android.server.pm.Installer;
@@ -4547,6 +4548,11 @@ public class ActivityManagerService extends IActivityManager.Stub
                         // Reset notification state
                         INotificationManager inm = NotificationManager.getService();
                         inm.clearData(packageName, appInfo.uid, uid == appInfo.uid);
+
+                        if (android.app.Flags.refactorModesCode()) {
+                            LocalServices.getService(ContextualModeManagerInternal.class).clearData(
+                                    packageName, appInfo.uid);
+                        }
                     }
 
                     // Clear its scheduled jobs

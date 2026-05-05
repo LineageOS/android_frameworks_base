@@ -152,7 +152,8 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
     @Mock
     private lateinit var onSettingsClickListener: NotificationGutsManager.OnSettingsClickListener
     @Mock private lateinit var highPriorityProvider: HighPriorityProvider
-    @Mock private lateinit var notificationManager: INotificationManager
+    @Mock private lateinit var iNotificationManager: INotificationManager
+    @Mock private lateinit var notificationManager: NotificationManager
     @Mock private lateinit var shortcutManager: ShortcutManager
     @Mock private lateinit var channelEditorDialogController: ChannelEditorDialogController
     @Mock private lateinit var packageDemotionInteractor: PackageDemotionInteractor
@@ -186,6 +187,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
                 accessibilityManager,
                 highPriorityProvider,
                 notificationManager,
+                iNotificationManager,
                 appIconProvider,
                 iconStyleProvider,
                 userManager,
@@ -523,7 +525,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
         whenever(userManager.getProfileParent(sbn.normalizedUserId))
             .thenReturn(UserInfo(expectedUserId, "user", 0))
         whenever(
-                notificationManager.getNotificationRule(
+                iNotificationManager.getNotificationRule(
                     expectedUserId,
                     NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS,
                 )

@@ -722,30 +722,44 @@ public final class SystemServiceRegistry {
                         ServiceManager.getServiceOrThrow(Context.NETWORK_POLICY_SERVICE)));
             }});
 
-        registerService(Context.NOTIFICATION_SERVICE, NotificationManager.class,
-                new CachedServiceFetcher<NotificationManager>() {
-            @Override
-            public NotificationManager createService(ContextImpl ctx) {
-                final Context outerContext = ctx.getOuterContext();
-                return new NotificationManager(
-                    new ContextThemeWrapper(outerContext,
-                            Resources.selectSystemTheme(0,
-                                    outerContext.getApplicationInfo().targetSdkVersion,
-                                    com.android.internal.R.style.Theme_Dialog,
-                                    com.android.internal.R.style.Theme_Holo_Dialog,
-                                    com.android.internal.R.style.Theme_DeviceDefault_Dialog,
-                                    com.android.internal.R.style.Theme_DeviceDefault_Light_Dialog))
-                );
-            }});
-
-        if (android.service.notification.Flags.enableDndSync()) {
+        if (android.app.Flags.refactorModesCode()) {
             registerService(Context.CONTEXTUAL_MODE_SERVICE, ContextualModeManager.class,
                     new CachedServiceFetcher<ContextualModeManager>() {
-                @Override
-                public ContextualModeManager createService(ContextImpl ctx) {
-                    return new ContextualModeManager(ctx);
-                }
-            });
+                        @Override
+                        public ContextualModeManager createService(ContextImpl ctx) {
+                            return new ContextualModeManager(ctx);
+                        }
+                    });
+        }
+
+        registerService(Context.NOTIFICATION_SERVICE, NotificationManager.class,
+                new CachedServiceFetcher<NotificationManager>() {
+                    @Override
+                    public NotificationManager createService(ContextImpl ctx) {
+                        final Context outerContext = ctx.getOuterContext();
+                        return new NotificationManager(
+                                new ContextThemeWrapper(outerContext,
+                                        Resources.selectSystemTheme(0,
+                                                outerContext.getApplicationInfo()
+                                                        .targetSdkVersion,
+                                                R.style.Theme_Dialog,
+                                                R.style.Theme_Holo_Dialog,
+                                                R.style.Theme_DeviceDefault_Dialog,
+                                                R.style.Theme_DeviceDefault_Light_Dialog))
+                        );
+                    }
+                });
+
+        if (!android.app.Flags.refactorModesCode()) {
+            if (android.service.notification.Flags.enableDndSync()) {
+                registerService(Context.CONTEXTUAL_MODE_SERVICE, ContextualModeManager.class,
+                        new CachedServiceFetcher<ContextualModeManager>() {
+                            @Override
+                            public ContextualModeManager createService(ContextImpl ctx) {
+                                return new ContextualModeManager(ctx);
+                            }
+                        });
+            }
         }
 
         registerService(Context.PEOPLE_SERVICE, PeopleManager.class,

@@ -64,7 +64,6 @@ import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin.MenuItem
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractorFactory.create
-import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.WindowRootViewVisibilityRepository
 import com.android.systemui.scene.data.repository.setSceneTransition
@@ -115,7 +114,6 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
@@ -156,6 +154,7 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
     @Mock private lateinit var accessibilityManager: AccessibilityManager
     @Mock private lateinit var highPriorityProvider: HighPriorityProvider
     @Mock private lateinit var iNotificationManager: INotificationManager
+    @Mock private lateinit var notificationManager: NotificationManager
     @Mock private lateinit var statusBarService: IStatusBarService
     @Mock private lateinit var launcherApps: LauncherApps
     @Mock private lateinit var shortcutManager: ShortcutManager
@@ -214,6 +213,7 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
                 kosmos.javaAdapter,
                 accessibilityManager,
                 highPriorityProvider,
+                notificationManager,
                 iNotificationManager,
                 kosmos.appIconProvider,
                 kosmos.notificationIconStyleProvider,

@@ -183,7 +183,7 @@ public class TestableContext extends ContextWrapper implements TestRule, AutoClo
         return super.getSystemService(name);
     }
 
-    TestableSettingsProvider getSettingsProvider() {
+    public TestableSettingsProvider getSettingsProvider() {
         if (mSettingsProviderFailure != null) {
             throw new RuntimeException(
                     "Failed to initialize TestableSettingsProvider", mSettingsProviderFailure);

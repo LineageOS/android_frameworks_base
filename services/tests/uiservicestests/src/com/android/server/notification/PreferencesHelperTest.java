@@ -19,6 +19,7 @@ import static android.app.AppOpsManager.MODE_ALLOWED;
 import static android.app.AppOpsManager.MODE_DEFAULT;
 import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
 import static android.app.Flags.nmContextualDisplayLaunch;
+import static android.app.Flags.refactorModesCode;
 import static android.app.Notification.VISIBILITY_PRIVATE;
 import static android.app.Notification.VISIBILITY_SECRET;
 import static android.app.NotificationChannel.ALLOW_BUBBLE_ON;
@@ -150,6 +151,7 @@ import android.util.proto.ProtoOutputStream;
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags;
 import com.android.internal.notification.NotificationChannelGroupsHelper;
 import com.android.modules.utils.TypedXmlPullParser;
@@ -158,7 +160,9 @@ import com.android.os.AtomsProto;
 import com.android.os.AtomsProto.PackageNotificationChannelPreferences;
 import com.android.os.AtomsProto.PackageNotificationPreferences;
 import com.android.os.notification.NotificationProtoEnums;
+import com.android.server.LocalServices;
 import com.android.server.UiServiceTestCase;
+import com.android.server.modes.ContextualModeManagerInternal;
 import com.android.server.modes.ZenModeHelper;
 import com.android.server.notification.PermissionHelper.PackagePermission;
 
@@ -174,6 +178,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 import java.io.BufferedInputStream;
@@ -235,6 +240,8 @@ public class PreferencesHelperTest extends UiServiceTestCase {
     @Mock
     BackupRestoreEventLogger mBackupRestoreLogger;
     @Mock NotificationManagerPrivate mNmPrivate;
+    @Mock ContextualModeManagerInternal mContextualModeManagerInternal;
+    @Mock NotificationManager mNotificationManager;
 
     private NotificationManager.Policy mTestNotificationPolicy;
 
@@ -253,7 +260,8 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
+        return FlagsParameterization.allCombinationsOf(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+                Flags.FLAG_REFACTOR_MODES_CODE);
     }
 
     public PreferencesHelperTest(FlagsParameterization flags) {
@@ -264,6 +272,8 @@ public class PreferencesHelperTest extends UiServiceTestCase {
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
 
+        LocalServices.addService(ContextualModeManagerInternal.class,
+                mContextualModeManagerInternal);
         final ApplicationInfo legacy = new ApplicationInfo();
         legacy.targetSdkVersion = Build.VERSION_CODES.N_MR1;
         final ApplicationInfo upgrade = new ApplicationInfo();
@@ -355,9 +365,13 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         doReturn(SOUND_URI)
                 .when(mTestIContentProvider).uncanonicalize(any(), eq(CANONICAL_SOUND_URI));
 
+        Context userContext = mContext;
+        ExtendedMockito.doReturn(userContext).when(mContext).createContextAsUser(any(), anyInt());
+        when(mContext.getSystemService(NotificationManager.class)).thenReturn(mNotificationManager);
         mTestNotificationPolicy = new NotificationManager.Policy(0, 0, 0, 0,
                 NotificationManager.Policy.STATE_HAS_PRIORITY_CHANNELS, 0);
         when(mMockZenModeHelper.getNotificationPolicy(any())).thenReturn(mTestNotificationPolicy);
+        when(mNotificationManager.getNotificationPolicy()).thenReturn(mTestNotificationPolicy);
         when(mAppOpsManager.noteOpNoThrow(anyInt(), anyInt(),
                 anyString(), eq(null), anyString())).thenReturn(MODE_DEFAULT);
 
@@ -383,6 +397,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
                 mPermissionHelper, mPermissionManager, mLogger, mAppOpsManager, mUserProfiles,
                 mUgmInternal, false, mClock, mNmPrivate);
         resetZenModeHelper();
+        Mockito.clearInvocations(mContextualModeManagerInternal);
 
         mAudioAttributes = new AudioAttributes.Builder()
                 .setContentType(AudioAttributes.CONTENT_TYPE_UNKNOWN)
@@ -399,6 +414,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
     @After
     public void tearDown() {
         SystemUiSystemPropertiesFlags.TEST_RESOLVER = null;
+        LocalServices.removeAllServicesForTest();
     }
 
     private ByteArrayOutputStream writeXmlAndPurge(
@@ -2758,8 +2774,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel, true, false,
                 uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, never()).updateHasPriorityChannels(any(), anyBoolean());
-        resetZenModeHelper();
+        verifyNeverSetHasPriorityChannels();
 
         // create notification channel that can bypass dnd
         // expected result: areChannelsBypassingDnd = true
@@ -2768,21 +2783,16 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel2, true, true,
                 uid, false);
         assertTrue(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(true));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, true);
 
         // delete channels
         mHelper.deleteNotificationChannel(PKG_N_MR1, uid, channel.getId(), uid, false);
         assertTrue(mHelper.hasPriorityChannels()); // channel2 can still bypass DND
-        verify(mMockZenModeHelper, never()).updateHasPriorityChannels(any(), anyBoolean());
-        resetZenModeHelper();
+        verifyNeverSetHasPriorityChannels();
 
         mHelper.deleteNotificationChannel(PKG_N_MR1, uid, channel2.getId(), uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(false));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, false);
     }
 
     @Test
@@ -2797,8 +2807,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel, true, false,
                 uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, never()).updateHasPriorityChannels(any(), anyBoolean());
-        resetZenModeHelper();
+        verifyNeverSetHasPriorityChannels();
 
         // Recreate a channel & now the app has dnd access granted and can set the bypass dnd field
         NotificationChannel update = new NotificationChannel("id1", "name1", IMPORTANCE_LOW);
@@ -2807,9 +2816,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
                 uid, false);
 
         assertTrue(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(true));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, true);
     }
 
     @Test
@@ -2824,8 +2831,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel, true, false,
                 uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, never()).updateHasPriorityChannels(any(), anyBoolean());
-        resetZenModeHelper();
+        verifyNeverSetHasPriorityChannels();
 
         // create notification channel that can bypass dnd, using local app level settings
         // expected result: areChannelsBypassingDnd = true
@@ -2834,21 +2840,16 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel2, true, true,
                 uid, false);
         assertTrue(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(true));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, true);
 
         // delete channels
         mHelper.deleteNotificationChannel(PKG_N_MR1, uid, channel.getId(), uid, false);
         assertTrue(mHelper.hasPriorityChannels()); // channel2 can still bypass DND
-        verify(mMockZenModeHelper, never()).updateHasPriorityChannels(any(), anyBoolean());
-        resetZenModeHelper();
+        verifyNeverSetHasPriorityChannels();
 
         mHelper.deleteNotificationChannel(PKG_N_MR1, uid, channel2.getId(), uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(false));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, false);
     }
 
     @Test
@@ -2860,6 +2861,8 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mTestNotificationPolicy = new NotificationManager.Policy(0, 0, 0, 0,
                 NotificationManager.Policy.STATE_HAS_PRIORITY_CHANNELS, 0);
         when(mMockZenModeHelper.getNotificationPolicy(any())).thenReturn(mTestNotificationPolicy);
+        when(mContextualModeManagerInternal.doesCurrentUserHavePriorityChannels())
+                .thenReturn(true);
         mHelper.syncHasPriorityChannels();
 
         // create notification channel that can bypass dnd, but app is blocked
@@ -2874,9 +2877,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel2, true, true,
                 uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(false));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, false);
     }
 
     @Test
@@ -2888,6 +2889,8 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mTestNotificationPolicy = new NotificationManager.Policy(0, 0, 0, 0,
                 NotificationManager.Policy.STATE_HAS_PRIORITY_CHANNELS, 0);
         when(mMockZenModeHelper.getNotificationPolicy(any())).thenReturn(mTestNotificationPolicy);
+        when(mContextualModeManagerInternal.doesCurrentUserHavePriorityChannels())
+                .thenReturn(true);
         mHelper.syncHasPriorityChannels();
 
         // create notification channel that can bypass dnd, but app is blocked
@@ -2897,9 +2900,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel2, true, true,
                 uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(false));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, false);
     }
 
     @Test
@@ -2911,6 +2912,8 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mTestNotificationPolicy = new NotificationManager.Policy(0, 0, 0, 0,
                 NotificationManager.Policy.STATE_HAS_PRIORITY_CHANNELS, 0);
         when(mMockZenModeHelper.getNotificationPolicy(any())).thenReturn(mTestNotificationPolicy);
+        when(mContextualModeManagerInternal.doesCurrentUserHavePriorityChannels())
+                .thenReturn(true);
         mHelper.syncHasPriorityChannels();
 
         // create notification channel that can bypass dnd, but app is blocked
@@ -2920,9 +2923,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel2, true, true,
                 uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(false));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, false);
     }
 
     @Test
@@ -2937,26 +2938,21 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         mHelper.createNotificationChannel(PKG_N_MR1, uid, channel, true, false,
                 uid, false);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, never()).updateHasPriorityChannels(any(), anyBoolean());
-        resetZenModeHelper();
+        verifyNeverSetHasPriorityChannels();
 
         // update channel so it CAN bypass dnd:
         // expected result: areChannelsBypassingDnd = true
         channel.setBypassDnd(true);
         mHelper.updateNotificationChannel(PKG_N_MR1, uid, channel, true, SYSTEM_UID, true);
         assertTrue(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(true));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, true);
 
         // update channel so it can't bypass dnd:
         // expected result: areChannelsBypassingDnd = false
         channel.setBypassDnd(false);
         mHelper.updateNotificationChannel(PKG_N_MR1, uid, channel, true, SYSTEM_UID, true);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(false));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, false);
     }
 
     @Test
@@ -2965,12 +2961,12 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         // RankingHelper should change to false
         mTestNotificationPolicy = new NotificationManager.Policy(0, 0, 0, 0,
                 NotificationManager.Policy.STATE_HAS_PRIORITY_CHANNELS, 0);
-        when(mMockZenModeHelper.getNotificationPolicy(any())).thenReturn(mTestNotificationPolicy);
+        when(mNotificationManager.getNotificationPolicy()).thenReturn(mTestNotificationPolicy);
+        when(mContextualModeManagerInternal.doesCurrentUserHavePriorityChannels())
+                .thenReturn(true);
         mHelper.syncHasPriorityChannels();
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, times(1)).updateHasPriorityChannels(eq(UserHandle.CURRENT),
-                eq(false));
-        resetZenModeHelper();
+        verifySetHasPriorityChannels(1, false);
     }
 
     @Test
@@ -2978,9 +2974,35 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         // start notification policy off with mAreChannelsBypassingDnd = false
         mTestNotificationPolicy = new NotificationManager.Policy(0, 0, 0, 0, 0, 0);
         when(mMockZenModeHelper.getNotificationPolicy(any())).thenReturn(mTestNotificationPolicy);
+        when(mNotificationManager.getNotificationPolicy()).thenReturn(mTestNotificationPolicy);
         assertFalse(mHelper.hasPriorityChannels());
-        verify(mMockZenModeHelper, never()).updateHasPriorityChannels(any(), anyBoolean());
-        resetZenModeHelper();
+        verifyNeverSetHasPriorityChannels();
+    }
+
+    private void verifyNeverSetHasPriorityChannels() {
+        verifySetHasPriorityChannels(0, false);
+    }
+
+    private void verifySetHasPriorityChannels(int times, boolean hasPriority) {
+        if (refactorModesCode()) {
+            if (times == 0) {
+                verify(mContextualModeManagerInternal, never())
+                        .setHasPriorityChannels(any(), anyBoolean());
+            } else {
+                verify(mContextualModeManagerInternal, times(times))
+                        .setHasPriorityChannels(UserHandle.CURRENT, hasPriority);
+            }
+            Mockito.clearInvocations(mContextualModeManagerInternal);
+        } else {
+            if (times == 0) {
+                verify(mMockZenModeHelper, never())
+                        .updateHasPriorityChannels(any(), anyBoolean());
+            } else {
+                verify(mMockZenModeHelper, times(times))
+                        .updateHasPriorityChannels(UserHandle.CURRENT, hasPriority);
+            }
+            resetZenModeHelper();
+        }
     }
 
     @Test
@@ -3003,7 +3025,13 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
         mHelper.syncHasPriorityChannels();
 
-        assertThat(mHelper.hasPriorityChannels()).isTrue();
+        if (refactorModesCode()) {
+            // current + profile
+            verify(mContextualModeManagerInternal, times(2))
+                    .setHasPriorityChannels(UserHandle.CURRENT, true);
+        } else {
+            assertThat(mHelper.hasPriorityChannels()).isTrue();
+        }
     }
 
     @Test
@@ -3026,7 +3054,12 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
         mHelper.syncHasPriorityChannels();
 
-        assertThat(mHelper.hasPriorityChannels()).isFalse();
+        if (refactorModesCode()) {
+            verify(mContextualModeManagerInternal, never())
+                    .setHasPriorityChannels(any(), anyBoolean());
+        } else {
+            assertThat(mHelper.hasPriorityChannels()).isFalse();
+        }
     }
 
     @Test

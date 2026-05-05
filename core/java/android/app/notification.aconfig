@@ -159,6 +159,13 @@ flag {
   bug: "486143387"
 }
 
+flag {
+  name: "refactor_modes_code"
+  namespace: "notifications"
+  description: "Centralize all modes code in system_server in ContextualModeManagerService"
+  bug: "501407192"
+}
+
 # Start: exported flags that cannot be removed
 
 flag {

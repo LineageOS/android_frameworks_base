@@ -18,6 +18,7 @@ package android.app;
 
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
+import static android.app.Flags.refactorModesCode;
 import static android.app.NotificationChannel.DEFAULT_CHANNEL_ID;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.service.notification.Flags.splitSoundVibrationForNotificationBreakthrough;
@@ -42,6 +43,7 @@ import android.annotation.UserIdInt;
 import android.annotation.WorkerThread;
 import android.app.Notification.Builder;
 import android.app.compat.CompatChanges;
+import android.app.modes.IContextualModeManager;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -722,6 +724,9 @@ public class NotificationManager {
             new LruCache<>(100);
     private final Object mThrottleLock = new Object();
 
+    private final Object mModesServiceLock = new Object();
+    @Nullable private volatile IContextualModeManager mModesService;
+
     @UnsupportedAppUsage
     private static INotificationManager sService;
 
@@ -740,6 +745,22 @@ public class NotificationManager {
     /** @hide */
     protected INotificationManager service() {
         return getService();
+    }
+
+    private IContextualModeManager getModesService() {
+        if (!refactorModesCode()) {
+            throw new IllegalStateException("refactor_modes_code is not enabled");
+        }
+        if (mModesService != null) {
+            return mModesService;
+        }
+        synchronized (mModesServiceLock) {
+            if (mModesService == null) {
+                IBinder service = ServiceManager.getService(Context.CONTEXTUAL_MODE_SERVICE);
+                mModesService = IContextualModeManager.Stub.asInterface(service);
+            }
+            return mModesService;
+        }
     }
 
     /** @hide */
@@ -1581,9 +1602,10 @@ public class NotificationManager {
      * @hide
      */
     public boolean matchesCallFilter(Bundle extras) {
-        INotificationManager service = service();
         try {
-            return service.matchesCallFilter(extras);
+            return refactorModesCode()
+                    ? getModesService().matchesCallFilter(extras)
+                    : service().matchesCallFilter(extras);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1591,21 +1613,12 @@ public class NotificationManager {
 
     @TestApi
     public void cleanUpCallersAfter(long timeThreshold) {
-        INotificationManager service = service();
         try {
-            service.cleanUpCallersAfter(timeThreshold);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * @hide
-     */
-    public boolean isSystemConditionProviderEnabled(String path) {
-        INotificationManager service = service();
-        try {
-            return service.isSystemConditionProviderEnabled(path);
+            if (refactorModesCode()) {
+                getModesService().cleanUpCallersAfter(timeThreshold);
+            } else {
+                service().cleanUpCallersAfter(timeThreshold);
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1621,9 +1634,12 @@ public class NotificationManager {
 
     /** @hide */
     public void setZenMode(int mode, Uri conditionId, String reason, boolean fromUser) {
-        INotificationManager service = service();
         try {
-            service.setZenMode(mode, conditionId, reason, fromUser);
+            if (refactorModesCode()) {
+                getModesService().setZenMode(mode, conditionId, reason, fromUser);
+            } else {
+                service().setZenMode(mode, conditionId, reason, fromUser);
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1634,9 +1650,8 @@ public class NotificationManager {
      * @hide
      */
     public int getZenMode() {
-        INotificationManager service = service();
         try {
-            return service.getZenMode();
+            return refactorModesCode() ? getModesService().getZenMode() : service().getZenMode();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1647,9 +1662,10 @@ public class NotificationManager {
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ZenModeConfig getZenModeConfig() {
-        INotificationManager service = service();
         try {
-            return service.getZenModeConfig();
+            return refactorModesCode()
+                    ? getModesService().getZenModeConfig()
+                    : service().getZenModeConfig();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1665,9 +1681,10 @@ public class NotificationManager {
      * </p>
      */
     public @NonNull NotificationManager.Policy getConsolidatedNotificationPolicy() {
-        INotificationManager service = service();
         try {
-            return service.getConsolidatedNotificationPolicy();
+            return refactorModesCode()
+                    ? getModesService().getConsolidatedNotificationPolicy()
+                    : service().getConsolidatedNotificationPolicy();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1677,9 +1694,10 @@ public class NotificationManager {
      * @hide
      */
     public int getRuleInstanceCount(ComponentName owner) {
-        INotificationManager service = service();
         try {
-            return service.getRuleInstanceCount(owner);
+            return refactorModesCode()
+                    ? getModesService().getRuleInstanceCount(owner)
+                    : service().getRuleInstanceCount(owner);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1710,11 +1728,12 @@ public class NotificationManager {
      * See {@link #isNotificationPolicyAccessGranted}.
      */
     public Map<String, AutomaticZenRule> getAutomaticZenRules() {
-        INotificationManager service = service();
         try {
             Map<String, AutomaticZenRule> result = new HashMap<>();
             ParceledListSlice<AutomaticZenRule.AzrWithId> parceledRules =
-                    service.getAutomaticZenRules();
+                    refactorModesCode()
+                            ? getModesService().getAutomaticZenRules()
+                            : service().getAutomaticZenRules();
             if (parceledRules != null) {
                 for (AutomaticZenRule.AzrWithId rule : parceledRules.getList()) {
                     result.put(rule.mId, rule.mRule);
@@ -1738,9 +1757,10 @@ public class NotificationManager {
      * doesn't own the matching rule. See {@link AutomaticZenRule#getOwner}.
      */
     public AutomaticZenRule getAutomaticZenRule(String id) {
-        INotificationManager service = service();
         try {
-            return service.getAutomaticZenRule(id);
+            return refactorModesCode()
+                    ? getModesService().getAutomaticZenRule(id)
+                    : service().getAutomaticZenRule(id);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1764,10 +1784,12 @@ public class NotificationManager {
     @NonNull
     public String addAutomaticZenRule(@NonNull AutomaticZenRule automaticZenRule,
             boolean fromUser) {
-        INotificationManager service = service();
         try {
-            return service.addAutomaticZenRule(automaticZenRule,
-                    mContext.getPackageName(), fromUser);
+            return refactorModesCode()
+                    ? getModesService().addAutomaticZenRule(automaticZenRule,
+                        mContext.getPackageName(), fromUser)
+                    : service().addAutomaticZenRule(automaticZenRule, mContext.getPackageName(),
+                            fromUser);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1797,9 +1819,10 @@ public class NotificationManager {
     @TestApi
     public boolean updateAutomaticZenRule(@NonNull String id,
             @NonNull AutomaticZenRule automaticZenRule, boolean fromUser) {
-        INotificationManager service = service();
         try {
-            return service.updateAutomaticZenRule(id, automaticZenRule, fromUser);
+            return refactorModesCode()
+                    ? getModesService().updateAutomaticZenRule(id, automaticZenRule, fromUser)
+                    : service().updateAutomaticZenRule(id, automaticZenRule, fromUser);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1816,9 +1839,10 @@ public class NotificationManager {
      */
     @Condition.State
     public int getAutomaticZenRuleState(@NonNull String id) {
-        INotificationManager service = service();
         try {
-            return service.getAutomaticZenRuleState(id);
+            return refactorModesCode()
+                    ? getModesService().getAutomaticZenRuleState(id)
+                    : service().getAutomaticZenRuleState(id);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1862,9 +1886,12 @@ public class NotificationManager {
      * @param condition The new state of this rule
      */
     public void setAutomaticZenRuleState(@NonNull String id, @NonNull Condition condition) {
-        INotificationManager service = service();
         try {
-            service.setAutomaticZenRuleState(id, condition);
+            if (refactorModesCode()) {
+                getModesService().setAutomaticZenRuleState(id, condition);
+            } else {
+                service().setAutomaticZenRuleState(id, condition);
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1888,9 +1915,10 @@ public class NotificationManager {
 
     @TestApi
     public boolean removeAutomaticZenRule(@NonNull String id, boolean fromUser) {
-        INotificationManager service = service();
         try {
-            return service.removeAutomaticZenRule(id, fromUser);
+            return refactorModesCode()
+                    ? getModesService().removeAutomaticZenRule(id, fromUser)
+                    : service().removeAutomaticZenRule(id, fromUser);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1907,9 +1935,10 @@ public class NotificationManager {
 
     /** @hide */
     public boolean removeAutomaticZenRules(String packageName, boolean fromUser) {
-        INotificationManager service = service();
         try {
-            return service.removeAutomaticZenRules(packageName, fromUser);
+            return refactorModesCode()
+                    ? getModesService().removeAutomaticZenRules(packageName, fromUser)
+                    : service().removeAutomaticZenRule(packageName, fromUser);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2049,9 +2078,11 @@ public class NotificationManager {
      * user grant or denial of this access.
      */
     public boolean isNotificationPolicyAccessGranted() {
-        INotificationManager service = service();
         try {
-            return service.isNotificationPolicyAccessGranted(mContext.getOpPackageName());
+            return refactorModesCode()
+                    ? getModesService().isNotificationPolicyAccessGranted(
+                            mContext.getOpPackageName())
+                    : service().isNotificationPolicyAccessGranted(mContext.getOpPackageName());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2168,9 +2199,10 @@ public class NotificationManager {
 
     @TestApi
     public boolean isNotificationPolicyAccessGrantedForPackage(@NonNull String pkg) {
-        INotificationManager service = service();
         try {
-            return service.isNotificationPolicyAccessGrantedForPackage(pkg);
+            return refactorModesCode()
+                    ? getModesService().isNotificationPolicyAccessGrantedForPackage(pkg)
+                    : service().isNotificationPolicyAccessGrantedForPackage(pkg);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2209,9 +2241,10 @@ public class NotificationManager {
      * @hide
      */
     public List<String> getEnabledZenPackages() {
-        INotificationManager service = service();
         try {
-            return service.getEnabledZenPackages();
+            return refactorModesCode()
+                    ? getModesService().getEnabledZenPackages()
+                    : service().getEnabledZenPackages();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2226,9 +2259,10 @@ public class NotificationManager {
      * {@link #setNotificationPolicy(Policy)}.
      */
     public Policy getNotificationPolicy() {
-        INotificationManager service = service();
         try {
-            return service.getNotificationPolicy(mContext.getOpPackageName());
+            return refactorModesCode()
+                    ? getModesService().getNotificationPolicy(mContext.getOpPackageName())
+                    : service().getNotificationPolicy(mContext.getOpPackageName());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2256,9 +2290,13 @@ public class NotificationManager {
     /** @hide */
     public void setNotificationPolicy(@NonNull Policy policy, boolean fromUser) {
         checkRequired("policy", policy);
-        INotificationManager service = service();
         try {
-            service.setNotificationPolicy(mContext.getOpPackageName(), policy, fromUser);
+            if (refactorModesCode()) {
+                getModesService().setNotificationPolicy(mContext.getOpPackageName(), policy,
+                        fromUser);
+            } else {
+                service().setNotificationPolicy(mContext.getOpPackageName(), policy, fromUser);
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2268,9 +2306,12 @@ public class NotificationManager {
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_NOTIFICATIONS)
     public void setNotificationPolicyAccessGranted(@NonNull String pkg, boolean granted) {
-        INotificationManager service = service();
         try {
-            service.setNotificationPolicyAccessGranted(pkg, granted);
+            if (refactorModesCode()) {
+                getModesService().setNotificationPolicyAccessGranted(pkg, granted);
+            } else {
+                service().setNotificationPolicyAccessGranted(pkg, granted);
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2287,9 +2328,10 @@ public class NotificationManager {
      */
     @TestApi
     public @NonNull ZenPolicy getDefaultZenPolicy() {
-        INotificationManager service = service();
         try {
-            return service.getDefaultZenPolicy();
+            return refactorModesCode()
+                    ? getModesService().getDefaultZenPolicy()
+                    : service().getDefaultZenPolicy();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2299,9 +2341,12 @@ public class NotificationManager {
      * @hide
      */
     public void setManualZenRuleDeviceEffects(@NonNull ZenDeviceEffects effects) {
-        INotificationManager service = service();
         try {
-            service.setManualZenRuleDeviceEffects(effects);
+            if (refactorModesCode()) {
+                getModesService().setManualZenRuleDeviceEffects(effects);
+            } else {
+                service().setManualZenRuleDeviceEffects(effects);
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3440,9 +3485,9 @@ public class NotificationManager {
      * globally.
      */
     public final @InterruptionFilter int getCurrentInterruptionFilter() {
-        final INotificationManager service = service();
         try {
-            return zenModeToInterruptionFilter(service.getZenMode());
+            return zenModeToInterruptionFilter(refactorModesCode()
+                    ? getModesService().getZenMode() : service().getZenMode());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3472,10 +3517,14 @@ public class NotificationManager {
     /** @hide */
     public final void setInterruptionFilter(@InterruptionFilter int interruptionFilter,
             boolean fromUser) {
-        final INotificationManager service = service();
         try {
-            service.setInterruptionFilter(mContext.getOpPackageName(), interruptionFilter,
-                    fromUser);
+            if (refactorModesCode()) {
+                getModesService().setInterruptionFilter(mContext.getOpPackageName(),
+                        interruptionFilter, fromUser);
+            } else {
+                service().setInterruptionFilter(mContext.getOpPackageName(),
+                        interruptionFilter, fromUser);
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

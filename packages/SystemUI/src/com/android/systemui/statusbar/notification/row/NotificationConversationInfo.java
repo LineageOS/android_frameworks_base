@@ -38,6 +38,7 @@ import android.app.INotificationManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationChannelGroup;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -92,6 +93,7 @@ public class NotificationConversationInfo extends LinearLayout implements
         NotificationGuts.GutsContent {
     private static final String TAG = "ConversationGuts";
 
+    private NotificationManager mNotificationManager;
     private INotificationManager mINotificationManager;
     private ShortcutManager mShortcutManager;
     private PackageManager mPm;
@@ -203,6 +205,7 @@ public class NotificationConversationInfo extends LinearLayout implements
             PackageManager pm,
             UserManager um,
             PeopleSpaceWidgetManager peopleSpaceWidgetManager,
+            NotificationManager notificationManager,
             INotificationManager iNotificationManager,
             OnUserInteractionCallback onUserInteractionCallback,
             String pkg,
@@ -219,6 +222,7 @@ public class NotificationConversationInfo extends LinearLayout implements
             OnConversationSettingsClickListener onConversationSettingsClickListener,
             Optional<BubblesManager> bubblesManagerOptional,
             ShadeController shadeController, boolean isDismissable, OnClickListener onCloseClick) {
+        mNotificationManager = notificationManager;
         mINotificationManager = iNotificationManager;
         mPeopleSpaceWidgetManager = peopleSpaceWidgetManager;
         mOnUserInteractionCallback = onUserInteractionCallback;
@@ -564,14 +568,10 @@ public class NotificationConversationInfo extends LinearLayout implements
 
     private boolean willBypassDnd() {
         boolean bypassesDnd = false;
-        try {
-            int allowedSenders = mINotificationManager
-                    .getConsolidatedNotificationPolicy().priorityConversationSenders;
-            bypassesDnd =  allowedSenders == CONVERSATION_SENDERS_IMPORTANT
-                    || allowedSenders == CONVERSATION_SENDERS_ANYONE;
-        } catch (RemoteException e) {
-            Log.e(TAG, "Could not check conversation senders", e);
-        }
+        int allowedSenders = mNotificationManager
+                .getConsolidatedNotificationPolicy().priorityConversationSenders;
+        bypassesDnd =  allowedSenders == CONVERSATION_SENDERS_IMPORTANT
+                || allowedSenders == CONVERSATION_SENDERS_ANYONE;
         return bypassesDnd;
     }
 
