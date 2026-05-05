@@ -4761,9 +4761,6 @@ final class ActivityRecord extends WindowToken {
                 if (fromActivity.allDrawn) {
                     allDrawn = true;
                 }
-                if (!Flags.noTransferFirstWindowDrawn() && fromActivity.firstWindowDrawn) {
-                    firstWindowDrawn = true;
-                }
                 if (fromActivity.isVisible()) {
                     // Collect this activity in case it isn't yet visible from resume.
                     if (!isVisibleRequested()) {
