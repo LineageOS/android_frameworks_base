@@ -80,6 +80,25 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
     private static final String TAG = "BiometricPrompt";
 
+    /**
+     * Delegate for communicating with {@link EmbeddedBiometricPrompt}.
+     */
+    @Hide
+    @VisibleForTesting
+    public interface EmbeddedPromptDelegate {
+        /**
+         * Called from SystemUI to notify framework that the host token is available and provide the
+         * constraints for the SurfaceView dimensions.
+         *
+         * @param hostDisplayId The host display id.
+         * @param hostToken The host token.
+         * @param maxWidth Maximum available width for the SurfaceView.
+         * @param maxHeight Maximum available height for the SurfaceView.
+         */
+        void onHostTokenAvailable(int hostDisplayId, @NonNull IBinder hostToken, int maxWidth,
+                int maxHeight);
+    }
+
     @VisibleForTesting
     static final int MAX_FALLBACK_OPTIONS = 4;
 
@@ -859,6 +878,19 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     private CryptoObject mCryptoObject;
     private Executor mExecutor;
     private long mExistingAuthSessionId = BIOMETRIC_REQUEST_ID_UNSET;
+    @Nullable
+    private EmbeddedPromptDelegate mEmbeddedPromptDelegate;
+
+    /**
+     * Called internally to set a delegate used to forward callbacks from BiometricPrompt to
+     * {@link EmbeddedBiometricPrompt}.
+     * @param delegate The delegate to set.
+     */
+    @Hide
+    @VisibleForTesting
+    public void setEmbeddedPromptDelegate(@Nullable EmbeddedPromptDelegate delegate) {
+        mEmbeddedPromptDelegate = delegate;
+    }
 
     @Nullable
     private final ButtonInfo mNegativeButtonInfo;
@@ -1027,6 +1059,17 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             mExecutor.execute(() -> {
                 if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
                     mEmbeddedPromptCallback.onSessionStarted(sessionId);
+                }
+            });
+        }
+
+        @Override
+        public void onHostTokenAvailable(int hostDisplayId, IBinder hostToken, int maxWidth,
+                int maxHeight) {
+            mExecutor.execute(() -> {
+                if (mEmbeddedPromptDelegate != null) {
+                    mEmbeddedPromptDelegate.onHostTokenAvailable(hostDisplayId, hostToken, maxWidth,
+                            maxHeight);
                 }
             });
         }

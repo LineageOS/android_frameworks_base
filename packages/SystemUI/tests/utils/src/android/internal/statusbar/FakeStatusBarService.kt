@@ -35,6 +35,7 @@ import android.os.UserHandle
 import android.util.ArrayMap
 import android.view.Display
 import android.view.KeyEvent
+import android.view.SurfaceControlViewHost
 import com.android.internal.infra.AndroidFuture
 import com.android.internal.logging.InstanceId
 import com.android.internal.statusbar.IAddTileResultCallback
@@ -473,6 +474,13 @@ class FakeStatusBarService : IStatusBarService.Stub() {
     override fun isAgentTaskFeatureSupported(): Boolean {
         return true
     }
+
+    override fun onSurfacePackageAvailable(
+        requestId: Long,
+        surfacePackage: SurfaceControlViewHost.SurfacePackage?,
+        width: Int,
+        height: Int,
+    ) {}
 
     override fun pauseAuthentication(sessionId: Long) {}
 

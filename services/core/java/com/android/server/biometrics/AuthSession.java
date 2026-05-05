@@ -163,7 +163,6 @@ public final class AuthSession implements IBinder.DeathRecipient {
     @NonNull
     private final WatchRangingHelper mWatchRangingHelper;
 
-
     AuthSession(@NonNull Context context,
             @NonNull BiometricContext biometricContext,
             @NonNull IStatusBarService statusBarService,
@@ -261,6 +260,16 @@ public final class AuthSession implements IBinder.DeathRecipient {
      */
     public @IIdentityCheckStateListener.WatchRangingState int getWatchRangingState() {
         return mWatchRangingHelper.getWatchRangingState();
+    }
+
+    /**
+     * Validates whether the provided token matches this authentication session token.
+     *
+     * @param token The token to validate.
+     * @return true if the token matches this authentication session token, false otherwise.
+     */
+    public boolean isValidToken(@NonNull IBinder token) {
+        return mToken == token;
     }
 
     /**
@@ -828,6 +837,18 @@ public final class AuthSession implements IBinder.DeathRecipient {
                 mState = STATE_AUTH_PAUSED;
             }
             mClientReceiver.onAuthenticationFailed();
+        } catch (RemoteException e) {
+            Slog.e(TAG, "RemoteException", e);
+        }
+    }
+
+    void onHostTokenAvailable(int hostDisplayId, IBinder hostToken, int maxWidth, int maxHeight) {
+        if (hasAuthenticatedAndConfirmed()) {
+            Slog.d(TAG, "onHostTokenAvailable after successful auth");
+            return;
+        }
+        try {
+            mClientReceiver.onHostTokenAvailable(hostDisplayId, hostToken, maxWidth, maxHeight);
         } catch (RemoteException e) {
             Slog.e(TAG, "RemoteException", e);
         }

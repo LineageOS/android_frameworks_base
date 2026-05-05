@@ -28,6 +28,8 @@ import android.hardware.biometrics.BiometricEnrollmentStatusInternal;
 import android.hardware.biometrics.StrongSensorStrengthInternal;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.biometrics.SensorPropertiesInternal;
+import android.os.Bundle;
+import android.view.SurfaceControlViewHost.SurfacePackage;
 
 /**
  * Communication channel from BiometricPrompt and BiometricManager to AuthService. The
@@ -129,6 +131,10 @@ interface IAuthService {
     // Provides a localized string that may be shown as the title for an app setting that enables
     // biometric authentication.
     CharSequence getSettingName(int userId, String opPackageName, int authenticators);
+
+    // Called once the surface package for the given requestId is available
+    void onSurfacePackageAvailable(IBinder token, long requestId, in SurfacePackage surfacePackage,
+            int width, int height);
 
     // Pauses biometric authentication for the given session.
     oneway void pauseAuthentication(long sessionId);

@@ -32,6 +32,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.os.CancellationSignal;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.view.View;
@@ -48,7 +49,7 @@ import java.util.concurrent.Executor;
  * display above the biometric prompt as a connected sheet.
  */
 @FlaggedApi(FLAG_EMBEDDED_BP_API)
-public final class EmbeddedBiometricPrompt {
+public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPromptDelegate {
     private static final String TAG = "EmbeddedBiometricPrompt";
 
     /** Start authentication immediately with the full prompt displayed. */
@@ -437,6 +438,7 @@ public final class EmbeddedBiometricPrompt {
                     new EmbeddedBiometricPrompt(bp, mContext, mPromptBuilder.mService,
                             mAuthenticationCallback);
             embeddedBiometricPrompt.mEmbeddedContentFactory = mEmbeddedContentFactory;
+            bp.setEmbeddedPromptDelegate(embeddedBiometricPrompt);
 
             return embeddedBiometricPrompt;
         }
@@ -727,6 +729,21 @@ public final class EmbeddedBiometricPrompt {
     @Nullable
     public CharSequence getNegativeButtonText() {
         return mBiometricPrompt.getNegativeButtonText();
+    }
+
+    /**
+     * Called from SystemUI to notify framework that the host token is available and provide the
+     * constraints for the SurfaceView dimensions.
+     * @param hostDisplayId The host display id.
+     * @param hostToken The host token.
+     * @param maxWidth Maximum available width for the SurfaceView.
+     * @param maxHeight Maximum available height for the SurfaceView.
+     */
+    @Hide
+    @Override
+    public void onHostTokenAvailable(int hostDisplayId, @NonNull IBinder hostToken, int maxWidth,
+            int maxHeight) {
+        // TODO (b/492290814, b/492291599): Implement showing embedded content
     }
 
     /**

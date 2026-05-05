@@ -26,6 +26,8 @@ import android.hardware.biometrics.ITestSession;
 import android.hardware.biometrics.ITestSessionCallback;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.biometrics.SensorPropertiesInternal;
+import android.os.Bundle;
+import android.view.SurfaceControlViewHost.SurfacePackage;
 
 /**
  * Communication channel from AuthService to BiometricService.
@@ -124,6 +126,11 @@ interface IBiometricService {
     // Returns a bit field of the authentication modalities that are supported by this device.
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")
     int getSupportedModalities(int authenticators);
+
+    // Called once the surface package for the given requestId is available
+    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
+    void onSurfacePackageAvailable(IBinder token, long requestId, in SurfacePackage surfacePackage,
+            int width, int height);
 
     // Pauses biometric authentication for the given session.
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")

@@ -34,4 +34,6 @@ oneway interface IBiometricServiceReceiver {
     void onSystemEvent(int event);
     // Notifies the client that an authentication session has started
     oneway void onSessionStarted(long sessionId);
+    // Notifies that biometric prompt host token is available
+    void onHostTokenAvailable(int hostDisplayId, IBinder hostToken, int maxWidth, int maxHeight);
 }

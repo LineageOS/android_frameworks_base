@@ -58,6 +58,8 @@ import android.os.UserManager;
 import android.util.Pair;
 import android.util.SparseArray;
 import android.view.KeyEvent;
+import android.view.SurfaceControlViewHost;
+import android.view.SurfaceControlViewHost.SurfacePackage;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowInsetsController.Appearance;
 import android.view.WindowInsetsController.Behavior;
@@ -206,6 +208,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_BIOMETRIC_RESUME_AUTHENTICATION = 93 << MSG_SHIFT;
     private static final int MSG_BIOMETRIC_SET_IS_AUTHENTICATION_DELAYED = 94 << MSG_SHIFT;
     private static final int MSG_BIOMETRIC_PAUSE_AUTHENTICATION = 95 << MSG_SHIFT;
+    private static final int MSG_BIOMETRIC_ON_SURFACE_PACKAGE_AVAILABLE = 96 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -429,6 +432,11 @@ public class CommandQueue extends IStatusBar.Stub implements
         default void hideAuthenticationDialog(long requestId) {
         }
 
+        /** @see IStatusBar#onSurfacePackageAvailable(long, SurfacePackage, int, int) */
+        default void onSurfacePackageAvailable(long requestId,
+                @Nullable SurfaceControlViewHost.SurfacePackage surfacePackage, int width,
+                int height) {}
+
         /** @see IStatusBar#resumeAuthentication(long) */
         default void resumeAuthentication(long sessionId) {
         }
@@ -439,8 +447,7 @@ public class CommandQueue extends IStatusBar.Stub implements
         }
 
         /** @see IStatusBar#setIsAuthenticationDelayed(long, boolean) */
-        default void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
-        }
+        default void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {}
 
         /**
          * @see IStatusBar#setBiometicContextListener(IBiometricContextListener)
@@ -1287,6 +1294,19 @@ public class CommandQueue extends IStatusBar.Stub implements
     }
 
     @Override
+    public void onSurfacePackageAvailable(long requestId, @Nullable SurfacePackage surfacePackage,
+            int width, int height) {
+        synchronized (mLock) {
+            SomeArgs args = SomeArgs.obtain();
+            args.argl1 = requestId;
+            args.arg1 = surfacePackage;
+            args.argi1 = width;
+            args.argi2 = height;
+            mHandler.obtainMessage(MSG_BIOMETRIC_ON_SURFACE_PACKAGE_AVAILABLE, args).sendToTarget();
+        }
+    }
+
+    @Override
     public void resumeAuthentication(long sessionId) {
         synchronized (mLock) {
             SomeArgs args = SomeArgs.obtain();
@@ -2023,6 +2043,18 @@ public class CommandQueue extends IStatusBar.Stub implements
                         callback.setIsAuthenticationDelayed(
                                 someArgs.argl1 /* sessionId */,
                                 someArgs.argi1 == 1 /* isDelayed */);
+                    }
+                    someArgs.recycle();
+                    break;
+                }
+                case MSG_BIOMETRIC_ON_SURFACE_PACKAGE_AVAILABLE: {
+                    final SomeArgs someArgs = (SomeArgs) msg.obj;
+                    for (Callbacks callback : mCallbacks) {
+                        callback.onSurfacePackageAvailable(
+                                someArgs.argl1 /* requestId */,
+                                (SurfacePackage) someArgs.arg1 /* surfacePackage */,
+                                someArgs.argi1 /* width */,
+                                someArgs.argi2 /* height */);
                     }
                     someArgs.recycle();
                     break;

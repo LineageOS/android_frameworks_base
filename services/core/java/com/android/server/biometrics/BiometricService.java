@@ -90,6 +90,7 @@ import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 import android.util.proto.ProtoOutputStream;
+import android.view.SurfaceControlViewHost;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -917,6 +918,13 @@ public class BiometricService extends SystemService {
             public void onResumeAuthentication() {
                 mHandler.post(() -> handleOnResumeAuthentication(requestId));
             }
+
+            @Override
+            public void onHostTokenAvailable(int hostDisplayId, IBinder hostToken,
+                    int maxWidth, int maxHeight) {
+                mHandler.post(() -> handleOnHostTokenAvailable(requestId, hostDisplayId, hostToken,
+                        maxWidth, maxHeight));
+            }
         };
     }
 
@@ -1018,7 +1026,6 @@ public class BiometricService extends SystemService {
         @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void cancelAuthentication(IBinder token, String opPackageName, long requestId) {
-
             super.cancelAuthentication_enforcePermission();
 
             SomeArgs args = SomeArgs.obtain();
@@ -1027,6 +1034,15 @@ public class BiometricService extends SystemService {
             args.arg3 = requestId;
 
             mHandler.post(() -> handleCancelAuthentication(requestId));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void onSurfacePackageAvailable(IBinder token, long requestId,
+                SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
+            super.onSurfacePackageAvailable_enforcePermission();
+            mHandler.post(() -> handleOnSurfacePackageAvailable(token, requestId, surfacePackage,
+                    width, height));
         }
 
         @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
@@ -1896,6 +1912,42 @@ public class BiometricService extends SystemService {
         }
 
         session.setIsAuthenticationDelayed(isDelayed);
+    }
+
+    private void handleOnSurfacePackageAvailable(IBinder token, long requestId,
+            SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
+        Slog.d(TAG, "handleOnSurfacePackageAvailable");
+        final AuthSession session = getAuthSessionIfCurrent(requestId);
+        if (session == null) {
+            Slog.w(TAG, "handleOnSurfacePackageAvailable: AuthSession is not current");
+            return;
+        }
+
+        if (!session.isValidToken(token)) {
+            Slog.e(TAG, "handleOnSurfacePackageAvailable: Provided token does not match "
+                    + "current AuthSession token");
+            return;
+        }
+
+        try {
+            mStatusBarService.onSurfacePackageAvailable(requestId, surfacePackage, width,
+                    height);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "RemoteException handleOnSurfacePackageAvailable", e);
+        }
+    }
+
+    private void handleOnHostTokenAvailable(long requestId, int hostDisplayId, IBinder hostToken,
+            int maxWidth, int maxHeight) {
+        Slog.d(TAG, "handleOnHostTokenAvailable");
+
+        final AuthSession session = getAuthSessionIfCurrent(requestId);
+        if (session == null) {
+            Slog.w(TAG, "handleOnHostTokenAvailable: AuthSession is not current");
+            return;
+        }
+
+        session.onHostTokenAvailable(hostDisplayId, hostToken, maxWidth, maxHeight);
     }
 
     /**

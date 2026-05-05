@@ -19,6 +19,7 @@ package com.android.systemui.biometrics
 import android.content.Context
 import android.hardware.biometrics.BiometricAuthenticator.Modality
 import android.hardware.biometrics.PromptInfo
+import android.view.SurfaceControlViewHost
 import android.view.WindowManager
 import java.io.PrintWriter
 
@@ -101,4 +102,17 @@ public interface AuthControllerUi {
      * @param isDelayed whether the prompt should delay authentication when initially launched
      */
     fun setIsAuthenticationDelayed(isDelayed: Boolean)
+
+    /**
+     * Called when the surface package is available.
+     *
+     * @param surfacePackage surface package provided by the client
+     * @param width width of the surface view
+     * @param height height of the surface view
+     */
+    fun onSurfacePackageAvailable(
+        surfacePackage: SurfaceControlViewHost.SurfacePackage?,
+        width: Int,
+        height: Int,
+    )
 }

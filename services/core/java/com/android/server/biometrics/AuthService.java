@@ -74,6 +74,7 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.Slog;
+import android.view.SurfaceControlViewHost;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -381,6 +382,22 @@ public class AuthService extends SystemService {
                 receiver.onError(TYPE_NONE, BIOMETRIC_ERROR_CANCELED, 0 /*vendorCode */);
             } catch (RemoteException e) {
                 Slog.e(TAG, "authenticateFastFail failed to notify caller", e);
+            }
+        }
+
+        @Override
+        public void onSurfacePackageAvailable(IBinder token, long requestId,
+                SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height)
+                throws RemoteException {
+            checkPermission();
+            checkSessionOwner(requestId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mBiometricService.onSurfacePackageAvailable(token, requestId, surfacePackage, width,
+                        height);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
             }
         }
 
