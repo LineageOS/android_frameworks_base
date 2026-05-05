@@ -690,7 +690,24 @@ constructor(
             .distinctUntilChanged()
     }
 
+    /** Whether we've FINISHED a transition to a scene or KeyguardState. */
     fun isFinishedIn(
+        content: ContentKey,
+        stateWithoutSceneContainer: KeyguardState,
+    ): Flow<Boolean> {
+        return if (SceneContainerFlag.isEnabled) {
+                combine(sceneInteractor.topmostContent, sceneInteractor.transitionStateFlow) {
+                    topmostContent,
+                    state ->
+                    topmostContent == content || state.isIdle(content)
+                }
+            } else {
+                isFinishedIn(stateWithoutSceneContainer)
+            }
+            .distinctUntilChanged()
+    }
+
+    fun isFinishingFrom(
         content: ContentKey,
         stateWithoutSceneContainer: KeyguardState,
     ): Flow<Boolean> {

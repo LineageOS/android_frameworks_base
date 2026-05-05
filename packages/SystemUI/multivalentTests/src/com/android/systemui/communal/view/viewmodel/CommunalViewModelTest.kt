@@ -743,7 +743,12 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             // And transitioning to occluded
             kosmos.setTransition(
-                sceneTransition = Transition(from = Scenes.Communal, to = Scenes.Occluded),
+                sceneTransition =
+                    Transition(
+                        from = Scenes.Communal,
+                        to = Scenes.Occluded,
+                        currentScene = flowOf(Scenes.Communal),
+                    ),
                 stateTransition =
                     TransitionStep(
                         from = KeyguardState.GLANCEABLE_HUB,
