@@ -30,7 +30,6 @@ import android.hardware.fingerprint.IUdfpsOverlayControllerCallback
 import android.os.Build
 import android.os.Handler
 import android.os.RemoteException
-import android.os.Trace
 import android.util.Log
 import android.util.RotationUtils
 import android.view.LayoutInflater
@@ -41,6 +40,7 @@ import android.view.View.OnAttachStateChangeListener
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener
+import com.android.app.tracing.coroutines.TrackTracer
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.biometrics.dagger.UdfpsUiThread
@@ -61,6 +61,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import dagger.Lazy
+import java.io.Closeable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -123,6 +124,9 @@ constructor(
     private var listenForCurrentKeyguardState: Job? = null
     private var addViewRunnable: Runnable? = null
     private var overlayTouchView: UdfpsTouchOverlay? = null
+
+    private val udfpsTracer = TrackTracer("Udfps")
+    private var addViewTraceCloseable: Closeable? = null
 
     /**
      * Get the current UDFPS overlay touch view
@@ -271,7 +275,7 @@ constructor(
     private fun addViewNowOrLater(view: View, animation: UdfpsAnimationViewController<*>?) {
         addViewRunnable =
             kotlinx.coroutines.Runnable {
-                Trace.setCounter("UdfpsAddView", 1)
+                addViewTraceCloseable = udfpsTracer.traceAsyncBegin("addView")
                 if (Build.IS_DEBUGGABLE) {
                     Log.d(TAG, "adding view=$view")
                 }
@@ -422,7 +426,8 @@ constructor(
             }
             windowManager.removeView(view)
         }
-        Trace.setCounter("UdfpsAddView", 0)
+        addViewTraceCloseable?.close()
+        addViewTraceCloseable = null
         view.setOnTouchListener(null)
         view.setOnHoverListener(null)
         overlayAttachStateListener?.let { view.removeOnAttachStateChangeListener(it) }
