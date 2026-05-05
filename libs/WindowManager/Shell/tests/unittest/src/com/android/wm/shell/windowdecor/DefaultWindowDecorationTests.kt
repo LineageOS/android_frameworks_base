@@ -105,6 +105,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     @Before
     fun setup() {
         whenever(mockDisplayController.getInsetsState(anyInt())).thenReturn(insetsState)
+        whenever(mockDisplayController.getDisplayContext(anyInt())).thenReturn(mContext)
         val display =
             context.getSystemService(DisplayManager::class.java).getDisplay(DEFAULT_DISPLAY)
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(display)

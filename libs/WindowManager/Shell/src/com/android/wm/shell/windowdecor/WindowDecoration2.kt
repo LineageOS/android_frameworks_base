@@ -78,7 +78,7 @@ import kotlinx.coroutines.launch
  */
 abstract class WindowDecoration2<T>(
     var taskInfo: RunningTaskInfo,
-    context: Context,
+    context: Context?,
     private val displayController: DisplayController,
     origTaskSurface: SurfaceControl,
     private val surfaceControlSupplier: () -> SurfaceControl,
@@ -110,9 +110,20 @@ abstract class WindowDecoration2<T>(
     /** The last calculated valid drag area of the task. */
     var lastValidDragArea: Rect? = null
 
-    private val updateDecorWindowContext = { newConfig: Configuration ->
+    private val updateDecorWindowContext = updateDecor@{ newConfig: Configuration ->
+        val displayContext =
+            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
+                displayController.getDisplayContext(taskInfo.displayId) ?: return@updateDecor
+            } else {
+                checkNotNull(context) {
+                    "Expected non-null context when add window decoration for all tasks flag is" +
+                        " disabled"
+                }
+            }
         decorWindowContext =
-            context.createConfigurationContext(newConfig).apply { setTheme(context.themeResId) }
+            displayContext.createConfigurationContext(newConfig).apply {
+                setTheme(displayContext.themeResId)
+            }
     }
 
     private val onDisplaysChangedListener: OnDisplaysChangedListener =
