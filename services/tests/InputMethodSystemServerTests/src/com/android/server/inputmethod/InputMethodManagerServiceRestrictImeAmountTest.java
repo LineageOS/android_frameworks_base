@@ -123,7 +123,7 @@ public class InputMethodManagerServiceRestrictImeAmountTest extends
     private List<InputMethodInfo> filterInputMethodServices(List<ResolveInfo> resolveInfoList,
             List<String> enabledComponents) {
         final var methodMap = InputMethodManagerService.filterInputMethodServices(
-                enabledComponents, mContext, resolveInfoList);
+                enabledComponents, mContext, resolveInfoList, false);
         return methodMap.values();
     }
 
