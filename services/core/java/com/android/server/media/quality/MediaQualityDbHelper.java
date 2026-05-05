@@ -30,6 +30,7 @@ public class MediaQualityDbHelper extends SQLiteOpenHelper {
     public static final String PICTURE_QUALITY_TABLE_NAME = "picture_quality";
     public static final String SOUND_QUALITY_TABLE_NAME = "sound_quality";
     public static final String SETTINGS = "settings";
+    public static final String VARIANTS = "variants";
 
     MediaQualityDbHelper(Context context) {
         super(context, DATABASE_NAME, null, getDbVersion());
@@ -53,7 +54,8 @@ public class MediaQualityDbHelper extends SQLiteOpenHelper {
                         + BaseParameters.PARAMETER_NAME + " STRING,"
                         + BaseParameters.PARAMETER_PACKAGE + " STRING,"
                         + BaseParameters.PARAMETER_INPUT_ID + " STRING,"
-                        + SETTINGS + " TEXT)";
+                        + SETTINGS + " TEXT,"
+                        + VARIANTS + " TEXT)";
     }
 
     @Override
