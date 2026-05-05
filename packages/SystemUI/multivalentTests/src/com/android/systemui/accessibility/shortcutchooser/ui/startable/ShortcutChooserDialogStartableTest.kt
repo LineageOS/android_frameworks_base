@@ -96,13 +96,14 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     private val viewModel = kosmos.shortcutChooserDialogViewModelFactory.create()
     private val fakeRepository = kosmos.fakeAccessibilityShortcutsRepository
 
-    private val Kosmos.underTest by Kosmos.Fixture {
-        ShortcutChooserDialogStartable(
-            shortcutChooserDialogViewModelFactory,
-            systemUIDialogFactory,
-            backgroundScope,
-        )
-    }
+    private val Kosmos.underTest by
+        Kosmos.Fixture {
+            ShortcutChooserDialogStartable(
+                shortcutChooserDialogViewModelFactory,
+                systemUIDialogFactory,
+                backgroundScope,
+            )
+        }
 
     @Before
     fun setUp() {
@@ -463,7 +464,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
-    fun createDialog_quickAccess_allTrustedShortcutsEnabled_dismissDialog_disablesAllShortcuts() =
+    fun createDialog_quickAccess_allTrustedShortcutsEnabled_dismissDialog_keepsShortcuts() =
         runTestAndDismiss {
             val shortcutType = UserShortcutType.QUICK_ACCESS
 
@@ -480,19 +481,20 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
             sendIntentInMainThreadWaitForIdle(shortcutType)
 
             assertCurrentDialog(DialogType.QUICK_ACCESS)
+            val expectedTargets =
+                accessibilityShortcutsRepository
+                    .getAllAccessibilityTargetsInfo(shortcutType)
+                    .map { it.targetName }
+                    .toSet()
+                    .minus(setOf(UNTRUSTED_SERVICE_TARGET_NAME))
+
             assertThat(
                     accessibilityShortcutsRepository
                         .getSelectedAccessibilityTargetsInfo(shortcutType)
                         .map { it.targetName }
                         .toSet()
                 )
-                .isEqualTo(
-                    accessibilityShortcutsRepository
-                        .getAllAccessibilityTargetsInfo(shortcutType)
-                        .map { it.targetName }
-                        .toSet()
-                        .minus(setOf(UNTRUSTED_SERVICE_TARGET_NAME))
-                )
+                .isEqualTo(expectedTargets)
 
             composeTestRule.onDoneButton().performScrollAndClick()
             composeTestRule.waitForIdle()
@@ -504,7 +506,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
                         .map { it.targetName }
                         .toSet()
                 )
-                .isEmpty()
+                .isEqualTo(expectedTargets)
         }
 
     @Test
@@ -818,19 +820,20 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         SemanticsMatcher("isNotToggleable") { node -> !isToggleable().matches(node) }
 
     /** Runs the given test block and dismisses any dialog at the end. */
-    private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) = kosmos.runTest {
-        try {
-            block()
-        } catch (e: Throwable) {
-            Log.d(TAG, "Printing View hierarchy:")
-            composeTestRule.onRoot().printToLog(TAG)
-            throw e
-        } finally {
-            runOnMainThreadAndWaitForIdleSync {
-                runBlocking { viewModel.dismissDialog() }
-                viewModel.dismissWarningDialog()
+    private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) =
+        kosmos.runTest {
+            try {
+                block()
+            } catch (e: Throwable) {
+                Log.d(TAG, "Printing View hierarchy:")
+                composeTestRule.onRoot().printToLog(TAG)
+                throw e
+            } finally {
+                runOnMainThreadAndWaitForIdleSync {
+                    runBlocking { viewModel.dismissDialog() }
+                    viewModel.dismissWarningDialog()
+                }
+                composeTestRule.waitForIdle()
             }
-            composeTestRule.waitForIdle()
         }
-    }
 }
