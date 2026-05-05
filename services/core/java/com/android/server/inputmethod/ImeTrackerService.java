@@ -104,11 +104,10 @@ public final class ImeTrackerService extends IImeTracker.Stub {
     final Object mLock = new Object();
 
     ImeTrackerService(@NonNull Handler handler) {
-        // TODO (b/459507608): add userId and displayId to metrics and proto definitions
         this(new History(), handler, DEFAULT_TIMEOUT_MS,
                 entry -> FrameworkStatsLog.write(FrameworkStatsLog.IME_REQUEST_FINISHED,
                 entry.mUid, entry.mDuration, entry.mType, entry.mStatus, entry.mReason,
-                entry.mOrigin, entry.mPhase, entry.mFromUser));
+                entry.mOrigin, entry.mPhase, entry.mFromUser, entry.mUserId, entry.mDisplayId));
     }
 
     @VisibleForTesting
