@@ -364,7 +364,7 @@ public final class PolicyIdentifier<T> {
      * <p>When a package is removed from this list, the role will be removed from the package as
      * well.
      */
-    @FlaggedApi(android.app.contentrestriction.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
+    @FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
     @NonNull
     @ListOfPackagePolicyDefinition(
             base =

@@ -545,7 +545,7 @@ public final class PolicyEnforcerCallbacks {
     public static CompletableFuture<Boolean> setContentRestrictionApps(
             @Nullable Set<String> packages, @NonNull Context context, int userId,
             @NonNull PolicyKey policyKey) {
-        if (!android.app.contentrestriction.flags.Flags.contentRestrictionApi()) {
+        if (!android.app.contentsafety.flags.Flags.contentRestrictionApi()) {
             return AndroidFuture.completedFuture(false);
         }
         return Binder.withCleanCallingIdentity(() -> {
