@@ -34,6 +34,22 @@ public interface WindowManagerPolicyConstants {
     // Policy flags. These flags are also defined in
     // frameworks/native/include/input/Input.h and
     // frameworks/native/libs/input/android/os/IInputConstants.aidl
+    @IntDef(flag = true, prefix = { "FLAG_" }, value = {
+            FLAG_WAKE,
+            FLAG_VIRTUAL,
+            FLAG_INJECTED_FROM_ACCESSIBILITY,
+            FLAG_INJECTED_FROM_ACCESSIBILITY_TOOL,
+            FLAG_KEY_GESTURE_TRIGGERED,
+            FLAG_INJECTED,
+            FLAG_TRUSTED,
+            FLAG_FILTERED,
+            FLAG_DISABLE_KEY_REPEAT,
+            FLAG_INTERACTIVE,
+            FLAG_PASS_TO_USER,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface PolicyFlag {}
+
     int FLAG_WAKE = 0x00000001;
     int FLAG_VIRTUAL = 0x00000002;
 
