@@ -20,6 +20,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.testing.VisibleForTestingStlApi
+import com.android.compose.animation.scene.testing.setCurrentOverlaysWhenTransitionStarted
+import com.android.compose.animation.scene.testing.setCurrentSceneWhenTransitionStarted
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.runCurrent
@@ -93,6 +96,7 @@ class CoroutineDumperTest : SysuiTestCase() {
             assertThat(output).contains("Idle on ${Scenes.Lockscreen.debugName}")
         }
 
+    @OptIn(VisibleForTestingStlApi::class)
     @Test
     fun dump_printsSceneState_transitioning() =
         kosmos.runTest {
@@ -113,8 +117,8 @@ class CoroutineDumperTest : SysuiTestCase() {
                         override suspend fun run() {}
                     }
                     .apply {
-                        currentSceneWhenTransitionStarted = Scenes.Lockscreen
-                        currentOverlaysWhenTransitionStarted = emptySet()
+                        setCurrentSceneWhenTransitionStarted(Scenes.Lockscreen)
+                        setCurrentOverlaysWhenTransitionStarted(emptySet())
                     }
 
             sceneInteractor.startTransitionImmediately(transition)
