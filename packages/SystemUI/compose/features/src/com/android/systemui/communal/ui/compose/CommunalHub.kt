@@ -523,10 +523,15 @@ fun CommunalHub(
             }
 
             if (communalFloatingEditMenu()) {
+                checkNotNull(widgetConfigurator) {
+                    "widgetConfigurator was null in edit mode"
+                }
                 CommunalFloatingBottomToolbar(
                     shouldShowEditModeLayout = shouldShowEditModeLayout,
                     isCommunalContentVisible = isCommunalContentVisible,
                     viewModel = viewModel,
+                    contentListState = contentListState,
+                    widgetConfigurator = widgetConfigurator,
                 )
             }
         }
@@ -2077,8 +2082,21 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
     shouldShowEditModeLayout: Boolean,
     isCommunalContentVisible: Boolean,
     viewModel: BaseCommunalViewModel,
+    contentListState: ContentListState,
+    widgetConfigurator: WidgetConfigurator,
 ) {
     val selectedKey by viewModel.selectedKey.collectAsStateWithLifecycle()
+    val selectedIndex = selectedKey?.let { key ->
+        contentListState.list.indexOfFirst { it.key == key }
+    }
+
+    val selectedModel = selectedKey?.let { key ->
+        contentListState.list.firstOrNull { it.key == key }
+            as? CommunalContentModel.WidgetContent.Widget
+    }
+
+    val scope = rememberCoroutineScope()
+
     val reorderingWidgets by viewModel.reorderingWidgets.collectAsStateWithLifecycle()
 
     AnimatedVisibility(
@@ -2108,11 +2126,23 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
         CommunalFloatingMenu(
             onPrevClick = { /* Placeholder */ },
             onNextClick = { /* Placeholder */ },
-            onSettingsClick = { /* Placeholder */ },
-            onRemoveClick = { /* Placeholder */ },
+            onSettingsClick = {
+                if (selectedModel?.reconfigurable == true) {
+                    scope.launch { widgetConfigurator.configureWidget(selectedModel.appWidgetId) }
+                }
+            },
+            onRemoveClick = {
+                if (selectedIndex != null) {
+                    contentListState.onRemove(selectedIndex)
+                    contentListState.onSaveList()
+                    viewModel.setSelectedKey(null)
+                } else {
+                    error("Invalid state: onRemoveClicked but selectedIndex was null")
+                }
+            },
             showPrev = true, // Placeholder condition
             showNext = true, // Placeholder condition
-            showSettings = true, // Placeholder condition
+            showSettings = selectedModel?.reconfigurable == true,
         )
     }
 }
