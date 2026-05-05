@@ -34,6 +34,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
 import android.view.WindowManager.LayoutParams
+import android.window.WindowContainerToken
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.StubTransaction
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -88,7 +89,7 @@ object WindowDecorationTestHelper {
                 (taskDescription ?: ActivityManager.TaskDescription()).apply {
                     topOpaqueSystemBarsAppearance =
                         topOpaqueSystemBarsAppearance and
-                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND.inv()
+                                APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND.inv()
                 }
         }
     }
@@ -100,7 +101,7 @@ object WindowDecorationTestHelper {
                 (taskDescription ?: ActivityManager.TaskDescription()).apply {
                     topOpaqueSystemBarsAppearance =
                         topOpaqueSystemBarsAppearance or
-                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                                APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
                 }
         }
     }
@@ -257,11 +258,11 @@ object WindowDecorationTestHelper {
 
         override fun acquire(context: Context, display: Display): WindowDecorViewHost =
             DefaultWindowDecorViewHost(
-                    context = context,
-                    mainScope = scope,
-                    display = display,
-                    viewHostAdapter = TestSurfaceControlViewHostAdapter(context, display),
-                )
+                context = context,
+                mainScope = scope,
+                display = display,
+                viewHostAdapter = TestSurfaceControlViewHostAdapter(context, display),
+            )
                 .also { viewHosts.add(it) }
 
         override fun release(viewHost: WindowDecorViewHost, t: SurfaceControl.Transaction) {
@@ -277,11 +278,15 @@ object WindowDecorationTestHelper {
          */
         class TestSurfaceControlViewHostAdapter(context: Context, display: Display) :
             SurfaceControlViewHostAdapter(context, display) {
-            override fun updateView(view: View, attrs: LayoutParams) {
+            override fun updateView(
+                view: View,
+                attrs: LayoutParams,
+                taskToken: WindowContainerToken?
+            ) {
                 val lp = LayoutParams()
                 lp.copyFrom(attrs)
                 lp.inputFeatures = lp.inputFeatures and LayoutParams.INPUT_FEATURE_SPY.inv()
-                super.updateView(view, lp)
+                super.updateView(view, lp, taskToken)
             }
         }
     }

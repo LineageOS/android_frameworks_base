@@ -317,6 +317,7 @@ public class WindowDecorationTests extends ShellTestCase {
         verify(mMockSurfaceControlStartT).show(captionContainerSurface);
 
         verify(mMockWindowDecorViewHost).updateView(
+                any(),
                 same(mMockView),
                 argThat(lp -> lp.height == 64
                         && lp.width == 300
@@ -499,7 +500,8 @@ public class WindowDecorationTests extends ShellTestCase {
 
         assertThat(mRelayoutResult.mRootView).isSameInstanceAs(mMockView);
         verify(mMockWindowDecorViewHostSupplier).acquire(any(), eq(mockDisplay));
-        verify(mMockWindowDecorViewHost).updateView(same(mMockView), any(), any(), any(), any());
+        verify(mMockWindowDecorViewHost).updateView(any(), same(mMockView), any(), any(), any(),
+                any());
     }
 
 
@@ -701,7 +703,7 @@ public class WindowDecorationTests extends ShellTestCase {
         mRelayoutParams.mApplyStartTransactionOnDraw = true;
         windowDecor.relayout(taskInfo, true /* hasGlobalFocus */, Region.obtain());
 
-        verify(mMockWindowDecorViewHost).updateView(any(), any(), any(), any(),
+        verify(mMockWindowDecorViewHost).updateView(any(), any(), any(), any(), any(),
                 eq(mMockSurfaceControlStartT));
     }
 
@@ -1143,6 +1145,7 @@ public class WindowDecorationTests extends ShellTestCase {
 
         verify(mMockWindowDecorViewHost)
                 .updateView(
+                        any(),
                         eq(mRelayoutResult.mRootView),
                         any(),
                         eq(windowDecor.mTaskInfo.configuration),
@@ -1187,7 +1190,7 @@ public class WindowDecorationTests extends ShellTestCase {
                 Region.obtain());
 
         verify(mMockWindowDecorViewHost)
-                .updateViewAsync(eq(mRelayoutResult.mRootView), any(),
+                .updateViewAsync(any(), eq(mRelayoutResult.mRootView), any(),
                         eq(windowDecor.mTaskInfo.configuration), any());
         windowDecor.close();
     }

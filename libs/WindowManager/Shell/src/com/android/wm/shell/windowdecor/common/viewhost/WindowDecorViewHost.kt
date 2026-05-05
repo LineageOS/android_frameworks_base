@@ -20,6 +20,7 @@ import android.graphics.Region
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
+import android.window.WindowContainerToken
 import com.android.wm.shell.windowdecor.WindowDecoration
 
 /**
@@ -35,6 +36,7 @@ interface WindowDecorViewHost {
 
     /** Synchronously update the view hierarchy of this view host. */
     fun updateView(
+        taskToken: WindowContainerToken,
         view: View,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
@@ -44,6 +46,7 @@ interface WindowDecorViewHost {
 
     /** Asynchronously update the view hierarchy of this view host. */
     fun updateViewAsync(
+        taskToken: WindowContainerToken,
         view: View,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
