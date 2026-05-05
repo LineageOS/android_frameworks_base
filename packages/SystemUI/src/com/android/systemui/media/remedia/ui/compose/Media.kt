@@ -101,6 +101,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
@@ -190,8 +191,10 @@ import com.android.systemui.media.remedia.ui.viewmodel.MediaSettingsButtonViewMo
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.verticalSquish
 import com.android.systemui.res.R
+import com.android.systemui.surfaceeffects.compose.simpleSimplexNoiseEffect
 import com.android.systemui.surfaceeffects.core.ripple.RippleAnimationConfig
 import com.android.systemui.surfaceeffects.core.ripple.RippleShader
+import com.android.systemui.surfaceeffects.core.turbulencenoise.TurbulenceNoiseAnimationConfig
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -510,6 +513,7 @@ private fun Card(
             CardBackground(
                 image = viewModel.background,
                 colorScheme = colorScheme,
+                mediaState = viewModel.playPauseAction?.state,
                 modifier =
                     Modifier.matchParentSize()
                         .sysuiResTag(MediaRes.BACKGROUND)
@@ -1021,40 +1025,83 @@ private fun ContentScope.CompactCardForeground(
 private fun CardBackground(
     image: Icon?,
     colorScheme: AnimatedColorScheme,
+    mediaState: MediaSessionState?,
     modifier: Modifier = Modifier,
 ) {
-    Crossfade(targetState = image, modifier = modifier) { imageOrNull ->
-        val backgroundImage =
-            remember(imageOrNull) { imageOrNull?.let { (it as Icon.Loaded).asImageBitmap() } }
-        if (backgroundImage != null) {
-            // Loaded art.
-            val gradientBaseColor = colorScheme.background
-            Image(
-                bitmap = backgroundImage,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier.fillMaxSize().drawWithContent {
-                        // Draw the content (loaded art).
-                        drawContent()
+    var boxModifier = modifier
 
-                        if (image != null) {
-                            // Then draw the overlay.
-                            drawRect(
-                                brush =
-                                    Brush.radialGradient(
-                                        0f to gradientBaseColor.copy(alpha = 0.65f),
-                                        1f to gradientBaseColor.copy(alpha = 0.75f),
-                                        center = size.center,
-                                        radius = max(size.width, size.height) / 2,
-                                    )
-                            )
-                        }
-                    },
+    if (Flags.mediaComposeSurfaceEffects()) {
+        var isNoiseEnabled by remember { mutableStateOf(false) }
+        val onNoiseAnimationEnd = remember { { isNoiseEnabled = false } }
+        var previousState by remember { mutableStateOf(mediaState) }
+
+        LaunchedEffect(mediaState) {
+            isNoiseEnabled =
+                (previousState != MediaSessionState.Playing &&
+                    mediaState == MediaSessionState.Playing)
+            previousState = mediaState
+        }
+
+        val baseConfig = remember {
+            TurbulenceNoiseAnimationConfig(
+                gridCount = 2.14f,
+                luminosityMultiplier = 0.1f,
+                noiseMoveSpeedX = 0.42f,
+                screenColor = Color.Transparent.toArgb(),
+                maxDuration = 7500f,
+                fadeInDuration = 1350f,
+                fadeOutDuration = 1350f,
+                lumaMatteBlendFactor = 0.26f,
+                lumaMatteOverallBrightness = 0.09f,
             )
-        } else {
-            // Placeholder.
-            Box(Modifier.background(colorScheme.background).fillMaxSize())
+        }
+        val turbulenceConfig =
+            remember(colorScheme.primary) { baseConfig.copy(color = colorScheme.primary.toArgb()) }
+
+        boxModifier =
+            modifier.simpleSimplexNoiseEffect(
+                shaderConfig = turbulenceConfig,
+                isEnabled = isNoiseEnabled,
+                onAnimationFinished = onNoiseAnimationEnd,
+            )
+    }
+
+    Box(boxModifier) {
+        Crossfade(targetState = image, modifier = Modifier.fillMaxSize()) { imageOrNull ->
+            val backgroundImage =
+                remember(imageOrNull) { imageOrNull?.let { (it as Icon.Loaded).asImageBitmap() } }
+            if (backgroundImage != null) {
+                // Loaded art.
+                val gradientBaseColor = colorScheme.background
+                Image(
+                    bitmap = backgroundImage,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier =
+                        Modifier.fillMaxSize().drawWithCache {
+                            val brush =
+                                Brush.radialGradient(
+                                    0f to gradientBaseColor.copy(alpha = 0.65f),
+                                    1f to gradientBaseColor.copy(alpha = 0.75f),
+                                    center = size.center,
+                                    radius = max(size.width, size.height) / 2,
+                                )
+
+                            // Draw the content (loaded art).
+                            onDrawWithContent {
+                                drawContent()
+
+                                if (image != null) {
+                                    // Then draw the overlay.
+                                    drawRect(brush = brush)
+                                }
+                            }
+                        },
+                )
+            } else {
+                // Placeholder.
+                Box(Modifier.background(colorScheme.background).fillMaxSize())
+            }
         }
     }
 }
