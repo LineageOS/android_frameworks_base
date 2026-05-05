@@ -28,6 +28,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -37,13 +39,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,7 +77,6 @@ import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackContentViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.PowerMenuToggleButtonUiState
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
-import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 
 @Composable
@@ -190,6 +192,7 @@ private fun IconButton(
     if (model == null) {
         return
     }
+    val interactionSource = remember { MutableInteractionSource() }
     Expandable(
         color = Color.Unspecified,
         shape = CircleShape,
@@ -202,9 +205,11 @@ private fun IconButton(
                 )
                 .semantics { role = Role.Button }
                 .aspectRatio(1.0F)
-                .borderOnFocus(MaterialTheme.colorScheme.secondary, CornerSize(percent = 50))
-                .wrapContentSize(),
+                .wrapContentSize()
+                .clip(CircleShape)
+                .indication(interactionSource, ripple(focusRingShape = CircleShape)),
         useModifierBasedImplementation = true,
+        interactionSource = interactionSource,
     ) {
         val protectionColor =
             if (useIconColorProtection) {
@@ -257,10 +262,13 @@ private fun PowerMenuToggleButton(
     Row(
         modifier =
             modifier
-                .borderOnFocus(MaterialTheme.colorScheme.secondary, CornerSize(percent = 50))
                 .clip(shape)
-                .focusable()
-                .clickable(role = Role.Button, onClick = viewModel.onClick)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(focusRingShape = shape),
+                    role = Role.Button,
+                    onClick = viewModel.onClick,
+                )
                 .background(bgColor)
                 .padding(
                     start = PowerMenuToggleButtonConstants.PaddingStart,
