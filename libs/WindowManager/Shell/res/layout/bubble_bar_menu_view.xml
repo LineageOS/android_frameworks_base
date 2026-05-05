@@ -25,7 +25,8 @@
     android:minWidth="@dimen/bubble_bar_manage_menu_min_width"
     android:orientation="vertical"
     android:visibility="invisible"
-    tools:visibility="visible">
+    tools:visibility="visible"
+    android:id="@+id/bubble_bar_menu_view">
 
     <LinearLayout
         android:id="@+id/bubble_bar_manage_menu_bubble_section"
