@@ -16,6 +16,7 @@
 
 package android.service.notification;
 
+import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEGATIVE;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEUTRAL;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_POSITIVE;
@@ -40,11 +41,11 @@ import android.content.pm.ShortcutInfo;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.SharedMemory;
+import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 
 import androidx.test.InstrumentationRegistry;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import org.junit.Assert;
@@ -53,11 +54,14 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
+
 import java.util.ArrayList;
 import java.util.List;
 
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(ParameterizedAndroidJunit4.class)
 public class NotificationRankingUpdateTest {
 
     private static final String NOTIFICATION_CHANNEL_ID = "test_channel_id";
@@ -71,6 +75,17 @@ public class NotificationRankingUpdateTest {
     @Rule
     public TestableContext mContext =
             spy(new TestableContext(InstrumentationRegistry.getContext(), null));
+
+    @Parameters(name = "{0}")
+    public static List<FlagsParameterization> getParams() {
+        return FlagsParameterization.allCombinationsOf(
+                FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
+    }
+
+    public NotificationRankingUpdateTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+
+    }
 
     protected TestableContext getContext() {
         return mContext;
@@ -113,7 +128,8 @@ public class NotificationRankingUpdateTest {
                     isBubble(i),
                     getProposedImportance(i),
                     hasSensitiveContent(i),
-                    getSummarization(i)
+                    getSummarization(i),
+                    getHighestPriorityMatchingRule(i)
             );
             rankings[i] = ranking;
         }
@@ -306,6 +322,16 @@ public class NotificationRankingUpdateTest {
     }
 
     /**
+     * Produces a matching rule ID based on the provided index.
+     */
+    static int getHighestPriorityMatchingRule(int index) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
+            return index;
+        }
+        return 0;
+    }
+
+    /**
      * Produces a boolean that can be used to represent isBubble, based on the provided index.
      */
     public static boolean isBubble(int index) {
@@ -368,6 +394,8 @@ public class NotificationRankingUpdateTest {
         assertActionsEqual(a.getSmartActions(), b.getSmartActions());
         Assert.assertEquals(a.getProposedImportance(), b.getProposedImportance());
         Assert.assertEquals(a.hasSensitiveContent(), b.hasSensitiveContent());
+        Assert.assertEquals(a.getSummarization(), b.getSummarization());
+        Assert.assertEquals(a.getHighestPriorityMatchingRule(), b.getHighestPriorityMatchingRule());
     }
 
     /**
@@ -423,7 +451,8 @@ public class NotificationRankingUpdateTest {
                 /* isBubble= */ false,
                 /* proposedImportance= */ 0,
                 /* sensitiveContent= */ false,
-                /* summarization = */ null
+                /* summarization = */ null,
+                /* highestPriorityMatchingRule = */ 0
         );
         return ranking;
     }
@@ -506,7 +535,8 @@ public class NotificationRankingUpdateTest {
                 tweak.isBubble(),
                 tweak.getProposedImportance(),
                 tweak.hasSensitiveContent(),
-                tweak.getSummarization()
+                tweak.getSummarization(),
+                tweak.getHighestPriorityMatchingRule()
         );
         assertNotEquals(nru, nru2);
     }

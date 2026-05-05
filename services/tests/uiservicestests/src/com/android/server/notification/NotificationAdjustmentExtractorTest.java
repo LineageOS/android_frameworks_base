@@ -193,6 +193,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId());
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(rule.getId());
         assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
@@ -223,6 +224,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId());
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(rule.getId());
         assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
@@ -255,6 +257,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId());
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(rule.getId());
         assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
@@ -291,6 +294,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId());
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(rule.getId());
         assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, times(1)).triggerPolicyFileWrite();
@@ -335,6 +339,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(
                         rule.getId(), rule2.getId(), rule3.getId());
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(rule.getId());
         assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
@@ -381,6 +386,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getImportance()).isEqualTo(IMPORTANCE_MAX);
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(rule.getId(), rule2.getId());
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(rule.getId());
         assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();
@@ -421,6 +427,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertThat(r.getMatchingRulesAdjustment().getSignals().getIntegerArrayList(
                 KEY_NOTIFICATION_RULES)).containsExactly(
                         rule.getId(), rule2.getId(), rule3.getId());
+        assertThat(r.getHighestPriorityMatchingRule()).isEqualTo(rule.getId());
         assertThat(r.shouldBreakthroughAllModes()).isFalse();
         // TODO(b/479575690): validate rule breakthrough
         verify(mNmPrivate, never()).triggerPolicyFileWrite();

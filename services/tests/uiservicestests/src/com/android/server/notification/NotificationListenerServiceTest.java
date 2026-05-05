@@ -16,6 +16,7 @@
 
 package com.android.server.notification;
 
+import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Notification.EXTRA_SMALL_ICON;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEGATIVE;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEUTRAL;
@@ -51,6 +52,8 @@ import android.os.DeadObjectException;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.flag.junit.FlagsParameterization;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.NotificationListenerService.Ranking;
 import android.service.notification.NotificationRankingUpdate;
@@ -58,24 +61,40 @@ import android.service.notification.SnoozeCriterion;
 import android.service.notification.StatusBarNotification;
 
 import androidx.test.filters.SmallTest;
-import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.UiServiceTestCase;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(ParameterizedAndroidJunit4.class)
 public class NotificationListenerServiceTest extends UiServiceTestCase {
 
     int targetSdk = 0;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Parameters(name = "{0}")
+    public static List<FlagsParameterization> getParams() {
+        return FlagsParameterization.allCombinationsOf(
+                FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
+    }
+
+    public NotificationListenerServiceTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+    }
 
     @Before
     public void setUp() {
@@ -165,6 +184,8 @@ public class NotificationListenerServiceTest extends UiServiceTestCase {
             assertEquals(isTextChanged(i), ranking.isTextChanged());
             assertEquals(isConversation(i), ranking.isConversation());
             assertEquals(getShortcutInfo(i).getId(), ranking.getConversationShortcutInfo().getId());
+            assertEquals(getHighestPriorityMatchingRule(i),
+                    ranking.getHighestPriorityMatchingRule());
         }
     }
 
@@ -243,7 +264,8 @@ public class NotificationListenerServiceTest extends UiServiceTestCase {
                     isBubble(i),
                     getProposedImportance(i),
                     hasSensitiveContent(i),
-                    getSummarization(i)
+                    getSummarization(i),
+                    getHighestPriorityMatchingRule(i)
             );
             rankings[i] = ranking;
         }
@@ -365,6 +387,13 @@ public class NotificationListenerServiceTest extends UiServiceTestCase {
 
     public static String getSummarization(int index) {
         return "summary " + index;
+    }
+
+    private int getHighestPriorityMatchingRule(int index) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
+            return index;
+        }
+        return 0;
     }
 
     private boolean isBubble(int index) {

@@ -32,7 +32,6 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.plugins.PluginManager;
 import com.android.systemui.statusbar.dagger.CentralSurfacesModule;
 import com.android.systemui.statusbar.domain.interactor.SilentNotificationStatusIconsVisibilityInteractor;
-import com.android.systemui.statusbar.notification.collection.NotifCollection;
 import com.android.systemui.statusbar.notification.collection.PipelineDumpable;
 import com.android.systemui.statusbar.notification.collection.PipelineDumper;
 import com.android.systemui.statusbar.phone.CentralSurfaces;
@@ -46,7 +45,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.Executor;
-import java.util.function.Predicate;
 
 import javax.inject.Inject;
 
@@ -299,7 +297,8 @@ public class NotificationListener extends NotificationListenerWithPlugins implem
                     /* isBubble= */ false,
                     /* proposedImportance= */ 0,
                     /* sensitiveContent= */ false,
-                    /* summarization = */ null
+                    /* summarization = */ null,
+                    /* highestPriorityMatchingRule = */ 0
             );
         }
         return ranking;

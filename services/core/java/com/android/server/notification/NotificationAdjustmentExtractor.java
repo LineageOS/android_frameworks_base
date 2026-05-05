@@ -65,8 +65,17 @@ public class NotificationAdjustmentExtractor implements NotificationSignalExtrac
             record.resetRuleBehaviors();
             Adjustment matchingRules = record.getMatchingRulesAdjustment();
             if (matchingRules != null) {
+                int highestPriorityMatchingRule = 0;
                 for (Adjustment adjustment : mRuleManager.getAdjustmentsForRules(
                         matchingRules, record.getBundleType())) {
+                    if (highestPriorityMatchingRule == 0) {
+                        // getAdjustmentsForRules returns adjustments sorted in priority order
+                        // (which will then be applied in reverse order in applyAdjustments()).
+                        // Therefore, to get the highest priority matching rule, look at the first
+                        // adjustment's originating rule ID.
+                        highestPriorityMatchingRule = adjustment.getOriginatingRuleId();
+                    }
+
                     Bundle signals = adjustment.getSignals();
                     NotificationRule.DynamicBundle dynamicBundle =
                             signals.getParcelable(KEY_DYNAMIC_BUNDLE,
@@ -85,6 +94,10 @@ public class NotificationAdjustmentExtractor implements NotificationSignalExtrac
                         }
                     }
                     record.addAdjustment(adjustment);
+                }
+
+                if (highestPriorityMatchingRule > 0) {
+                    record.setHighestPriorityMatchingRule(highestPriorityMatchingRule);
                 }
             }
             final boolean hasAdjustedClassification = record.hasAdjustment(KEY_DYNAMIC_BUNDLE);

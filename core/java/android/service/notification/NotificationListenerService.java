@@ -1856,6 +1856,9 @@ public abstract class NotificationListenerService extends Service {
         private boolean mSensitiveContent;
         private String mSummarization;
 
+        // ID of the highest-priority matching rule for this notification.
+        private int mHighestPriorityMatchingRule;
+
         private static final int PARCEL_VERSION = 2;
 
         public Ranking() {
@@ -1891,6 +1894,7 @@ public abstract class NotificationListenerService extends Service {
             out.writeInt(mProposedImportance);
             out.writeBoolean(mSensitiveContent);
             out.writeString(mSummarization);
+            out.writeInt(mHighestPriorityMatchingRule);
         }
 
         /** @hide */
@@ -1927,6 +1931,7 @@ public abstract class NotificationListenerService extends Service {
             mProposedImportance = in.readInt();
             mSensitiveContent = in.readBoolean();
             mSummarization = in.readString();
+            mHighestPriorityMatchingRule = in.readInt();
         }
 
 
@@ -2195,6 +2200,14 @@ public abstract class NotificationListenerService extends Service {
         }
 
         /**
+         * Returns the list of IDs of {@link NotificationRule}s that apply to this notification.
+         * @hide
+         */
+        public int getHighestPriorityMatchingRule() {
+            return mHighestPriorityMatchingRule;
+        }
+
+        /**
          * @hide
          */
         @VisibleForTesting
@@ -2208,7 +2221,7 @@ public abstract class NotificationListenerService extends Service {
                 ArrayList<CharSequence> smartReplies, boolean canBubble,
                 boolean isTextChanged, boolean isConversation, ShortcutInfo shortcutInfo,
                 boolean isBubble, int proposedImportance,
-                boolean sensitiveContent, String summarization) {
+                boolean sensitiveContent, String summarization, int highestPriorityMatchingRule) {
             mKey = key;
             mRank = rank;
             mMatchesInterruptionFilter = matchesInterruptionFilter;
@@ -2233,6 +2246,7 @@ public abstract class NotificationListenerService extends Service {
             mProposedImportance = proposedImportance;
             mSensitiveContent = sensitiveContent;
             mSummarization = TextUtils.nullIfEmpty(summarization);
+            mHighestPriorityMatchingRule = highestPriorityMatchingRule;
         }
 
         /**
@@ -2273,7 +2287,8 @@ public abstract class NotificationListenerService extends Service {
                     other.mIsBubble,
                     other.mProposedImportance,
                     other.mSensitiveContent,
-                    other.mSummarization);
+                    other.mSummarization,
+                    other.mHighestPriorityMatchingRule);
         }
 
         /**
@@ -2333,7 +2348,8 @@ public abstract class NotificationListenerService extends Service {
                     && Objects.equals(mIsBubble, other.mIsBubble)
                     && Objects.equals(mProposedImportance, other.mProposedImportance)
                     && Objects.equals(mSensitiveContent, other.mSensitiveContent)
-                    && Objects.equals(mSummarization, other.mSummarization);
+                    && Objects.equals(mSummarization, other.mSummarization)
+                    && mHighestPriorityMatchingRule == other.mHighestPriorityMatchingRule;
         }
     }
 

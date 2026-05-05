@@ -266,6 +266,9 @@ public final class NotificationRecord {
     private ArrayList<Notification.Action> mSystemGeneratedSmartActions;
     private ArrayList<CharSequence> mSmartReplies;
 
+    // The ID of the highest-priority matching NotificationRule for this record.
+    private int mHighestPriorityMatchingRule;
+
     private final List<Adjustment> mAdjustments;
     private String mAdjustmentIssuer;
     private final NotificationStats mStats;
@@ -328,8 +331,6 @@ public final class NotificationRecord {
 
     // Whether this notification should (as determined by a HIGHLIGHT_AND_ALERT notification rule)
     // bypass all mode filtering, and the rule ID from that adjustment.
-    // TODO: b/479575690 - add parameter for the list of modes it is allowed to break through for
-    //                     cases where the answer is not "all of them"
     private boolean mShouldBreakthroughAllModes = false;
     private int mBreakthroughAllModesReason = 0;
 
@@ -752,6 +753,7 @@ public final class NotificationRecord {
                     getModeBreakthroughIds()));
             pw.println(prefix + "mModeBreakthroughIdsReasons=" + mModeBreakthroughIdsReasons);
         }
+        pw.println(prefix + "mHighestPriorityMatchingRule=" + mHighestPriorityMatchingRule);
     }
 
     private void dumpNotification(PrintWriter pw, String prefix, Notification notification,
@@ -916,6 +918,7 @@ public final class NotificationRecord {
         mBreakthroughAllModesReason = 0;
         mModeBreakthroughIds = null;
         mModeBreakthroughIdsReasons = null;
+        mHighestPriorityMatchingRule = 0;
     }
 
     public Adjustment getMatchingRulesAdjustment() {
@@ -927,6 +930,14 @@ public final class NotificationRecord {
             }
         }
         return null;
+    }
+
+    int getHighestPriorityMatchingRule() {
+        return mHighestPriorityMatchingRule;
+    }
+
+    void setHighestPriorityMatchingRule(int ruleId) {
+        mHighestPriorityMatchingRule = ruleId;
     }
 
     public boolean hasAdjustment(String key) {
