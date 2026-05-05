@@ -4615,6 +4615,10 @@ public class UserManager {
             Manifest.permission.CREATE_USERS})
     public @NonNull UserInfo preCreateUser(@NonNull String userType)
             throws UserOperationException {
+        if (android.multiuser.Flags.disablePrecreatedUsers()) {
+            // TODO(b/282987119): Remove this method completely once the flag is rolled out.
+            throw new UnsupportedOperationException("Precreated users are no longer supported");
+        }
         Log.w(TAG, "preCreateUser(): Pre-created user is deprecated.");
         try {
             return mService.preCreateUserWithThrow(userType);
