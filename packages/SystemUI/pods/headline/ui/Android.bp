@@ -126,6 +126,7 @@ java_library {
         "androidx.compose.ui_ui-unit",
         "androidx.test.ext.junit-nodeps",
         "androidx.test.runner-nodeps",
+        "com.android.systemui.common.shared.model_api",
         "com.android.systemui.common.ui.compose.windowinsets_api",
         "com.android.systemui.headline.ui_api",
         "com.android.systemui.headline.ui_main",
