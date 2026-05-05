@@ -441,16 +441,6 @@ flag {
 }
 
 flag {
-    name: "keep_show_wallpaper_on_bottom"
-    namespace: "windowing_frontend"
-    description: "Keep changes with the SHOW_WALLPAPER flag at the bottom of the transition."
-    bug: "479707267"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "remove_starting_window_when_commit_invisible"
     namespace: "windowing_frontend"
     description: "Always clean up starting window when an activity commit invisible."

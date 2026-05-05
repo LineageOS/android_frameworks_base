@@ -373,9 +373,7 @@ public class TransitionUtil {
                 return zSplitLine + numChanges - order;
             }
         } else if (mode == TRANSIT_CLOSE || mode == TRANSIT_TO_BACK) {
-            if (isOpening || change.hasFlags(FLAG_IS_WALLPAPER)
-                    || (com.android.window.flags.Flags.keepShowWallpaperOnBottom()
-                    && change.hasFlags(FLAG_SHOW_WALLPAPER))) {
+            if (isOpening || change.hasAnyFlag(FLAG_IS_WALLPAPER | FLAG_SHOW_WALLPAPER)) {
                 // put on bottom and leave visible
                 return zSplitLine - order;
             } else {
