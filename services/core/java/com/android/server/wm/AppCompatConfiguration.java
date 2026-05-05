@@ -298,6 +298,10 @@ final class AppCompatConfiguration {
     // rotation to match what the apps most likely expect in their requested orientation
     private boolean mIsCameraCompatSimReqOrientationTreatmentEnabled;
 
+    // Whether camera compat treatment which simulates requested orientation heuristic
+    // for fixed-orientation apps when using camera is enabled.
+    private boolean mIsCameraCompatSimReqOrientationHeuristicEnabled;
+
     // Whether camera compat treatment that overrides landscape camera sensor to portrait is
     // enabled.
     // The purpose of the treatment is to mitigate issues caused by apps hardcoding camera sensor
@@ -394,6 +398,9 @@ final class AppCompatConfiguration {
         mIsCameraCompatSimReqOrientationTreatmentEnabled = mContext.getResources()
                 .getBoolean(R.bool
                         .config_isCameraCompatSimulateRequestedOrientationTreatmentEnabled);
+        mIsCameraCompatSimReqOrientationHeuristicEnabled = mContext.getResources()
+                .getBoolean(R.bool
+                        .config_isCameraCompatSimulateRequestedOrientationHeuristicEnabled);
         mIsCameraCompatLandscapeTreatmentEnabled = mContext.getResources().getBoolean(
                 R.bool.config_isCameraCompatSimReqOrientationLandscapeTreatmentEnabled);
         mIsPolicyForIgnoringRequestedOrientationEnabled = mContext.getResources().getBoolean(
@@ -1426,6 +1433,31 @@ final class AppCompatConfiguration {
     void resetCameraCompatSimReqOrientationTreatmentEnabled() {
         mIsCameraCompatSimReqOrientationTreatmentEnabled = mContext.getResources().getBoolean(
                 R.bool.config_isCameraCompatSimulateRequestedOrientationTreatmentEnabled);
+    }
+
+    /**
+     * Whether the camera compatibility treatment which simulates requested orientation heuristic
+     * for fixed-orientation apps when using camera is enabled.
+     */
+    boolean isCameraCompatSimReqOrientationHeuristicEnabled() {
+        return mIsCameraCompatSimReqOrientationHeuristicEnabled;
+    }
+
+    /**
+     * Overrides whether the camera compatibility treatment which simulates requested orientation
+     * heuristic for fixed-orientation apps when using camera is enabled.
+     */
+    void setCameraCompatSimReqOrientationHeuristicEnabled(boolean enabled) {
+        mIsCameraCompatSimReqOrientationHeuristicEnabled = enabled;
+    }
+
+    /**
+     * Resets whether the camera compatibility treatment which simulates requested orientation
+     * heuristic for fixed-orientation apps when using camera is enabled.
+     */
+    void resetCameraCompatSimReqOrientationHeuristicEnabled() {
+        mIsCameraCompatSimReqOrientationHeuristicEnabled = mContext.getResources().getBoolean(
+                R.bool.config_isCameraCompatSimulateRequestedOrientationHeuristicEnabled);
     }
 
     /**

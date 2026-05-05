@@ -591,7 +591,9 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
     private boolean isCompatibilityTreatmentEnabledForActivity(@NonNull ActivityRecord activity,
                 boolean checkOrientation, @WindowConfiguration.WindowingMode int windowingMode) {
         return isCameraRunningAndWindowingModeEligible(activity, windowingMode)
-                && isOrientationEligibleForTreatment(activity, checkOrientation)
+                // TODO(b/387235770): allow opt-in for the treatment for apps not targeted by
+                //  heuristic.
+                && isOrientationEligibleForTreatmentUsingHeuristics(activity, checkOrientation)
                 // TODO(b/332665280): investigate whether we can support activity embedding.
                 && !activity.isEmbedded();
     }
@@ -614,8 +616,12 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
                         .shouldApplyCameraCompatSimReqOrientationTreatmentForLandscapeCamera();
     }
 
-    private boolean isOrientationEligibleForTreatment(@NonNull ActivityRecord activity,
-            boolean checkOrientation) {
+    private boolean isOrientationEligibleForTreatmentUsingHeuristics(
+            @NonNull ActivityRecord activity, boolean checkOrientation) {
+        if (!activity.mWmService.mAppCompatConfiguration
+                .isCameraCompatSimReqOrientationHeuristicEnabled()) {
+            return false;
+        }
         final int orientation = activity.getRequestedConfigurationOrientation();
         return  (!checkOrientation || orientation != ORIENTATION_UNDEFINED)
                 // "locked" and "nosensor" values are often used by camera apps that can't
