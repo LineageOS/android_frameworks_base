@@ -19,6 +19,7 @@ package com.android.systemui.animation
 import android.content.Context
 import android.graphics.Rect
 import android.os.Looper
+import android.os.Message
 import android.platform.test.annotations.EnableFlags
 import android.view.Gravity
 import android.view.View
@@ -258,12 +259,28 @@ class SharedContainerTransitionAnimatorTest : SysuiTestCase() {
                 container,
                 params,
             )
+
+            // addView is an async IPC, so the only way to guarantee that it completes before the
+            // test starts is to drain the message queue and check until the condition is satisfied.
+            val manager =
+                InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(Looper.getMainLooper())
+            try {
+                while (!container.isAttachedToWindow) {
+                    val msg: Message = manager.next() ?: break
+                    manager.execute(msg)
+                    manager.recycle(msg)
+                }
+            } finally {
+                manager.release()
+            }
+
+            assertTrue { container.isAttachedToWindow }
         }
         if (Looper.myLooper() == Looper.getMainLooper()) {
             addView()
         } else {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { addView() }
-            waitForIdleSync()
         }
 
         container.measure(
