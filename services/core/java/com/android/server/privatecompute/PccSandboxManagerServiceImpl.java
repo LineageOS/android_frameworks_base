@@ -22,7 +22,6 @@ import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__NATIVE;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
@@ -36,8 +35,9 @@ import android.app.privatecompute.IPccSandboxManager;
 import android.app.privatecompute.IPccSandboxManagerNative;
 import android.app.privatecompute.MigrationException;
 import android.app.privatecompute.MigrationRequestResult;
-import android.content.ComponentName;
+import android.app.privatecompute.flags.Flags;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -420,8 +420,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         return -1;
                     }
                     if (mInternal != null) {
-                        mInternal.setTrustInstrumentedClients(true);
-                        pw.println("Enabled trusting instrumented clients");
+                        if (Flags.enablePccFrameworkSupportV2()) {
+                            if (peekNextArg() == null) {
+                                pw.println("Error: Package name is required.");
+                                return -1;
+                            }
+                            String packageName = getNextArg();
+                            mInternal.addTrustedInstrumentedPackage(packageName);
+                            pw.println("Enabled trusting instrumented client: " + packageName);
+                        } else {
+                            mInternal.setTrustInstrumentedClients(true);
+                            pw.println("Enabled trusting instrumented clients");
+                        }
                     }
                     return 0;
                 }
@@ -432,8 +442,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         return -1;
                     }
                     if (mInternal != null) {
-                        mInternal.setTrustInstrumentedClients(false);
-                        pw.println("Disabled trusting instrumented clients");
+                        if (Flags.enablePccFrameworkSupportV2()) {
+                            if (peekNextArg() == null) {
+                                pw.println("Error: Package name is required.");
+                                return -1;
+                            }
+                            String packageName = getNextArg();
+                            mInternal.removeTrustedInstrumentedPackage(packageName);
+                            pw.println("Disabled trusting instrumented client: " + packageName);
+                        } else {
+                            mInternal.setTrustInstrumentedClients(false);
+                            pw.println("Disabled trusting instrumented clients");
+                        }
                     }
                     return 0;
                 }
@@ -531,10 +551,19 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             pw.println("    Add a package to the list of allowed PCC packages for testing.");
             pw.println("  remove-allowed-package PACKAGE");
             pw.println("    Remove a package from the list of allowed PCC packages for testing.");
-            pw.println("  enable-trust-instrumented-clients");
-            pw.println("    Temporarily consider instrumented clients as trusted.");
-            pw.println("  disable-trust-instrumented-clients");
-            pw.println("    Stop considering instrumented clients as trusted.");
+            if (Flags.enablePccFrameworkSupportV2()) {
+                pw.println("  enable-trust-instrumented-clients PACKAGE");
+                pw.println("    Temporarily consider instrumented clients as trusted for "
+                        + "the given PACKAGE.");
+                pw.println("  disable-trust-instrumented-clients PACKAGE");
+                pw.println("    Stop considering instrumented clients as trusted for "
+                        + "the given PACKAGE.");
+            } else {
+                pw.println("  enable-trust-instrumented-clients");
+                pw.println("    Temporarily consider instrumented clients as trusted.");
+                pw.println("  disable-trust-instrumented-clients");
+                pw.println("    Stop considering instrumented clients as trusted.");
+            }
         }
     }
 

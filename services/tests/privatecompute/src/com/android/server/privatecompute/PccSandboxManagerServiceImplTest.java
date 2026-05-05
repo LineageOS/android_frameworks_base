@@ -18,8 +18,6 @@ package com.android.server.privatecompute;
 
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 
-import static com.android.server.privatecompute.PccSandboxManagerServiceImpl.AUDIT_LOG_CLEANUP_INTERVAL_MS;
-
 import static com.google.common.util.concurrent.MoreExecutors.newDirectExecutorService;
 
 import static org.junit.Assert.assertFalse;
@@ -41,16 +39,17 @@ import static org.mockito.Mockito.when;
 
 import android.app.AlarmManager;
 import android.app.privatecompute.DataMigrationToPccService;
-import android.content.BroadcastReceiver;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.app.privatecompute.IDataMigrationToPccService;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
 import android.app.privatecompute.IMigrationRequestResultSender;
 import android.app.privatecompute.MigrationException;
 import android.app.privatecompute.MigrationRequestResult;
+import android.app.privatecompute.flags.Flags;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -61,14 +60,16 @@ import android.os.Looper;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.LocalServices;
-import com.android.server.pm.UserManagerInternal;
 import com.android.server.privatecompute.PccSandboxManagerServiceImpl.Injector;
 
 import org.junit.Before;
@@ -100,10 +101,13 @@ public class PccSandboxManagerServiceImplTest {
     @Rule(order= 0)
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
-    @Rule(order = 1) public MockitoRule mMockitoRule = MockitoJUnit.rule();
+    @Rule(order = 1)
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    @Rule(order = 2) public TemporaryFolder mLogFolderUser1 = new TemporaryFolder();
-    @Rule(order = 3) public TemporaryFolder mLogFolderUser2 = new TemporaryFolder();
+    @Rule(order = 2) public MockitoRule mMockitoRule = MockitoJUnit.rule();
+
+    @Rule(order = 3) public TemporaryFolder mLogFolderUser1 = new TemporaryFolder();
+    @Rule(order = 4) public TemporaryFolder mLogFolderUser2 = new TemporaryFolder();
 
     @Mock private Context mContext;
     @Mock private PackageManager mPackageManager;
@@ -178,6 +182,7 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
     public void testEnableTrustInstrumentedClients_shellCommand() {
         when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
         mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
@@ -186,6 +191,7 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
     public void testDisableTrustInstrumentedClients_shellCommand() {
         when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
         mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
@@ -194,11 +200,70 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testEnableTrustInstrumentedClients_withArg_trustsPackage() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"enable-trust-instrumented-clients", "com.example.test"}, null, null);
+        verify(mInternal).addTrustedInstrumentedPackage("com.example.test");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testDisableTrustInstrumentedClients_withArg_removesPackage() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"disable-trust-instrumented-clients", "com.example.test"}, null, null);
+        verify(mInternal).removeTrustedInstrumentedPackage("com.example.test");
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testEnableTrustInstrumentedClients_withArg_flagDisabled_globallyTrusts() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"enable-trust-instrumented-clients", "com.example.test"}, null, null);
+        verify(mInternal).setTrustInstrumentedClients(true);
+        verify(mInternal, never()).addTrustedInstrumentedPackage(anyString());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testDisableTrustInstrumentedClients_withArg_flagDisabled_globallyDisables() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"disable-trust-instrumented-clients", "com.example.test"}, null, null);
+        verify(mInternal).setTrustInstrumentedClients(false);
+        verify(mInternal, never()).removeTrustedInstrumentedPackage(anyString());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testEnableTrustInstrumentedClients_noArg_flagEnabled_fails() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"enable-trust-instrumented-clients"}, null, null);
+        verify(mInternal, never()).addTrustedInstrumentedPackage(anyString());
+        verify(mInternal, never()).setTrustInstrumentedClients(anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
+    public void testDisableTrustInstrumentedClients_noArg_flagEnabled_fails() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"disable-trust-instrumented-clients"}, null, null);
+        verify(mInternal, never()).removeTrustedInstrumentedPackage(anyString());
+        verify(mInternal, never()).setTrustInstrumentedClients(anyBoolean());
+    }
+
+    @Test
     public void testEnableTrustInstrumentedClients_notRootOrShell_denied() {
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
                 new String[]{"enable-trust-instrumented-clients"}, null, null);
         verify(mInternal, never()).setTrustInstrumentedClients(anyBoolean());
+        verify(mInternal, never()).addTrustedInstrumentedPackage(anyString());
     }
 
     @Test
