@@ -170,7 +170,9 @@ constructor(
         val hasButton =
             settingsIntent != null && !isScreenLocked && interactor.shouldShowSettingsButton(userId)
         if (hasButton) {
-            settingsIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            settingsIntent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            )
             settingsButtonAction.value = {
                 context.startActivityAsUser(settingsIntent, UserHandle.of(userId))
             }
