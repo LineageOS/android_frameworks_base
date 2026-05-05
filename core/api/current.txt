@@ -10540,6 +10540,15 @@ package android.app.time {
 
 package android.app.usage {
 
+  @FlaggedApi("android.app.supervision.flags.enable_supervision_package_usage_apis") public final class AppUsageDuration implements android.os.Parcelable {
+    ctor public AppUsageDuration(@NonNull String, long);
+    method public int describeContents();
+    method @NonNull public String getPackageName();
+    method public long getTotalUsageDurationMillis();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.usage.AppUsageDuration> CREATOR;
+  }
+
   public final class ConfigurationStats implements android.os.Parcelable {
     ctor public ConfigurationStats(android.app.usage.ConfigurationStats);
     method public int describeContents();
