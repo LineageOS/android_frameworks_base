@@ -62,6 +62,7 @@ import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYB
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE;
 import static android.os.PowerExemptionManager.REASON_CARRIER_PRIVILEGED_APP;
 import static android.os.PowerExemptionManager.REASON_DENIED;
+import static android.os.PowerExemptionManager.REASON_DEVICE_DPC;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -3126,6 +3127,22 @@ public final class BackgroundRestrictionTest {
         verifyPotentialSystemExemptionReason(REASON_DENIED,
                 MOCK_PRIVILEGED_PACKAGES_1,
                 MOCK_PRIVILEGED_UIDS_1);
+    }
+
+    @Test
+    public void testIsDeviceDpc() {
+        final int deviceDpcUid = 10002;
+        final int otherUid = 10003;
+
+        doReturn(true).when(mActivityManagerInternal).isDeviceDpc(eq(deviceDpcUid));
+        doReturn(false).when(mActivityManagerInternal).isDeviceDpc(eq(otherUid));
+
+        assertEquals(REASON_DEVICE_DPC,
+                mBgRestrictionController.getPotentialSystemExemptionReason(deviceDpcUid));
+        assertEquals(REASON_DENIED,
+                mBgRestrictionController.getPotentialSystemExemptionReason(otherUid));
+        assertEquals(REASON_DENIED, mBgRestrictionController.getPotentialSystemExemptionReason(
+                Process.INVALID_UID));
     }
 
     private void verifyPotentialSystemExemptionReason(int expectedReason,

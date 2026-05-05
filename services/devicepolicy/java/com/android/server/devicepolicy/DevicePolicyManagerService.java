@@ -2021,7 +2021,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 injector.getActivityTaskManagerInternal(),
                 injector.getActivityManagerInternal(),
                 injector.getUserManagerInternal(),
-                injector.getRoleManager(),
                 mStateCache,
                 pathProvider);
     }
