@@ -2100,17 +2100,12 @@ class Task extends TaskFragment {
         taskDescription.setMinWidth(getMinWidth());
         taskDescription.setMinHeight(getMinHeight());
         setTaskDescription(taskDescription);
-        final ActivityManager.RunningTaskInfo taskInfo;
-        if (com.android.window.flags.Flags.liteTaskDescriptionChanged()) {
-            // Only populate essential fields.
-            taskInfo = new ActivityManager.RunningTaskInfo();
-            taskInfo.taskId = mTaskId;
-            taskInfo.displayId = getDisplayId();
-            taskInfo.taskDescription = taskDescription;
-            taskInfo.token = mRemoteToken.toWindowContainerToken();
-        } else {
-            taskInfo = getTaskInfo();
-        }
+        // Only populate essential fields.
+        final ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.taskId = mTaskId;
+        taskInfo.displayId = getDisplayId();
+        taskInfo.taskDescription = taskDescription;
+        taskInfo.token = mRemoteToken.toWindowContainerToken();
         mAtmService.getTaskChangeNotificationController().notifyTaskDescriptionChanged(taskInfo);
 
         final WindowContainer parent = getParent();
