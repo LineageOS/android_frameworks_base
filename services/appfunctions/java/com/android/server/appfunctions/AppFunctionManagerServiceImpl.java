@@ -90,6 +90,7 @@ import android.os.Environment;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.OutcomeReceiver;
+import android.os.ParcelFileDescriptor;
 import android.os.ParcelableException;
 import android.os.Process;
 import android.os.RemoteException;
@@ -371,15 +372,14 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     }
 
     @Override
-    public void onShellCommand(
-            FileDescriptor in,
-            FileDescriptor out,
-            FileDescriptor err,
-            @NonNull String[] args,
-            ShellCallback callback,
-            @NonNull ResultReceiver resultReceiver) {
-        new AppFunctionManagerServiceShellCommand(mContext, this)
-                .exec(this, in, out, err, args, callback, resultReceiver);
+    public int handleShellCommand(
+            @NonNull ParcelFileDescriptor in,
+            @NonNull ParcelFileDescriptor out,
+            @NonNull ParcelFileDescriptor err,
+            @NonNull String[] args) {
+        return new AppFunctionManagerServiceShellCommand(mContext, this)
+                .exec(this,in.getFileDescriptor(), out.getFileDescriptor(),
+                        err.getFileDescriptor(), args);
     }
 
     @Override
