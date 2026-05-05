@@ -26,6 +26,7 @@ namespace renderthread {
 
 static bool gHasRenderThreadInstance = false;
 static JVMAttachHook gOnStartHook = nullptr;
+static thread_local bool sIsRenderThread = false;
 
 bool RenderThread::hasInstance() {
     return gHasRenderThreadInstance;
@@ -100,6 +101,7 @@ sk_sp<GrDirectContext> RenderThread::requireGrContext() {
 }
 
 bool RenderThread::threadLoop() {
+    sIsRenderThread = true;
     if (gOnStartHook) {
         gOnStartHook("RenderThread");
     }
@@ -127,7 +129,7 @@ sk_sp<Bitmap> RenderThread::allocateHardwareBitmap(SkBitmap& skBitmap) {
 }
 
 bool RenderThread::isCurrent() {
-    return true;
+    return sIsRenderThread;
 }
 
 void RenderThread::preload() {}
