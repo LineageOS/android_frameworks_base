@@ -175,7 +175,7 @@ class PeripheralCustomizationControllerTest {
             CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
         val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
 
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(IllegalStateException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
                 PeripheralCustomizationData(
                     UNKNOWN_VENDOR_ID,
@@ -262,7 +262,7 @@ class PeripheralCustomizationControllerTest {
 
     @Test
     fun testIsKeyAllowedForCustomization_deviceNotConnected_throwsException() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(IllegalStateException::class.java) {
             mPeripheralCustomizationController.isKeyAllowedForCustomization(
                 UNKNOWN_VENDOR_ID,
                 UNKNOWN_PRODUCT_ID,

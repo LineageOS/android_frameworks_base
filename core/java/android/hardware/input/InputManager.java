@@ -1972,9 +1972,10 @@ public final class InputManager {
      * @param productId the product ID of the device
      * @param trigger   the trigger for the customization.
      * @param action    the action to be executed by the trigger.
-     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
-     *                                  connected, the {@code Trigger} contains an unsupported
+     * @throws IllegalArgumentException if the {@code Trigger} contains an unsupported
      *                                  {@code KeyCode}, or the {@code SystemAction} is unsupported.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
      */
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
@@ -1999,8 +2000,8 @@ public final class InputManager {
      * @param vendorId  the vendor ID of the device
      * @param productId the product ID of the device
      * @param trigger   the trigger of the customization to remove
-     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
-     *                                  connected.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
      */
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
@@ -2022,8 +2023,8 @@ public final class InputManager {
      *
      * @param vendorId  the vendor ID of the device
      * @param productId the product ID of the device
-     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
-     *                                  connected
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected
      */
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
@@ -2042,8 +2043,8 @@ public final class InputManager {
      * @param productId the product ID for the device.
      * @param keyCode   the android keycode to check.
      * @return true if the keycode can be customized on the device. False otherwise.
-     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
-     *                                  connected.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
      */
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
