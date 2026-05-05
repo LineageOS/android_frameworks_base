@@ -182,8 +182,6 @@
     <string name="open_by_default_splash_dialog_app_text" msgid="2680408983754147907">"Zůstat v aplikaci"</string>
     <string name="open_by_default_splash_dialog_ask_me_later_text" msgid="2706872945449736432">"Zeptat se později"</string>
     <string name="package_update_text" msgid="196015273357188152">"Probíhá aktualizace…"</string>
-    <!-- no translation found for enter_tablet_mode_text (2972588101152295979) -->
-    <skip />
-    <!-- no translation found for exit_tablet_mode_text (832655976705458452) -->
-    <skip />
+    <string name="enter_tablet_mode_text" msgid="2972588101152295979">"Přepnuto do režimu tabletu"</string>
+    <string name="exit_tablet_mode_text" msgid="832655976705458452">"Přepnuto do režimu počítače"</string>
 </resources>
