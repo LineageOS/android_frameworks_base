@@ -290,9 +290,13 @@ constructor(
     }
 
     private fun addViewIfPending() {
-        addViewRunnable?.let {
+        addViewRunnable?.let { runnable ->
             listenForCurrentKeyguardState?.cancel()
-            it.run()
+            if (UdfpsDedicatedWindowThread.isEnabled) {
+                udfpsUiHandler.post(runnable)
+            } else {
+                runnable.run()
+            }
         }
         addViewRunnable = null
     }
@@ -300,13 +304,19 @@ constructor(
     fun updateOverlayParams(updatedOverlayParams: UdfpsOverlayParams) {
         overlayParams = updatedOverlayParams
         sensorBounds = updatedOverlayParams.sensorBounds
-        getTouchOverlay()?.let {
+        getTouchOverlay()?.let { view ->
             if (addViewRunnable == null) {
                 // Only updateViewLayout if there's no pending view to add to WM.
                 // If there is a pending view, that means the view hasn't been added yet so there's
                 // no need to update any layouts. Instead the correct params will be used when the
                 // view is eventually added.
-                windowManager.updateViewLayout(it, coreLayoutParams.updateDimensions(null))
+                if (UdfpsDedicatedWindowThread.isEnabled) {
+                    udfpsUiHandler.post {
+                        windowManager.updateViewLayout(view, coreLayoutParams.updateDimensions(null))
+                    }
+                } else {
+                    windowManager.updateViewLayout(view, coreLayoutParams.updateDimensions(null))
+                }
             }
         }
     }
@@ -317,19 +327,13 @@ constructor(
         Log.d(TAG, "hideUdfpsControllerOverlay wasShowing=$wasShowing")
         udfpsOverlayInteractor.stopHandlingTouches()
         udfpsDisplayModeProvider.disable(null)
-        getTouchOverlay()?.apply {
-            if (this.parent != null) {
-                if (Build.IS_DEBUGGABLE) {
-                    Log.d(TAG, "removing view=$this")
+        getTouchOverlay()?.let { view ->
+            if (UdfpsDedicatedWindowThread.isEnabled) {
+                udfpsUiHandler.post {
+                    removeViewAndCleanUp(view)
                 }
-                windowManager.removeView(this)
-            }
-            Trace.setCounter("UdfpsAddView", 0)
-            setOnTouchListener(null)
-            setOnHoverListener(null)
-            overlayAttachStateListener?.let { removeOnAttachStateChangeListener(it) }
-            overlayTouchListener?.let {
-                accessibilityManager.removeTouchExplorationStateChangeListener(it)
+            } else {
+                removeViewAndCleanUp(view)
             }
         }
 
@@ -409,6 +413,22 @@ constructor(
         width = rotatedBounds.width() + 2 * paddingY
 
         return this
+    }
+
+    private fun removeViewAndCleanUp(view: View) {
+        if (view.parent != null) {
+            if (Build.IS_DEBUGGABLE) {
+                Log.d(TAG, "removing view=$view")
+            }
+            windowManager.removeView(view)
+        }
+        Trace.setCounter("UdfpsAddView", 0)
+        view.setOnTouchListener(null)
+        view.setOnHoverListener(null)
+        overlayAttachStateListener?.let { view.removeOnAttachStateChangeListener(it) }
+        overlayTouchListener?.let {
+            accessibilityManager.removeTouchExplorationStateChangeListener(it)
+        }
     }
 
     private fun shouldRotate(): Boolean {
