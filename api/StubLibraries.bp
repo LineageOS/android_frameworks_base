@@ -94,33 +94,12 @@ non_updatable_exportable_droidstubs {
     api_surface: "public",
 }
 
-priv_apps = [
-    "--show-annotation android.annotation.SystemApi\\(" +
-        "client=android.annotation.SystemApi.Client.PRIVILEGED_APPS" +
-        "\\)",
-]
-
-priv_apps_in_stubs = [
-    "--show-for-stub-purposes-annotation android.annotation.SystemApi\\(" +
-        "client=android.annotation.SystemApi.Client.PRIVILEGED_APPS" +
-        "\\)",
-]
-
-test = ["--show-annotation android.annotation.TestApi"]
-
-module_libs = [
-    "--show-annotation android.annotation.SystemApi\\(" +
-        "client=android.annotation.SystemApi.Client.MODULE_LIBRARIES" +
-        "\\)",
-]
-
 non_updatable_exportable_droidstubs {
     name: "system-api-stubs-docs-non-updatable",
     defaults: [
         "android-non-updatable-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
-    flags: priv_apps,
     // Use full Android API not just the non-updatable API as the latter is incomplete
     // and can result in incorrect behavior.
     previous_api: ":android.api.combined.system.latest",
@@ -183,7 +162,6 @@ non_updatable_exportable_droidstubs {
         "android-non-updatable-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
-    flags: test + priv_apps_in_stubs,
     // Use full Android API not just the non-updatable API as the latter is incomplete
     // and can result in incorrect behavior.
     previous_api: ":android.api.combined.test.latest",
@@ -248,7 +226,6 @@ non_updatable_exportable_droidstubs {
         "android-non-updatable-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
-    flags: priv_apps_in_stubs + module_libs,
     // Use full Android API not just the non-updatable API as the latter is incomplete
     // and can result in incorrect behavior.
     previous_api: ":android.api.combined.module-lib.latest",
@@ -1327,7 +1304,6 @@ droidstubs {
     merge_annotations_dirs: [
         "metalava-manual",
     ],
-    flags: priv_apps,
     api_surface: "system",
 
     // Use the compatibility check properties to supply the previously released API to which

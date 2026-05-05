@@ -107,7 +107,6 @@ droidstubs {
         "android-non-updatable-doc-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
-    flags: ["--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.PRIVILEGED_APPS\\)"],
     api_surface: "system",
 
     // Use the compatibility check properties to supply the previously released API to which
@@ -126,10 +125,6 @@ droidstubs {
     defaults: [
         "android-non-updatable-doc-stubs-defaults",
         "module-classpath-stubs-defaults",
-    ],
-    flags: [
-        "--show-for-stub-purposes-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.PRIVILEGED_APPS\\)",
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.MODULE_LIBRARIES\\)",
     ],
     api_surface: "module-lib",
 
@@ -172,11 +167,6 @@ droidstubs {
     defaults: [
         "android-non-updatable-doc-stubs-defaults",
         "module-classpath-stubs-defaults",
-    ],
-    flags: [
-        "--show-for-stub-purposes-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.MODULE_LIBRARIES\\)",
-        "--show-for-stub-purposes-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.PRIVILEGED_APPS\\)",
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.SYSTEM_SERVER\\)",
     ],
     api_surface: "system-server-complete",
 
@@ -223,9 +213,6 @@ droidstubs {
 droidstubs {
     name: "framework-doc-system-stubs",
     defaults: ["framework-doc-stubs-sources-default"],
-    flags: [
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.PRIVILEGED_APPS\\)",
-    ],
     api_surface: "system",
     api_levels_module: "api_versions_system",
 
