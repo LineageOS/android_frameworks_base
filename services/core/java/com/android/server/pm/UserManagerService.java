@@ -1431,8 +1431,7 @@ public class UserManagerService extends IUserManager.Stub {
         mPackagesLock = packagesLock;
         mUsers = users != null ? users : new SparseArray<>();
         mHandler = new MainHandler();
-        mComplianceLogger = new MultiuserComplianceLogger(mContext, mHandler,
-                new MultiuserComplianceLogger.Injector() {});
+        mComplianceLogger = new MultiuserComplianceLogger(mContext);
 
         mInternalExecutor = new ThreadPoolExecutor(/* corePoolSize */ 0, /* maximumPoolSize */ 1,
                 /* keepAliveTime */ 24, TimeUnit.HOURS, new LinkedBlockingQueue<>());
