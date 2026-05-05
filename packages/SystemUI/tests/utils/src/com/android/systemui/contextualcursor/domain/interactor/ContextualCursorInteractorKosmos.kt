@@ -16,25 +16,8 @@
 
 package com.android.systemui.contextualcursor.domain.interactor
 
-import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
-import com.android.systemui.kosmos.backgroundScope
-import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
-import com.android.systemui.statusbar.policy.domain.interactor.userSetupInteractor
-import com.android.systemui.user.domain.interactor.userLogoutInteractor
-import com.android.systemui.util.settings.data.repository.userAwareSecureSettingsRepository
-import java.util.Optional
+import org.mockito.kotlin.mock
 
-val Kosmos.contextualCursorInteractor by Fixture {
-    ContextualCursorInteractor(
-        deviceEntryInteractor = deviceEntryInteractor,
-        deviceProvisioningInteractor = deviceProvisioningInteractor,
-        userSetupInteractor = userSetupInteractor,
-        userLogoutInteractor = userLogoutInteractor,
-        gestureDetectionInteractor = gestureDetectionInteractor,
-        secureSettingsRepository = userAwareSecureSettingsRepository,
-        optionalContextualCursorLauncher = Optional.of(contextualCursorLauncher),
-        backgroundScope = backgroundScope,
-    )
-}
+var Kosmos.contextualCursorInteractor by Fixture { mock<ContextualCursorInteractor>() }

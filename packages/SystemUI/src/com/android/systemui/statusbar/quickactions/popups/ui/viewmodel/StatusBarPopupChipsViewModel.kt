@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.quickactions.popups.ui.viewmodel
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
+import com.android.systemui.contextualcursor.ui.viewmodel.ContextualCursorChipViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.statusbar.quickactions.assistant.StatusBarAssistantIcon
@@ -56,6 +57,7 @@ constructor(
     assistantIconFactory: AssistantIconViewModel.Factory,
     imeIndicatorChipFactory: ImeIndicatorChipViewModel.Factory,
     largeScreenRecordingChipViewModelFactory: LargeScreenRecordingChipViewModel.Factory,
+    contextualCursorChipFactory: ContextualCursorChipViewModel.Factory,
 ) : HydratedActivatable() {
 
     private val mediaControlChip by lazy { mediaControlChipFactory.create() }
@@ -66,6 +68,7 @@ constructor(
     private val largeScreenRecordingChip by lazy {
         largeScreenRecordingChipViewModelFactory.create()
     }
+    private val contextualCursorChip by lazy { contextualCursorChipFactory.create() }
 
     /** The ID of the current chip that is currently active, or `null` if no chip is active. */
     private val currentActiveQuickActionId: QuickActionChipId?
@@ -84,6 +87,7 @@ constructor(
             assistant = assistantIcon.chip,
             ime = imeIndicatorChip.chip,
             largeScreenRecording = largeScreenRecordingChip.chip,
+            contextualCursor = contextualCursorChip.chip,
         )
     }
 
@@ -112,7 +116,7 @@ constructor(
                         },
                     )
                 } +
-                listOfNotNull(bundle.assistant, bundle.ime).filter {
+                listOfNotNull(bundle.assistant, bundle.ime, bundle.contextualCursor).filter {
                     it !is QuickActionChipModel.Hidden
                 }
         } else {
@@ -157,9 +161,20 @@ constructor(
             QuickActionChipModel.Hidden(chipId = QuickActionChipId.ImeIndicator),
         val largeScreenRecording: QuickActionChipModel =
             QuickActionChipModel.Hidden(chipId = QuickActionChipId.ScreenRecording),
+        val contextualCursor: QuickActionChipModel =
+            QuickActionChipModel.Hidden(chipId = QuickActionChipId.ContextualCursor),
     ) {
         val asList: List<QuickActionChipModel>
-            get() = listOf(media, privacy, shareScreen, assistant, ime, largeScreenRecording)
+            get() =
+                listOf(
+                    media,
+                    privacy,
+                    shareScreen,
+                    assistant,
+                    ime,
+                    largeScreenRecording,
+                    contextualCursor,
+                )
     }
 
     @AssistedFactory

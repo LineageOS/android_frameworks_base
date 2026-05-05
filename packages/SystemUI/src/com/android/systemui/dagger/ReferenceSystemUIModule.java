@@ -35,7 +35,6 @@ import com.android.systemui.battery.BatterySaverModule;
 import com.android.systemui.brightness.dialog.dagger.BrightnessDialogModule;
 import com.android.systemui.clipboardoverlay.dagger.ClipboardOverlayOverrideModule;
 import com.android.systemui.communal.posturing.dagger.PosturingModule;
-import com.android.systemui.contextualcursor.ContextualCursorModule;
 import com.android.systemui.coroutine.CoroutineDumperModule;
 import com.android.systemui.cursorposition.CursorPositionModule;
 import com.android.systemui.display.dagger.ReferenceSysUIDisplaySubcomponent;
@@ -195,7 +194,6 @@ import javax.inject.Provider;
         ContextualEducationModule.class,
         ActionCornerModule.class,
         CursorPositionModule.class,
-        ContextualCursorModule.class,
 }, subcomponents = {
         ReferenceSysUIDisplaySubcomponent.class
 })

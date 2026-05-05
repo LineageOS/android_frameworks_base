@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.popups.ui.viewmodel
 
 import android.view.Display
+import com.android.systemui.contextualcursor.ui.viewmodel.contextualCursorChipViewModelFactory
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
 import com.android.systemui.statusbar.quickactions.assistant.ui.viewmodel.assistantIconViewModelFactory
@@ -39,6 +40,7 @@ private val Kosmos.statusBarPopupChipsViewModel: StatusBarPopupChipsViewModel by
             assistantIconFactory = assistantIconViewModelFactory,
             imeIndicatorChipFactory = imeIndicatorChipViewModelFactory,
             largeScreenRecordingChipViewModelFactory = largeScreenRecordingChipViewModelFactory,
+            contextualCursorChipFactory = contextualCursorChipViewModelFactory,
         )
     }
 
