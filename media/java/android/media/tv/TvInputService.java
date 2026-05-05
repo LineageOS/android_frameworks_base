@@ -20,6 +20,7 @@ import static android.media.tv.flags.Flags.tifExtensionStandardization;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -1910,6 +1911,16 @@ public abstract class TvInputService extends Service {
         }
 
         /**
+         * Called when the application requests to stop time shifting and return to the live stream.
+         * This is served as a user/app command to stop timeshift. Resource management (conflict
+         * resolution, etc.) should be handled by the TvInputService and should not rely on this
+         * API.
+         */
+        @Hide
+        public void onTimeShiftStop() {
+        }
+
+        /**
          * Returns the start position for time shifting, in milliseconds since the epoch.
          * Returns {@link TvInputManager#TIME_SHIFT_INVALID_TIME} if the position is unknown at the
          * moment.
@@ -2347,6 +2358,13 @@ public abstract class TvInputService extends Service {
          */
         void timeShiftSetMode(int mode) {
             onTimeShiftSetMode(mode);
+        }
+
+        /**
+         * Calls {@link #onTimeShiftStop}.
+         */
+        void timeShiftStop() {
+            onTimeShiftStop();
         }
 
         /**

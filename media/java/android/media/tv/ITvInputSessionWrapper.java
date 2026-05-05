@@ -83,6 +83,7 @@ public class ITvInputSessionWrapper extends ITvInputSession.Stub implements Hand
     private static final int DO_RESUME_PLAYBACK = 34;
     private static final int DO_SET_VIDEO_FROZEN = 35;
     private static final int DO_NOTIFY_AD_SESSION_DATA = 36;
+    private static final int DO_TIME_SHIFT_STOP = 37;
 
     private final boolean mIsRecordingSession;
     private final HandlerCaller mCaller;
@@ -232,6 +233,10 @@ public class ITvInputSessionWrapper extends ITvInputSession.Stub implements Hand
             }
             case DO_TIME_SHIFT_ENABLE_POSITION_TRACKING: {
                 mTvInputSessionImpl.timeShiftEnablePositionTracking((Boolean) msg.obj);
+                break;
+            }
+            case DO_TIME_SHIFT_STOP: {
+                mTvInputSessionImpl.timeShiftStop();
                 break;
             }
             case DO_START_RECORDING: {
@@ -452,6 +457,11 @@ public class ITvInputSessionWrapper extends ITvInputSession.Stub implements Hand
     public void timeShiftEnablePositionTracking(boolean enable) {
         mCaller.executeOrSendMessage(mCaller.obtainMessageO(
                 DO_TIME_SHIFT_ENABLE_POSITION_TRACKING, enable));
+    }
+
+    @Override
+    public void timeShiftStop() {
+        mCaller.executeOrSendMessage(mCaller.obtainMessage(DO_TIME_SHIFT_STOP));
     }
 
     @Override

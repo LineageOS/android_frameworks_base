@@ -18,6 +18,7 @@ package android.media.tv;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -672,6 +673,20 @@ public class TvView extends ViewGroup {
     public void timeShiftSetMode(@android.media.tv.TvInputManager.TimeShiftMode int mode) {
         if (mSession != null) {
             mSession.timeShiftSetMode(mode);
+        }
+    }
+
+    /**
+     * Stops playback of timeshifted content and returns immediately to the live broadcast.
+     * The timeshift buffer will be cleared. This is served as a user/app command to stop
+     * timeshift. Resource management (conflict resolution, etc.) should be handled by the
+     * TvInputService and should not rely on this API.
+     */
+    @Hide
+    public void timeShiftStop() {
+        if (DEBUG) Log.d(TAG, "timeShiftStop()");
+        if (mSession != null) {
+            mSession.timeShiftStop();
         }
     }
 
