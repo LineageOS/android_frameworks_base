@@ -20,6 +20,7 @@ import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_ANY_BIOMETRIC;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FACE;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FINGERPRINT;
+import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_REQUEST_ID_UNSET;
 import static android.hardware.biometrics.BiometricManager.Authenticators;
 import static android.hardware.biometrics.BiometricManager.BIOMETRIC_NO_AUTHENTICATION;
 import static android.hardware.biometrics.SensorProperties.STRENGTH_STRONG;
@@ -71,6 +72,7 @@ import android.hardware.security.keymint.HardwareAuthenticatorType;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.DeadObjectException;
 import android.os.Handler;
 import android.os.IBinder;
@@ -1043,6 +1045,56 @@ public class BiometricService extends SystemService {
             super.onSurfacePackageAvailable_enforcePermission();
             mHandler.post(() -> handleOnSurfacePackageAvailable(token, requestId, surfacePackage,
                     width, height));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void updateClientReceiver(IBinder token, IBiometricServiceReceiver receiver,
+                long requestId) {
+            super.updateClientReceiver_enforcePermission();
+            mHandler.post(() -> {
+                final AuthSession session = getAuthSessionIfCurrent(requestId);
+                if (session != null) {
+                    session.updateClientReceiver(token, receiver);
+                } else {
+                    Slog.e(TAG, "mAuthSession is null or requestId mismatch");
+                }
+            });
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public long getCurrentAuthenticationRequestId() {
+            super.getCurrentAuthenticationRequestId_enforcePermission();
+            if (mAuthSession != null) {
+                return mAuthSession.getRequestId();
+            } else {
+                Slog.e(TAG, "mAuthSession is null");
+                return BIOMETRIC_REQUEST_ID_UNSET;
+            }
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void setEmbeddedContentState(long requestId, Bundle state) {
+            super.setEmbeddedContentState_enforcePermission();
+            if (mAuthSession != null && mAuthSession.getRequestId() == requestId) {
+                mAuthSession.setEmbeddedContentState(state);
+            } else {
+                Slog.e(TAG, "mAuthSession is null or requestId mismatch");
+            }
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public Bundle getEmbeddedContentState(long requestId) {
+            super.getEmbeddedContentState_enforcePermission();
+            if (mAuthSession != null && mAuthSession.getRequestId() == requestId) {
+                return mAuthSession.getEmbeddedContentState();
+            } else {
+                Slog.e(TAG, "mAuthSession is null or requestId mismatch");
+                return null;
+            }
         }
 
         @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)

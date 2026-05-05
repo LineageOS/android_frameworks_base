@@ -1119,6 +1119,20 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         mExistingAuthSessionId = existingAuthSessionId;
         mExecutor = executor;
         mEmbeddedPromptCallback = callback;
+
+        if (mService != null) {
+            try {
+                long activeAuthSessionId = mService.getCurrentAuthenticationRequestId();
+                if (activeAuthSessionId != BIOMETRIC_REQUEST_ID_UNSET
+                        && existingAuthSessionId == activeAuthSessionId) {
+                    mService.updateClientReceiver(mToken, mBiometricServiceReceiver,
+                            activeAuthSessionId);
+                    mIsPromptShowing = true;
+                }
+            } catch (RemoteException e) {
+                Log.e(TAG, "Unable to update BiometricServiceReceiver", e);
+            }
+        }
     }
 
     /**

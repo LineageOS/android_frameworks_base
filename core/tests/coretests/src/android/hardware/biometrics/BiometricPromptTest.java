@@ -27,24 +27,38 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.pm.ApplicationInfo;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
+import android.hardware.display.DisplayManager;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Parcelable;
 import android.os.RemoteException;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.DisplayMetrics;
+import android.util.SparseArray;
 import android.view.Display;
+import android.view.SurfaceControlViewHost;
+import android.view.View;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -91,6 +105,26 @@ public class BiometricPromptTest {
                 .thenReturn("Canceled");
         when(mContext.getString(com.android.internal.R.string.biometric_error_user_canceled))
                 .thenReturn("Canceled");
+
+        DisplayMetrics metrics = new DisplayMetrics();
+        metrics.density = 1.0f;
+        metrics.densityDpi = DisplayMetrics.DENSITY_DEFAULT;
+        when(mockResources.getDisplayMetrics()).thenReturn(metrics);
+
+        Configuration mockConfig = new Configuration();
+        when(mockResources.getConfiguration()).thenReturn(mockConfig);
+
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.targetSdkVersion = Build.VERSION_CODES.CUR_DEVELOPMENT;
+        when(mContext.getApplicationInfo()).thenReturn(appInfo);
+
+        when(mContext.getMainExecutor()).thenReturn(mExecutor);
+        DisplayManager dm = new DisplayManager(mContext);
+        when(mContext.getSystemServiceName(DisplayManager.class)).thenReturn(
+                Context.DISPLAY_SERVICE);
+        when(mContext.getSystemService(Context.DISPLAY_SERVICE)).thenReturn(dm);
+        when(mContext.createDisplayContext(any())).thenReturn(mContext);
+        when(mContext.createWindowContext(anyInt(), any())).thenReturn(mContext);
 
         mBiometricPrompt = new BiometricPrompt.Builder(mContext)
                 .setUseDefaultSubtitle()
@@ -385,6 +419,127 @@ public class BiometricPromptTest {
         mLooper.dispatchAll();
 
         verify(delegate).onAuthenticationFinished();
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testBiometricPrompt_restoresActiveSessionState() throws RemoteException {
+        when(mService.getCurrentAuthenticationRequestId()).thenReturn(42L);
+        when(mContext.getString(com.android.internal.R.string.biometric_error_canceled))
+                .thenReturn("Canceled");
+
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        EmbeddedBiometricPrompt restoredPrompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(42L)
+                .setService(mService)
+                .build();
+
+        verify(mService).updateClientReceiver(any(), any(), eq(42L));
+
+        // Attempting a second authenticate session should be blocked because mIsPromptShowing is
+        // restored to true
+        EmbeddedBiometricPrompt.AuthenticationCallback callback =
+                mock(EmbeddedBiometricPrompt.AuthenticationCallback.class);
+        restoredPrompt.startAuthenticationSession(mCancellationSignal, mExecutor,
+                EmbeddedBiometricPrompt.START_MODE_IMMEDIATE, callback);
+        mLooper.dispatchAll();
+
+        verify(callback).onAuthenticationError(eq(BiometricPrompt.BIOMETRIC_ERROR_CANCELED),
+                anyString());
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_restoresContentState() throws RemoteException {
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        View spyView = spy(new View(mContext));
+        when(factory.createView(any())).thenReturn(spyView);
+
+        Bundle mockBundle = new Bundle();
+        SparseArray<Parcelable> container = new SparseArray<>();
+        mockBundle.putSparseParcelableArray("embedded_content_view_state", container);
+
+        when(mService.getCurrentAuthenticationRequestId()).thenReturn(42L);
+        when(mService.getEmbeddedContentState(42L)).thenReturn(mockBundle);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor,
+                        mock(EmbeddedBiometricPrompt.AuthenticationCallback.class))
+                .setService(mService)
+                .build();
+
+        IBinder hostToken = mock(IBinder.class);
+        SurfaceControlViewHost mockHost = mock(SurfaceControlViewHost.class);
+        prompt.setSurfaceControlViewHost(mockHost, hostToken);
+
+        prompt.onHostTokenAvailable(Display.DEFAULT_DISPLAY, hostToken, 500, 1000);
+        mLooper.dispatchAll();
+
+        verify(mService, times(2)).getEmbeddedContentState(42L);
+        verify(spyView).restoreHierarchyState(container);
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_RestoresExistingSession() throws RemoteException {
+        final long sessionId = 42L;
+        when(mService.getCurrentAuthenticationRequestId()).thenReturn(sessionId);
+
+        // Verifies that when the existing session ID matches the active session ID,
+        // the client receiver is updated to restore the session.
+        buildEmbeddedBiometricPromptWithSessionId(sessionId);
+
+        verify(mService).updateClientReceiver(any(), any(), eq(sessionId));
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_DoesNotRestoreSession_WhenIdMismatch()
+            throws RemoteException {
+        final long activeSessionId = 43L;
+        final long existingSessionId = 42L;
+        when(mService.getCurrentAuthenticationRequestId()).thenReturn(activeSessionId);
+
+        // Verifies that if the provided session ID does not match the active session ID,
+        // the session is not restored.
+        buildEmbeddedBiometricPromptWithSessionId(existingSessionId);
+
+        verify(mService, never()).updateClientReceiver(any(), any(), anyLong());
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_HandlesRemoteExceptionDuringRestore()
+            throws RemoteException {
+        when(mService.getCurrentAuthenticationRequestId()).thenThrow(new RemoteException());
+
+        // Verifies that a RemoteException while fetching the active session ID is caught
+        // and does not crash the application.
+        buildEmbeddedBiometricPromptWithSessionId(42L);
+
+        verify(mService, never()).updateClientReceiver(any(), any(), anyLong());
+    }
+
+    private EmbeddedBiometricPrompt buildEmbeddedBiometricPromptWithSessionId(long sessionId) {
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        EmbeddedBiometricPrompt.AuthenticationCallback callback = mock(
+                EmbeddedBiometricPrompt.AuthenticationCallback.class);
+
+        return new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(sessionId)
+                .setAuthenticationCallback(mExecutor, callback)
+                .setService(mService)
+                .build();
     }
 
     private String generateRandomString(int charNum) {
