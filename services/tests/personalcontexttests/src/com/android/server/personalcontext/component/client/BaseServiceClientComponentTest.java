@@ -320,6 +320,7 @@ public class BaseServiceClientComponentTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
     public void startAgainAfterExceptionInBindServiceAsUser() {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = "com.foo.bar";
