@@ -2945,39 +2945,30 @@ class PackageManagerShellCommand extends ShellCommand {
     private String getPrivAppPermissionsString(@NonNull String packageName, boolean allowed) {
         final PermissionAllowlist permissionAllowlist =
                 SystemConfig.getInstance().getPermissionAllowlist();
-
-        final String apexPackageName = getApexPackageNameContainingPackage(packageName);
-        final String apexModuleName = apexPackageName != null
-                ? ApexManager.getInstance().getApexModuleNameForPackageName(apexPackageName)
-                : null;
-
-        if (apexModuleName != null && !(isVendorApp(packageName) || isSystemExtApp(packageName))) {
-            final ArrayMap<String, ArrayMap<String, Boolean>> apexAllowlistMap =
-                    permissionAllowlist.getApexPrivilegedAppAllowlists().get(apexModuleName);
-            if (apexAllowlistMap != null && apexAllowlistMap.get(packageName) != null) {
-                return formatPermissions(apexAllowlistMap.get(packageName), allowed);
+        // LINT.IfChange(privappPermissionsAllowlist)
+        ArrayMap<String, Boolean> permissions = null;
+        if (isApexApp(packageName) && !isVendorApp(packageName)) {
+            final String moduleName = ApexManager.getInstance().getApexModuleNameForPackageName(
+                    getApexPackageNameContainingPackage(packageName));
+            final ArrayMap<String, ArrayMap<String, Boolean>> privAppPermissions =
+                    permissionAllowlist.getApexPrivilegedAppAllowlists().get(moduleName);
+            permissions = privAppPermissions != null ? privAppPermissions.get(packageName) : null;
+        }
+        if (permissions == null) {
+            final ArrayMap<String, ArrayMap<String, Boolean>> privAppPermissions;
+            if (isVendorApp(packageName)) {
+                privAppPermissions = permissionAllowlist.getVendorPrivilegedAppAllowlist();
+            } else if (isProductApp(packageName)) {
+                privAppPermissions = permissionAllowlist.getProductPrivilegedAppAllowlist();
+            } else if (isSystemExtApp(packageName)) {
+                privAppPermissions = permissionAllowlist.getSystemExtPrivilegedAppAllowlist();
+            } else {
+                privAppPermissions = permissionAllowlist.getPrivilegedAppAllowlist();
             }
+            permissions = privAppPermissions != null ? privAppPermissions.get(packageName) : null;
         }
-
-        final ArrayMap<String, ArrayMap<String, Boolean>> privAppPermissions;
-        if (isVendorApp(packageName)) {
-            privAppPermissions = permissionAllowlist.getVendorPrivilegedAppAllowlist();
-        } else if (isProductApp(packageName)) {
-            privAppPermissions = permissionAllowlist.getProductPrivilegedAppAllowlist();
-        } else if (isSystemExtApp(packageName)) {
-            privAppPermissions = permissionAllowlist.getSystemExtPrivilegedAppAllowlist();
-        } else {
-            privAppPermissions = permissionAllowlist.getPrivilegedAppAllowlist();
-        }
-
-        final ArrayMap<String, Boolean> permissions = privAppPermissions != null
-                ? privAppPermissions.get(packageName) : null;
-
-        return formatPermissions(permissions, allowed);
-    }
-
-    @NonNull
-    private String formatPermissions(ArrayMap<String, Boolean> permissions, boolean allowed) {
+        // LINT.ThenChange(/services/permission/java/com/android/server/permission/access/permission
+        // /AppIdPermissionPolicy.kt:privappPermissionsAllowlist)
         if (permissions == null) {
             return "{}";
         }

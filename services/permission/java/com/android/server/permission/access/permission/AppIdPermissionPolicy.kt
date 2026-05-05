@@ -1628,6 +1628,7 @@ class AppIdPermissionPolicy : SchemePolicy() {
     ): Boolean? {
         val permissionAllowlist = newState.externalState.permissionAllowlist
         val packageName = packageState.packageName
+        // LINT.IfChange(privappPermissionsAllowlist)
         val nonApexAllowlistState =
             when {
                 packageState.isVendor || packageState.isOdm ->
@@ -1672,6 +1673,8 @@ class AppIdPermissionPolicy : SchemePolicy() {
         } else {
             nonApexAllowlistState
         }
+        // LINT.ThenChange(/frameworks/base/services/core/java/com/android/server/pm
+        // /PackageManagerShellCommand.java:privappPermissionsAllowlist)
     }
 
     // See also SoftRestrictedPermissionPolicy.mayGrantPermission()
