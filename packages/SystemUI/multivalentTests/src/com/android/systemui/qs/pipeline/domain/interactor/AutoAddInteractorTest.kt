@@ -224,7 +224,7 @@ class AutoAddInteractorTest : SysuiTestCase() {
     fun autoAddable_trackIfNotAdded_currentTile_markedAsAdded() =
         testScope.runTest {
             val fakeTile = FakeQSTile(USER).apply { tileSpec = SPEC.spec }
-            val fakeCurrentTileModel = TileModel(SPEC, fakeTile, Expandable())
+            val fakeCurrentTileModel = TileModel(SPEC, fakeTile, Expandable.empty())
             whenever(currentTilesInteractor.currentTiles)
                 .thenReturn(MutableStateFlow(listOf(fakeCurrentTileModel)))
 
@@ -241,7 +241,7 @@ class AutoAddInteractorTest : SysuiTestCase() {
     fun autoAddable_trackIfNotAdded_tileAddedToCurrentTiles_markedAsAdded() =
         testScope.runTest {
             val fakeTile = FakeQSTile(USER).apply { tileSpec = SPEC.spec }
-            val fakeCurrentTileModel = TileModel(SPEC, fakeTile, Expandable())
+            val fakeCurrentTileModel = TileModel(SPEC, fakeTile, Expandable.empty())
             val currentTilesFlow = MutableStateFlow(emptyList<TileModel>())
 
             whenever(currentTilesInteractor.currentTiles).thenReturn(currentTilesFlow)

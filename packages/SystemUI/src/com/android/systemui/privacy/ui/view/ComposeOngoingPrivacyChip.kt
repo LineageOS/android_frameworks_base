@@ -45,7 +45,7 @@ constructor(
 
     private val contentDescriptionGenerator = PrivacyChipContentDescriptionGenerator(this.context)
 
-    override val expandable = Expandable()
+    override val expandable = Expandable.empty()
 
     var showPrivacyText by mutableStateOf(false)
 

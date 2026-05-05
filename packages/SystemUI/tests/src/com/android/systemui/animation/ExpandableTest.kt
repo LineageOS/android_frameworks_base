@@ -26,7 +26,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.testKosmos
@@ -56,7 +55,7 @@ class ExpandableTest : SysuiTestCase() {
     fun setUp() {
         source1 = mock()
         source2 = mock()
-        expandable = Expandable()
+        expandable = Expandable.empty()
     }
 
     @Test
@@ -64,11 +63,9 @@ class ExpandableTest : SysuiTestCase() {
         kosmos.runTest {
             expandable.addSource(source1)
 
-            val sources by collectLastValue(expandable.transitionSources)
-
             verify(source1).isSourceVisible = true
             verify(source1).onSourceVisibilityChanged = any()
-            assertThat(sources).contains(source1)
+            assertThat(expandable.transitionSources).contains(source1)
         }
     }
 
@@ -78,9 +75,7 @@ class ExpandableTest : SysuiTestCase() {
             expandable.addSource(source1)
             expandable.removeSource(source1)
 
-            val sources by collectLastValue(expandable.transitionSources)
-
-            assertThat(sources).doesNotContain(source1)
+            assertThat(expandable.transitionSources).doesNotContain(source1)
         }
     }
 
@@ -223,16 +218,14 @@ class ExpandableTest : SysuiTestCase() {
             val view = View(context)
             val expandableFromView = Expandable.fromView(view)
 
-            val sources by collectLastValue(expandableFromView.transitionSources)
-
-            assertThat(sources).hasSize(1)
+            assertThat(expandableFromView.transitionSources).hasSize(1)
         }
     }
 
     @Test
     @DisableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
     fun requiredTransitionSource_throwsIfEmptyAndFlagDisabled() {
-        val emptyExpandable = Expandable()
+        val emptyExpandable = Expandable.empty()
 
         // dialogTransitionController calls requiredTransitionSource internally
         try {
@@ -246,7 +239,7 @@ class ExpandableTest : SysuiTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
     fun requiredTransitionSource_returnsNullIfEmptyAndFlagEnabled() {
-        val emptyExpandable = Expandable()
+        val emptyExpandable = Expandable.empty()
 
         assertThat(emptyExpandable.dialogTransitionController()).isNull()
     }

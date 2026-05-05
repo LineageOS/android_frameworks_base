@@ -82,8 +82,7 @@ class TileTest : SysuiTestCase() {
     fun click_largeTile_shouldReceiveClick() {
         val tile = InteractableFakeQSTile()
         tile.fakeTile.changeState(QSTile.State().apply { label = "largeTile" })
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = false) }
         composeRule.waitForIdle()
@@ -102,8 +101,7 @@ class TileTest : SysuiTestCase() {
                 handlesSecondaryClick = true
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = false) }
         composeRule.waitForIdle()
@@ -117,8 +115,7 @@ class TileTest : SysuiTestCase() {
     fun click_smallTile_shouldReceiveClick() {
         val tile = InteractableFakeQSTile()
         tile.fakeTile.changeState(QSTile.State().apply { contentDescription = "smallTile" })
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = true) }
         composeRule.waitForIdle()
@@ -137,8 +134,7 @@ class TileTest : SysuiTestCase() {
                 handlesSecondaryClick = true
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = true) }
         composeRule.waitForIdle()
@@ -153,8 +149,7 @@ class TileTest : SysuiTestCase() {
     fun longClick_largeTile_shouldReceiveLongClick() {
         val tile = InteractableFakeQSTile()
         tile.fakeTile.changeState(QSTile.State().apply { label = "largeTile" })
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = false) }
         composeRule.waitForIdle()
@@ -173,8 +168,7 @@ class TileTest : SysuiTestCase() {
                 handlesSecondaryClick = true
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = false) }
         composeRule.waitForIdle()
@@ -188,8 +182,7 @@ class TileTest : SysuiTestCase() {
     fun longClick_smallTile_shouldReceiveLongClick() {
         val tile = InteractableFakeQSTile()
         tile.fakeTile.changeState(QSTile.State().apply { contentDescription = "smallTile" })
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = true) }
         composeRule.waitForIdle()
@@ -208,8 +201,7 @@ class TileTest : SysuiTestCase() {
                 handlesSecondaryClick = true
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = true) }
         composeRule.waitForIdle()
@@ -231,8 +223,7 @@ class TileTest : SysuiTestCase() {
                 handlesLongClick = false
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = true) }
         composeRule.waitForIdle()
@@ -254,8 +245,7 @@ class TileTest : SysuiTestCase() {
                 handlesLongClick = false
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = false) }
         composeRule.waitForIdle()
@@ -275,8 +265,7 @@ class TileTest : SysuiTestCase() {
                 handlesLongClick = false
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = true) }
         composeRule.waitForIdle()
@@ -296,8 +285,7 @@ class TileTest : SysuiTestCase() {
                 handlesLongClick = false
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = false) }
         composeRule.waitForIdle()
@@ -318,8 +306,7 @@ class TileTest : SysuiTestCase() {
                 state = STATE_UNAVAILABLE
             }
         )
-        val viewModel =
-            TileViewModel(tile.fakeTile, TileSpec.Companion.create("test"), Expandable())
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
 
         composeRule.setContent { TestTile(viewModel, iconOnly = true) }
         composeRule.waitForIdle()

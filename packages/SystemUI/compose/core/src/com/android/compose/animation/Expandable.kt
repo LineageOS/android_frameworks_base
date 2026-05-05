@@ -217,7 +217,7 @@ fun Expandable(
     content: @Composable (Expandable) -> Unit,
 ) {
 
-    val expandable = expandable ?: remember { Expandable(mutableSetOf()) }
+    val expandable = expandable ?: remember { Expandable.empty() }
 
     // If dynamicTargetResolutionEnabled is false, manually register the source.
     // Otherwise, the source is registered via the 'registerSource' Modifier on the Expandable.

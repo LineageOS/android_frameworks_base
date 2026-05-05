@@ -229,7 +229,7 @@ class TileBounceMotionTest : SysuiTestCase() {
                         }
                     )
                 }
-                .let { TileViewModel(it, TileSpec.create(spec), Expandable()) }
+                .let { TileViewModel(it, TileSpec.create(spec), Expandable.empty()) }
         }
     }
 }

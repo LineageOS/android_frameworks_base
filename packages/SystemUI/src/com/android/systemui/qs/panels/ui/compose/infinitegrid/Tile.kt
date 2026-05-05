@@ -212,7 +212,7 @@ fun ContentScope.Tile(
 
         val expandable =
             if (dynamicTargetResolutionEnabled()) tile.expandable
-            else remember { Expandable(mutableSetOf()) }
+            else remember { Expandable.empty() }
         Tooltip(
             text = uiState.label,
             modifier = modifier,
