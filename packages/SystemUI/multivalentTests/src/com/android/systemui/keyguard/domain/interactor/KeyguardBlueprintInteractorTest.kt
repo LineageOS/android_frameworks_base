@@ -122,13 +122,13 @@ class KeyguardBlueprintInteractorTest : SysuiTestCase() {
     fun testRefreshFromConfigChange() {
         kosmos.runTest {
             underTest.start()
+            runCurrent()
             reset(keyguardBlueprintRepository)
 
             fakeConfigurationRepository.onConfigurationChange()
-
             runCurrent()
-            advanceUntilIdle()
-            verify(keyguardBlueprintRepository, times(2)).refreshBlueprint(any())
+
+            verify(keyguardBlueprintRepository).refreshBlueprint(any())
         }
     }
 }

@@ -54,17 +54,40 @@ class FakeConfigurationRepository @Inject constructor() : ConfigurationRepositor
 
     private val pixelSizes = mutableMapOf<Int, MutableStateFlow<Int>>()
 
+    /**
+     * Emits to the [onAnyConfigurationChange] Flow.
+     *
+     * This represents a ConfigurationRepository relevant change that is *not* a configuration
+     * change. It could be a e.g. a UiMode or a Theme change.
+     *
+     * If you want to simulate a configuration change, use [onConfigurationChange].
+     */
     fun onAnyConfigurationChange() {
         _onAnyConfigurationChange.tryEmit(Unit)
     }
 
+    /**
+     * Emits to the [onConfigurationChange] and [onAnyConfigurationChange] Flows.
+     *
+     * This represents a configuration change.
+     */
     fun onConfigurationChange() {
         _onConfigurationChange.tryEmit(Unit)
+        // "onAnyConfigurationChange" is documented to emit when configuration changes (among other
+        // triggers), so make sure to trigger it here too.
+        onAnyConfigurationChange()
     }
 
+    /**
+     * Emits a particular value to the [configurationValues] Flow, and emits triggers to the
+     * [onConfigurationChange] and [onAnyConfigurationChange] Flows.
+     *
+     * This represents a configuration change with a new configuration value propagated through the
+     * [configurationValues] Flow.
+     */
     fun onConfigurationChange(configChange: Configuration) {
         _configurationChangeValues.tryEmit(configChange)
-        onAnyConfigurationChange()
+        onConfigurationChange()
     }
 
     fun onMovedToDisplay(newDisplayId: Int) {
