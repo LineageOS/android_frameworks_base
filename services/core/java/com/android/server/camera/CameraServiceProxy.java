@@ -193,9 +193,11 @@ public class CameraServiceProxy extends SystemService
     // Handler message codes
     private static final int MSG_SWITCH_USER = 1;
     private static final int MSG_NOTIFY_DEVICE_STATE = 2;
+    private static final int MSG_NOTIFY_USB_DEVICE_HOTPLUG = 3;
 
     private static final int RETRY_DELAY_TIME = 20; //ms
     private static final int RETRY_TIMES = 60;
+    private static final int RETRY_TIMES_FOR_LAZY_CAMERA_SERVICE = 180;
 
     @IntDef(flag = true, prefix = { "DEVICE_STATE_" }, value = {
             ICameraService.DEVICE_STATE_BACK_COVERED,
@@ -680,8 +682,18 @@ public class CameraServiceProxy extends SystemService
                         UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE,
                                 android.hardware.usb.UsbDevice.class);
                         if (device != null) {
-                            notifyUsbDeviceHotplugLocked(device,
-                                    action.equals(UsbManager.ACTION_USB_DEVICE_ATTACHED));
+                            Slogf.d(TAG, "USB device %s: %s",
+                                    action.equals(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+                                    ? "attached" : "detached", device);
+                            if (Flags.lazyCameraserver()) {
+                                notifyUsbDeviceHotplugWithRetries(
+                                        RETRY_TIMES_FOR_LAZY_CAMERA_SERVICE,
+                                        device, action.equals(
+                                        UsbManager.ACTION_USB_DEVICE_ATTACHED));
+                            } else {
+                                notifyUsbDeviceHotplugLocked(device,
+                                        action.equals(UsbManager.ACTION_USB_DEVICE_ATTACHED));
+                            }
                         }
                     }
                     break;
@@ -1153,6 +1165,15 @@ public class CameraServiceProxy extends SystemService
             case MSG_NOTIFY_DEVICE_STATE: {
                 notifyDeviceStateWithRetries(msg.arg1);
             } break;
+            case MSG_NOTIFY_USB_DEVICE_HOTPLUG: {
+                if (Flags.lazyCameraserver()) {
+                    boolean attached = msg.arg2 == 1;
+                    UsbDevice device = (UsbDevice) msg.obj;
+                    notifyUsbDeviceHotplugWithRetries(msg.arg1, device, attached);
+                } else {
+                    Slog.e(TAG, "CameraServiceProxy error, invalid message: " + msg.what);
+                }
+            } break;
             default: {
                 Slog.e(TAG, "CameraServiceProxy error, invalid message: " + msg.what);
             } break;
@@ -1493,30 +1514,54 @@ public class CameraServiceProxy extends SystemService
         return true;
     }
 
-    private boolean notifyUsbDeviceHotplugLocked(@NonNull UsbDevice device, boolean attached) {
-        // Only handle external USB camera devices
-        if (device.getHasVideoCapture()) {
-            // Forward the usb hotplug event to the native camera service running in the
-            // cameraserver
-            // process.
-            ICameraService cameraService = getCameraServiceRawLocked();
-            if (cameraService == null) {
-                Slog.w(TAG, "Could not notify cameraserver, camera service not available.");
-                return false;
+    private void notifyUsbDeviceHotplugWithRetries(int retries, @NonNull UsbDevice device,
+            boolean attached) {
+        synchronized (mLock) {
+            if (!device.getHasVideoCapture()) {
+                Slogf.d(TAG,
+                        "Ignoring USB device hotplug: UsbDevice %s does not have video capture",
+                        device.getDeviceName());
+                return;
             }
-
-            try {
-                int eventType = attached ? ICameraService.EVENT_USB_DEVICE_ATTACHED
-                        : ICameraService.EVENT_USB_DEVICE_DETACHED;
-                mCameraServiceRaw.notifySystemEvent(eventType, new int[]{device.getDeviceId()});
-            } catch (RemoteException e) {
-                Slog.w(TAG, "Could not notify cameraserver, remote exception: " + e);
-                // Not much we can do if camera service is dead.
-                return false;
+            if (notifyUsbDeviceHotplugLocked(device, attached)) {
+                return;
             }
-            return true;
+            if (retries <= 0 || !attached) {
+                return;
+            }
+            Slog.i(TAG, "Could not notify camera service of USB hotplug, retrying...");
+            Message msg = mHandler.obtainMessage(MSG_NOTIFY_USB_DEVICE_HOTPLUG, retries - 1,
+                    attached ? 1 : 0, device);
+            mHandler.sendMessageDelayed(msg, RETRY_DELAY_TIME);
         }
-        return false;
+    }
+
+    @GuardedBy("mLock")
+    private boolean notifyUsbDeviceHotplugLocked(@NonNull UsbDevice device, boolean attached) {
+        if (!Flags.lazyCameraserver()) {
+            // Only handle external USB camera devices
+            if (!device.getHasVideoCapture()) {
+                return false;
+            }
+        }
+        // Forward the usb hotplug event to the native camera service running in the
+        // cameraserverprocess.
+        ICameraService cameraService = getCameraServiceRawLocked();
+        if (cameraService == null) {
+            Slog.w(TAG, "Could not notify cameraserver, camera service not available.");
+            return false;
+        }
+
+        try {
+            int eventType = attached ? ICameraService.EVENT_USB_DEVICE_ATTACHED
+                    : ICameraService.EVENT_USB_DEVICE_DETACHED;
+            mCameraServiceRaw.notifySystemEvent(eventType, new int[]{device.getDeviceId()});
+        } catch (RemoteException e) {
+            Slog.w(TAG, "Could not notify cameraserver, remote exception: " + e);
+            // Not much we can do if camera service is dead.
+            return false;
+        }
+        return true;
     }
 
     private float getMinFps(CameraSessionStats cameraState) {
