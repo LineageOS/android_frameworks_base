@@ -50,11 +50,12 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
     private static final String TAG = "AiSealSystemService";
     private static final String AISEAL_PRIVATE_FOLDER = "AiSeal";
     private static final String KEK_FILENAME = "kek";
+    private static final int MAX_UNLOCK_ATTEMPT = 4;
 
     private final Context mContext;
 
     // Synchronizes user state changes with the AiSeal internal service connection.
-    private static final Object sLock = new Object();
+    static final Object sLock = new Object();
 
     @GuardedBy("sLock")
     private IAiSealInternalService mAiSealInternalService;
@@ -73,10 +74,10 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
         connectAiSealInternalService();
         getContext().registerComponentCallbacks(this);
         mContext.registerReceiverForAllUsers(
-            new UserActionReceiver(),
-            new IntentFilter(Intent.ACTION_USER_REMOVED),
-            /* broadcastPermission= */ null,
-            /* scheduler= */ null);
+                new UserActionReceiver(),
+                new IntentFilter(Intent.ACTION_USER_REMOVED),
+                /* broadcastPermission= */ null,
+                /* scheduler= */ null);
     }
 
     @Override
@@ -108,6 +109,23 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
         }
 
         Slog.d(TAG, "Connecting to AiSeal internal service");
+        mAiSealInternalService = getAiSealInternalService();
+
+        if (mAiSealInternalService == null) {
+            Slog.d(TAG, "AiSeal internal service not yet available; trying again");
+            BackgroundThread.getHandler()
+                    .postDelayed(
+                            () -> {
+                                connectAiSealInternalService();
+                            },
+                            DateUtils.SECOND_IN_MILLIS);
+        } else {
+            onAiSealInternalServiceConnectedLocked();
+        }
+    }
+
+    @com.android.internal.annotations.VisibleForTesting
+    protected IAiSealInternalService getAiSealInternalService() {
         IBinder binder = ServiceManager.getService("aiseal_internal");
         if (binder != null) {
             try {
@@ -126,21 +144,9 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
         }
 
         if (binder != null) {
-            mAiSealInternalService = IAiSealInternalService.Stub.asInterface(binder);
-        } else {
-            Slog.d(TAG, "AiSeal internal service not yet available; trying again");
+            return IAiSealInternalService.Stub.asInterface(binder);
         }
-
-        if (mAiSealInternalService == null) {
-            BackgroundThread.getHandler()
-                    .postDelayed(
-                            () -> {
-                                connectAiSealInternalService();
-                            },
-                            DateUtils.SECOND_IN_MILLIS);
-        } else {
-            onAiSealInternalServiceConnectedLocked();
-        }
+        return null;
     }
 
     @GuardedBy("sLock")
@@ -172,17 +178,78 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
         }
     }
 
-    /** AiSeal notifyUserUnlockingLocked */
+    /**
+     * AiSeal notifyUserUnlockingLocked, note that on seeing repeated failures, it will delete the
+     * KEK file and try again.
+     */
     @GuardedBy("sLock")
     public void notifyUserUnlockingLocked(int userId) {
         Slog.i(TAG, "Unlocking user " + userId);
+        File kekFile = getKekFile(userId);
+        kekFile.getParentFile().mkdirs();
+        SELinux.restorecon(kekFile.getParentFile());
+        // Logic: Attempt to unlock MAX_UNLOCK_ATTEMPT times, (on failure) cleanup, delete user data
+        // for `userId` ->  try MAX_UNLOCK_ATTEMPT times -> (on failure) Give up unlocking.
+        Runnable phase2 =
+                () -> {
+                    synchronized (sLock) {
+                        attemptNotifyUserUnlockingLocked(
+                                userId,
+                                kekFile,
+                                MAX_UNLOCK_ATTEMPT,
+                                () -> {
+                                    Slog.wtf(
+                                            TAG,
+                                            "Unable to unlock user: " + userId + " - giving up.");
+                                });
+                    }
+                };
+
+        Runnable phase1Failure =
+                () -> {
+                    synchronized (sLock) {
+                        Slog.wtf(TAG, "Removing user " + userId + "'s files and key");
+                        try {
+                            mAiSealInternalService.onUserRemoved(userId);
+                        } catch (Exception e) {
+                            Slog.wtf("Failed to remove kek on failed unlock of user " + userId, e);
+                        }
+                        kekFile.delete();
+                        phase2.run();
+                    }
+                };
+
+        attemptNotifyUserUnlockingLocked(userId, kekFile, MAX_UNLOCK_ATTEMPT, phase1Failure);
+    }
+
+    @GuardedBy("sLock")
+    private void attemptNotifyUserUnlockingLocked(
+            int userId, File kekFile, int attemptsLeft, Runnable onFailure) {
+        if (!mUnlockedUsers.contains(userId)) {
+            Slog.w(TAG, "User " + userId + " no longer unlocked, aborting unlock retry");
+            return;
+        }
+
         try {
-            File kekFile = getKekFile(userId);
-            kekFile.getParentFile().mkdirs();
-            SELinux.restorecon(kekFile.getParentFile());
             mAiSealInternalService.onUserUnlocking(userId, kekFile.getAbsolutePath());
+            return;
         } catch (Exception e) {
-            Slog.wtf(TAG, "Unable to unlock user " + userId, e);
+            int attempt = MAX_UNLOCK_ATTEMPT - attemptsLeft + 1;
+            Slog.wtf(TAG, "Unable to unlock user " + userId + " on attempt " + attempt, e);
+
+            if (attemptsLeft > 1) {
+                postDelayed(
+                        () -> {
+                            synchronized (sLock) {
+                                attemptNotifyUserUnlockingLocked(
+                                        userId, kekFile, attemptsLeft - 1, onFailure);
+                            }
+                        },
+                        DateUtils.SECOND_IN_MILLIS);
+                return;
+            } else if (onFailure != null) {
+                onFailure.run();
+            }
         }
     }
 
@@ -205,7 +272,8 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
             if (Intent.ACTION_USER_REMOVED.equals(intent.getAction())) {
                 UserHandle userHandle = intent.getParcelableExtra(Intent.EXTRA_USER);
                 if (userHandle == null) {
-                    Slog.e(TAG,
+                    Slog.e(
+                            TAG,
                             "Extra " + Intent.EXTRA_USER + " is missing in the intent: " + intent);
                     return;
                 }
@@ -230,8 +298,8 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
     }
 
     private File getKekFile(int userId) {
-        return Environment.buildPath(Environment.getDataSystemCeDirectory(userId),
-                AISEAL_PRIVATE_FOLDER, KEK_FILENAME);
+        return Environment.buildPath(
+                Environment.getDataSystemCeDirectory(userId), AISEAL_PRIVATE_FOLDER, KEK_FILENAME);
     }
 
     @Override
@@ -255,5 +323,10 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
     @Override
     public void onLowMemory() {
         onTrimMemory(TRIM_MEMORY_COMPLETE);
+    }
+
+    @com.android.internal.annotations.VisibleForTesting
+    protected void postDelayed(Runnable r, long delayMillis) {
+        com.android.internal.os.BackgroundThread.getHandler().postDelayed(r, delayMillis);
     }
 }

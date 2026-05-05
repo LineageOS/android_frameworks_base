@@ -67,6 +67,7 @@ android_test {
         "service-jobscheduler",
         "service-permission.impl",
         "service-sdksandbox.impl",
+        "services.aiseal",
         "services.backup",
         "services.companion",
         "services.contentrestriction",
