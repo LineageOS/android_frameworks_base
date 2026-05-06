@@ -43,13 +43,9 @@ class LockscreenContentViewModelTest(flags: FlagsParameterization) : SysuiTestCa
 
     private val kosmos: Kosmos = testKosmos()
     private val activationJob = Job()
-    private val viewState: ViewStateAccessor = ViewStateAccessor({ 0f })
     private val Kosmos.underTest by
         Kosmos.Fixture {
-            lockscreenContentViewModelFactory.create(
-                fakeKeyguardTransitionAnimationCallback,
-                viewState,
-            )
+            lockscreenContentViewModelFactory.create(fakeKeyguardTransitionAnimationCallback)
         }
 
     companion object {

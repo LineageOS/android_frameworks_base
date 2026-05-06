@@ -26,8 +26,7 @@ import com.android.systemui.statusbar.notification.stack.domain.interactor.notif
 val Kosmos.lockscreenContentViewModelFactory by Fixture {
     object : LockscreenContentViewModel.Factory {
         override fun create(
-            keyguardTransitionAnimationCallback: KeyguardTransitionAnimationCallback,
-            viewState: ViewStateAccessor,
+            keyguardTransitionAnimationCallback: KeyguardTransitionAnimationCallback
         ): LockscreenContentViewModel {
             return LockscreenContentViewModel(
                 shadeModeInteractor = shadeModeInteractor,
@@ -36,7 +35,6 @@ val Kosmos.lockscreenContentViewModelFactory by Fixture {
                 keyguardTransitionAnimationCallback = keyguardTransitionAnimationCallback,
                 notificationStackAppearanceInteractor = notificationStackAppearanceInteractor,
                 lockscreenAlphaViewModelFactory = lockscreenAlphaViewModelFactory,
-                viewStateAccessor = viewState,
             )
         }
     }

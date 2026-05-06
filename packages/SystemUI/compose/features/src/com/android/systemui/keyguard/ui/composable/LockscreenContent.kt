@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
@@ -48,7 +47,6 @@ import com.android.systemui.keyguard.ui.composable.modifier.nonAuthUI
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenBehindScrimViewModel
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenContentViewModel
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenFrontScrimViewModel
-import com.android.systemui.keyguard.ui.viewmodel.ViewStateAccessor
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementContext
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
@@ -74,7 +72,7 @@ class LockscreenContent(
     @Composable
     fun ContentScope.Content(modifier: Modifier = Modifier) {
         val view = LocalView.current
-        var lockscreenAlpha by remember { mutableFloatStateOf(0f) }
+
         val viewModel =
             rememberViewModel("LockscreenContent-viewModel") {
                 viewModelFactory.create(
@@ -83,12 +81,10 @@ class LockscreenContent(
                             view,
                             interactionJankMonitor,
                             clockInteractor,
-                        ),
-                    viewState = ViewStateAccessor(alpha = { lockscreenAlpha }),
+                        )
                 )
             }
 
-        LaunchedEffect(viewModel.alpha) { lockscreenAlpha = viewModel.alpha }
         val lockscreenFrontScrimViewModel =
             rememberViewModel("LockscreenContent-frontScrimViewModel") {
                 lockscreenFrontScrimViewModelFactory.create()
