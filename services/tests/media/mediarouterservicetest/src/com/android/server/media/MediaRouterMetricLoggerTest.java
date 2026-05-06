@@ -62,6 +62,7 @@ import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORT
 import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORTED__ENTRY_POINT__ENTRY_POINT_SYSTEM_MEDIA_CONTROLS;
 import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORTED__ENTRY_POINT__ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER;
 import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORTED__ENTRY_POINT__ENTRY_POINT_TV_OUTPUT_SWITCHER;
+import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORTED__ENTRY_POINT__ENTRY_POINT_UNSPECIFIED;
 import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORTED__TRANSFER_REASON__TRANSFER_REASON_APP;
 import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORTED__TRANSFER_REASON__TRANSFER_REASON_FALLBACK;
 import static com.android.server.media.MediaRouterStatsLog.ROUTING_CHANGE_REPORTED__TRANSFER_REASON__TRANSFER_REASON_SYSTEM_REQUEST;
@@ -131,6 +132,23 @@ public class MediaRouterMetricLoggerTest {
         mLogger.removeRequestInfo(requestId);
 
         assertThat(mLogger.getRequestCacheSize()).isEqualTo(0);
+    }
+
+    @Test
+    public void logOperationTriggered_logsOperationTriggered() {
+        int eventType = EVENT_TYPE_CREATE_SESSION;
+        int result = MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED;
+
+        mLogger.logOperationTriggered(eventType, result, mRoutingChangeInfo);
+
+        verify(
+                () ->
+                        MediaRouterStatsLog.write(
+                                MEDIA_ROUTER_EVENT_REPORTED,
+                                MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION,
+                                result,
+                                mRoutingChangeInfo.getEntryPoint(),
+                                mRoutingChangeInfo.isSuggested()));
     }
 
     @Test
@@ -390,7 +408,7 @@ public class MediaRouterMetricLoggerTest {
 
         mLogger.notifyRoutingChangeRequested(uniqueRequestId, routingChangeInfo);
         mLogger.notifyRoutingChange(uniqueRequestId, routingSessionInfo, clientPackageUid);
-        mLogger.notifySessionEnd("someOtherSessionId");
+        mLogger.notifySessionEnd("someOtherSessionId", uniqueRequestId);
 
         assertThat(mLogger.getOngoingRoutingChangeCacheSize()).isEqualTo(1);
         verify(
@@ -437,7 +455,7 @@ public class MediaRouterMetricLoggerTest {
 
         spyLogger.notifyRoutingChangeRequested(uniqueRequestId, routingChangeInfo);
         spyLogger.notifyRoutingChange(uniqueRequestId, routingSessionInfo, clientPackageUid);
-        spyLogger.notifySessionEnd(originalSessionId);
+        spyLogger.notifySessionEnd(originalSessionId, uniqueRequestId);
 
         assertThat(spyLogger.getOngoingRoutingChangeCacheSize()).isEqualTo(0);
         ArgumentCaptor<Long> sessionLengthCaptor = ArgumentCaptor.forClass(Long.class);
@@ -457,6 +475,42 @@ public class MediaRouterMetricLoggerTest {
                                 eq(/* isSuggestedByMediaApp= */ false),
                                 eq(/* isSuggestedByOtherApp= */ false)));
         assertThat(sessionLengthCaptor.getValue()).isEqualTo(sessionTimeInMillis);
+    }
+
+    @Test
+    public void notifySessionEnd_logsRouterEventMetric() {
+        long uniqueRequestId = 123;
+        String sessionId = "testSessionId";
+        String clientPackageName = "clientPackageName";
+        int clientPackageUid = 123;
+        RoutingChangeInfo routingChangeInfo =
+                new RoutingChangeInfo(
+                        RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
+                        /* isSuggested= */ false);
+        RoutingSessionInfo routingSessionInfo =
+                new RoutingSessionInfo.Builder(sessionId, clientPackageName)
+                        .setSystemSession(true)
+                        .addSelectedRoute(/* routeId= */ "_")
+                        .setTransferReason(TRANSFER_REASON_SYSTEM_REQUEST)
+                        .build();
+        mLogger.notifyRoutingChangeRequested(uniqueRequestId, routingChangeInfo);
+        mLogger.notifyRoutingChange(uniqueRequestId, routingSessionInfo, clientPackageUid);
+        mLogger.addRequestInfo(
+                uniqueRequestId,
+                EVENT_TYPE_RELEASE_SESSION,
+                /* routingChangeInfo= */ null);
+
+        mLogger.notifySessionEnd(sessionId, uniqueRequestId);
+
+        assertThat(mLogger.getRequestCacheSize()).isEqualTo(0);
+        verify(
+                () ->
+                        MediaRouterStatsLog.write(
+                            eq(MEDIA_ROUTER_EVENT_REPORTED),
+                            eq(MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_RELEASE_SESSION),
+                            eq(MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_SUCCESS),
+                            eq(ROUTING_CHANGE_REPORTED__ENTRY_POINT__ENTRY_POINT_UNSPECIFIED),
+                            eq(/* isSuggested= */ false)));
     }
 
     @Test
