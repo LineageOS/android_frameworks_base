@@ -293,8 +293,10 @@ constructor(
                                 drawerContainer.transitionToState(
                                     R.id.volume_dialog_ringer_drawer_open
                                 )
-                                ringerBackgroundView.background =
-                                    ringerBackgroundView.background.mutate()
+                                if (!viewModel.showBlur) {
+                                    ringerBackgroundView.background =
+                                        ringerBackgroundView.background.mutate()
+                                }
                             }
                         }
                     }
@@ -561,7 +563,7 @@ constructor(
 
     private fun View.updateBackground() {
         if (viewModel.showBlur && background is GradientDrawable) {
-            val surfaceEffect = background as GradientDrawable
+            val surfaceEffect = (background as GradientDrawable).mutate()
             val blurDrawable =
                 viewRootImpl.createBackgroundBlurDrawable().apply {
                     setCornerRadius(
