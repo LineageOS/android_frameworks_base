@@ -3,6 +3,16 @@ container: "system"
 
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
+    name: "accessibility_key_launch_suw_assistive_options_in_oobe"
+    namespace: "accessibility"
+    description: "Makes accessibility top row key shortcut open the Setup Wizard assistive options activity during OOBE."
+    bug: "510437318"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "bouncer_accessibility_button_for_desktop"
     namespace: "accessibility"
     description: "Adds an accessibility button on the bouncer screen for desktop for accessing accessibility services."
