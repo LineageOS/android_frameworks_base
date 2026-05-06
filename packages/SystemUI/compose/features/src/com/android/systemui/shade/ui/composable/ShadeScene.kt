@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -73,6 +74,7 @@ import com.android.compose.animation.scene.LowestZIndexContentPicker
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.compose.animation.scene.animateContentDpAsState
 import com.android.compose.animation.scene.animateContentFloatAsState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
@@ -100,7 +102,9 @@ import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.NestedScrollingNotificationPanel
+import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
+import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
@@ -312,13 +316,6 @@ private fun ContentScope.SingleShade(
 
     LaunchedEffectWithLifecycle(Unit) { viewModel.detectShadeModeChanges() }
 
-    val onlyPunchHolesInThisScene: Boolean by
-        remember(layoutState) {
-            derivedStateOf {
-                layoutState.isTransitioningBetween(Scenes.Gone, Scenes.Shade) ||
-                    layoutState.isTransitioningBetween(Scenes.Lockscreen, Scenes.Shade)
-            }
-        }
     val mediaInRow = viewModel.showMediaInRow
 
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
@@ -338,14 +335,14 @@ private fun ContentScope.SingleShade(
     val shadeHorizontalPadding =
         dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
 
-    Box(
-        modifier =
-            modifier.graphicsLayer {
-                if (onlyPunchHolesInThisScene) {
-                    compositingStrategy = CompositingStrategy.Offscreen
-                }
-            }
-    ) {
+    val targetScrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
+    val animatedScrimCornerRadius by
+        animateContentDpAsState(
+            value = targetScrimCornerRadius,
+            key = Notifications.SharedValues.NotificationScrimCornerRadius,
+        )
+
+    Box(modifier) {
         val scrollState =
             shadeSession.rememberSaveableSession(
                 saver = ScrollState.Saver,
@@ -393,9 +390,15 @@ private fun ContentScope.SingleShade(
                 val qqsLayoutPaddingBottom = 16.dp
                 val qsHorizontalMargin =
                     shadeHorizontalPadding + dimensionResource(id = R.dimen.qs_horizontal_margin)
+                val density = LocalDensity.current
                 MediaAndQqsLayout(
                     modifier =
                         Modifier.element(QuickSettings.Elements.QuickQuickSettingsAndMedia)
+                            .drawPunchHole {
+                                notificationsPlaceholderViewModel.singleShadeRoundedRect(
+                                    with(density) { animatedScrimCornerRadius.toPx() }
+                                )
+                            }
                             .offset {
                                 // Centering offset when the shade is being dragged down.
                                 val down = visualOffsetProvider().fastCoerceAtLeast(0)
@@ -531,6 +534,7 @@ private fun ContentScope.SingleShade(
                     modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
                     onStackHeightChanged = onContentHeightChanged,
                     allowSwipeToExpandChildren = isScrimAtRest,
+                    animatedScrimCornerRadius = { animatedScrimCornerRadius },
                 )
             },
             cutoutInsetsProvider = {

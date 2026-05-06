@@ -58,13 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -93,6 +89,7 @@ import com.android.compose.animation.scene.ValueKey
 import com.android.compose.animation.scene.animateContentDpAsState
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
+import com.android.compose.modifiers.animatedBackground
 import com.android.compose.modifiers.onUnplaced
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
@@ -114,7 +111,6 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ui.ShadeColors
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
-import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimRounding
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
@@ -284,7 +280,6 @@ fun ContentScope.ScrollingNotificationPanel(
         shouldContentFillMaxSize = shouldFillMaxHeight,
         shouldScrimBackgroundFillMaxHeight = false,
         shouldDrawScrimBackground = shouldDrawScrimBackground,
-        shouldAnimateScrimCorners = false,
         shouldIncludeHeadsUpSpace = shouldIncludeHeadsUpSpace,
         useVerticalOverscrollEffect = useVerticalOverscrollEffect,
         isActivated = isActivated,
@@ -318,7 +313,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
     shouldScrimBackgroundFillMaxHeight: Boolean,
     shouldIncludeHeadsUpSpace: Boolean = true,
     shouldDrawScrimBackground: Boolean = true,
-    shouldAnimateScrimCorners: Boolean = true,
+    animatedScrimCornerRadius: (() -> Dp)? = null,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
     onEmptySpaceClick: (() -> Unit)? = null,
@@ -418,7 +413,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                 // When the Notification Scrim punches a hole in the scene bg, we need to use the
                 // composite colors of the Scene Scrim, and the Notification Scrim to achieve the
                 // same color as  in the shade types where we are NOT punching a hole.
-                composited = shouldPunchHoleBehindScrim,
+                composited = false,
             )
         )
     val expansionFraction by viewModel.expandFraction.collectAsStateWithLifecycle(0f)
@@ -655,33 +650,20 @@ fun ContentScope.NestedScrollingNotificationPanel(
                             viewModel.onScrimBoundsChanged(boundsInWindow)
                         }
                         .onUnplaced { viewModel.onScrimBoundsChanged(null) }
-                        .graphicsLayer {
-                            val scrimCornerRadius =
-                                if (shouldAnimateScrimCorners) {
-                                    animatedCornerRadius
-                                } else {
-                                    targetCornerRadius
-                                }
-                            shape = scrimRounding.value.toRoundedCornerShape(scrimCornerRadius)
-                            clip = true
-                        }
-                        // The DstOut blend mode is used to punch a transparent hole through
-                        // the scrim's background, cutting out the QQS tiles. When used in
-                        // conjunction with CompositingStrategy.Offscreen on the parent,
-                        // it will only affects content on the current Scene.
-                        .thenIf(shouldPunchHoleBehindScrim) {
-                            Modifier.drawBehind {
-                                drawRect(Color.Black, blendMode = BlendMode.DstOut)
-                            }
-                        }
-                        .graphicsLayer {
-                            alpha =
-                                (expansionFraction / EXPANSION_FOR_MAX_SCRIM_ALPHA).coerceAtMost(1f)
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        }
                         // The background color that makes the surface behind Notifications.
                         .thenIf(shouldDrawScrimBackground) {
-                            Modifier.background(color = classicShadeNotificationScrimBgColor)
+                            Modifier.animatedBackground(
+                                alpha = {
+                                    (expansionFraction / EXPANSION_FOR_MAX_SCRIM_ALPHA)
+                                        .coerceAtMost(1f)
+                                },
+                                color = { classicShadeNotificationScrimBgColor },
+                                shape = {
+                                    val scrimCornerRadius =
+                                        animatedScrimCornerRadius?.invoke() ?: targetCornerRadius
+                                    scrimRounding.value.toRoundedCornerShape(scrimCornerRadius)
+                                },
+                            )
                         }
             )
         },
