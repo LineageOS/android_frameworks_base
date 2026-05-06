@@ -18,6 +18,7 @@ package com.android.systemui.bouncer.ui.composable
 
 import android.app.AlertDialog
 import android.content.DialogInterface
+import android.security.Flags.secureLockDeviceFlexiglass
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -581,11 +582,33 @@ private fun ContentScope.BelowUserSwitcherLayout(
 
         Spacer(Modifier.weight(1f))
 
-        if (viewModel.shouldShowSecureLockDeviceBiometricAuth) {
-            SecureLockDeviceContent(
-                viewModelFactory = viewModel.secureLockDeviceViewModelFactory,
-                modifier = Modifier.fillMaxSize(),
-            )
+        if (secureLockDeviceFlexiglass()) {
+            Box(modifier = Modifier.fillMaxWidth().weight(10f)) {
+                if (viewModel.shouldShowSecureLockDeviceBiometricAuth) {
+                    SecureLockDeviceContent(
+                        viewModelFactory = viewModel.secureLockDeviceViewModelFactory,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        InputArea(
+                            viewModel = viewModel,
+                            pinButtonRowVerticalSpacing = 12.dp,
+                            centerPatternDotsVertically = true,
+                            modifier = Modifier.padding(top = 24.dp),
+                        )
+
+                        Spacer(Modifier.weight(1f))
+
+                        ActionArea(viewModel = viewModel, modifier = Modifier.padding(top = 48.dp))
+
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
         } else {
             InputArea(
                 viewModel = viewModel,
@@ -597,9 +620,9 @@ private fun ContentScope.BelowUserSwitcherLayout(
             Spacer(Modifier.weight(1f))
 
             ActionArea(viewModel = viewModel, modifier = Modifier.padding(top = 48.dp))
-        }
 
-        Spacer(Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
+        }
     }
 }
 
