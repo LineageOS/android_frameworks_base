@@ -379,6 +379,11 @@ public class BubbleData {
         return mSuppressedBubbles.values().stream().anyMatch(b -> b.getKey().equals(key));
     }
 
+    /** Returns a list of task ids for all active bubbles. */
+    public List<Integer> getBubbleTaskIds() {
+        return mBubbles.stream().map(Bubble::getTaskId).toList();
+    }
+
     /**
      * Check if there are any bubbles suppressed with the given <code>LocusId</code>
      */
