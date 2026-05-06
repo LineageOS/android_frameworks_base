@@ -2232,7 +2232,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         bottomHun: ExpandableNotificationRow,
     ) {
         val topHunHeight =
-            mContext.resources.getDimensionPixelSize(R.dimen.notification_content_min_height)
+            mContext.resources.getDimensionPixelSize(R.dimen.notification_2025_content_min_height)
         val bottomHunHeight =
             mContext.resources.getDimensionPixelSize(R.dimen.notification_max_heads_up_height)
         whenever(topHun.intrinsicHeight).thenReturn(topHunHeight)

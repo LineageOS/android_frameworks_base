@@ -76,7 +76,7 @@ class NotificationContentViewTest : SysuiTestCase() {
 
     private val testableResources = mContext.getOrCreateTestableResources()
     private val contractedHeight =
-        px(com.android.systemui.res.R.dimen.min_notification_layout_height)
+        px(com.android.systemui.res.R.dimen.notification_2025_content_min_height)
     private val expandedHeight = px(com.android.systemui.res.R.dimen.notification_max_height)
 
     @Before

@@ -264,7 +264,7 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     public void reinflate() {
         mMinContractedHeight = getResources().getDimensionPixelSize(
-                R.dimen.min_notification_layout_height);
+                R.dimen.notification_2025_content_min_height);
 
         // Single-line view height is the greater of two heights: text view
         // height and icon height (when there's an icon).

@@ -31,7 +31,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -256,7 +255,7 @@ public class NotificationMenuRow implements NotificationMenuRowPlugin, View.OnCl
     private void createMenuViews(boolean resetState) {
         final Resources res = mContext.getResources();
         mHorizSpaceForIcon = res.getDimensionPixelSize(R.dimen.notification_menu_icon_size);
-        mVertSpaceForIcons = res.getDimensionPixelSize(R.dimen.notification_min_height);
+        mVertSpaceForIcons = res.getDimensionPixelSize(R.dimen.notification_2025_min_height);
         mLeftMenuItems.clear();
         mRightMenuItems.clear();
 
