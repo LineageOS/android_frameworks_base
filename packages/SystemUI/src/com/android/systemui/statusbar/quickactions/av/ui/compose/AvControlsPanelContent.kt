@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.av.ui.compose
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,13 +25,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
@@ -45,7 +49,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android.compose.ui.graphics.painter.DrawablePainter
+import com.android.systemui.Flags
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.AvControlsPanelContentViewModel
@@ -89,7 +95,11 @@ fun AvControlsPanelContent(
             )
             PrivacyButtons(viewModel = privacyButtonsViewModel, modifier = Modifier.fillMaxHeight())
         }
-        ControlsGrid(viewModel = viewModel, setCurrentPage = setCurrentPage)
+        if (Flags.desktopAvControlsStudioMicDrillIn()) {
+            EffectsControlsGrid(viewModel = viewModel, setCurrentPage = setCurrentPage)
+        } else {
+            ControlsGrid(viewModel = viewModel, setCurrentPage = setCurrentPage)
+        }
     }
 }
 
@@ -179,6 +189,90 @@ private fun ControlsGrid(
     }
 }
 
+@Composable
+private fun EffectsControlsGrid(
+    viewModel: AvControlsPanelContentViewModel,
+    setCurrentPage: (PageType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val visibleButtons = buildList {
+        if (viewModel.showStudioLookControls) add(AvButtonType.STUDIO_LOOK)
+        if (viewModel.showBlurControls) add(AvButtonType.BLUR)
+        if (viewModel.showCameraFramingButton) add(AvButtonType.CAMERA_FRAMING)
+        if (viewModel.showStudioMicButton) add(AvButtonType.STUDIO_MIC)
+        if (viewModel.showLiveCaptionsButton) add(AvButtonType.LIVE_CAPTIONS)
+    }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Top),
+        horizontalAlignment = Alignment.Start,
+        modifier = modifier,
+    ) {
+        val rows = visibleButtons.chunked(2)
+        rows.forEach { rowButtons ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            ) {
+                rowButtons.forEach { buttonType ->
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        when (buttonType) {
+                            AvButtonType.STUDIO_LOOK ->
+                                EffectSectionButton(
+                                    buttonViewModelFactory = {
+                                        viewModel.studioLookButtonViewModelFactory.create(
+                                            setCurrentPage = setCurrentPage
+                                        )
+                                    },
+                                    traceName = "StudioLookSectionButton",
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            AvButtonType.BLUR ->
+                                EffectSectionButton(
+                                    buttonViewModelFactory = {
+                                        viewModel.blurButtonViewModelFactory.create(
+                                            setCurrentPage = setCurrentPage
+                                        )
+                                    },
+                                    traceName = "BlurSectionButton",
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            AvButtonType.STUDIO_MIC ->
+                                EffectSectionButton(
+                                    buttonViewModelFactory = {
+                                        viewModel.studioMicViewModelFactory.create()
+                                    },
+                                    traceName = "StudioMicButton",
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            AvButtonType.CAMERA_FRAMING ->
+                                EffectSectionButton(
+                                    buttonViewModelFactory = {
+                                        viewModel.cameraFramingViewModelFactory.create()
+                                    },
+                                    traceName = "CameraFramingButton",
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            AvButtonType.LIVE_CAPTIONS ->
+                                EffectSectionButton(
+                                    buttonViewModelFactory = {
+                                        viewModel.liveCaptionsViewModelFactory.create()
+                                    },
+                                    traceName = "LiveCaptionsButton",
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                        }
+                    }
+                }
+                if (rowButtons.size == 1) {
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
+    }
+}
+
 /** A simple toggle button with an icon and optional subtext. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -248,7 +342,8 @@ private fun SectionButton(
             }
         },
         headlineContent = {
-            viewModel.state.mainTitle?.let {
+            val titleRes = viewModel.state.mainTitle ?: viewModel.state.subText
+            titleRes?.let {
                 Text(
                     text = stringResource(it),
                     style = MaterialTheme.typography.titleSmallEmphasized,
@@ -270,6 +365,83 @@ private fun SectionButton(
         },
         colors = itemColors(viewModel.state.isEnabled),
     )
+}
+
+/** A button used for toggling an effect. */
+@Composable
+private fun EffectSectionButton(
+    buttonViewModelFactory: () -> ButtonViewModel,
+    traceName: String,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val viewModel: ButtonViewModel =
+        rememberViewModel("MainPage.$traceName") { buttonViewModelFactory() }
+    val titleTextStyle = MaterialTheme.typography.titleSmallEmphasized.copy(fontSize = 12.sp)
+    val colorScheme = MaterialTheme.colorScheme
+    val containerColor =
+        if (viewModel.state.isEnabled) colorScheme.primary else colorScheme.surfaceContainer
+    val contentColor =
+        if (viewModel.state.isEnabled) colorScheme.onPrimary else colorScheme.onSurface
+    val supportingColor =
+        if (viewModel.state.isEnabled) colorScheme.onPrimary else colorScheme.onSurfaceVariant
+
+    Surface(
+        modifier =
+            modifier
+                .height(56.dp)
+                .clip(shape = RoundedCornerShape(if (viewModel.state.isEnabled) 16.dp else 360.dp))
+                .fillMaxWidth()
+                .clickable(onClick = { scope.launch { viewModel.onClick() } }),
+        color = containerColor,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
+            modifier = Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp),
+        ) {
+            viewModel.state.image?.let {
+                Icon(
+                    painter = painterResource(id = it),
+                    contentDescription = null,
+                    tint = contentColor,
+                )
+            }
+            Column(
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.Start,
+                modifier = Modifier.weight(1f),
+            ) {
+                val titleRes = viewModel.state.mainTitle ?: viewModel.state.subText
+                titleRes?.let {
+                    Text(
+                        text = stringResource(it),
+                        style = titleTextStyle,
+                        color = contentColor,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee(),
+                    )
+                }
+                if (viewModel.state.isEnabled) {
+                    viewModel.state.subTitle?.let {
+                        val text =
+                            if (viewModel.state.subTitleArg != null) {
+                                stringResource(it, viewModel.state.subTitleArg!!)
+                            } else {
+                                stringResource(it)
+                            }
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = supportingColor,
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -338,4 +510,12 @@ private fun SensorAccessButton(
             colors = itemColors(false),
         )
     }
+}
+
+private enum class AvButtonType {
+    STUDIO_LOOK,
+    BLUR,
+    CAMERA_FRAMING,
+    STUDIO_MIC,
+    LIVE_CAPTIONS,
 }
