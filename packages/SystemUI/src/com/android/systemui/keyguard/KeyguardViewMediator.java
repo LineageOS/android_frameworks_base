@@ -2117,6 +2117,8 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void doKeyguardLaterLocked(long timeout) {
+        if (SceneContainerFlag.isEnabled()) return;
+
         // Lock in the future
         long when = mSystemClock.elapsedRealtime() + timeout;
         Intent intent = new Intent(DELAYED_KEYGUARD_ACTION);
@@ -2132,6 +2134,8 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void doKeyguardLaterForChildProfilesLocked() {
+        if (SceneContainerFlag.isEnabled()) return;
+
         for (UserInfo profile : mUserTracker.getUserProfiles()) {
             if (!profile.isEnabled()) continue;
             final int profileId = profile.id;
