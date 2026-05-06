@@ -281,6 +281,10 @@ public class KeyguardIndicationControllerBaseTest extends SysuiTestCase {
     }
 
     protected void createController() {
+        createController(true);
+    }
+
+    protected void createController(boolean initializeCoExAcquisitionMsgIds) {
         if (Looper.myLooper() == null) {
             Looper.prepare();
         }
@@ -324,7 +328,9 @@ public class KeyguardIndicationControllerBaseTest extends SysuiTestCase {
                         () -> mSecureLockDeviceInteractor);
         mController.init();
         mController.setIndicationArea(mIndicationArea);
-        mController.mCoExAcquisitionMsgIdsToShowCallback.accept(emptySet());
+        if (initializeCoExAcquisitionMsgIds) {
+            mController.mCoExAcquisitionMsgIdsToShowCallback.accept(emptySet());
+        }
         verify(mStatusBarStateController).addCallback(mStatusBarStateListenerCaptor.capture());
         mStatusBarStateListener = mStatusBarStateListenerCaptor.getValue();
         verify(mBroadcastDispatcher).registerReceiver(mBroadcastReceiverCaptor.capture(), any());

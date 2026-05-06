@@ -1520,12 +1520,22 @@ public class KeyguardIndicationController {
             final boolean isUnlockWithFingerprintPossible = canUnlockWithFingerprint();
             final boolean isCoExFaceAcquisitionMessage =
                     faceAuthSoftError && isUnlockWithFingerprintPossible;
-            if (isCoExFaceAcquisitionMessage && !mCoExFaceAcquisitionMsgIdsToShow.contains(msgId)) {
-                mKeyguardLogger.logBiometricMessage(
-                        "skipped showing help message due to co-ex logic",
-                        msgId,
-                        helpString);
-            } else if (mStatusBarKeyguardViewManager.isBouncerShowing()) {
+            if (isCoExFaceAcquisitionMessage) {
+                if (mCoExFaceAcquisitionMsgIdsToShow == null) {
+                    // don't short circuit, but log a message
+                    mKeyguardLogger.logBiometricMessage(
+                            "mCoExFaceAcquisitionMsgIdsToShow wasn't initialized yet",
+                            msgId,
+                            helpString);
+                } else if (!mCoExFaceAcquisitionMsgIdsToShow.contains(msgId)) {
+                    mKeyguardLogger.logBiometricMessage(
+                            "skipped showing help message due to co-ex logic",
+                            msgId,
+                            helpString);
+                    return;
+                }
+            }
+            if (mStatusBarKeyguardViewManager.isBouncerShowing()) {
                 if (biometricSourceType == FINGERPRINT && !fpAuthFailed) {
                     mBouncerMessageInteractor.setFingerprintAcquisitionMessage(helpString);
                 } else if (faceAuthSoftError) {
