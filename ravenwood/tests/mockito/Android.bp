@@ -13,17 +13,23 @@ android_ravenwood_test {
     srcs: [
         "src/**/*.java",
     ],
-    exclude_srcs: [
-        "src/**/*DeviceOnly*.java",
-    ],
     static_libs: [
         "junit",
         "truth",
+
+        // Until we put "extended-mockito-wrapper" in ravenwood-runtime, we statically link it here,
+        // and disable strip_mockito.
+        "extended-mockito-wrapper",
     ],
+    ravenizer: {
+        strip_mockito: false,
+    },
     libs: [
         "android.test.mock.stubs.system",
         "android.test.base.stubs.system",
         "android.test.runner.stubs.system",
+
+        //        "mockito-target-extended-minus-junit4", // We use it for compilation only. On Ravenwood, "extended-mockito-wrapper" is used at runtime.
     ],
     auto_gen_config: true,
 }
@@ -63,4 +69,5 @@ android_test {
     optimize: {
         enabled: false,
     },
+    sdk_version: "34", // Arbitrarily old version to install on older devices.
 }
