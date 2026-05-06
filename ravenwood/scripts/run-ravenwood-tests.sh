@@ -373,3 +373,5 @@ if [[ "$(ls -A $RAVENWOOD_BUGREPORT_DIR >&1 )" != "" ]] ; then
     echo "Generated bugreports:"
     find $RAVENWOOD_BUGREPORT_DIR -type f | sort
 fi
+
+exit $rc

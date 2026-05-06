@@ -97,6 +97,8 @@ run_test() {
 
     shift
     run "$@"
+    local rc=$?
+    echo "Command finished: Status=$rc"
 }
 
 # Run the target commands.
@@ -166,6 +168,10 @@ run_all_commands() {
     RRT_START_TIME=20300102-030405 ATEST="touch_bugreport" run_test "Generate bugreport" run-ravenwood-tests-wrapper-no-dry
 
     run_test "No experimental API" run-ravenwood-tests-wrapper -E
+
+    # Run the `false` command to get exit code 1. (`false` would conveniently ignore the arguments like --class-level-report)
+    # We actually need to run it, so disable dry-run.
+    ATEST="false" run_test "Atest returned 1" run-ravenwood-tests-wrapper-no-dry -m TestX
 
     echo "== All commands finished =="
 }
