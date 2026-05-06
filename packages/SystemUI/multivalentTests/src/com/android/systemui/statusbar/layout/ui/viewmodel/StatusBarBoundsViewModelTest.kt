@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.layout.ui.viewmodel
 
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -127,6 +128,7 @@ class StatusBarBoundsViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(ClockModernization.FLAG_NAME)
     fun clockBounds_getsUpdatedWhenClockBoundsChanged() =
         kosmos.runTest {
             val firstRect = Rect(1, 2, 3, 4)
