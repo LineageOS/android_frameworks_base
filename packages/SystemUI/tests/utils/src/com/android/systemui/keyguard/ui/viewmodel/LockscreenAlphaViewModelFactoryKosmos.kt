@@ -26,7 +26,7 @@ import java.util.Optional
 
 val Kosmos.lockscreenAlphaViewModelFactory by Fixture {
     object : LockscreenAlphaViewModel.Factory {
-        override fun create(viewStateAccessor: ViewStateAccessor): LockscreenAlphaViewModel {
+        override fun create(): LockscreenAlphaViewModel {
             return LockscreenAlphaViewModel(
                 transitionInteractor = keyguardTransitionInteractor,
                 alternateBouncerToAodTransitionViewModel = alternateBouncerToAodTransitionViewModel,
@@ -49,7 +49,6 @@ val Kosmos.lockscreenAlphaViewModelFactory by Fixture {
                 offToLockscreenTransitionViewModel = offToLockscreenTransitionViewModel,
                 keyguardInteractor = keyguardInteractor,
                 dozingTransitionFlows = dozingTransitionFlows,
-                viewStateAccessor = viewStateAccessor,
                 toLockscreenEndStateTransitionViewModel = toLockscreenEndStateTransitionViewModel,
                 toAodEndStateTransitionViewModel = toAodEndStateTransitionViewModel,
             )
