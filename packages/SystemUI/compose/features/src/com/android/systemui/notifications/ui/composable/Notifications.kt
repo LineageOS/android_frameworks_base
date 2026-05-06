@@ -85,13 +85,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMaxOf
 import androidx.compose.ui.util.fastMinOf
-import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.HeadsUpContentPicker
-import com.android.compose.animation.scene.SceneTransitionLayoutState
+import com.android.compose.animation.scene.ValueKey
+import com.android.compose.animation.scene.animateContentDpAsState
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.modifiers.onUnplaced
@@ -105,7 +104,6 @@ import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_ROW_EXPAND
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
-import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.YSpace
@@ -120,7 +118,6 @@ import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrim
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimRounding
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_MAX_CORNER_RADIUS
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_MAX_SCRIM_ALPHA
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import kotlin.math.max
@@ -162,6 +159,14 @@ object Notifications {
                         sceneWithShadeExpanded = Scenes.Shade,
                     ),
             )
+    }
+
+    object SharedValues {
+        /**
+         * The [ValueKey] identifying the animated value of the rounded rect surface behind
+         * Notifications the shade, tagged with the key [Elements.NotificationScrim].
+         */
+        val NotificationScrimCornerRadius = ValueKey("NotificationScrimCornerRadius")
     }
 }
 
@@ -279,6 +284,7 @@ fun ContentScope.ScrollingNotificationPanel(
         shouldContentFillMaxSize = shouldFillMaxHeight,
         shouldScrimBackgroundFillMaxHeight = false,
         shouldDrawScrimBackground = shouldDrawScrimBackground,
+        shouldAnimateScrimCorners = false,
         shouldIncludeHeadsUpSpace = shouldIncludeHeadsUpSpace,
         useVerticalOverscrollEffect = useVerticalOverscrollEffect,
         isActivated = isActivated,
@@ -312,6 +318,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
     shouldScrimBackgroundFillMaxHeight: Boolean,
     shouldIncludeHeadsUpSpace: Boolean = true,
     shouldDrawScrimBackground: Boolean = true,
+    shouldAnimateScrimCorners: Boolean = true,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
     onEmptySpaceClick: (() -> Unit)? = null,
@@ -403,8 +410,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
     }
 
     val density = LocalDensity.current
-    val screenCornerRadius = LocalScreenCornerRadius.current
-    val scrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
     val classicShadeNotificationScrimBgColor =
         Color(
             ShadeColors.classicShadeNotificationScrimBg(
@@ -627,6 +632,12 @@ fun ContentScope.NestedScrollingNotificationPanel(
         },
         background = {
             // NotificationPanel background
+            val targetCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
+            val animatedCornerRadius by
+                animateContentDpAsState(
+                    value = targetCornerRadius,
+                    key = Notifications.SharedValues.NotificationScrimCornerRadius,
+                )
             Box(
                 modifier =
                     // Use onPlaced/onUnplaced instead of onGloballyPositioned to avoid
@@ -653,18 +664,13 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         }
                         .onUnplaced { viewModel.onScrimBoundsChanged(null) }
                         .graphicsLayer {
-                            shape =
-                                calculateCornerRadius(
-                                        scrimCornerRadius,
-                                        screenCornerRadius,
-                                        { expansionFraction },
-                                        shouldAnimateScrimCornerRadius(
-                                            layoutState,
-                                            shouldPunchHoleBehindScrim,
-                                            viewModel.notificationsShadeContentKey,
-                                        ),
-                                    )
-                                    .let { scrimRounding.value.toRoundedCornerShape(it) }
+                            val scrimCornerRadius =
+                                if (shouldAnimateScrimCorners) {
+                                    animatedCornerRadius
+                                } else {
+                                    targetCornerRadius
+                                }
+                            shape = scrimRounding.value.toRoundedCornerShape(scrimCornerRadius)
                             clip = true
                         }
                         // The DstOut blend mode is used to punch a transparent hole through
@@ -756,33 +762,6 @@ private inline fun performNestedScroll(
             source = NestedScrollSource.UserInput,
         )
     return consumed + preConsumed + postConsumed
-}
-
-private fun shouldAnimateScrimCornerRadius(
-    state: SceneTransitionLayoutState,
-    shouldPunchHoleBehindScrim: Boolean,
-    notificationsShade: ContentKey,
-): Boolean {
-    return shouldPunchHoleBehindScrim ||
-        state.isTransitioning(from = notificationsShade, to = Scenes.Lockscreen)
-}
-
-private fun calculateCornerRadius(
-    scrimCornerRadius: Dp,
-    screenCornerRadius: Dp,
-    expansionFraction: () -> Float,
-    transitioning: Boolean,
-): Dp {
-    return if (transitioning) {
-        lerp(
-                start = screenCornerRadius.value,
-                stop = scrimCornerRadius.value,
-                fraction = (expansionFraction() / EXPANSION_FOR_MAX_CORNER_RADIUS).coerceIn(0f, 1f),
-            )
-            .dp
-    } else {
-        scrimCornerRadius
-    }
 }
 
 internal inline fun debugLog(viewModel: NotificationsPlaceholderViewModel, msg: () -> Any) {
