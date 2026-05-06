@@ -52,7 +52,7 @@ public final class TinyFrameworkAnnotations {
         throw new RuntimeException();
     }
 
-    @HostSideTestSubstitute(suffix = "_host")
+    @HostSideTestSubstitute
     public int addTwo(int value) {
         throw new RuntimeException("not supported on host side");
     }
@@ -61,7 +61,7 @@ public final class TinyFrameworkAnnotations {
         return value + 2;
     }
 
-    @HostSideTestSubstitute(suffix = "_host")
+    @HostSideTestSubstitute
     public final static native int nativeAddThree(int value);
 
     // This method is private, but at runtime, it'll inherit the visibility of the original method

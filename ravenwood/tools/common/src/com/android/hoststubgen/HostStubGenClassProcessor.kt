@@ -228,6 +228,7 @@ class HostStubGenClassProcessor(
                 options.keepStaticInitializerAnnotations,
                 annotationAllowedPredicate,
                 options.ensureOutermostClassAnnotation.get,
+                options.substituteSuffix.get,
                 filter
             )
             filter = annotFilter

@@ -78,6 +78,8 @@ open class HostStubGenClassProcessorOptions(
     val enablePreTrace: SetOnce<Boolean> = SetOnce(false),
     val enablePostTrace: SetOnce<Boolean> = SetOnce(false),
 
+    val substituteSuffix: SetOnce<String> = SetOnce("\$ravenwood"),
+
     val allAnnotationSet: ClassDescriptorSet = ClassDescriptorSet()
 ) : BaseOptions() {
 
@@ -165,6 +167,8 @@ open class HostStubGenClassProcessorOptions(
             "--delete-finals" -> deleteFinals.set(true)
 
             "--throw-exception" -> throwExceptionType.set(nextArg())
+
+            "--replace-suffix" -> substituteSuffix.set(nextArg())
 
             "--no-jdk-patch" -> disableJdkPatch.set(true)
 
