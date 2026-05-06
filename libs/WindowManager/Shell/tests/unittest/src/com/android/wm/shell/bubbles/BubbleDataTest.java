@@ -1826,12 +1826,12 @@ public class BubbleDataTest extends ShellTestCase {
 
     private void assertOverflowRemoved(Bubble bubble) {
         BubbleData.Update update = mUpdateCaptor.getValue();
-        assertThat(update.removedOverflowBubble).isEqualTo(bubble);
+        assertThat(update.removedOverflowBubbles.contains(bubble)).isTrue();
     }
 
     private void assertOverflowAdded(Bubble bubble) {
         BubbleData.Update update = mUpdateCaptor.getValue();
-        assertThat(update.addedOverflowBubble).isEqualTo(bubble);
+        assertThat(update.addedOverflowBubbles.contains(bubble)).isTrue();
     }
 
     private void assertBubbleListContains(Bubble... bubbles) {

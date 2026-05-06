@@ -259,15 +259,17 @@ public class BubbleOverflowContainerView extends LinearLayout {
         @Override
         public void applyUpdate(BubbleData.Update update) {
 
-            Bubble toRemove = update.removedOverflowBubble;
-            if (toRemove != null) {
+            final List<Bubble> toRemoveList = update.removedOverflowBubbles;
+            for (Bubble toRemove : toRemoveList) {
+                BubbleLog.d("BubbleOverflowContainerView.applyUpdate() -- removing=%s", toRemove);
                 final int indexToRemove = mOverflowBubbles.indexOf(toRemove);
                 mOverflowBubbles.remove(toRemove);
                 mAdapter.notifyItemRemoved(indexToRemove);
             }
 
-            Bubble toAdd = update.addedOverflowBubble;
-            if (toAdd != null) {
+            final List<Bubble> toAddList = update.addedOverflowBubbles;
+            for (Bubble toAdd : toAddList) {
+                BubbleLog.d("BubbleOverflowContainerView.applyUpdate() -- adding=%s", toAdd);
                 final int indexToAdd = mOverflowBubbles.indexOf(toAdd);
                 if (indexToAdd > 0) {
                     mOverflowBubbles.remove(toAdd);
@@ -280,12 +282,6 @@ public class BubbleOverflowContainerView extends LinearLayout {
             }
 
             updateEmptyStateVisibility();
-
-            BubbleLog.d(
-                    "BubbleOverflowContainerView.applyUpdate() Apply overflow "
-                            + "update, added=%s removed=%s",
-                    (toAdd != null ? toAdd.getKey() : "null"),
-                    (toRemove != null ? toRemove.getKey() : "null"));
         }
     };
 }
