@@ -511,6 +511,10 @@ class Parser:
             return res
         return left
 
+    def _parse_string_literal(self):
+        s = self._eat(TokenKind.STRING)
+        return s[1:-1].replace('\\"', '"').replace('\\\\', '\\')
+
     def _parse_primary(self, pre_comment=None):
         """Parses a primary expression including primitive types, structures, or variables.
 
@@ -531,12 +535,9 @@ class Parser:
         kind, value, before, after, col = self._peek()
         res = None
         if kind == TokenKind.STRING:
-            s = self._eat(TokenKind.STRING)
-            val = s[1:-1].replace('\\"', '"').replace('\\\\', '\\')
-            res = String(val)
+            res = String(self._parse_string_literal())
         elif kind == TokenKind.BOOL:
-            b = self._eat(TokenKind.BOOL)
-            res = Bool(b == 'true')
+            res = Bool(self._eat(TokenKind.BOOL) == 'true')
         elif kind == TokenKind.INT:
             i = self._eat(TokenKind.INT)
             res = Integer(int(i))
@@ -626,11 +627,10 @@ class Parser:
             kind, value, before, after, col = self._peek()
             if kind == TokenKind.ID:
                 key = self._eat(TokenKind.ID)
-            elif kind == TokenKind.STRING:
-                key = self._eat(TokenKind.STRING)
-                key = key[1:-1].replace('\\"', '"').replace('\\\\', '\\')
             elif kind == TokenKind.BOOL:
-                key = str(self._eat(TokenKind.BOOL) == 'true').lower()
+                # It is possible to use "true" and "false" as keys in a map.
+                # Our tokenizer treats them as bools, but we just need the string value out.
+                key = self._eat(TokenKind.BOOL)
             elif kind in (TokenKind.BLOCK_COMMENT, TokenKind.END_COMMENT):
                 items.extend(pre_name)
                 self.pos += 1

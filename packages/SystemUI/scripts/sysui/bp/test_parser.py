@@ -141,7 +141,7 @@ class TestParseAll(unittest.TestCase):
                 ])),
                 parser.BlankLine(),
                 parser.Property(parser.Identifier("m"), parser.Map([
-                    parser.Property(parser.Identifier("x"), parser.String("y", pre_comments=[parser.BlockComment(" Comment before value ", col=13)], post_comments=[parser.BlockComment(" Comment after value ", col=44), parser.BlockComment(" Comment after comma ", col=71)])),
+                    parser.Property(parser.Identifier("x"), parser.String("y", pre_comments=[parser.BlockComment(" Comment before value ", col=11)], post_comments=[parser.BlockComment(" Comment after value ", col=42), parser.BlockComment(" Comment after comma ", col=69)])),
                     parser.BlockComment(" Comment on its own line ", col=8)
                 ])),
             ]),
