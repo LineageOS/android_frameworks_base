@@ -1395,44 +1395,61 @@ public class BtHelper {
             return true;
         }
         boolean result = false;
-        AudioDeviceAttributes audioDevice = null; // Only used if isActive is true
         String address = btDevice.getAddress();
         String name = getName(btDevice);
         // Handle output device
         if (isActive) {
-            audioDevice = btHeadsetDeviceToAudioDevice(btDevice);
-            result = mDeviceBroker.handleDeviceConnection(
+            AudioDeviceAttributes audioDevice = btHeadsetDeviceToAudioDevice(btDevice);
+            boolean outConnectResult = mDeviceBroker.handleDeviceConnection(
                     audioDevice, true /*connect*/, btDevice, false /*deviceSwitch*/);
+            int inDevice = AudioSystem.DEVICE_IN_BLUETOOTH_SCO_HEADSET;
+            boolean inConnectResult = mDeviceBroker.handleDeviceConnection(
+                    new AudioDeviceAttributes(inDevice, address, name),
+                    true /*connect*/, btDevice, deviceSwitch);
+            result = outConnectResult && inConnectResult;
+            if (result) {
+                mResolvedScoAudioDevices.put(btDevice, audioDevice);
+            } else {
+                Log.w(TAG, "handleBtScoActiveDeviceChange(connect) failed, rolling back. out="
+                        + outConnectResult + ", in=" + inConnectResult);
+                if (outConnectResult) {
+                    mDeviceBroker.handleDeviceConnection(
+                            audioDevice, false /*connect*/, btDevice, false /*deviceSwitch*/);
+                }
+                if (inConnectResult) {
+                    mDeviceBroker.handleDeviceConnection(
+                            new AudioDeviceAttributes(inDevice, address, name),
+                            false /*connect*/, btDevice, deviceSwitch);
+                }
+            }
         } else {
+            boolean outDisconnectResult = false;
             AudioDeviceAttributes ada = mResolvedScoAudioDevices.get(btDevice);
             if (ada != null) {
-                result = mDeviceBroker.handleDeviceConnection(
-                    ada, false /*connect*/, btDevice, deviceSwitch);
+                outDisconnectResult = mDeviceBroker.handleDeviceConnection(
+                        ada, false /*connect*/, btDevice, deviceSwitch);
             } else {
                 // Disconnect all possible audio device types if the disconnected device type is
                 // unknown
+                outDisconnectResult = true; // Initialize to true for &= combination
                 int[] outDeviceTypes = {
                     AudioSystem.DEVICE_OUT_BLUETOOTH_SCO,
                     AudioSystem.DEVICE_OUT_BLUETOOTH_SCO_HEADSET,
                     AudioSystem.DEVICE_OUT_BLUETOOTH_SCO_CARKIT
                 };
                 for (int outDeviceType : outDeviceTypes) {
-                    result |= mDeviceBroker.handleDeviceConnection(new AudioDeviceAttributes(
-                            outDeviceType, address, name), false /*connect*/, btDevice,
-                            deviceSwitch);
+                    outDisconnectResult &= mDeviceBroker.handleDeviceConnection(
+                            new AudioDeviceAttributes(outDeviceType, address, name),
+                            false /*connect*/, btDevice, deviceSwitch);
                 }
             }
-        }
-        // Handle input device
-        int inDevice = AudioSystem.DEVICE_IN_BLUETOOTH_SCO_HEADSET;
-        // handleDeviceConnection() && result to make sure the method get executed
-        result = mDeviceBroker.handleDeviceConnection(new AudioDeviceAttributes(
-                        inDevice, address, name),
-                isActive, btDevice, deviceSwitch) && result;
-        if (result) {
-            if (isActive) {
-                mResolvedScoAudioDevices.put(btDevice, audioDevice);
-            } else {
+            int inDevice = AudioSystem.DEVICE_IN_BLUETOOTH_SCO_HEADSET;
+            boolean inDisconnectResult = mDeviceBroker.handleDeviceConnection(
+                    new AudioDeviceAttributes(inDevice, address, name),
+                    false /*connect*/, btDevice, deviceSwitch);
+
+            result = outDisconnectResult || inDisconnectResult;
+            if (result) {
                 mResolvedScoAudioDevices.remove(btDevice);
             }
         }
