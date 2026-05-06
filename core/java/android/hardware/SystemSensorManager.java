@@ -970,7 +970,7 @@ public class SystemSensorManager extends SensorManager {
             }
         }
 
-        private void dispose(boolean finalized) {
+        private synchronized void dispose(boolean finalized) {
             if (mCloseGuard != null) {
                 if (finalized) {
                     mCloseGuard.warnIfOpen();
