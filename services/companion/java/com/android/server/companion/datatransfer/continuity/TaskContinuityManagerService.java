@@ -34,6 +34,7 @@ import android.content.Context;
 import android.os.Binder;
 import android.os.ParcelFileDescriptor;
 
+import com.android.internal.hidden_from_bootclasspath.android.companion.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.clipboard.ClipboardManagerInternal;
@@ -48,6 +49,7 @@ import com.android.server.companion.datatransfer.continuity.shell.TaskContinuity
 import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardController;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardControllerCache;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -74,9 +76,10 @@ public final class TaskContinuityManagerService extends SystemService {
                 public void onPrimaryClipChanged(ClipData clip, int userId) {
                     Binder.withCleanCallingIdentity(
                             () -> {
-                                mUniversalClipboardControllerCache
-                                        .getOrCreateResource(userId)
-                                        .sendClip(clip);
+                                UniversalClipboardController controller =
+                                        mUniversalClipboardControllerCache.getOrCreateResource(
+                                                userId);
+                                controller.sendClip(clip);
                             });
                 }
 
@@ -112,6 +115,9 @@ public final class TaskContinuityManagerService extends SystemService {
     @Override
     public void onUserUnlocked(@NonNull TargetUser user) {
         updateHandoffEnablementForUser(user.getUserIdentifier());
+        if (Flags.universalClipboard()) {
+            mUniversalClipboardControllerCache.getOrCreateResource(user.getUserIdentifier()).enable();
+        }
     }
 
     @Override

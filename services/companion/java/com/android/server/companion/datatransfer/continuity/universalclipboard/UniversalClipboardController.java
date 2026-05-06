@@ -83,18 +83,16 @@ public class UniversalClipboardController extends FeatureController {
     }
 
     public void sendClip(@Nullable ClipData clipData) {
+        if (!isEnabled()) {
+            return;
+        }
+
         if (clipData == null || isClipRemote(clipData)) {
             return;
         }
 
         int[] connectedAssociationsWithUniversalClipboardEnabled =
                 mTaskContinuityMessenger.getConnectedAssociations().stream()
-                        .filter(
-                                associationInfo ->
-                                        (associationInfo.getSystemDataSyncFlags()
-                                                        & CompanionDeviceManager
-                                                                .FLAG_UNIVERSAL_CLIPBOARD)
-                                                != 0)
                         .mapToInt(AssociationInfo::getId)
                         .toArray();
         if (connectedAssociationsWithUniversalClipboardEnabled.length == 0) {
