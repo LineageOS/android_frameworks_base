@@ -121,7 +121,7 @@ public final class HidManager {
             List<HidDeviceInfo> infos = service.getDevices();
             List<HidDevice> devices = new ArrayList<>(infos.size());
             for (HidDeviceInfo info : infos) {
-                devices.add(new HidDevice(info));
+                devices.add(new HidDevice(info, service));
             }
             return devices;
         } catch (RemoteException e) {

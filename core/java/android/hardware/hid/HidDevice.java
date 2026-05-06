@@ -18,13 +18,31 @@ package android.hardware.hid;
 
 import static com.android.hardware.input.Flags.FLAG_HID_API;
 
+import android.Manifest;
+import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.RequiresPermission;
+import android.os.DeadObjectException;
+import android.os.OutcomeReceiver;
+import android.os.RemoteException;
+import android.os.ServiceSpecificException;
+import android.text.TextUtils;
+import android.util.CloseGuard;
+import android.util.Log;
+import android.util.Pair;
 
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.os.BackgroundThread;
+
+import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Executor;
 
 /**
  * Represents a Human Interface Device (HID) connected to the system.
@@ -33,7 +51,8 @@ import java.util.Objects;
  * the HID specification for communication over various transports (USB, Bluetooth, etc.).
  */
 @FlaggedApi(FLAG_HID_API)
-public final class HidDevice {
+public final class HidDevice implements AutoCloseable {
+    private static final String TAG = "HidDevice";
 
     /** Transport type is unknown. */
     public static final int TRANSPORT_UNKNOWN = HidTransport.UNKNOWN;
@@ -60,13 +79,46 @@ public final class HidDevice {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Transport {}
 
+   /**
+     * Internal state of the HID device connection.
+     *
+     * <p>This enum is used to manage the lifecycle of the device and ensure thread-safe
+     * transitions between connection states, specifically to prevent race conditions
+     * during asynchronous {@link #open} operations.
+     */
+    private enum State {
+        /** The device is not connected or has been explicitly closed. */
+        CLOSED,
+        /** An asynchronous open operation is currently in progress. */
+        OPENING,
+        /** The device is successfully connected and ready for communication. */
+        OPENED,
+    }
+
     private final @NonNull HidDeviceInfo mInfo;
+    private final Object mDeviceLock = new Object();
+    private final @NonNull CloseGuard mCloseGuard = new CloseGuard();
+    @GuardedBy("mDeviceLock")
+    private final List<Pair<Executor,
+            OutcomeReceiver<HidDevice, Exception>>> mPendingOpenCallbacks = new ArrayList<>();
+
+    private volatile State mState = State.CLOSED;
+    /**
+     * Tracks the current lifecycle session of the device. Background tasks capture
+     * this value at the start of an operation and verify it before committing state
+     * changes to ensure they haven't been invalidated by a concurrent close or a
+     * newer open request.
+     */
+    @GuardedBy("mDeviceLock")
+    private int mOpenGeneration = 0;
+    private @NonNull IHidManager mService;
 
     /** @hide */
-    public HidDevice(HidDeviceInfo info) {
+    public HidDevice(HidDeviceInfo info, @NonNull IHidManager manager) {
         mInfo = Objects.requireNonNull(info);
+        mService = Objects.requireNonNull(manager);
 
-        // Validate transport
+        // Validate transport.
         int transport = mInfo.transport;
         if (!(transport == TRANSPORT_UNKNOWN)
                 && !(transport == TRANSPORT_USB)
@@ -87,21 +139,15 @@ public final class HidDevice {
 
     /** @hide */
     public static String transportToString(@Transport int value) {
-        switch (value) {
-            case TRANSPORT_UNKNOWN:
-                    return "TRANSPORT_UNKNOWN";
-            case TRANSPORT_USB:
-                    return "TRANSPORT_USB";
-            case TRANSPORT_BLUETOOTH:
-                    return "TRANSPORT_BLUETOOTH";
-            case TRANSPORT_SPI:
-                    return "TRANSPORT_SPI";
-            case TRANSPORT_I2C:
-                    return "TRANSPORT_I2C";
-            case TRANSPORT_VIRTUAL:
-                    return "TRANSPORT_VIRTUAL";
-            default: return Integer.toHexString(value);
-        }
+        return switch (value) {
+            case TRANSPORT_UNKNOWN -> "TRANSPORT_UNKNOWN";
+            case TRANSPORT_USB -> "TRANSPORT_USB";
+            case TRANSPORT_BLUETOOTH -> "TRANSPORT_BLUETOOTH";
+            case TRANSPORT_SPI -> "TRANSPORT_SPI";
+            case TRANSPORT_I2C -> "TRANSPORT_I2C";
+            case TRANSPORT_VIRTUAL -> "TRANSPORT_VIRTUAL";
+            default -> Integer.toHexString(value);
+        };
     }
 
     /**
@@ -194,5 +240,278 @@ public final class HidDevice {
                 + ", reportDescriptor = " + java.util.Arrays.toString(mInfo.reportDescriptor)
                 + ", name = " + mInfo.name
                 + " }";
+    }
+
+    /**
+     * Opens the HID device so that it can be used to send and receive HID reports.
+     *
+     * <p>This is an asynchronous operation. If an open operation is already in progress, the
+     * provided callback is queued and will be notified once the underlying operation completes.
+     * The state transitions are as follows:
+     * <ul>
+     *     <li>If the device is already <b>opened</b>, {@code callback.onResult} is
+     *         invoked immediately.</li>
+     *     <li>If the device is currently <b>opening</b>, the request is queued and
+     *         {@code callback} will be notified when the existing operation finishes.</li>
+     *     <li>If the device is <b>closed</b>, it transitions to an opening state and
+     *         attempts to establish a connection via the system service.</li>
+     * </ul>
+     *
+     * <p>On success, {@code callback.onResult} is called with this {@link HidDevice} instance.
+     * On failure, {@code callback.onError} is called with one of the following:
+     * <ul>
+     *     <li>{@link IOException}: If the underlying hardware device (e.g., hidraw node)
+     *         could not be accessed or the system service returned a failure.</li>
+     *     <li>{@link SecurityException}: If the caller lacks the required permission, or the
+     *         user has rejected access to the device.</li>
+     *     <li>{@link RemoteException}: If the HID system service is unreachable.</li>
+     * </ul>
+     *
+     * @param executor The executor on which the callback will be invoked.
+     * @param callback The object to be notified of success or failure.
+     */
+    @RequiresPermission(Manifest.permission.ACCESS_HID)
+    public void open(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<HidDevice, Exception> callback) {
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        final int generation;
+        synchronized (mDeviceLock) {
+            if (mState == State.OPENED) {
+                executor.execute(() -> callback.onResult(this));
+                return;
+            }
+
+            mPendingOpenCallbacks.add(Pair.create(executor, callback));
+
+            if (mState == State.OPENING) {
+                // An open operation is already in progress. The callback is now queued
+                // and will be notified when the current operation finishes.
+                return;
+            }
+
+            mState = State.OPENING;
+            mOpenGeneration++;
+            generation = mOpenGeneration;
+        }
+
+        try {
+            BackgroundThread.getExecutor().execute(() -> {
+                Exception error = null;
+                boolean superseded = false;
+                try {
+                    // TODO(b/508113295): Update the service to include IBinder to detect the crash
+                    // and cleanly close.
+                    mService.open(mInfo);
+
+                    synchronized (mDeviceLock) {
+                        if (generation != mOpenGeneration) {
+                            superseded = true;
+                        } else {
+                            mCloseGuard.open("close");
+                        }
+                    }
+                } catch (ServiceSpecificException e) {
+                    // TODO(b/506193916): Map ServiceSpecificException to more matching exception.
+                    // Currently, all ServiceSpecificExceptions during open are treated as
+                    // IOException to reflect a general failure to open the device.
+                    error = new IOException("Failed to open HID device", e);
+                } catch (Exception e) {
+                    error = e;
+                }
+
+                if (superseded) {
+                    try {
+                        // Synchronous Binder IPC is performed outside the lock to prevent
+                        // deadlocks and thread starvation if the system service is slow
+                        // or attempts to call back into this process while the lock is held.
+                        mService.close(mInfo);
+                    } catch (RemoteException | SecurityException e) {
+                        Log.e(TAG, "Error closing superseded device " + getDeviceLogId(), e);
+                    }
+                    return;
+                }
+
+                List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacksToNotify =
+                        null;
+                synchronized (mDeviceLock) {
+                    if (generation == mOpenGeneration) {
+                        if (error == null) {
+                            mState = State.OPENED;
+                        } else {
+                            Log.e(TAG, "Error opening device " + getDeviceLogId(), error);
+                            mState = State.CLOSED;
+                        }
+                        callbacksToNotify = new ArrayList<>(mPendingOpenCallbacks);
+                        mPendingOpenCallbacks.clear();
+                    }
+                }
+
+                if (callbacksToNotify != null) {
+                    if (error == null) {
+                        notifyCallbacksOfResult(callbacksToNotify, this);
+                    } else {
+                        notifyCallbacksOfError(callbacksToNotify, error);
+                    }
+                }
+            });
+        } catch (RuntimeException e) {
+            List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacksToNotify = null;
+            synchronized (mDeviceLock) {
+                if (generation == mOpenGeneration) {
+                    mState = State.CLOSED;
+                    callbacksToNotify = new ArrayList<>(mPendingOpenCallbacks);
+                    mPendingOpenCallbacks.clear();
+                }
+            }
+            if (callbacksToNotify != null) {
+                notifyCallbacksOfError(callbacksToNotify,
+                        new IOException("Failed to schedule open operation", e));
+            }
+        }
+    }
+
+    /**
+     * Returns whether the HID device is currently open and ready for communication.
+     *
+     * <p>Note: This method returns {@code false} while the device is in the process
+     * of opening. It only returns {@code true} after the {@link #open} operation
+     * has successfully completed.
+     *
+     * @return {@code true} if the device is fully opened; {@code false} otherwise.
+     */
+    public boolean isOpen() {
+        // Volatile read is thread-safe without a lock for a simple equality check.
+        return mState == State.OPENED;
+    }
+
+    /**
+     * Releases all system resources and closes the connection to the HID device.
+     *
+     * <p>This method is synchronous and idempotent; calling it on an already closed
+     * device has no effect.
+     */
+    @Override
+    @RequiresPermission(Manifest.permission.ACCESS_HID)
+    public void close() {
+        List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacksToNotify = null;
+        boolean shouldCloseService = false;
+
+        synchronized (mDeviceLock) {
+            if (mState == State.CLOSED) return;
+
+            if (mState == State.OPENING) {
+                mState = State.CLOSED;
+            }
+            mOpenGeneration++;
+
+            if (!mPendingOpenCallbacks.isEmpty()) {
+                callbacksToNotify = new ArrayList<>(mPendingOpenCallbacks);
+                mPendingOpenCallbacks.clear();
+            }
+            shouldCloseService = true;
+        }
+
+        if (callbacksToNotify != null) {
+            notifyCallbacksOfError(callbacksToNotify,
+                    new IOException("Device closed while open was pending"));
+        }
+
+        if (shouldCloseService) {
+            try {
+                // TODO(b/508113295): Update the service to include IBinder to detect the crash
+                // and cleanly close.
+                mService.close(mInfo);
+                synchronized (mDeviceLock) {
+                    mState = State.CLOSED;
+                    mCloseGuard.close();
+                }
+            } catch (DeadObjectException e) {
+                synchronized (mDeviceLock) {
+                    // If service process has crashed, the connection is effectively dead.
+                    // We transition to CLOSED to allow the local handle to be cleaned up.
+                    mState = State.CLOSED;
+                    mCloseGuard.close();
+                }
+                throw e.rethrowAsRuntimeException();
+            } catch (RemoteException e) {
+                // Maintains OPENED state if test relies on exceptions preventing closure.
+                throw e.rethrowAsRuntimeException();
+            }
+        }
+    }
+
+    /** @hide */
+    @SuppressWarnings("Finalize")
+    protected void finalize() throws Throwable {
+        try {
+            if (mCloseGuard != null) {
+                mCloseGuard.warnIfOpen();
+            }
+            close();
+        } finally {
+            super.finalize();
+        }
+    }
+
+    /**
+     * Dispatches the successful open result to the provided list of callbacks.
+     *
+     * <p>Each callback is invoked on its associated {@link Executor}. If an executor
+     * throws a {@link RuntimeException} (e.g., if the executor is saturated and rejects
+     * the task), the error is logged and the remaining callbacks in the list continue
+     * to be processed.
+     *
+     * @param callbacks The list of executor-callback pairs to be notified.
+     * @param result The successfully opened {@link HidDevice} instance.
+     */
+    private void notifyCallbacksOfResult(
+            @NonNull List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacks,
+            @NonNull HidDevice result) {
+        for (Pair<Executor, OutcomeReceiver<HidDevice, Exception>> request : callbacks) {
+            try {
+                request.first.execute(() -> request.second.onResult(result));
+            } catch (RuntimeException e) {
+                Log.e(TAG, "User-provided executor failed for " + getDeviceLogId(), e);
+            }
+        }
+    }
+
+    /**
+     * Dispatches an error to the provided list of callbacks.
+     *
+     * <p>Each callback is invoked on its associated {@link Executor}. If an executor
+     * throws a {@link RuntimeException}, the error is logged and the remaining
+     * callbacks in the list continue to be processed.
+     *
+     * @param callbacks The list of executor-callback pairs to be notified.
+     * @param error The exception representing the failure to be delivered.
+     */
+    private void notifyCallbacksOfError(
+            @NonNull List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacks,
+            @NonNull Exception error) {
+        for (Pair<Executor, OutcomeReceiver<HidDevice, Exception>> request : callbacks) {
+            try {
+                request.first.execute(() -> request.second.onError(error));
+            } catch (RuntimeException e) {
+                Log.e(TAG, "User-provided executor failed for " + getDeviceLogId(), e);
+            }
+        }
+    }
+
+    /**
+     * Returns a string identifier for this device suitable for logging.
+     *
+     * <p>The identifier includes the Vendor ID and Product ID formatted as a
+     * hexadecimal pair, followed by the device's unique ID.
+     * Example format: "1234:5678 (UniqueID: serial_number)".
+     *
+     * @return A formatted string identifying the device.
+     */
+    private String getDeviceLogId() {
+        return TextUtils.formatSimple("%04x:%04x", mInfo.vendorId, mInfo.productId)
+                + " (UniqueID: " + mInfo.uniqueId + ")";
     }
 }
