@@ -85,9 +85,10 @@ public abstract class OptimizedPipAppIconOverlay extends PipContentOverlay {
 
         final SurfaceControl.Transaction tx = transactionFactory.get();
         // Background (mLeash itself)
-        tx.show(mLeash);
-        tx.setColor(mLeash, bgColor);
-        tx.setWindowCrop(mLeash, overlaySize, overlaySize);
+        tx.show(mLeash)
+                .setAlpha(mLeash, 0f)
+                .setColor(mLeash, bgColor)
+                .setWindowCrop(mLeash, overlaySize, overlaySize);
 
         if (mAppIconSizePx <= 0) {
             tx.apply();
@@ -147,9 +148,7 @@ public abstract class OptimizedPipAppIconOverlay extends PipContentOverlay {
 
     @Override
     public void attach(SurfaceControl.Transaction tx, SurfaceControl parentLeash) {
-        tx.show(mLeash);
         tx.setLayer(mLeash, Integer.MAX_VALUE);
-        tx.setAlpha(mLeash, 0f);
         tx.reparent(mLeash, parentLeash);
         tx.apply();
     }
