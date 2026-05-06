@@ -23,6 +23,8 @@ import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
@@ -86,12 +88,16 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     private val peekListener = mock<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
     private val testExecutor = TestShellExecutor()
     private val shellInit = ShellInit(testExecutor)
+    private val accessibilityManager = mock<AccessibilityManager>()
 
     private lateinit var peekController: DesktopHomeScreenPeekController
 
     @Before
     fun setUp() {
         whenever(shellController.currentUserId).thenReturn(0)
+        whenever(accessibilityManager.isEnabled).thenReturn(true)
+        whenever(accessibilityManager.isTouchExplorationEnabled).thenReturn(true)
+        mContext.addMockSystemService(AccessibilityManager::class.java, accessibilityManager)
         whenever(displayController.getDisplayLayout(DEFAULT_DISPLAY)).thenReturn(displayLayout)
         whenever(userRepositories.getProfile(any())).thenReturn(desktopRepository)
         whenever(desktopRepository.getActiveDeskId(any())).thenReturn(0)
@@ -156,6 +162,36 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
 
         assertTrue(peekController.isPeeking())
         verify(peekListener).onPeekStarted(DEFAULT_DISPLAY)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onPeekFinished_sendsAccessibilityAnnouncement() {
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.PEEKING
+
+        val argumentCaptor = argumentCaptor<AccessibilityEvent>()
+        verify(accessibilityManager).sendAccessibilityEvent(argumentCaptor.capture())
+        val event = argumentCaptor.firstValue
+        assertEquals(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED, event.eventType)
+        assertEquals(
+            mContext.getString(com.android.wm.shell.R.string.desktop_mode_talkback_state_peeked),
+            event.text.first().toString(),
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onUnpeekFinished_sendsAccessibilityAnnouncement() {
+        desktopHomeScreenPeekState.peekState = DesktopHomeScreenPeekState.PeekState.UNPEEKING
+
+        val argumentCaptor = argumentCaptor<AccessibilityEvent>()
+        verify(accessibilityManager).sendAccessibilityEvent(argumentCaptor.capture())
+        val event = argumentCaptor.firstValue
+        assertEquals(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED, event.eventType)
+        assertEquals(
+            mContext.getString(com.android.wm.shell.R.string.desktop_mode_talkback_state_unpeeked),
+            event.text.first().toString(),
+        )
     }
 
     @Test

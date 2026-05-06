@@ -339,6 +339,13 @@
     <!-- State description for app window losing focus. -->
     <string name="desktop_mode_talkback_state_not_focused"><xliff:g id="app_name" example="Chrome">%1$s</xliff:g> (Not Focused)</string>
 
+    <!-- State description for when desktop tasks are peeked to show home screen. [CHAR LIMIT=NONE] -->
+    <string name="desktop_mode_talkback_state_peeked">Desktop peeked</string>
+    <!-- State description for when desktop tasks are restored from peeked state. [CHAR LIMIT=NONE] -->
+    <string name="desktop_mode_talkback_state_unpeeked">Desktop unpeeked</string>
+    <!-- Content description for the touch region covering peeked apps which can be tapped to unpeek, restoring original position. [CHAR LIMIT=NONE] -->
+    <string name="desktop_mode_peek_touch_region_description">Unpeek desktop</string>
+
     <!-- Accessibility text for the Layout Menu's immersive button [CHAR LIMIT=NONE] -->
     <string name="desktop_mode_layout_menu_immersive_button_text">Immersive</string>
     <!-- Accessibility text for the Layout Menu's immersive restore button [CHAR LIMIT=NONE] -->
