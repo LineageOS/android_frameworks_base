@@ -239,6 +239,7 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                     modeOnCanceled = TransitionModeOnCanceled.RESET,
                 )
             )
+            kosmos.powerInteractor.setAsleepForTest()
             sceneTransitions.value = lsToGone
 
             assertTransition(
@@ -274,6 +275,126 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 step = allSteps[allSteps.size - 1],
                 from = KeyguardState.UNDEFINED,
                 to = KeyguardState.AOD,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+        }
+
+    @Test
+    fun transition_from_ls_scene_on_aod_end_in_ls_when_awake_goes_to_lockscreen() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            kosmos.realKeyguardTransitionRepository.startTransition(
+                TransitionInfo(
+                    ownerName = this.javaClass.simpleName,
+                    from = KeyguardState.LOCKSCREEN,
+                    to = KeyguardState.AOD,
+                    animator = null,
+                    modeOnCanceled = TransitionModeOnCanceled.RESET,
+                )
+            )
+            // We start transitioning away from Lockscreen while device is asleep
+            sceneTransitions.value = lsToGone
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.AOD,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            progress.value = 0.5f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.5f)
+
+            // Wake up the device
+            kosmos.powerInteractor.setAwakeForTest(forceEmit = true)
+            runCurrent()
+
+            // We abort the scene transition and end up back on Lockscreen, but the device is
+            // now awake.
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.AOD,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.5f,
+            )
+
+            // Ensure we transition to LOCKSCREEN instead of AOD since we are now awake.
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0.5f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.FINISHED,
+                progress = 1.0f,
+            )
+        }
+
+    @Test
+    fun transition_from_ls_scene_on_alternate_bouncer_end_in_ls() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            kosmos.realKeyguardTransitionRepository.startTransition(
+                TransitionInfo(
+                    ownerName = this.javaClass.simpleName,
+                    from = KeyguardState.LOCKSCREEN,
+                    to = KeyguardState.ALTERNATE_BOUNCER,
+                    animator = null,
+                    modeOnCanceled = TransitionModeOnCanceled.RESET,
+                )
+            )
+            sceneTransitions.value = lsToGone
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.ALTERNATE_BOUNCER,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            progress.value = 0.4f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.4f)
+
+            // We abort the scene transition and end up back on Lockscreen. This should cause us
+            // to transition back the KeyguardState that we came from (ALTERNATE_BOUNCER)
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.ALTERNATE_BOUNCER,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.ALTERNATE_BOUNCER,
+                state = TransitionState.STARTED,
+                progress = 0.6f, // Reversal starts at 0.6
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.ALTERNATE_BOUNCER,
                 state = TransitionState.FINISHED,
                 progress = 1f,
             )
