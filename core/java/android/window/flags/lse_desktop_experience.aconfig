@@ -1319,6 +1319,16 @@ flag {
 }
 
 flag {
+    name: "unique_global_desk_ids"
+    namespace: "lse_desktop_experience"
+    description: "Makes desk IDs entirely unique across users globally"
+    bug: "418821815"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "update_desktop_scrim_on_drag_resize_end"
     namespace: "lse_desktop_experience"
     description: "Updates the desktop scrim when drag resize is finihsed"

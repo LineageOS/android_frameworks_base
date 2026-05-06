@@ -89,22 +89,33 @@ class RootTaskDesksOrganizer(
         logV("warmUpDefaultDesk in displayId=%d userId=%d", displayId, userId)
         // Check if a desk in this display is already created.
         deskRootsByDeskId.forEach { deskId, root ->
-            if (root.taskInfo.displayId == displayId && deskId !in removeDeskRootRequests) {
+            val matchesDisplay = root.taskInfo.displayId == displayId
+                && deskId !in removeDeskRootRequests
+            val matchesUser = !Flags.uniqueGlobalDeskIds() || root.userId == userId
+            if (matchesDisplay && matchesUser) {
                 // A desk already exists.
                 logV("warmUpDefaultDesk found existing desk root: %d, ignoring", deskId)
                 return
             }
         }
-        val requestInProgress =
-            createDeskRootRequests.any { request -> request.displayId == displayId }
+        val requestInProgress = createDeskRootRequests.any { request ->
+            request.displayId == displayId
+                && (!Flags.uniqueGlobalDeskIds() || request.userId == userId)
+        }
         if (requestInProgress) {
             // There isn't one ready yet, but a request for one is already in progress.
             logV("warmUpDefaultDesk found existing request in progress, ignoring")
             return
         }
-        // Request a new one, but do not associate to the user.
-        createDeskRoot(displayId, userId = null) { deskId ->
-            logV("warmUpDefaultDesk created new desk root: %d", deskId)
+        if (Flags.uniqueGlobalDeskIds()) {
+            createDeskRoot(displayId, userId = userId, isWarmupRequest = true) { deskId ->
+                logV("warmUpDefaultDesk created new desk root: %d", deskId)
+            }
+        } else {
+            // Request a new one, but do not associate to the user.
+            createDeskRoot(displayId, userId = null, isWarmupRequest = true) { deskId ->
+                logV("warmUpDefaultDesk created new desk root: %d", deskId)
+            }
         }
     }
 
@@ -113,18 +124,30 @@ class RootTaskDesksOrganizer(
         // Find an existing desk that is not yet used by this user.
         val unassignedDesk = firstUnassignedDesk(displayId, userId)
         if (unassignedDesk != null) {
-            unassignedDesk.users.add(userId)
+            if (Flags.uniqueGlobalDeskIds()) {
+                unassignedDesk.userId = userId
+                unassignedDesk.isClaimed = true
+            } else {
+                unassignedDesk.users.add(userId)
+            }
             callback.onCreated(unassignedDesk.deskId)
             return
         }
-        // When there is an in-progress request without a user (as would be the case for a warm up
-        // request), use that for this create request instead of creating another root.
-        val unassignedRequest = createDeskRootRequests.firstOrNull { it.userId == null }
+        val unassignedRequest = if (Flags.uniqueGlobalDeskIds()) {
+            // Find an in-progress warm-up request for this user, so we can attach to it
+            // immediately.
+            createDeskRootRequests.firstOrNull { it.userId == userId && it.isWarmupRequest }
+        } else {
+            // When there is an in-progress request without a user (as would be the case for a
+            // warm up request), use that for this create request instead of creating another root.
+            createDeskRootRequests.firstOrNull { it.userId == null }
+        }
         if (unassignedRequest != null) {
             createDeskRootRequests.remove(unassignedRequest)
             createDeskRootRequests +=
                 unassignedRequest.copy(
                     userId = userId,
+                    isWarmupRequest = false,
                     onCreateCallback = { deskId ->
                         unassignedRequest.onCreateCallback.onCreated(deskId)
                         callback.onCreated(deskId)
@@ -133,7 +156,7 @@ class RootTaskDesksOrganizer(
             return
         }
         // Must request a new root.
-        createDeskRoot(displayId, userId, callback)
+        createDeskRoot(displayId, userId, isWarmupRequest = false, callback)
     }
 
     @Deprecated("Use createDesk() instead.", replaceWith = ReplaceWith("createDesk()"))
@@ -142,22 +165,40 @@ class RootTaskDesksOrganizer(
         // Find an existing desk that is not yet used by this user.
         val unassignedDesk = firstUnassignedDesk(displayId, userId)
         if (unassignedDesk != null) {
-            unassignedDesk.users.add(userId)
+            if (Flags.uniqueGlobalDeskIds()) {
+                unassignedDesk.userId = userId
+                unassignedDesk.isClaimed = true
+            } else {
+                unassignedDesk.users.add(userId)
+            }
             return unassignedDesk.deskId
         }
         return null
     }
 
     private fun firstUnassignedDesk(displayId: Int, userId: Int): DeskRoot? {
+        if (!Flags.uniqueGlobalDeskIds()) {
+            return deskRootsByDeskId
+                .valueIterator()
+                .asSequence()
+                .filterNot { desk -> userId in desk.users }
+                .filterNot { desk -> desk.deskId in removeDeskRootRequests }
+                .firstOrNull { desk -> desk.taskInfo.displayId == displayId }
+        }
         return deskRootsByDeskId
             .valueIterator()
             .asSequence()
-            .filterNot { desk -> userId in desk.users }
+            .filter { desk -> desk.userId == userId && !desk.isClaimed }
             .filterNot { desk -> desk.deskId in removeDeskRootRequests }
             .firstOrNull { desk -> desk.taskInfo.displayId == displayId }
     }
 
-    private fun createDeskRoot(displayId: Int, userId: Int?, callback: OnCreateCallback) {
+    private fun createDeskRoot(
+        displayId: Int,
+        userId: Int?,
+        isWarmupRequest: Boolean = false,
+        callback: OnCreateCallback,
+    ) {
         logV("createDeskRoot in display: %d for user: %d", displayId, userId)
         val taskProperties =
             TaskPropertiesRequest()
@@ -182,7 +223,13 @@ class RootTaskDesksOrganizer(
         }
         val deskId = taskAppearedInfo.taskInfo.taskId
         logV("createDeskRoot created desk root using taskId=%d", deskId)
-        createDeskRootRequests += CreateDeskRequest(deskId, displayId, userId, callback)
+        createDeskRootRequests += CreateDeskRequest(
+            deskId = deskId,
+            displayId = displayId,
+            userId = userId,
+            onCreateCallback = callback,
+            isWarmupRequest = isWarmupRequest,
+        )
         val token = taskAppearedInfo.taskInfo.token
         val wct = WindowContainerTransaction()
         if (Flags.enableBackNavigationDesktopAppNoMinimize()) {
@@ -208,14 +255,23 @@ class RootTaskDesksOrganizer(
             return
         }
         updateLaunchRoot(wct, deskId, enabled = false)
-        deskRoot.users.remove(userId)
-        if (deskRoot.users.isEmpty()) {
-            // No longer in use by any users, remove it completely.
-            logD("removeDesk %d is no longer used by any users, removing it completely", deskId)
-            removeDeskRootRequests.add(deskId)
-            wct.removeRootTask(deskRoot.token)
-            deskMinimizationRootsByDeskId[deskId]?.let { root -> wct.removeRootTask(root.token) }
+        if (!Flags.uniqueGlobalDeskIds()) {
+            deskRoot.users.remove(userId)
+            if (deskRoot.users.isEmpty()) {
+                // No longer in use by any users, remove it completely.
+                logD("removeDesk %d is no longer used by any users, removing it completely", deskId)
+                removeDeskRootRequests.add(deskId)
+                wct.removeRootTask(deskRoot.token)
+                deskMinimizationRootsByDeskId[deskId]?.let { root ->
+                    wct.removeRootTask(root.token)
+                }
+            }
+            return
         }
+        logD("removeDesk %d removing it completely for user %d", deskId, userId)
+        removeDeskRootRequests.add(deskId)
+        wct.removeRootTask(deskRoot.token)
+        deskMinimizationRootsByDeskId[deskId]?.let { root -> wct.removeRootTask(root.token) }
     }
 
     override fun moveDeskToDisplay(
@@ -656,17 +712,27 @@ class RootTaskDesksOrganizer(
                 )
             }
             deskRootsByDeskId[deskId] =
-                DeskRoot(
-                    deskId = deskId,
-                    taskInfo = taskInfo,
-                    leash = leash,
-                    users =
-                        if (deskRequest.userId != null) {
-                            mutableSetOf(deskRequest.userId)
-                        } else {
-                            mutableSetOf()
-                        },
-                )
+                if (Flags.uniqueGlobalDeskIds()) {
+                    DeskRoot(
+                        deskId = deskId,
+                        taskInfo = taskInfo,
+                        leash = leash,
+                        userId = deskRequest.userId,
+                        isClaimed = !deskRequest.isWarmupRequest,
+                    )
+                } else {
+                    DeskRoot(
+                        deskId = deskId,
+                        taskInfo = taskInfo,
+                        leash = leash,
+                        users =
+                            if (deskRequest.userId != null) {
+                                mutableSetOf(deskRequest.userId)
+                            } else {
+                                mutableSetOf()
+                            },
+                    )
+                }
             createDeskRootRequests.remove(deskRequest)
             createDeskMinimizationRoot(
                 displayId = appearingInDisplayId,
@@ -887,9 +953,12 @@ class RootTaskDesksOrganizer(
         val taskInfo: RunningTaskInfo,
         val leash: SurfaceControl,
         val children: MutableSet<Int> = mutableSetOf(),
+        @Deprecated("Replaced by userId when Flags.uniqueGlobalDeskIds() is true.")
         val users: MutableSet<Int> = mutableSetOf(),
         var isLaunchRootRequested: Boolean = false,
         var isTaskMoveAllowed: Boolean = false,
+        var userId: Int? = null,
+        var isClaimed: Boolean = false,
     ) {
         val token: WindowContainerToken = taskInfo.token
     }
@@ -912,6 +981,7 @@ class RootTaskDesksOrganizer(
         val displayId: Int,
         val userId: Int?,
         val onCreateCallback: OnCreateCallback,
+        val isWarmupRequest: Boolean = false,
     )
 
     private data class CreateDeskMinimizationRootRequest(
@@ -975,7 +1045,12 @@ class RootTaskDesksOrganizer(
             )
             pw.println("$innerPrefix    isLaunchRootRequested=${root.isLaunchRootRequested}")
             pw.println("$innerPrefix    children=${root.children}")
-            pw.println("$innerPrefix    users=${root.users}")
+            if (Flags.uniqueGlobalDeskIds()) {
+                pw.println("$innerPrefix    userId=${root.userId}")
+                pw.println("$innerPrefix    isClaimed=${root.isClaimed}")
+            } else {
+                pw.println("$innerPrefix    users=${root.users}")
+            }
             if (minimizationRoot != null) {
                 pw.println("$innerPrefix    minimization root:")
                 pw.println("$innerPrefix      rootId=${minimizationRoot.rootId}")
