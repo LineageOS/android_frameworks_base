@@ -319,7 +319,10 @@ constructor(
                 // view is eventually added.
                 if (UdfpsDedicatedWindowThread.isEnabled) {
                     udfpsUiHandler.post {
-                        windowManager.updateViewLayout(view, coreLayoutParams.updateDimensions(null))
+                        windowManager.updateViewLayout(
+                            view,
+                            coreLayoutParams.updateDimensions(null),
+                        )
                     }
                 } else {
                     windowManager.updateViewLayout(view, coreLayoutParams.updateDimensions(null))
@@ -336,9 +339,7 @@ constructor(
         udfpsDisplayModeProvider.disable(null)
         getTouchOverlay()?.let { view ->
             if (UdfpsDedicatedWindowThread.isEnabled) {
-                udfpsUiHandler.post {
-                    removeViewAndCleanUp(view)
-                }
+                udfpsUiHandler.post { removeViewAndCleanUp(view) }
             } else {
                 removeViewAndCleanUp(view)
             }
@@ -377,7 +378,8 @@ constructor(
                 else -> false
             }
 
-        // Use expanded overlay unless touchExploration enabled and enrollment or BiometricPrompt flow is active
+        // Use expanded overlay unless touchExploration enabled and enrollment or BiometricPrompt
+        // flow is active
         var rotatedBounds =
             if (accessibilityManager.isTouchExplorationEnabled && isEnrollmentOrBiometricPrompt) {
                 Rect(overlayParams.sensorBounds)

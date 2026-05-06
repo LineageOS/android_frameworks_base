@@ -466,11 +466,12 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
             whenever(accessibilityManager.isTouchExplorationEnabled).thenReturn(true)
             withReasonSuspend(REASON_AUTH_BP) {
                 val testSensorBounds = Rect(10, 20, 30, 40)
-                val params = UdfpsOverlayParams(
-                    sensorBounds = testSensorBounds,
-                    naturalDisplayWidth = 100,
-                    naturalDisplayHeight = 200
-                )
+                val params =
+                    UdfpsOverlayParams(
+                        sensorBounds = testSensorBounds,
+                        naturalDisplayWidth = 100,
+                        naturalDisplayHeight = 200,
+                    )
 
                 powerRepository.updateWakefulness(
                     rawState = WakefulnessState.AWAKE,
@@ -503,11 +504,12 @@ class UdfpsControllerOverlayTest : SysuiTestCase() {
                 val testSensorBounds = Rect(10, 20, 30, 40)
                 val displayWidth = 100
                 val displayHeight = 200
-                val params = UdfpsOverlayParams(
-                    sensorBounds = testSensorBounds,
-                    naturalDisplayWidth = displayWidth,
-                    naturalDisplayHeight = displayHeight
-                )
+                val params =
+                    UdfpsOverlayParams(
+                        sensorBounds = testSensorBounds,
+                        naturalDisplayWidth = displayWidth,
+                        naturalDisplayHeight = displayHeight,
+                    )
 
                 powerRepository.updateWakefulness(
                     rawState = WakefulnessState.AWAKE,
