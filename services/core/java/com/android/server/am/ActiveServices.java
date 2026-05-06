@@ -284,6 +284,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
@@ -421,6 +422,9 @@ public final class ActiveServices {
     @EnabledSince(targetSdkVersion = VERSION_CODES.UPSIDE_DOWN_CAKE)
     @Overridable
     public static final long MEDIA_FGS_STATE_TRANSITION = 281762171L;
+
+    @VisibleForTesting
+    Random mRandom = new Random();
 
     final ActivityManagerService mAm;
 
@@ -5651,7 +5655,9 @@ public final class ActiveServices {
     }
 
     /** @return {@code true} if the restart is scheduled. */
-    private final boolean scheduleServiceRestartLocked(ServiceRecord r, boolean allowCancel) {
+    @VisibleForTesting
+    @GuardedBy("mAm")
+    boolean scheduleServiceRestartLocked(ServiceRecord r, boolean allowCancel) {
         if (mAm.mAtmInternal.isShuttingDown()) {
             Slog.w(TAG, "Not scheduling restart of crashed service " + r.shortInstanceName
                     + " - system is shutting down");
@@ -5737,7 +5743,9 @@ public final class ActiveServices {
                 }
             }
 
+            final int jitterMs = calculateRestartDurationJitterMs();
             if (isServiceRestartBackoffEnabledLocked(r.packageName)) {
+                r.restartDelay += jitterMs;
                 r.nextRestartTime = r.mEarliestRestartTime = now + r.restartDelay;
 
                 if (inRestarting) {
@@ -5745,40 +5753,10 @@ public final class ActiveServices {
                     mRestartingServices.remove(oldPosInRestarting);
                     inRestarting = false;
                 }
-                if (mRestartingServices.isEmpty()) {
-                    // Apply the extra delay even if it's the only one in the list.
-                    final long extraDelay = getExtraRestartTimeInBetweenLocked();
-                    r.nextRestartTime = Math.max(now + extraDelay, r.nextRestartTime);
-                    r.restartDelay = r.nextRestartTime - now;
-                } else {
-                    // Make sure that we don't end up restarting a bunch of services
-                    // all at the same time.
-                    boolean repeat;
-                    final long restartTimeBetween = getExtraRestartTimeInBetweenLocked()
-                            + mAm.mConstants.SERVICE_MIN_RESTART_TIME_BETWEEN;
-                    do {
-                        repeat = false;
-                        final long nextRestartTime = r.nextRestartTime;
-                        // mRestartingServices is sorted by nextRestartTime.
-                        for (int i = mRestartingServices.size() - 1; i >= 0; i--) {
-                            final ServiceRecord r2 = mRestartingServices.get(i);
-                            final long nextRestartTime2 = r2.nextRestartTime;
-                            if (nextRestartTime >= (nextRestartTime2 - restartTimeBetween)
-                                    && nextRestartTime < (nextRestartTime2 + restartTimeBetween)) {
-                                r.nextRestartTime = nextRestartTime2 + restartTimeBetween;
-                                r.restartDelay = r.nextRestartTime - now;
-                                repeat = true;
-                                break;
-                            } else if (nextRestartTime >= nextRestartTime2 + restartTimeBetween) {
-                                // This spot fulfills our needs, bail out.
-                                break;
-                            }
-                        }
-                    } while (repeat);
-                }
+                adjustServiceRestartTimeForSpacingLocked(r, now);
             } else {
                 // It's been forced to ignore the restart backoff, fix the delay here.
-                r.restartDelay = mAm.mConstants.SERVICE_RESTART_DURATION;
+                r.restartDelay = mAm.mConstants.SERVICE_RESTART_DURATION + jitterMs;
                 r.nextRestartTime = now + r.restartDelay;
             }
         } else {
@@ -5820,6 +5798,53 @@ public final class ActiveServices {
         performScheduleRestartLocked(r, "Scheduling", reason, now);
 
         return true;
+    }
+
+    private int calculateRestartDurationJitterMs() {
+        int jitterMs = mAm.mConstants.SERVICE_RESTART_DURATION_JITTER;
+        if (jitterMs > 0 && Flags.randomizeAmRestartDelay()) {
+            // Clamp to prevent overflow. A bound <= 0 throws an IllegalArgumentException in
+            // nextInt(), which would crash system_server if jitterMs == Integer.MAX_VALUE.
+            jitterMs = Math.min(jitterMs, Integer.MAX_VALUE - 1);
+            return mRandom.nextInt(jitterMs + 1);
+        }
+        return 0;
+    }
+
+    @GuardedBy("mAm")
+    private void adjustServiceRestartTimeForSpacingLocked(@NonNull ServiceRecord r,
+            @UptimeMillisLong long now) {
+        if (mRestartingServices.isEmpty()) {
+            // Apply the extra delay even if it's the only one in the list.
+            final long extraDelay = getExtraRestartTimeInBetweenLocked();
+            r.nextRestartTime = Math.max(now + extraDelay, r.nextRestartTime);
+            r.restartDelay = r.nextRestartTime - now;
+        } else {
+            // Make sure that we don't end up restarting a bunch of services
+            // all at the same time.
+            boolean repeat;
+            final long restartTimeBetween = getExtraRestartTimeInBetweenLocked()
+                    + mAm.mConstants.SERVICE_MIN_RESTART_TIME_BETWEEN;
+            do {
+                repeat = false;
+                final long nextRestartTime = r.nextRestartTime;
+                // mRestartingServices is sorted by nextRestartTime.
+                for (int i = mRestartingServices.size() - 1; i >= 0; i--) {
+                    final ServiceRecord r2 = mRestartingServices.get(i);
+                    final long nextRestartTime2 = r2.nextRestartTime;
+                    if (nextRestartTime >= (nextRestartTime2 - restartTimeBetween)
+                            && nextRestartTime < (nextRestartTime2 + restartTimeBetween)) {
+                        r.nextRestartTime = nextRestartTime2 + restartTimeBetween;
+                        r.restartDelay = r.nextRestartTime - now;
+                        repeat = true;
+                        break;
+                    } else if (nextRestartTime >= nextRestartTime2 + restartTimeBetween) {
+                        // This spot fulfills our needs, bail out.
+                        break;
+                    }
+                }
+            } while (repeat);
+        }
     }
 
     @GuardedBy("mAm")

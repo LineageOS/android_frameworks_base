@@ -401,3 +401,10 @@ flag {
     description: "Enable Activity Manager command that triggers garbage collection."
     bug: "333926583"
 }
+
+flag {
+    name: "randomize_am_restart_delay"
+    namespace: "backstage_power"
+    description: "Randomize the restart delay for AM services"
+    bug: "395119063"
+}
