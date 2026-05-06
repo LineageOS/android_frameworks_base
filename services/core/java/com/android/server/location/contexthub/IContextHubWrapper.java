@@ -45,6 +45,7 @@ import android.os.ServiceManager;
 import android.os.ServiceSpecificException;
 import android.util.Log;
 import android.util.Pair;
+import android.util.SparseArray;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -471,6 +472,10 @@ public abstract class IContextHubWrapper {
 
         // The test mode manager that manages behaviors during test mode
         private final ContextHubTestModeManager mTestModeManager = new ContextHubTestModeManager();
+
+        // Cache for preloaded nanoapp IDs per context hub ID. This is used to avoid multiple calls
+        // to the getPreloadedNanoappIds() HAL API, which is guaranteed to return the same result.
+        private final SparseArray<long[]> mPreloadedNanoappIdsCache = new SparseArray<>();
 
         private class ContextHubAidlCallback extends
                 android.hardware.contexthub.IContextHubCallback.Stub {
@@ -922,13 +927,23 @@ public abstract class IContextHubWrapper {
         }
 
         public long[] getPreloadedNanoappIds(int contextHubId) {
+            synchronized (mPreloadedNanoappIdsCache) {
+                if (mPreloadedNanoappIdsCache.contains(contextHubId)) {
+                    return mPreloadedNanoappIdsCache.get(contextHubId);
+                }
+            }
+
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
                 return null;
             }
 
             try {
-                return hub.getPreloadedNanoappIds(contextHubId);
+                long[] nanoappIds = hub.getPreloadedNanoappIds(contextHubId);
+                synchronized (mPreloadedNanoappIdsCache) {
+                    mPreloadedNanoappIdsCache.put(contextHubId, nanoappIds);
+                }
+                return nanoappIds;
             } catch (RemoteException e) {
                 Log.e(TAG, "Exception while getting preloaded nanoapp IDs: " + e.getMessage());
                 return null;
