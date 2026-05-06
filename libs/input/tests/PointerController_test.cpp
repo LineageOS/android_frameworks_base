@@ -399,6 +399,46 @@ TEST_F(PointerControllerTest, updatesSkipScreenshotFlagForTouchSpots) {
     testing::Mock::VerifyAndClearExpectations(testSpotSprite.get());
 }
 
+TEST_F(PointerControllerTest, updatesSkipOnUnsecureMirroredDisplayFlagForTouchSpots) {
+    ensureDisplayViewportIsSet();
+
+    PointerCoords testSpotCoords;
+    testSpotCoords.clear();
+    testSpotCoords.setAxisValue(AMOTION_EVENT_AXIS_X, 1);
+    testSpotCoords.setAxisValue(AMOTION_EVENT_AXIS_Y, 1);
+    BitSet32 testIdBits;
+    testIdBits.markBit(0);
+    std::array<uint32_t, MAX_POINTER_ID + 1> testIdToIndex;
+
+    sp<MockSprite> testSpotSprite(new NiceMock<MockSprite>);
+
+    // By default sprite is not marked to skip on unsecure mirrored
+    EXPECT_CALL(*mSpriteController, createSprite).WillOnce(Return(testSpotSprite));
+    EXPECT_CALL(*testSpotSprite, setSkipOnUnsecureMirroredDisplay(false));
+
+    // Update spots to sync state with sprite
+    mPointerController->setSpots(&testSpotCoords, testIdToIndex.cbegin(), testIdBits,
+                                 ui::LogicalDisplayId::DEFAULT);
+    testing::Mock::VerifyAndClearExpectations(testSpotSprite.get());
+
+    // Marking the display to skip on unsecure mirrored should update sprite as well
+    mPointerController->setSkipOnUnsecureMirroredDisplayFlagForDisplay(
+            ui::LogicalDisplayId::DEFAULT);
+    EXPECT_CALL(*testSpotSprite, setSkipOnUnsecureMirroredDisplay(true));
+
+    // Update spots to sync state with sprite
+    mPointerController->setSpots(&testSpotCoords, testIdToIndex.cbegin(), testIdBits,
+                                 ui::LogicalDisplayId::DEFAULT);
+    testing::Mock::VerifyAndClearExpectations(testSpotSprite.get());
+
+    // Reset flag and verify again
+    mPointerController->clearSkipOnUnsecureMirroredDisplayFlags();
+    EXPECT_CALL(*testSpotSprite, setSkipOnUnsecureMirroredDisplay(false));
+    mPointerController->setSpots(&testSpotCoords, testIdToIndex.cbegin(), testIdBits,
+                                 ui::LogicalDisplayId::DEFAULT);
+    testing::Mock::VerifyAndClearExpectations(testSpotSprite.get());
+}
+
 class PointerControllerSkipScreenshotFlagTest
       : public PointerControllerTest,
         public testing::WithParamInterface<PointerControllerInterface::ControllerType> {};
@@ -436,6 +476,48 @@ TEST_P(PointerControllerSkipScreenshotFlagTest, updatesSkipScreenshotFlag) {
 
 INSTANTIATE_TEST_SUITE_P(PointerControllerSkipScreenshotFlagTest,
                          PointerControllerSkipScreenshotFlagTest,
+                         testing::Values(PointerControllerInterface::ControllerType::MOUSE,
+                                         PointerControllerInterface::ControllerType::STYLUS));
+
+class PointerControllerSkipOnUnsecureMirroredDisplayFlagTest
+      : public PointerControllerTest,
+        public testing::WithParamInterface<PointerControllerInterface::ControllerType> {};
+
+TEST_P(PointerControllerSkipOnUnsecureMirroredDisplayFlagTest,
+       updatesSkipOnUnsecureMirroredDisplayFlag) {
+    sp<MockSprite> testPointerSprite(new NiceMock<MockSprite>);
+    EXPECT_CALL(*mSpriteController, createSprite).WillOnce(Return(testPointerSprite));
+
+    // Create a pointer controller
+    mPointerController = PointerController::create(mPolicy, mLooper, *mSpriteController, GetParam(),
+                                                   /*initialDisplayInfos=*/{});
+    ensureDisplayViewportIsSet(ui::LogicalDisplayId::DEFAULT);
+
+    // By default skip flag is not set for the sprite
+    EXPECT_CALL(*testPointerSprite, setSkipOnUnsecureMirroredDisplay(false));
+
+    // Update pointer to sync state with sprite
+    mPointerController->setPosition(100, 100);
+    testing::Mock::VerifyAndClearExpectations(testPointerSprite.get());
+
+    // Marking the controller to skip should update pointer sprite
+    mPointerController->setSkipOnUnsecureMirroredDisplayFlagForDisplay(
+            ui::LogicalDisplayId::DEFAULT);
+    EXPECT_CALL(*testPointerSprite, setSkipOnUnsecureMirroredDisplay(true));
+
+    // Update pointer to sync state with sprite
+    mPointerController->move(10, 10);
+    testing::Mock::VerifyAndClearExpectations(testPointerSprite.get());
+
+    // Reset flag and verify again
+    mPointerController->clearSkipOnUnsecureMirroredDisplayFlags();
+    EXPECT_CALL(*testPointerSprite, setSkipOnUnsecureMirroredDisplay(false));
+    mPointerController->move(10, 10);
+    testing::Mock::VerifyAndClearExpectations(testPointerSprite.get());
+}
+
+INSTANTIATE_TEST_SUITE_P(PointerControllerSkipOnUnsecureMirroredDisplayFlagTest,
+                         PointerControllerSkipOnUnsecureMirroredDisplayFlagTest,
                          testing::Values(PointerControllerInterface::ControllerType::MOUSE,
                                          PointerControllerInterface::ControllerType::STYLUS));
 

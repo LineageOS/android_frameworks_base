@@ -68,6 +68,7 @@ public abstract class DisplayDevice {
     // the display manager service.  The display device shouldn't really be looking at these.
     private int mCurrentLayerStack = -1;
     private int mCurrentFlags = 0;
+    private int mDisplayExclusionMask = 0;
     private int mCurrentOrientation = -1;
     private int mLastDisplayWidth;
     private int mLastDisplayHeight;
@@ -355,6 +356,16 @@ public abstract class DisplayDevice {
         if (mCurrentFlags != flags) {
             mCurrentFlags = flags;
             t.setDisplayFlags(mDisplayToken, flags);
+        }
+    }
+
+    /**
+     * Sets the display exclusion mask while in a transaction.
+     */
+    public final void setDisplayExclusionMaskLocked(SurfaceControl.Transaction t, int mask) {
+        if (mDisplayExclusionMask != mask) {
+            mDisplayExclusionMask = mask;
+            t.setDisplayExclusionMask(mDisplayToken, mask);
         }
     }
 

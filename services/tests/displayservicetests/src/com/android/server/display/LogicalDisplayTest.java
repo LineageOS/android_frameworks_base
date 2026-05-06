@@ -27,6 +27,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
@@ -37,6 +38,9 @@ import android.app.PropertyInvalidatedCache;
 import android.content.Context;
 import android.graphics.Point;
 import android.os.IBinder;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.CopyOnWriteSparseArray;
 import android.util.SparseArray;
 import android.view.Display;
@@ -46,9 +50,11 @@ import android.view.SurfaceControl;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.Layout;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -62,6 +68,9 @@ public class LogicalDisplayTest {
     private static final int DISPLAY_HEIGHT = 200;
     private static final int MODE_ID = 1;
     private static final int OTHER_MODE_ID = 2;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private LogicalDisplay mLogicalDisplay;
     private DisplayDevice mDisplayDevice;
@@ -903,5 +912,82 @@ public class LogicalDisplayTest {
         // Ensure the software intent was preserved
         assertTrue(mLogicalDisplay.getDisplayInfoLocked().isForceSdr);
         assertEquals(999, mLogicalDisplay.getDisplayInfoLocked().logicalWidth);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_CURSOR_ON_SECURE_MIRRORS)
+    public void testDisplayExclusionMask_secureDisplay() {
+        mDisplayDeviceInfo.flags = 0; // Insecure
+
+        // 1. Set to 0 (Non-mirrored) to ensure we know the state
+        mLogicalDisplay.setHasContentLocked(true);
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+        SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+
+        org.mockito.Mockito.clearInvocations(mDisplayDevice);
+
+        // 2. Set to 1 (Mirrored) to force a transition
+        mLogicalDisplay.setHasContentLocked(false);
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        verify(mDisplayDevice)
+                .setDisplayExclusionMaskLocked(eq(t),
+                        eq(android.gui.CompositionFilterFlag
+                                        .FLAG_SKIP_ON_UNSECURE_MIRRORED_DISPLAY));
+
+        org.mockito.Mockito.clearInvocations(mDisplayDevice);
+
+        // 3. Set to 0 (Secure)
+        mDisplayDeviceInfo.flags = DisplayDeviceInfo.FLAG_SECURE;
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        verify(mDisplayDevice).setDisplayExclusionMaskLocked(eq(t), eq(0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_CURSOR_ON_SECURE_MIRRORS)
+    public void testDisplayExclusionMask_insecureMirroredDisplay() {
+        mDisplayDeviceInfo.flags = 0;
+        mLogicalDisplay.setHasContentLocked(false);
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+
+        SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+
+        verify(mDisplayDevice)
+                .setDisplayExclusionMaskLocked(eq(t),
+                        eq(android.gui.CompositionFilterFlag
+                                        .FLAG_SKIP_ON_UNSECURE_MIRRORED_DISPLAY));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_CURSOR_ON_SECURE_MIRRORS)
+    public void testDisplayExclusionMask_insecureNonMirroredDisplay() {
+        mDisplayDeviceInfo.flags = 0; // Insecure
+        mLogicalDisplay.setHasContentLocked(true); // Non-mirrored
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+
+        SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+
+        verify(t, org.mockito.Mockito.never())
+                .setDisplayExclusionMask(any(),
+                        eq(android.gui.CompositionFilterFlag
+                                        .FLAG_SKIP_ON_UNSECURE_MIRRORED_DISPLAY));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SHOW_CURSOR_ON_SECURE_MIRRORS)
+    public void testDisplayExclusionMask_flagDisabled() {
+        mDisplayDeviceInfo.flags = 0; // Insecure
+        mLogicalDisplay.setHasContentLocked(false); // Mirrored
+        mLogicalDisplay.updateLocked(mDeviceRepo);
+
+        SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+
+        verify(mDisplayDevice, org.mockito.Mockito.never())
+                .setDisplayExclusionMaskLocked(any(), anyInt());
     }
 }

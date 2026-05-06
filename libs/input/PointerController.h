@@ -74,6 +74,8 @@ public:
     void setCustomPointerIcon(const SpriteIcon& icon) override;
     void setSkipScreenshotFlagForDisplay(ui::LogicalDisplayId displayId) override;
     void clearSkipScreenshotFlags() override;
+    void setSkipOnUnsecureMirroredDisplayFlagForDisplay(ui::LogicalDisplayId displayId) override;
+    void clearSkipOnUnsecureMirroredDisplayFlags() override;
     ui::Transform getDisplayTransform() const override;
 
     virtual void setInactivityTimeout(InactivityTimeout inactivityTimeout);
@@ -109,6 +111,10 @@ private:
         std::vector<gui::DisplayInfo> mDisplayInfos;
         std::unordered_map<ui::LogicalDisplayId, TouchSpotController> spotControllers;
         std::unordered_set<ui::LogicalDisplayId> displaysToSkipScreenshot;
+        // The set of logical display IDs where pointer indicators (e.g., mouse cursor,
+        // touch spots) should be hidden when the display is mirrored to an unsecure
+        // display.
+        std::unordered_set<ui::LogicalDisplayId> displaysToSkipOnUnsecureMirrored;
     } mLocked GUARDED_BY(getLock());
 
     const ui::Transform& getTransformForDisplayLocked(ui::LogicalDisplayId displayId) const
