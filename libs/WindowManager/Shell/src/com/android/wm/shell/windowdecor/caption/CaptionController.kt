@@ -108,6 +108,17 @@ abstract class CaptionController<T>(
     /** Returns the width of the caption. */
     protected abstract fun getCaptionWidth(): Int
 
+    /**
+     * Updates the UI elements within the view holder. This is called right after the view holder is
+     * created and at other times when the controller believes there is enough new data to update
+     * the view holder again (e.g. when TaskInfo is ready, or updated).
+     */
+    protected abstract fun updateViewHolder(
+        captionLayoutResult: CaptionRelayoutResult? = null,
+        hasGlobalFocus: Boolean = false,
+        animatingTaskResizeOrReposition: Boolean = false,
+    )
+
     /** The occluding elements inside the caption. */
     abstract val occludingElements: List<OccludingElement>
 
@@ -154,6 +165,7 @@ abstract class CaptionController<T>(
             hasGlobalFocus = params.hasGlobalFocus
             this.decorWindowContext = decorWindowContext
 
+            val creatingNewViewHolder = windowDecorationViewHolder == null
             val viewHolder = getOrCreateViewHolder()
             isCaptionVisible = taskInfo.isVisible && params.isCaptionVisible
             val viewHost = getOrCreateViewHost(decorWindowContext, display)
@@ -240,6 +252,9 @@ abstract class CaptionController<T>(
                     customizableCaptionRegion = customizableCaptionRegion,
                     isCaptionVisible = shouldShowCaptionProtected(params.shouldForceShowCaption),
                 )
+            if (creatingNewViewHolder) {
+                updateViewHolder()
+            }
             return captionLayoutResult
         }
 
@@ -298,8 +313,13 @@ abstract class CaptionController<T>(
                 require(!params.applyStartTransactionOnDraw) {
                     "Cannot use sync draw tx with async relayout"
                 }
-                viewHost.updateViewAsync(taskInfo.token, view, lp, taskInfo.configuration,
-                    touchableRegion)
+                viewHost.updateViewAsync(
+                    taskInfo.token,
+                    view,
+                    lp,
+                    taskInfo.configuration,
+                    touchableRegion,
+                )
             } else if (
                 com.android.window.flags.Flags.perfectEdge() && params.applyStartTransactionOnDraw
             ) {

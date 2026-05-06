@@ -37,6 +37,8 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -147,6 +149,107 @@ class CaptionControllerTest : ShellTestCase() {
             runCurrent()
 
             verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())
+        }
+
+    @Test
+    fun relayout_viewHolderCreated_updateViewHolderCalled() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope,
+                )
+            val params =
+                WindowDecoration2.RelayoutParams(
+                    runningTaskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                )
+
+            assertFalse(target.updateViewHolderCalled)
+
+            target.relayout(
+                params = params,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+                wct = mock<WindowContainerTransaction>(),
+            )
+
+            assertTrue(target.updateViewHolderCalled)
+            assertFalse(target.updateViewHolderParamHasGlobalFocus)
+            assertFalse(target.updateViewHolderParamAnimatingTaskResizeOrReposition)
+        }
+
+    @Test
+    fun relayout_viewHolderExists_updateViewHolderNotCalled() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope,
+                )
+            val params =
+                WindowDecoration2.RelayoutParams(
+                    runningTaskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                )
+
+            // First relayout creates the view holder and calls updateViewHolder
+            target.relayout(
+                params = params,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+                wct = mock<WindowContainerTransaction>(),
+            )
+            assertTrue(target.updateViewHolderCalled)
+
+            // Reset the flag
+            target.updateViewHolderCalled = false
+
+            // Second relayout should NOT call updateViewHolder again in the base class
+            target.relayout(
+                params = params,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+                wct = mock<WindowContainerTransaction>(),
+            )
+            assertFalse(target.updateViewHolderCalled)
+        }
+
+    @Test
+    fun onAnimatingTaskRepositioningOrResize_called() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope,
+                )
+
+            assertFalse(target.onAnimatingTaskRepositioningOrResizeCalled)
+
+            target.onAnimatingTaskRepositioningOrResize(true)
+
+            assertTrue(target.onAnimatingTaskRepositioningOrResizeCalled)
         }
 
     private class TestCaptionView(context: Context) : View(context), TaskFocusStateConsumer {

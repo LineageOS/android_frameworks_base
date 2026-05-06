@@ -284,7 +284,7 @@ class FullscreenHeaderController(
                 captionLayout.captionY + captionLayout.captionTopPadding,
             )
 
-            updateViewHolder(params.hasGlobalFocus)
+            updateViewHolder(hasGlobalFocus = params.hasGlobalFocus)
 
             if (!params.hasGlobalFocus) {
                 closeHandleMenu()
@@ -644,7 +644,11 @@ class FullscreenHeaderController(
     }
 
     /** Update the view holder for fullscreen header. */
-    private fun updateViewHolder(hasGlobalFocus: Boolean) =
+    override fun updateViewHolder(
+        captionLayoutResult: CaptionRelayoutResult?,
+        hasGlobalFocus: Boolean,
+        animatingTaskResizeOrReposition: Boolean,
+    ) =
         traceSection("FullscreenHeaderController#updateViewHolder") {
             val displayId = taskInfo.displayId
             val displayLayout = displayController.getDisplayLayout(displayId) ?: return@traceSection

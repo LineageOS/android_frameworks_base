@@ -213,7 +213,7 @@ class AppHandleController(
                 openByDefaultDialog?.relayout(taskInfo)
             }
 
-            updateViewHolder(captionLayout)
+            updateViewHolder(captionLayoutResult = captionLayout)
 
             if (!params.hasGlobalFocus) {
                 closeHandleMenu()
@@ -326,18 +326,24 @@ class AppHandleController(
     }
 
     /** Update the view holder for app handle. */
-    private fun updateViewHolder(captionLayoutResult: CaptionRelayoutResult) =
+    override fun updateViewHolder(
+        captionLayoutResult: CaptionRelayoutResult?,
+        hasGlobalFocus: Boolean,
+        animatingTaskResizeOrReposition: Boolean,
+    ) =
         traceSection("AppHandleController#updateViewHolder") {
-            viewHolder.bindData(
-                HandleData(
-                    taskInfo,
-                    getHandlePosition(captionLayoutResult),
-                    captionLayoutResult.captionWidth,
-                    captionLayoutResult.captionHeight,
-                    showInputLayer,
-                    isVisibleInRecentLayout(),
+            if (captionLayoutResult != null) {
+                viewHolder.bindData(
+                    HandleData(
+                        taskInfo,
+                        getHandlePosition(captionLayoutResult),
+                        captionLayoutResult.captionWidth,
+                        captionLayoutResult.captionHeight,
+                        showInputLayer,
+                        isVisibleInRecentLayout(),
+                    )
                 )
-            )
+            }
         }
 
     private fun createOpenByDefaultDialog() {
