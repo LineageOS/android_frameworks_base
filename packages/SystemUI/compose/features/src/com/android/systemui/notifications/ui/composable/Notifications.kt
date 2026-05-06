@@ -647,20 +647,12 @@ fun ContentScope.NestedScrollingNotificationPanel(
                     // sized correctly to cover any holes during Scene transition.
                     Modifier.onPlaced { coordinates ->
                             val boundsInWindow = coordinates.boundsInWindow()
-                            val rawBoundsInWindow = coordinates.rawBoundsInWindow()
                             debugLog(viewModel) {
                                 "$tag.SCRIM onGloballyPositioned:" +
                                     " size=${coordinates.size}" +
                                     " bounds=$boundsInWindow"
                             }
-                            viewModel.onScrimBoundsChanged(
-                                ShadeScrimBounds(
-                                    left = boundsInWindow.left,
-                                    top = rawBoundsInWindow.top,
-                                    right = boundsInWindow.right,
-                                    bottom = rawBoundsInWindow.bottom,
-                                )
-                            )
+                            viewModel.onScrimBoundsChanged(boundsInWindow)
                         }
                         .onUnplaced { viewModel.onScrimBoundsChanged(null) }
                         .graphicsLayer {

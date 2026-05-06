@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
+import androidx.compose.ui.geometry.Rect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -49,13 +50,14 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     @Test
     fun onScrimBoundsChanged() =
         kosmos.testScope.runTest {
-            val bounds = ShadeScrimBounds(left = 5f, top = 15f, right = 25f, bottom = 35f)
+            val bounds = Rect(left = 5f, top = 15f, right = 25f, bottom = 35f)
+            val expectedBounds = ShadeScrimBounds(left = 5f, top = 15f, right = 25f, bottom = 35f)
             underTest.onScrimBoundsChanged(bounds)
             val scrimBounds by
                 collectLastValue(
                     kosmos.notificationStackAppearanceInteractor.notificationShadeScrimBounds
                 )
-            assertThat(scrimBounds).isEqualTo(bounds)
+            assertThat(scrimBounds).isEqualTo(expectedBounds)
         }
 
     @Test

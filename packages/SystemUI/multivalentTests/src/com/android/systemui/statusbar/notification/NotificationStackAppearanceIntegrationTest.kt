@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.notification
 
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
+import androidx.compose.ui.geometry.Rect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -68,7 +69,7 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
 
             // When: receive scrim bounds
             notificationsPlaceholderViewModel.onScrimBoundsChanged(
-                ShadeScrimBounds(left = 0f, top = 200f, right = 100f, bottom = 550f)
+                Rect(left = 0f, top = 200f, right = 100f, bottom = 550f)
             )
             // Then: shape is updated
             assertThat(shape)
@@ -85,7 +86,7 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
             leftOffset.value = 200
             radius.value = 24
             notificationsPlaceholderViewModel.onScrimBoundsChanged(
-                ShadeScrimBounds(left = 210f, top = 200f, right = 300f, bottom = 550f)
+                Rect(left = 210f, top = 200f, right = 300f, bottom = 550f)
             )
             // Then: shape is updated
             assertThat(shape)
@@ -122,13 +123,16 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
                 )
 
             // When: receive scrim bounds
-            val fullyOpenScrimBounds =
-                ShadeScrimBounds(left = 0f, top = 200f, right = 100f, bottom = 550f)
+            val fullyOpenScrimBounds = Rect(left = 0f, top = 200f, right = 100f, bottom = 550f)
             notificationsPlaceholderViewModel.onScrimBoundsChanged(fullyOpenScrimBounds)
             // Then: shape is updated
             assertThat(shape)
                 .isEqualTo(
-                    ShadeScrimShape(bounds = fullyOpenScrimBounds, topRadius = 0, bottomRadius = 32)
+                    ShadeScrimShape(
+                        bounds = ShadeScrimBounds(fullyOpenScrimBounds),
+                        topRadius = 0,
+                        bottomRadius = 32,
+                    )
                 )
 
             // When: receive new scrim bounds with an offset
@@ -141,7 +145,7 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
             assertThat(shape)
                 .isEqualTo(
                     ShadeScrimShape(
-                        bounds = shortScrimBounds.minus(leftOffset = offset),
+                        bounds = ShadeScrimBounds(shortScrimBounds).minus(leftOffset = offset),
                         topRadius = 0,
                         bottomRadius = 24,
                     )
@@ -171,8 +175,7 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
                 )
             )
             // And: the scrim starts to show
-            val halfOpenScrimBounds =
-                ShadeScrimBounds(left = 0f, top = 200f, right = 100f, bottom = 200f)
+            val halfOpenScrimBounds = Rect(left = 0f, top = 200f, right = 100f, bottom = 200f)
             notificationsPlaceholderViewModel.onScrimBoundsChanged(halfOpenScrimBounds)
             // Then: shape is null
             assertThat(shape).isNull()
@@ -192,7 +195,7 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
             assertThat(shape)
                 .isEqualTo(
                     ShadeScrimShape(
-                        bounds = fullyOpenScrimBounds.minus(leftOffset = offset),
+                        bounds = ShadeScrimBounds(fullyOpenScrimBounds).minus(leftOffset = offset),
                         topRadius = 0,
                         bottomRadius = 24,
                     )

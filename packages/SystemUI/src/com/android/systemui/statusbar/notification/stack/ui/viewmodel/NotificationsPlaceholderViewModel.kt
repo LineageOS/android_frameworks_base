@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Rect
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -27,6 +28,7 @@ import com.android.systemui.dump.DumpManager
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
+import com.android.systemui.notifications.ui.viewmodel.NotificationScrimViewModel
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -60,6 +62,7 @@ class NotificationsPlaceholderViewModel
 constructor(
     @param:Assisted private val contentKey: ContentKey,
     private val placeholderStateStorage: NotificationPlaceholderStateStorage,
+    private val scrimViewModel: NotificationScrimViewModel,
     private val interactor: NotificationStackAppearanceInteractor,
     private val sceneInteractor: LegacySceneInteractor,
     shadeInteractor: ShadeInteractor,
@@ -149,8 +152,23 @@ constructor(
     }
 
     /** Notifies that the bounds of the notification scrim have changed. */
-    fun onScrimBoundsChanged(bounds: ShadeScrimBounds?) {
-        interactor.setNotificationShadeScrimBounds(bounds)
+    fun onScrimBoundsChanged(bounds: Rect?) {
+        if (bounds != null) {
+            // Note: Do not reset [scrimShapeStorage.scrimBoundsInWindow] on null below.
+            // Overlapping STL SharedElement lifecycles (e.g., transition from SceneA to SceneB)
+            // can cause SceneA's unPlacement to overwrite SceneB's fresh bounds with a stale null.
+            scrimViewModel.scrimBoundsInWindow = bounds
+            interactor.setNotificationShadeScrimBounds(
+                ShadeScrimBounds(
+                    left = bounds.left,
+                    top = bounds.top,
+                    right = bounds.right,
+                    bottom = bounds.bottom,
+                )
+            )
+        } else {
+            interactor.setNotificationShadeScrimBounds(null)
+        }
     }
 
     /** Sets the available space */
