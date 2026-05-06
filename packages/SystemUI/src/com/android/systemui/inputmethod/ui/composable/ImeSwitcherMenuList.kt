@@ -20,6 +20,7 @@ import android.view.inputmethod.Flags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,8 +41,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -191,6 +194,8 @@ private fun ImeSwitcherMenuListItem(
                             }
                             dismissAction.invoke()
                         },
+                        indication = ripple(focusRingShape = RoundedCornerShape(28.dp)),
+                        interactionSource = remember { MutableInteractionSource() },
                     )
                     .padding(start = 20.dp, end = 24.dp)
                     .padding(vertical = 8.dp),
@@ -334,6 +339,8 @@ private fun ImeSwitcherMenuListItemNew(
                             }
                             dismissAction.invoke()
                         },
+                        indication = ripple(focusRingShape = shape),
+                        interactionSource = remember { MutableInteractionSource() },
                     )
                     .padding(specs.itemPadding),
             verticalAlignment = Alignment.CenterVertically,
