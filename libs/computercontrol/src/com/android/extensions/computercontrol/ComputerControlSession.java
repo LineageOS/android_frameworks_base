@@ -900,15 +900,21 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
-     * Attempts to exit the blocked state when the session is blocked for any reason. This should
-     * be called when the user explicitly chooses to end their control of the session.
-     * @hide
+     * Attempts to resume the session when it is blocked or suspended.
+     *
+     * <p>If the user is interacting with the session through the interactive mirror view to
+     * resolve the blockage for session, this should be called when the user explicitly chooses
+     * to end their control of the session.
+     *
+     * <p>This should also be called to regain control of the session when needed if the session
+     * was previously suspended using {@link #notifySuspend()}.
+     *
+     * @return {@code true} if the session successfully resumed or changed its block reason;
+     *         {@code false} if the session was not blocked or if the blockage could not be
+     *         resolved and the session remained in the exact same blocked state.
      */
-    // TODO: b/479510954 - Determine if we want to commit this as an API to allow the client to
-    //  exit the Blocked state, or if we want to expose this functionality through platform-driven
-    //  UI in the MirrorView.
-    public void requestUnblock() {
-        mSession.requestUnblock();
+    public boolean requestResume() {
+        return mSession.requestResume();
     }
 
     /**
@@ -925,8 +931,8 @@ public final class ComputerControlSession implements AutoCloseable {
      * launch a new application mid-way through the session or to unblock itself from unexpected
      * app launches on the CC display. We send the package name of the blocking package in
      * {@link LifecycleCallback#onBlocked(int, String)}, which the caller can add to target package
-     * list and subsequently call {@link #requestUnblock()} to unblock itself to continue automating
-     * the newly opened application.</p>
+     * list and subsequently call {@link #requestResume()} to resume automation of the newly opened
+     * application.</p>
      *
      * <p>If the user approves the request, all the specified package names will be added to the
      * session. If the user denies the request for any of the packages, none of the package names

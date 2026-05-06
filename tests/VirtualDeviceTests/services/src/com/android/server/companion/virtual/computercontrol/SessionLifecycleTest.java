@@ -146,8 +146,8 @@ public class SessionLifecycleTest {
         verify(mLocalCallback, never()).onActive();
         verify(mRemoteCallback, never()).onActive();
 
-        state = mLifecycle.exitBlockedState();
-        assertThat(state).isInstanceOf(Active.class);
+        assertThat(mLifecycle.exitBlockedState()).isTrue();
+        assertThat(mLifecycle.getCurrentState()).isInstanceOf(Active.class);
         verify(mLocalCallback).onActive();
         verify(mRemoteCallback).onActive();
     }
@@ -170,9 +170,9 @@ public class SessionLifecycleTest {
         verify(mLocalCallback, never()).onActive();
         verify(mRemoteCallback, never()).onActive();
 
-        state = mLifecycle.exitBlockedState();
+        assertThat(mLifecycle.exitBlockedState()).isTrue();
 
-        assertThat(state).isInstanceOf(Active.class);
+        assertThat(mLifecycle.getCurrentState()).isInstanceOf(Active.class);
         verify(mLocalCallback).onActive();
         verify(mRemoteCallback).onActive();
     }
@@ -240,8 +240,8 @@ public class SessionLifecycleTest {
         verify(mLocalCallback, never()).onActive();
         verify(mRemoteCallback, never()).onActive();
 
-        state = mLifecycle.exitBlockedState();
-        assertThat(state).isInstanceOf(Active.class);
+        assertThat(mLifecycle.exitBlockedState()).isTrue();
+        assertThat(mLifecycle.getCurrentState()).isInstanceOf(Active.class);
         verify(mLocalCallback).onActive();
         verify(mRemoteCallback).onActive();
     }
@@ -276,11 +276,27 @@ public class SessionLifecycleTest {
         verify(mLocalCallback).onBlocked(BLOCK_REASON_CALLER_INITIATED, null);
 
         Mockito.reset(mLocalCallback, mRemoteCallback);
-        final var state = mLifecycle.exitBlockedState();
+        assertThat(mLifecycle.exitBlockedState()).isTrue();
 
-        assertThat(state).isInstanceOf(Active.class);
+        assertThat(mLifecycle.getCurrentState()).isInstanceOf(Active.class);
         verify(mLocalCallback).onActive();
         verify(mRemoteCallback).onActive();
+    }
+
+    @Test
+    public void exitBlockedState_whenNotBlocked_returnsFalse() {
+        assertThat(mLifecycle.exitBlockedState()).isFalse();
+    }
+
+    @Test
+    public void exitBlockedState_whenBlockageNotResolved_returnsFalse() throws Exception {
+        initializeCallbacksAndReset();
+        mLifecycle.updateLifecycleState((config) -> config.mSecureWindowPackage = TEST_PKG);
+        verify(mLocalCallback).onBlocked(BLOCK_REASON_SECURE_CONTENT, TEST_PKG);
+
+        // Resuming without resolving blockage (secure window still shown) should return false.
+        assertThat(mLifecycle.exitBlockedState()).isFalse();
+        assertThat(mLifecycle.getCurrentState()).isInstanceOf(Blocked.class);
     }
 
     @Test
@@ -295,7 +311,8 @@ public class SessionLifecycleTest {
 
         Mockito.reset(mLocalCallback, mRemoteCallback);
         // Exiting the caller-initiated block should transition to the next highest priority block.
-        final var state = mLifecycle.exitBlockedState();
+        assertThat(mLifecycle.exitBlockedState()).isTrue();
+        final var state = mLifecycle.getCurrentState();
 
         assertThat(state).isInstanceOf(Blocked.class);
         assertThat(((Blocked) state).reason).isEqualTo(BLOCK_REASON_SECURE_CONTENT);
