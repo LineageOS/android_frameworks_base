@@ -9661,6 +9661,42 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun startLaunchTransition_whilePeeking_stopsPeeking() {
+        val deskId = 7
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+        taskRepository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+
+        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(true)
+        val transition = Binder()
+        whenever(
+                desktopMixedTransitionHandler.startLaunchTransition(
+                    any(),
+                    any(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                    anyOrNull(),
+                )
+            )
+            .thenReturn(transition)
+
+        val wct = WindowContainerTransaction()
+
+        controller.startLaunchTransition(
+            transitionType = TRANSIT_OPEN,
+            wct = wct,
+            launchingTaskId = null,
+            deskId = deskId,
+            displayId = DEFAULT_DISPLAY,
+            userId = taskRepository.userId,
+        )
+
+        verify(desktopHomeScreenPeekController)
+            .addUnpeekToWct(eq(wct), anyOrNull(), anyOrNull(), anyOrNull())
+        verify(desktopHomeScreenPeekController).markTransition(eq(transition), eq(false))
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
     fun showHomeBehindDesktop_wallpaperNotPresent() {
         desktopState.shouldShowHomeBehindDesktop = true
