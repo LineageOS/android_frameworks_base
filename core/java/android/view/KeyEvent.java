@@ -80,10 +80,6 @@ import java.util.concurrent.TimeUnit;
  * specific interaction with the software keyboard, as it gives more visibility to
  * the user as to how your application will react to key presses.
  * </p><p>
- * When interacting with an IME, the framework may deliver key events
- * with the special action {@link #ACTION_MULTIPLE} that either specifies
- * that single repeated key code or a sequence of characters to insert.
- * </p><p>
  * In general, the framework cannot guarantee that the key events it delivers
  * to a view always constitute complete key sequences since some events may be dropped
  * or modified by containing views before they are delivered.  The view implementation
@@ -2364,8 +2360,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
     /**
      * Create a new key event.
      *
-     * @param action Action code: either {@link #ACTION_DOWN},
-     * {@link #ACTION_UP}, or {@link #ACTION_MULTIPLE}.
+     * @param action Action code: either {@link #ACTION_DOWN} or {@link #ACTION_UP}.
      * @param code The key code.
      */
     public KeyEvent(int action, int code) {
@@ -2381,8 +2376,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
      * at which this key code originally went down.
      * @param eventTime The time (in {@link android.os.SystemClock#uptimeMillis})
      * at which this event happened.
-     * @param action Action code: either {@link #ACTION_DOWN},
-     * {@link #ACTION_UP}, or {@link #ACTION_MULTIPLE}.
+     * @param action Action code: either {@link #ACTION_DOWN} or {@link #ACTION_UP}.
      * @param code The key code.
      * @param repeat A repeat count for down events (> 0 if this is after the
      * initial down) or event count for multiple events.
@@ -2401,8 +2395,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
      * at which this key code originally went down.
      * @param eventTime The time (in {@link android.os.SystemClock#uptimeMillis})
      * at which this event happened.
-     * @param action Action code: either {@link #ACTION_DOWN},
-     * {@link #ACTION_UP}, or {@link #ACTION_MULTIPLE}.
+     * @param action Action code: either {@link #ACTION_DOWN} or {@link #ACTION_UP}.
      * @param code The key code.
      * @param repeat A repeat count for down events (> 0 if this is after the
      * initial down) or event count for multiple events.
@@ -2421,8 +2414,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
      * at which this key code originally went down.
      * @param eventTime The time (in {@link android.os.SystemClock#uptimeMillis})
      * at which this event happened.
-     * @param action Action code: either {@link #ACTION_DOWN},
-     * {@link #ACTION_UP}, or {@link #ACTION_MULTIPLE}.
+     * @param action Action code: either {@link #ACTION_DOWN} or {@link #ACTION_UP}.
      * @param code The key code.
      * @param repeat A repeat count for down events (> 0 if this is after the
      * initial down) or event count for multiple events.
@@ -2444,8 +2436,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
      * at which this key code originally went down.
      * @param eventTime The time (in {@link android.os.SystemClock#uptimeMillis})
      * at which this event happened.
-     * @param action Action code: either {@link #ACTION_DOWN},
-     * {@link #ACTION_UP}, or {@link #ACTION_MULTIPLE}.
+     * @param action Action code: either {@link #ACTION_DOWN} or {@link #ACTION_UP}.
      * @param code The key code.
      * @param repeat A repeat count for down events (> 0 if this is after the
      * initial down) or event count for multiple events.
@@ -2468,8 +2459,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
      * at which this key code originally went down.
      * @param eventTime The time (in {@link android.os.SystemClock#uptimeMillis})
      * at which this event happened.
-     * @param action Action code: either {@link #ACTION_DOWN},
-     * {@link #ACTION_UP}, or {@link #ACTION_MULTIPLE}.
+     * @param action Action code: either {@link #ACTION_DOWN} or {@link #ACTION_UP}.
      * @param code The key code.
      * @param repeat A repeat count for down events (> 0 if this is after the
      * initial down) or event count for multiple events.
@@ -3512,10 +3502,10 @@ public class KeyEvent extends InputEvent implements Parcelable {
     }
 
     /**
-     * Retrieve the action of this key event.  May be either
-     * {@link #ACTION_DOWN}, {@link #ACTION_UP}, or {@link #ACTION_MULTIPLE}.
+     * Retrieve the action of this key event.
      *
-     * @return The event action: ACTION_DOWN, ACTION_UP, or ACTION_MULTIPLE.
+     * @return the event action: either {@link #ACTION_DOWN},
+     *         {@link #ACTION_UP}, or {@link #ACTION_MULTIPLE}.
      */
     public final int getAction() {
         return mAction;
@@ -3604,11 +3594,10 @@ public class KeyEvent extends InputEvent implements Parcelable {
     }
 
     /**
-     * Retrieve the repeat count of the event.  For key down events,
+     * Retrieve the repeat count of the event.  For {@link #ACTION_DOWN} events,
      * this is the number of times the key has repeated with the first
-     * down starting at 0 and counting up from there.  For key up events,
-     * this is always equal to zero. For multiple key events,
-     * this is the number of down/up pairs that have occurred.
+     * down starting at 0 and counting up from there.  For {@link #ACTION_UP} events,
+     * this is always 0.
      *
      * @return The number of times the key has repeated.
      */
@@ -3844,7 +3833,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
 
     /**
      * Deliver this key event to a {@link Callback} interface.  If this is
-     * an ACTION_MULTIPLE event and it is not handled, then an attempt will
+     * an {@link #ACTION_MULTIPLE} event and it is not handled, then an attempt will
      * be made to deliver a single normal event.
      *
      * @param receiver The Callback that will be given the event.
