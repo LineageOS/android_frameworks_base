@@ -58,6 +58,7 @@ constructor(
     companion object {
         // Constant string for untrusted field in intent
         const val EXTRA_UNTRUSTED = "untrusted"
+        const val EXTRA_DEVICE_DETACH = "detached"
         private val TAG = UsbAuthorizationHelper::class.java.simpleName
     }
 
@@ -112,6 +113,10 @@ constructor(
             return
         }
 
+        detachDeviceAndUpdate(device)
+    }
+
+    fun detachDeviceAndUpdate(device: UsbDevice) {
         val removed = pendingDevices.remove(device.deviceName)
 
         // If we removed anything, update the alert (if any items are remaining) or finish the
@@ -233,15 +238,24 @@ constructor(
         val extra_untrusted: Boolean = intent.getBooleanExtra(EXTRA_UNTRUSTED, false)
         untrusted = untrusted || extra_untrusted
 
-        // Add new device to be authorized when we press allow.
-        pendingDevices.put(device.deviceName, device)
+        val detached: Boolean = intent.getBooleanExtra(EXTRA_DEVICE_DETACH, false)
 
-        if (detachReceiver == null) {
-            detachReceiver = UsbDetachReceiver()
-            detachReceiver?.register()
+        if (detached) {
+            detachDeviceAndUpdate(device)
+        } else {
+            // Add new device to be authorized when we press allow.
+            pendingDevices.put(device.deviceName, device)
+
+            if (detachReceiver == null) {
+                detachReceiver = UsbDetachReceiver()
+                detachReceiver?.register()
+            }
+
+            Log.d(
+                TAG,
+                "New device added: " + device.deviceName + ", untrusted = " + extra_untrusted,
+            )
         }
-
-        Log.d(TAG, "New device added: " + device.deviceName + ", untrusted = " + extra_untrusted)
     }
 
     fun complete() {

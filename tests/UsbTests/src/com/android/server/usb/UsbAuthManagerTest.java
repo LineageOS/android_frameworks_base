@@ -90,6 +90,7 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** Tests for {@link com.android.server.usb.UsbAuthManager} atest UsbTests:UsbAuthManagerTest */
 @RunWith(AndroidJUnit4.class)
@@ -509,6 +510,57 @@ public class UsbAuthManagerTest {
     }
 
     @Test
+    public void testCallbacks_askDevice_cancelsOnDeviceRemoval() throws Exception {
+        TestData fake0 = mTestData.get(FAKE0);
+        TestData fake1 = mTestData.get(FAKE1);
+
+        // Inject the last intent into map with device address as key.
+        final ArrayMap<String, Intent> lastAlertIntent = new ArrayMap<>();
+        doAnswer(
+                        (invocation) -> {
+                            Intent intent = invocation.getArgument(0);
+                            UsbDevice device =
+                                    intent.getParcelableExtra(
+                                            UsbManager.EXTRA_DEVICE, UsbDevice.class);
+                            if (device != null) {
+                                lastAlertIntent.put(device.getDeviceName(), intent);
+                            }
+
+                            return null;
+                        })
+                .when(mContext)
+                .startActivityAsUser(any(), any());
+
+        Predicate<Intent> isDetached =
+                (intent) -> {
+                    return intent.getBooleanExtra(
+                            UsbAuthManager.AUTH_ACTIVITY_EXTRA_DETACHED, false);
+                };
+
+        // Add a device as ask device.
+        addConnectedDevice(fake0);
+        mUsbAuthManager.usbDeviceAdded(fake0.deviceAddress);
+        mUsbAuthManager.getEventsListenerForTest().onDeviceAskForAuthorization(fake0.deviceInfo);
+
+        // We should have seen an attached device.
+        assertTrue(lastAlertIntent.containsKey(fake0.deviceAddress));
+        assertFalse(isDetached.test(lastAlertIntent.get(fake0.deviceAddress)));
+        lastAlertIntent.remove(fake0.deviceAddress);
+
+        // Now remove it and make sure we saw a detached intent.
+        mUsbAuthManager.usbDeviceRemoved(fake0.deviceAddress, fake0.device);
+        assertTrue(lastAlertIntent.containsKey(fake0.deviceAddress));
+        assertTrue(isDetached.test(lastAlertIntent.get(fake0.deviceAddress)));
+        lastAlertIntent.remove(fake0.deviceAddress);
+
+        // Try the same without adding to ask list.
+        addConnectedDevice(fake1);
+        mUsbAuthManager.usbDeviceAdded(fake1.deviceAddress);
+        mUsbAuthManager.usbDeviceRemoved(fake1.deviceAddress, fake1.device);
+        assertFalse(lastAlertIntent.containsKey(fake1.deviceAddress));
+    }
+
+    @Test
     public void testCallbacks_allowPersistDevice() throws Exception {
         TestData fake0 = mTestData.get(FAKE0);
         TestData fake1 = mTestData.get(FAKE1);
@@ -656,7 +708,7 @@ public class UsbAuthManagerTest {
         Mockito.clearInvocations(mNotificationManager);
 
         // The first removal should just update the notification.
-        mUsbAuthManager.usbDeviceRemoved(fake1.deviceAddress);
+        mUsbAuthManager.usbDeviceRemoved(fake1.deviceAddress, fake1.device);
         verify(mNotificationManager)
                 .notifyAsUser(
                         any(),
@@ -667,7 +719,7 @@ public class UsbAuthManagerTest {
         Mockito.clearInvocations(mNotificationManager);
 
         // Remove the second device and expect the notification to be cancelled.
-        mUsbAuthManager.usbDeviceRemoved(fake0.deviceAddress);
+        mUsbAuthManager.usbDeviceRemoved(fake0.deviceAddress, fake0.device);
         verify(mNotificationManager)
                 .cancelAsUser(
                         any(),
@@ -865,7 +917,7 @@ public class UsbAuthManagerTest {
         Mockito.clearInvocations(mHandler);
 
         // Removing one device should update notification and not update timer.
-        mUsbAuthManager.usbDeviceRemoved(fake1.deviceAddress);
+        mUsbAuthManager.usbDeviceRemoved(fake1.deviceAddress, fake1.device);
         verify(mHandler, never()).removeCallbacks(any());
         verify(mHandler, never()).postDelayed(any(), eq(UsbAuthManager.LOGIN_TIMEOUT_MS));
         verify(mNotificationManager)
@@ -878,13 +930,12 @@ public class UsbAuthManagerTest {
         Mockito.clearInvocations(mNotificationManager);
 
         // Remove the device and expect the notification to be cancelled.
-        mUsbAuthManager.usbDeviceRemoved(fake0.deviceAddress);
+        mUsbAuthManager.usbDeviceRemoved(fake0.deviceAddress, fake0.device);
         verify(mNotificationManager)
                 .cancelAsUser(
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
                         eq(UserHandle.ALL));
-
     }
 
     @Test

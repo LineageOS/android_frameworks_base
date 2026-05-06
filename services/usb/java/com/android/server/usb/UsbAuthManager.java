@@ -95,6 +95,11 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
     // whether we are in Booted (untrusted) or LoggedIn (trusted) state.
     private static final String AUTH_ACTIVITY_EXTRA_UNTRUSTED = "untrusted";
 
+    // Extra field in Intent we send to UsbAuthorizationActivity to indicate
+    // we are detaching a device that hasn't been authorized yet.
+    @VisibleForTesting
+    static final String AUTH_ACTIVITY_EXTRA_DETACHED = "detached";
+
     @VisibleForTesting
     // Broadcast sent when auth notifications are dismissed.
     static final String ACTION_NOTIFICATION_DISMISSED =
@@ -675,19 +680,27 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
     }
 
     // Remove device from connected devices.
-    void usbDeviceRemoved(String deviceAddress) {
+    void usbDeviceRemoved(String deviceAddress, UsbDevice device) {
         Slog.d(TAG, TextUtils.formatSimple("Host removed device %s", deviceAddress));
 
+        boolean isLoggedIn = false;
+        boolean updateAsk = false;
         boolean loginNotificationChange = false;
         boolean lockNotificationChange = false;
 
         synchronized (mLock) {
-            mPendingAskDevices.remove(deviceAddress);
+            updateAsk = mPendingAskDevices.remove(deviceAddress) != null;
             mPendingAllowPersistedDevices.remove(deviceAddress);
             mConnectedDeviceForHostMgr.remove(deviceAddress);
 
             loginNotificationChange = mPersistAfterLogin.remove(deviceAddress);
             lockNotificationChange = mDeferredAtLockscreen.remove(deviceAddress);
+
+            isLoggedIn = mCurrentState == UsbAuthorizationSystemState.LOGGED_IN;
+        }
+
+        if (updateAsk) {
+            startAuthorizationAlertActivity(device, isLoggedIn, /* isDetached= */ true);
         }
 
         if (loginNotificationChange) {
@@ -769,13 +782,14 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
         }
 
         if (sendAskRequest && device != null) {
-            startAuthorizationAlertActivity(device, isLoggedIn);
+            startAuthorizationAlertActivity(device, isLoggedIn, /* isDetached = */false);
         }
     }
 
     // Start a new authorization alert activity or update the existing one to display
     // a prompt to allow a new device.
-    private void startAuthorizationAlertActivity(UsbDevice device, boolean isLoggedIn) {
+    private void startAuthorizationAlertActivity(
+            UsbDevice device, boolean isLoggedIn, boolean isDetached) {
         Slog.d(TAG, TextUtils.formatSimple("Starting alert for device %s", device.getDeviceName()));
 
         final long token = Binder.clearCallingIdentity();
@@ -789,6 +803,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
             Intent intent = new Intent();
             intent.putExtra(UsbManager.EXTRA_DEVICE, device);
             intent.putExtra(AUTH_ACTIVITY_EXTRA_UNTRUSTED, !isLoggedIn);
+            intent.putExtra(AUTH_ACTIVITY_EXTRA_DETACHED, isDetached);
             intent.setComponent(
                     ComponentName.unflattenFromString(
                             userContext
