@@ -50,7 +50,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
     fun setup() {
         Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
 
-        tapl.goHome()
+        device.pressHome()
         SplitScreenUtils.createShortcutOnHotseatIfNotExist(tapl, secondaryApp.appName)
         primaryApp.launchViaIntent(wmHelper)
         ChangeDisplayOrientationRule.setRotation(rotation)
