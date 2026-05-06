@@ -78,6 +78,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.MediaStore;
 import android.util.ArrayMap;
+import android.util.IndentingPrintWriter;
 import android.util.Pair;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -96,11 +97,13 @@ import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
+import java.io.StringWriter;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -1974,6 +1977,58 @@ public class JobStatusTest {
                 String.valueOf(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CHARGING));
         assertNotNull(chargingDuration);
         assertEquals(2000, chargingDuration.getDuration().toMillis());
+    }
+
+    @Test
+    public void testDump_UnsatisfiedConstraints_IncludesExplicitConstraints() {
+        final JobInfo jobInfo =
+                new JobInfo.Builder(101, new ComponentName("foo", "bar"))
+                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                        .build();
+        final JobStatus job = createJobStatus(jobInfo);
+
+        final StringWriter stringWriter = new StringWriter();
+        final IndentingPrintWriter pw = new IndentingPrintWriter(stringWriter);
+        job.dump(pw, /* full= */ true, sElapsedRealtimeClock.millis());
+
+        final List<String> unsatisfiedLines = getLinesContaining(
+                stringWriter.toString(), "Unsatisfied");
+        assertFalse(unsatisfiedLines.isEmpty());
+        for (int i = 0; i < unsatisfiedLines.size(); i++) {
+            assertTrue(unsatisfiedLines.get(i).contains("CONNECTIVITY"));
+        }
+    }
+
+    @Test
+    public void testDump_UnsatisfiedConstraints_IncludesImplicitConstraints() {
+        // Job with no explicit constraints but implicit constraint unsatisfied.
+        final JobStatus job = createJobStatus(
+                new JobInfo.Builder(101, new ComponentName("foo", "bar")).build());
+        job.setDeviceNotDozingConstraintSatisfied(
+                sElapsedRealtimeClock.millis(), /* state= */ false, /* allowlisted= */ false);
+
+        final StringWriter stringWriter = new StringWriter();
+        final IndentingPrintWriter pw = new IndentingPrintWriter(stringWriter);
+        job.dump(pw, /* full= */ true, sElapsedRealtimeClock.millis());
+
+        final List<String> unsatisfiedLines = getLinesContaining(
+                stringWriter.toString(), "Unsatisfied");
+        assertFalse(unsatisfiedLines.isEmpty());
+        for (int i = 0; i < unsatisfiedLines.size(); i++) {
+            assertTrue(unsatisfiedLines.get(i).contains("DEVICE_NOT_DOZING"));
+        }
+    }
+
+    /**
+     * Get lines in the dump output that contain the string
+     *
+     * @param dumpString string of the dump output
+     * @param string string to check for
+     * @return list of all lines in the dump output that contain the string
+     */
+    private static List<String> getLinesContaining(String dumpString, String string) {
+        return Arrays.stream(dumpString.split("\n")).filter(
+                line -> line.contains(string)).toList();
     }
 
     private static class TestClock extends Clock {
