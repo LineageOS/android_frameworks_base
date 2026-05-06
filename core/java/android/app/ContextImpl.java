@@ -473,21 +473,11 @@ class ContextImpl extends Context {
         }
         // Doesn't matter if we make more than one instance, so no synchronization
         // is needed on mPackageManager.
-        mPackageManager = getPackageManagerInner();
-        return mPackageManager;
-    }
-
-    @RavenwoodReplace
-    private PackageManager getPackageManagerInner() {
         final IPackageManager pm = ActivityThread.getPackageManager();
         if (pm != null) {
-            return new ApplicationPackageManager(this, pm);
+            mPackageManager = new ApplicationPackageManager(this, pm);
         }
-        return null;
-    }
-
-    private PackageManager getPackageManagerInner$ravenwood() {
-        return new ApplicationPackageManager(this, null);
+        return mPackageManager;
     }
 
     @Override
