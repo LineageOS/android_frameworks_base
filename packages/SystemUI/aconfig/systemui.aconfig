@@ -253,6 +253,13 @@ flag {
 }
 
 flag {
+    name: "desktop_av_controls_beamforming"
+    namespace: "systemui"
+    description: "Enable beamforming in AV controls."
+    bug: "502779771"
+}
+
+flag {
     name: "desktop_av_controls_icons"
     namespace: "systemui"
     description: "Guard the new app icons in AV controls behavior"
@@ -267,6 +274,13 @@ flag {
     namespace: "systemui"
     description: "AV Popup on Large Screen"
     bug: "394074417"
+}
+
+flag {
+    name: "desktop_av_controls_studio_mic_drill_in"
+    namespace: "systemui"
+    description: "Enable drill-in page for studio mic in AV controls."
+    bug: "502779771"
 }
 
 flag {
