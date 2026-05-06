@@ -72,6 +72,62 @@ class ModuleTypeRule(ModuleRule):
                 (prop for prop in new_module if not isinstance(prop, bp.parser.Property) or prop.name.value != "package_name"))
         return new_module
 
+class AlphabetizeListRule(ModuleRule):
+    """Forces the values in a list of Strings to be alphabetical.
+
+    Usage on non-string lists and non-lists is undefined."""
+    def __init__(self, props_to_sort):
+        self.props_to_sort = props_to_sort
+
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
+        for prop_name in self.props_to_sort:
+            prop = module.get(prop_name)
+            if prop and isinstance(prop.value, bp.parser.List):
+                lst = prop.value
+                values = []
+                for item in lst:
+                    if isinstance(item, bp.parser.String):
+                        values.append(item.value)
+                    elif isinstance(item, str):
+                        values.append(item)
+
+                if values != sorted(values):
+                    lint_collector.add_error(result_factory(
+                        f"List property '{prop_name}' is not alphabetized"
+                    ))
+
+    def has_fix(self):
+        return True
+
+    def fix(self, module):
+        new_items = []
+        for item in module:
+            if (isinstance(item, bp.parser.Property) and
+                isinstance(item.value, bp.parser.List) and
+                item.name.value in self.props_to_sort):
+                sorted_list = self._sort_list(item.value)
+                new_items.append(bp.parser.Property(item.name, sorted_list, item.post_comma))
+            else:
+                new_items.append(item)
+        return bp.parser.Module(module.module_type, new_items)
+
+    def _sort_list(self, lst):
+        strings = []
+        for item in lst:
+            if isinstance(item, bp.parser.String):
+                strings.append(item)
+            elif isinstance(item, str):
+                strings.append(bp.parser.String(item))
+
+        sorted_strings = sorted(strings, key=lambda s: s.value)
+
+        new_items = [
+            bp.parser.EndComment("// go/keep-sorted start"),
+            *sorted_strings,
+            bp.parser.EndComment("// go/keep-sorted end")
+        ]
+        return bp.parser.List(new_items)
+
 class ModuleNameRule(ModuleRule):
     """Ensures that a given module's name property is what is expected."""
     def __init__(self, expected_name, pretty_name):

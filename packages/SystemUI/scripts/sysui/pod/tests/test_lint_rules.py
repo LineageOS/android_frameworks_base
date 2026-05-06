@@ -3,12 +3,12 @@ import pathlib
 import unittest
 
 from ..lint_rules import (
-    ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
+    AlphabetizeListRule, ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
     ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
     DaggerNameRule
 )
-from bp.parser import Module, Property, String, List
+from bp.parser import EndComment, Module, Property, String, List
 
 class FakeLintCollector:
     def __init__(self):
@@ -28,6 +28,43 @@ class TestLintRules(unittest.TestCase):
         if len(self.collector.errors) > 0:
             errors_str = "\n".join(f"- {err.msg}" for err in self.collector.errors)
             self.fail(f"Expected no errors, but found {len(self.collector.errors)} errors:\n{errors_str}")
+
+    def test_AlphabetizeListRule_fails(self):
+        rule = AlphabetizeListRule(["foo", "bar"])
+        module = Module("foobar", [
+            Property("name", String("foobar")),
+            Property("foo", List(["z", "x", "y"])),
+            Property("bar", List(["a", "A"]))
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 2)
+
+
+    def test_AlphabetizeListRule_fix(self):
+        rule = AlphabetizeListRule(["foo", "bar"])
+        module = Module("foobar", [
+            Property("name", String("foobar")),
+            Property("foo", List(["z", "x", "y"])),
+            Property("bar", List(["a", "A", "B", "b"]))
+        ])
+        new_module = rule.fix(module)
+        foo = new_module["foo"].value
+        bar = new_module["bar"].value
+        self.assertEqual(foo, List([
+            EndComment("// go/keep-sorted start"),
+            String("x"),
+            String("y"),
+            String("z"),
+            EndComment("// go/keep-sorted end"),
+        ]))
+        self.assertEqual(bar, List([
+            EndComment("// go/keep-sorted start"),
+            String("A"),
+            String("B"),
+            String("a"),
+            String("b"),
+            EndComment("// go/keep-sorted end"),
+        ]))
 
     def test_ModuleTypeRule_androidLibraryWithManifest_passes(self):
         rule = ModuleTypeRule()

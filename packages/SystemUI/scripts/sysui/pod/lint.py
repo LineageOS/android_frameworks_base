@@ -22,7 +22,7 @@ import bp
 from . import create
 from .lint_collector import LintCollector, LintResult
 from .lint_rules import (
-    ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
+    AlphabetizeListRule, ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
     ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
     DaggerNameRule
@@ -198,6 +198,7 @@ def _check_api(pod_base_dir, android_bp_path, parsed, lint_collector):
     expected_api_name = f"{package_prefix}{expected_package_suffix}_api"
 
     rules = [
+        AlphabetizeListRule(["libs", "static_libs"]),
         ApiNameRule(expected_api_name),
         ModuleTypeRule(),
         ApiManifestNameRule(),
@@ -217,6 +218,7 @@ def _check_dagger(pod_base_dir, android_bp_path, parsed, lint_collector):
     expected_dagger_name = f"{package_prefix}{expected_package_suffix}_dagger"
 
     rules = [
+        AlphabetizeListRule(["libs", "static_libs"]),
         DaggerNameRule(expected_dagger_name),
         ModuleTypeRule(),
     ]
@@ -232,6 +234,7 @@ def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
     expected_api_name = f"{package_prefix}{expected_package_suffix}_api"
 
     rules = [
+        AlphabetizeListRule(["libs", "static_libs"]),
         MainNameRule(expected_main_name),
         ModuleTypeRule(),
         MainManifestNameRule(),
