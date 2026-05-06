@@ -36,8 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -87,7 +89,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
                     val rawBounds = coordinates.rawBoundsInWindow()
                     viewModel.setHeadsUpBounds(rawBounds)
                     debugLog(viewModel) {
-                        "$tag.HUNS onPlaced:" + " size=${coordinates.size}" + " bounds=$rawBounds"
+                        "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
                     }
                 }
                 .onUnplaced {
@@ -126,6 +128,8 @@ fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
     val isSnoozable by viewModel.isHeadsUpOrAnimatingAway.collectAsStateWithLifecycle(false)
 
     var scrollOffset by remember { mutableFloatStateOf(0f) }
+    val isTracking by viewModel.isTrackingHeadsUp.collectAsStateWithLifecycle(false)
+
     val headsUpInset = with(LocalDensity.current) { headsUpTopInset().toPx() }
     val minScrollOffset = -headsUpInset
     val maxScrollOffset = 0f
@@ -143,6 +147,15 @@ fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
     val snoozeScrollConnection =
         remember(minScrollOffset) {
             object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y != 0f && scrollOffset >= minScrollOffset) {
+                        if (!isTracking) {
+                            viewModel.setTrackingHeadsUp(true)
+                        }
+                    }
+                    return Offset.Zero
+                }
+
                 override suspend fun onPreFling(available: Velocity): Velocity {
                     if (
                         velocityOrPositionalThresholdReached(
@@ -163,12 +176,23 @@ fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
     val horizontalAlignment = viewModel.horizontalAlignment
     val halfScreenWidth = LocalWindowInfo.current.containerSize.width / 2
 
-    LaunchedEffect(isSnoozable) { scrollOffset = 0f }
+    // Reset when the HUN state changes
+    LaunchedEffect(isSnoozable) {
+        if (!isSnoozable) {
+            scrollOffset = 0f
+            viewModel.setTrackingHeadsUp(false)
+        }
+    }
 
     LaunchedEffect(scrollableState.isScrollInProgress) {
-        if (!scrollableState.isScrollInProgress && scrollOffset <= minScrollOffset) {
-            viewModel.setHeadsUpAnimatingAway(false)
-            viewModel.snoozeHun()
+        if (!scrollableState.isScrollInProgress) {
+            // Only trigger snooze if we actually reached the hidden state
+            if (scrollOffset <= minScrollOffset) {
+                viewModel.snoozeHun()
+            } else if (isTracking) {
+                // snap back to original position.
+                viewModel.setTrackingHeadsUp(false)
+            }
         }
     }
 

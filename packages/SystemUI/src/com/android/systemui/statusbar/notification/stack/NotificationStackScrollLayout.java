@@ -6549,6 +6549,10 @@ public class NotificationStackScrollLayout
         return mIsBeingDragged;
     }
 
+    public boolean isTrackingHeadsUp() {
+        return mAmbientState.isTrackedHeadsUpRow();
+    }
+
     boolean getExpandedInThisMotion() {
         return mExpandedInThisMotion;
     }

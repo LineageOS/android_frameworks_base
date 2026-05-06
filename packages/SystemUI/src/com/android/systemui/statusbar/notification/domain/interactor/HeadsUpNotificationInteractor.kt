@@ -138,7 +138,7 @@ constructor(
                 hasPinnedRows,
                 animatingAway ->
                 hasPinnedRows || animatingAway
-            }.distinctUntilChanged()
+            }
         }
     }
 
@@ -196,6 +196,7 @@ constructor(
     /** Snooze the currently pinned HUN. */
     fun snooze() {
         headsUpRepository.snooze()
+        headsUpRepository.releaseAfterExpansion()
     }
 
     /** Unpin all currently pinned HUNs. */
@@ -207,6 +208,13 @@ constructor(
     fun onTransitionIdle() {
         headsUpRepository.releaseAfterExpansion()
     }
+
+    /** Set if heads-up notification is getting tracked. */
+    fun setTrackingHeadsUp(isTrackingHeadsUp: Boolean) {
+        headsUpRepository.setTrackingHeadsUp(isTrackingHeadsUp)
+    }
+
+    val isTrackingHeadsUp: Flow<Boolean> = headsUpRepository.isTrackingHeadsUp
 }
 
 class HeadsUpRowInteractor(repository: HeadsUpRowRepository)

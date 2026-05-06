@@ -202,6 +202,8 @@ constructor(
     /** The bottom bound of the currently focused remote input notification row. */
     val remoteInputRowBottomBound = remoteInputInteractor.remoteInputRowBottomBound
 
+    val isTrackingHeadsUp = headsUpNotificationInteractor.isTrackingHeadsUp
+
     /** Updates the current scroll state of the notification shade. */
     fun setScrollState(scrollState: ShadeScrollState) {
         interactor.setScrollState(scrollState)
@@ -212,10 +214,13 @@ constructor(
         headsUpNotificationInteractor.setHeadsUpAnimatingAway(animatingAway)
     }
 
-    /** Snooze the currently pinned HUN. */
-    fun snoozeHun() {
-        headsUpNotificationInteractor.snooze()
+    /** Sets whether the heads-up notification is getting tracked. */
+    fun setTrackingHeadsUp(isTrackingHeadsUp: Boolean) {
+        headsUpNotificationInteractor.setTrackingHeadsUp(isTrackingHeadsUp)
     }
+
+    /** Snooze the currently pinned HUN. */
+    fun snoozeHun() = headsUpNotificationInteractor.snooze()
 
     /** Set a consumer for accessibility events to be handled by the placeholder. */
     fun setAccessibilityScrollEventConsumer(consumer: Consumer<AccessibilityScrollEvent>?) {

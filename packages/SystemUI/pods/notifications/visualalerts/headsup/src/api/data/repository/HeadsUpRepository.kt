@@ -60,4 +60,7 @@ interface HeadsUpRepository {
 
     /** Release entries that were waiting for a shade expansion to complete. */
     fun releaseAfterExpansion()
+
+    /** Set if heads-up notification is getting tracked. */
+    fun setTrackingHeadsUp(isTrackingHeadsUp: Boolean)
 }

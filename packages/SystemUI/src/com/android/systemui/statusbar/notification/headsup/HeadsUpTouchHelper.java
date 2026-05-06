@@ -100,7 +100,9 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
                 mInitialTouchY = y;
                 mInitialTouchX = x;
 
-                setTrackingHeadsUp(false, "Intercept DOWN ");
+                if (!SceneContainerFlag.isEnabled()) {
+                    setTrackingHeadsUp(false, "Intercept DOWN ");
+                }
                 ExpandableView child = mCallback.getChildAtRawPosition(x, y);
                 mTouchingHeadsUpView = false;
                 if (child instanceof ExpandableNotificationRow) {
@@ -193,6 +195,8 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
     }
 
     private void setTrackingHeadsUp(boolean tracking, String reason) {
+        SceneContainerFlag.assertInLegacyMode();
+
         mTrackingHeadsUp = tracking;
         mHeadsUpManager.setTrackingHeadsUp(tracking);
         mPanel.setTrackedHeadsUp(tracking ? mPickedChild : null, reason
@@ -249,7 +253,6 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
                             + " movedEnough:" + movedEnough
                             + " downward:" + downward;
                     if (mTouchingHeadsUpView && movedEnough && downward) {
-                        setTrackingHeadsUp(true, "Touch MOVE");
                         mCollapseSnoozes = h < 0;
                         mInitialTouchX = x;
                         mInitialTouchY = y;
@@ -280,13 +283,11 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
                         if (mHeadsUpManager.shouldSwallowClick(
                                 mPickedChild.getKey())) {
                             endMotion();
-                            setTrackingHeadsUp(false, "Touch UP ignore click");
                             debugLog("Touch => " + eventStr + " => TRUE");
                             return true;
                         }
                     }
                     endMotion();
-                    setTrackingHeadsUp(false," Touch UP complete");
                     debugLog("Touch => " + eventStr + " => FALSE");
                     return false;
             }
