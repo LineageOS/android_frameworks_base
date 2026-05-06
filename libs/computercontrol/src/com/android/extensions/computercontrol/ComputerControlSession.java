@@ -937,7 +937,6 @@ public final class ComputerControlSession implements AutoCloseable {
      * @param callback callback to be notified about the result of the operation.
      * @throws Exception if any of the provided package names are invalid or if adding them would
      *         exceed the maximum number of target packages.
-     * @hide
      */
     public void addPackagesForAutomation(@NonNull List<String> packageNames,
             @NonNull @CallbackExecutor Executor executor,
