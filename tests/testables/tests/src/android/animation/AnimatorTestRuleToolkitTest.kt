@@ -55,7 +55,9 @@ class AnimatorTestRuleToolkitTest {
             createGoldenPathManager("frameworks/base/tests/testables/tests/goldens")
 
         private val EMULATION_SPEC =
-            DeviceEmulationSpec(DisplaySpec("phone", width = 320, height = 690, densityDpi = 160))
+            DeviceEmulationSpec(
+                DisplaySpec("phone", naturalWidth = 320, naturalHeight = 690, densityDpi = 160)
+            )
     }
 
     @get:Rule(order = 0) val deviceEmulationRule = DeviceEmulationRule(EMULATION_SPEC)
