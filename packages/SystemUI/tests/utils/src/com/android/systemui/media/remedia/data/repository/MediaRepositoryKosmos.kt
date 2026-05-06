@@ -147,7 +147,7 @@ val Kosmos.fakePausedMediaDataWithCustomActions by
                         MediaAction(
                             icon =
                                 AppCompatResources.getDrawable(
-                                    this.applicationContext,
+                                    applicationContext,
                                     R.drawable.cloud,
                                 ),
                             action = null,
@@ -159,7 +159,7 @@ val Kosmos.fakePausedMediaDataWithCustomActions by
                         MediaAction(
                             icon =
                                 AppCompatResources.getDrawable(
-                                    this.applicationContext,
+                                    applicationContext,
                                     R.drawable.hearing,
                                 ),
                             action = null,
@@ -220,15 +220,12 @@ val Kosmos.mediaPlayActionButton: MediaAction
     get() =
         MediaAction(
             icon =
-                AppCompatResources.getDrawable(
-                    this.applicationContext,
-                    R.drawable.ic_media_play_button,
-                ),
+                AppCompatResources.getDrawable(applicationContext, R.drawable.ic_media_play_button),
             action = null,
             contentDescription = "Play",
             background =
                 AppCompatResources.getDrawable(
-                    this.applicationContext,
+                    applicationContext,
                     R.drawable.ic_media_play_button_container,
                 ),
             rebindId = 1,
@@ -239,14 +236,14 @@ val Kosmos.mediaPauseActionButton: MediaAction
         MediaAction(
             icon =
                 AppCompatResources.getDrawable(
-                    this.applicationContext,
+                    applicationContext,
                     R.drawable.ic_media_pause_button,
                 ),
             action = null,
             contentDescription = "Pause",
             background =
                 AppCompatResources.getDrawable(
-                    this.applicationContext,
+                    applicationContext,
                     R.drawable.ic_media_pause_button_container,
                 ),
             rebindId = 1,
@@ -254,8 +251,7 @@ val Kosmos.mediaPauseActionButton: MediaAction
 val Kosmos.mediaNextActionButton: MediaAction
     get() =
         MediaAction(
-            icon =
-                AppCompatResources.getDrawable(this.applicationContext, R.drawable.ic_media_next),
+            icon = AppCompatResources.getDrawable(applicationContext, R.drawable.ic_media_next),
             action = null,
             contentDescription = "Next",
             background = null,
@@ -264,8 +260,7 @@ val Kosmos.mediaNextActionButton: MediaAction
 val Kosmos.mediaPrevActionButton: MediaAction
     get() =
         MediaAction(
-            icon =
-                AppCompatResources.getDrawable(this.applicationContext, R.drawable.ic_media_prev),
+            icon = AppCompatResources.getDrawable(applicationContext, R.drawable.ic_media_prev),
             action = null,
             contentDescription = "Prev",
             background = null,
