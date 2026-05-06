@@ -190,20 +190,16 @@ final class PeripheralCustomizationController {
         }
     }
 
-    public void addPeripheralCustomization(PeripheralCustomizationData data) {
+    public void addPeripheralCustomization(@UserIdInt int userId,
+            PeripheralCustomizationData data) {
         AidlCustomizationTrigger trigger = data.getTrigger();
         List<InputDevice> devices = validateAndGetDevices(data.getVendorId(), data.getProductId());
         validateTrigger(data.getVendorId(), data.getProductId(), trigger);
 
-        int currentUserId;
-        synchronized (mUserLock) {
-            currentUserId = mCurrentUserId;
-        }
-
         int toKey = getKeyCodeForActionType(data.getSystemAction().getSystemActionType());
         if (toKey != KeyEvent.KEYCODE_UNKNOWN) {
             for (InputDevice device : devices) {
-                mInputDeviceRemapper.remapKey(currentUserId, device.getIdentifier(),
+                mInputDeviceRemapper.remapKey(userId, device.getIdentifier(),
                         trigger.mCode,
                         toKey);
             }

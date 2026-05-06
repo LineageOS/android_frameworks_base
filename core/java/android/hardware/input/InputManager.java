@@ -2007,7 +2007,7 @@ public final class InputManager {
     public void removePeripheralCustomization(int vendorId, int productId,
             @NonNull CustomizationTrigger trigger) {
         try {
-            mIm.removePeripheralCustomization(mContext.getUserId(), vendorId, productId,
+            mIm.removePeripheralCustomization(vendorId, productId,
                     trigger.getAidlTrigger());
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
@@ -2029,7 +2029,7 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public void removeAllPeripheralCustomizations(int vendorId, int productId) {
         try {
-            mIm.removeAllPeripheralCustomizations(mContext.getUserId(), vendorId, productId);
+            mIm.removeAllPeripheralCustomizations(vendorId, productId);
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }

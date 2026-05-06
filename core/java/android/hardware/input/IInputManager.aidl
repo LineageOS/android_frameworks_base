@@ -401,13 +401,13 @@ interface IInputManager {
     @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
             + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
-    void removePeripheralCustomization(int userId, int vendorId, int productId,
+    void removePeripheralCustomization(int vendorId, int productId,
             in AidlCustomizationTrigger trigger);
 
     @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
             + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
-    void removeAllPeripheralCustomizations(int userId, int vendorId, int productId);
+    void removeAllPeripheralCustomizations(int vendorId, int productId);
 
     @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
