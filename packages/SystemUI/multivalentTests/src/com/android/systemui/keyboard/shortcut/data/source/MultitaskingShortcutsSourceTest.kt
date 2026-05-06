@@ -17,6 +17,8 @@
 package com.android.systemui.keyboard.shortcut.data.source
 
 import android.content.res.mainResources
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.view.KeyEvent.KEYCODE_D
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_EQUALS
@@ -29,8 +31,6 @@ import android.view.KeyEvent.META_ALT_ON
 import android.view.KeyEvent.META_CTRL_ON
 import android.view.KeyEvent.META_META_ON
 import android.view.KeyEvent.META_SHIFT_ON
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.hardware.input.Flags.FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX
@@ -38,6 +38,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
+import com.android.window.flags.Flags.FLAG_ENABLE_KEYBOARD_SHORTCUT_MOVE_FOCUSED_WINDOW_TO_DESK
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
 import kotlin.Triple
@@ -164,6 +165,66 @@ class MultitaskingShortcutsSourceTest : SysuiTestCase() {
                 groups.flatMap { it.items }.map { c -> Triple(c.label, c.modifiers, c.keycode) }
 
             assertThat(shortcuts).containsNoneIn(expectedDesktopShortcuts)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_KEYBOARD_SHORTCUT_MOVE_FOCUSED_WINDOW_TO_DESK)
+    fun shortcutGroups_containsMoveToDeskShortcuts() {
+        testScope.runTest {
+            val groups = source.shortcutGroups(TEST_DEVICE_ID)
+            val shortcuts =
+                groups.flatMap { it.items }.map { c -> Triple(c.label, c.modifiers, c.keycode) }
+
+            val moveToDeskShortcuts =
+                listOf(
+                    Triple(
+                        context.getString(
+                            R.string.system_multiple_desktop_mode_move_window_between_desks
+                        ),
+                        META_META_ON or META_SHIFT_ON,
+                        KEYCODE_LEFT_BRACKET,
+                    ),
+                    Triple(
+                        context.getString(
+                            R.string.system_multiple_desktop_mode_move_window_between_desks
+                        ),
+                        META_META_ON or META_SHIFT_ON,
+                        KEYCODE_RIGHT_BRACKET,
+                    ),
+                )
+
+            assertThat(shortcuts).containsAtLeastElementsIn(moveToDeskShortcuts)
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_KEYBOARD_SHORTCUT_MOVE_FOCUSED_WINDOW_TO_DESK)
+    fun shortcutGroups_flagDisabled_doesNotContainMoveToDeskShortcuts() {
+        testScope.runTest {
+            val groups = source.shortcutGroups(TEST_DEVICE_ID)
+            val shortcuts =
+                groups.flatMap { it.items }.map { c -> Triple(c.label, c.modifiers, c.keycode) }
+
+            val moveToDeskShortcuts =
+                listOf(
+                    Triple(
+                        context.getString(
+                            R.string.system_multiple_desktop_mode_move_window_between_desks
+                        ),
+                        META_META_ON or META_SHIFT_ON,
+                        KEYCODE_LEFT_BRACKET,
+                    ),
+                    Triple(
+                        context.getString(
+                            R.string.system_multiple_desktop_mode_move_window_between_desks
+                        ),
+                        META_META_ON or META_SHIFT_ON,
+                        KEYCODE_RIGHT_BRACKET,
+                    ),
+                )
+
+            assertThat(shortcuts).containsNoneIn(moveToDeskShortcuts)
         }
     }
 
