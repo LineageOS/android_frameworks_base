@@ -576,13 +576,14 @@ class SceneContainerViewModelTest : SysuiTestCase() {
                 sceneKey = Scenes.Lockscreen,
                 aodOrDozing = true,
                 hasAnyEnabledBackHandler = false,
+                isGestureNavigation = true,
             )
 
             verify(windowInsetsController).hide(eq(WindowInsetsCompat.Type.navigationBars()))
         }
 
     @Test
-    fun lockscreen_updateNavigationBarVisibility_show() =
+    fun lockscreen_updateGestureNavigationVisibility_show() =
         kosmos.runTest {
             val windowInsetsController: WindowInsetsController = mock()
             underTest.updateNavigationBarVisibility(
@@ -591,9 +592,26 @@ class SceneContainerViewModelTest : SysuiTestCase() {
                 sceneKey = Scenes.Lockscreen,
                 aodOrDozing = false,
                 hasAnyEnabledBackHandler = false,
+                isGestureNavigation = true,
             )
 
             verify(windowInsetsController).show(eq(WindowInsetsCompat.Type.navigationBars()))
+        }
+
+    @Test
+    fun lockscreen_updateNavigationBarVisibility_hide() =
+        kosmos.runTest {
+            val windowInsetsController: WindowInsetsController = mock()
+            underTest.updateNavigationBarVisibility(
+                windowInsetsController = windowInsetsController,
+                hasBackAction = false,
+                sceneKey = Scenes.Lockscreen,
+                aodOrDozing = false,
+                hasAnyEnabledBackHandler = false,
+                isGestureNavigation = false,
+            )
+
+            verify(windowInsetsController).hide(eq(WindowInsetsCompat.Type.navigationBars()))
         }
 
     @Test
@@ -606,6 +624,7 @@ class SceneContainerViewModelTest : SysuiTestCase() {
                 sceneKey = Scenes.Gone,
                 aodOrDozing = false,
                 hasAnyEnabledBackHandler = false,
+                isGestureNavigation = true,
             )
 
             verify(windowInsetsController).show(eq(WindowInsetsCompat.Type.navigationBars()))
@@ -622,6 +641,7 @@ class SceneContainerViewModelTest : SysuiTestCase() {
                     sceneKey = Scenes.Gone,
                     aodOrDozing = false,
                     hasAnyEnabledBackHandler = false,
+                    isGestureNavigation = true,
                 )
             }
             // verify "show" is only called once
@@ -638,6 +658,7 @@ class SceneContainerViewModelTest : SysuiTestCase() {
                 sceneKey = Scenes.QuickSettings,
                 aodOrDozing = false,
                 hasAnyEnabledBackHandler = true,
+                isGestureNavigation = true,
             )
 
             verify(windowInsetsController).show(eq(WindowInsetsCompat.Type.navigationBars()))

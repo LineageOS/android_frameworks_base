@@ -301,11 +301,13 @@ private fun InternalSceneContainer(
             true
 
     val aodOrDozing = viewModel.isAodOrDozing
+    val isGestureNavigation = viewModel.isGestureNavigation
     LaunchedEffect(
         actionableContentKey,
         aodOrDozing,
         state.currentScene,
         hasAnyEnabledBackHandler,
+        isGestureNavigation,
     ) {
         try {
             val actionableContent: ActionableContent =
@@ -323,6 +325,7 @@ private fun InternalSceneContainer(
                     sceneKey = state.currentScene,
                     aodOrDozing = aodOrDozing,
                     hasAnyEnabledBackHandler = hasAnyEnabledBackHandler,
+                    isGestureNavigation = isGestureNavigation,
                 )
             }
         } finally {

@@ -17,6 +17,7 @@ import com.android.systemui.keyguard.ui.viewmodel.aodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.lightRevealScrimViewModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.navigation.domain.interactor.navigationInteractor
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.animateQsTilesViewModelFactory
 import com.android.systemui.scene.domain.interactor.onBootTransitionInteractor
@@ -173,6 +174,7 @@ val Kosmos.sceneContainerViewModelFactory by Fixture {
                 accessibilityInteractor = accessibilityInteractor,
                 lockscreenNotificationsShadeViewModelFactory =
                     lockscreenNotificationsShadeViewModelFactory,
+                navigationInteractor = navigationInteractor,
             )
     }
 }
