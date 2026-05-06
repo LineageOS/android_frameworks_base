@@ -301,7 +301,7 @@ class LayoutMenu(
         private val menuPadding: Int,
         private val splitScreenController: SplitScreenController,
         decorThemeUtilFactory: DecorThemeUtil.Factory,
-    ) : OnClickListener, OnTouchListener {
+    ) : OnClickListener, OnTouchListener, WindowDecorationMenuAnimator() {
         val rootView =
             LayoutInflater.from(context)
                 .inflate(
@@ -405,7 +405,6 @@ class LayoutMenu(
             )
 
         private val hoverTempRect = Rect()
-        private var menuAnimatorSet: AnimatorSet? = null
         private lateinit var taskInfo: RunningTaskInfo
         private lateinit var style: MenuStyle
         /** The last input method used to interact with the menu's view. */
@@ -417,6 +416,28 @@ class LayoutMenu(
         var onOutsideTouchListener: (() -> Unit)? = null
         /** Invoked whenever a click occurs outside the menu */
         var onLayoutMenuClickedListener: (() -> Unit)? = null
+
+        private var menuAnimatorSet: AnimatorSet? = null
+        override val animatingContainers =
+            mutableListOf<View>(container).apply {
+                if (Flags.enableConsolidatedWindowOptions()) {
+                    this.add(requireWindowingPillView())
+                }
+            }
+        override val animatingControls =
+            mutableListOf<View>(
+                    sizeToggleButton,
+                    sizeToggleButtonText,
+                    immersiveToggleButton,
+                    immersiveToggleButtonText,
+                    snapButtonsLayout,
+                    snapWindowText,
+                )
+                .apply {
+                    if (Flags.enableConsolidatedWindowOptions()) {
+                        this.addAll(requireWindowingPillView().children.toList())
+                    }
+                }
 
         init {
             rootView.onInterceptHoverListener = { event ->
@@ -717,8 +738,12 @@ class LayoutMenu(
         }
 
         /** Animate the opening of the menu */
-        fun animateOpenMenu(onEnd: () -> Unit) {
-            val animatingControls =
+        override fun animateOpenMenu(onEnd: (() -> Unit)?) {
+            if (Flags.enableHandleMenuBelowHeader()) {
+                super.animateOpenMenu(onEnd)
+                return
+            }
+            val animatingMenuControls =
                 mutableListOf<View>(
                     sizeToggleButton,
                     sizeToggleButtonText,
@@ -728,9 +753,9 @@ class LayoutMenu(
                     snapWindowText,
                 )
             if (Flags.enableConsolidatedWindowOptions()) {
-                animatingControls.addAll(requireWindowingPillView().children.toList())
+                animatingMenuControls.addAll(requireWindowingPillView().children.toList())
             }
-            animatingControls.forEach { view ->
+            animatingMenuControls.forEach { view ->
                 view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 // Alpha animation is delayed by [CONTROLS_ALPHA_OPEN_MENU_ANIMATION_DELAY_MS]. So
                 // we here reset the alpha value to 0, so that the animation can start from 0 and
@@ -758,7 +783,7 @@ class LayoutMenu(
                             // Scale up the children of the layout menu so that the menu
                             // scale is cancelled out and only the background is scaled.
                             val value = animatedValue as Float
-                            animatingControls.forEach { view -> view.scaleY = value }
+                            animatingMenuControls.forEach { view -> view.scaleY = value }
                         }
                     },
                     ValueAnimator.ofFloat(0f, 1f).apply {
@@ -766,19 +791,19 @@ class LayoutMenu(
                         startDelay = CONTROLS_ALPHA_OPEN_MENU_ANIMATION_DELAY_MS
                         addUpdateListener {
                             val value = animatedValue as Float
-                            animatingControls.forEach { view -> view.alpha = value }
+                            animatingMenuControls.forEach { view -> view.alpha = value }
                         }
                     },
                 )
 
-            val animatingContainers = mutableListOf<View>()
+            val animatingMenuContainers = mutableListOf<View>()
             if (Flags.enableConsolidatedWindowOptions()) {
-                animatingContainers.add(container)
-                animatingContainers.add(requireWindowingPillView())
+                animatingMenuContainers.add(container)
+                animatingMenuContainers.add(requireWindowingPillView())
             } else {
-                animatingContainers.add(rootView)
+                animatingMenuContainers.add(rootView)
             }
-            animatingContainers.forEach { view ->
+            animatingMenuContainers.forEach { view ->
                 animators.add(
                     ObjectAnimator.ofFloat(view, SCALE_Y, STARTING_MENU_HEIGHT_SCALE, 1f).apply {
                         duration = OPEN_MENU_HEIGHT_ANIMATION_DURATION_MS
@@ -812,18 +837,22 @@ class LayoutMenu(
             menuAnimatorSet?.playTogether(animators)
             menuAnimatorSet?.addListener(
                 onEnd = {
-                    animatingControls.forEach { view ->
+                    animatingMenuControls.forEach { view ->
                         view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
                     }
-                    onEnd.invoke()
+                    onEnd?.invoke()
                 }
             )
             menuAnimatorSet?.start()
         }
 
         /** Animate the closing of the menu */
-        fun animateCloseMenu(onEnd: (() -> Unit)) {
-            val animatingControls =
+        override fun animateCloseMenu(onEnd: (() -> Unit)?) {
+            if (Flags.enableHandleMenuBelowHeader()) {
+                super.animateCloseMenu(onEnd)
+                return
+            }
+            val animatingMenuControls =
                 mutableListOf<View>(
                     sizeToggleButton,
                     sizeToggleButtonText,
@@ -833,9 +862,11 @@ class LayoutMenu(
                     snapWindowText,
                 )
             if (Flags.enableConsolidatedWindowOptions()) {
-                animatingControls.addAll(requireWindowingPillView().children.toList())
+                animatingMenuControls.addAll(requireWindowingPillView().children.toList())
             }
-            animatingControls.forEach { view -> view.setLayerType(View.LAYER_TYPE_HARDWARE, null) }
+            animatingMenuControls.forEach { view ->
+                view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            }
             cancelAnimation()
             menuAnimatorSet = AnimatorSet()
             val animators =
@@ -858,26 +889,26 @@ class LayoutMenu(
                             // Scale up the children of the layout menu so that the menu
                             // scale is cancelled out and only the background is scaled.
                             val value = animatedValue as Float
-                            animatingControls.forEach { view -> view.scaleY = value }
+                            animatingMenuControls.forEach { view -> view.scaleY = value }
                         }
                     },
                     ValueAnimator.ofFloat(1f, 0f).apply {
                         duration = ALPHA_ANIMATION_DURATION_MS
                         addUpdateListener {
                             val value = animatedValue as Float
-                            animatingControls.forEach { view -> view.alpha = value }
+                            animatingMenuControls.forEach { view -> view.alpha = value }
                         }
                     },
                 )
 
-            val animatingContainers = mutableListOf<View>()
+            val animatingMenuContainers = mutableListOf<View>()
             if (Flags.enableConsolidatedWindowOptions()) {
-                animatingContainers.add(container)
-                animatingContainers.add(requireWindowingPillView())
+                animatingMenuContainers.add(container)
+                animatingMenuContainers.add(requireWindowingPillView())
             } else {
-                animatingContainers.add(rootView)
+                animatingMenuContainers.add(rootView)
             }
-            animatingContainers.forEach { view ->
+            animatingMenuContainers.forEach { view ->
                 animators.add(
                     ObjectAnimator.ofFloat(view, SCALE_Y, 1f, STARTING_MENU_HEIGHT_SCALE).apply {
                         duration = CLOSE_MENU_HEIGHT_ANIMATION_DURATION_MS
@@ -913,7 +944,7 @@ class LayoutMenu(
             menuAnimatorSet?.playTogether(animators)
             menuAnimatorSet?.addListener(
                 onEnd = {
-                    animatingControls.forEach { view ->
+                    animatingMenuControls.forEach { view ->
                         view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
                     }
                     onEnd?.invoke()
