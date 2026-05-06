@@ -44,6 +44,8 @@ import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.shared.NotificationAddXOnHoverToDismiss;
 import com.android.systemui.util.DrawableDumpKt;
 
+import com.google.android.material.focus.FocusRingDrawable;
+
 import java.io.PrintWriter;
 import java.util.Arrays;
 
@@ -504,11 +506,15 @@ public class NotificationBackgroundView extends View implements Dumpable,
             int numberOfLayers = layerDrawable.getNumberOfLayers();
             for (int i = 0; i < numberOfLayers; i++) {
                 Drawable layer = layerDrawable.getDrawable(i);
-                if (layer instanceof DrawableWrapper wrapper) {
-                    layer = wrapper.getDrawable();
-                }
-                if (layer instanceof GradientDrawable gradient) {
+                Drawable drawable =
+                        layer instanceof DrawableWrapper
+                                ? ((DrawableWrapper) layer).getDrawable()
+                                : layer;
+                if (drawable instanceof GradientDrawable gradient) {
                     gradient.setCornerRadii(mCornerRadii);
+                    if (layer instanceof FocusRingDrawable focusRingDrawable) {
+                        focusRingDrawable.updateFocusRingShapeAppearanceFromWrappedDrawable();
+                    }
                 }
             }
         }
