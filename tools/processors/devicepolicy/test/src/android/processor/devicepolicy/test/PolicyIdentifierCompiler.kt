@@ -25,16 +25,16 @@ import com.google.testing.compile.Compilation
 import com.google.testing.compile.CompilationSubject.assertThat
 import com.google.testing.compile.Compiler
 import com.google.testing.compile.JavaFileObjects
+import java.nio.file.Path
 import javax.tools.JavaFileObject
-import javax.tools.StandardLocation.SOURCE_OUTPUT
-import kotlin.jvm.optionals.getOrNull
+import kotlin.io.path.createTempFile
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.readText
 import kotlin.reflect.KClass
 
 // Helper class to test compilation of a PolicyIdentifier file.
 class PolicyIdentifierCompiler() {
 
-    private val compiler: Compiler =
-        Compiler.javac().withProcessors(DevicePolicyAnnotationProcessor())
     private val compilerWithoutProcessor: Compiler = Compiler.javac()
 
     // Compiles the given policies snippet, and returns the generated protobuf file
@@ -43,13 +43,13 @@ class PolicyIdentifierCompiler() {
 
     // Compiles the given java files, and returns the generated protobuf file
     fun compileExpectSuccess(vararg files: JavaFileObject): PolicyMetadataList {
-        val compilation: Compilation = compiler.compile(files.asList())
         assertThat(compilerWithoutProcessor.compile(files.asList())).succeeded()
+
+        val (compilation, textProto) = compileWithProcessor(files.asList())
         assertThat(compilation).succeeded()
 
-        val result = compilation.generatedProto()
-        checkNotNull(result)
-        return result
+        checkNotNull(textProto) { "Generated policies.textproto file is missing" }
+        return textProto.parseProto(PolicyMetadataList::class)
     }
 
     // Compiles the given policies snippet, and checks that the given error is reported.
@@ -69,8 +69,9 @@ class PolicyIdentifierCompiler() {
         vararg files: JavaFileObject,
         expectedErrors: List<String>,
     ): Compilation {
-        val compilation: Compilation = compiler.compile(files.asList())
         assertThat(compilerWithoutProcessor.compile(files.asList())).succeeded()
+
+        val (compilation, _) = compileWithProcessor(files.asList())
         assertThat(compilation).failed()
         expectedErrors.forEach { assertThat(compilation).hadErrorContaining(it) }
         return compilation
@@ -131,6 +132,25 @@ class PolicyIdentifierCompiler() {
                 .trimIndent(),
         )
 
+    // Compiles the given files using a compiler with the annotation processor, and returns both
+    // the compilation result and the content of the generated textproto file (or null).
+    private fun compileWithProcessor(inputFiles: List<JavaFileObject>): Pair<Compilation, String?> {
+        val textProtoFile = createTempFile("policies", ".textproto")
+        textProtoFile.toFile().deleteOnExit()
+        try {
+            val compiler =
+                Compiler.javac()
+                    .withProcessors(DevicePolicyAnnotationProcessor())
+                    .withOptions(
+                        "-Asoong.plugin_outputs.policies.textproto=${textProtoFile.toAbsolutePath()}"
+                    )
+            val compilation = compiler.compile(inputFiles)
+            return Pair(compilation, textProtoFile.readTextIfExists())
+        } finally {
+            textProtoFile.deleteIfExists()
+        }
+    }
+
     companion object {
 
         // Can be used by tests that do not care about the allowedDpcTypes field.
@@ -147,18 +167,15 @@ class PolicyIdentifierCompiler() {
                     deviceController = DISALLOWED)
         """
 
-        /** Build path for the output. */
-        private const val POLICIES_TEXTPROTO_LOCATION =
-            "android/processor/devicepolicy/policies.textproto"
-
         private fun <T : Message> CharSequence.parseProto(kClass: KClass<T>) =
             TextFormat.parse(this, kClass.java)
 
-        private fun Compilation.generatedProto(): PolicyMetadataList? {
-            return this.generatedFile(SOURCE_OUTPUT, POLICIES_TEXTPROTO_LOCATION)
-                .getOrNull()
-                ?.getCharContent(true)
-                ?.parseProto(PolicyMetadataList::class)
+        private fun Path.readTextIfExists(): String? {
+            val file = this.toFile()
+            if (!file.exists()) {
+                return null
+            }
+            return this.readText()
         }
     }
 }

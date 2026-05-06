@@ -19,15 +19,16 @@ package android.processor.devicepolicy
 import android.processor.devicepolicy.protos.PolicyMetadata
 import android.processor.devicepolicy.protos.PolicyMetadataList
 import com.google.protobuf.TextFormat
+import java.io.File
 import java.io.Writer
 import javax.annotation.processing.AbstractProcessor
 import javax.annotation.processing.FilerException
 import javax.annotation.processing.RoundEnvironment
+import javax.annotation.processing.SupportedOptions
 import javax.lang.model.SourceVersion
 import javax.lang.model.element.Element
 import javax.lang.model.element.TypeElement
 import javax.tools.Diagnostic
-import javax.tools.StandardLocation
 
 /**
  * PolicyProcessor processes all {@link PolicyDefinition} instances:
@@ -46,24 +47,23 @@ import javax.tools.StandardLocation
  *
  * Data is exported to `policies.textproto`.
  */
+@SupportedOptions("soong.plugin_outputs.policies.textproto")
 class DevicePolicyAnnotationProcessor : AbstractProcessor() {
+
+    private val outputFileName: String
+        get() =
+            processingEnv.options["soong.plugin_outputs.policies.textproto"] ?: "policies.textproto"
+
     override fun getSupportedSourceVersion(): SourceVersion = SourceVersion.latest()
 
     // Define what the annotation we care about are for compiler optimization
     override fun getSupportedAnnotationTypes() =
         LinkedHashSet<String>().apply {
-            add(EnumPolicyDefinition::class.java.name)
-            add(IntegerPolicyDefinition::class.java.name)
-            add(ListOfPackagePolicyDefinition::class.java.name)
-            add(ListOfStringPolicyDefinition::class.java.name)
-            add(LongPolicyDefinition::class.java.name)
-            add(PackagePolicyDefinition::class.java.name)
-            add(StringPolicyDefinition::class.java.name)
-
-            // Only processed to report errors.
-            add(PolicyDefinition::class.java.name)
-            add(AllowedDpcTypes::class.java.name)
-            add(AllowedRoles::class.java.name)
+            // Ensure this processor runs in every shard, otherwise the shards where it
+            // doesn't run get the warning
+            //      The following options were not recognized by any processor:
+            //        [soong.plugin_outputs.policies.textproto]'
+            add("*")
         }
 
     override fun process(
@@ -127,9 +127,14 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
     }
 
     fun writePolicies(policies: List<PolicyMetadata>) {
-        val policyMetadata = PolicyMetadataList.newBuilder().addAllPolicyMetadata(policies).build()
+        if (policies.size == 0) {
+            // The annotation processor runs twice and only once actually generates anything.
+            // Ensure the empty file does not overwrite the correct file.
+            return
+        }
 
-        val protoWriter = createResourceWriter("policies.textproto")
+        val policyMetadata = PolicyMetadataList.newBuilder().addAllPolicyMetadata(policies).build()
+        val protoWriter = createResourceWriter(outputFileName)
         try {
             TextFormat.printer().print(policyMetadata, protoWriter)
         } finally {
@@ -137,10 +142,11 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
         }
     }
 
-    fun createResourceWriter(name: String): Writer =
-        processingEnv.filer
-            .createResource(StandardLocation.SOURCE_OUTPUT, "android.processor.devicepolicy", name)
-            .openWriter()
+    fun createResourceWriter(name: String): Writer {
+        val file = File(name)
+        file.parentFile?.mkdirs()
+        return file.writer()
+    }
 
     private fun printError(element: Element, message: String) {
         processingEnv.messager.printMessage(Diagnostic.Kind.ERROR, message, element)
