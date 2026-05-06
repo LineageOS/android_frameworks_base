@@ -804,3 +804,21 @@ filegroup {
         "docs/docs-samples-redirect.html",
     ],
 }
+
+genrule {
+    name: "export_policies_textproto",
+    device_first_srcs: [":framework-minus-apex{.plugin_outputs_policies.textproto}"],
+    out: ["policies.textproto"],
+    // There is a`policies.textproto` file in every shard. All of them are zero sized except one.
+    // Concatenate them all to get the right result.
+    cmd: "cat $(locations :framework-minus-apex{.plugin_outputs_policies.textproto}) > $(out)",
+    dist: {
+        targets: [
+            "droidcore",
+            // This allows us to execute `m export_policies_textproto dist` in order
+            // to generate the textproto without running the entire `m dist` command.
+            "export_policies_textproto",
+        ],
+        dest: "policies.textproto",
+    },
+}
