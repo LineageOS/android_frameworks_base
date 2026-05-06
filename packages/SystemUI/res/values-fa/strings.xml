@@ -207,14 +207,11 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"انتخاب نمایشگر برای هم‌رسانی"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"هم‌رسانی صدا"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"هم‌رسانی پنجره برنامه"</string>
-    <!-- no translation found for screen_share_app_window_sharing_title_with_hint (1247855540622401923) -->
-    <skip />
+    <string name="screen_share_app_window_sharing_title_with_hint" msgid="1247855540622401923">"هم‌رسانی کردن پنجره برنامه با <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"هم‌رسانی کردن زبانه"</string>
-    <!-- no translation found for screen_share_tab_sharing_title_with_hint (2360537125593420651) -->
-    <skip />
+    <string name="screen_share_tab_sharing_title_with_hint" msgid="2360537125593420651">"هم‌رسانی کردن زبانه با <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"هم‌رسانی کل صفحه‌نمایش"</string>
-    <!-- no translation found for screen_share_entire_screen_sharing_title_with_hint (5299475821206029589) -->
-    <skip />
+    <string name="screen_share_entire_screen_sharing_title_with_hint" msgid="5299475821206029589">"هم‌رسانی کردن کل صفحه‌نمایش با <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"وقتی برنامه‌ای را هم‌رسانی می‌کنید، هر چیزی که در آن برنامه نمایش داده شود یا پخش شود برای <xliff:g id="APP_NAME">%1$s</xliff:g> قابل‌مشاهده خواهد بود. بنابراین درخصوص اطلاعات حساس احتیاط کنید."</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"وقتی زبانه‌ای را هم‌رسانی می‌کنید، هر آنچه در آن زبانه باشد برای <xliff:g id="APP_NAME">%1$s</xliff:g> قابل‌مشاهده است. پس درباره اطلاعات حساس دقت کنید."</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"وقتی کل صفحه‌نمایش را هم‌رسانی می‌کنید، هر چیزی که روی صفحه‌نمایش شما وجود داشته باشد برای <xliff:g id="APP_NAME">%1$s</xliff:g> قابل‌مشاهده خواهد بود. بنابراین درخصوص اطلاعات حساس احتیاط کنید."</string>
@@ -412,6 +409,12 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"دوربین درحال استفاده است"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"میکروفون درحال استفاده است"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"دوربین و میکروفون درحال استفاده‌اند"</string>
+    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
+    <skip />
+    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
+    <skip />
+    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
+    <skip />
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"داده تلفن همراه موقتاً متوقف شده است"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"داده موقتاً متوقف شده است"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"به حدمجاز داده‌ای که تنظیم کردید رسیده است. دیگر از داده تلفن همراه استفاده نمی‌کنید.\n\n درصورت ازسرگیری، ممکن است هزینه‌های مصرف داده اعمال شود."</string>
@@ -494,8 +497,7 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"صدای میکروفون به‌طور خودکار تنظیم خواهد شد"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"جلوه‌ها"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"روشنایی"</string>
-    <!-- no translation found for brightness_dialog_title (4825333776724111824) -->
-    <skip />
+    <string name="brightness_dialog_title" msgid="4825333776724111824">"کادر گفتگوی روشنایی"</string>
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"وارونگی رنگ"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"تصحیح رنگ"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"اندازه قلم"</string>
@@ -918,7 +920,8 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"بی‌صدا شد"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"لرزش"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"درحال پخش <xliff:g id="LABEL">%s</xliff:g> در"</string>
-    <string name="media_output_title_without_playing" msgid="3825663683169305013">"صدا کجا پخش خواهد شد:"</string>
+    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
+    <skip />
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"تماس برقرار است"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"تنظیم‌کننده واسط کاربری سیستم"</string>
     <string name="status_bar" msgid="4357390266055077437">"نوار وضعیت"</string>
@@ -1125,6 +1128,8 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"بستن پنجره فعلی"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"نمایش موقت/لغو نمایش موقت در میز کار"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"حرکت کردن بین میزهای کار"</string>
+    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
+    <skip />
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"ورودی"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"رفتن به زبان بعدی"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"رفتن به زبان قبلی"</string>
@@ -1191,6 +1196,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ویرایش"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"چیدمان"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"برای قرار دادن کاشی، تک‌ضرب بزنید"</string>
+    <!-- no translation found for tap_to_position_component (713673021513203550) -->
+    <skip />
     <string name="qs_edit_tiles" msgid="2105215324060865035">"ویرایش کردن کاشی‌ها"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"تغییر اندازه کاشی‌های «تنظیمات فوری»"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"تنظیمات"</string>

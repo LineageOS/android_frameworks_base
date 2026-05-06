@@ -409,6 +409,12 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"Користи се камера"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"Користи се микрофон"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"Користе се камера и микрофон"</string>
+    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
+    <skip />
+    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
+    <skip />
+    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
+    <skip />
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"Мобилни подаци су паузирани"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Подаци су паузирани"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Достигли се ограничење за податке које сте подесили. Више не користите мобилне податке.\n\nАко наставите, можда ће важити тарифе за потрошњу података."</string>
@@ -844,8 +850,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"онемогућите"</string>
     <string name="sound_settings" msgid="8874581353127418308">"Звук и вибрирање"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"Подешавања"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"Подешавања јачине звука"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"Титл уживо"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"Звук је смањен на безбедну јачину"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"Звук у слушалицама је био гласан дуже него што се препоручује"</string>
@@ -914,7 +919,8 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"звук је искључен"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"вибрација"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g> се пушта на"</string>
-    <string name="media_output_title_without_playing" msgid="3825663683169305013">"Звук се пушта на"</string>
+    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
+    <skip />
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Позив на уређају"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Тјунер за кориснички интерфејс система"</string>
     <string name="status_bar" msgid="4357390266055077437">"Статусна трака"</string>
@@ -986,10 +992,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Готово"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Примени"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Искључи"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"Телефон"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"Подешавања за <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Нечујно"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Подразумевано"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Аутоматска"</string>
@@ -1121,6 +1125,8 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"Затвори актуелни прозор"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"Прикажи/сакриј рачунар"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Пређи са једне радне површине на другу"</string>
+    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
+    <skip />
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Унос"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Пређи на следећи језик"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Пређи на претходни језик"</string>
@@ -1187,6 +1193,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Измени"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Распоред"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Додирните да бисте поставили плочицу"</string>
+    <!-- no translation found for tap_to_position_component (713673021513203550) -->
+    <skip />
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Измените плочице"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Промени величину плочица Брзих подешавања"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Подешавања"</string>

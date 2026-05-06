@@ -207,14 +207,11 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"เลือกจอแสดงผลที่จะแชร์"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"แชร์เสียง"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"แชร์หน้าต่างแอป"</string>
-    <!-- no translation found for screen_share_app_window_sharing_title_with_hint (1247855540622401923) -->
-    <skip />
+    <string name="screen_share_app_window_sharing_title_with_hint" msgid="1247855540622401923">"แชร์หน้าต่างแอปกับ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"แชร์แท็บ"</string>
-    <!-- no translation found for screen_share_tab_sharing_title_with_hint (2360537125593420651) -->
-    <skip />
+    <string name="screen_share_tab_sharing_title_with_hint" msgid="2360537125593420651">"แชร์แท็บกับ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"แชร์ทั้งหน้าจอ"</string>
-    <!-- no translation found for screen_share_entire_screen_sharing_title_with_hint (5299475821206029589) -->
-    <skip />
+    <string name="screen_share_entire_screen_sharing_title_with_hint" msgid="5299475821206029589">"แชร์ทั้งหน้าจอกับ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"เมื่อแชร์แอป <xliff:g id="APP_NAME">%1$s</xliff:g> จะมองเห็นทุกสิ่งที่แสดงหรือเล่นอยู่ในแอปดังกล่าว ดังนั้นโปรดระมัดระวังข้อมูลที่ละเอียดอ่อน"</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"เมื่อแชร์แท็บ <xliff:g id="APP_NAME">%1$s</xliff:g> จะมองเห็นทุกสิ่งที่อยู่ภายในแท็บ ดังนั้นโปรดระมัดระวังข้อมูลที่ละเอียดอ่อน"</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"เมื่อแชร์ทั้งหน้าจอ <xliff:g id="APP_NAME">%1$s</xliff:g> จะมองเห็นทุกสิ่งที่อยู่บนหน้าจอ ดังนั้นโปรดระมัดระวังข้อมูลที่ละเอียดอ่อน"</string>
@@ -412,6 +409,12 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"ใช้กล้องอยู่"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"ใช้ไมโครโฟนอยู่"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"ใช้กล้องและไมโครโฟนอยู่"</string>
+    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
+    <skip />
+    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
+    <skip />
+    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
+    <skip />
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"หยุดการใช้อินเทอร์เน็ตมือถือชั่วคราว"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"หยุดการใช้ข้อมูลชั่วคราวแล้ว"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"คุณใช้อินเทอร์เน็ตถึงปริมาณที่กำหนดไว้แล้ว คุณไม่ได้ใช้อินเทอร์เน็ตมือถือแล้วในขณะนี้\n\nหากใช้ต่อ อาจมีการเรียกเก็บค่าบริการอินเทอร์เน็ต"</string>
@@ -494,8 +497,7 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"ระบบจะปรับระดับเสียงไมค์โดยอัตโนมัติ"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"เอฟเฟกต์"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"ความสว่าง"</string>
-    <!-- no translation found for brightness_dialog_title (4825333776724111824) -->
-    <skip />
+    <string name="brightness_dialog_title" msgid="4825333776724111824">"กล่องโต้ตอบความสว่าง"</string>
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"การกลับสี"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"การแก้สี"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"ขนาดแบบอักษร"</string>
@@ -848,8 +850,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"ปิดใช้"</string>
     <string name="sound_settings" msgid="8874581353127418308">"เสียงและการสั่น"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"การตั้งค่า"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"การตั้งค่าระดับเสียง"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"คำบรรยายสด"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"ลดเสียงให้อยู่ในระดับที่ปลอดภัยยิ่งขึ้น"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"เสียงของหูฟังอยู่ในระดับที่ดังเป็นระยะเวลานานกว่าที่แนะนำ"</string>
@@ -918,7 +919,8 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"ปิดเสียงอยู่"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"สั่น"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"กำลังเล่น <xliff:g id="LABEL">%s</xliff:g> ใน"</string>
-    <string name="media_output_title_without_playing" msgid="3825663683169305013">"เสียงจะเล่นต่อใน"</string>
+    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
+    <skip />
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"กำลังโทรติดต่อ"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"ตัวรับสัญญาณ UI ระบบ"</string>
     <string name="status_bar" msgid="4357390266055077437">"แถบสถานะ"</string>
@@ -990,10 +992,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"เสร็จสิ้น"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"ใช้"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"ปิดการแจ้งเตือน"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"โทรศัพท์"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"การตั้งค่า<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"ปิดเสียง"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"ค่าเริ่มต้น"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"อัตโนมัติ"</string>
@@ -1125,6 +1125,8 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"ปิดหน้าต่างปัจจุบัน"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"ดู/ซ่อนเดสก์ท็อป"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"ย้ายไปมาระหว่างเดสก์ท็อป"</string>
+    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
+    <skip />
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"อินพุต"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"เปลี่ยนเป็นภาษาถัดไป"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"เปลี่ยนเป็นภาษาก่อนหน้า"</string>
@@ -1191,6 +1193,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"แก้ไข"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"เลย์เอาต์"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"แตะเพื่อกำหนดตำแหน่งการ์ด"</string>
+    <!-- no translation found for tap_to_position_component (713673021513203550) -->
+    <skip />
     <string name="qs_edit_tiles" msgid="2105215324060865035">"แก้ไขการ์ด"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"ปรับขนาดการ์ดการตั้งค่าด่วน"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"การตั้งค่า"</string>
