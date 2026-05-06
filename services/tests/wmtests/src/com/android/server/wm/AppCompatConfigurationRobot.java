@@ -64,6 +64,11 @@ class AppCompatConfigurationRobot {
                 .isCameraCompatSimReqOrientationTreatmentEnabled();
     }
 
+    void enableCameraCompatSimReqOrientationHeuristic(boolean enabled) {
+        doReturn(enabled).when(mAppCompatConfiguration)
+                .isCameraCompatSimReqOrientationHeuristicEnabled();
+    }
+
     void enableCameraCompatLandscapeToPortraitTreatment(boolean enabled) {
         doReturn(enabled).when(mAppCompatConfiguration)
                 .isCameraCompatLandscapeTreatmentEnabled();

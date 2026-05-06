@@ -6794,6 +6794,10 @@
          orientation. -->
     <bool name="config_isCameraCompatSimulateRequestedOrientationTreatmentEnabled">true</bool>
 
+    <!-- Whether camera compat treatment which simulates requested orientation heuristic
+         for fixed-orientation apps when using camera is enabled. -->
+    <bool name="config_isCameraCompatSimulateRequestedOrientationHeuristicEnabled">true</bool>
+
     <!-- Whether camera compat treatment which simulates app's requested orientation is enabled for
          landscape cameras. The purpose of the treatment is to mitigate issues caused by apps
          hardcoding portrait camera sensor. The treatment includes letterboxing fixed orientation

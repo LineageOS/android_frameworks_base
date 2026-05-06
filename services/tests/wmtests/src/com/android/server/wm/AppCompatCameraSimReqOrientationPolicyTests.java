@@ -373,6 +373,18 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
     }
 
     @Test
+    public void testIsCameraCompatTreatmentActive_heuristicDisabled_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.configureActivity(SCREEN_ORIENTATION_PORTRAIT);
+            robot.applyOnConf(c -> c.enableCameraCompatSimReqOrientationHeuristic(false));
+
+            robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
+
+            robot.checkIsCameraCompatTreatmentActiveForTopActivity(false);
+        });
+    }
+
+    @Test
     public void testGetCameraCompatAspectRatio_activityNotInCameraCompat_returnsDefaultAspRatio() {
         runTestScenario((robot) -> {
             robot.configureActivity(SCREEN_ORIENTATION_FULL_USER);
@@ -848,6 +860,7 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
                 c.enableCameraCompatRefresh(true);
                 c.enableCameraCompatRefreshCycleThroughStop(true);
                 c.enableCameraCompatSplitScreenAspectRatio(false);
+                c.enableCameraCompatSimReqOrientationHeuristic(true);
             });
         }
 
