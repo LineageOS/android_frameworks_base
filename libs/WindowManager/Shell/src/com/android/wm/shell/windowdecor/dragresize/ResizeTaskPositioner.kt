@@ -220,6 +220,13 @@ class ResizeTaskPositioner(
             }
         }
 
+        windowDecoration.commitTaskCornerRadius(
+            session.transaction,
+            displayId = displayId,
+            taskBounds = session.repositionTaskBounds,
+        )
+        session.transaction.apply()
+
         onDragPositioningResult.set(session.repositionTaskBounds, violatingSizeConstraints)
         return onDragPositioningResult
     }

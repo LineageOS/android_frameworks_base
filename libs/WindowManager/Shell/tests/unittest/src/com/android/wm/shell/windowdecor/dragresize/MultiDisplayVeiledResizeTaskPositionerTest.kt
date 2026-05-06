@@ -1027,6 +1027,28 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun testOnDragPositioningMove_callsCommitTaskCornerRadius() = runOnUiThread {
+        taskPositioner.onDragPositioningStart(
+            CTRL_TYPE_RIGHT,
+            DISPLAY_ID_0,
+            STARTING_BOUNDS.right.toFloat(),
+            STARTING_BOUNDS.top.toFloat(),
+            INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        taskPositioner.onDragPositioningMove(
+            DISPLAY_ID_1,
+            STARTING_BOUNDS.right.toFloat() + 10,
+            STARTING_BOUNDS.top.toFloat(),
+        )
+
+        val expectedBounds = Rect(STARTING_BOUNDS.left, STARTING_BOUNDS.top, 210, 200)
+        verify(mockWindowDecoration)
+            .commitTaskCornerRadius(any(), eq(DISPLAY_ID_1), eq(expectedBounds), eq(null))
+    }
+
+    @Test
     fun testStartAnimation_updatesLeash() = runOnUiThread {
         val changeMock = mock<TransitionInfo.Change>()
         val nonTaskChangeMock = mock<TransitionInfo.Change>()

@@ -20,6 +20,7 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.os.IBinder
 import android.view.Surface
+import android.view.SurfaceControl
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -58,6 +59,8 @@ import com.android.wm.shell.windowdecor.WindowDecorationWrapper
  * @param resizeEventListeners The list of [DragPositioningCallbackUtility.DragEventListener]s to be
  *   notified of resize-related events. These listeners are managed by the TaskPositioner and passed
  *   to the TaskResizer via the session.
+ * @param transaction The [SurfaceControl.Transaction] used during position moves. The owner of this
+ *   session is responsible to apply it at the end of each position move.
  */
 data class DragSession(
     val windowDecoration: WindowDecorationWrapper,
@@ -77,4 +80,5 @@ data class DragSession(
     val resizeTrigger: ResizeTrigger = ResizeTrigger.UNKNOWN_RESIZE_TRIGGER,
     val inputMethod: InputMethod = InputMethod.UNKNOWN_INPUT_METHOD,
     val resizeEventListeners: List<DragPositioningCallbackUtility.DragEventListener> = emptyList(),
+    val transaction: SurfaceControl.Transaction = SurfaceControl.Transaction(),
 )

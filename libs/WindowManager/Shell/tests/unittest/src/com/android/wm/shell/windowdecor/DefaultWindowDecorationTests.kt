@@ -28,6 +28,7 @@ import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.InsetsState
+import android.view.SurfaceControl
 import android.view.WindowInsets.Type.statusBars
 import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
@@ -68,7 +69,9 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /**
@@ -381,6 +384,125 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         )
         assertNotNull(holder?.propertyValuesHolder)
         assertNotNull(holder?.propertyUpdater)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_maximizedBounds_setsZeroRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        task.isResizeable = true
+        val freeformRadius =
+            context.resources
+                .getDimensionPixelSize(
+                    com.android.wm.shell.shared.R.dimen
+                        .desktop_windowing_freeform_rounded_corner_radius
+                )
+                .toFloat()
+
+        // Task bounds match stable bounds -> maximized -> zero radius
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            displayId = task.displayId,
+            taskBounds = stableBounds,
+            cornerRadius = null,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(0f))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_maximizedBoundsOfAnotherDisplay_setsZeroRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        val anotherDisplayId = task.displayId + 1
+        whenever(mockDisplayController.getDisplayLayout(anotherDisplayId)).thenReturn(displayLayout)
+        task.isResizeable = true
+        val freeformRadius =
+            context.resources
+                .getDimensionPixelSize(
+                    com.android.wm.shell.shared.R.dimen
+                        .desktop_windowing_freeform_rounded_corner_radius
+                )
+                .toFloat()
+
+        // Task bounds match stable bounds of a different display -> maximized -> zero radius
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            displayId = anotherDisplayId,
+            taskBounds = stableBounds,
+            cornerRadius = null,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(0f))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_freeformBounds_setsDefaultRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        task.isResizeable = true
+        val freeformRadius =
+            context.resources
+                .getDimensionPixelSize(
+                    com.android.wm.shell.shared.R.dimen
+                        .desktop_windowing_freeform_rounded_corner_radius
+                )
+                .toFloat()
+
+        // Task bounds smaller than stable bounds -> not maximized -> default radius
+        val freeformBounds = Rect(100, 100, 900, 900)
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            displayId = task.displayId,
+            taskBounds = freeformBounds,
+            cornerRadius = null,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(freeformRadius))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_nullDisplayIdAndBoundsWithRadius_setsGivenRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val customRadius = 15f
+
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            displayId = null,
+            taskBounds = null,
+            cornerRadius = customRadius,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(customRadius))
     }
 
     private fun setUpWindowDecoration(
