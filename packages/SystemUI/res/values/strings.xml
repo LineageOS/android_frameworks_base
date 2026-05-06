@@ -3168,6 +3168,9 @@
     <!-- Label for tab of customize QS used to reorder tiles [CHAR LIMIT=60] -->
     <string name="qs_edit_layout_tab">Layout</string>
 
+    <!-- Label for media player in edit mode layout tab [CHAR LIMIT=60] -->
+    <string name="qs_layout_media_player">Media player</string>
+
     <!-- Label for placing tiles in edit mode for QS [CHAR LIMIT=60] -->
     <string name="tap_to_position_tile">Tap to position tile</string>
 

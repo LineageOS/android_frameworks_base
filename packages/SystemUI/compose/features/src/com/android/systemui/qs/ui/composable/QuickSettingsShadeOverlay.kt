@@ -22,6 +22,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
@@ -36,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -61,6 +62,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onLayoutRectChanged
@@ -609,13 +611,16 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
         sliders = sliders,
         tiles = {
             if (limitTilesGridHeight) {
+                val scrollState = rememberScrollState()
+
+                FadingHorizontalDivider(visible = scrollState.canScrollBackward)
+
                 // Important: Only one vertical scroll should be applied at once.
                 // We apply it to the grid when its height is limited, otherwise we
                 // apply it to the quick settings container.
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                    tiles()
-                }
-                HorizontalDivider(thickness = 1.dp)
+                Column(Modifier.weight(1f, fill = false).verticalScroll(scrollState)) { tiles() }
+
+                FadingHorizontalDivider(visible = scrollState.canScrollForward)
             } else {
                 tiles()
             }
@@ -660,6 +665,30 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
 
         VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
     }
+}
+
+@Composable
+private fun FadingHorizontalDivider(visible: Boolean, modifier: Modifier = Modifier) {
+    // Keep the divider composed to avoid the grid jumping up and down by 1.dp
+    val alpha by animateFloatAsState(if (visible) 1f else 0f)
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .graphicsLayer { this.alpha = alpha }
+                .background(
+                    brush =
+                        Brush.horizontalGradient(
+                            colors =
+                                listOf(
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.outlineVariant,
+                                    Color.Transparent,
+                                )
+                        )
+                )
+    )
 }
 
 object QuickSettingsShade {

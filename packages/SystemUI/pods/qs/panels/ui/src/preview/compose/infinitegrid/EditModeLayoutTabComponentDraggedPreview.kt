@@ -21,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Brightness
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Media
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.TilesGrid
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModelImpl
 
 @Composable
@@ -33,7 +36,11 @@ private fun EditLayoutTabComponentDraggedPreview() {
 }
 
 @Composable
-fun EditLayoutTabComponentDraggedScreen() {
+fun EditLayoutTabComponentDraggedScreen(
+    brightness: @Composable () -> Unit = { Brightness() },
+    tilesGrid: @Composable () -> Unit = { TilesGrid() },
+    media: @Composable () -> Unit = { Media() },
+) {
     // Drag brightness down over the tiles, they should swap places
     val viewmodel = remember {
         EditModeLayoutTabViewModelImpl(fakeShadeComponentsViewModelFactory, false).apply {
@@ -41,5 +48,5 @@ fun EditLayoutTabComponentDraggedScreen() {
             onDrag(300, 0)
         }
     }
-    EditLayoutTabScreen(viewmodel)
+    EditLayoutTabScreen(viewmodel, brightness, tilesGrid, media)
 }

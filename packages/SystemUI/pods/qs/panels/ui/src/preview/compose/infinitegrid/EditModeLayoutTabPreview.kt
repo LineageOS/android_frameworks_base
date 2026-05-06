@@ -47,12 +47,15 @@ private fun EditLayoutTabPreview() {
 fun EditLayoutTabScreen(
     viewModel: EditModeLayoutTabViewModelImpl = remember {
         EditModeLayoutTabViewModelImpl(fakeShadeComponentsViewModelFactory, isDualShade = false)
-    }
+    },
+    brightness: @Composable () -> Unit = { Brightness() },
+    tilesGrid: @Composable () -> Unit = { TilesGrid() },
+    media: @Composable () -> Unit = { Media() },
 ) {
     val composer = remember { EditModeLayoutTabImpl() }
     Box {
-        composer.Content(viewModel, { Brightness() }, { TilesGrid() }, { Media() }, Modifier)
-        composer.DragShadow(viewModel, { Brightness() }, { TilesGrid() }, { Media() }, Modifier)
+        composer.Content(viewModel, brightness, tilesGrid, media, Modifier)
+        composer.DragShadow(viewModel, brightness, tilesGrid, media, Modifier)
     }
 }
 
