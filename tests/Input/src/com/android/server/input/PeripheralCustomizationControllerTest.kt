@@ -40,8 +40,10 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.junit.MockitoJUnitRunner
+import org.mockito.kotlin.verifyNoInteractions
 
 /** Build/Install/Run: atest PeripheralCustomizationControllerTest */
 @Presubmit
@@ -55,6 +57,7 @@ class PeripheralCustomizationControllerTest {
         private const val UNKNOWN_VENDOR_ID = 0x9999
         private const val UNKNOWN_PRODUCT_ID = 0x9999
         private const val USER_ID = 10
+        private const val SECOND_USER_ID = 20
     }
 
     @get:Rule val mContext = TestableContext(ApplicationProvider.getApplicationContext())
@@ -303,5 +306,96 @@ class PeripheralCustomizationControllerTest {
         )
         val identifier = mInputDevice1.identifier
         verify(mInputDeviceRemapper).clearAllKeyRemappings(eq(USER_ID), eq(identifier))
+    }
+
+    @Test
+    fun testAddPeripheralCustomization_backgroundUser_failsSilently() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            SECOND_USER_ID,
+            PeripheralCustomizationData(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                action,
+            ),
+        )
+
+        verifyNoInteractions(mInputDeviceRemapper)
+    }
+
+    @Test
+    fun testRemovePeripheralCustomization_backgroundUser_failsSilently() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
+        // Ensure there is at least one customization for the device.
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            PeripheralCustomizationData(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                action,
+            ),
+        )
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .remapKey(
+                eq(USER_ID),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F1),
+                eq(KeyEvent.KEYCODE_VOLUME_MUTE),
+            )
+
+        mPeripheralCustomizationController.removePeripheralCustomization(
+            SECOND_USER_ID,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+            trigger.getAidlTrigger(),
+        )
+
+        verifyNoMoreInteractions(mInputDeviceRemapper)
+    }
+
+    @Test
+    fun testRemoveAllPeripheralCustomizations_backgroundUser_failsSilently() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger =
+            CustomizationTrigger.createTriggerForKey(CustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
+        // Ensure there is at least one customization for the device.
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            PeripheralCustomizationData(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                action,
+            ),
+        )
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .remapKey(
+                eq(USER_ID),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F1),
+                eq(KeyEvent.KEYCODE_VOLUME_MUTE),
+            )
+
+        mPeripheralCustomizationController.removeAllPeripheralCustomizations(
+            SECOND_USER_ID,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+        )
+
+        verifyNoMoreInteractions(mInputDeviceRemapper)
     }
 }
