@@ -544,4 +544,78 @@ public class ContentCaptureSingleBufferMemoryManagerTest {
         Assert.assertThrows(IllegalArgumentException.class, () ->
                 new ContentCaptureSingleBufferMemoryManager(mBuffer, 7, TEST_NODE_SIZE));
     }
+
+    @Test
+    public void testNodeFreeDoesNotCoalesce() {
+        // Exhaust the 100 preallocated nodes
+        List<Integer> preallocated = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            preallocated.add(mManager.allocateNode());
+        }
+
+        // Allocate node 101 and 102 (these will be general allocations, adjacent)
+        int node101 = mManager.allocateNode();
+        int node102 = mManager.allocateNode();
+        // Allocate a string to block the top of the arena from shrinking
+        int blockerString = mManager.allocateString(100);
+
+        assertThat(node101).isNotEqualTo(0);
+        assertThat(node102).isGreaterThan(node101);
+        assertThat(blockerString).isGreaterThan(node102);
+
+        // Free node 101 and node 102.
+        // Since node coalescing is disabled, they should NOT coalesce.
+        mManager.free(node101);
+        mManager.free(node102);
+
+        // Verify that they are recycled to mNodeFreeList (they should be reused for nodes)
+        // Attempt to allocate a string of size 100 (requires 112 bytes).
+        // If they had coalesced, the merged block (144 bytes) could fit this string.
+        // If they did not coalesce, they are separate 72-byte blocks and cannot fit it.
+        int newString = mManager.allocateString(100);
+        // It must be allocated above blockerString, not reusing the node blocks
+        assertThat(newString).isGreaterThan(blockerString);
+
+        // Verify that allocating nodes will reuse node 102 and node 101
+        int reusedNode1 = mManager.allocateNode();
+        int reusedNode2 = mManager.allocateNode();
+        // mNodeFreeList is LIFO or random depending on implementation, but they must be one of the
+        // freed ones
+        assertThat(reusedNode1 == node102 || reusedNode1 == node101).isTrue();
+        assertThat(reusedNode2 == node102 || reusedNode2 == node101).isTrue();
+        assertThat(reusedNode1).isNotEqualTo(reusedNode2);
+
+        verifyIntegrity(mBuffer);
+    }
+
+    @Test
+    public void testArenaShrinkingWithIsolatedNodes() {
+        // Exhaust the 100 preallocated nodes
+        List<Integer> preallocated = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            preallocated.add(mManager.allocateNode());
+        }
+
+        int node101 = mManager.allocateNode();
+        int node102 = mManager.allocateNode();
+        int blockerString = mManager.allocateString(100);
+
+        int arenaTopWithBlocker = mManager.getArenaTop();
+
+        // Free blockerString -> mArenaTop shrinks to node102
+        mManager.free(blockerString);
+
+        // Free node 101 -> not at the top, goes to mNodeFreeList
+        mManager.free(node101);
+
+        // Free node 102 -> at the top! Should shrink mArenaTop, and recursively shrink node 101
+        mManager.free(node102);
+
+        // Verify that mArenaTop has rolled back to the level before node 101
+        int expectedArenaTop = node101
+                - ContentCaptureSingleBufferMemoryManager.BLOCK_HEADER_SIZE_BYTES;
+        assertThat(mManager.getArenaTop()).isEqualTo(expectedArenaTop);
+
+        verifyIntegrity(mBuffer);
+    }
 }
