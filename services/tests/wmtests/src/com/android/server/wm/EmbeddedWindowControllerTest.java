@@ -39,6 +39,7 @@ public final class EmbeddedWindowControllerTest extends WindowTestsBase {
     @Test
     public void testWindowContainerRemoved_clearsAttachedToWindowContainer() {
         final Task task = createTask(mDefaultDisplay);
+        final ActivityRecord activity = createActivityRecord(mDefaultDisplay);
         final IBinder clientToken = mock(IBinder.class);
         final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
                 new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
@@ -46,12 +47,16 @@ public final class EmbeddedWindowControllerTest extends WindowTestsBase {
                         "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
                         mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
                         "inputHandleName", true /* isFocusable */);
-        embeddedWindow.setAttachedToWindowContainer(task.getOrCreateRemoteToken().toWindowContainerToken());
+        embeddedWindow.setAttachedToWindowContainer(
+                task.getOrCreateRemoteToken().toWindowContainerToken());
         assertEquals(task, embeddedWindow.getAttachedToTask());
 
         mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
-        task.removeImmediately();
 
+        activity.removeImmediately();
+        assertEquals(embeddedWindow.getAttachedToTask(), task);
+
+        task.removeImmediately();
         assertNull(embeddedWindow.getAttachedToTask());
     }
 }
