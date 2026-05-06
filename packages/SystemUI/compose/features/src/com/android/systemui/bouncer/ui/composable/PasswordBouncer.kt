@@ -98,7 +98,7 @@ internal fun ContentScope.PasswordBouncer(
     val isImeSwitcherButtonVisible by
         viewModel.isImeSwitcherButtonVisible.collectAsStateWithLifecycle()
     val isPasswordRevealed by viewModel.isPasswordRevealed.collectAsStateWithLifecycle()
-    val selectedUserId by viewModel.selectedUserId.collectAsStateWithLifecycle()
+    val selectedUserId: Int = viewModel.selectedUserId
 
     DisposableEffect(Unit) { onDispose { viewModel.resetTextFieldFocus() } }
 
