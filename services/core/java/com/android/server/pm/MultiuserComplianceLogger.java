@@ -40,6 +40,7 @@ import android.util.IndentingPrintWriter;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
 import com.android.server.utils.Slogf;
 
@@ -199,6 +200,11 @@ final class MultiuserComplianceLogger extends Binder {
         }
     }
 
+    MultiuserComplianceLogger(Context context) {
+        this(context, BackgroundThread.getHandler(), new Injector() {});
+    }
+
+    @VisibleForTesting
     MultiuserComplianceLogger(Context context, Handler handler, Injector injector) {
         mContext = context;
         mHandler = handler;
