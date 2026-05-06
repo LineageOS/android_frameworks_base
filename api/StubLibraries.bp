@@ -1328,6 +1328,7 @@ droidstubs {
         "metalava-manual",
     ],
     flags: priv_apps,
+    api_surface: "system",
 
     // Use the compatibility check properties to supply the previously released API to which
     // flagged APIs can be reverted but disable the compatibility check as it is not required.
