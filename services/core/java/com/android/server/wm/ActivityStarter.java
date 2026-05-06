@@ -686,11 +686,10 @@ class ActivityStarter {
                                             UserHandle.getUserId(activityInfo.getUid()),
                                             activityInfo.requireContentUriPermissionFromCaller,
                                             /* requestHashCode */ this.hashCode());
-                            // Only both calling UID and creator UID has permission to grant uri,
-                            // then we grant uri permission to intentGrants. Otherwise, we clear
-                            // intentGrants.
-                            if (intentGrants == null || creatorIntentGrants == null) {
-                                intentGrants = null;
+                            if (intentGrants == null) {
+                                intentGrants = creatorIntentGrants;
+                            } else {
+                                intentGrants.merge(creatorIntentGrants);
                             }
                         } catch (SecurityException securityException) {
                             logAndThrowExceptionForIntentRedirect(supervisor.mService.mContext,
@@ -711,11 +710,10 @@ class ActivityStarter {
                                             activityInfo.applicationInfo.packageName,
                                             UserHandle.getUserId(
                                                     activityInfo.getUid()));
-                            // Only both calling UID and creator UID has permission to grant uri,
-                            // then we grant uri permission to intentGrants. Otherwise, we clear
-                            // intentGrants.
-                            if (intentGrants == null || creatorIntentGrants == null) {
-                                intentGrants = null;
+                            if (intentGrants == null) {
+                                intentGrants = creatorIntentGrants;
+                            } else {
+                                intentGrants.merge(creatorIntentGrants);
                             }
                         } catch (SecurityException securityException) {
                             logAndThrowExceptionForIntentRedirect(supervisor.mService.mContext,
