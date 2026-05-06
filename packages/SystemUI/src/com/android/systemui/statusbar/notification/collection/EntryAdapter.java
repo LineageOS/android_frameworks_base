@@ -167,6 +167,8 @@ public interface EntryAdapter {
 
     boolean isBlockable();
 
+    boolean isEligibleForAnimatedBackground();
+
     boolean canDragAndDrop();
 
     boolean isBubble();

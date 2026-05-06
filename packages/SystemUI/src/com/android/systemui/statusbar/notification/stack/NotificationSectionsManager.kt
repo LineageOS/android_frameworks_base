@@ -65,12 +65,11 @@ internal constructor(
     @HighlightsHeader private val highlightsHeaderController: SectionHeaderController,
 ) : SectionProvider {
 
-    private val groupingDisabledBuckets =
-        buildSet<Int> {
-            if (android.app.Flags.richOngoingImprovements()) {
-                add(BUCKET_FOREGROUND_SERVICE)
-            }
+    private val roundedClusterDisabledBuckets = buildSet {
+        if (android.app.Flags.richOngoingImprovements()) {
+            add(BUCKET_FOREGROUND_SERVICE)
         }
+    }
     private val configurationListener =
         object : ConfigurationController.ConfigurationListener {
             override fun onLocaleListChanged() {
@@ -141,8 +140,8 @@ internal constructor(
         }
     }
 
-    override fun isGroupingDisabled(view: View): Boolean {
-        return getBucket(view) in groupingDisabledBuckets
+    override fun areRoundedClustersEnabled(view: View): Boolean {
+        return getBucket(view) !in roundedClusterDisabledBuckets
     }
 
     override fun beginsSection(view: View, previous: View?): Boolean =
@@ -270,10 +269,10 @@ internal constructor(
             for ((index, child) in children.withIndex()) {
                 if (child is ExpandableNotificationRow) {
                     if (android.app.Flags.richOngoingImprovements()) {
-                        if (isGroupingDisabled(child)) {
-                            child.requestRoundness(1f, 1f, GROUPING_DISABLED_SECTION)
+                        if (areRoundedClustersEnabled(child)) {
+                            child.requestRoundness(0f, 0f, ROUNDED_CLUSTERS_ENABLED_SECTION)
                         } else {
-                            child.requestRoundness(0f, 0f, GROUPING_DISABLED_SECTION)
+                            child.requestRoundness(1f, 1f, ROUNDED_CLUSTERS_ENABLED_SECTION)
                         }
                     }
                     if (NmContextualDisplayLaunch.isEnabled) {
@@ -335,7 +334,7 @@ internal constructor(
     @VisibleForTesting
     fun hasIntrinsicTopRoundness(view: ExpandableView): Boolean {
         return view.getTopRoundnessSources().contains(BUNDLE) ||
-            view.getTopRoundnessSources().contains(GROUPING_DISABLED_SECTION)
+            view.getTopRoundnessSources().contains(ROUNDED_CLUSTERS_ENABLED_SECTION)
     }
 
     fun isInSameSection(
@@ -352,7 +351,7 @@ internal constructor(
     @VisibleForTesting
     fun hasIntrinsicBottomRoundness(view: ExpandableView): Boolean {
         return view.getBottomRoundnessSources().contains(BUNDLE) ||
-            view.getBottomRoundnessSources().contains(GROUPING_DISABLED_SECTION)
+            view.getBottomRoundnessSources().contains(ROUNDED_CLUSTERS_ENABLED_SECTION)
     }
 
     private fun logSections(sections: List<NotificationSection>) {
@@ -407,7 +406,8 @@ internal constructor(
         private const val TAG = "NotifSectionsManager"
         private const val DEBUG = false
         val SECTION = SourceType.from("Section")
-        val GROUPING_DISABLED_SECTION = SourceType.from("Grouping Disabled Section")
+        @JvmStatic
+        val ROUNDED_CLUSTERS_ENABLED_SECTION = SourceType.from("Rounded Clusters Enabled Section")
         val BUNDLE = SourceType.from("Bundle")
         val PREVIOUS: SourceType = from("Previous view bottom rounded")
         val FOLLOWING: SourceType = from("Following view top rounded")

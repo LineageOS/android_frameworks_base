@@ -160,6 +160,10 @@ class NotificationEntryAdapter(
         return entry.isBlockable
     }
 
+    override fun isEligibleForAnimatedBackground(): Boolean {
+        return entry.isEligibleForAnimatedBackground
+    }
+
     override fun canDragAndDrop(): Boolean {
         val canBubble: Boolean = entry.canBubble()
         val notif = entry.sbn.notification

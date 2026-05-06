@@ -64,7 +64,7 @@ public class StackScrollAlgorithm {
     private float mBundleGapHeight;
     private float mBundleExpandedGapHeight;
     private float mGapHeight;
-    private float mGroupingDisabledSectionGapHeight;
+    private float mRoundedClustersDisabledSectionGapHeight;
     private float mGapHeightOnLockscreen;
     private int mCollapsedSize;
     private boolean mEnableNotificationClipping;
@@ -122,8 +122,8 @@ public class StackScrollAlgorithm {
                 R.dimen.bundle_divider_height);
         mBundleExpandedGapHeight = res.getDimensionPixelSize(
                 R.dimen.bundle_expanded_divider_height);
-        mGroupingDisabledSectionGapHeight = res.getDimensionPixelSize(
-                R.dimen.grouping_disabled_section_gap_height);
+        mRoundedClustersDisabledSectionGapHeight = res.getDimensionPixelSize(
+                R.dimen.rounded_clusters_disabled_section_gap_height);
         // TODO(b/488459485): make sidePaddings response to shadeMode if needed
         mNotificationScrimPadding =
                 res.getDimensionPixelSize(R.dimen.notification_side_paddings_single);
@@ -820,8 +820,10 @@ public class StackScrollAlgorithm {
             }
 
         } else if (childNeedsGapHeight(sectionProvider, visibleIndex, child, previousChild)) {
-            return getGapForLocation(fractionToShade, onKeyguard,
-                    sectionProvider.isGroupingDisabled(child));
+            return getGapForLocation(
+                    fractionToShade,
+                    onKeyguard,
+                    sectionProvider.areRoundedClustersEnabled(child));
         } else {
             return 0;
         }
@@ -845,11 +847,16 @@ public class StackScrollAlgorithm {
     }
 
     @VisibleForTesting
-    float getGapForLocation(float fractionToShade, boolean onKeyguard, boolean isGroupingDisabled) {
+    float getGapForLocation(
+            float fractionToShade,
+            boolean onKeyguard,
+            boolean areRoundedClustersEnabled) {
         final float nominalGapHeight =
-                isGroupingDisabled ? mGroupingDisabledSectionGapHeight : mGapHeight;
+                areRoundedClustersEnabled ? mGapHeight : mRoundedClustersDisabledSectionGapHeight;
         final float nominalGapHeightOnLockscreen =
-                isGroupingDisabled ? mGroupingDisabledSectionGapHeight : mGapHeightOnLockscreen;
+                areRoundedClustersEnabled
+                        ? mGapHeightOnLockscreen
+                        : mRoundedClustersDisabledSectionGapHeight;
 
         if (fractionToShade > 0f) {
             return MathUtils.lerp(nominalGapHeightOnLockscreen, nominalGapHeight, fractionToShade);
@@ -875,7 +882,7 @@ public class StackScrollAlgorithm {
             View child,
             View previousChild) {
         return (sectionProvider.beginsSection(child, previousChild)
-                || sectionProvider.isGroupingDisabled(child))
+                || !sectionProvider.areRoundedClustersEnabled(child))
                 && visibleIndex > 0
                 && !(previousChild instanceof SectionHeaderView)
                 && !(child instanceof FooterView);
@@ -1421,10 +1428,11 @@ public class StackScrollAlgorithm {
         boolean beginsSection(@NonNull View view, @Nullable View previous);
 
         /**
-         * True if grouping views is disabled for the section in which view is.
-         * False if grouping is enabled.
+         * True if this view can be grouped into a visually rounded cluster of notifications. False
+         * if this view should be visually isolated from all other notifications with a gap on top
+         * and bottom.
          */
-        boolean isGroupingDisabled(@NonNull View view);
+        boolean areRoundedClustersEnabled(@NonNull View view);
     }
     /**
      * Interface for telling the StackScrollAlgorithm information about the bypass state

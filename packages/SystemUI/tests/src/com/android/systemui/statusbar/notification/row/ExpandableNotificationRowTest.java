@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.notification.row;
 
 import static android.app.Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI;
+import static android.app.Flags.FLAG_ENABLE_ANIMATED_NOTIFICATION_UI;
 import static android.app.Notification.FLAG_FSI_REQUESTED_BUT_DENIED;
 import static android.app.NotificationChannel.NEWS_ID;
 
@@ -1197,8 +1198,8 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOff_setAnimatedBgEnabled_noAutomationBg() {
+    @DisableFlags({FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI})
+    public void bothBgFlagsOff_setAnimatedBgEnabled_noAnimatedBg() {
         mKosmos.setAnimatedNotificationBackgroundProvider(
                 mAnimatedNotificationBackgroundProvider);
 
@@ -1211,7 +1212,8 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOn_setAnimatedBgDisabled_noAnimatedBg() {
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    public void automationBgFlagOnOnly_setAnimatedBgDisabled_noAnimatedBg() {
         mKosmos.setAnimatedNotificationBackgroundProvider(
                 mAnimatedNotificationBackgroundProvider);
 
@@ -1224,7 +1226,8 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOn_setAnimatedBgEnabled_hasAnimatedBg() {
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    public void automationBgFlagOnOnly_setAnimatedBgEnabled_hasAnimatedBg() {
         mKosmos.setAnimatedNotificationBackgroundProvider(
                 mAnimatedNotificationBackgroundProvider);
 
@@ -1237,7 +1240,63 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void automationBgFlagOn_setAnimatedBgEnabledThenDisabled_hasNoAnimatedBg() {
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    public void automationBgFlagOnOnly_setAnimatedBgEnabledThenDisabled_hasNoAnimatedBg() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(true);
+        row.setAnimatedBackgroundEnabled(false);
+
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isFalse();
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    @EnableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    public void animationBgFlagOnOnly_setAnimatedBgEnabled_hasNoAnimatedBg() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(true);
+
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isFalse();
+    }
+
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI})
+    public void bothFlagsOn_setAnimatedBgDisabled_noAnimatedBg() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(false);
+
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isFalse();
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI})
+    public void bothFlagsOn_setAnimatedBgEnabled_hasAnimatedBg() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(true);
+
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isTrue();
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI})
+    public void bothFlagsOn_setAnimatedBgEnabledThenDisabled_hasNoAnimatedBg() {
         mKosmos.setAnimatedNotificationBackgroundProvider(
                 mAnimatedNotificationBackgroundProvider);
 
@@ -1288,8 +1347,21 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags({FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI})
+    public void hideBackground_bothBgBgFlagsOff_returnsFalse() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        assertThat(row.hideBackground()).isFalse();
+    }
+
+    @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void hideBackground_automationBgFlagOn_animatedBgPresent_returnsTrue() {
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    public void hideBackground_automationBgFlagOnOnly_animatedBgPresent_returnsTrue() {
         mKosmos.setAnimatedNotificationBackgroundProvider(
                 mAnimatedNotificationBackgroundProvider);
 
@@ -1301,7 +1373,45 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
-    public void hideBackground_automationBgFlagOn_animatedBgNotPresent_returnsFalse() {
+    @DisableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    public void hideBackground_automationBgFlagOnOnly_animatedBgNotPresent_returnsFalse() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(false);
+
+        assertThat(row.hideBackground()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    @EnableFlags(FLAG_ENABLE_ANIMATED_NOTIFICATION_UI)
+    public void hideBackground_animatedBgFlagOnOnly_animatedBgPresent_returnsFalse() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        assertThat(row.hideBackground()).isFalse();
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI})
+    public void hideBackground_bothBgFlagsOn_animatedBgPresent_returnsTrue() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        assertThat(row.hideBackground()).isTrue();
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI})
+    public void hideBackground_bothBgFlagsOn_animatedBgNotPresent_returnsFalse() {
         mKosmos.setAnimatedNotificationBackgroundProvider(
                 mAnimatedNotificationBackgroundProvider);
 

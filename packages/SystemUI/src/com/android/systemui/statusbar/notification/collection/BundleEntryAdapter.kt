@@ -143,6 +143,10 @@ class BundleEntryAdapter(
         return false
     }
 
+    override fun isEligibleForAnimatedBackground(): Boolean {
+        return false
+    }
+
     override fun canDragAndDrop(): Boolean {
         return false
     }

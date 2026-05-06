@@ -16,9 +16,9 @@
 
 package com.android.systemui.statusbar.notification.row
 
-import android.app.Flags
 import android.app.Notification
 import android.service.notification.StatusBarNotification
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.AutomationNotificationUi
 import javax.inject.Inject
 
 open class NotificationUiEligibilityCheckerImpl @Inject constructor() :
@@ -26,7 +26,7 @@ open class NotificationUiEligibilityCheckerImpl @Inject constructor() :
 
     override fun eligibleForAnimatedBackgroundUi(sbn: StatusBarNotification): Boolean {
         val notification = sbn.notification ?: return false
-        if (!Flags.enableAutomationNotificationUi()) {
+        if (!AutomationNotificationUi.isEnabled) {
             return false
         }
         if (

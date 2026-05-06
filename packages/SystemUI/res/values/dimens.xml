@@ -779,8 +779,8 @@
     <!-- The *additional* height of the divider between bundles when expanded. -->
     <dimen name="bundle_expanded_divider_height">6dp</dimen>
 
-    <!-- The distance between two notifications in grouping disabled section. -->
-    <dimen name="grouping_disabled_section_gap_height">8dp</dimen>
+    <!-- The distance between two notifications in a section where each notification is isolated from other notifications. -->
+    <dimen name="rounded_clusters_disabled_section_gap_height">8dp</dimen>
 
     <!-- The min distance the notifications should be from the lock icon on the lock screen. -->
     <dimen name="min_lock_icon_padding">48dp</dimen>
