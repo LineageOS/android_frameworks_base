@@ -54,7 +54,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
         SplitScreenUtils.enterSplit(wmHelper, tapl, device, primaryApp, secondaryApp, rotation)
 
-        device.pressHome()
+        tapl.goHome()
         wmHelper.StateSyncBuilder().withHomeActivityVisible().waitForAndVerify()
     }
 
