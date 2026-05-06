@@ -3249,6 +3249,12 @@ public final class CameraCharacteristics extends CameraMetadata<CameraCharacteri
      * </tr>
      * <tr>
      * <td style="text-align: center;">YUV_420_888</td>
+     * <td style="text-align: center;">all output sizes available for JPEG</td>
+     * <td style="text-align: center;">FULL</td>
+     * <td style="text-align: center;"></td>
+     * </tr>
+     * <tr>
+     * <td style="text-align: center;">YUV_420_888</td>
      * <td style="text-align: center;">all output sizes available for FULL hardware level, up to the maximum video size</td>
      * <td style="text-align: center;">LIMITED</td>
      * <td style="text-align: center;"></td>
@@ -3511,6 +3517,12 @@ public final class CameraCharacteristics extends CameraMetadata<CameraCharacteri
      * <td style="text-align: center;">320x240 (240p)</td>
      * <td style="text-align: center;">FULL</td>
      * <td style="text-align: center;">if 240p &lt;= activeArraySize</td>
+     * </tr>
+     * <tr>
+     * <td style="text-align: center;">{@link android.graphics.ImageFormat#YUV_420_888 }</td>
+     * <td style="text-align: center;">all output sizes available for JPEG</td>
+     * <td style="text-align: center;">FULL</td>
+     * <td style="text-align: center;"></td>
      * </tr>
      * <tr>
      * <td style="text-align: center;">{@link android.graphics.ImageFormat#YUV_420_888 }</td>
