@@ -241,6 +241,7 @@ extern int register_android_tracing_PerfettoDataSourceInstance(JNIEnv* env);
 extern int register_android_tracing_PerfettoProducer(JNIEnv* env);
 extern int register_android_window_InputTransferToken(JNIEnv* env);
 extern int register_android_view_WindowManagerGlobal(JNIEnv* env);
+extern int register_android_view_contentcapture_ContentCaptureNativeHelpers(JNIEnv* env);
 
 // Namespace for Android Runtime flags applied during boot time.
 static const char* RUNTIME_NATIVE_BOOT_NAMESPACE = "runtime_native_boot";
@@ -1594,6 +1595,7 @@ static const RegJNIRec gRegJNI[] = {
         REG_JNI(register_android_os_storage_StorageManager),
         REG_JNI(register_android_service_DataLoaderService),
         REG_JNI(register_android_view_DisplayEventReceiver),
+        REG_JNI(register_android_view_contentcapture_ContentCaptureNativeHelpers),
         REG_JNI(register_android_view_Surface),
         REG_JNI(register_android_view_SurfaceControl),
         REG_JNI(register_android_view_SurfaceControlActivePictureListener),
