@@ -30,6 +30,7 @@ import android.os.RemoteException;
 import android.os.SELinux;
 import android.os.ServiceManager;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.text.format.DateUtils;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -62,6 +63,9 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
 
     @GuardedBy("sLock")
     private final Set<Integer> mUnlockedUsers = new ArraySet<>();
+
+    @GuardedBy("sLock")
+    private boolean mPruned = false;
 
     public AiSealSystemService(Context context) {
         super(context);
@@ -185,6 +189,21 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
     @GuardedBy("sLock")
     public void notifyUserUnlockingLocked(int userId) {
         Slog.i(TAG, "Unlocking user " + userId);
+        if (!mPruned) {
+            mPruned = true;
+            try {
+                int[] userIds = mContext
+                        .getSystemService(UserManager.class)
+                        .getUsers()
+                        .stream()
+                        .mapToInt(user -> user.id)
+                        .toArray();
+                mAiSealInternalService.pruneUsers(userIds);
+            } catch (Exception e) {
+                Slog.wtf(TAG, "Pruning users failed - carry on", e);
+            }
+        }
+
         File kekFile = getKekFile(userId);
         kekFile.getParentFile().mkdirs();
         SELinux.restorecon(kekFile.getParentFile());
