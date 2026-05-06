@@ -32,7 +32,9 @@
         android:paddingTop="16dp"
         android:paddingEnd="16dp"
         android:paddingBottom="16dp"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:focusable="true"
+        android:foreground="@drawable/media_metadata_foreground">
         <ImageView
             android:id="@+id/header_icon"
             android:layout_width="@dimen/media_output_dialog_header_album_icon_size"

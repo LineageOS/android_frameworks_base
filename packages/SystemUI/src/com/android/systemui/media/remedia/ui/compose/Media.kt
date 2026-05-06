@@ -1286,6 +1286,11 @@ private fun SeekBarThumb(
             .size(width = 4.dp, height = 16.dp)
             .hoverable(interactionSource = interactionSource)
             .background(color = colors.thumbColor, shape = RoundedCornerShape(16.dp))
+            .indication(
+                interactionSource = interactionSource,
+                indication =
+                    ripple(focusRingShape = RoundedCornerShape(20.dp), enableFocusIndication = true),
+            )
     )
 }
 
@@ -1649,7 +1654,14 @@ private fun DeviceChip(
                                 shape = RoundedCornerShape(12.dp),
                             )
                         }
-                        .indication(clickInteractionSource, ripple())
+                        .indication(
+                            interactionSource = clickInteractionSource,
+                            indication =
+                                ripple(
+                                    focusRingShape = RoundedCornerShape(20.dp),
+                                    enableFocusIndication = true,
+                                ),
+                        )
                         .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 if (viewModel.isConnecting) {
