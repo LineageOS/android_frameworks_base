@@ -230,3 +230,11 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_rust_png"
+  namespace: "core_graphics"
+  description: "Enable the Rust-based PNG codec implementation."
+  bug: "508608912"
+}
+
