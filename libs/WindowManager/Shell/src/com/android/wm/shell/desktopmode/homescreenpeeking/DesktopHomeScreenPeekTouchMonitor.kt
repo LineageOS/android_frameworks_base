@@ -22,6 +22,7 @@ import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.Region
+import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.SurfaceControlViewHost
 import android.view.View
@@ -32,6 +33,7 @@ import android.view.WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY
 import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 import android.view.WindowlessWindowManager
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.R
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
@@ -70,6 +72,8 @@ class DesktopHomeScreenPeekTouchMonitor(
 
     private var inputLayer: TouchMonitorInputLayer? = null
     private var currentParentDeskId: Int? = INVALID_DESK_ID
+    private val taskResizeTouchMarginPx =
+        context.resources.getDimensionPixelSize(R.dimen.freeform_edge_handle_outset)
 
     private val peekStateListener =
         object : OnPeekStateChangeListener {
@@ -140,6 +144,7 @@ class DesktopHomeScreenPeekTouchMonitor(
                 val screen = Rect(0, 0, layout.width(), layout.height())
                 peekState.getAllPeekedTaskBounds().forEach {
                     val r = Rect(it)
+                    r.inset(-taskResizeTouchMarginPx, -taskResizeTouchMarginPx)
                     if (r.intersect(screen)) region.op(r, Region.Op.UNION)
                 }
             }
@@ -222,22 +227,25 @@ class DesktopHomeScreenPeekTouchMonitor(
             .setTrustedOverlay(surface, true)
             .apply()
 
-    /**
-     * Creates a transparent View responsible for intercepting touch events.
-     *
-     * When clicked, this view evaluates the current peek state and triggers PeekController.unpeek
-     * if a peek is active.
-     */
+    /** Creates a transparent View responsible for intercepting touch events. */
     private fun createTouchView(displayContext: Context) =
         View(displayContext).apply {
-            setOnClickListener {
-                ProtoLog.v(
-                    WM_SHELL_DESKTOP_MODE,
-                    "%s: onClick. Is peeking: %b",
-                    TAG,
-                    peekController.isPeeking(),
-                )
-                if (peekController.isPeeking()) peekController.unpeek()
+            setOnTouchListener { v, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
+                            "%s: on touch ACTION_DOWN. Is peeking: %b",
+                            TAG,
+                            peekController.isPeeking(),
+                        )
+                        if (peekController.isPeeking()) peekController.unpeek()
+                        // Perform click for accessibility when handling the touch event.
+                        v.performClick()
+                        true
+                    }
+                    else -> false
+                }
             }
         }
 

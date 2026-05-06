@@ -69,6 +69,11 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     @Before
     fun setUp() {
         val spyContext = spy(mContext)
+        val spyResources = spy(mContext.resources)
+        doReturn(spyResources).whenever(spyContext).resources
+        doReturn(10)
+            .whenever(spyResources)
+            .getDimensionPixelSize(com.android.wm.shell.R.dimen.freeform_edge_handle_outset)
         doReturn(spyContext).whenever(spyContext).createDisplayContext(any())
 
         val transaction = spy(StubTransaction())
