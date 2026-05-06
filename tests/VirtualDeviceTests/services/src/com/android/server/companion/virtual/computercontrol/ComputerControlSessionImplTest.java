@@ -1828,6 +1828,63 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    public void requestScreenshot_inBlockedState_afterUserInteraction_returnsFalse()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
+                anyInt(), anyLong(), any(), any())).thenReturn(true);
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            mirror.setInteractive(true);
+            waitForIdle();
+
+            mSession.requestScreenshot(mInteractionResultReceiver);
+            verify(mInteractionResultReceiver).onInteractionResult(
+                    IInteractionResultReceiver.Result.FAILED);
+        }
+    }
+
+    @Test
+    public void requestScreenshot_afterUserInteraction_thenActive_returnsTrue() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
+                anyInt(), anyLong(), any(), any())).thenReturn(true);
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            mirror.setInteractive(true);
+            waitForIdle();
+
+            mSession.requestScreenshot(mInteractionResultReceiver);
+            verify(mInteractionResultReceiver).onInteractionResult(
+                    IInteractionResultReceiver.Result.FAILED);
+            clearInvocations(mInteractionResultReceiver);
+        }
+        mSession.requestUnblock();
+        waitForIdle();
+
+        clearInvocations(mWindowManagerInternal);
+
+        // State is now Active again
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        waitForIdle();
+
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
+    }
+
+    @Test
     public void requestScreenshot_acquiresAndReleasesWakeLock() throws Exception {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);

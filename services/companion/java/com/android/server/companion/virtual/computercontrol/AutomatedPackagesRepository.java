@@ -162,6 +162,11 @@ public final class AutomatedPackagesRepository {
                 }
 
                 final int deviceId = mDevicePackages.keyAt(i);
+                final LifecycleState state = mSessionStates.get(deviceId);
+                if (state != null && state.isSuspended()) {
+                    // The session is suspended, so allow app launch without warnings.
+                    continue;
+                }
                 final var resultReceiver = new StopAutomationResultReceiver(
                         deviceId, deviceOwner, () -> closeVirtualDevice.accept(deviceId));
                 final PendingIntent previewIntent = mPreviewIntentProvider.apply(deviceId);
@@ -216,6 +221,11 @@ public final class AutomatedPackagesRepository {
             mDevicePackages.put(deviceId, mapUserIdToPackages(uidPackagePairs));
         }
 
+        updateAutomatedPackagesForOwnerLocked(deviceOwnerPackageName);
+    }
+
+    @GuardedBy("mLock")
+    private void updateAutomatedPackagesForOwnerLocked(String deviceOwnerPackageName) {
         // userId -> automatedPackages for this device owner.
         // This aggregates packages from all virtual devices associated with the current
         // deviceOwnerPackageName.
@@ -224,6 +234,11 @@ public final class AutomatedPackagesRepository {
             final int id = mDevicePackages.keyAt(i);
             final String ownerPackage = mDeviceOwnerPackageNames.get(id);
             if (!Objects.equals(deviceOwnerPackageName, ownerPackage)) {
+                continue;
+            }
+
+            final LifecycleState state = mSessionStates.get(id);
+            if (state != null && state.isSuspended()) {
                 continue;
             }
 
@@ -316,10 +331,21 @@ public final class AutomatedPackagesRepository {
 
     private void onSessionStateChanged(int deviceId, @NonNull LifecycleState state) {
         synchronized (mLock) {
+            final LifecycleState oldState = mSessionStates.get(deviceId);
             if (state instanceof LifecycleState.Closed) {
                 mSessionStates.remove(deviceId);
             } else {
                 mSessionStates.put(deviceId, state);
+            }
+
+            boolean wasSuspended = oldState != null && oldState.isSuspended();
+            boolean isSuspended = state.isSuspended();
+
+            if (wasSuspended != isSuspended) {
+                final String ownerPackageName = mDeviceOwnerPackageNames.get(deviceId);
+                if (ownerPackageName != null) {
+                    updateAutomatedPackagesForOwnerLocked(ownerPackageName);
+                }
             }
         }
     }

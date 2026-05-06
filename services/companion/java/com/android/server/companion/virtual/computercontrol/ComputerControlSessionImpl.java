@@ -287,6 +287,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 // Shared configuration updates when transitioning between non-closed states.
                 private void handleStateTransition() {
                     updateMirrorInteractivity();
+                    synchronized (mInteractiveMirrors) {
+                        mIsAnyMirrorInteractiveInCurrentState = false;
+                    }
                 }
 
                 @Override
@@ -314,6 +317,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @GuardedBy("mInteractiveMirrors")
     @Nullable
     private InteractionHandle mInteractiveMirrorInteractionHandle = null;
+    @GuardedBy("mInteractiveMirrors")
+    private boolean mIsAnyMirrorInteractiveInCurrentState = false;
 
     private final Object mInputInteractionLock = new Object();
     @GuardedBy("mInputInteractionLock")
@@ -386,6 +391,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                             firstMirror.getA11yEmbeddedConnectionReceiver());
                             mVirtualDevice.setDisplayImePolicy(mVirtualDisplayId,
                                     WindowManager.DISPLAY_IME_POLICY_FALLBACK_DISPLAY);
+                            mIsAnyMirrorInteractiveInCurrentState = true;
 
                         } else {
                             // If all mirrors are non-interactive, disable top focus stealing for
@@ -1185,10 +1191,20 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @Override
     public void requestScreenshot(IInteractionResultReceiver receiver) {
         Objects.requireNonNull(receiver);
-        if (mLifecycle.getCurrentState() instanceof LifecycleState.Closed) {
+        final LifecycleState state = mLifecycle.getCurrentState();
+        if (state instanceof LifecycleState.Closed) {
             Slog.e(TAG, "Cannot request screenshot: Session is closed");
             deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
             return;
+        }
+
+        synchronized (mInteractiveMirrors) {
+            if (state instanceof LifecycleState.Blocked
+                    && mIsAnyMirrorInteractiveInCurrentState) {
+                Slog.w(TAG, "Screenshot blocked: User has interacted with the session.");
+                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                return;
+            }
         }
 
         mPowerSync.ensureDisplayOn(null, (success) -> {
