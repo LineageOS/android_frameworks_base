@@ -22,6 +22,8 @@
 #include <input/Input.h>
 #include <input/InputConsumerNoResampling.h>
 
+#include <expected>
+
 #include "android_view_WindowManagerGlobal.h"
 
 using namespace android;
@@ -51,38 +53,49 @@ public:
         remove();
     }
 
-    void onKeyEvent(std::unique_ptr<KeyEvent> event, uint32_t seq) override {
+    std::expected<void, status_t> onKeyEvent(std::unique_ptr<KeyEvent> event,
+                                             uint32_t seq) override {
         if (mCallbacks->onKeyEvent != nullptr) {
             const bool handled = mCallbacks->onKeyEvent(mCallbacks->context,
                                                         static_cast<AInputEvent*>(event.release()));
             mInputConsumer.finishInputEvent(seq, handled);
         }
+        return {/* OK */};
     }
 
-    void onMotionEvent(std::unique_ptr<MotionEvent> event, uint32_t seq) override {
+    std::expected<void, status_t> onMotionEvent(std::unique_ptr<MotionEvent> event,
+                                                uint32_t seq) override {
         if (mCallbacks->onMotionEvent != nullptr) {
             const bool handled =
                     mCallbacks->onMotionEvent(mCallbacks->context,
                                               static_cast<AInputEvent*>(event.release()));
             mInputConsumer.finishInputEvent(seq, handled);
         }
+        return {/* OK */};
     }
 
-    void onFocusEvent(std::unique_ptr<FocusEvent>, uint32_t seq) override {
+    std::expected<void, status_t> onFocusEvent(std::unique_ptr<FocusEvent>, uint32_t seq) override {
         mInputConsumer.finishInputEvent(seq, false);
+        return {/* OK */};
     }
-    void onCaptureEvent(std::unique_ptr<CaptureEvent>, uint32_t seq) override {
+    std::expected<void, status_t> onCaptureEvent(std::unique_ptr<CaptureEvent>,
+                                                 uint32_t seq) override {
         mInputConsumer.finishInputEvent(seq, false);
+        return {/* OK */};
     }
-    void onDragEvent(std::unique_ptr<DragEvent>, uint32_t seq) override {
+    std::expected<void, status_t> onDragEvent(std::unique_ptr<DragEvent>, uint32_t seq) override {
         mInputConsumer.finishInputEvent(seq, false);
+        return {/* OK */};
     }
-    void onTouchModeEvent(std::unique_ptr<TouchModeEvent>, uint32_t seq) override {
+    std::expected<void, status_t> onTouchModeEvent(std::unique_ptr<TouchModeEvent>,
+                                                   uint32_t seq) override {
         mInputConsumer.finishInputEvent(seq, false);
+        return {/* OK */};
     }
 
-    virtual void onBatchedInputEventPending(int32_t) override {
+    virtual std::expected<void, status_t> onBatchedInputEventPending(int32_t) override {
         mInputConsumer.consumeBatchedInputEvents(std::nullopt);
+        return {/* OK */};
     }
 
     const AInputTransferToken* getInputTransferToken() {
@@ -125,8 +138,9 @@ public:
         mBatchedInputScheduled = false;
     }
 
-    void onBatchedInputEventPending(int32_t) override {
+    std::expected<void, status_t> onBatchedInputEventPending(int32_t) override {
         scheduleBatchedInput();
+        return {/* OK */};
     }
 
 private:
