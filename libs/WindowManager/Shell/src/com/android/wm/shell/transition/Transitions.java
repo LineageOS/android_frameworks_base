@@ -35,13 +35,16 @@ import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 import static android.window.TransitionInfo.FLAG_IS_BEHIND_STARTING_WINDOW;
 import static android.window.TransitionInfo.FLAG_IS_OCCLUDED;
 import static android.window.TransitionInfo.FLAG_IS_WALLPAPER;
+import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 import static android.window.TransitionInfo.FLAG_NO_ANIMATION;
 import static android.window.TransitionInfo.FLAG_STARTING_WINDOW_TRANSFER_RECIPIENT;
+import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import static com.android.window.flags.Flags.unifyShellBinders;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_TRANSITIONS;
 import static com.android.wm.shell.shared.TransitionUtil.FLAG_IS_DESKTOP_WALLPAPER_ACTIVITY;
 import static com.android.wm.shell.shared.TransitionUtil.isClosingType;
+import static com.android.wm.shell.shared.TransitionUtil.isOpeningMode;
 import static com.android.wm.shell.shared.TransitionUtil.isOpeningType;
 import static com.android.wm.shell.shared.TransitionUtil.setUpSurface;
 
@@ -65,6 +68,7 @@ import android.util.Pair;
 import android.util.SparseBooleanArray;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
+import android.view.WindowManager.TransitionType;
 import android.window.ITransitionPlayer;
 import android.window.RemoteTransition;
 import android.window.StartingWindowRemovalInfo;
@@ -632,26 +636,8 @@ public class Transitions implements RemoteCallable<Transitions>,
         for (int i = 0; i < info.getChanges().size(); ++i) {
             final TransitionInfo.Change change = info.getChanges().get(i);
             final int mode = change.getMode();
-            final boolean animateOpening;
-
-            if (com.android.window.flags.Flags.crossDisplayTransitionV2()) {
-                // If a window is closing or moving to another display, it reveals the content
-                // behind it.
-                if (isClosingType(mode) || change.getStartDisplayId() != change.getEndDisplayId()) {
-                    isRevealingOnDisplay.put(change.getStartDisplayId(), true);
-                }
-                // TODO(b/486224132): make predictive-back transitions consistent
-                // Handle opening new tasks we want to animate unless they are a target
-                // of a back navigation gesture. This prevents windows already being animated
-                // by a back navigation gesture to be hidden
-                if (isOpeningType(mode) && !isRevealingOnDisplay.get(change.getEndDisplayId())) {
-                    animateOpening = !change.hasFlags(FLAG_BACK_GESTURE_ANIMATED);
-                } else {
-                    animateOpening = false;
-                }
-            } else {
-                animateOpening = isOpeningType(info.getType());
-            }
+            final boolean animateOpening = shouldAnimateOpening(change, info.getType(),
+                    isRevealingOnDisplay);
 
             if (change.hasFlags(FLAGS_IS_NON_APP_WINDOW & ~FLAG_IS_WALLPAPER)) {
                 // Currently system windows are controlled by WindowState, so don't change their
@@ -705,7 +691,8 @@ public class Transitions implements RemoteCallable<Transitions>,
                 finishT.show(leash);
             } else if (mode == TRANSIT_CLOSE || mode == TRANSIT_TO_BACK) {
                 finishT.hide(leash);
-            } else if (animateOpening && mode == TRANSIT_CHANGE) {
+            } else if (com.android.window.flags.Flags.crossDisplayTransitionV2()
+                    && mode == TRANSIT_CHANGE && change.hasAnyFlag(FLAG_MOVED_TO_TOP)) {
                 // Just in case there is a race with another animation (eg. recents finish()).
                 // Changes are visible->visible so it's a problem if it isn't visible.
                 t.show(leash);
@@ -713,6 +700,9 @@ public class Transitions implements RemoteCallable<Transitions>,
                 // we may end up with TRANSIT_TO_BACK followed by a CHANGE (w/ flag MOVE_TO_TOP),
                 // but since we are hiding the leash in the finish transaction above, we should also
                 // update the finish transaction here to reflect the change in visibility
+                finishT.show(leash);
+            } else if (animateOpening && mode == TRANSIT_CHANGE) {
+                t.show(leash);
                 finishT.show(leash);
             }
         }
@@ -739,6 +729,34 @@ public class Transitions implements RemoteCallable<Transitions>,
             if (list.get(i).mToken == token) return i;
         }
         return -1;
+    }
+
+    /**
+     * Returns {@code true} if the window should be treated as opening and have its alpha
+     * initialized to 0f at the start of the transition.
+     *
+     * @param change the change info of the window
+     * @param infoType the global transition type
+     * @param isRevealingOnDisplay true if the display is revealing content behind a closing window
+     */
+    private static boolean shouldAnimateOpening(TransitionInfo.Change change,
+            @TransitionType int infoType, SparseBooleanArray isRevealingOnDisplay) {
+        final int mode = change.getMode();
+        if (!com.android.window.flags.Flags.crossDisplayTransitionV2()) {
+            return isOpeningType(infoType);
+        }
+        if ((isClosingType(mode) || change.isCrossDisplay())
+                && !change.hasAnyFlag(FLAG_TRANSLUCENT)) {
+            isRevealingOnDisplay.put(change.getStartDisplayId(), true);
+        }
+        if (isRevealingOnDisplay.get(change.getEndDisplayId())) {
+            return false;
+        }
+        // TODO(b/486224132): make predictive-back transitions consistent
+        // Handle opening new tasks we want to animate unless they are a target
+        // of a back navigation gesture. This prevents windows already being animated
+        // by a back navigation gesture to be hidden.
+        return isOpeningMode(mode) && !change.hasAnyFlag(FLAG_BACK_GESTURE_ANIMATED);
     }
 
     private Track getOrCreateTrack(int trackId) {
