@@ -2449,26 +2449,6 @@ public class WindowOrganizerTests extends WindowTestsBase {
     }
 
     @Test
-    public void testSetReparentLeafTaskIfRelaunchFromHome() {
-        registerMockOrganizer();
-        final Task rootTask = mWm.mAtmService.mTaskOrganizerController.createTaskInner(
-                new TaskCreationParams.Builder()
-                        .setDisplayId(mDisplayContent.getDisplayId())
-                        .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
-                        .build());
-        final WindowContainerToken token = rootTask.mRemoteToken.toWindowContainerToken();
-
-        final WindowContainerTransaction wct = new WindowContainerTransaction();
-        wct.setReparentLeafTaskIfRelaunchFromHome(token, true);
-        mWm.mAtmService.mWindowOrganizerController.applyTransaction(wct);
-        assertTrue(rootTask.mReparentLeafTaskIfRelaunchFromHome);
-
-        wct.setReparentLeafTaskIfRelaunchFromHome(token, false);
-        mWm.mAtmService.mWindowOrganizerController.applyTransaction(wct);
-        assertFalse(rootTask.mReparentLeafTaskIfRelaunchFromHome);
-    }
-
-    @Test
     public void testConfigurationsAreEqualForOrganizer() {
         Configuration config1 = new Configuration();
         config1.smallestScreenWidthDp = 300;

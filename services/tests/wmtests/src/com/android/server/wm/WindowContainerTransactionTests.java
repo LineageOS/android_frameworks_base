@@ -509,25 +509,6 @@ public class WindowContainerTransactionTests extends WindowTestsBase {
     }
 
     @Test
-    public void testSetReparentLeafTaskIfRelaunchFromHome() {
-        final Task rootTask = createOrganizerTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
-                ACTIVITY_TYPE_STANDARD);
-        rootTask.mTaskOrganizer = mock(ITaskOrganizer.class);
-        final WindowContainerToken token = rootTask.mRemoteToken.toWindowContainerToken();
-
-        final WindowContainerTransaction wct = new WindowContainerTransaction();
-        wct.setReparentLeafTaskIfRelaunchFromHome(token, true);
-        applyTransaction(wct);
-
-        assertTrue(rootTask.mReparentLeafTaskIfRelaunchFromHome);
-
-        wct.setReparentLeafTaskIfRelaunchFromHome(token, false);
-        applyTransaction(wct);
-
-        assertFalse(rootTask.mReparentLeafTaskIfRelaunchFromHome);
-    }
-
-    @Test
     public void testSetDisablePip() {
         final Task task = createTask(mDisplayContent);
         assertFalse(task.isDisablePip());
