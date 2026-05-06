@@ -104,3 +104,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_aoa_connection_encapsulation"
+    namespace: "usb"
+    description: "Feature flag to enable encapsulation of AOA connection parameters"
+    bug: "477908233"
+}
