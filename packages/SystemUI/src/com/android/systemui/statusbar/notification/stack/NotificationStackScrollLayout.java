@@ -5892,9 +5892,8 @@ public class NotificationStackScrollLayout
         return mNotificationStackSizeCalculator.computeMaxKeyguardNotifications(
                 /* stack = */ this,
                 /* space = */ availableSpace,
-                /* shelfHeight = */ shelfHeight,
-                /* extraShelfSpace = */ useExtraShelfSpace ? shelfHeight : 0
-        );
+                /* shelfSpace = */ useExtraShelfSpace ? shelfHeight : 0,
+                /* shelfHeight = */ shelfHeight);
     }
 
     @Override

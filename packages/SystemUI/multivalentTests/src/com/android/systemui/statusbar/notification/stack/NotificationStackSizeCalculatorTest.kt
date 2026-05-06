@@ -157,6 +157,76 @@ class NotificationStackSizeCalculatorTest : SysuiTestCase() {
     }
 
     @Test
+    fun computeMaxKeyguardNotifications_fewerNotificationsThanMax_savesSpaceWhenNeeded() {
+        whenever(mediaDataManager.hasActiveMedia()).thenReturn(true)
+        whenever(sysuiStatusBarStateController.state).thenReturn(StatusBarState.KEYGUARD)
+        val rows =
+            listOf(
+                createMockRow(2f, isSticky = true),
+                createMockRow(3f, isSticky = true, minHeight = 1f),
+            )
+
+        computeMaxKeyguardNotifications(
+            rows,
+            spaceForNotifications = Float.MAX_VALUE, // Plenty of space
+            spaceForShelf = 0f,
+            shelfHeight,
+        )
+        setupChildren(rows)
+        val notifHeightUnlimitedSpace =
+            sizeCalculator.computeHeight(stackLayout, /* maxNotifs= */ 2, /* shelfHeight= */ 0f)
+
+        computeMaxKeyguardNotifications(
+            rows,
+            spaceForNotifications = 4f, // Not enough space (has to collapse)
+            spaceForShelf = 0f,
+            shelfHeight,
+        )
+        setupChildren(rows)
+        val notifHeightLimitedSpace =
+            sizeCalculator.computeHeight(stackLayout, /* maxNotifs= */ 2, /* shelfHeight= */ 0f)
+
+        // Check it changed by the difference between the expanded and collapsed notif.
+        assertThat(notifHeightUnlimitedSpace - notifHeightLimitedSpace).isEqualTo(2f)
+    }
+
+    @Test
+    fun computeMaxKeyguardNotifications_moreNotificationsThanMax_savesSpaceWhenNeeded() {
+        whenever(mediaDataManager.hasActiveMedia()).thenReturn(true)
+        whenever(sysuiStatusBarStateController.state).thenReturn(StatusBarState.KEYGUARD)
+        val rows =
+            listOf(
+                createMockRow(2f, isSticky = true),
+                createMockRow(3f, isSticky = true, minHeight = 1f),
+                createMockRow(200f, isSticky = true),
+                createMockRow(200f, isSticky = true),
+            )
+
+        computeMaxKeyguardNotifications(
+            rows,
+            spaceForNotifications = Float.MAX_VALUE, // Plenty of space
+            spaceForShelf = 0f,
+            shelfHeight,
+        )
+        setupChildren(rows)
+        val notifHeightUnlimitedSpace =
+            sizeCalculator.computeHeight(stackLayout, /* maxNotifs= */ 2, /* shelfHeight= */ 0f)
+
+        computeMaxKeyguardNotifications(
+            rows,
+            spaceForNotifications = 4f, // Not enough space (has to collapse)
+            spaceForShelf = 0f,
+            shelfHeight,
+        )
+        setupChildren(rows)
+        val notifHeightLimitedSpace =
+            sizeCalculator.computeHeight(stackLayout, /* maxNotifs= */ 2, /* shelfHeight= */ 0f)
+
+        // Check it changed by the difference between the expanded and collapsed notif.
+        assertThat(notifHeightUnlimitedSpace - notifHeightLimitedSpace).isEqualTo(2f)
+    }
+
+    @Test
     fun maxKeyguardNotificationsForPromotedOngoing_onLockscreenSpaceForMinHeightButNotIntrinsicHeight_returnsOne() {
         setGapHeight(0f)
         // No divider height since we're testing one element where index = 0
@@ -488,6 +558,7 @@ class NotificationStackSizeCalculatorTest : SysuiTestCase() {
         isRemoved: Boolean = false,
         visibility: Int = VISIBLE,
         isPromotedOngoing: Boolean = false,
+        minHeight: Float? = null,
     ): ExpandableNotificationRow {
         val row = mock(ExpandableNotificationRow::class.java)
         val sbn = mock(StatusBarNotification::class.java)
@@ -495,10 +566,9 @@ class NotificationStackSizeCalculatorTest : SysuiTestCase() {
         whenever(entryAdapter.canPeek()).thenReturn(isSticky)
         whenever(row.entryAdapter).thenReturn(entryAdapter)
         whenever(entryAdapter.sbn).thenReturn(sbn)
-
         whenever(row.isRemoved).thenReturn(isRemoved)
         whenever(row.visibility).thenReturn(visibility)
-        whenever(row.getMinHeight(any())).thenReturn(height.toInt())
+        whenever(row.getMinHeight(any())).thenReturn(minHeight?.toInt() ?: height.toInt())
         whenever(row.intrinsicHeight).thenReturn(height.toInt())
         whenever(row.heightWithoutLockscreenConstraints).thenReturn(height.toInt())
         whenever(row.isPromotedOngoing).thenReturn(isPromotedOngoing)
