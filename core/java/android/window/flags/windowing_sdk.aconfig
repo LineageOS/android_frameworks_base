@@ -146,16 +146,6 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "idempotent_wct_resolution"
-    description: "Decouples requested policy from resolved configuration to ensure WCT operations are order-independent."
-    bug: "487350507"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "windowing_sdk"
     name: "add_bg_color_for_transparent_bubbles"
     description: "Adds a background color to bubbles to prevent transparent layer issues"
     bug: "457312170"

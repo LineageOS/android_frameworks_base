@@ -339,18 +339,9 @@ public final class WindowContainerTransaction implements Parcelable {
     public WindowContainerTransaction setDisallowOverrideBoundsForChildren(
             @NonNull WindowContainerToken rootTaskContainer,
             boolean disallowOverrideBoundsForChildren) {
-        if (Flags.idempotentWctResolution()) {
-            final Change chg = getOrCreateChange(rootTaskContainer.asBinder());
-            chg.mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
-            chg.mChangeMask |= Change.CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN;
-        } else {
-            final HierarchyOp hierarchyOp = new HierarchyOp.Builder(
-                    HierarchyOp.HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN)
-                    .setContainer(rootTaskContainer.asBinder())
-                    .setDisallowOverrideBoundsForChildren(disallowOverrideBoundsForChildren)
-                    .build();
-            mHierarchyOps.add(hierarchyOp);
-        }
+        final Change chg = getOrCreateChange(rootTaskContainer.asBinder());
+        chg.mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
+        chg.mChangeMask |= Change.CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN;
         return this;
     }
 
@@ -373,20 +364,10 @@ public final class WindowContainerTransaction implements Parcelable {
     public WindowContainerTransaction setDisallowOverrideWindowingModeForChildren(
             @NonNull WindowContainerToken rootTaskContainer,
             boolean disallowOverrideWindowingModeForChildren) {
-        if (Flags.idempotentWctResolution()) {
-            final Change chg = getOrCreateChange(rootTaskContainer.asBinder());
-            chg.mDisallowOverrideWindowingModeForChildren =
-                    disallowOverrideWindowingModeForChildren;
-            chg.mChangeMask |= Change.CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN;
-        } else {
-            final HierarchyOp hierarchyOp = new HierarchyOp.Builder(
-                    HierarchyOp.HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN)
-                    .setContainer(rootTaskContainer.asBinder())
-                    .setDisallowOverrideWindowingModeForChildren(
-                            disallowOverrideWindowingModeForChildren)
-                    .build();
-            mHierarchyOps.add(hierarchyOp);
-        }
+        final Change chg = getOrCreateChange(rootTaskContainer.asBinder());
+        chg.mDisallowOverrideWindowingModeForChildren =
+                disallowOverrideWindowingModeForChildren;
+        chg.mChangeMask |= Change.CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN;
         return this;
     }
 

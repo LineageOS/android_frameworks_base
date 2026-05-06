@@ -1298,18 +1298,6 @@ class Task extends TaskFragment {
             setInitialBoundsIfNeeded();
         }
 
-        if (!Flags.idempotentWctResolution()) {
-            // Clear the override bounds if any ancestor requested to.
-            if (!isOverrideBoundsAllowed()) {
-                setBounds(null);
-            }
-
-            // Clear the override windowingMode if any ancestor requested to.
-            if (!isOverrideWindowingModeAllowed()) {
-                setWindowingMode(WINDOWING_MODE_UNDEFINED);
-            }
-        }
-
         mRootWindowContainer.updateUIDsPresentOnDisplay();
     }
 
@@ -3026,13 +3014,6 @@ class Task extends TaskFragment {
                 mLeafTaskBoundsFromOptions = fromActivityOptions && isLeafTask();
             }
             return boundsChange;
-        }
-
-        if (!Flags.idempotentWctResolution()) {
-            if (!isOverrideBoundsAllowed() && bounds != null && !bounds.isEmpty()) {
-                Slog.w(TAG, "Not allowed to set override bounds " + bounds + " for " + this);
-                return BOUNDS_CHANGE_NONE;
-            }
         }
 
         final int boundsChange = super.setBounds(bounds);
@@ -4822,14 +4803,6 @@ class Task extends TaskFragment {
 
     @Override
     public void setWindowingMode(int windowingMode) {
-        if (!Flags.idempotentWctResolution()) {
-            if (!isOverrideWindowingModeAllowed()
-                    && windowingMode != WINDOWING_MODE_UNDEFINED) {
-                Slog.w(TAG, "Not allowed to set override windowing mode "
-                        + windowingModeToString(windowingMode) + " for " + this);
-                return;
-            }
-        }
         // Calling Task#setWindowingMode() for leaf task since this is a specialization of
         // {@link #setWindowingMode(int)} for root task.
         if (!isRootTask()) {
@@ -6693,22 +6666,7 @@ class Task extends TaskFragment {
             return BOUNDS_CHANGE_NONE;
         }
         mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
-
-        if (Flags.idempotentWctResolution()) {
-            return BOUNDS_CHANGE_SIZE;
-        }
-
-        final int[] boundsChange = new int[1];
-        if (disallowOverrideBoundsForChildren) {
-            forAllTasks(task -> {
-                if (task == this) {
-                    return;
-                }
-                mTransitionController.collect(task);
-                boundsChange[0] |= task.setBounds(null);
-            });
-        }
-        return boundsChange[0];
+        return BOUNDS_CHANGE_SIZE;
     }
 
     /**
@@ -6729,30 +6687,7 @@ class Task extends TaskFragment {
             return false;
         }
         mDisallowOverrideWindowingModeForChildren = disallowOverrideWindowingModeForChildren;
-
-        if (Flags.idempotentWctResolution()) {
-            return true;
-        }
-        if (!disallowOverrideWindowingModeForChildren) {
-            return false;
-        }
-
-        final boolean[] windowingModeChanged = {false};
-        forAllTasks(task -> {
-            if (task == this) {
-                return;
-            }
-
-            final int prevWinMode = task.getWindowingMode();
-            if (task.getRequestedOverrideWindowingMode() != WINDOWING_MODE_UNDEFINED) {
-                mTransitionController.collect(task);
-                task.setWindowingMode(WINDOWING_MODE_UNDEFINED);
-                if (prevWinMode != task.getWindowingMode()) {
-                    windowingModeChanged[0] = true;
-                }
-            }
-        });
-        return windowingModeChanged[0];
+        return true;
     }
 
     @CallSuper
