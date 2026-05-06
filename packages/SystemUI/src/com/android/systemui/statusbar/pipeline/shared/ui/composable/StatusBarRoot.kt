@@ -484,7 +484,7 @@ private fun addStartSideComposable(
                     /* TODO: b/509988259 - Investigate functional desktop mode test failures when isClockVisible is a hydrated state instead of a Flow. */
                     val isClockVisible by
                         statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
-                            initialValue = VisibilityModel(View.INVISIBLE, false)
+                            initialValue = VisibilityModel(View.VISIBLE, false)
                         )
 
                     clockView.visibility = View.GONE
