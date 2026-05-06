@@ -30,6 +30,10 @@ import android.view.ViewConfiguration;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 
+import com.android.internal.annotations.VisibleForTesting;
+
+import java.util.function.LongSupplier;
+
 /**
  * This class encapsulates scrolling with the ability to overshoot the bounds
  * of a scrolling operation. This class is a drop-in replacement for
@@ -46,6 +50,7 @@ public class OverScroller {
     private Interpolator mInterpolator;
 
     private final boolean mFlywheel;
+    private final LongSupplier mClock;
 
     private static final int DEFAULT_DURATION = 250;
     private static final int SCROLL_MODE = 0;
@@ -79,14 +84,22 @@ public class OverScroller {
      */
     @UnsupportedAppUsage
     public OverScroller(Context context, Interpolator interpolator, boolean flywheel) {
+        this(context, interpolator, flywheel, AnimationUtils::currentAnimationTimeMillis);
+    }
+
+    /** @hide */
+    @VisibleForTesting
+    public OverScroller(Context context, Interpolator interpolator, boolean flywheel,
+            LongSupplier clock) {
         if (interpolator == null) {
             mInterpolator = new Scroller.ViscousFluidInterpolator();
         } else {
             mInterpolator = interpolator;
         }
         mFlywheel = flywheel;
-        mScrollerX = new SplineOverScroller(context);
-        mScrollerY = new SplineOverScroller(context);
+        mClock = clock;
+        mScrollerX = new SplineOverScroller(context, clock);
+        mScrollerY = new SplineOverScroller(context, clock);
     }
 
     /**
@@ -296,7 +309,7 @@ public class OverScroller {
 
         switch (mMode) {
             case SCROLL_MODE:
-                long time = AnimationUtils.currentAnimationTimeMillis();
+                long time = mClock.getAsLong();
                 // Any scroller can be used for time, since they were started
                 // together in scroll mode. We use X here.
                 final long elapsedTime = time - mScrollerX.mStartTime;
@@ -524,7 +537,7 @@ public class OverScroller {
      * @hide
      */
     public int timePassed() {
-        final long time = AnimationUtils.currentAnimationTimeMillis();
+        final long time = mClock.getAsLong();
         final long startTime = Math.min(mScrollerX.mStartTime, mScrollerY.mStartTime);
         return (int) (time - startTime);
     }
@@ -599,6 +612,7 @@ public class OverScroller {
         private float mPhysicalCoeff;
 
         private KinematicScrollerSystem mKinematicScrollerSystem;
+        private final LongSupplier mClock;
 
         private static float DECELERATION_RATE = (float) (Math.log(0.78) / Math.log(0.9));
         private static final float INFLEXION = 0.35f; // Tension lines cross at (INFLEXION, 1)
@@ -653,8 +667,9 @@ public class OverScroller {
             mFlingFriction = friction;
         }
 
-        SplineOverScroller(Context context) {
+        SplineOverScroller(Context context, LongSupplier clock) {
             mFinished = true;
+            mClock = clock;
             final float ppi = context.getResources().getDisplayMetrics().density * 160.0f;
             mPhysicalCoeff = SensorManager.GRAVITY_EARTH // g (m/s^2)
                     * 39.37f // inch/meter
@@ -708,7 +723,7 @@ public class OverScroller {
             mCurrentPosition = mStart = start;
             mFinal = start + distance;
 
-            mStartTime = AnimationUtils.currentAnimationTimeMillis();
+            mStartTime = mClock.getAsLong();
             mDuration = duration;
 
             // Unused
@@ -742,7 +757,7 @@ public class OverScroller {
         }
 
         void extendDuration(int extend) {
-            final long time = AnimationUtils.currentAnimationTimeMillis();
+            final long time = mClock.getAsLong();
             final int elapsedTime = (int) (time - mStartTime);
             if (mState == KINEMATIC_FLING) {
                 // Similarly to setFinalPosition, we transition to SPLINE state
@@ -761,7 +776,7 @@ public class OverScroller {
             mCurrentPosition = mStart = mFinal = start;
             mVelocity = 0;
 
-            mStartTime = AnimationUtils.currentAnimationTimeMillis();
+            mStartTime = mClock.getAsLong();
             mDuration = 0;
 
             if (start < min) {
@@ -794,7 +809,7 @@ public class OverScroller {
             mFinished = false;
             mCurrVelocity = mVelocity = velocity;
             mDuration = mSplineDuration = 0;
-            mStartTime = AnimationUtils.currentAnimationTimeMillis();
+            mStartTime = mClock.getAsLong();
             mCurrentPosition = mStart = start;
 
             if (start > max || start < min) {
@@ -898,7 +913,7 @@ public class OverScroller {
             // mState is used to detect successive notifications 
             if (mState == SPLINE || mState == KINEMATIC_FLING) {
                 mOver = over;
-                mStartTime = AnimationUtils.currentAnimationTimeMillis();
+                mStartTime = mClock.getAsLong();
                 // We were in fling/scroll mode before: current velocity is such that distance to
                 // edge is increasing. This ensures that startAfterEdge will not start a new fling.
                 startAfterEdge(start, end, end, (int) mCurrVelocity);
@@ -959,7 +974,7 @@ public class OverScroller {
          * reached.
          */
         boolean update() {
-            final long time = AnimationUtils.currentAnimationTimeMillis();
+            final long time = mClock.getAsLong();
             final long currentTime = time - mStartTime;
 
             if (currentTime == 0) {
