@@ -3525,7 +3525,18 @@ class ContextImpl extends Context {
         // the constructor requires a conditional initialization based on isRunningOnRavenwood
         // which was causing an infinite loop (b/507582600)
         if (mIsVisibleBackgroundUsersEnabled == null) {
-            mIsVisibleBackgroundUsersEnabled = UserManager.isVisibleBackgroundUsersEnabled();
+            // Checking for "fw.visible_bg_users" system property may result in SELinux denial
+            // on a non-Automotive device, so we guard it with FEATURE_AUTOMOTIVE (b/491192898).
+            // This assumes that multi-user multi-display using visible background users is enabled
+            // only on Automotive devices, which may need to be revised in the future if other form
+            // factors decide to support MUMD.
+            PackageManager pm = getPackageManager();
+            if (pm == null) {
+                return false;
+            }
+            mIsVisibleBackgroundUsersEnabled =
+                    pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+                            ? UserManager.isVisibleBackgroundUsersEnabled() : false;
         }
 
         return mIsVisibleBackgroundUsersEnabled;
