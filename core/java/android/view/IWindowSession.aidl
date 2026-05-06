@@ -39,8 +39,11 @@ import android.view.SurfaceControl.Transaction;
 import android.view.WindowInputChannelParams;
 import android.view.WindowRelayoutResult;
 import android.window.ClientWindowFrames;
+import android.window.sharedsurface.ISharedAnimationProvider;
 import android.window.InputTransferToken;
 import android.window.OnBackInvokedCallbackInfo;
+import android.window.sharedsurface.SharedAnimationFilter;
+import android.window.sharedsurface.SharedAnimationParams;
 
 import java.util.List;
 
@@ -387,4 +390,41 @@ interface IWindowSession {
      */
     oneway void notifyImeWindowVisibilityChangedFromClient(IWindow window, boolean visible,
             in ImeTracker.Token statsToken);
+
+    /**
+     * Registers a provider for a cross window shared surface animation.
+     *
+     * @param window The window associated with the provider.
+     * @param provider The provider of the shared surface.
+     * @param animationParams Describes the animation that will be run.
+     * @param filters Describes the scenarios in which to run the animation.
+     */
+    oneway void addSharedAnimationProvider(IWindow window, in ISharedAnimationProvider provider,
+                in SharedAnimationParams animationParams,
+                in List<SharedAnimationFilter> filters);
+
+    /**
+     * Unregisters a provider for a cross window shared surface animation.
+     *
+     * @param provider The provider of the shared surface.
+     */
+    oneway void removeSharedAnimationProvider(in ISharedAnimationProvider provider);
+
+    /**
+     * Updates filters for a shared surface animation.
+     *
+     * @param provider The provider whose filters are being updated.
+     * @param filters Describes the scenarios in which to run the animation.
+     */
+    oneway void updateSharedAnimationFilters(in ISharedAnimationProvider provider,
+                in List<SharedAnimationFilter> filters);
+
+    /**
+     * Updates animation parameters for a shared element animation.
+     *
+     * @param provider The provider whose parameters are being updated.
+     * @param params Describes the animation that will be run.
+     */
+    oneway void updateSharedAnimationParams(in ISharedAnimationProvider provider,
+                in SharedAnimationParams params);
 }

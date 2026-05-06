@@ -35,6 +35,9 @@ import android.window.ClientWindowFrames;
 import android.window.InputTransferToken;
 import android.window.OnBackInvokedCallbackInfo;
 import android.window.WindowContainerToken;
+import android.window.sharedsurface.ISharedAnimationProvider;
+import android.window.sharedsurface.SharedAnimationFilter;
+import android.window.sharedsurface.SharedAnimationParams;
 
 import java.util.HashMap;
 import java.util.List;
@@ -805,6 +808,21 @@ public class WindowlessWindowManager implements IWindowSession {
             @NonNull ImeTracker.Token statsToken) {
     }
 
+    @Override
+    public void addSharedAnimationProvider(IWindow window, ISharedAnimationProvider provider,
+            SharedAnimationParams animationParams,
+            List<SharedAnimationFilter> filters) { }
+
+    @Override
+    public void removeSharedAnimationProvider(ISharedAnimationProvider provider) { }
+
+    @Override
+    public void updateSharedAnimationFilters(ISharedAnimationProvider provider,
+            List<SharedAnimationFilter> filters) { }
+
+    @Override
+    public void updateSharedAnimationParams(ISharedAnimationProvider provider,
+            SharedAnimationParams params) { }
     void setParentInterface(@Nullable ISurfaceControlViewHostParent parentInterface) {
         IBinder oldInterface = mParentInterface == null ? null : mParentInterface.asBinder();
         IBinder newInterface = parentInterface == null ? null : parentInterface.asBinder();

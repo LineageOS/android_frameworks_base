@@ -60,6 +60,7 @@ import android.os.UserHandle;
 import android.transition.TransitionManager;
 import android.util.Pair;
 import android.util.Slog;
+import android.view.IWindow;
 import android.view.RemoteAnimationAdapter;
 import android.view.View;
 import android.view.ViewGroup;
@@ -67,6 +68,10 @@ import android.view.Window;
 import android.window.RemoteTransition;
 import android.window.SplashScreen;
 import android.window.WindowContainerToken;
+import android.window.sharedsurface.ISharedAnimationProvider;
+import android.window.sharedsurface.SharedAnimationParams;
+import android.window.sharedsurface.SharedAnimationProvider;
+import android.window.sharedsurface.SharedSurfaceDispatcher;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -469,6 +474,9 @@ public class ActivityOptions extends ComponentOptions {
     private static final String KEY_SPLASH_SCREEN_STYLE =
             "android.activity.splashScreenStyle";
 
+    private static final String KEY_SHARED_SURFACE_ANIMATION =
+            "android.window.sharedSurfaceAnimation";
+
     /**
      * See {@link #setTransientLaunch()}.
      * @hide
@@ -597,6 +605,7 @@ public class ActivityOptions extends ComponentOptions {
     private boolean mAllowPassThroughOnTouchOutside;
     private boolean mMovableTaskRequired = false;
 
+    private SharedSurfaceAnimationInfo mSharedSurfaceAnimationInfo;
     /**
      * Create an ActivityOptions specifying a custom animation to run when
      * the activity is displayed.
@@ -779,6 +788,21 @@ public class ActivityOptions extends ComponentOptions {
                 }
             };
         }
+    }
+
+    /**
+     * Set a shared surface animation provider for current launch.
+     * @param dispatcher The host of the SharedSurface dispatcher is.
+     * @param provider The SharedSurface animation provider which can describe the animation.
+     *
+     * @hide
+     */
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
+    public @NonNull ActivityOptions setSharedSurfaceAnimationProvider(
+            @NonNull SharedSurfaceDispatcher dispatcher,
+            @NonNull SharedAnimationProvider provider) {
+        mSharedSurfaceAnimationInfo = dispatcher.createSharedSurfaceAnimationInfo(provider);
+        return this;
     }
 
     /**
@@ -1379,6 +1403,10 @@ public class ActivityOptions extends ComponentOptions {
         mAnimationAbortListener = IRemoteCallback.Stub.asInterface(
                 opts.getBinder(KEY_ANIM_ABORT_LISTENER));
         mMovableTaskRequired = opts.getBoolean(KEY_MOVABLE_TASK_REQUIRED);
+        if (opts.containsKey(KEY_SHARED_SURFACE_ANIMATION)) {
+            mSharedSurfaceAnimationInfo = opts.getParcelable(KEY_SHARED_SURFACE_ANIMATION,
+                    SharedSurfaceAnimationInfo.class);
+        }
     }
 
     /**
@@ -1505,6 +1533,11 @@ public class ActivityOptions extends ComponentOptions {
     /** @hide */
     public PendingIntent getUsageTimeReport() {
         return mUsageTimeReport;
+    }
+
+    /** @hide */
+    public SharedSurfaceAnimationInfo getSharedSurfaceAnimationInfo() {
+        return mSharedSurfaceAnimationInfo;
     }
 
     /** @hide */
@@ -2411,6 +2444,7 @@ public class ActivityOptions extends ComponentOptions {
 
         sendResultIgnoreErrors(mAnimationAbortListener, null);
         mAnimationAbortListener = otherOptions.mAnimationAbortListener;
+        mSharedSurfaceAnimationInfo = otherOptions.mSharedSurfaceAnimationInfo;
     }
 
     /**
@@ -2618,6 +2652,9 @@ public class ActivityOptions extends ComponentOptions {
                 mAnimationAbortListener != null ? mAnimationAbortListener.asBinder() : null);
         if (mMovableTaskRequired) {
             b.putBoolean(KEY_MOVABLE_TASK_REQUIRED, mMovableTaskRequired);
+        }
+        if (mSharedSurfaceAnimationInfo != null) {
+            b.putParcelable(KEY_SHARED_SURFACE_ANIMATION, mSharedSurfaceAnimationInfo);
         }
         return b;
     }
@@ -2979,6 +3016,54 @@ public class ActivityOptions extends ComponentOptions {
                     + ", mSharedElementNames=" + mSharedElementNames
                     + ", mTransitionReceiver=" + mResultReceiver
                     + ", mExitCoordinatorIndex=" + mExitCoordinatorIndex;
+        }
+    }
+
+    /**
+     * This class contains necessary information for Shared Surface animation.
+     *
+     * @hide
+     */
+    public static class SharedSurfaceAnimationInfo implements Parcelable {
+        final ISharedAnimationProvider mISharedAnimationProvider;
+        final IWindow mPivotWindow;
+        final SharedAnimationParams mSharedAnimationParams;
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        public SharedSurfaceAnimationInfo(IWindow pivotWindow, ISharedAnimationProvider provider,
+                SharedAnimationParams animationParams) {
+            mPivotWindow = pivotWindow;
+            mISharedAnimationProvider = provider;
+            mSharedAnimationParams = new SharedAnimationParams(animationParams);
+        }
+
+        private SharedSurfaceAnimationInfo(Parcel in) {
+            mPivotWindow = IWindow.Stub.asInterface(in.readStrongBinder());
+            mISharedAnimationProvider = ISharedAnimationProvider.Stub.asInterface(
+                    in.readStrongBinder());
+            mSharedAnimationParams = in.readTypedObject(SharedAnimationParams.CREATOR);
+        }
+
+        public static final Creator<SharedSurfaceAnimationInfo> CREATOR = new Creator<>() {
+            @Override
+            public SharedSurfaceAnimationInfo createFromParcel(Parcel in) {
+                return new SharedSurfaceAnimationInfo(in);
+            }
+
+            @Override
+            public SharedSurfaceAnimationInfo[] newArray(int size) {
+                return new SharedSurfaceAnimationInfo[size];
+            }
+        };
+        @Override
+        public void writeToParcel(@androidx.annotation.NonNull Parcel dest, int flags) {
+            dest.writeStrongInterface(mPivotWindow);
+            dest.writeStrongInterface(mISharedAnimationProvider);
+            dest.writeTypedObject(mSharedAnimationParams, flags);
         }
     }
 }

@@ -166,6 +166,13 @@ final class InterpolatorAnimationDescription extends AnimationDescription {
         mPathData = pathData;
     }
 
+    InterpolatorAnimationDescription(InterpolatorAnimationDescription source) {
+        super(DESCRIPTION_TIME);
+        mDurationMillis = source.mDurationMillis;
+        mInterpolatorType = source.mInterpolatorType;
+        mPathData = source.mPathData;
+    }
+
     InterpolatorAnimationDescription(Parcel in, int descriptionType) {
         super(descriptionType);
         mDurationMillis = in.readLong();

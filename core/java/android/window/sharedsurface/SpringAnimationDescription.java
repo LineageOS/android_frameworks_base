@@ -121,6 +121,12 @@ final class SpringAnimationDescription extends AnimationDescription {
         }
     }
 
+    SpringAnimationDescription(SpringAnimationDescription source) {
+        super(DESCRIPTION_SPRING);
+        mStiffness = source.mStiffness;
+        mDampingRatio = source.mDampingRatio;
+    }
+
     SpringAnimationDescription(Parcel in, int descriptionType) {
         super(descriptionType);
         mStiffness = in.readFloat();

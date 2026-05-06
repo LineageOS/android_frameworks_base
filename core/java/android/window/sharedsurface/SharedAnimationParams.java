@@ -121,6 +121,21 @@ public final class SharedAnimationParams implements Parcelable {
         mAnimationSparseArray = new SparseArray<>();
     }
 
+    public SharedAnimationParams(SharedAnimationParams params) {
+        mAnimationSparseArray = new SparseArray<>(params.mAnimationSparseArray.size());
+        for (int i = params.mAnimationSparseArray.size() - 1; i >= 0; --i) {
+            final int key = params.mAnimationSparseArray.keyAt(i);
+            final AnimationDescription sourceDescription = params.mAnimationSparseArray.valueAt(i);
+            final AnimationDescription description =
+                    sourceDescription.mDescriptionType == AnimationDescription.DESCRIPTION_TIME
+                            ? new InterpolatorAnimationDescription(
+                                    (InterpolatorAnimationDescription) sourceDescription)
+                            : new SpringAnimationDescription(
+                                    (SpringAnimationDescription) sourceDescription);
+            mAnimationSparseArray.put(key, description);
+        }
+    }
+
     private SharedAnimationParams(Parcel in) {
         mAnimationSparseArray = new SparseArray<>();
 
