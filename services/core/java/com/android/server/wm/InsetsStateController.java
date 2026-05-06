@@ -80,6 +80,8 @@ class InsetsStateController {
     private final Consumer<WindowState> mDispatchInsetsChanged = w -> {
         if (w.isReadyToDispatchInsetsState()) {
             w.notifyInsetsChanged();
+        } else {
+            w.mHasPendingInsetsStateChange = true;
         }
     };
 
