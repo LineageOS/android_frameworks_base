@@ -1,0 +1,10 @@
+package: "android.app.people.flags"
+container: "system"
+
+flag {
+  name: "enable_pwm_service"
+  namespace: "pwm"
+  is_exported: true
+  description: "If true, enable the PWM Service APIs."
+  bug: "505046410"
+}

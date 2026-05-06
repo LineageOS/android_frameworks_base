@@ -936,6 +936,15 @@ package android.app.modes {
 
 }
 
+package android.app.people {
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class Entity.Builder {
+    method @NonNull public android.app.people.Entity.Builder setLabels(@NonNull java.util.List<String>);
+    method @NonNull public android.app.people.Entity.Builder setScore(@FloatRange(from=java.lang.Double.MIN_VALUE, to=java.lang.Double.MAX_VALUE) double);
+  }
+
+}
+
 package android.app.pinner {
 
   @FlaggedApi("android.app.pinner_service_client_api") public final class PinnedFileStat implements android.os.Parcelable {
