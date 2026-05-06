@@ -673,6 +673,43 @@ public class MediaRouter2Test {
         verifyNoInteractions(mMockService);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_CONVERGE_MR2_REQUEST_SCAN_AND_START_SCAN)
+    public void startScan_proxyRouter_callsUpdateScanningState() throws Exception {
+
+        mProxyMediaRouter2.startScan();
+
+        verify(mMockService)
+                .updateScanningState(
+                        any(), eq(SCANNING_STATE_WHILE_INTERACTIVE), aryEq(new int[0]));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONVERGE_MR2_REQUEST_SCAN_AND_START_SCAN)
+    public void stopScan_proxyRouter_callsUpdateScanningState() throws Exception {
+        mProxyMediaRouter2.startScan();
+        clearInvocations(mMockService);
+
+        mProxyMediaRouter2.stopScan();
+
+        verify(mMockService)
+                .updateScanningState(any(), eq(SCANNING_STATE_NOT_SCANNING), aryEq(new int[0]));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONVERGE_MR2_REQUEST_SCAN_AND_START_SCAN)
+    public void stopScan_proxyRouter_doesNotInvalidateRequestScan() throws Exception {
+        ScanRequest scanRequest = new ScanRequest.Builder().build();
+        mProxyMediaRouter2.requestScan(scanRequest);
+        mProxyMediaRouter2.startScan();
+        clearInvocations(mMockService);
+
+        mProxyMediaRouter2.stopScan();
+
+        verify(mMockService, times(0))
+                .updateScanningState(any(), eq(SCANNING_STATE_NOT_SCANNING), any());
+    }
+
     /** Triggers a scan request and cancels the request during tear down. */
     private void requestScanWithCleanup(MediaRouter2 router, ScanRequest request) {
         ScanToken token = router.requestScan(request);

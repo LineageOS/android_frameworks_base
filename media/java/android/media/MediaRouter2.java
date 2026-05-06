@@ -58,6 +58,7 @@ import android.util.Log;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.util.Preconditions;
 import com.android.media.flags.Flags;
 
 import java.lang.annotation.Retention;
@@ -211,6 +212,13 @@ public final class MediaRouter2 {
 
     @GuardedBy("mLock")
     private final SparseArray<ScanRequest> mScanRequestsMap = new SparseArray<>();
+
+    @GuardedBy("mLock")
+    private int mStartScanActiveCount = 0;
+
+    @GuardedBy("mLock")
+    @Nullable
+    private ScanToken mStartScanToken;
 
     private final AtomicInteger mNextRequestId = new AtomicInteger(1);
     private final Handler mHandler;
@@ -516,7 +524,19 @@ public final class MediaRouter2 {
     @SystemApi
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
     public void startScan() {
-        mImpl.startScan();
+        if (Flags.convergeMr2RequestScanAndStartScan()) {
+            synchronized (mLock) {
+                mStartScanActiveCount++;
+                if (mStartScanActiveCount == 1) {
+                    Preconditions.checkState(
+                            mStartScanToken == null,
+                            "startScan reached one, but scan token was non-null.");
+                    mStartScanToken = requestScan(new ScanRequest.Builder().build());
+                }
+            }
+        } else {
+            mImpl.startScan();
+        }
     }
 
     /**
@@ -540,7 +560,24 @@ public final class MediaRouter2 {
     @SystemApi
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
     public void stopScan() {
-        mImpl.stopScan();
+        if (Flags.convergeMr2RequestScanAndStartScan()) {
+            synchronized (mLock) {
+                if (mStartScanActiveCount == 0) {
+                    Log.w(TAG, "Ignoring call to stopScan() while startScan() count is 0.");
+                    return;
+                }
+                mStartScanActiveCount--;
+                if (mStartScanActiveCount == 0) {
+                    Preconditions.checkState(
+                            mStartScanToken != null,
+                            "startScan count reached zero but scanToken is null.");
+                    cancelScanRequest(mStartScanToken);
+                    mStartScanToken = null;
+                }
+            }
+        } else {
+            mImpl.stopScan();
+        }
     }
 
     /**

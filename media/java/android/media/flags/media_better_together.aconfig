@@ -4,6 +4,16 @@ container: "system"
 # Flags are ordered alphabetically by name.
 
 flag {
+    name: "converge_mr2_request_scan_and_start_scan"
+    namespace: "media_better_together"
+    description: "Re-implements startScan in terms of requestScan to avoid invalidating state."
+    bug: "505717498"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "disable_router_registrations_in_local_media_router_2"
     namespace: "media_better_together"
     description: "Prevents the registration of local media routers when setting device suggestions or RLP."
