@@ -283,25 +283,6 @@ class GraphTestUtilsTest {
     }
 
     @Test
-    fun createPersistentPreference_WithThrowsError_throwsErrorWhenConfigured() {
-        val preference = GraphTestUtils.createPersistentPreference<Boolean>(
-            GraphTestUtils.PersistentPreferenceConfig(
-                GraphTestUtils.PreferenceConfig(
-                    key = "test_key",
-                    purpose = R.string.preference_purpose,
-                ),
-                throwsError = true
-            )
-        )
-
-        @Suppress("UNCHECKED_CAST")
-        val persistentPreference = preference as PersistentPreference<Boolean>
-        assertThrows(IllegalStateException::class.java) {
-            persistentPreference.getWritePermit(context, 0, 0)
-        }
-    }
-
-    @Test
     fun createIntRangePreference_createsPreferenceWithCorrectValues() {
         val preference = GraphTestUtils.createIntRangePreference(
             "test_key",
@@ -326,6 +307,14 @@ class GraphTestUtilsTest {
         storage.setValue("preference_key", String::class.javaObjectType, "new_value")
         assertThat(storage.getValue("preference_key", String::class.javaObjectType))
             .isEqualTo("new_value")
+    }
+
+    @Test
+    fun createStorage_withThrowsError_throwsExceptionOnSetValue() {
+        val storage = GraphTestUtils.createStorage("initial_value", "preference_key", throwsError = true)
+        assertThrows(java.lang.RuntimeException::class.java) {
+            storage.setValue("preference_key", String::class.javaObjectType, "new_value")
+        }
     }
 
     @Test
