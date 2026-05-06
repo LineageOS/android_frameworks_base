@@ -111,16 +111,6 @@ flag {
 }
 
 flag {
-  name: "one_way_set_task_description"
-  namespace: "windowing_frontend"
-  description: "Reduce blocking calls that are usually called on UI thread"
-  bug: "482936553"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "reduce_window_traversal_on_entering"
   namespace: "windowing_frontend"
   description: "Reduce unnecessary window traversal when an entering animation is done"
