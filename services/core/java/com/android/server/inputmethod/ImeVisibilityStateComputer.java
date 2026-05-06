@@ -272,39 +272,21 @@ public final class ImeVisibilityStateComputer {
         mRequestWindowStateMap.put(windowToken, newState);
     }
 
-    static class ImeVisibilityResult {
-        private final boolean mVisible;
-        private final @SoftInputShowHideReason int mReason;
-
-        ImeVisibilityResult(boolean visible, @SoftInputShowHideReason int reason) {
-            mVisible = visible;
-            mReason = reason;
-        }
-
-        public boolean isVisible() {
-            return mVisible;
-        }
-
-        @SoftInputShowHideReason int getReason() {
-            return mReason;
-        }
-    }
-
     /**
      * Computes the IME visibility state from the given IME target window state.
      *
-     * @param state               the state of the IME target window.
-     * @param allowVisible        whether the soft input modes
-     *                            {@link WindowManager.LayoutParams#SOFT_INPUT_STATE_VISIBLE} and
-     *                            {@link WindowManager.LayoutParams#SOFT_INPUT_STATE_ALWAYS_VISIBLE}
-     *                            are allowed.
+     * @param state the state of the IME target window.
+     * @param allowVisible whether the soft input modes {@link
+     *     WindowManager.LayoutParams#SOFT_INPUT_STATE_VISIBLE} and {@link
+     *     WindowManager.LayoutParams#SOFT_INPUT_STATE_ALWAYS_VISIBLE} are allowed.
      * @param imeRequestedVisible whether the IME target window has the IME insets type in the
-     *                            requestedVisibleTypes (see
-     *                            {@link InputMethodManager#hasViewImeRequestedVisible}).
+     *     requestedVisibleTypes (see {@link InputMethodManager#hasViewImeRequestedVisible}).
      */
     @GuardedBy("ImfLock.class")
-    @Nullable
-    ImeVisibilityResult computeState(@NonNull ImeTargetWindowState state, boolean allowVisible,
+    @SoftInputShowHideReason
+    int computeState(
+            @NonNull ImeTargetWindowState state,
+            boolean allowVisible,
             boolean imeRequestedVisible) {
         // TODO: Output the request IME visibility state according to the requested window state
         final var softInputMode = state.getSoftInputModeState();
@@ -336,8 +318,7 @@ public final class ImeVisibilityStateComputer {
             // focused with an editor.
             state.setRequestedImeVisible(true);
             setWindowStateInner(getWindowTokenFrom(state), state);
-            return new ImeVisibilityResult(true /* visible */,
-                    SoftInputShowHideReason.SHOW_RESTORE_IME_VISIBILITY);
+            return SoftInputShowHideReason.SHOW_RESTORE_IME_VISIBILITY;
         }
 
         switch (softInputVisibility) {
@@ -349,8 +330,7 @@ public final class ImeVisibilityStateComputer {
                         // soft input window if it is shown.
                         ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
                                 "Unspecified window will hide input");
-                        return new ImeVisibilityResult(false /* visible */,
-                                SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW);
+                        return SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW;
                     }
                 } else if (state.hasEditorFocused() && doAutoShow && isForwardNavigation) {
                     // There is a focus view, and we are navigating forward
@@ -361,8 +341,7 @@ public final class ImeVisibilityStateComputer {
                     // by the IME) or if running on a large screen where there
                     // is more room for the target window + IME.
                     ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Unspecified window will show input");
-                    return new ImeVisibilityResult(true /* visible */,
-                            SoftInputShowHideReason.SHOW_AUTO_EDITOR_FORWARD_NAV);
+                    return SoftInputShowHideReason.SHOW_AUTO_EDITOR_FORWARD_NAV;
                 }
                 break;
             case WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED:
@@ -385,8 +364,7 @@ public final class ImeVisibilityStateComputer {
                     if (allowVisible) {
                         ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
                                 "Window asks to show input going forward");
-                        return new ImeVisibilityResult(true /* visible */,
-                                SoftInputShowHideReason.SHOW_STATE_VISIBLE_FORWARD_NAV);
+                        return SoftInputShowHideReason.SHOW_STATE_VISIBLE_FORWARD_NAV;
                     } else {
                         Slog.e(TAG, "SOFT_INPUT_STATE_VISIBLE is ignored because"
                                 + " there is no focused view that also returns true from"
@@ -398,8 +376,7 @@ public final class ImeVisibilityStateComputer {
                 ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Window asks to always show input");
                 if (allowVisible) {
                     if (state.hasImeFocusChanged()) {
-                        return new ImeVisibilityResult(true /* visible */,
-                                SoftInputShowHideReason.SHOW_STATE_ALWAYS_VISIBLE);
+                        return SoftInputShowHideReason.SHOW_STATE_ALWAYS_VISIBLE;
                     }
                 } else {
                     Slog.e(TAG, "SOFT_INPUT_STATE_ALWAYS_VISIBLE is ignored because"
@@ -419,8 +396,7 @@ public final class ImeVisibilityStateComputer {
             if (state.isStartInputByWindowGainFocus()) {
                 ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
                         "Same window without editor will hide input");
-                return new ImeVisibilityResult(false /* visible */,
-                        SoftInputShowHideReason.HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR);
+                return SoftInputShowHideReason.HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR;
             }
         }
         if (!state.hasEditorFocused()
@@ -442,11 +418,10 @@ public final class ImeVisibilityStateComputer {
             // 3) SOFT_INPUT_STATE_ALWAYS_VISIBLE state without an editor
             if (mInputShown || imeRequestedVisible) {
                 ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Window without editor will hide input");
-                return new ImeVisibilityResult(false /* visible */,
-                        SoftInputShowHideReason.HIDE_WINDOW_GAINED_FOCUS_WITHOUT_EDITOR);
+                return SoftInputShowHideReason.HIDE_WINDOW_GAINED_FOCUS_WITHOUT_EDITOR;
             }
         }
-        return null;
+        return SoftInputShowHideReason.NOT_SET;
     }
 
     /**

@@ -44,7 +44,6 @@ import static com.android.server.EventLogTags.IMF_SHOW_IME;
 import static com.android.server.inputmethod.ImeProtoLogGroup.IMMS_DEBUG;
 import static com.android.server.inputmethod.ImeProtoLogGroup.IMMS_WITH_LOGCAT;
 import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeTargetWindowState;
-import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeVisibilityResult;
 import static com.android.server.inputmethod.InputMethodSettings.INVALID_SUBTYPE_HASHCODE;
 import static com.android.server.inputmethod.InputMethodSubtypeSwitchingController.MODE_AUTO;
 import static com.android.server.inputmethod.InputMethodUtils.NOT_A_SUBTYPE_INDEX;
@@ -4005,44 +4004,55 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         boolean didStart = false;
         InputBindResult res = null;
 
-        final ImeVisibilityResult imeVisRes = visibilityStateComputer.computeState(
-                targetWindowState,
-                isSoftInputModeStateVisibleAllowed(unverifiedTargetSdkVersion, startInputFlags),
-                imeRequestedVisible);
-        if (imeVisRes != null) {
-            final boolean isShow;
-            switch (imeVisRes.getReason()) {
-                case SoftInputShowHideReason.SHOW_RESTORE_IME_VISIBILITY:
-                case SoftInputShowHideReason.SHOW_AUTO_EDITOR_FORWARD_NAV:
-                case SoftInputShowHideReason.SHOW_STATE_VISIBLE_FORWARD_NAV:
-                case SoftInputShowHideReason.SHOW_STATE_ALWAYS_VISIBLE:
-                    isShow = true;
-
-                    if (editorInfo != null) {
-                        res = startInputUncheckedLocked(cs, inputContext,
-                                remoteAccessibilityInputConnection, editorInfo, startInputFlags,
-                                startInputReason, unverifiedTargetSdkVersion,
-                                imeBackCallbackReceiver, bindingController);
-                        didStart = true;
-                    }
-                    break;
-                default:
-                    isShow = false;
-                    break;
+        @SoftInputShowHideReason
+        final int computedVisibility =
+                visibilityStateComputer.computeState(
+                        targetWindowState,
+                        isSoftInputModeStateVisibleAllowed(
+                                unverifiedTargetSdkVersion, startInputFlags),
+                        imeRequestedVisible);
+        switch (computedVisibility) {
+            case SoftInputShowHideReason.SHOW_RESTORE_IME_VISIBILITY,
+                    SoftInputShowHideReason.SHOW_AUTO_EDITOR_FORWARD_NAV,
+                    SoftInputShowHideReason.SHOW_STATE_VISIBLE_FORWARD_NAV,
+                    SoftInputShowHideReason.SHOW_STATE_ALWAYS_VISIBLE -> {
+                if (editorInfo != null) {
+                    res =
+                            startInputUncheckedLocked(
+                                    cs,
+                                    inputContext,
+                                    remoteAccessibilityInputConnection,
+                                    editorInfo,
+                                    startInputFlags,
+                                    startInputReason,
+                                    unverifiedTargetSdkVersion,
+                                    imeBackCallbackReceiver,
+                                    bindingController);
+                    didStart = true;
+                }
+                final var statsToken =
+                        createStatsTokenForFocusedClient(true, computedVisibility, userId);
+                setImeVisibilityOnFocusedWindowClient(true, userData, statsToken);
             }
-            final var statsToken = createStatsTokenForFocusedClient(isShow, imeVisRes.getReason(),
-                    userId);
-            setImeVisibilityOnFocusedWindowClient(imeVisRes.isVisible(), userData, statsToken);
-            if (imeVisRes.getReason() == SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW) {
-                // If focused display changed, we should unbind the IME
-                // to make app window in previous display relayout after Ime
-                // window token removed.
-                // Note that we can trust client's display ID as long as it matches
-                // to the display ID obtained from the window.
-                if (cs.mSelfReportedDisplayId != bindingController.getCurDisplayId()) {
-                    bindingController.unbindIme();
+            case SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW,
+                    SoftInputShowHideReason.HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR,
+                    SoftInputShowHideReason.HIDE_WINDOW_GAINED_FOCUS_WITHOUT_EDITOR -> {
+                final var statsToken =
+                        createStatsTokenForFocusedClient(false, computedVisibility, userId);
+                setImeVisibilityOnFocusedWindowClient(false, userData, statsToken);
+                if (computedVisibility == SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW) {
+                    // If focused display changed, we should unbind the IME
+                    // to make app window in previous display relayout after Ime
+                    // window token removed.
+                    // Note that we can trust client's display ID as long as it matches
+                    // to the display ID obtained from the window.
+                    if (cs.mSelfReportedDisplayId != bindingController.getCurDisplayId()) {
+                        bindingController.unbindIme();
+                    }
                 }
             }
+            case SoftInputShowHideReason.NOT_SET -> {}
+            default -> Slog.wtf(TAG, "Unexpected computed visibility: " + computedVisibility);
         }
         if (!didStart) {
             if (editorInfo != null) {
