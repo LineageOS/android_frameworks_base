@@ -252,6 +252,9 @@ public class ProcessStateController {
         return batchSession;
     }
 
+    /**
+     * Get the instance of the shared SyncBatchSession.
+     */
     private SyncBatchSession getBatchSession() {
         if (mBatchSession == null) {
             mBatchSession = new SyncBatchSession(this::enqueueUpdateTargetImpl,

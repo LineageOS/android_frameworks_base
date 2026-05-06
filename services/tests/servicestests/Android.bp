@@ -224,6 +224,7 @@ android_ravenwood_test {
     defaults: ["FrameworksServicesTestsRavenwood-defaults"],
     team: "trendy_team_framework_bpm",
     static_libs: [
+        "platform-parametric-runner-lib-no-robo",
         "services.core.ravenwood",
     ],
     srcs: [

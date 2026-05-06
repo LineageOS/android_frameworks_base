@@ -19,6 +19,8 @@ import android.app.ActivityManagerInternal;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Slog;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import java.util.ArrayList;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -169,7 +171,8 @@ public class SyncBatchSession extends BatchSession {
         }
     }
 
-    private ArrayList<ProcessRecordInternal> getCurrentSkippedProcList() {
+    @VisibleForTesting
+    ArrayList<ProcessRecordInternal> getCurrentSkippedProcList() {
         return mServiceBindPolicySkippedProcsStack.get(depth());
     }
 }

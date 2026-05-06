@@ -20,6 +20,7 @@ import android.content.ComponentName;
 import android.content.pm.ServiceInfo;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
 import android.os.Binder;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.ArrayList;
 
@@ -29,6 +30,7 @@ import java.util.ArrayList;
  * process state management, particularly utilized by {@link OomAdjuster}.
  * TODO(b/425766486): Make setter methods package-private once OomAdjuster is migrated to psc.
  */
+@RavenwoodKeepWholeClass
 public abstract class ServiceRecordInternal extends Binder {
     /** The service component's per-instance name. */
     public final ComponentName instanceName;
