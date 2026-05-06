@@ -129,14 +129,6 @@ flag {
 }
 
 flag {
-  name: "enable_factory_reset_session_updates"
-  is_exported: false
-  namespace: "supervision"
-  description: "Flag that enables supervision factory reset session updates"
-  bug: "471820090"
-}
-
-flag {
   name: "update_web_content_filters_supported_apps_title"
   is_exported: false
   namespace: "supervision"
