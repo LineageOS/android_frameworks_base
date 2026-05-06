@@ -49,13 +49,19 @@ metric_template_spec {
               FROM wattson_threads_aggregation!(wattson_window_atrace_apps) AS metrics
               JOIN android_jank_cuj AS cuj ON cuj.cuj_id = metrics.period_id
             ),
-            aggregated_metrics AS (
+            rail_metrics AS (
+              SELECT
+                  period_id,
+                  estimated_mws AS total_cpu_estimated_mws,
+                  estimated_mw AS total_cpu_estimated_mw
+              FROM wattson_rails_aggregation!(wattson_window_atrace_apps)
+              WHERE subsystem = 'CPU' AND breakdown_type = 'TOTAL'
+            ),
+            aggregated_thread_metrics AS (
               SELECT
                   period_id,
                   period_name,
                   period_dur,
-                  SUM(COALESCE(estimated_mws, 0)) as total_cpu_estimated_mws,
-                  SUM(COALESCE(estimated_mw, 0)) as total_cpu_estimated_mw,
                   SUM(CASE
                     -- 1. Match specific SystemUI processes
                     WHEN is_special_sysui_process THEN COALESCE(estimated_mws, 0)
@@ -74,14 +80,15 @@ metric_template_spec {
               GROUP BY period_id, period_name, period_dur
             )
             SELECT
-                ROW_NUMBER() OVER (PARTITION BY period_name ORDER BY period_id) AS period_id,
-                period_name,
-                period_dur,
-                total_cpu_estimated_mws,
-                total_cpu_estimated_mw,
-                total_sysui_cpu_estimated_mws,
-                total_sysui_cpu_estimated_mw
-            FROM aggregated_metrics"
+                ROW_NUMBER() OVER (PARTITION BY t.period_name ORDER BY t.period_id) AS period_id,
+                t.period_name,
+                t.period_dur,
+                r.total_cpu_estimated_mws,
+                r.total_cpu_estimated_mw,
+                t.total_sysui_cpu_estimated_mws,
+                t.total_sysui_cpu_estimated_mw
+            FROM aggregated_thread_metrics t
+            JOIN rail_metrics r ON t.period_id = r.period_id"
 
     }
     referenced_modules: "wattson.aggregation"
