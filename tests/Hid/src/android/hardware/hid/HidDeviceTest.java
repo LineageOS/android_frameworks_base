@@ -70,14 +70,14 @@ public class HidDeviceTest {
     public void testOpen_Success() throws InterruptedException, RemoteException {
         Exception error = performOpen();
         assertNull("Open should not have returned an error", error);
-        verify(mService).open(any(HidDeviceInfo.class), anyString());
+        verify(mService).open(any(HidDeviceInfo.class), anyString(), any());
         assertTrue(mDevice.isOpen());
     }
 
     @Test
     public void testOpen_NoPermission() throws InterruptedException, RemoteException {
         doThrow(new SecurityException("Permission denied"))
-                .when(mService).open(any(HidDeviceInfo.class), anyString());
+                .when(mService).open(any(HidDeviceInfo.class), anyString(), any());
         Exception error = performOpen();
         // Verify the error is propagated and state remains CLOSED.
         assertTrue("Expected SecurityException", error instanceof SecurityException);
@@ -87,7 +87,7 @@ public class HidDeviceTest {
     @Test
     public void testOpen_Failure_ThrowsException() throws InterruptedException, RemoteException {
         doThrow(new ServiceSpecificException(-1, "Hardware error"))
-                .when(mService).open(any(HidDeviceInfo.class), anyString());
+                .when(mService).open(any(HidDeviceInfo.class), anyString(), any());
 
         Exception error = performOpen();
 
