@@ -1424,10 +1424,10 @@ public class MockingOomAdjusterTests {
 
     @SuppressWarnings("GuardedBy")
     @Test
-    public void testUpdateOomAdj_DoOne_Toast() {
+    public void testUpdateOomAdj_DoOne_ForcedImportant() {
         ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
                 MOCKAPP_PACKAGENAME, true);
-        mProcessStateController.setForcingToImportant(app, new Object());
+        mProcessStateController.setForcedToImportant(app, true);
         setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
         updateOomAdj(app);
 
@@ -1839,6 +1839,24 @@ public class MockingOomAdjusterTests {
         final int expectedAdj = sFirstCachedAdj;
         assertProcStates(app, PROCESS_STATE_CACHED_EMPTY, expectedAdj, SCHED_GROUP_BACKGROUND);
         assertThatProcess(app).notHasImplicitCpuTimeCapability();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testUpdateOomAdj_toasts() {
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, false);
+        mProcessStateController.setIsToastActive(app, true);
+        updateOomAdj(app);
+
+        assertProcStates(app, PROCESS_STATE_TRANSIENT_BACKGROUND, PERCEPTIBLE_APP_ADJ,
+                SCHED_GROUP_DEFAULT);
+
+        mProcessStateController.setIsToastActive(app, false);
+        updateOomAdj(app);
+
+        assertProcStates(app, PROCESS_STATE_CACHED_EMPTY, sFirstCachedAdj,
+                SCHED_GROUP_BACKGROUND);
     }
 
     @SuppressWarnings("GuardedBy")
@@ -2785,7 +2803,7 @@ public class MockingOomAdjusterTests {
         bindService(client2, app, null, null, 0, mock(IBinder.class));
         ProcessRecord client3 = makeDefaultProcessRecord(MOCKAPP4_PID, MOCKAPP4_UID,
                 MOCKAPP4_PROCESSNAME, MOCKAPP4_PACKAGENAME, false);
-        mProcessStateController.setForcingToImportant(client3, new Object());
+        mProcessStateController.setForcedToImportant(client3, true);
         bindService(app, client3, null, null, 0, mock(IBinder.class));
         setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
         updateOomAdj(app, client, client2, client3);
@@ -2812,7 +2830,7 @@ public class MockingOomAdjusterTests {
         setHomeProcess(client2);
         ProcessRecord client3 = makeDefaultProcessRecord(MOCKAPP4_PID, MOCKAPP4_UID,
                 MOCKAPP4_PROCESSNAME, MOCKAPP4_PACKAGENAME, false);
-        mProcessStateController.setForcingToImportant(client3, new Object());
+        mProcessStateController.setForcedToImportant(client3, true);
         bindService(app, client3, null, null, 0, mock(IBinder.class));
         setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
         updateOomAdj(app, client, client2, client3);
@@ -2840,7 +2858,7 @@ public class MockingOomAdjusterTests {
                 MOCKAPP4_PROCESSNAME, MOCKAPP4_PACKAGENAME, false);
         ProcessRecord client4 = makeDefaultProcessRecord(MOCKAPP5_PID, MOCKAPP5_UID,
                 MOCKAPP5_PROCESSNAME, MOCKAPP5_PACKAGENAME, false);
-        mProcessStateController.setForcingToImportant(client4, new Object());
+        mProcessStateController.setForcedToImportant(client4, true);
         bindService(app, client4, null, null, 0, mock(IBinder.class));
         setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
         updateOomAdj(app, client, client2, client3, client4);
@@ -2866,7 +2884,7 @@ public class MockingOomAdjusterTests {
         setHomeProcess(client2);
         ProcessRecord client3 = makeDefaultProcessRecord(MOCKAPP4_PID, MOCKAPP4_UID,
                 MOCKAPP4_PROCESSNAME, MOCKAPP4_PACKAGENAME, false);
-        mProcessStateController.setForcingToImportant(client3, new Object());
+        mProcessStateController.setForcedToImportant(client3, true);
         bindService(app, client3, null, null, 0, mock(IBinder.class));
         ProcessRecord client4 = makeDefaultProcessRecord(MOCKAPP5_PID, MOCKAPP5_UID,
                 MOCKAPP5_PROCESSNAME, MOCKAPP5_PACKAGENAME, false);
@@ -2897,7 +2915,7 @@ public class MockingOomAdjusterTests {
         mProcessStateController.setHasForegroundServices(client2.mServices, true, 0, true);
         ProcessRecord client3 = makeDefaultProcessRecord(MOCKAPP4_PID, MOCKAPP4_UID,
                 MOCKAPP4_PROCESSNAME, MOCKAPP4_PACKAGENAME, false);
-        mProcessStateController.setForcingToImportant(client3, new Object());
+        mProcessStateController.setForcedToImportant(client3, true);
         bindService(app, client3, null, null, 0, mock(IBinder.class));
         setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
         updateOomAdj(client, client2, client3, app);
@@ -3255,7 +3273,7 @@ public class MockingOomAdjusterTests {
         client2.setUidRecord(clientUidRecord);
 
         mProcessStateController.setHasForegroundServices(client1.mServices, true, 0, true);
-        mProcessStateController.setForcingToImportant(client2, new Object());
+        mProcessStateController.setForcedToImportant(client2, true);
         setProcessesToLru(app1, app2, app3, client1, client2);
         setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
 
@@ -3316,7 +3334,7 @@ public class MockingOomAdjusterTests {
             assertEquals(PROCESS_STATE_TRANSIENT_BACKGROUND, client2.getSetProcState());
 
             mProcessStateController.setHasForegroundServices(client1.mServices, false, 0, false);
-            mProcessStateController.setForcingToImportant(client2, null);
+            mProcessStateController.setForcedToImportant(client2, false);
             app1UidRecord.reset();
             app2UidRecord.reset();
             app3UidRecord.reset();
@@ -3352,7 +3370,7 @@ public class MockingOomAdjusterTests {
         ProcessRecord app2 = makeDefaultProcessRecord(MOCKAPP2_PID, MOCKAPP2_UID,
                 MOCKAPP2_PROCESSNAME, MOCKAPP2_PACKAGENAME, false);
 
-        mProcessStateController.setForcingToImportant(app, new Object());
+        mProcessStateController.setForcedToImportant(app, true);
         mProcessStateController.setHasForegroundServices(app2.mServices, true, 0, /* hasNoneType=*/
                 true);
         setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
@@ -3375,7 +3393,7 @@ public class MockingOomAdjusterTests {
         ProcessRecord app2 = makeDefaultProcessRecord(MOCKAPP2_PID, MOCKAPP2_UID,
                 MOCKAPP2_PROCESSNAME, MOCKAPP2_PACKAGENAME, false);
 
-        mProcessStateController.setForcingToImportant(app, new Object());
+        mProcessStateController.setForcedToImportant(app, true);
         mProcessStateController.setHasForegroundServices(app2.mServices, true, 0, /* hasNoneType=*/
                 true);
         bindService(app, app2, null, null, 0, mock(IBinder.class));
@@ -5064,7 +5082,7 @@ public class MockingOomAdjusterTests {
         boolean mHasAboveClient = false;
         boolean mTreatLikeActivity = false;
         boolean mKilledByAm = false;
-        Object mForcingToImportant;
+        boolean mForcedToImportant;
         long mLastProviderTime = Long.MIN_VALUE;
         long mLastTopTime = Long.MIN_VALUE;
         int mNumOfExecutingServices = 0;
@@ -5142,7 +5160,7 @@ public class MockingOomAdjusterTests {
             mProcessStateController.setRunningRemoteAnimation(state, mRunningRemoteAnimation);
             mProcessStateController.setHasOverlayUi(state, mHasOverlayUi);
             MockUtils.setLastTopTime(state, mLastTopTime);
-            mProcessStateController.setForcingToImportant(state, mForcingToImportant);
+            mProcessStateController.setForcedToImportant(state, mForcedToImportant);
             mProcessStateController.setConnectionGroup(services, mConnectionGroup);
             mProcessStateController.setConnectionImportance(services, mConnectionImportance);
             mProcessStateController.setHasClientActivities(services, mHasClientActivities);

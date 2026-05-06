@@ -17,13 +17,17 @@ package com.android.server.am;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.IServiceConnection;
 import android.content.Context;
 import android.platform.test.annotations.Presubmit;
 
 import com.android.server.am.psc.OomAdjuster;
+import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
 
@@ -49,6 +53,51 @@ public class ProcessStateControllerTest {
                 mock(IServiceConnection.class), flags,
                 0, null, 0, null, null, null);
 
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void setToastActive_ReturnsTrueWhenChanged() {
+        final ProcessStateController psc = createProcessStateController();
+        final ProcessRecordInternal proc = mock(ProcessRecordInternal.class, CALLS_REAL_METHODS);
+
+        assertThat(proc.isToastActive()).isFalse();
+
+        boolean changed = psc.setIsToastActive(proc, true);
+        assertThat(changed).isTrue();
+        assertThat(proc.isToastActive()).isTrue();
+
+        changed = psc.setIsToastActive(proc, true);
+        assertThat(changed).isFalse();
+        assertThat(proc.isToastActive()).isTrue();
+
+        changed = psc.setIsToastActive(proc, false);
+        assertThat(changed).isTrue();
+        assertThat(proc.isToastActive()).isFalse();
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void toggleToastInactiveToActive() {
+        final ProcessStateController psc = createProcessStateController();
+        final ProcessRecordInternal proc = mock(ProcessRecordInternal.class);
+
+        when(proc.isToastActive()).thenReturn(false);
+
+        psc.setIsToastActive(proc, true);
+        verify(proc).setToastActive(true);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void toggleToastActiveToInactive() {
+        final ProcessStateController psc = createProcessStateController();
+        final ProcessRecordInternal proc = mock(ProcessRecordInternal.class);
+
+        when(proc.isToastActive()).thenReturn(true);
+
+        psc.setIsToastActive(proc, false);
+        verify(proc).setToastActive(false);
     }
 
     @Test

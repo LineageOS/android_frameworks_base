@@ -100,6 +100,7 @@ import android.app.ActivityManagerInternal.OomAdjReason;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Trace;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -127,6 +128,22 @@ import java.util.function.ToIntFunction;
  * The implementation of the oom adjuster traversal algorithm and policies.
  */
 public class OomAdjusterImpl extends OomAdjuster {
+    /**
+     * Special object to denote toast as the reason for importance set via
+     * {@link android.app.ActivityManagerInternal#setIsToastActive(int, boolean)}
+     */
+    @VisibleForTesting
+    public static final String TOAST_TOKEN = "SimpleImportanceToken { toast }";
+
+    /**
+     * Special object to denote the importance set via
+     * {@link com.android.server.am.ActivityManagerService#setProcessImportant(IBinder, int,
+     * boolean, String)}. This method of elevating importance is considered unsupported and should
+     * NOT be used.
+     */
+    private static final String LEGACY_FORCED_IMPORTANT_TOKEN =
+            "LegacyImportanceToken { forced-imp }";
+
     static final String TAG = "OomAdjusterImpl";
 
     // The ADJ_SLOT_INVALID is NOT an actual slot.
@@ -1571,17 +1588,17 @@ public class OomAdjusterImpl extends OomAdjuster {
         // b/475982199 Inconsistent behavior in ProcStateController:
         // ProcStateController removes the `adj > PERCEPTIBLE_APP_ADJ` condition when
         // promoting the ProcState to {@link ActivityManager#PROCESS_STATE_TRANSIENT_BACKGROUND}.
-        // LINT.IfChange(computeOomAdjLSP_getForcingToImportant)
+        // LINT.IfChange(computeOomAdjLSP_isForcedToImportant)
         if (adj > PERCEPTIBLE_APP_ADJ
                 || procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
-            if (app.getForcingToImportant() != null) {
-                // This is currently used for toasts...  they are not interactive, and
-                // we don't want them to cause the app to become fully foreground (and
-                // thus out of background check), so we yes the best background level we can.
+            if (app.isForcedToImportant()) {
+                // This was used for toasts...  but now it is supported on a best effort
+                // basis for compatibility of unknown legacy use-cases. This path can break or be
+                // deleted in the future.
                 adj = PERCEPTIBLE_APP_ADJ;
                 procState = PROCESS_STATE_TRANSIENT_BACKGROUND;
                 app.setAdjType("force-imp");
-                app.setAdjSource(app.getForcingToImportant());
+                app.setAdjSource(LEGACY_FORCED_IMPORTANT_TOKEN);
                 schedGroup = SCHED_GROUP_DEFAULT;
                 if (reportDebugMsgs) {
                     reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise to force imp: " + app);
@@ -1589,6 +1606,28 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
         }
         // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateForceToImportantPolicy)
+
+        // LINT.IfChange(computeOomAdjLSP_toasts)
+        if (app.isToastActive()) {
+            if (adj > PERCEPTIBLE_APP_ADJ) {
+                adj = PERCEPTIBLE_APP_ADJ;
+                app.setAdjType("toast");
+                app.setAdjSource(TOAST_TOKEN);
+                schedGroup = SCHED_GROUP_DEFAULT;
+                if (reportDebugMsgs) {
+                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise adj to toast: " + app);
+                }
+            }
+            if (procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
+                procState = PROCESS_STATE_TRANSIENT_BACKGROUND;
+                // Schedgroup is not updated if the ADJ was good enough in consistency with other
+                // policies.
+                if (reportDebugMsgs) {
+                    reportOomAdjMessageLocked(TAG_OOM_ADJ, "Raise procstate to toast: " + app);
+                }
+            }
+        }
+        // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluateToastPolicy)
 
         // LINT.IfChange(computeOomAdjLSP_isHeavyWeightProcess)
         if (isHeavyWeightProcess(app)) {

@@ -72,7 +72,8 @@ final class TestGraphElements {
         private final boolean mIsReceivingBroadcast;
         private final boolean mIsRunningRemoteAnimation;
         private final boolean mHasIntrinsicImplicitCpuTime;
-        private final Object mForcingToImportant;
+        private final boolean mForcedToImportant;
+        private boolean mToastActive;
         private final int mMaxAdj;
         private final @ProcessState int mCurProcState;
         private final ArrayList<TestServiceRecord> mServices;
@@ -101,7 +102,8 @@ final class TestGraphElements {
             mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
             mHasIntrinsicImplicitCpuTime = builder.mHasIntrinsicImplicitCpuTime;
-            mForcingToImportant = builder.mForcingToImportant;
+            mForcedToImportant = builder.mForcedToImportant;
+            mToastActive = builder.mToastActive;
             mMaxAdj = builder.mMaxAdj;
             mCurProcState = builder.mCurProcState;
             mServices = builder.mServices;
@@ -158,10 +160,13 @@ final class TestGraphElements {
         }
 
         @Override
-        Object getForcingToImportant() {
-            return mForcingToImportant;
+        boolean isForcedToImportant() {
+            return mForcedToImportant;
         }
-
+        @Override
+        boolean isToastActive() {
+            return mToastActive;
+        }
         @Override
         boolean hasForegroundServices() {
             return mHasForegroundServices;
@@ -277,7 +282,8 @@ final class TestGraphElements {
             private boolean mIsReceivingBroadcast = false;
             private boolean mIsRunningRemoteAnimation = false;
             private boolean mHasIntrinsicImplicitCpuTime = false;
-            private Object mForcingToImportant = null;
+            private boolean mForcedToImportant = false;
+            private boolean mToastActive = false;
             private int mMaxAdj = UNKNOWN_ADJ;
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
             private boolean mHasStartedServices = false;
@@ -369,11 +375,15 @@ final class TestGraphElements {
                 return this;
             }
 
-            Builder withForcingToImportant(Object forcingToImportant) {
-                mForcingToImportant = forcingToImportant;
+            Builder withForcedToImportant(boolean forcedToImportant) {
+                mForcedToImportant = forcedToImportant;
                 return this;
             }
 
+            Builder withToastActive(boolean toastActive) {
+                mToastActive = toastActive;
+                return this;
+            }
             Builder withMaxAdj(int maxAdj) {
                 mMaxAdj = maxAdj;
                 return this;

@@ -290,10 +290,11 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         }
     }
 
-    void dump(@NonNull IndentingPrintWriter pw, long nowUptime) {
-        if (hasForegroundServices() || mApp.getForcingToImportant() != null) {
-            pw.print("mHasForegroundServices", hasForegroundServices());
-            pw.print("forcingToImportant", mApp.getForcingToImportant()).println();
+    void dump(@NonNull IndentingPrintWriter pw) {
+        if (hasForegroundServices() || mApp.isForcedToImportant() || mApp.isToastActive()) {
+            pw.print("hasForegroundServices", hasForegroundServices());
+            pw.print("forcedToImportant", mApp.isForcedToImportant());
+            pw.print("toastActive", mApp.isToastActive()).println();
         }
         if (getHasTopStartedAlmostPerceptibleServices()
                 || getLastTopStartedAlmostPerceptibleBindRequestUptimeMs() > 0) {

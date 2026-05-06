@@ -223,6 +223,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
         result = Math.min(result, evaluateHasOverlayUiPolicy(edge));
         result = Math.min(result, evaluateForceToImportantPolicy(edge));
+        result = Math.min(result, evaluateToastPolicy(edge));
         result = Math.min(result, evaluateBackupProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluateStartRequestedServicePolicy(edge));
         result = Math.min(result, evaluateHasExecutingServicesPolicy(edge));
@@ -371,11 +372,23 @@ final class ProcStateController {
     @VisibleForTesting
     // LINT.IfChange(ProcessEdge_evaluateForceToImportantPolicy)
     static @ProcessState int evaluateForceToImportantPolicy(@NonNull ProcessEdge edge) {
-        return edge.getTarget().getForcingToImportant() != null
+        return edge.getTarget().isForcedToImportant()
                 ? PROCESS_STATE_TRANSIENT_BACKGROUND
                 : MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getForcingToImportant)
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isForcedToImportant)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is showing a toast.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateToastPolicy)
+    static @ProcessState int evaluateToastPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().isToastActive()
+                ? PROCESS_STATE_TRANSIENT_BACKGROUND
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_toasts)
 
     /**
      * Evaluates the {@link ProcessState} for a backup process.

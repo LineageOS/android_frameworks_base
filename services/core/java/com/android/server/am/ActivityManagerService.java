@@ -6810,7 +6810,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 if (pr == null) {
                     return;
                 }
-                mProcessStateController.setForcingToImportant(pr, null);
+                mProcessStateController.setForcedToImportant(pr, /* forcedToImportant= */ false);
                 clearProcessForegroundLocked(pr);
             }
             mProcessStateController.runUpdate(pr, OOM_ADJ_REASON_UI_VISIBILITY);
@@ -6818,9 +6818,11 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     /**
-     * @deprecated Use {@link ActivityManagerInternal#setIsToastActive(int, boolean)} instead.
-     *             This method will be removed in the future.
+     * @deprecated Use {@link ActivityManagerInternal#setIsToastActive(int, boolean)} or create
+     *             new dedicated state within {@link ProcessRecordInternal}. This method will be
+     *             removed in the future.
      */
+    @Deprecated
     @Override
     public void setProcessImportant(IBinder token, int pid, boolean isForeground, String reason) {
         enforceCallingPermission(android.Manifest.permission.SET_PROCESS_LIMIT,
@@ -6845,7 +6847,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                     oldToken.token.unlinkToDeath(oldToken, 0);
                     mImportantProcesses.remove(pid);
                     if (pr != null) {
-                        mProcessStateController.setForcingToImportant(pr, null);
+                        mProcessStateController.setForcedToImportant(pr,
+                                /* forcedToImportant= */ false);
                     }
                     changed = true;
                 }
@@ -6859,7 +6862,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                     try {
                         token.linkToDeath(newToken, 0);
                         mImportantProcesses.put(pid, newToken);
-                        mProcessStateController.setForcingToImportant(pr, newToken);
+                        mProcessStateController.setForcedToImportant(pr,
+                                /* forcedToImportant= */ true);
                         changed = true;
                     } catch (RemoteException e) {
                         // If the process died while doing this, we will later
@@ -19125,8 +19129,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                         return;
                     }
                 }
-                final Object token = isActive ? TOAST_TOKEN : null;
-                if (mProcessStateController.setForcingToImportant(pr, token)) {
+                if (mProcessStateController.setIsToastActive(pr, isActive)) {
                     mProcessStateController.runUpdate(pr, OOM_ADJ_REASON_UI_VISIBILITY);
                 }
             }
