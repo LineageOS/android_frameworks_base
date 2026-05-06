@@ -64,6 +64,7 @@ import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscree
 import com.android.wm.shell.desktopmode.compatui.SystemModalsTransitionHandler
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DesksController
@@ -71,6 +72,7 @@ import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.freeform.FreeformTaskTransitionHandler
 import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.transition.OneShotRemoteHandler
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TRANSIT_MINIMIZE
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
@@ -113,6 +115,8 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     @Mock
     lateinit var desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler
     @Mock lateinit var systemModalsTransitionHandler: SystemModalsTransitionHandler
+    @Mock
+    lateinit var desktopHomeScreenPeekTransitionHandler: DesktopHomeScreenPeekTransitionHandler
     @Mock
     lateinit var slideToDeskFromFullscreenTransitionHandler:
         SlideToDeskFromFullscreenTransitionHandler
@@ -184,6 +188,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 desktopMinimizationTransitionHandler,
                 desktopModeDragAndDropTransitionHandler,
                 Optional.of(systemModalsTransitionHandler),
+                desktopHomeScreenPeekTransitionHandler,
                 interactionJankMonitor,
                 mockHandler,
                 shellInit,
@@ -1284,6 +1289,122 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             )
         verify(slideToDeskFromFullscreenTransitionHandler, Mockito.never())
             .startAnimation(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun startAnimation_remoteUnpeekTransition_delegatesToPeekAndRemoteHandler() {
+        val transition = Binder()
+        val remoteHandler = mock<OneShotRemoteHandler>()
+        val unpeekChange = createChange(createTask(WINDOWING_MODE_FREEFORM), mode = TRANSIT_CHANGE)
+        val info = createTransitionInfo(TRANSIT_OPEN, listOf(unpeekChange))
+        whenever(desktopHomeScreenPeekTransitionHandler.getHandledChanges(any()))
+            .thenReturn(listOf(unpeekChange))
+        whenever(
+                desktopHomeScreenPeekTransitionHandler.startPeekAnimation(
+                    any<IBinder>(),
+                    any<TransitionInfo>(),
+                    any<SurfaceControl.Transaction>(),
+                    any<SurfaceControl.Transaction>(),
+                    any<TransitionFinishCallback>(),
+                    any<Boolean>(),
+                )
+            )
+            .thenReturn(true)
+        whenever(
+                remoteHandler.startAnimation(
+                    any<IBinder>(),
+                    any<TransitionInfo>(),
+                    any<SurfaceControl.Transaction>(),
+                    any<SurfaceControl.Transaction>(),
+                    any<TransitionFinishCallback>(),
+                )
+            )
+            .thenReturn(true)
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.RemoteUnpeekTransition(transition, remoteHandler)
+        )
+
+        val started =
+            mixedHandler.startAnimation(transition, info, StubTransaction(), StubTransaction()) {}
+
+        assertTrue(started)
+        verify(desktopHomeScreenPeekTransitionHandler).markTransition(transition, isPeek = false)
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .startPeekAnimation(
+                eq(transition),
+                any<TransitionInfo>(),
+                any<SurfaceControl.Transaction>(),
+                any<SurfaceControl.Transaction>(),
+                any<TransitionFinishCallback>(),
+                any<Boolean>(),
+            )
+        verify(remoteHandler)
+            .startAnimation(
+                eq(transition),
+                eq(info),
+                any<SurfaceControl.Transaction>(),
+                any<SurfaceControl.Transaction>(),
+                any<TransitionFinishCallback>(),
+            )
+        assertThat(mixedHandler.pendingMixedTransitions).isEmpty()
+    }
+
+    @Test
+    fun startAnimation_remoteUnpeekTransition_unpeekFails_delegatesToRemoteHandler() {
+        val transition = Binder()
+        val remoteHandler = mock<OneShotRemoteHandler>()
+        val unpeekChange = createChange(createTask(WINDOWING_MODE_FREEFORM), mode = TRANSIT_CHANGE)
+        val info = createTransitionInfo(TRANSIT_OPEN, listOf(unpeekChange))
+        whenever(desktopHomeScreenPeekTransitionHandler.getHandledChanges(any()))
+            .thenReturn(listOf(unpeekChange))
+        whenever(
+                desktopHomeScreenPeekTransitionHandler.startPeekAnimation(
+                    any<IBinder>(),
+                    any<TransitionInfo>(),
+                    any<SurfaceControl.Transaction>(),
+                    any<SurfaceControl.Transaction>(),
+                    any<TransitionFinishCallback>(),
+                    any<Boolean>(),
+                )
+            )
+            .thenReturn(false)
+        whenever(
+                remoteHandler.startAnimation(
+                    any<IBinder>(),
+                    any<TransitionInfo>(),
+                    any<SurfaceControl.Transaction>(),
+                    any<SurfaceControl.Transaction>(),
+                    any<TransitionFinishCallback>(),
+                )
+            )
+            .thenReturn(true)
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.RemoteUnpeekTransition(transition, remoteHandler)
+        )
+
+        val started =
+            mixedHandler.startAnimation(transition, info, StubTransaction(), StubTransaction()) {}
+
+        assertTrue(started)
+        verify(desktopHomeScreenPeekTransitionHandler).markTransition(transition, isPeek = false)
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .startPeekAnimation(
+                eq(transition),
+                any<TransitionInfo>(),
+                any<SurfaceControl.Transaction>(),
+                any<SurfaceControl.Transaction>(),
+                any<TransitionFinishCallback>(),
+                any<Boolean>(),
+            )
+        verify(remoteHandler)
+            .startAnimation(
+                eq(transition),
+                eq(info),
+                any<SurfaceControl.Transaction>(),
+                any<SurfaceControl.Transaction>(),
+                any<TransitionFinishCallback>(),
+            )
+        assertThat(mixedHandler.pendingMixedTransitions).isEmpty()
     }
 
     private fun createCloseTransitionInfo(

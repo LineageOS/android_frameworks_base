@@ -78,6 +78,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
+import android.view.WindowManager.TRANSIT_NONE
 import android.view.WindowManager.TRANSIT_OPEN
 import android.view.WindowManager.TRANSIT_START_LOCK_TASK_MODE
 import android.view.WindowManager.TRANSIT_TO_BACK
@@ -155,6 +156,7 @@ import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWI
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
 import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
@@ -340,6 +342,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var desktopAnimationConfiguration: DesktopModeAnimationConfig
     @Mock private lateinit var desktopHomeScreenPeekController: DesktopHomeScreenPeekController
     @Mock private lateinit var desktopHomeScreenPeekState: DesktopHomeScreenPeekState
+    @Mock
+    private lateinit var desktopHomeScreenPeekTransitionHandler:
+        DesktopHomeScreenPeekTransitionHandler
 
     private lateinit var controller: DesktopTasksController
     private lateinit var shellInit: ShellInit
@@ -634,6 +639,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopRemoteListener,
             desktopHomeScreenPeekController,
             desktopHomeScreenPeekState,
+            desktopHomeScreenPeekTransitionHandler,
             desktopScrimController,
             mockIndicatorController,
             Optional.of(pinnedLayerController),
@@ -3143,6 +3149,55 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(task).isNotNull()
         assertThat(task?.taskIds?.first()).isEqualTo(freeformTask.taskId)
         assertThat(task?.unminimizeReason).isEqualTo(UnminimizeReason.ALT_TAB)
+    }
+
+    @Test
+    fun activateDeskWhilePeeking_withRemoteTransition_unpeeksAndUsesMixedHandler() {
+        whenever(desktopHomeScreenPeekController.isPeeking(anyInt())).thenReturn(true)
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(DEFAULT_DISPLAY)
+
+        controller.activateDesk(
+            deskId = DEFAULT_DESK_ID,
+            userId = taskRepository.userId,
+            remoteTransition = RemoteTransition(TestRemoteTransition()),
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        verify(desktopHomeScreenPeekController)
+            .addUnpeekToWct(any(), anyOrNull(), anyOrNull(), anyInt())
+
+        verify(transitions)
+            .startTransition(eq(TRANSIT_TO_FRONT), any(), eq(desktopMixedTransitionHandler))
+
+        val captor = argumentCaptor<PendingMixedTransition>()
+        verify(desktopMixedTransitionHandler).addPendingMixedTransition(captor.capture())
+        val pendingTransition = captor.firstValue
+        assertThat(pendingTransition)
+            .isInstanceOf(PendingMixedTransition.RemoteUnpeekTransition::class.java)
+        val remoteUnpeekTransition =
+            pendingTransition as PendingMixedTransition.RemoteUnpeekTransition
+        assertThat(remoteUnpeekTransition.remoteHandler).isNotNull()
+    }
+
+    @Test
+    fun activateDeskWhilePeeking_withoutRemoteTransition_unpeeksAndUsesPeekHandler() {
+        whenever(desktopHomeScreenPeekController.isPeeking(anyInt())).thenReturn(true)
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(DEFAULT_DISPLAY)
+
+        controller.activateDesk(
+            deskId = DEFAULT_DESK_ID,
+            userId = taskRepository.userId,
+            remoteTransition = null,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        verify(desktopHomeScreenPeekController)
+            .addUnpeekToWct(any(), anyOrNull(), anyOrNull(), anyInt())
+
+        verify(transitions)
+            .startTransition(eq(TRANSIT_NONE), any(), eq(desktopHomeScreenPeekTransitionHandler))
+        verify(desktopHomeScreenPeekController)
+            .markTransition(any(), eq(false), eq(setOf(DEFAULT_DISPLAY)))
     }
 
     @Test
@@ -9866,8 +9921,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
             // Expect other desk is activated because the active desk was removed
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
-            verify(desksOrganizer)
-                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+            verify(desksOrganizer).activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
         }
 
     @Test
@@ -9919,8 +9973,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
             // Expect other desk is activated because the active desk was removed
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
-            verify(desksOrganizer)
-                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+            verify(desksOrganizer).activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
         }
 
     @Test
