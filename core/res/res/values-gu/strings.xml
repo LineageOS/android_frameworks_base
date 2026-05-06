@@ -660,7 +660,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"ઍપને લૂપબૅક ઇન્ટરફેસ પર અન્ય ઍપ સાથે ક્રિયાપ્રતિક્રિયા કરવાની મંજૂરી આપે છે"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"લૂપબૅક ઇન્ટરફેસનો ફરજિયાત ઉપયોગ"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"અન્ય ઍપને લૂપબૅક પરવાનગીઓ ધરાવવાની જરૂરિયાત વિના, ઍપને લૂપબૅક ઇન્ટરફેસ પર અન્ય ઍપ સાથે ક્રિયાપ્રતિક્રિયા કરવા દે છે"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"ડિવાઇસની વચ્ચેનું સાપેક્ષ અંતર નક્કી કરો"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"નજીકના ડિવાઇસ વચ્ચેનું સાપેક્ષ અંતર નક્કી કરો"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"ઍપને નજીકના ડિવાઇસની વચ્ચેનું સાપેક્ષ અંતર નક્કી કરવાની મંજૂરી આપો"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"પસંદગીની NFC ચુકવણીની સેવા વિશે માહિતી"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"આ મંજૂરીને આપવાથી, ઍપ તમારી પસંદગીની NFC ચુકવણીની સેવા વિશે માહિતી મેળવી શકે છે, જેમ કે રજિસ્ટર થયેલી સહાય અને નિર્ધારિત સ્થાન."</string>

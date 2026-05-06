@@ -708,8 +708,8 @@
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"इससे ऐप्लिकेशन को बैकग्राउंड में एक्सआर डेटा ऐक्सेस करने की अनुमति मिलती है."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"बटन कैप्चर करें"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"इससे ऐप्लिकेशन को सिस्टम के शॉर्टकट और कार्रवाइयों को प्रोसेस करने से पहले बटन कैप्चर करने की अनुमति मिलती है."</string>
-    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"होम टाइम ज़ोन को ऐक्सेस करने की अनुमति दें"</string>
-    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"इससे ऐप्लिकेशन को आपके होम टाइम ज़ोन को ऐक्सेस करने की अनुमति मिलती है."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"आपकी मौजूदा जगह के टाइम ज़ोन को ऐक्सेस करने की अनुमति दें"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"इससे ऐप्लिकेशन को आपकी मौजूदा जगह के टाइम ज़ोन को ऐक्सेस करने की अनुमति मिलती है."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"बायोमेट्रिक्स इस्तेमाल करें"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"बायोमेट्रिक्स या स्क्रीन लॉक का क्रेडेंशियल इस्तेमाल करें"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"अपनी पहचान की पुष्टि करें"</string>

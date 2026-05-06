@@ -289,8 +289,7 @@
     <string name="global_action_bug_report" msgid="5127867163044170003">"Laporan pepijat"</string>
     <string name="global_action_feedback" msgid="3480836834202300036">"Maklum balas"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Tamatkan sesi"</string>
-    <!-- no translation found for global_action_exit_guest (1245754306782828426) -->
-    <skip />
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"Keluar mod tetamu"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"Tangkapan skrin"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Tunggu sedia"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Laporan pepijat"</string>
@@ -648,7 +647,7 @@
     <string name="permdesc_bluetooth_scan" product="default" msgid="6540723536925289276">"Membenarkan apl menemukan dan berganding dengan peranti Bluetooth yang berdekatan"</string>
     <string name="permlab_bluetooth_connect" msgid="6657463246355003528">"sambung kepada peranti Bluetooth yang digandingkan"</string>
     <string name="permdesc_bluetooth_connect" product="default" msgid="4546016548795544617">"Membenarkan apl untuk menyambung kepada peranti Bluetooth yang digandingkan"</string>
-    <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"buat siaran kpd peranti Bluetooth yang berdekatan"</string>
+    <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"buat siaran kepada peranti Bluetooth yang berdekatan"</string>
     <string name="permdesc_bluetooth_advertise" product="default" msgid="6085174451034210183">"Membenarkan apl menyiarkan kandungan kepada peranti Bluetooth yang berdekatan"</string>
     <string name="permlab_uwb_ranging" msgid="8141915781475770665">"tentukan kedudukan relatif antara peranti Ultrajalur Lebar berdekatan"</string>
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Benarkan apl menentukan kedudukan relatif antara peranti Ultrajalur Lebar berdekatan"</string>
@@ -660,7 +659,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Membenarkan apl berinteraksi dengan apl lain melalui antara muka gelung balik"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"paksa penggunaan antara muka gelung balik"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Membenarkan apl berinteraksi dengan apl lain melalui antara muka gelung balik tanpa memerlukan kebenaran gelung balik"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"tentukan kedudukan relatif antara peranti berdekatan"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"tentukan kedudukan relatif di antara peranti berdekatan"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Benarkan apl menentukan kedudukan relatif antara peranti berdekatan"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Maklumat Perkhidmatan Pembayaran NFC Pilihan"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Membenarkan apl mendapatkan maklumat perkhidmatan pembayaran nfc pilihan seperti bantuan berdaftar dan destinasi laluan."</string>

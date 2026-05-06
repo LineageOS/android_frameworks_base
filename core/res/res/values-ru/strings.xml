@@ -662,7 +662,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Приложение сможет взаимодействовать с другими приложениями через loopback-интерфейс"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"принудительное использование loopback-интерфейса"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Приложение может взаимодействовать с другими приложениями через loopback-интерфейс, даже если у них нет такого разрешения"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"относительное положение устройств поблизости"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"определение относительного положения устройств поблизости"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Приложение сможет определять относительное местоположение устройств поблизости."</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Сведения о предпочтительном платежном сервисе NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Приложение сможет получать сведения о предпочтительном платежном сервисе NFC (например, зарегистрированные идентификаторы AID и конечный пункт маршрута)."</string>
@@ -1281,7 +1281,7 @@
     <string name="elapsed_time_short_format_h_mm_ss" msgid="2302144714803345056">"<xliff:g id="HOURS">%1$d</xliff:g>:<xliff:g id="MINUTES">%2$02d</xliff:g>:<xliff:g id="SECONDS">%3$02d</xliff:g>"</string>
     <string name="selectAll" msgid="1532369154488982046">"Выбрать все"</string>
     <string name="cut" msgid="2561199725874745819">"Вырезать"</string>
-    <string name="copy" msgid="5472512047143665218">"Копировать"</string>
+    <string name="copy" msgid="5472512047143665218">"Скопировать"</string>
     <string name="failed_to_copy_to_clipboard" msgid="725919885138539875">"Не удалось скопировать текст в буфер обмена"</string>
     <string name="paste" msgid="461843306215520225">"Вставить"</string>
     <string name="paste_as_plain_text" msgid="7664800665823182587">"Вставить как обычный текст"</string>

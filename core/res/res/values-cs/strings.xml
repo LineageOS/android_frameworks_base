@@ -650,19 +650,19 @@
     <string name="permdesc_bluetooth_scan" product="default" msgid="6540723536925289276">"Umožňuje aplikaci vyhledávat zařízení Bluetooth v okolí a spárovávat se s nimi"</string>
     <string name="permlab_bluetooth_connect" msgid="6657463246355003528">"připojovat se ke spárovaným zařízením Bluetooth"</string>
     <string name="permdesc_bluetooth_connect" product="default" msgid="4546016548795544617">"Umožňuje aplikaci připojovat se ke spárovaným zařízením Bluetooth"</string>
-    <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"inzerovat zařízením Bluetooth v okolí"</string>
+    <string name="permlab_bluetooth_advertise" msgid="2781147747928853177">"zobrazovat reklamu v zařízeních Bluetooth v okolí"</string>
     <string name="permdesc_bluetooth_advertise" product="default" msgid="6085174451034210183">"Umožňuje aplikaci inzerovat zařízením Bluetooth v okolí"</string>
-    <string name="permlab_uwb_ranging" msgid="8141915781475770665">"zjišťování vzájemné pozice mezi ultra-širokopásmovými zařízeními v okolí"</string>
+    <string name="permlab_uwb_ranging" msgid="8141915781475770665">"zjišťovat vzájemnou polohu ultra-širokopásmových zařízení v okolí"</string>
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Aplikace bude moci zjišťovat vzájemnou pozici mezi ultra-širokopásmovými zařízeními v okolí"</string>
-    <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"interakce se zařízeními Wi-Fi v okolí"</string>
+    <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"interagovat se zařízeními Wi-Fi v okolí"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"Umožňuje aplikaci inzerovat, připojovat se a odhadovat relativní polohu zařízení Wi-Fi v okolí"</string>
-    <string name="permlab_access_local_network" msgid="3420360767259066877">"přístup k zařízením v místní síti"</string>
+    <string name="permlab_access_local_network" msgid="3420360767259066877">"mít přístup k zařízením v místní síti"</string>
     <string name="permdesc_access_local_network" msgid="6364679803386822638">"Umožňuje aplikaci získat přístup k zařízením v místní síti"</string>
     <string name="permlab_use_loopback_interface" msgid="8032765172835686213">"použít rozhraní loopback"</string>
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Umožňuje aplikaci interagovat s jinými aplikacemi přes rozhraní loopback"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"vynutit použití rozhraní loopback"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Umožňuje aplikaci interagovat s jinými aplikacemi přes rozhraní loopback bez nutnosti, aby měla druhá aplikace oprávnění loopback"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"zjišťování vzájemné pozice mezi zařízeními v okolí"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"zjišťovat vzájemnou polohu zařízení v okolí"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Aplikace bude moci zjišťovat vzájemnou pozici mezi zařízeními v okolí"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informace o preferované platební službě NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Umožňuje aplikaci získat informace o preferované platební službě NFC, například o registrovaných pomůckách a cíli směrování."</string>

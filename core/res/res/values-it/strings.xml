@@ -661,7 +661,7 @@
     <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Consente all\'app di interagire con altre app tramite l\'interfaccia di loopback"</string>
     <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"forza l\'utilizzo dell\'interfaccia di loopback"</string>
     <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Consente all\'app di interagire con altre app tramite l\'interfaccia di loopback senza richiedere che l\'altra app disponga delle autorizzazioni di loopback"</string>
-    <string name="permlab_ranging" msgid="2854543350668593390">"stabilire la posizione relativa tra dispositivi nelle vicinanze"</string>
+    <string name="permlab_ranging" msgid="2854543350668593390">"Possibilità di stabilire la posizione relativa tra dispositivi nelle vicinanze"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Consenti all\'app di stabilire la posizione relativa tra dispositivi nelle vicinanze"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informazioni del servizio di pagamento NFC preferito"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Consente all\'app di recuperare informazioni del servizio di pagamento NFC preferito, quali destinazione della route e identificatori applicazione registrati."</string>
