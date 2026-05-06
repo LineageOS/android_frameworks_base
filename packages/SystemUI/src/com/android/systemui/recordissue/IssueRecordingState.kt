@@ -67,6 +67,10 @@ constructor(
         get() = prefs.getBoolean(KEY_RECORD_SCREEN, false)
         set(value) = prefs.edit().putBoolean(KEY_RECORD_SCREEN, value).apply()
 
+    var recordInputEvents
+        get() = prefs.getBoolean(KEY_RECORD_INPUT_EVENTS, false)
+        set(value) = prefs.edit().putBoolean(KEY_RECORD_INPUT_EVENTS, value).apply()
+
     var hasUserApprovedScreenRecording
         get() = prefs.getBoolean(HAS_APPROVED_SCREEN_RECORDING, false)
         private set(value) = prefs.edit().putBoolean(HAS_APPROVED_SCREEN_RECORDING, value).apply()
@@ -87,7 +91,10 @@ constructor(
         }
 
     val traceConfig: TraceConfig
-        get() = ALL_ISSUE_TYPES[issueTypeRes] ?: customTraceState.traceConfig
+        get() =
+            TraceConfig.Builder(ALL_ISSUE_TYPES[issueTypeRes] ?: customTraceState.traceConfig)
+                .apply { recordInputEvents = this@IssueRecordingState.recordInputEvents }
+                .build()
 
     // The 1st part of the title before the ": " is the tag, and the 2nd part is the description
     var tagTitles: Set<String>
@@ -158,6 +165,7 @@ constructor(
         private const val KEY_TAKE_BUG_REPORT = "key_takeBugReport"
         private const val HAS_APPROVED_SCREEN_RECORDING = "HasApprovedScreenRecord"
         private const val KEY_RECORD_SCREEN = "key_recordScreen"
+        private const val KEY_RECORD_INPUT_EVENTS = "key_recordInputEvents"
         private const val KEY_TAG_TITLES = "key_tagTitles"
         private const val KEY_ONGOING_ISSUE_RECORDING = "issueRecordingOngoing"
         const val KEY_ISSUE_TYPE_INDEX = "key_issueTypeIndex"
