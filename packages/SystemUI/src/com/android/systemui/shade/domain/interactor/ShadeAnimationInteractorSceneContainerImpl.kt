@@ -19,7 +19,7 @@ package com.android.systemui.shade.domain.interactor
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeWindowLogger
 import com.android.systemui.shade.data.repository.ShadeAnimationRepository
@@ -39,7 +39,7 @@ class ShadeAnimationInteractorSceneContainerImpl
 constructor(
     @Background scope: CoroutineScope,
     shadeAnimationRepository: ShadeAnimationRepository,
-    sceneInteractor: SceneInteractor,
+    sceneInteractor: LegacySceneInteractor,
     shadeWindowLogger: ShadeWindowLogger,
 ) : ShadeAnimationInteractor(shadeAnimationRepository, shadeWindowLogger) {
     override val isAnyCloseAnimationRunning =

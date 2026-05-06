@@ -17,7 +17,7 @@
 package com.android.systemui.shade.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.SysuiStatusBarStateController
 import javax.inject.Inject
@@ -26,7 +26,7 @@ import javax.inject.Inject
 class PanelExpansionInteractorImpl
 @Inject
 constructor(
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val shadeAnimationInteractor: ShadeAnimationInteractor,
     private val statusBarStateController: SysuiStatusBarStateController,

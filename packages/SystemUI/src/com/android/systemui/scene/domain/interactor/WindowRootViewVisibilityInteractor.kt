@@ -55,7 +55,7 @@ constructor(
     private val headsUpManager: HeadsUpManager,
     powerInteractor: PowerInteractor,
     private val activeNotificationsInteractor: ActiveNotificationsInteractor,
-    sceneInteractorProvider: Provider<SceneInteractor>,
+    sceneInteractorProvider: Provider<LegacySceneInteractor>,
 ) : CoreStartable {
 
     private var notificationPresenter: NotificationPresenter? = null

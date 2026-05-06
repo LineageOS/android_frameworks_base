@@ -77,7 +77,7 @@ import com.android.systemui.log.SessionTracker;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.res.R;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAware;
@@ -138,9 +138,7 @@ import java.util.concurrent.Executor;
             // go/keep-sorted end
         })
 public interface KeyguardModule {
-    /**
-     * Provides our instance of KeyguardViewMediator which is considered optional.
-     */
+    /** Provides our instance of KeyguardViewMediator which is considered optional. */
     @Provides
     @SysUISingleton
     static KeyguardViewMediator newKeyguardViewMediator(
@@ -195,7 +193,7 @@ public interface KeyguardModule {
             KeyguardTransitionBootInteractor transitionBootInteractor,
             WindowManagerOcclusionManager windowManagerOcclusionManager,
             Optional<UiLatencyStatsManager> uiLatencyStatsManager,
-            Lazy<SceneInteractor> sceneInteractor) {
+            Lazy<LegacySceneInteractor> sceneInteractor) {
         return new KeyguardViewMediator(
                 context,
                 uiEventLogger,

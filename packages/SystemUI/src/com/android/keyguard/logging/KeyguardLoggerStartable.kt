@@ -24,7 +24,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.KeyguardUiEvent
 import com.android.systemui.log.SessionTracker
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -40,7 +40,7 @@ class KeyguardLoggerStartable
 @Inject
 constructor(
     @Application private val scope: CoroutineScope,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val uiEventLogger: UiEventLogger,
     private val sessionTracker: SessionTracker,
     private val authenticationInteractor: AuthenticationInteractor,

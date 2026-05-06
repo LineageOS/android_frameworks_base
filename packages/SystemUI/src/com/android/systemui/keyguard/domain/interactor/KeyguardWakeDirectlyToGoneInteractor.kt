@@ -33,7 +33,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState.Companion.device
 import com.android.systemui.keyguard.shared.model.KeyguardState.Companion.deviceIsAwakeInState
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
 import com.android.systemui.power.domain.interactor.PowerInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
@@ -76,7 +76,7 @@ constructor(
     powerInteractor: PowerInteractor,
     keyguardEnabledInteractor: KeyguardEnabledInteractor,
     keyguardServiceShowLockscreenInteractor: KeyguardServiceShowLockscreenInteractor,
-    private val sceneInteractor: Lazy<SceneInteractor>,
+    private val sceneInteractor: Lazy<LegacySceneInteractor>,
     private val deviceUnlockedInteractor: Lazy<DeviceUnlockedInteractor>,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
     private val deviceEntryInteractor: DeviceEntryInteractor,

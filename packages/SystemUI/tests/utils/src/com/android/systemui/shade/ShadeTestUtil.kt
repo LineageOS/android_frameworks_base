@@ -23,7 +23,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.SysuiTestableContext
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -194,7 +194,7 @@ class ShadeTestUtilLegacyImpl(
 /** Sets up shade state for tests when the scene container flag is enabled. */
 class ShadeTestUtilSceneImpl(
     val testScope: TestScope,
-    val sceneInteractor: SceneInteractor,
+    val sceneInteractor: LegacySceneInteractor,
     val shadeRepository: ShadeRepository,
     val context: SysuiTestableContext,
     val shadeInteractor: ShadeInteractor,

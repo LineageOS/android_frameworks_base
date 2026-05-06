@@ -55,7 +55,7 @@ class DualShadeEducationInteractor
 @Inject
 constructor(
     @Background private val backgroundScope: CoroutineScope,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val repository: DualShadeEducationRepository,

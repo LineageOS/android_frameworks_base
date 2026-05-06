@@ -34,7 +34,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
@@ -57,7 +57,7 @@ class HubOnboardingInteractorTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     private lateinit var kosmos: Kosmos
-    private lateinit var sceneInteractor: SceneInteractor
+    private lateinit var sceneInteractor: LegacySceneInteractor
     private lateinit var underTest: HubOnboardingInteractor
 
     @Before

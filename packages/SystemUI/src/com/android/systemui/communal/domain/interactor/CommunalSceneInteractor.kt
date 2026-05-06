@@ -31,7 +31,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyguard.shared.model.KeyguardState
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.policy.KeyguardStateController
@@ -63,7 +63,7 @@ constructor(
     @Main private val mainImmediateDispatcher: CoroutineDispatcher,
     private val repository: CommunalSceneRepository,
     private val logger: CommunalSceneLogger,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val keyguardStateController: KeyguardStateController,
 ) {
     private val _isLaunchingWidget = MutableStateFlow(false)

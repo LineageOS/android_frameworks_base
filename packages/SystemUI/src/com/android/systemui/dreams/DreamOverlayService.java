@@ -83,7 +83,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.navigationbar.gestural.domain.GestureInteractor;
 import com.android.systemui.navigationbar.gestural.domain.TaskMatcher;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scene.shared.model.Overlays;
 import com.android.systemui.scene.shared.model.Scenes;
@@ -213,7 +213,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
     private TouchMonitor mTouchMonitor;
 
-    private final SceneInteractor mSceneInteractor;
+    private final LegacySceneInteractor mLegacySceneInteractor;
     private final CommunalInteractor mCommunalInteractor;
     private final CommunalSettingsInteractor mCommunalSettingsInteractor;
 
@@ -444,7 +444,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
             CommunalInteractor communalInteractor,
             PromptCredentialInteractor promptCredentialInteractor,
             CommunalSettingsInteractor communalSettingsInteractor,
-            SceneInteractor sceneInteractor,
+            LegacySceneInteractor sceneInteractor,
             SystemDialogsCloser systemDialogsCloser,
             UiEventLogger uiEventLogger,
             @Named(DREAM_TOUCH_INSET_MANAGER) TouchInsetManager touchInsetManager,
@@ -477,7 +477,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         mWindowTitle = windowTitle;
         mCommunalInteractor = communalInteractor;
         mCommunalSettingsInteractor = communalSettingsInteractor;
-        mSceneInteractor = sceneInteractor;
+        mLegacySceneInteractor = sceneInteractor;
         mSystemDialogsCloser = systemDialogsCloser;
         mGestureInteractor = gestureInteractor;
         mDreamInteractor = dreamInteractor;
@@ -751,8 +751,10 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         mUiEventLogger.log(CommunalUiEvent.DREAM_TO_COMMUNAL_HUB_DREAM_AWAKE_START);
         if (SceneContainerFlag.isEnabled()) {
             // Scene interactor can only be modified on main thread.
-            mExecutor.execute(() -> mSceneInteractor.changeScene(Scenes.Communal,
-                    "dream wake redirect to communal"));
+            mExecutor.execute(
+                    () ->
+                            mLegacySceneInteractor.changeScene(
+                                    Scenes.Communal, "dream wake redirect to communal"));
         } else {
             mCommunalInteractor.changeScene(CommunalScenes.Communal,
                     "dream wake requested",
@@ -853,7 +855,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
                 // Scene interactor can only be modified on main thread.
                 mExecutor.execute(
                         () ->
-                                mSceneInteractor.changeScene(
+                                mLegacySceneInteractor.changeScene(
                                         Scenes.Dream, "closing hub to go to dream"));
             } else {
                 mCommunalInteractor.changeScene(CommunalScenes.Blank, "dream come to front", null);

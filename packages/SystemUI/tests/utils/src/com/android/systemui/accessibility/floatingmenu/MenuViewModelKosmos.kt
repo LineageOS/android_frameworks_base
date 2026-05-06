@@ -26,7 +26,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInterac
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.mockito.kotlin.doReturn
@@ -43,6 +43,6 @@ val Kosmos.menuViewModel by Fixture {
         mock<KeyguardTransitionInteractor> {
             on { currentKeyguardState } doReturn MutableStateFlow(KeyguardState.GONE)
         },
-        mock<SceneInteractor> { on { currentScene } doReturn MutableStateFlow(Scenes.Gone) },
+        mock<LegacySceneInteractor> { on { currentScene } doReturn MutableStateFlow(Scenes.Gone) },
     )
 }

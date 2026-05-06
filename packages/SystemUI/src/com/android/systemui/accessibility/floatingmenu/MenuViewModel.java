@@ -39,12 +39,13 @@ import com.android.systemui.inputdevice.data.repository.PointerDeviceRepository;
 import com.android.systemui.keyboard.data.repository.KeyboardRepository;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.model.KeyguardScenesKt;
 import com.android.systemui.util.settings.SecureSettings;
 
 import java.util.ArrayList;
 import java.util.List;
+
 /**
  * The view model provides the menu information from the repository{@link MenuInfoRepository} for
  * the menu view{@link MenuView}.
@@ -82,7 +83,7 @@ public class MenuViewModel implements MenuInfoRepository.OnContentsChanged {
             KeyboardRepository keyboardRepository,
             PointerDeviceRepository pointerDeviceRepository,
             KeyguardTransitionInteractor keyguardTransitionInteractor,
-            SceneInteractor sceneInteractor) {
+            LegacySceneInteractor sceneInteractor) {
         mInfoRepository =
                 new MenuInfoRepository(
                         context,
@@ -135,7 +136,7 @@ public class MenuViewModel implements MenuInfoRepository.OnContentsChanged {
 
     private void setupKeyguardMonitoring(
             KeyguardTransitionInteractor keyguardTransitionInteractor,
-            SceneInteractor sceneInteractor) {
+            LegacySceneInteractor sceneInteractor) {
         if (!Flags.floatingMenuMoreOptions()) {
             return;
         }

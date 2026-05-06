@@ -80,7 +80,7 @@ import com.android.systemui.power.data.repository.FakePowerRepository;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.power.shared.model.WakeSleepReason;
 import com.android.systemui.power.shared.model.WakefulnessState;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.shade.domain.interactor.ShadeInteractor;
 import com.android.systemui.statusbar.VibratorHelper;
 import com.android.systemui.statusbar.phone.ScreenOffAnimationController;
@@ -160,7 +160,7 @@ public class UdfpsControllerTest extends SysuiTestCase {
     @Mock private UdfpsOverlayInteractor mUdfpsOverlayInteractor;
     @Mock private SelectedUserInteractor mSelectedUserInteractor;
     @Mock private Lazy<WakefulnessLifecycle> mWakefulnessLifecycle;
-    @Mock private SceneInteractor mSceneInteractor;
+    @Mock private LegacySceneInteractor mLegacySceneInteractor;
 
     // Capture listeners so that they can be used to send events
     @Captor private ArgumentCaptor<IUdfpsOverlayController> mOverlayCaptor;
@@ -286,7 +286,7 @@ public class UdfpsControllerTest extends SysuiTestCase {
                         UserActivityNotifierKosmosKt.getUserActivityNotifier(mKosmos),
                         mWakefulnessLifecycle,
                         mock(MSDLPlayer.class),
-                        () -> mSceneInteractor);
+                        () -> mLegacySceneInteractor);
         verify(mFingerprintManager).setUdfpsOverlayController(mOverlayCaptor.capture());
         mOverlayController = mOverlayCaptor.getValue();
         verify(mScreenLifecycle).addObserver(mScreenObserverCaptor.capture());

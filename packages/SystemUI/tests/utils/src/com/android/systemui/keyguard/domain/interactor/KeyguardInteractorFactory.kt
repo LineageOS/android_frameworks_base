@@ -25,7 +25,7 @@ import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionStep
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.shade.data.repository.FakeShadeRepository
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.util.mockito.mock
@@ -53,7 +53,7 @@ object KeyguardInteractorFactory {
         shadeRepository: FakeShadeRepository = FakeShadeRepository(),
         wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor = mock(),
         lockPatternUtils: LockPatternUtils = mock(),
-        sceneInteractor: SceneInteractor = mock(),
+        sceneInteractor: LegacySceneInteractor = mock(),
         fromGoneTransitionInteractor: FromGoneTransitionInteractor = mock(),
         fromLockscreenTransitionInteractor: FromLockscreenTransitionInteractor = mock(),
         fromOccludedTransitionInteractor: FromOccludedTransitionInteractor = mock(),

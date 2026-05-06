@@ -29,8 +29,8 @@ import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.scene.data.model.contains
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.SceneBackInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
@@ -60,7 +60,7 @@ constructor(
     @Application private val applicationScope: CoroutineScope,
     val deviceUnlockedInteractor: Lazy<DeviceUnlockedInteractor>,
     shadeInteractor: Lazy<ShadeInteractor>,
-    sceneInteractor: Lazy<SceneInteractor>,
+    sceneInteractor: Lazy<LegacySceneInteractor>,
     sceneBackInteractor: SceneBackInteractor,
     private val keyguardLogger: KeyguardLogger,
     private val primaryBouncerInteractor: PrimaryBouncerInteractor,

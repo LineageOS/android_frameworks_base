@@ -123,7 +123,6 @@ import com.android.internal.jank.InteractionJankMonitor.Configuration;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.policy.IKeyguardDismissCallback;
 import com.android.internal.policy.IKeyguardExitCallback;
-import com.android.internal.policy.IKeyguardService;
 import com.android.internal.policy.IKeyguardStateCallback;
 import com.android.internal.policy.ScreenDecorationsUtils;
 import com.android.internal.statusbar.IStatusBarService;
@@ -162,7 +161,7 @@ import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.res.R;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scene.shared.model.Overlays;
 import com.android.systemui.settings.UserTracker;
@@ -369,7 +368,7 @@ public class KeyguardViewMediator implements CoreStartable,
     private final ScreenOffAnimationController mScreenOffAnimationController;
     private final Lazy<NotificationShadeDepthController> mNotificationShadeDepthController;
     private final Lazy<ShadeController> mShadeController;
-    private final Lazy<SceneInteractor> mSceneInteractor;
+    private final Lazy<LegacySceneInteractor> mSceneInteractor;
     /*
      * Records the user id on request to go away, for validation when WM calls back to start the
      * exit animation.
@@ -1618,10 +1617,7 @@ public class KeyguardViewMediator implements CoreStartable,
     private WindowManagerOcclusionManager mWmOcclusionManager;
     private final Optional<UiLatencyStatsManager> mUiLatencyStatsManager;
 
-    /**
-
-     * Injected constructor. See {@link KeyguardModule}.
-     */
+    /** Injected constructor. See {@link KeyguardModule}. */
     public KeyguardViewMediator(
             Context context,
             UiEventLogger uiEventLogger,
@@ -1632,8 +1628,10 @@ public class KeyguardViewMediator implements CoreStartable,
             BroadcastDispatcher broadcastDispatcher,
             Lazy<KeyguardViewController> statusBarKeyguardViewManagerLazy,
             DismissCallbackRegistry dismissCallbackRegistry,
-            KeyguardUpdateMonitor keyguardUpdateMonitor, DumpManager dumpManager,
-            @UiBackground Executor uiBgExecutor, PowerManager powerManager,
+            KeyguardUpdateMonitor keyguardUpdateMonitor,
+            DumpManager dumpManager,
+            @UiBackground Executor uiBgExecutor,
+            PowerManager powerManager,
             TrustManager trustManager,
             UserSwitcherController userSwitcherController,
             DeviceConfigProxy deviceConfig,
@@ -1672,7 +1670,7 @@ public class KeyguardViewMediator implements CoreStartable,
             KeyguardTransitionBootInteractor transitionBootInteractor,
             WindowManagerOcclusionManager wmOcclusionManager,
             Optional<UiLatencyStatsManager> uiLatencyStatsManager,
-            Lazy<SceneInteractor> sceneInteractor) {
+            Lazy<LegacySceneInteractor> sceneInteractor) {
         mContext = context;
         mUserTracker = userTracker;
         mFalsingCollector = falsingCollector;

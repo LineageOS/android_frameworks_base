@@ -22,7 +22,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.plugins.ActivityStarter
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shared.notifications.domain.interactor.NotificationSettingsInteractor
@@ -49,7 +49,7 @@ data class LockscreenDisplayConfig(val isOnLockscreen: Boolean, val maxNotificat
 class LockscreenNotificationsInteractor
 @Inject
 constructor(
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     notificationSettingsInteractor: NotificationSettingsInteractor,
     deviceUnlockedInteractor: DeviceUnlockedInteractor,
     private val sharedNotificationContainerInteractor: SharedNotificationContainerInteractor,
