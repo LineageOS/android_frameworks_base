@@ -218,7 +218,15 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         )
 
         verify(mockTilingWindowDecoration, times(1))
-            .snapToHalfScreen(any(), anyOrNull(), any(), any(), eq(DEFAULT_DISPLAY), isNull())
+            .snapToHalfScreen(
+                any(),
+                anyOrNull(),
+                any(),
+                any(),
+                eq(DEFAULT_DISPLAY),
+                isNull(),
+                anyOrNull(),
+            )
 
         desktopModeWindowDecorViewModel.snapPersistedTaskToHalfScreen(
             task,
@@ -227,7 +235,15 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         )
 
         verify(mockTilingWindowDecoration, times(1))
-            .snapToHalfScreen(any(), anyOrNull(), any(), any(), eq(DEFAULT_DISPLAY), isNotNull())
+            .snapToHalfScreen(
+                any(),
+                anyOrNull(),
+                any(),
+                any(),
+                eq(DEFAULT_DISPLAY),
+                isNotNull(),
+                anyOrNull(),
+            )
     }
 
     @Test
@@ -573,6 +589,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),
                 eq(InputMethod.UNKNOWN_INPUT_METHOD),
                 eq(DEFAULT_DISPLAY),
+                onAnimationStart = anyOrNull(),
             )
     }
 
@@ -612,6 +629,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),
                 eq(InputMethod.UNKNOWN_INPUT_METHOD),
                 eq(DEFAULT_DISPLAY),
+                onAnimationStart = anyOrNull(),
             )
     }
 
@@ -1530,6 +1548,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 currentBounds = any(),
                 destinationDisplayId = any(),
                 destinationBounds = any(),
+                onAnimationStart = anyOrNull(),
             )
     }
 
@@ -1555,6 +1574,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 currentBounds = any(),
                 destinationDisplayId = any(),
                 destinationBounds = any(),
+                onAnimationStart = anyOrNull(),
             )
     }
 

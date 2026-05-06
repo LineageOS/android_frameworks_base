@@ -21,6 +21,7 @@ import android.content.res.Configuration
 import android.graphics.Rect
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.windowdecor.tiling.OnAnimationStartListener
 import com.android.wm.shell.windowdecor.tiling.SnapEventHandler
 
 /** Encapsulate the logic related to [SnapEventHandler]. */
@@ -38,6 +39,7 @@ class SnapController() : SnapEventHandler {
         currentDragBounds: Rect,
         position: DesktopTasksController.SnapPosition,
         destinationDisplayId: Int,
+        onAnimationStart: OnAnimationStartListener?,
     ): Boolean {
         return delegateIfRunning {
             snapEventHandler.snapToHalfScreen(
@@ -45,6 +47,7 @@ class SnapController() : SnapEventHandler {
                 currentDragBounds,
                 position,
                 destinationDisplayId,
+                onAnimationStart,
             )
         } ?: false
     }

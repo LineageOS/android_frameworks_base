@@ -19,7 +19,13 @@ package com.android.wm.shell.windowdecor.tiling
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.res.Configuration
 import android.graphics.Rect
+import android.view.SurfaceControl
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
+
+/** Listener to be invoked when a snap transition animation starts. */
+fun interface OnAnimationStartListener : (Int, SurfaceControl.Transaction) -> Unit {
+    override fun invoke(taskId: Int, transaction: SurfaceControl.Transaction)
+}
 
 /** Interface for handling snap to half screen events. */
 interface SnapEventHandler {
@@ -29,6 +35,7 @@ interface SnapEventHandler {
         currentDragBounds: Rect,
         position: SnapPosition,
         destinationDisplayId: Int,
+        onAnimationStart: OnAnimationStartListener? = null,
     ): Boolean
 
     /** Snaps an app to half the screen for tiling after a persistence trigger. */

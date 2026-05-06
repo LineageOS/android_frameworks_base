@@ -73,6 +73,7 @@ import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.capture
 import org.mockito.kotlin.eq
@@ -203,7 +204,8 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
             SCREEN_ORIENTATION_LANDSCAPE,
         )
 
-        verify(resizeTransitionHandler, never()).startTransition(any(), any(), any(), any())
+        verify(resizeTransitionHandler, never())
+            .startTransition(any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -229,7 +231,8 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
             SCREEN_ORIENTATION_LANDSCAPE,
         )
 
-        verify(resizeTransitionHandler, never()).startTransition(any(), any(), any(), any())
+        verify(resizeTransitionHandler, never())
+            .startTransition(any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -245,7 +248,8 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
 
         handler.handleActivityOrientationChange(task, newTask)
 
-        verify(resizeTransitionHandler, never()).startTransition(any(), any(), any(), any())
+        verify(resizeTransitionHandler, never())
+            .startTransition(any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -265,7 +269,8 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
             SCREEN_ORIENTATION_LANDSCAPE,
         )
 
-        verify(resizeTransitionHandler, never()).startTransition(any(), any(), any(), any())
+        verify(resizeTransitionHandler, never())
+            .startTransition(any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -418,7 +423,7 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
         val arg: ArgumentCaptor<WindowContainerTransaction> =
             ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
         verify(resizeTransitionHandler, atLeastOnce())
-            .startTransition(capture(arg), eq(currentBounds), isNull(), eq(false))
+            .startTransition(capture(arg), eq(currentBounds), isNull(), eq(false), anyOrNull())
         return arg.value
     }
 

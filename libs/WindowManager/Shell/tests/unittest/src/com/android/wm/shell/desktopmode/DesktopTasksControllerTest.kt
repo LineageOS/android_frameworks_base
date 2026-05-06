@@ -120,6 +120,7 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.HomeIntentProvider
 import com.android.wm.shell.common.LockTaskChangeListener
+import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
@@ -297,6 +298,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var bubbleController: BubbleController
     @Mock private lateinit var desktopRemoteListener: DesktopRemoteListener
     @Mock private lateinit var desktopScrimController: DesktopScrimController
+    @Mock lateinit var mockIndicatorController: MultiDisplayDragMoveIndicatorController
     @Mock private lateinit var userManager: UserManager
     @Mock
     private lateinit var desktopWallpaperActivityTokenProvider:
@@ -436,7 +438,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(transitions.leashManager).thenReturn(transitionsLeashManager)
         whenever(transitions.startTransition(anyInt(), any(), anyOrNull())).thenAnswer { Binder() }
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenAnswer { Binder() }
-        whenever(exitDesktopTransitionHandler.startTransition(any(), any(), any(), any()))
+        whenever(
+                exitDesktopTransitionHandler.startTransition(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    anyOrNull(),
+                )
+            )
             .thenReturn(Binder())
 
         mockStartLaunchTransition()
@@ -608,6 +618,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopHomeScreenPeekController,
             desktopHomeScreenPeekState,
             desktopScrimController,
+            mockIndicatorController,
         )
 
     @After
@@ -7184,6 +7195,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
     fun onDesktopDragEnd_fullscreenIndicator_dragToExitDesktop() {
         val task = setUpFreeformTask(bounds = Rect(0, 0, 100, 100))
         val spyController = spy(controller)
@@ -7226,6 +7238,52 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(wct.changes[task.token.asBinder()]?.windowingMode)
             .isEqualTo(WINDOWING_MODE_UNDEFINED)
         assertTrue(needDragIndicatorCleanup)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    fun onDesktopDragEnd_fullscreenIndicator_flagEnabled_suppressesCleanup() {
+        val task = setUpFreeformTask(bounds = Rect(0, 0, 100, 100))
+        val spyController = spy(controller)
+        val mockSurface = mock(SurfaceControl::class.java)
+        val mockDisplayLayout = mock(DisplayLayout::class.java)
+        val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        whenever(displayController.getDisplayLayout(task.displayId)).thenReturn(mockDisplayLayout)
+        whenever(mockDisplayLayout.stableInsets()).thenReturn(Rect(0, 100, 2000, 2000))
+        whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
+        whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
+        whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
+            .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
+
+        // Drag move the task to the top edge
+        spyController.onDragPositioningMove(
+            task,
+            mockSurface,
+            DEFAULT_DISPLAY,
+            200f,
+            10f,
+            Rect(100, 200, 500, 1000),
+        )
+
+        val needDragIndicatorCleanup =
+            spyController.onDragPositioningEnd(
+                task,
+                mockSurface,
+                inputCoordinate = PointF(200f, 300f),
+                currentDragBounds = Rect(100, 50, 500, 1000),
+                validDragArea = Rect(0, 50, 2000, 2000),
+                dragStartBounds = Rect(),
+                motionEvent,
+            )
+
+        // Assert the task exits desktop mode
+        val wct = getLatestExitDesktopWct()
+        assertThat(wct.changes[task.token.asBinder()]?.windowingMode)
+            .isEqualTo(WINDOWING_MODE_UNDEFINED)
+        assertFalse(needDragIndicatorCleanup)
     }
 
     @Test
@@ -7431,7 +7489,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         // Assert that task is NOT updated via WCT
         verify(toggleResizeDesktopTaskTransitionHandler, never())
-            .startTransition(any(), any(), any(), any())
+            .startTransition(any(), any(), any(), any(), anyOrNull())
         // Assert that task leash is updated via Surface Animations
         verify(mReturnToDragStartAnimator)
             .start(
@@ -7900,7 +7958,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         // Assert that task is NOT updated via WCT
         verify(toggleResizeDesktopTaskTransitionHandler, never())
-            .startTransition(any(), any(), any(), any())
+            .startTransition(any(), any(), any(), any(), anyOrNull())
         verify(mockToast).show()
     }
 
@@ -10730,6 +10788,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 anyOrNull(),
                 anyOrNull(),
                 eq(true), // isUserResize
+                anyOrNull(),
             )
     }
 
@@ -11393,7 +11452,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     ): WindowContainerTransaction {
         val arg = argumentCaptor<WindowContainerTransaction>()
         verify(toggleResizeDesktopTaskTransitionHandler, atLeastOnce())
-            .startTransition(arg.capture(), eq(currentBounds), isNull(), any())
+            .startTransition(arg.capture(), eq(currentBounds), isNull(), any(), anyOrNull())
         return arg.lastValue
     }
 
@@ -11463,7 +11522,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     private fun getLatestExitDesktopWct(): WindowContainerTransaction {
         val arg = argumentCaptor<WindowContainerTransaction>()
-        verify(exitDesktopTransitionHandler).startTransition(any(), arg.capture(), any(), any())
+        verify(exitDesktopTransitionHandler)
+            .startTransition(any(), arg.capture(), any(), any(), anyOrNull())
         return arg.lastValue
     }
 
@@ -11483,7 +11543,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     private fun verifyExitDesktopWCTNotExecuted() {
-        verify(exitDesktopTransitionHandler, never()).startTransition(any(), any(), any(), any())
+        verify(exitDesktopTransitionHandler, never())
+            .startTransition(any(), any(), any(), any(), anyOrNull())
     }
 
     private fun verifyEnterDesktopWCTNotExecuted() {
@@ -11515,7 +11576,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
     fun snapToHalfScreen_singleTiled_handleOnSnappedCalled() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt(), anyOrNull()))
+            .thenReturn(true)
 
         val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
         val task2 = setUpFreeformTask(bounds = TASK_BOUNDS)
@@ -11544,7 +11606,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
     fun snapToHalfScreen_doubleTiled_handleOnSnappedCalledTwice() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt(), anyOrNull()))
+            .thenReturn(true)
 
         val task1 = setUpFreeformTask(bounds = TASK_BOUNDS)
         val task2 = setUpFreeformTask(bounds = TASK_BOUNDS)
@@ -11580,7 +11643,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
     fun snapToHalfScreen_singleTiledButAnotherTaskIsMaximized_taskbarCornerRounded() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt(), anyOrNull()))
+            .thenReturn(true)
 
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         val task1 = setUpFreeformTask(bounds = stableBounds)
@@ -11611,7 +11675,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2)
     fun snapToHalfScreen_maximizedTaskIsSnappedToSingleTiled_taskbarCornerNotRounded() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt(), anyOrNull()))
+            .thenReturn(true)
 
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
         val task1 = setUpFreeformTask(bounds = stableBounds)
@@ -11640,7 +11705,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     fun snapToHalfScreen_crossDisplay_usesDestinationDisplayBounds() {
-        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt())).thenReturn(true)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt(), anyOrNull()))
+            .thenReturn(true)
 
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, bounds = TASK_BOUNDS)
         val secondDisplayId = 1
@@ -11663,7 +11729,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(snapEventHandler)
-            .snapToHalfScreen(eq(task), eq(TASK_BOUNDS), eq(SnapPosition.LEFT), eq(secondDisplayId))
+            .snapToHalfScreen(
+                eq(task),
+                eq(TASK_BOUNDS),
+                eq(SnapPosition.LEFT),
+                eq(secondDisplayId),
+                anyOrNull(),
+            )
     }
 
     @Test

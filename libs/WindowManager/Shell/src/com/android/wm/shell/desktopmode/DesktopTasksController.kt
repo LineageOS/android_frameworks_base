@@ -109,6 +109,7 @@ import com.android.wm.shell.common.ExternalInterfaceBinder
 import com.android.wm.shell.common.HomeIntentProvider
 import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.common.MultiDisplayDragMoveBoundsCalculator
+import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.common.MultiInstanceHelper.Companion.getComponent
 import com.android.wm.shell.common.RemoteCallable
@@ -200,6 +201,7 @@ import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isMultiWindow
 import com.android.wm.shell.windowdecor.extension.requestingImmersive
 import com.android.wm.shell.windowdecor.tiling.DesktopTilingWindowDecoration.Companion.getDividerBoundsForZombieSession
+import com.android.wm.shell.windowdecor.tiling.OnAnimationStartListener
 import com.android.wm.shell.windowdecor.tiling.TilingDisplayReconnectEventHandler
 import java.io.PrintWriter
 import java.util.Optional
@@ -289,6 +291,7 @@ class DesktopTasksController(
     private val desktopHomeScreenPeekController: DesktopHomeScreenPeekController,
     desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
     private val desktopScrimController: DesktopScrimController,
+    private val indicatorController: MultiDisplayDragMoveIndicatorController,
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -2629,6 +2632,9 @@ class DesktopTasksController(
                     wct,
                     position,
                     mOnAnimationFinishedCallback,
+                    // Pass callback to synchronize visual indicator release/hide with the start
+                    // of the custom exit animation to prevent visual flashing
+                    { taskId, tx -> indicatorController.onDragEnd(taskId, tx) },
                 )
             }
         deactivationRunnable?.invoke(transition)
@@ -3578,6 +3584,7 @@ class DesktopTasksController(
         resizeTrigger: ResizeTrigger,
         inputMethod: InputMethod,
         destinationDisplayId: Int,
+        onAnimationStart: OnAnimationStartListener? = null,
     ) {
         val repository = userRepositories.getProfile(taskInfo.userId)
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
@@ -3613,6 +3620,7 @@ class DesktopTasksController(
                 currentDragBounds,
                 position,
                 destinationDisplayId,
+                onAnimationStart,
             )
         desktopScrimController.handleOnSnapped(isTiled, taskInfo, position)
     }
@@ -3707,6 +3715,8 @@ class DesktopTasksController(
                 resizeTrigger,
                 DesktopModeEventLogger.getInputMethodFromMotionEvent(motionEvent),
                 motionEvent.displayId,
+                // Synchronize visual indicator release/hide with the custom snap animation start
+                onAnimationStart = { taskId, tx -> indicatorController.onDragEnd(taskId, tx) },
             )
         }
     }
@@ -6679,6 +6689,11 @@ class DesktopTasksController(
                         DesktopModeTransitionSource.TASK_DRAG,
                     )
                 }
+                if (Flags.enableTaskVisibilityDuringVeiledResize()) {
+                    // Cleanup is suppressed because the custom transition takes responsibility
+                    // for hiding/releasing the visual indicator at the coordinated start frame
+                    needDragIndicatorCleanup = false
+                }
             }
             IndicatorType.TO_SPLIT_LEFT_INDICATOR -> {
                 desktopModeUiEventLogger.log(
@@ -6693,6 +6708,11 @@ class DesktopTasksController(
                     dragStartBounds,
                     motionEvent,
                 )
+                if (Flags.enableTaskVisibilityDuringVeiledResize()) {
+                    // Cleanup is suppressed because the custom transition takes responsibility
+                    // for hiding/releasing the visual indicator at the coordinated start frame
+                    needDragIndicatorCleanup = false
+                }
             }
             IndicatorType.TO_SPLIT_RIGHT_INDICATOR -> {
                 desktopModeUiEventLogger.log(
@@ -6707,6 +6727,11 @@ class DesktopTasksController(
                     dragStartBounds,
                     motionEvent,
                 )
+                if (Flags.enableTaskVisibilityDuringVeiledResize()) {
+                    // Cleanup is suppressed because the custom transition takes responsibility
+                    // for hiding/releasing the visual indicator at the coordinated start frame
+                    needDragIndicatorCleanup = false
+                }
             }
             IndicatorType.NO_INDICATOR,
             IndicatorType.TO_BUBBLE_LEFT_INDICATOR,
