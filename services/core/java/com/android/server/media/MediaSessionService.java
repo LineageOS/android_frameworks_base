@@ -550,6 +550,13 @@ public class MediaSessionService extends SystemService implements Monitor {
                 Log.d(TAG, "Unknown session changed playback type. Ignoring.");
                 return;
             }
+            Log.d(
+                    TAG,
+                    "onSessionPlaybackTypeChanged:"
+                            + " record="
+                            + record
+                            + " playbackType="
+                            + record.getVolumeTypeString());
             pushRemoteVolumeUpdateLocked(record.getUserId());
         }
     }
