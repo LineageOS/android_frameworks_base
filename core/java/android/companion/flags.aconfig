@@ -174,3 +174,11 @@ flag {
     description: "Start the CrossDeviceSync service in CDM"
     bug: "485250240"
 }
+
+flag {
+    name: "message_receiver"
+    is_exported: true
+    namespace: "companion"
+    description: "Feature flag for CDM message receiver"
+    bug: "498612509"
+}
