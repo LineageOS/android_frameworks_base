@@ -16,3 +16,6 @@ fuego@google.com #{LAST_RESORT_SUGGESTION}
 pweaver@google.com #{LAST_RESORT_SUGGESTION}
 ryanlwlin@google.com #{LAST_RESORT_SUGGESTION}
 sallyyuen@google.com #{LAST_RESORT_SUGGESTION}
+
+# All team members can approve flags changes.
+per-file accessibility.aconfig=file:/services/accessibility/TEAM_OWNERS
