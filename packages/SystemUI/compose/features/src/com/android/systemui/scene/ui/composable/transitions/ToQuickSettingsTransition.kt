@@ -49,17 +49,19 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(durationScale: Double = 1.0
     fade(Notifications.Elements.HeadsUpNotificationPlaceholder)
     fade(Shade.Elements.BackgroundScrim)
 
-    // New all compose element
-    // Ideally, we would want to have the BrightnessSlider start right off screen and translate
-    // down,
-    // And have the other elements of the content slide anchored to that. But anchoredTranslate does
-    // not support that yet.
+    // Ideally, we would want to have the BrightnessSlider start right off-screen and translate
+    // down, and have the other elements of the content slide anchored to that. But
+    // anchoredTranslate does not support that yet.
     translate(
         Elements.QuickSettingsContent,
         y = -ShadeHeader.Dimensions.ExpandedHeight - BrightnessSliderDimensions.Default.thumbHeight,
     )
     translate(Notifications.Elements.NotificationScrim, Edge.Top, false)
     translate(QuickSettingsScene.Companion.InternalScenes.Edit.rootElementKey, Edge.Top, true)
+
+    // We need to make sure that tiles are transitioned-in in some way so that they are not visible
+    // at 0% progress otherwise interruption scenarios may miss-behave
+    fractionRange(end = 0.01f) { fade(Elements.QuickSettingsTiles) }
 }
 
 private val DefaultDuration = 500.milliseconds
