@@ -2200,7 +2200,8 @@ public abstract class NotificationListenerService extends Service {
         }
 
         /**
-         * Returns the list of IDs of {@link NotificationRule}s that apply to this notification.
+         * Returns the ID of the highest priority {@link NotificationRule} that applies to this
+         * notification (or 0 if none exists).
          * @hide
          */
         public int getHighestPriorityMatchingRule() {
