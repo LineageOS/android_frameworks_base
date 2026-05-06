@@ -249,6 +249,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         mIsDisplayAllowedInTopology = isDisplayAllowedInTopology;
         mDisplayInfoCache = displayInfoCache;
         mModeRequestManager = modeRequestManager;
+        mModeRequestManager.setLogicalDisplayGetter(this::getDisplayLocked);
     }
 
     @Override
@@ -828,8 +829,10 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                     + "for device " + deviceInfo);
             return;
         }
-        mModeRequestManager.mapAddedLogicalDisplay(device.getUniqueId(),
+        if (display.isEnabledLocked()) {
+            mModeRequestManager.mapAddedLogicalDisplay(device.getUniqueId(),
                 display.getDisplayInfoLocked());
+        }
     }
 
     private void handleDisplayDeviceRemovedLocked(DisplayDevice device) {
@@ -1514,6 +1517,12 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         if (display.isEnabledLocked() != isEnabled) {
             Slog.i(TAG, "SetEnabled on display " + displayId + ": " + isEnabled);
             display.setEnabledLocked(isEnabled);
+            if (isEnabled) {
+                mModeRequestManager.addEnabledDisplay(
+                        displayId, display.getDisplayInfoLocked());
+            } else {
+                mModeRequestManager.onDisplayRemoved(displayId);
+            }
         }
     }
 

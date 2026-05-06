@@ -35,6 +35,7 @@ import com.android.graphics.surfaceflinger.flags.Flags;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.display.mode.DisplayModeDirector;
+import com.android.server.display.utils.DebugUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,6 +56,8 @@ public class ModeRequestManager {
     }
     private final Object mLock = new Object();
     static final String TAG = "ModeRequestManager";
+
+    private static final boolean DEBUG = DebugUtils.isDebuggable(TAG);
 
     // Maps logical displayId to the current state of its mode request.
     @GuardedBy("mLock")
@@ -91,6 +94,8 @@ public class ModeRequestManager {
     @GuardedBy("mLock")
     private IBinder mActiveApplyToken;
 
+    private LogicalDisplayGetter mLogicalDisplayGetter;
+
     private final boolean mEnabled = Flags.modesetMultiDisplay();
     private volatile boolean mNextRequestReady = false;
 
@@ -102,6 +107,17 @@ public class ModeRequestManager {
                     ModeRequestManager.this.onDisplayModeChange(applyToken, result);
                 }
             };
+
+    /**
+     * Interface to get the logical display associated with a physical display device.
+     */
+    @FunctionalInterface
+    public interface LogicalDisplayGetter {
+        /**
+         * Gets the logical display associated with a physical display device.
+         */
+        LogicalDisplay getDisplayLocked(DisplayDevice displayDevice);
+    }
 
     /**
      * Interface for the action to be taken when a mode request times out.
@@ -118,6 +134,10 @@ public class ModeRequestManager {
 
     ModeRequestManager(Looper looper, ModeSetter modeSetter) {
         this(new Handler(looper), modeSetter);
+    }
+
+    public void setLogicalDisplayGetter(LogicalDisplayGetter getter) {
+        mLogicalDisplayGetter = getter;
     }
 
     @VisibleForTesting
@@ -221,6 +241,9 @@ public class ModeRequestManager {
      * Removes a display from the batch (e.g. if it was unplugged).
      */
     public void onDisplayRemoved(int displayId) {
+        if (isDisabled()) {
+            return;
+        }
         synchronized (mLock) {
             mStates.remove(displayId);
             mModes.remove(displayId);
@@ -242,8 +265,9 @@ public class ModeRequestManager {
                     int displayId = mStates.keyAt(i);
                     DisplayInfo originalInfo = mCachedDisplayInfos.get(displayId);
                     Display.Mode originalMode = findMode(originalInfo);
+                    boolean storeMode = mStoreModes.get(displayId, false);
                     requests.add(new UserPreferredModeRequest(displayId,
-                            originalMode, mStoreModes.get(displayId)));
+                            originalMode, storeMode));
                 }
             }
             return requests.toArray(UserPreferredModeRequest[]::new);
@@ -321,6 +345,24 @@ public class ModeRequestManager {
     }
 
     /**
+     * Adds a display to the flow which is (recently) enabled
+     * @param displayId Logical display ID
+     * @param info The DisplayInfo to store
+     */
+    public void addEnabledDisplay(int displayId, DisplayInfo info) {
+        if (isDisabled()) {
+            return;
+        }
+        synchronized (mLock) {
+            if (mPendingRequests.indexOfKey(displayId) < 0 && mStates.indexOfKey(displayId) < 0) {
+                mPendingRequests.put(displayId, new PotentialModeRequest(displayId,
+                        /* mode= */ null, /* storeMode= */ false, info));
+                mHandlerWrapper.scheduleInfoAddition(PENDING_REQUESTS_TIMEOUT_MS);
+            }
+        }
+    }
+
+    /**
      * Updates the status of a display mode request after the votes are set.
      */
     public void votesReady(int displayId, int userPreferredModeId) {
@@ -361,16 +403,31 @@ public class ModeRequestManager {
     }
 
     /**
-     * Adds a physical display device to the flow which waits for the respective
-     * logical display update. Will be used to match the correct DisplayInfo to the flow.
+     * Called when the mode and frame rate overrides have changed (or skipped).
      * @param displayDevice the physical device awaiting logical display update
+     * @param hasChanges true if there were actual changes, false otherwise
      */
-    public void onModeAndFrameRateOverridesChanged(DisplayDevice displayDevice) {
+    public void onModeAndFrameRateOverridesChanged(DisplayDevice displayDevice,
+                                                    boolean hasChanges) {
         if (isDisabled()) {
             return;
         }
+        if (mLogicalDisplayGetter == null) {
+            return;
+        }
+        LogicalDisplay display = mLogicalDisplayGetter.getDisplayLocked(displayDevice);
         synchronized (mLock) {
-            mSurfaceFlingerCallbackCache.add(displayDevice);
+            if (hasChanges) {
+                mSurfaceFlingerCallbackCache.add(displayDevice);
+            } else {
+                if (display != null) {
+                    int displayId = display.getDisplayIdLocked();
+                    if (mStates.contains(displayId)
+                            && mStates.get(displayId) == RequestStatus.WAITING_FOR_SF) {
+                        mStates.remove(displayId);
+                    }
+                }
+            }
         }
     }
 
@@ -457,10 +514,20 @@ public class ModeRequestManager {
             if (oldStatus == null) {
                 if (newStatus == RequestStatus.IDLE) {
                     mStates.put(displayId, newStatus);
+                    if (DEBUG) {
+                        Slog.i(TAG, "Display " + displayId + " state: null -> " + newStatus);
+                    }
+                }
+            } else if (oldStatus.ordinal() + 1 == newStatus.ordinal()) {
+                mStates.put(displayId, newStatus);
+                if (DEBUG) {
+                    Slog.i(TAG, "Display " + displayId + " state: " + oldStatus + " -> "
+                            + newStatus);
                 }
             } else {
-                if (oldStatus.ordinal() + 1 == newStatus.ordinal()) {
-                    mStates.put(displayId, newStatus);
+                if (DEBUG) {
+                    Slog.w(TAG, "Invalid request to switch states for display: " + displayId
+                            + " state: " + oldStatus + " -> " + newStatus);
                 }
             }
         }
@@ -634,9 +701,13 @@ public class ModeRequestManager {
         synchronized (mLock) {
             for (int i = 0; i < requests.size(); i++) {
                 PotentialModeRequest modeRequest = requests.valueAt(i);
-                mStates.put(modeRequest.mDisplayId, RequestStatus.DEVICE_INFO_CREATED);
+                mStates.put(modeRequest.mDisplayId, RequestStatus.WAITING_FOR_MODE_SPECS);
                 mCachedDisplayInfos.put(modeRequest.mDisplayId, modeRequest.mInfo);
             }
+            if (mActiveApplyToken == null) {
+                mActiveApplyToken = new Binder();
+            }
+            mHandlerWrapper.scheduleTimeout(MODE_REQUEST_TIMEOUT_MS);
         }
     }
 
