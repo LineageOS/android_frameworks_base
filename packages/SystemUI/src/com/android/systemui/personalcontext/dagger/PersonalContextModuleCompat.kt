@@ -16,6 +16,7 @@
 
 package com.android.systemui.personalcontext.dagger
 
+import com.android.personalcontext.ace.visualizer.compat.EnergyEffectsAnimationCompat
 import com.android.personalcontext.ace.visualizer.compat.CardInsightCompat
 import com.android.personalcontext.ace.visualizer.compat.ClientActionInsightCompat
 import com.android.personalcontext.ace.visualizer.compat.ClientSignalCompat
@@ -25,6 +26,8 @@ import com.android.personalcontext.ace.visualizer.compat.FlexFontCompat
 import com.android.personalcontext.ace.visualizer.compat.InsightEventReporterFactoryCompat
 import com.android.personalcontext.ace.visualizer.compat.InsightGridCompat
 import com.android.personalcontext.ace.visualizer.compat.PrototypeTransformCompat
+import com.android.personalcontext.ace.visualizer.compat.ThemeCompat
+import com.android.personalcontext.ace.visualizer.compat.VisualMetadataCompat
 import dagger.Module
 import dagger.Provides
 
@@ -81,5 +84,18 @@ interface PersonalContextModuleCompat {
         fun provideClientActionInsightCompat(): ClientActionInsightCompat {
             return object : ClientActionInsightCompat {}
         }
+
+        @Provides fun provideVisualMetadataCompat(): VisualMetadataCompat {
+            return object : VisualMetadataCompat {}
+        }
+
+        @Provides fun provideEnergyEffectsAnimationCompat(): EnergyEffectsAnimationCompat {
+            return object : EnergyEffectsAnimationCompat {}
+        }
+
+        @Provides fun provideThemeCompat(): ThemeCompat {
+            return object : ThemeCompat {}
+        }
+
     }
 }
