@@ -22,7 +22,6 @@ import static android.app.admin.flags.Flags.FLAG_APP_RESTRICTIONS_COEXISTENCE;
 import static android.content.pm.PackageManager.FEATURE_AUTOMOTIVE;
 import static android.content.pm.PackageManager.FEATURE_EMBEDDED;
 import static android.content.pm.PackageManager.FEATURE_LEANBACK;
-import static android.content.pm.PackageManager.FEATURE_MANAGED_USERS;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.UserInfo.FLAG_ADMIN;
 import static android.content.pm.UserInfo.FLAG_FULL;
@@ -61,6 +60,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -208,7 +208,7 @@ public final class UserManagerServiceMockedTest {
             .getTargetContext();
     private final SparseArray<UserData> mUsers = new SparseArray<>();
 
-    private File mTestDir;
+    private final File mTestDir = new File(mRealContext.getDataDir(), "umstest");
 
     private Context mSpiedContext;
     private Resources mSpyResources;
@@ -252,8 +252,8 @@ public final class UserManagerServiceMockedTest {
         mockGetLocalService(DeviceStorageMonitorInternal.class, mDeviceStorageMonitorInternal);
         mockGetLocalService(StorageManagerInternal.class, mStorageManagerInternal);
         doReturn(mKeyguardManager).when(mSpiedContext).getSystemService(KeyguardManager.class);
-        when(mSpiedContext.getSystemService(PowerManager.class)).thenReturn(mPowerManager);
-        when(mSpiedContext.getSystemService(TelecomManager.class)).thenReturn(mTelecomManager);
+        doReturn(mPowerManager).when(mSpiedContext).getSystemService(PowerManager.class);
+        doReturn(mTelecomManager).when(mSpiedContext).getSystemService(TelecomManager.class);
         when(mPackageManagerInternal.isSameApp(eq(mRealContext.getPackageName()), anyInt(),
                 anyInt())).thenReturn(true);
         mockGetLocalService(LockSettingsInternal.class, mLockSettingsInternal);
@@ -263,15 +263,14 @@ public final class UserManagerServiceMockedTest {
         mockIsLowRamDevice(false);
 
         mSpyResources = spy(mSpiedContext.getResources());
-        when(mSpiedContext.getResources()).thenReturn(mSpyResources);
+        doReturn(mSpyResources).when(mSpiedContext).getResources();
         mockHsumBootStrategy(HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER);
         mockDisallowRemovingLastAdminUser(false);
 
         doReturn(mSpyResources).when(Resources::getSystem);
 
-        // Must construct UserManagerService in the UiThread
-        mTestDir = new File(mRealContext.getDataDir(), "umstest");
         mTestDir.mkdirs();
+        // Must construct UserManagerService in the UiThread
         mUms = new UserManagerService(mSpiedContext, mMockPms, mMockUserDataPreparer,
                 mUserJourneyLogger, mPackagesLock, mTestDir, mUsers);
         mUmi = LocalServices.getService(UserManagerInternal.class);
@@ -2857,6 +2856,10 @@ public final class UserManagerServiceMockedTest {
     }
 
     public boolean deleteRecursive(File file) {
+        if (file == null) {
+            Log.e(TAG, "deleteRecursive() called on null file");
+            return false;
+        }
         if (file.isDirectory()) {
             for (File item : file.listFiles()) {
                 boolean success = deleteRecursive(item);
