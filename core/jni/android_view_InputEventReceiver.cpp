@@ -37,6 +37,7 @@
 #include <utils/Looper.h>
 
 #include <cinttypes>
+#include <format>
 #include <sstream>
 #include <variant>
 #include <vector>
@@ -186,6 +187,7 @@ public:
     void dispose();
     status_t finishInputEvent(uint32_t seq, bool handled);
     bool probablyHasInput() const;
+    bool consumeBatchedInputEvents(std::optional<nsecs_t> frameTime);
     /**
      * Add a timeline message to the outbound queue to be sent out on the looper thread at some
      * point later. This function may be called on any thread.
@@ -316,6 +318,32 @@ bool NativeInputEventReceiver::probablyHasInput() const {
         return false;
     }
     return mInputConsumer->probablyHasInput();
+}
+
+/**
+ * Consumes pending batched input events up to the specified frame time.
+ *
+ * This forces the consumption of batched events (like ACTION_MOVE) that have been
+ * accumulated. If a frame time is specified, only events up to that time are consumed.
+ * If it is std::nullopt, all available events in the batch are consumed.
+ *
+ * @param frameTime The presentation time of the frame.
+ * @return true if any events were actually consumed and delivered.
+ */
+bool NativeInputEventReceiver::consumeBatchedInputEvents(std::optional<nsecs_t> frameTime) {
+    bool consumedBatch;
+    nsecs_t ft = frameTime.value_or(-1);
+    JNIEnv* env = AndroidRuntime::getJNIEnv();
+    status_t status = consumeEvents(env, /*consumeBatches=*/true, ft, &consumedBatch);
+    if (status && status != DEAD_OBJECT && !env->ExceptionCheck()) {
+        jniThrowRuntimeException(env,
+                                 std::format("Failed to consume batched input event. "
+                                             "status={}({})",
+                                             statusToString(status), status)
+                                         .c_str());
+        return false;
+    }
+    return consumedBatch;
 }
 
 void NativeInputEventReceiver::enqueueTimeline(int32_t inputEventId, nsecs_t gpuCompletedTime,
@@ -805,17 +833,7 @@ static jboolean nativeConsumeBatchedInputEvents(JNIEnv* env, jclass clazz, jlong
         jlong frameTimeNanos) {
     sp<NativeInputEventReceiver> receiver =
             reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
-    bool consumedBatch;
-    status_t status =
-            receiver->consumeEvents(env, /*consumeBatches=*/true, frameTimeNanos, &consumedBatch);
-    if (status && status != DEAD_OBJECT && !env->ExceptionCheck()) {
-        std::string message =
-                android::base::StringPrintf("Failed to consume batched input event.  status=%s(%d)",
-                                            statusToString(status).c_str(), status);
-        jniThrowRuntimeException(env, message.c_str());
-        return JNI_FALSE;
-    }
-    return consumedBatch ? JNI_TRUE : JNI_FALSE;
+    return receiver->consumeBatchedInputEvents(frameTimeNanos);
 }
 
 static jobject nativeGetToken(JNIEnv* env, jclass clazz, jlong receiverPtr) {
