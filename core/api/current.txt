@@ -22070,8 +22070,61 @@ package android.hardware.input {
 
   @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class CustomizationTrigger {
     method @NonNull public static android.hardware.input.CustomizationTrigger createTriggerForKey(int);
-    method public int getCode();
+    method public int getKeyCode();
     method public int getType();
+    field public static final int CUSTOMIZABLE_KEYCODE_ASSIST = 219; // 0xdb
+    field public static final int CUSTOMIZABLE_KEYCODE_BACK = 4; // 0x4
+    field public static final int CUSTOMIZABLE_KEYCODE_BOOKMARK = 174; // 0xae
+    field public static final int CUSTOMIZABLE_KEYCODE_BRIGHTNESS_DOWN = 220; // 0xdc
+    field public static final int CUSTOMIZABLE_KEYCODE_BRIGHTNESS_UP = 221; // 0xdd
+    field public static final int CUSTOMIZABLE_KEYCODE_CALCULATOR = 210; // 0xd2
+    field public static final int CUSTOMIZABLE_KEYCODE_CALENDAR = 208; // 0xd0
+    field public static final int CUSTOMIZABLE_KEYCODE_CAMERA = 27; // 0x1b
+    field public static final int CUSTOMIZABLE_KEYCODE_CONTACTS = 207; // 0xcf
+    field public static final int CUSTOMIZABLE_KEYCODE_DICTATE = 319; // 0x13f
+    field public static final int CUSTOMIZABLE_KEYCODE_ENVELOPE = 65; // 0x41
+    field public static final int CUSTOMIZABLE_KEYCODE_EXPLORER = 64; // 0x40
+    field public static final int CUSTOMIZABLE_KEYCODE_F1 = 131; // 0x83
+    field public static final int CUSTOMIZABLE_KEYCODE_F10 = 140; // 0x8c
+    field public static final int CUSTOMIZABLE_KEYCODE_F11 = 141; // 0x8d
+    field public static final int CUSTOMIZABLE_KEYCODE_F12 = 142; // 0x8e
+    field public static final int CUSTOMIZABLE_KEYCODE_F13 = 326; // 0x146
+    field public static final int CUSTOMIZABLE_KEYCODE_F14 = 327; // 0x147
+    field public static final int CUSTOMIZABLE_KEYCODE_F15 = 328; // 0x148
+    field public static final int CUSTOMIZABLE_KEYCODE_F16 = 329; // 0x149
+    field public static final int CUSTOMIZABLE_KEYCODE_F17 = 330; // 0x14a
+    field public static final int CUSTOMIZABLE_KEYCODE_F18 = 331; // 0x14b
+    field public static final int CUSTOMIZABLE_KEYCODE_F19 = 332; // 0x14c
+    field public static final int CUSTOMIZABLE_KEYCODE_F2 = 132; // 0x84
+    field public static final int CUSTOMIZABLE_KEYCODE_F20 = 333; // 0x14d
+    field public static final int CUSTOMIZABLE_KEYCODE_F21 = 334; // 0x14e
+    field public static final int CUSTOMIZABLE_KEYCODE_F22 = 335; // 0x14f
+    field public static final int CUSTOMIZABLE_KEYCODE_F23 = 336; // 0x150
+    field public static final int CUSTOMIZABLE_KEYCODE_F24 = 337; // 0x151
+    field public static final int CUSTOMIZABLE_KEYCODE_F3 = 133; // 0x85
+    field public static final int CUSTOMIZABLE_KEYCODE_F4 = 134; // 0x86
+    field public static final int CUSTOMIZABLE_KEYCODE_F5 = 135; // 0x87
+    field public static final int CUSTOMIZABLE_KEYCODE_F6 = 136; // 0x88
+    field public static final int CUSTOMIZABLE_KEYCODE_F7 = 137; // 0x89
+    field public static final int CUSTOMIZABLE_KEYCODE_F8 = 138; // 0x8a
+    field public static final int CUSTOMIZABLE_KEYCODE_F9 = 139; // 0x8b
+    field public static final int CUSTOMIZABLE_KEYCODE_FORWARD = 125; // 0x7d
+    field public static final int CUSTOMIZABLE_KEYCODE_FULLSCREEN = 325; // 0x145
+    field public static final int CUSTOMIZABLE_KEYCODE_MEDIA_EJECT = 129; // 0x81
+    field public static final int CUSTOMIZABLE_KEYCODE_MEDIA_NEXT = 87; // 0x57
+    field public static final int CUSTOMIZABLE_KEYCODE_MEDIA_PLAY_PAUSE = 85; // 0x55
+    field public static final int CUSTOMIZABLE_KEYCODE_MEDIA_PREVIOUS = 88; // 0x58
+    field public static final int CUSTOMIZABLE_KEYCODE_MEDIA_STOP = 86; // 0x56
+    field public static final int CUSTOMIZABLE_KEYCODE_MENU = 82; // 0x52
+    field public static final int CUSTOMIZABLE_KEYCODE_MOVE_HOME = 122; // 0x7a
+    field public static final int CUSTOMIZABLE_KEYCODE_MUSIC = 209; // 0xd1
+    field public static final int CUSTOMIZABLE_KEYCODE_NEW = 320; // 0x140
+    field public static final int CUSTOMIZABLE_KEYCODE_SCREENSHOT = 318; // 0x13e
+    field public static final int CUSTOMIZABLE_KEYCODE_SEARCH = 84; // 0x54
+    field public static final int CUSTOMIZABLE_KEYCODE_SYSRQ = 120; // 0x78
+    field public static final int CUSTOMIZABLE_KEYCODE_VOLUME_DOWN = 25; // 0x19
+    field public static final int CUSTOMIZABLE_KEYCODE_VOLUME_MUTE = 164; // 0xa4
+    field public static final int CUSTOMIZABLE_KEYCODE_VOLUME_UP = 24; // 0x18
     field public static final int TRIGGER_TYPE_KEY = 1; // 0x1
   }
 
@@ -22093,6 +22146,8 @@ package android.hardware.input {
     method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public boolean isKeyAllowedForCustomization(int, int, int);
     method public boolean isStylusPointerIconEnabled();
     method public void registerInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener, android.os.Handler);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void removeAllPeripheralCustomizations(int, int);
+    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION) public void removePeripheralCustomization(int, int, @NonNull android.hardware.input.CustomizationTrigger);
     method public void unregisterInputDeviceListener(android.hardware.input.InputManager.InputDeviceListener);
     method @Nullable public android.view.VerifiedInputEvent verifyInputEvent(@NonNull android.view.InputEvent);
     field public static final String ACTION_QUERY_KEYBOARD_LAYOUTS = "android.hardware.input.action.QUERY_KEYBOARD_LAYOUTS";

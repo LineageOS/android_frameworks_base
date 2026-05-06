@@ -18,6 +18,7 @@ package android.hardware.input;
 
 import android.graphics.PointF;
 import android.graphics.Rect;
+import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.InputDeviceIdentifier;
@@ -393,12 +394,23 @@ interface IInputManager {
     PointF getCursorPositionInLogicalDisplay(int displayId);
 
     @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
-        @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
-                + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+            + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
     void addPeripheralCustomization(in PeripheralCustomizationData customization);
 
     @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
-        @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
-                + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+            + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
+    void removePeripheralCustomization(int userId, int vendorId, int productId,
+            in AidlCustomizationTrigger trigger);
+
+    @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+            + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
+    void removeAllPeripheralCustomizations(int userId, int vendorId, int productId);
+
+    @EnforcePermission("MANAGE_PERIPHERAL_CUSTOMIZATION")
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+            + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
     boolean isKeyAllowedForCustomization(int vendorId, int productId, int keyCode);
 }

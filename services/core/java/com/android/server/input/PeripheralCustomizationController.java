@@ -213,6 +213,26 @@ final class PeripheralCustomizationController {
         }
     }
 
+    public void removePeripheralCustomization(@UserIdInt int userId, int vendorId, int productId,
+            @NonNull AidlCustomizationTrigger trigger) {
+
+        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+        for (InputDevice device : devices) {
+            // TODO(b/508638193): Remove the customization from mPeripheralCustomizations map.
+            mInputDeviceRemapper.removeKeyRemapping(userId, device.getIdentifier(), trigger.mCode);
+        }
+    }
+
+    public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
+            int productId) {
+        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+
+        for (InputDevice device : devices) {
+            // TODO(b/508638193): Remove all the customization from mPeripheralCustomizations map.
+            mInputDeviceRemapper.clearAllKeyRemappings(userId, device.getIdentifier());
+        }
+    }
+
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
             @CustomizationTrigger.CustomizableKeyCode int keyCode) {
         if (!CUSTOMIZABLE_KEY_CODES.contains(keyCode)) {
