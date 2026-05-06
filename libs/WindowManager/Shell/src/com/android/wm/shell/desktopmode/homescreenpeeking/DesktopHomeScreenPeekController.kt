@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode.homescreenpeeking
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.IBinder
 import android.view.WindowManager.TRANSIT_CHANGE
@@ -93,6 +94,24 @@ class DesktopHomeScreenPeekController(
                             "%s: onActivityRestartAttempt for taskId %d, unpeeking.",
                             TAG,
                             task.taskId,
+                        )
+                        unpeek()
+                    }
+                }
+            }
+        )
+        displayController.addDisplayWindowListener(
+            object : DisplayController.OnDisplaysChangedListener {
+                override fun onDisplayConfigurationChanged(
+                    displayId: Int,
+                    newConfig: Configuration,
+                ) {
+                    if (desktopHomeScreenPeekState.isPeeking(displayId)) {
+                        ProtoLog.d(
+                            WM_SHELL_DESKTOP_MODE,
+                            "%s: onDisplayConfigurationChanged for displayId %d, unpeeking.",
+                            TAG,
+                            displayId,
                         )
                         unpeek()
                     }
