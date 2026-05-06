@@ -30,8 +30,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Arrays;
 import java.util.Objects;
-import android.telephony.ServiceState;
-import android.telephony.ServiceState.RilRadioTechnology;
 
 /**
  * A single occurrence capturing a network security event detected by the modem.
@@ -320,6 +318,7 @@ public final class NetworkSecurityEvent implements Parcelable {
     private final @NonNull String mPlmn;
     private final @RilRadioTechnology int mRat;
     private final boolean mIsEmergency;
+    private final long mTimestampMillis;
 
     /**
      * Constructor for new NetworkSecurityEvent instances.
@@ -335,6 +334,26 @@ public final class NetworkSecurityEvent implements Parcelable {
             @NonNull String plmn,
             @RilRadioTechnology int rat,
             boolean isEmergency) {
+        this(alertCategory, alertStatus, reasonCodes, cellId, physicalCellId, arfcn, plmn, rat,
+                isEmergency, 0L /* timestampMillis */);
+    }
+
+    /**
+     * Constructor for new NetworkSecurityEvent instances with timestamp.
+     */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    @TestApi
+    public NetworkSecurityEvent(
+            @AlertCategory int alertCategory,
+            @AlertStatus int alertStatus,
+            @NonNull @ReasonCode int[] reasonCodes,
+            long cellId,
+            int physicalCellId,
+            int arfcn,
+            @NonNull String plmn,
+            @RilRadioTechnology int rat,
+            boolean isEmergency,
+            long timestampMillis) {
         mAlertCategory = alertCategory;
         mAlertStatus = alertStatus;
         mReasonCodes = reasonCodes;
@@ -344,6 +363,7 @@ public final class NetworkSecurityEvent implements Parcelable {
         mPlmn = plmn;
         mRat = rat;
         mIsEmergency = isEmergency;
+        mTimestampMillis = timestampMillis;
     }
 
     private NetworkSecurityEvent(Parcel in) {
@@ -356,6 +376,7 @@ public final class NetworkSecurityEvent implements Parcelable {
         mPlmn = in.readString8();
         mRat = in.readInt();
         mIsEmergency = in.readBoolean();
+        mTimestampMillis = in.readLong();
     }
 
     /**
@@ -423,6 +444,14 @@ public final class NetworkSecurityEvent implements Parcelable {
         return mIsEmergency;
     }
 
+    /**
+     * @return the event time stamp in millis.
+     */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    public long getTimestampMillis() {
+        return mTimestampMillis;
+    }
+
     @Override
     public int describeContents() {
         return 0;
@@ -439,6 +468,7 @@ public final class NetworkSecurityEvent implements Parcelable {
         out.writeString8(mPlmn);
         out.writeInt(mRat);
         out.writeBoolean(mIsEmergency);
+        out.writeLong(mTimestampMillis);
     }
 
     public static final @NonNull Parcelable.Creator<NetworkSecurityEvent> CREATOR =
@@ -462,6 +492,8 @@ public final class NetworkSecurityEvent implements Parcelable {
                 + mAlertStatus
                 + ", mReasonCodes="
                 + Arrays.toString(mReasonCodes)
+                + " mTimestampMillis = "
+                + mTimestampMillis
                 + '}';
     }
 
@@ -478,7 +510,8 @@ public final class NetworkSecurityEvent implements Parcelable {
                 && mPlmn.equals(that.mPlmn)
                 && mRat == that.mRat
                 && mIsEmergency == that.mIsEmergency
-                && Arrays.equals(mReasonCodes, that.mReasonCodes);
+                && Arrays.equals(mReasonCodes, that.mReasonCodes)
+                && mTimestampMillis == that.mTimestampMillis;
     }
 
     @Override
@@ -492,7 +525,8 @@ public final class NetworkSecurityEvent implements Parcelable {
                         mArfcn,
                         mPlmn,
                         mRat,
-                        mIsEmergency);
+                        mIsEmergency,
+                        mTimestampMillis);
         result = 31 * result + Arrays.hashCode(mReasonCodes);
         return result;
     }
