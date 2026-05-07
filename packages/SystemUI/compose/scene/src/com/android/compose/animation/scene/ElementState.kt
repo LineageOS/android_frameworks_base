@@ -17,7 +17,7 @@
 package com.android.compose.animation.scene
 
 import com.android.compose.animation.scene.Element.State
-import com.android.compose.animation.scene.content.state.SceneTransitionLayoutStateNode
+import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.debug.StlDebugConfig.logElementsVerbose
 import com.android.compose.animation.scene.debug.filterOutElementExclusive
@@ -30,12 +30,9 @@ internal fun elementStateWithInterruption(
     element: Element,
     transitionStates: List<List<TransitionState>>,
 ): TransitionState? {
-    var trace: StringBuilder? = null
     val state =
         if (Flags.redesignElementState()) {
-            val rootState = layoutImpl.phaseSafeState
-            trace = initTrace(element, rootState)
-            elementState(rootState, element.key, element.stateByContent, trace)
+            elementState(layoutImpl, element)
         } else {
             elementState(
                 transitionStates,
@@ -43,7 +40,6 @@ internal fun elementStateWithInterruption(
                 isInContent = { it in element.stateByContent },
             )
         }
-    if (logElementsVerbose() && trace != null) log(element.key) { "$trace\npicked: $state" }
     handlePotentialInterruption(state, element, layoutImpl)
     return state
 }
@@ -69,7 +65,7 @@ private fun handlePotentialInterruption(
     }
 }
 
-private fun initTrace(element: Element, rootState: SceneTransitionLayoutStateNode): StringBuilder? {
+private fun initTrace(element: Element, rootState: PhaseSafeStlState): StringBuilder? {
     if (!logElementsVerbose() || filterOutElementExclusive(element.key)) return null
     return StringBuilder().apply {
         appendLine(
@@ -85,11 +81,15 @@ internal fun elementState(
     layoutImpl: SceneTransitionLayoutImpl,
     element: Element,
 ): TransitionState {
-    return elementState(layoutImpl.phaseSafeState, element.key, element.stateByContent)
+    val rootState = layoutImpl.getPhaseSafeRootState()
+    val trace = initTrace(element, rootState)
+    val state = elementState(rootState, element.key, element.stateByContent)
+    if (logElementsVerbose() && trace != null) log(element.key) { "$trace\npicked: $state" }
+    return state
 }
 
 internal fun elementState(
-    stlState: SceneTransitionLayoutStateNode,
+    stlState: PhaseSafeStlState,
     elementKey: ElementKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder? = null,
@@ -115,27 +115,25 @@ internal fun elementState(
 }
 
 private fun getChildByContent(
-    stlState: SceneTransitionLayoutStateNode,
-    content: ContentKey,
+    stlState: PhaseSafeStlState,
+    parentContent: ContentKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder?,
-): SceneTransitionLayoutStateNode {
-    val contentToChild =
-        stlState.nestedStateMap[content]
-            ?: error("There are no children for $content in \n$stlState.\n$trace")
+): PhaseSafeStlState {
     val childContent =
-        stateByContent.keys.firstOrNull { contentToChild[it] != null }
-            ?: error("There is no matching child state for $content in \n$stlState.\n$trace")
-    return contentToChild[childContent]!!
+        stateByContent.keys.firstOrNull { childKey ->
+            stlState.getChildState(parentContent, childKey) != null
+        } ?: error("There is no matching child state for $parentContent in \n$stlState.\n$trace")
+    return stlState.getChildState(parentContent, childContent)!!
 }
 
 private fun searchInTransitions(
-    stlState: SceneTransitionLayoutStateNode,
+    stlState: PhaseSafeStlState,
     elementKey: ElementKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder?,
 ): TransitionState? {
-    val localStates = stlState.transitionStates
+    val localStates = stlState.phaseSafeTransitionStates
     for (j in localStates.indices.reversed()) {
         val state = localStates[j]
         if (state !is TransitionState.Transition) continue
@@ -193,13 +191,14 @@ private fun searchInTransitions(
 }
 
 private fun searchInIdle(
-    stlState: SceneTransitionLayoutStateNode,
+    stlState: PhaseSafeStlState,
     elementKey: ElementKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder?,
 ): TransitionState? {
-    val idleState = stlState.transitionStates.last() as? TransitionState.Idle ?: return null
-    check(stlState.transitionStates.size == 1)
+    val idleState =
+        stlState.phaseSafeTransitionStates.last() as? TransitionState.Idle ?: return null
+    check(stlState.phaseSafeTransitionStates.size == 1)
 
     when {
         isComposedInContent(stateByContent, idleState.currentScene) -> {
@@ -248,43 +247,47 @@ private fun searchInIdle(
 }
 
 private fun searchInCurrentContent(
-    stlState: SceneTransitionLayoutStateNode,
+    stlState: PhaseSafeStlState,
     elementKey: ElementKey,
     stateByContent: Map<ContentKey, State>,
     trace: StringBuilder?,
 ): TransitionState? {
+    val phaseSafeTransitionState = stlState.phaseSafeTransitionStates.last()
+    val currentScene = phaseSafeTransitionState.currentScene
+    val currentOverlays = phaseSafeTransitionState.currentOverlays
+
     when {
-        isComposedInContent(stateByContent, stlState.currentScene) -> {
+        isComposedInContent(stateByContent, currentScene) -> {
             trace.appendTrace {
                 " >> We couldn't find a match in the transition list, but the element is " +
-                    "locally composed in the currentScene (${stlState.currentScene.debugName}) " +
+                    "locally composed in the currentScene (${currentScene.debugName}) " +
                     "therefore returning virtual Idle."
             }
             return stlState.idleRepresentation
         }
-        stlState.currentOverlays.fastAny { isComposedInContent(stateByContent, it) } -> {
+        currentOverlays.fastAny { isComposedInContent(stateByContent, it) } -> {
             trace.appendTrace {
                 " >> We couldn't find a match in the transition list, but the element is " +
-                    "locally composed in currentOverlays ${stlState.currentOverlays} " +
+                    "locally composed in currentOverlays $currentOverlays " +
                     "therefore returning virtual Idle."
             }
             return stlState.idleRepresentation
         }
     }
 
-    if (isComposedInNestedContent(stateByContent, stlState.currentScene)) {
+    if (isComposedInNestedContent(stateByContent, currentScene)) {
         trace.appendTrace {
-            " >> Recursing as the element is composed in NestedSTL of currentScene (${stlState.currentScene.debugName})"
+            " >> Recursing as the element is composed in NestedSTL of currentScene (${currentScene.debugName})"
         }
         return elementState(
-            getChildByContent(stlState, stlState.currentScene, stateByContent, trace),
+            getChildByContent(stlState, currentScene, stateByContent, trace),
             elementKey,
             stateByContent,
             trace,
         )
     }
 
-    stlState.currentOverlays.fastForEach { overlayKey ->
+    currentOverlays.fastForEach { overlayKey ->
         if (isComposedInNestedContent(stateByContent, overlayKey)) {
             trace.appendTrace {
                 " >> Recursing as the element is composed in NestedSTL of currentOverlay (${overlayKey.debugName})"

@@ -67,9 +67,8 @@ import com.android.compose.animation.scene.UserActionResult.ShowOverlay.HideCurr
 import com.android.compose.animation.scene.content.Content
 import com.android.compose.animation.scene.content.Overlay
 import com.android.compose.animation.scene.content.Scene
-import com.android.compose.animation.scene.content.state.SceneTransitionLayoutStateNode
+import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.compose.animation.scene.content.state.toSceneTransitionStateHolder
 import com.android.compose.animation.scene.debug.StateLogger
 import com.android.compose.animation.scene.debug.StlDebugConfig
 import com.android.compose.animation.scene.debug.debugContent
@@ -238,28 +237,6 @@ internal class SceneTransitionLayoutImpl(
     // TODO(b/399825091): Remove this.
     private var scenesToAlwaysCompose: MutableList<Scene>? = null
     private var overlaysToAlwaysCompose: MutableList<Overlay>? = null
-
-    /**
-     * This state is written once during composition of the root [SceneTransitionLayoutImpl]. It
-     * contains the full tree representation of ongoing transitions of this STL including it's
-     * nested STLs.
-     *
-     * Because it is written in the composition phase first, we can guarantee that this is "phase
-     * safe", meaning that it can be read in Layout, and we can be sure that the composition phase
-     * has already seen this state.
-     *
-     * Not doing this can lead to rare bugs because Layout/Draw phase may see a state before
-     * composition did.
-     */
-    private var _phaseSafeState by mutableStateOf<SceneTransitionLayoutStateNode?>(null)
-    var phaseSafeState: SceneTransitionLayoutStateNode
-        get() {
-            return getRootStl()._phaseSafeState
-                ?: error("phaseSafeState was read before being initialized")
-        }
-        private set(value) {
-            _phaseSafeState = value
-        }
 
     private val currentTransitionStatesHolder =
         if (SysUiFlags.stlNoTransitionReadDuringElementComposition()) {
@@ -661,12 +638,6 @@ internal class SceneTransitionLayoutImpl(
 
     @Composable
     internal fun Content(modifier: Modifier) {
-        if (Flags.redesignElementState() && isRootStl()) {
-            if (_phaseSafeState == null) {
-                _phaseSafeState = state.toSceneTransitionStateHolder()
-            }
-        }
-
         // Update currentTransitionStatesHolder with the current transitions. This State is read by
         // Modifier.element() during layout and drawing, and we update it here during composition to
         // ensure that composition sees new values of transitionStates before layout and drawing.
@@ -722,8 +693,8 @@ internal class SceneTransitionLayoutImpl(
             }
         }
 
-        if (Flags.redesignElementState() && isRootStl()) {
-            _phaseSafeState = state.toSceneTransitionStateHolder()
+        if (Flags.redesignElementState()) {
+            state.phaseSafeTransitionStates = state.transitionStates
         }
     }
 
@@ -910,12 +881,12 @@ internal class SceneTransitionLayoutImpl(
 
     @VisibleForTesting internal fun overlaysOrNullForTest(): Map<OverlayKey, Overlay>? = _overlays
 
-    private fun getRootStl(): SceneTransitionLayoutImpl {
+    fun getRootStl(): SceneTransitionLayoutImpl {
         return ancestors.firstOrNull()?.layoutImpl ?: this
     }
 
-    private fun isRootStl(): Boolean {
-        return ancestors.isEmpty()
+    fun getPhaseSafeRootState(): PhaseSafeStlState {
+        return getRootStl().state
     }
 }
 

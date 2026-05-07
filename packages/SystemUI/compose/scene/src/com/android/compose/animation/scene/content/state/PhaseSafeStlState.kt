@@ -1,0 +1,52 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.compose.animation.scene.content.state
+
+import com.android.compose.animation.scene.ContentKey
+import com.android.compose.animation.scene.MutableSceneTransitionLayoutStateImpl
+
+/**
+ * An interface that exposes only the "phase-safe" state of a
+ * [MutableSceneTransitionLayoutStateImpl]. These values are safe to read during Layout and Draw
+ * phases because we update them only during composition and can therefore guarantee that they were
+ * already seen/processed during the composition.
+ *
+ * Not doing this can lead to rare bugs because Layout/Draw phase may see a state change before
+ * composition did.
+ */
+internal interface PhaseSafeStlState {
+
+    /** This state is a copy of [transitionStates] that is "phase-safe". */
+    val phaseSafeTransitionStates: List<TransitionState>
+
+    /**
+     * In some situations [transitionStates] won't contain an Idle state, but some elements are
+     * still placed by the Idle state. In this case we don't want to reallocate the same Idle object
+     * in hot code, therefore this serves as the idle representation that can be returned.
+     */
+    val idleRepresentation: TransitionState.Idle
+
+    val debugName: String
+
+    /**
+     * Return the child state if it exists.
+     *
+     * @param parentContent the parent content where the NestedSTL is located in
+     * @param childContent one of the contents that the NestedSTL has
+     */
+    fun getChildState(parentContent: ContentKey, childContent: ContentKey): PhaseSafeStlState?
+}
