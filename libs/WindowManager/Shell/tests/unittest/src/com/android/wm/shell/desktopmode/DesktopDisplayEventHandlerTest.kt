@@ -531,6 +531,55 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun testDisplayAreaAppeared_externalDisplay_updatesWindowingMode() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(SECOND_DISPLAY, desktopFirst = true)
+
+            addDisplay(SECOND_DISPLAY, withTda = true)
+            runCurrent()
+
+            // Called twice: once in onDisplayAdded, once in onDisplayAreaAppeared
+            verify(mockDesktopDisplayModeController, times(2))
+                .updateExternalDisplayWindowingMode(SECOND_DISPLAY)
+        }
+
+    @Test
+    fun testDisplayAreaAppeared_defaultDisplay_doesNotUpdateWindowingMode() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(DEFAULT_DISPLAY, desktopFirst = true)
+
+            addDisplay(DEFAULT_DISPLAY, withTda = true)
+            runCurrent()
+
+            verify(mockDesktopDisplayModeController, never())
+                .updateExternalDisplayWindowingMode(DEFAULT_DISPLAY)
+        }
+
+    @Test
+    fun testDisplayAreaInfoChanged_externalDisplay_doesNotUpdateWindowingMode() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(SECOND_DISPLAY, desktopFirst = true)
+
+            onDisplaysChangedListenerCaptor.lastValue.onDisplayAdded(SECOND_DISPLAY)
+            verify(mockRootTaskDisplayAreaOrganizer)
+                .registerListener(eq(SECOND_DISPLAY), onRootTdaListenerCaptor.capture())
+
+            // Called once in onDisplayAdded
+            verify(mockDesktopDisplayModeController)
+                .updateExternalDisplayWindowingMode(SECOND_DISPLAY)
+
+            clearInvocations(mockDesktopDisplayModeController)
+
+            onRootTdaListenerCaptor.lastValue.onDisplayAreaInfoChanged(
+                createDisplayAreaInfo(SECOND_DISPLAY)
+            )
+            runCurrent()
+
+            verify(mockDesktopDisplayModeController, never())
+                .updateExternalDisplayWindowingMode(SECOND_DISPLAY)
+        }
+
+    @Test
     fun testDisconnectExternalDisplay() {
         onDisplaysChangedListenerCaptor.lastValue.onDisplayRemoved(externalDisplayId)
         verify(mockDesktopDisplayModeController).updateDefaultDisplayWindowingMode()
@@ -555,8 +604,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         val preservedFocusedTaskIds = listOf(1)
         whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
             .thenReturn(preservedFocusedTaskIds)
-        whenever(mockDesktopUserRepositories.getProfile(anyInt()))
-            .thenReturn(mockDesktopRepository)
+        whenever(mockDesktopUserRepositories.getProfile(anyInt())).thenReturn(mockDesktopRepository)
         whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
             .thenReturn(emptyList())
 
