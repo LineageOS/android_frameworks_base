@@ -412,6 +412,7 @@ public class BubbleController implements ConfigurationChangeListener,
         mTaskOrganizer = organizer;
         mSurfaceSynchronizer = synchronizer;
         mCurrentUserId = ActivityManager.getCurrentUser();
+        BubbleLog.d("BubbleController constructor: mCurrentUserId=%d", mCurrentUserId);
         mBubblePositioner = positioner;
         mBubbleData = data;
         mSavedUserBubbleData = new SparseArray<>();
