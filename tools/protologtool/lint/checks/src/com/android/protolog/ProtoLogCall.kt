@@ -23,5 +23,5 @@ data class ProtoLogCall(
     val call: UCallExpression,
     val formatStringArg: UExpression,
     val formatString: String?,
-    val args: List<UExpression>
+    val args: List<UExpression>,
 )

@@ -35,11 +35,12 @@ import org.jetbrains.uast.UExpression
 
 class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
 
-    private val frameworkExtractors = listOf(
-        DirectProtoLogCallDataExtractor(),
-        IndirectProtoLogCallDataExtractor(),
-        BubbleLogCallDataExtractor(),
-    )
+    private val frameworkExtractors =
+        listOf(
+            DirectProtoLogCallDataExtractor(),
+            IndirectProtoLogCallDataExtractor(),
+            BubbleLogCallDataExtractor(),
+        )
 
     override fun getApplicableUastTypes(): List<Class<out UElement>> =
         listOf(UCallExpression::class.java)
@@ -63,10 +64,7 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
             }
         }
 
-    private fun validateProtoLogCall(
-        context: JavaContext,
-        protoLogCall: ProtoLogCall
-    ) {
+    private fun validateProtoLogCall(context: JavaContext, protoLogCall: ProtoLogCall) {
         if (protoLogCall.args.size > 32) {
             context.report(
                 ISSUE_TOO_MANY_ARGS,
@@ -77,28 +75,41 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
         }
 
         if (protoLogCall.formatString == null) {
-            val errorLocation = if (protoLogCall.formatStringArg.sourcePsi != null) {
-                 context.getLocation(protoLogCall.formatStringArg)
-            } else {
-                 context.getLocation(protoLogCall.call)
-            }
+            val errorLocation =
+                if (protoLogCall.formatStringArg.sourcePsi != null) {
+                    context.getLocation(protoLogCall.formatStringArg)
+                } else {
+                    context.getLocation(protoLogCall.call)
+                }
 
             context.report(
-                 ISSUE_NON_CONSTANT_FORMAT,
-                 if (protoLogCall.call.valueArguments.contains(protoLogCall.formatStringArg)) protoLogCall.formatStringArg else protoLogCall.call,
-                 context.getLocation(if (protoLogCall.call.valueArguments.contains(protoLogCall.formatStringArg)) protoLogCall.formatStringArg else protoLogCall.call),
-                 "ProtoLog format string should be a compile-time constant."
+                ISSUE_NON_CONSTANT_FORMAT,
+                if (protoLogCall.call.valueArguments.contains(protoLogCall.formatStringArg))
+                    protoLogCall.formatStringArg
+                else protoLogCall.call,
+                context.getLocation(
+                    if (protoLogCall.call.valueArguments.contains(protoLogCall.formatStringArg))
+                        protoLogCall.formatStringArg
+                    else protoLogCall.call
+                ),
+                "ProtoLog format string should be a compile-time constant.",
             )
             return
         }
 
-        validateFormatString(context, protoLogCall.call, protoLogCall.formatString, protoLogCall.formatStringArg, protoLogCall.args)
+        validateFormatString(
+            context,
+            protoLogCall.call,
+            protoLogCall.formatString,
+            protoLogCall.formatStringArg,
+            protoLogCall.args,
+        )
     }
 
     private fun isProtoLogCall(
         context: JavaContext,
         node: UCallExpression,
-        method: PsiMethod
+        method: PsiMethod,
     ): Boolean {
         if (node.methodName !in listOf("v", "d", "i", "w", "e", "wtf")) {
             return false
@@ -115,27 +126,25 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
         call: UCallExpression,
         formatString: String,
         formatStringDecl: UExpression,
-        args: List<UExpression>
+        args: List<UExpression>,
     ) {
         val specifiers = parseFormatString(formatString)
         val isValidFormatString = validateSpecifiers(specifiers, context, formatStringDecl)
 
         if (isValidFormatString && args.isNotEmpty()) {
-            val nonContextContent = formatString
-                .replace("%(${SUPPORTED_SPECIFIERS.joinToString("|")})".toRegex(), "")
+            val nonContextContent =
+                formatString.replace("%(${SUPPORTED_SPECIFIERS.joinToString("|")})".toRegex(), "")
             if (nonContextContent.isBlank()) {
                 context.report(
                     ISSUE_NO_TEXT_CONTEXT,
                     formatStringDecl,
                     context.getLocation(formatStringDecl),
-                    "ProtoLog format string should contain some context, not just specifiers."
+                    "ProtoLog format string should contain some context, not just specifiers.",
                 )
             }
         }
 
-        val validSpecifiers = specifiers.filter {
-            it.char in SUPPORTED_SPECIFIERS
-        }
+        val validSpecifiers = specifiers.filter { it.char in SUPPORTED_SPECIFIERS }
 
         if (validSpecifiers.size != args.size && isValidFormatString) {
             context.report(
@@ -143,7 +152,7 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
                 call,
                 context.getLocation(call),
                 "Incorrect argument count: format string expects ${specifiers.size} " +
-                        "arguments but ${args.size} were provided.",
+                    "arguments but ${args.size} were provided.",
             )
         }
 
@@ -171,14 +180,16 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
                     expression = expression.expression
                 }
 
-                if (expression !is org.jetbrains.uast.UReferenceExpression &&
-                    expression !is org.jetbrains.uast.UQualifiedReferenceExpression) {
+                if (
+                    expression !is org.jetbrains.uast.UReferenceExpression &&
+                        expression !is org.jetbrains.uast.UQualifiedReferenceExpression
+                ) {
                     reportedConstants.add(arg)
                     context.report(
                         ISSUE_CONSTANT_ARGUMENT,
                         arg,
                         context.getLocation(arg),
-                        "ProtoLog format string argument should not be a constant."
+                        "ProtoLog format string argument should not be a constant.",
                     )
                 }
             }
@@ -218,8 +229,10 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
         val typeOk =
             when {
                 isBoolean(type) -> specifierChar == 'b'
-                isInteger(type) -> specifierChar == 'd' || specifierChar == 'x' || specifierChar == 'o'
-                isFloat(type) -> specifierChar == 'f' || specifierChar == 'e' || specifierChar == 'g'
+                isInteger(type) ->
+                    specifierChar == 'd' || specifierChar == 'x' || specifierChar == 'o'
+                isFloat(type) ->
+                    specifierChar == 'f' || specifierChar == 'e' || specifierChar == 'g'
                 else -> specifierChar == 's'
             }
 
@@ -227,8 +240,12 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
             val expectedType =
                 when (specifierChar) {
                     'b' -> "boolean"
-                    'd', 'x', 'o' -> "integer, long, short, or byte"
-                    'f', 'e', 'g' -> "float or double"
+                    'd',
+                    'x',
+                    'o' -> "integer, long, short, or byte"
+                    'f',
+                    'e',
+                    'g' -> "float or double"
                     else -> "String"
                 }
 
@@ -237,7 +254,7 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
                 arg,
                 context.getLocation(arg),
                 "Incorrect argument type for format specifier '%$specifierChar': expected " +
-                        "$expectedType but got ${type.presentableText}",
+                    "$expectedType but got ${type.presentableText}",
             )
         }
     }
@@ -245,7 +262,7 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
     private fun validateSpecifiers(
         specs: List<Specifier>,
         context: JavaContext,
-        formatStringArg: UExpression
+        formatStringArg: UExpression,
     ): Boolean {
         var isValidFormatString = true
         specs.forEach { spec ->
@@ -255,9 +272,9 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
                     formatStringArg,
                     context.getLocation(formatStringArg),
                     "Unsupported format specifier '%${spec.char ?: ""}'. " +
-                            "Supported: " +
-                            "[${SUPPORTED_SPECIFIERS.joinToString(", %", "%")}]. " +
-                            "Use %% to escape."
+                        "Supported: " +
+                        "[${SUPPORTED_SPECIFIERS.joinToString(", %", "%")}]. " +
+                        "Use %% to escape.",
                 )
                 isValidFormatString = false
             }
@@ -291,8 +308,6 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
         return specifiers
     }
 
-
-
     private fun isGenericObject(type: PsiType): Boolean {
         return type.equalsToText("java.lang.Object") || type.equalsToText("kotlin.Any")
     }
@@ -302,31 +317,31 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
     }
 
     private fun isBoolean(type: PsiType): Boolean =
-        type.equalsToText("boolean") || type.equalsToText("java.lang.Boolean") || type.equalsToText(
-            "kotlin.Boolean"
-        )
+        type.equalsToText("boolean") ||
+            type.equalsToText("java.lang.Boolean") ||
+            type.equalsToText("kotlin.Boolean")
 
     private fun isInteger(type: PsiType): Boolean =
         type.equalsToText("int") ||
-                type.equalsToText("long") ||
-                type.equalsToText("short") ||
-                type.equalsToText("byte") ||
-                type.equalsToText("java.lang.Integer") ||
-                type.equalsToText("java.lang.Long") ||
-                type.equalsToText("java.lang.Short") ||
-                type.equalsToText("java.lang.Byte") ||
-                type.equalsToText("kotlin.Int") ||
-                type.equalsToText("kotlin.Long") ||
-                type.equalsToText("kotlin.Short") ||
-                type.equalsToText("kotlin.Byte")
+            type.equalsToText("long") ||
+            type.equalsToText("short") ||
+            type.equalsToText("byte") ||
+            type.equalsToText("java.lang.Integer") ||
+            type.equalsToText("java.lang.Long") ||
+            type.equalsToText("java.lang.Short") ||
+            type.equalsToText("java.lang.Byte") ||
+            type.equalsToText("kotlin.Int") ||
+            type.equalsToText("kotlin.Long") ||
+            type.equalsToText("kotlin.Short") ||
+            type.equalsToText("kotlin.Byte")
 
     private fun isFloat(type: PsiType): Boolean =
         type.equalsToText("float") ||
-                type.equalsToText("double") ||
-                type.equalsToText("java.lang.Float") ||
-                type.equalsToText("java.lang.Double") ||
-                type.equalsToText("kotlin.Float") ||
-                type.equalsToText("kotlin.Double")
+            type.equalsToText("double") ||
+            type.equalsToText("java.lang.Float") ||
+            type.equalsToText("java.lang.Double") ||
+            type.equalsToText("kotlin.Float") ||
+            type.equalsToText("kotlin.Double")
 
     companion object {
         // Matches a format specifier starting with %, followed by any non-whitespace characters.

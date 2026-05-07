@@ -21,9 +21,5 @@ import com.intellij.psi.PsiMethod
 import org.jetbrains.uast.UCallExpression
 
 interface LogCallDataExtractor {
-    fun extractCall(
-        context: JavaContext,
-        node: UCallExpression,
-        method: PsiMethod
-    ): ProtoLogCall?
+    fun extractCall(context: JavaContext, node: UCallExpression, method: PsiMethod): ProtoLogCall?
 }

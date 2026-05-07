@@ -45,7 +45,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
     private val protologApi: Array<TestFile> =
         arrayOf(
             java(
-                """
+                    """
                 package com.android.internal.protolog;
 
                 public class ProtoLog {
@@ -56,26 +56,28 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                     public static void e(ProtoLogGroup group, String message, Object... args) {}
                     public static void wtf(ProtoLogGroup group, String message, Object... args) {}
                 }
-                """.addLineContinuation()
-            )
+                """
+                        .addLineContinuation()
+                )
                 .indented(),
             java(
-                """
+                    """
                 package com.android.internal.protolog;
 
                 public enum ProtoLogGroup {
                     TEST_GROUP,
                     ANOTHER_GROUP
                 }
-                """.addLineContinuation()
-            )
+                """
+                        .addLineContinuation()
+                )
                 .indented(),
         )
 
     private val bubbleLogApi: Array<TestFile> =
         arrayOf(
             kotlin(
-                """
+                    """
                 package com.android.wm.shell.shared.bubbles.logging
 
                 object BubbleLog {
@@ -104,8 +106,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                     fun e(message: String, vararg parameters: Any? = kotlin.emptyArray(), \
                         eventData: String? = null) {}
                 }
-                """.addLineContinuation()
-            ).indented()
+                """
+                        .addLineContinuation()
+                )
+                .indented()
         )
 
     @Test
@@ -113,7 +117,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -142,8 +146,9 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Sci %e and Float %g", f, f);
                         }
                     }
-                    """.addLineContinuation()
-                )
+                    """
+                            .addLineContinuation()
+                    )
                     .indented(),
                 *protologApi,
             )
@@ -156,7 +161,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -167,8 +172,9 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.w(ProtoLogGroup.TEST_GROUP, "Failed for user " + userId);
                         }
                     }
-                    """.addLineContinuation()
-                )
+                    """
+                            .addLineContinuation()
+                    )
                     .indented(),
                 *protologApi,
             )
@@ -180,7 +186,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.w(ProtoLogGroup.TEST_GROUP, "Failed for user " + userId);
                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~
                     1 errors, 0 warnings
-                    """.addLineContinuation()
+                    """
+                    .addLineContinuation()
             )
     }
 
@@ -189,7 +196,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -202,8 +209,9 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                                 many args
                         }
                     }
-                    """.addLineContinuation()
-                )
+                    """
+                            .addLineContinuation()
+                    )
                     .indented(),
                 *protologApi,
             )
@@ -220,7 +228,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         args
                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 2 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -229,7 +238,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -258,11 +267,13 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Invalid specifier: % d", arg);
                         }
                     }
-                    """.addLineContinuation()
-                )
+                    """
+                            .addLineContinuation()
+                    )
                     .indented(),
                 *protologApi,
-            ).run()
+            )
+            .run()
             .expect(
                 """
                 src/test/pkg/TestClass.java:8: Error: Unsupported format specifier '%z'. \
@@ -356,7 +367,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Invalid specifier: % d", arg);
                                                              ~~~~~~~~~~~~~~~~~~~~~~~~
                 18 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -365,7 +377,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -382,8 +394,9 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.i(ProtoLogGroup.TEST_GROUP, "String: %s", b);
                         }
                     }
-                    """.addLineContinuation()
-                )
+                    """
+                            .addLineContinuation()
+                    )
                     .indented(),
                 *protologApi,
             )
@@ -419,7 +432,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.i(ProtoLogGroup.TEST_GROUP, "String: %s", b);
                                                                            ~
                 7 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -428,7 +442,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -457,8 +471,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Sci %e and Float %g", f, f)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -470,7 +486,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -485,8 +501,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                                 randomArg)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -508,7 +526,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Invalid specifier: %.2f", randomArg)
                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~
                 3 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -517,7 +536,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -530,8 +549,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Enabled: %b", i)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -550,7 +571,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Enabled: %b", i)
                                                                             ~
                 3 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -559,7 +581,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -572,8 +594,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Dangling % ");
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -595,7 +619,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Dangling % ");
                                                              ~~~~~~~~~~~~~
                 3 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -604,7 +629,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -616,8 +641,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.i(ProtoLogGroup.TEST_GROUP, "number%03din", i);
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -629,7 +656,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.i(ProtoLogGroup.TEST_GROUP, "number%03din", i);
                                                              ~~~~~~~~~~~~~~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -638,7 +666,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -652,8 +680,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Null %f", null);
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -672,7 +702,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Null %f", null);
                                                                         ~~~~
                 3 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -681,7 +712,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -695,8 +726,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.i(ProtoLogGroup.TEST_GROUP, FORMAT, i)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -708,7 +741,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -727,8 +760,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                                 "Format with trailing percent %%", s);
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -744,7 +779,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.i(ProtoLogGroup.TEST_GROUP, "Format with trailing percent %", s);
                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 2 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -753,7 +789,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -764,8 +800,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.w(ProtoLogGroup.TEST_GROUP, "Failed for user ${'$'}userId")
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -776,7 +814,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.w(ProtoLogGroup.TEST_GROUP, "Failed for user ${'$'}userId")
                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -785,7 +824,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -803,8 +842,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                              ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Test %d", x); // Not constant
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -827,7 +868,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Test %f", 3.14);
                                                                         ~~~~
                 4 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -836,7 +878,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -851,8 +893,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Test %d", param)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -863,7 +907,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Test %d", 123)
                                                                         ~~~
                 1 error
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -872,7 +917,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -888,8 +933,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.d(ProtoLogGroup.TEST_GROUP, "%%");
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -912,7 +959,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.d(ProtoLogGroup.TEST_GROUP, "%d %s", x, s);
                                                              ~~~~~~~
                 0 errors, 4 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -921,7 +969,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -936,8 +984,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Value: %d", x)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -960,7 +1010,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.d(ProtoLogGroup.TEST_GROUP, "%d %s", x, s)
                                                              ~~~~~~~
                 0 errors, 4 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -969,7 +1020,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
                     import com.android.internal.protolog.ProtoLog;
                     import com.android.internal.protolog.ProtoLogGroup;
@@ -982,9 +1033,11 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                                 i, i, i, i, i, i, i, i, i, i, i);
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
-                *protologApi
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
+                *protologApi,
             )
             .run()
             .expect(
@@ -995,7 +1048,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d",
                         ^
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1004,7 +1058,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1025,8 +1079,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             logV("Test %s", d) // Mismatch
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1041,7 +1097,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         logV("Test %s", d) // Mismatch
                                         ~
                 2 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1050,7 +1107,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1071,8 +1128,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             logV("Test", 123) // Extra argument
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1087,7 +1146,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         logV("Test", 123) // Extra argument
                         ~~~~~~~~~~~~~~~~~
                 2 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1096,7 +1156,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1113,8 +1173,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             myLog("My Format %d", d) // Valid
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1125,7 +1187,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         myLog("My Format %d", s) // Mismatch
                                               ~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1134,7 +1197,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1151,8 +1214,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             logWithPrefix("Error", s) // Mismatch
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1163,7 +1228,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         logWithPrefix("Error", s) // Mismatch
                                                ~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1172,7 +1238,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.internal.protolog.ProtoLog;
@@ -1189,8 +1255,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             logWrapper("Test %d", s); // Mismatch
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1202,7 +1270,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         logWrapper("Test %d", s); // Mismatch
                                               ~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1211,7 +1280,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1227,8 +1296,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             log("A message", s)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1239,7 +1310,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         log("A message", s)
                                          ~
                 1 error
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1248,7 +1320,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1269,8 +1341,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             complexLog(true, "Test %d", s) // Mismatch
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1281,7 +1355,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         complexLog(true, "Test %d", s) // Mismatch
                                                     ~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1290,7 +1365,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1304,8 +1379,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                                 "Boolean from Any: %b", (value ?: true))
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1315,9 +1392,9 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
     @Test
     fun testKotlinDefaultArgumentsFormatMismatch() {
         lint()
-             .files(
-                 kotlin(
-                     """
+            .files(
+                kotlin(
+                        """
                      package test.pkg
 
                      import com.android.internal.protolog.ProtoLog
@@ -1335,20 +1412,23 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                              log("Value: %b")
                          }
                      }
-                     """.addLineContinuation()
-                 ).indented(),
-                 *protologApi,
-             )
-             .run()
-             .expect(
-                 """
+                     """
+                            .addLineContinuation()
+                    )
+                    .indented(),
+                *protologApi,
+            )
+            .run()
+            .expect(
+                """
                  src/test/pkg/TestClass.kt:13: Error: Incorrect argument type for format specifier \
                  '%d': expected integer, long, short, or byte but got String [ProtoLogArgType]
                          log("Value: %d", s)
                                           ~
                  1 errors, 0 warnings
-                 """.addLineContinuation()
-             )
+                 """
+                    .addLineContinuation()
+            )
     }
 
     @Test
@@ -1356,7 +1436,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1373,8 +1453,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             log(msg = "S: %s, I: %d", i = str, s = num)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1389,16 +1471,17 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         log(msg = "S: %s, I: %d", i = str, s = num)
                                                                ~~~
                 2 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
     @Test
     fun testKotlinNamedArgumentsFormatMismatch() {
         lint()
-             .files(
-                 kotlin(
-                     """
+            .files(
+                kotlin(
+                        """
                      package test.pkg
 
                      import com.android.internal.protolog.ProtoLog
@@ -1414,13 +1497,15 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                              log(msg = "First: %d, Second: %s", param1 = str, param2 = num)
                          }
                      }
-                     """.addLineContinuation()
-                 ).indented(),
-                 *protologApi,
-             )
-             .run()
-             .expect(
-                 """
+                     """
+                            .addLineContinuation()
+                    )
+                    .indented(),
+                *protologApi,
+            )
+            .run()
+            .expect(
+                """
                  src/test/pkg/TestClass.kt:13: Error: Incorrect argument type for format specifier \
                  '%d': expected integer, long, short, or byte but got String [ProtoLogArgType]
                          log(msg = "First: %d, Second: %s", param1 = str, param2 = num)
@@ -1430,8 +1515,9 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                          log(msg = "First: %d, Second: %s", param1 = str, param2 = num)
                                                                                    ~~~
                  2 errors, 0 warnings
-                 """.addLineContinuation()
-             )
+                 """
+                    .addLineContinuation()
+            )
     }
 
     @Test
@@ -1439,7 +1525,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1455,8 +1541,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             log("Value: %d", null)
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1467,7 +1555,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         log("Value: %d", null)
                                          ~~~~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1476,7 +1565,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1497,7 +1586,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         }
                     }
                     """
-                ).indented(),
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1508,7 +1598,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Format %d %d", x)
                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1517,7 +1608,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1539,7 +1630,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         }
                     }
                     """
-                ).indented(),
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1550,7 +1642,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Prefix: " + format, x)
                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1559,7 +1652,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1580,7 +1673,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         }
                     }
                     """
-                ).indented(),
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1591,7 +1685,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         wrapper("MyString %d", i)
                         ~~~~~~~~~~~~~~~~~~~~~~~~~
                 1 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1600,7 +1695,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1620,8 +1715,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             logE("Non constant string ${'$'}i")
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1632,7 +1729,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         logE("Non constant string ${'$'}i")
                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 1 error
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1641,7 +1739,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.internal.protolog.ProtoLog
@@ -1669,8 +1767,10 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Str: %s", "literal")
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
                 *protologApi,
             )
             .run()
@@ -1685,7 +1785,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         ProtoLog.d(ProtoLogGroup.TEST_GROUP, "Str: %s", "literal")
                                                                         ~~~~~~~~~
                 2 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1694,7 +1795,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.wm.shell.shared.bubbles.logging.BubbleLog
@@ -1706,9 +1807,11 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             BubbleLog.d("Event user %s", s, eventData = "login")
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
-                *bubbleLogApi
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
+                *bubbleLogApi,
             )
             .run()
             .expectClean()
@@ -1719,7 +1822,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 kotlin(
-                    """
+                        """
                     package test.pkg
 
                     import com.android.wm.shell.shared.bubbles.logging.BubbleLog
@@ -1734,9 +1837,11 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                             BubbleLog.d("Named args %s", eventData = s, parameters = arrayOf(i))
                         }
                     }
-                    """.addLineContinuation()
-                ).indented(),
-                *bubbleLogApi
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
+                *bubbleLogApi,
             )
             .run()
             .expect(
@@ -1766,7 +1871,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         BubbleLog.d("Named args %s", eventData = s, parameters = arrayOf(i))
                                                                                          ~
                 6 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 
@@ -1775,7 +1881,7 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
         lint()
             .files(
                 java(
-                    """
+                        """
                     package test.pkg;
 
                     import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
@@ -1795,9 +1901,11 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
 
                         boolean hasBubbles() { return true; }
                     }
-                    """.addLineContinuation()
-                ).indented(),
-                *bubbleLogApi
+                    """
+                            .addLineContinuation()
+                    )
+                    .indented(),
+                *bubbleLogApi,
             )
             .run()
             .expect(
@@ -1829,7 +1937,8 @@ class ProtoLogFormatDetectorTest : LintDetectorTest() {
                         BubbleLog.d("Array type mismatch %d", new Object[] { s });
                                                                              ~
                 6 errors, 0 warnings
-                """.addLineContinuation()
+                """
+                    .addLineContinuation()
             )
     }
 

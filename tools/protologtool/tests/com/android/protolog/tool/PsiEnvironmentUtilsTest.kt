@@ -46,10 +46,12 @@ class PsiEnvironmentUtilsTest {
         val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
         tempFile.delete() // Ensure file does not exist on disk
 
-        val text = """
-            package android.test
-            class Test
-        """.trimIndent()
+        val text =
+            """
+                package android.test
+                class Test
+            """
+                .trimIndent()
 
         val psiFile = PsiEnvironmentUtils.getPsiFile(uastEnv, tempFile, text)
 
@@ -64,10 +66,12 @@ class PsiEnvironmentUtilsTest {
         val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
         tempFile.delete() // Ensure file does not exist on disk
 
-        val text = """
-            package android.test;
-            class Test {}
-        """.trimIndent()
+        val text =
+            """
+                package android.test;
+                class Test {}
+            """
+                .trimIndent()
 
         val psiFile = PsiEnvironmentUtils.getPsiFile(uastEnv, tempFile, text)
 
@@ -80,10 +84,12 @@ class PsiEnvironmentUtilsTest {
     fun getPsiFile_existingKotlinFile() {
         val tempFile = Files.createTempFile("Test", ".kt").toFile()
         try {
-            val text = """
-                package android.test
-                class Test
-            """.trimIndent()
+            val text =
+                """
+                    package android.test
+                    class Test
+                """
+                    .trimIndent()
             tempFile.writeText(text)
 
             val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())
@@ -102,10 +108,12 @@ class PsiEnvironmentUtilsTest {
     fun getPsiFile_existingJavaFile() {
         val tempFile = Files.createTempFile("Test", ".java").toFile()
         try {
-            val text = """
-                package android.test;
-                class Test {}
-            """.trimIndent()
+            val text =
+                """
+                    package android.test;
+                    class Test {}
+                """
+                    .trimIndent()
             tempFile.writeText(text)
 
             val uastEnv = PsiEnvironmentUtils.createEnvironment(listOf(tempFile), emptyList())

@@ -26,8 +26,6 @@ import java.io.File
 import org.jetbrains.kotlin.config.ApiVersion
 import org.jetbrains.kotlin.config.LanguageVersion
 import org.jetbrains.kotlin.config.LanguageVersionSettingsImpl
-import org.jetbrains.uast.UFile
-import org.jetbrains.uast.UastFacade
 
 object PsiEnvironmentUtils {
     const val KOTLIN_LANGUAGE_ID = "kotlin"
@@ -36,7 +34,7 @@ object PsiEnvironmentUtils {
     fun createEnvironment(
         sourcePaths: List<File>,
         classpath: List<File>,
-        jdkHome: File? = null
+        jdkHome: File? = null,
     ): UastEnvironment {
         val config = UastEnvironment.Configuration.create()
         config.javaLanguageLevel = LanguageLevel.HIGHEST
@@ -46,23 +44,23 @@ object PsiEnvironmentUtils {
             org.jetbrains.kotlin.config.CommonConfigurationKeys.LANGUAGE_VERSION_SETTINGS,
             LanguageVersionSettingsImpl(
                 languageLevel,
-                ApiVersion.createByLanguageVersion(languageLevel)
-            )
+                ApiVersion.createByLanguageVersion(languageLevel),
+            ),
         )
 
         val rootDir = sourcePaths.firstOrNull()?.parentFile ?: File(".")
 
-        val lintClient = object : com.android.tools.lint.LintCliClient("ProtoLogTool") {
-            override fun log(
-                severity: Severity,
-                exception: Throwable?,
-                format: String?,
-                vararg args: Any
-            ) {
-            }
+        val lintClient =
+            object : com.android.tools.lint.LintCliClient("ProtoLogTool") {
+                override fun log(
+                    severity: Severity,
+                    exception: Throwable?,
+                    format: String?,
+                    vararg args: Any,
+                ) {}
 
-            override fun readFile(file: File): CharSequence = file.readText()
-        }
+                override fun readFile(file: File): CharSequence = file.readText()
+            }
 
         val lintProject = Project.create(lintClient, rootDir, rootDir)
         lintProject.javaSourceFolders.addAll(sourcePaths)
@@ -75,7 +73,7 @@ object PsiEnvironmentUtils {
                     jdkHome,
                     includeTests = false,
                     includeTestFixtureSources = false,
-                    isUnitTest = false
+                    isUnitTest = false,
                 )
             )
         )
@@ -88,17 +86,20 @@ object PsiEnvironmentUtils {
     fun getPsiFile(env: UastEnvironment, file: File, text: String): com.intellij.psi.PsiFile? {
         val virtualFile = StandardFileSystems.local().findFileByPath(file.absolutePath)
         val psiManager = PsiManager.getInstance(env.ideaProject)
-        val psiFile = if (virtualFile != null) {
-            psiManager.findFile(virtualFile) ?: return null
-        } else {
-            val language = if (file.extension == "kt") {
-                com.intellij.lang.Language.findLanguageByID(KOTLIN_LANGUAGE_ID) ?: return null
+        val psiFile =
+            if (virtualFile != null) {
+                psiManager.findFile(virtualFile) ?: return null
             } else {
-                com.intellij.lang.Language.findLanguageByID(JAVA_LANGUAGE_ID) ?: return null
+                val language =
+                    if (file.extension == "kt") {
+                        com.intellij.lang.Language.findLanguageByID(KOTLIN_LANGUAGE_ID)
+                            ?: return null
+                    } else {
+                        com.intellij.lang.Language.findLanguageByID(JAVA_LANGUAGE_ID) ?: return null
+                    }
+                com.intellij.psi.PsiFileFactory.getInstance(env.ideaProject)
+                    .createFileFromText(file.name, language, text) ?: return null
             }
-            com.intellij.psi.PsiFileFactory.getInstance(env.ideaProject)
-                .createFileFromText(file.name, language, text) ?: return null
-        }
         return psiFile
     }
 }
