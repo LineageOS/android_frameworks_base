@@ -229,7 +229,7 @@ fun FakeHeadline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WithHeadlineScrim(
+internal fun WithHeadlineScrim(
     viewModel: HeadlineViewModel,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
@@ -283,7 +283,7 @@ private fun WithFakeCameraCutout(
 }
 
 @Composable
-private fun WithReversedLayoutDirection(content: @Composable () -> Unit) {
+internal fun WithReversedLayoutDirection(content: @Composable () -> Unit) {
     val layoutDirection =
         when (LocalLayoutDirection.current) {
             LayoutDirection.Ltr -> LayoutDirection.Rtl
