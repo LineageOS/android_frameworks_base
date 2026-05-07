@@ -667,8 +667,12 @@ public class Cuj {
     /** Track drag window release animation in desktop mode. */
     public static final int CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE = 171;
 
+
+    /** Track tha jank in desk-to-fullscreen slide-in transitions. */
+    public static final int CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE = 172;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
-    @VisibleForTesting static final int LAST_CUJ = CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE;
+    @VisibleForTesting static final int LAST_CUJ = CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE;
 
     /** @hide */
     @IntDef({
@@ -831,7 +835,8 @@ public class Cuj {
             CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK,
             CUJ_WEAR_ORIGIN_TRANSITION_OPEN,
             CUJ_WEAR_APP_LAUNCH_TRANSITION,
-            CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE
+            CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE,
+            CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1005,6 +1010,7 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_ORIGIN_TRANSITION_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_ORIGIN_TRANSITION_OPEN;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_APP_LAUNCH_TRANSITION] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_APP_LAUNCH_TRANSITION;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_DRAG_WINDOW_RELEASE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE;
     }
 
     private Cuj() {
@@ -1343,6 +1349,8 @@ public class Cuj {
                 return "WEAR_APP_LAUNCH_TRANSITION";
             case CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE:
                 return "DESKTOP_MODE_DRAG_WINDOW_RELEASE";
+            case CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE:
+                return "DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE";
         }
         return "UNKNOWN";
     }
