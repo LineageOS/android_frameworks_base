@@ -1188,10 +1188,15 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 // Not found for activity, fallback to application
             }
         }
+
+        final String packageName = getOwningPackage();
+        if (packageName == null) {
+            return false;
+        }
         try {
             return mContext.getPackageManager().getPropertyAsUser(
                     WindowManager.PROPERTY_COMPAT_ALLOW_SYNCHRONIZED_INSETS_ANIMATION,
-                    getOwningPackage(), null, mShowUserId)
+                    packageName, null, mShowUserId)
                     .getBoolean();
         } catch (PackageManager.NameNotFoundException e) {
             // Not found for application either
@@ -1199,7 +1204,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
         return android.app.compat.CompatChanges.isChangeEnabled(
                 android.content.pm.ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION,
-                getOwningPackage(), android.os.UserHandle.of(mShowUserId));
+                packageName, android.os.UserHandle.of(mShowUserId));
     }
 
     @Override
