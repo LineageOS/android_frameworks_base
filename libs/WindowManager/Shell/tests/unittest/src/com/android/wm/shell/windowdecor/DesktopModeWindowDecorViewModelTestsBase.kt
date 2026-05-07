@@ -80,7 +80,9 @@ import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUiState
+import com.android.wm.shell.recents.LayerPropertyTargetHelper
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -189,6 +191,8 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
     protected lateinit var shellDesktopState: FakeShellDesktopState
     protected lateinit var desktopConfig: FakeDesktopConfig
     private val mockUserProfileContexts = mock<UserProfileContexts>()
+    private val mockRecentTasksController = mock<RecentTasksController>()
+    protected val mockLayerPropertyTargetHelper = mock<LayerPropertyTargetHelper>()
     private val mockRecentsTransitionStateListener =
         mock<PerDisplayRecentsTransitionStateListener>()
 
@@ -249,6 +253,8 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 bubbleController = Optional.of(bubbleController),
                 lockTaskChangeListener = mockLockTaskChangeListener,
             )
+        whenever(mockRecentTasksController.deskLayerPropertyTargetHelper)
+            .thenReturn(mockLayerPropertyTargetHelper)
         desktopModeWindowDecorViewModel =
             DesktopModeWindowDecorViewModel(
                 spyContext,
@@ -294,6 +300,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 desktopModeEventLogger,
                 mock<DesktopModeUiEventLogger>(),
                 mock<WindowDecorTaskResourceLoader>(),
+                Optional.of(mockRecentTasksController),
                 mockRecentsTransitionStateListener,
                 desktopModeCompatPolicy,
                 mockTilingWindowDecoration,

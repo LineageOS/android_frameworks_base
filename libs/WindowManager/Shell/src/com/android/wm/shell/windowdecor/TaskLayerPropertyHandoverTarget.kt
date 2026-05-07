@@ -42,4 +42,21 @@ interface TaskLayerPropertyHandoverTarget {
  */
 interface TaskLayerPropertyHandoverTargetById {
     fun getTarget(taskId: Int): TaskLayerPropertyHandoverTarget?
+
+    /**
+     * Adds a listener to listen for changes of [targetCornerRadius]. The listener receives one and
+     * only parameter indicating the ID of the task whose target corner radius has changed.
+     */
+    fun addOnTaskCornerRadiusChangeListener(listener: OnTaskCornerRadiusChangeListener)
+
+    /**
+     * Removes a listener added that listens for changes of [targetCornerRadius]. There is no need
+     * for explicit removals when the handover target disappears.
+     */
+    fun removeOnTaskCornerRadiusChangeListener(listener: OnTaskCornerRadiusChangeListener)
+}
+
+/** Callback interface used to monitor task corner radius changes */
+interface OnTaskCornerRadiusChangeListener {
+    fun onTaskCornerRadiusChanged(taskId: Int)
 }

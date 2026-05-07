@@ -82,6 +82,7 @@ import com.android.wm.shell.pip2.phone.PipScheduler;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTarget;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTargetById;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -292,8 +293,11 @@ public class PipExpandHandlerTest {
     public void startAnimation_transitExit_startExpandAnimator_withHandoverTarget() {
         final TaskLayerPropertyHandoverTarget mockTarget =
                 mock(TaskLayerPropertyHandoverTarget.class);
+        final TaskLayerPropertyHandoverTargetById mockHandover =
+                mock(TaskLayerPropertyHandoverTargetById.class);
+        when(mockHandover.getTarget(anyInt())).thenReturn(mockTarget);
         when(mMockDesktopTasksTransitionHandler.getTaskLayerPropertyHandoverTargetById())
-                .thenReturn((taskId) -> mockTarget);
+                .thenReturn(mockHandover);
 
         final ActivityManager.RunningTaskInfo pipTaskInfo = createPipTaskInfo(
                 1, WINDOWING_MODE_FULLSCREEN, new PictureInPictureParams.Builder().build());

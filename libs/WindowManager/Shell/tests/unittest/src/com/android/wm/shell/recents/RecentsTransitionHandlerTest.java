@@ -45,6 +45,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -66,7 +67,9 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
 import android.window.WindowContainerToken;
@@ -80,6 +83,7 @@ import com.android.internal.os.IResultReceiver;
 import com.android.internal.policy.DesktopModeCompatPolicy;
 import com.android.testing.wm.util.StubTransaction;
 import com.android.testing.wm.util.TransitionInfoBuilder;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
@@ -164,6 +168,10 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
     @Mock private DesktopModeCompatPolicy mDesktopModeCompatPolicy;
     @Mock
     private FocusTransitionObserver mFocusTransitionObserver;
+    @Mock
+    private LayerPropertyTargetHelperFactory mLayerPropertyTargetHelperFactory;
+    @Mock
+    private LayerPropertyTargetHelper mLayerPropertyTargetHelper;
     private ShellTaskOrganizer mShellTaskOrganizer;
     private RecentTasksController mRecentTasksController;
     private RecentTasksController mRecentTasksControllerReal;
@@ -203,11 +211,13 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
         when(mDesktopUserRepositories.getCurrent()).thenReturn(mDesktopRepository);
         when(mDesktopUserRepositories.getProfile(userId)).thenReturn(mDesktopRepository);
         when(mDesktopRepository.getUserId()).thenReturn(userId);
+        when(mLayerPropertyTargetHelperFactory.createHelper(notNull()))
+                .thenReturn(mLayerPropertyTargetHelper);
         mRecentTasksControllerReal = new RecentTasksController(mContext, mShellInit,
                 mShellController, mShellCommandHandler, mTaskStackListener, mActivityTaskManager,
                 Optional.of(mDesktopUserRepositories), mTaskStackTransitionObserver,
                 mMainExecutor, desktopState, mDesktopModeCompatPolicy,
-                mFocusTransitionObserver);
+                mFocusTransitionObserver, mLayerPropertyTargetHelperFactory);
         mRecentTasksController = spy(mRecentTasksControllerReal);
         mShellTaskOrganizer = new ShellTaskOrganizer(mShellInit, mShellCommandHandler,
                 mRootTaskDisplayAreaOrganizer, null /* sizeCompatUI */, Optional.empty(),
@@ -499,6 +509,93 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void testStartAnimation_populatesCornerRadiusOnTargets() throws Exception {
+        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
+        final TransitionInfo info = createTransitionInfo();
+        final ActivityManager.RunningTaskInfo homeTaskInfo = info.getChanges().get(0).getTaskInfo();
+        final ActivityManager.RunningTaskInfo appTaskInfo = info.getChanges().get(1).getTaskInfo();
+
+        final float homeCornerRadius = 0f;
+        final float appCornerRadius = 10f;
+        // Stub the corner radius for both tasks
+        when(mLayerPropertyTargetHelper.getCornerRadius(homeTaskInfo.taskId))
+                .thenReturn(homeCornerRadius);
+        when(mLayerPropertyTargetHelper.getCornerRadius(appTaskInfo.taskId))
+                .thenReturn(appCornerRadius);
+
+        mRecentsTransitionHandler.startAnimation(
+                transition, info, new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+        mMainExecutor.flushAll();
+
+        // Verify that the corner radius was populated on the targets
+        final ArgumentCaptor<RemoteAnimationTarget[]> appsCaptor =
+                ArgumentCaptor.forClass(RemoteAnimationTarget[].class);
+        final ArgumentCaptor<RemoteAnimationTarget[]> wallpapersCaptor =
+                ArgumentCaptor.forClass(RemoteAnimationTarget[].class);
+        verify(animationRunner).onAnimationStart(any(), appsCaptor.capture(),
+                wallpapersCaptor.capture(), any(), any(), any());
+
+        boolean foundHome = false;
+        boolean foundApp = false;
+        for (RemoteAnimationTarget target : appsCaptor.getValue()) {
+            if (target.taskId == homeTaskInfo.taskId) {
+                assertThat(target.cornerRadius).isEqualTo(homeCornerRadius);
+                foundHome = true;
+            } else if (target.taskId == appTaskInfo.taskId) {
+                assertThat(target.cornerRadius).isEqualTo(appCornerRadius);
+                foundApp = true;
+            }
+        }
+        assertTrue(foundHome);
+        assertTrue(foundApp);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void testMerge_populatesCornerRadiusOnTargets() throws Exception {
+        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
+        mRecentsTransitionHandler.startAnimation(
+                transition, createTransitionInfo(), new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+        mMainExecutor.flushAll();
+
+        // Merge a new transition with a leaf task
+        ActivityManager.RunningTaskInfo leafTaskInfo = new TestRunningTaskInfoBuilder().build();
+        TransitionInfo mergeTransitionInfo = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN, leafTaskInfo)
+                .build();
+
+        // Stub the corner radius for the merged task
+        final float cornerRadius = 30f;
+        when(mLayerPropertyTargetHelper.getCornerRadius(leafTaskInfo.taskId))
+                .thenReturn(cornerRadius);
+
+        mRecentsTransitionHandler.findController(transition).merge(
+                mergeTransitionInfo, new StubTransaction(), mock(SurfaceControl.Transaction.class),
+                mock(Transitions.TransitionFinishCallback.class));
+        mMainExecutor.flushAll();
+
+        // Verify that the corner radius was populated on the appeared targets
+        final ArgumentCaptor<RemoteAnimationTarget[]> appearedCaptor =
+                ArgumentCaptor.forClass(RemoteAnimationTarget[].class);
+        verify(animationRunner).onTasksAppeared(appearedCaptor.capture(), any());
+
+        boolean foundLeaf = false;
+        for (RemoteAnimationTarget target : appearedCaptor.getValue()) {
+            if (target.taskId == leafTaskInfo.taskId) {
+                assertThat(target.cornerRadius).isEqualTo(cornerRadius);
+                foundLeaf = true;
+            }
+        }
+        assertTrue(foundLeaf);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     public void testMergeAndFinish_openingFreeformTasks_setsCornerRadius() {
         ActivityManager.RunningTaskInfo freeformTask =
                 new TestRunningTaskInfoBuilder().setWindowingMode(WINDOWING_MODE_FREEFORM).build();
@@ -526,6 +623,7 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     public void testFinish_returningToFreeformTasks_setsCornerRadius() {
         ActivityManager.RunningTaskInfo freeformTask =
                 new TestRunningTaskInfoBuilder().setWindowingMode(WINDOWING_MODE_FREEFORM).build();
@@ -550,6 +648,7 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     public void testFinish_returningToFreeformTasks_setsCornerRadiusOnConnectedDisplay() {
         ActivityManager.RunningTaskInfo freeformTask =
                 new TestRunningTaskInfoBuilder().setWindowingMode(
@@ -572,6 +671,30 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
 
 
         verify(finishT).setCornerRadius(leash, FREEFORM_TASK_CORNER_RADIUS_ON_CD);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void testFinish_returningToFreeformTasks_setsCornerRadiusToFinish() {
+        ActivityManager.RunningTaskInfo freeformTask =
+                new TestRunningTaskInfoBuilder().setWindowingMode(WINDOWING_MODE_FREEFORM).build();
+        TransitionInfo transitionInfo = new TransitionInfoBuilder(TRANSIT_CLOSE)
+                .addChange(TRANSIT_CLOSE, freeformTask)
+                .build();
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false);
+        SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        mRecentsTransitionHandler.setFinishTransactionSupplier(() -> finishT);
+        mRecentsTransitionHandler.startAnimation(
+                transition, transitionInfo, new StubTransaction(),
+                new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        mRecentsTransitionHandler.findController(transition).finish(/* toHome= */ false,
+                false /* sendUserLeaveHint */, mock(IResultReceiver.class));
+        mMainExecutor.flushAll();
+
+        verify(mLayerPropertyTargetHelper)
+                .setCornerRadiusToFinishTransaction(freeformTask.taskId, finishT);
     }
 
     @Test

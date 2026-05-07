@@ -250,6 +250,11 @@ public class RemoteAnimationTarget implements Parcelable {
 
     public int rotationChange;
 
+    /**
+     * The corner radius of this target when it is visible to users as an app.
+     */
+    public float cornerRadius;
+
     public RemoteAnimationTarget(int taskId, int mode, SurfaceControl leash, boolean isTranslucent,
             Rect clipRect, Rect contentInsets, int prefixOrderIndex, Point position,
             Rect localBounds, Rect screenSpaceBounds,
@@ -322,6 +327,7 @@ public class RemoteAnimationTarget implements Parcelable {
         showBackdrop = in.readBoolean();
         willShowImeOnTarget = in.readBoolean();
         rotationChange = in.readInt();
+        cornerRadius = in.readFloat();
     }
 
     /**
@@ -384,6 +390,7 @@ public class RemoteAnimationTarget implements Parcelable {
         dest.writeBoolean(showBackdrop);
         dest.writeBoolean(willShowImeOnTarget);
         dest.writeInt(rotationChange);
+        dest.writeFloat(cornerRadius);
     }
 
     public void dump(PrintWriter pw, String prefix) {
@@ -407,6 +414,7 @@ public class RemoteAnimationTarget implements Parcelable {
         pw.print(prefix); pw.print("backgroundColor="); pw.println(backgroundColor);
         pw.print(prefix); pw.print("showBackdrop="); pw.println(showBackdrop);
         pw.print(prefix); pw.print("willShowImeOnTarget="); pw.println(willShowImeOnTarget);
+        pw.print(prefix); pw.print("cornerRadius="); pw.println(cornerRadius);
     }
 
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {

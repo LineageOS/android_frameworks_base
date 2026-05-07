@@ -30,6 +30,7 @@ import android.view.animation.Interpolator
  */
 class TaskSurfacePropertyAnimator<T : Any>
 private constructor(
+    private val taskId: Int,
     private val propertyName: String,
     private val keyframeInterpolator: Interpolator,
     private val propertyUpdater: (SurfaceControl.Transaction, T) -> Unit,
@@ -53,9 +54,22 @@ private constructor(
             }
             lastSequencedPropertyUpdater = null
             field = v
+            onTargetValueChangeListeners.forEach { it.onTaskCornerRadiusChanged(taskId) }
         }
 
     private var lastSequencedPropertyUpdater: SequencedPropertyUpdater? = null
+
+    private val onTargetValueChangeListeners = ArrayList<OnTaskCornerRadiusChangeListener>()
+
+    /** Adds a listener to listen for changes on [targetValue]. */
+    fun addOnTargetValueChangeListener(listener: OnTaskCornerRadiusChangeListener) {
+        onTargetValueChangeListeners.addLast(listener)
+    }
+
+    /** Removes a listener added to listen for changes on [targetValue]. */
+    fun removeTargetValueChangeListener(listener: OnTaskCornerRadiusChangeListener) {
+        onTargetValueChangeListeners.removeIf { it == listener }
+    }
 
     /**
      * Commits the target value to [t], and skips the next animation if [skipAnimation] is `true`.
@@ -119,6 +133,7 @@ private constructor(
         /**
          * Creates a [TaskSurfacePropertyAnimator] for a Float property.
          *
+         * @param taskId the ID of the task whose property this animator animates
          * @param propertyName The property name used to create [PropertyValuesHolder]
          * @param interpolator The [Interpolator] used in the animation of this property
          * @param propertyUpdater The callback called when the given property value should be
@@ -126,11 +141,13 @@ private constructor(
          *   commits
          */
         fun ofFloat(
+            taskId: Int,
             propertyName: String,
             interpolator: Interpolator,
             propertyUpdater: (SurfaceControl.Transaction, Float) -> Unit,
         ): TaskSurfacePropertyAnimator<Float> =
             TaskSurfacePropertyAnimator(
+                taskId,
                 propertyName,
                 interpolator,
                 propertyUpdater,
