@@ -85,6 +85,7 @@ java_library {
     name: "SystemUI_pod_tests",
 
     static_libs: [
+        "com.android.systemui.agenticon_testlib",
         "com.android.systemui.brightness_testlib",
         "com.android.systemui.dump_testlib",
         "com.android.systemui.headline.ui_testlib",
@@ -107,6 +108,7 @@ filegroup {
         "testFixtures/**/*.java",
         "testFixtures/**/*.kt",
         // go/keep-sorted start
+        ":com.android.systemui.agenticon_fixtureFiles",
         ":com.android.systemui.brightness_fixtureFiles",
         ":com.android.systemui.dump_fixtureFiles",
         ":com.android.systemui.headline.ui_fixtureFiles",
