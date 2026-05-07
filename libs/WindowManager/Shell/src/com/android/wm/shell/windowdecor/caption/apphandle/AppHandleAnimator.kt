@@ -152,6 +152,7 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
         private fun animate(target: Target) {
             val inProgress = currentTarget
             logD("animate from=%s to=%s", inProgress?.name, target.name)
+
             when {
                 inProgress == null -> {
                     // Not animating, animate from start if needed.
@@ -159,10 +160,12 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                         logD("skipping animation, already at target")
                         return
                     } else {
-                        logD("animating from start")
                         targetView.visibility = View.VISIBLE
                         targetView.alpha = target.start
                         doOnEnd.target = target
+                        currentTarget = target
+
+                        logD("animating from start")
                         currentAnimator = newAnimator(target).apply { start() }
                     }
                 }
@@ -171,12 +174,24 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                     return
                 }
                 else -> {
-                    logD("was animating to opposite target, reversing")
                     doOnEnd.target = target
-                    currentAnimator?.reverse()
+                    currentTarget = target
+
+                    val animator = currentAnimator
+                    if (animator == null) {
+                        // protolog:skip-transform
+                        ProtoLog.w(
+                            WM_SHELL_WINDOW_DECORATION,
+                            "%s: WARNING: currentAnimator is null after setting target!",
+                            TAG,
+                        )
+                        return
+                    }
+
+                    logD("was animating to opposite target, reversing")
+                    animator.reverse()
                 }
             }
-            currentTarget = target
         }
 
         @OptIn(ExperimentalStdlibApi::class)
