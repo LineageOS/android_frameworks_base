@@ -17,10 +17,15 @@
 package com.android.systemui.contextualcursor.domain.interactor
 
 import android.view.Display
+import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 
 interface ContextualCursorInteractor {
-    data class StatusIconState(val isSelected: Boolean, val icon: Icon)
+    data class StatusIconState(
+        val isSelected: Boolean,
+        val icon: Icon,
+        val contentDescription: ContentDescription,
+    )
 
     /** The current state of the contextual cursor status icon. */
     val statusIcon: StatusIconState?
