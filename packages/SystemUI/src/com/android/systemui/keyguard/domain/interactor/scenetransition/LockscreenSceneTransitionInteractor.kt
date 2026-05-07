@@ -210,12 +210,13 @@ constructor(
                     // transition (for example, snapping to Idle on Lockscreen from a Gone -> Shade
                     // transition). We'll need to start and finish a KTF transition to the
                     // appropriate state here.
+                    val fallbackState =
+                        transitionInteractor.startedKeyguardTransitionStep.value.from
                     val targetState =
                         if (
                             idle.currentScene == Scenes.Lockscreen && idle.currentOverlays.isEmpty()
                         ) {
-                            repository.nextLockscreenTargetState.value
-                                ?: transitionInteractor.startedKeyguardTransitionStep.value.from
+                            computeTargetStateForLockscreenScene(fallbackState)
                         } else {
                             UNDEFINED
                         }
@@ -485,6 +486,28 @@ constructor(
     private fun isReversedTransition(from: KeyguardState, to: KeyguardState): Boolean {
         return internalTransitionInteractor.currentTransitionInfoInternal().from == to &&
             internalTransitionInteractor.currentTransitionInfoInternal().to == from
+    }
+
+    /**
+     * Computes the target KTF state when settling back on the Lockscreen scene.
+     *
+     * It respects [LockscreenSceneTransitionRepository.nextLockscreenTargetState] if set.
+     * Otherwise, it uses the [fallbackState], unless the device woke up during the transition
+     * (e.g., starting a swipe from AOD wakes the device), in which case falling back to the
+     * original state (AOD) would be incorrect because the device is now awake. In that case, we
+     * override the fallback and go to LOCKSCREEN instead.
+     */
+    private fun computeTargetStateForLockscreenScene(fallbackState: KeyguardState): KeyguardState {
+        val shouldOverrideAsleepFallbackState =
+            powerInteractor.detailedWakefulness.value.isAwake() &&
+                KeyguardState.deviceIsAsleepInState(fallbackState, scene = null)
+
+        return repository.nextLockscreenTargetState.value
+            ?: if (shouldOverrideAsleepFallbackState) {
+                LOCKSCREEN
+            } else {
+                fallbackState
+            }
     }
 
     /**
