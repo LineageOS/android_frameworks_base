@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -108,6 +109,7 @@ import com.android.systemui.util.settings.FakeGlobalSettings;
 import com.android.systemui.util.settings.FakeSettings;
 import com.android.systemui.util.settings.SecureSettings;
 
+import kotlinx.coroutines.flow.StateFlow;
 import kotlinx.coroutines.test.TestScope;
 
 import org.junit.Before;
@@ -513,6 +515,64 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         GlobalActionsDialogLite.ScreenshotAction screenshotAction =
                 globalActionsDialogLite.new ScreenshotAction();
         assertThat(screenshotAction.shouldShow()).isFalse();
+    }
+
+    @Test
+    public void testLogoutActionString_guestUser() {
+        setMaxShownPowerItems(1);
+        // Set guest user.
+        UserInfo mockUser = mock(UserInfo.class);
+        when(mockUser.isGuest()).thenReturn(true);
+        when(mUserTracker.getUserInfo()).thenReturn(mockUser);
+
+        // Enable logout.
+        StateFlow<Boolean> mockLogoutEnabledFlow =
+                mock(StateFlow.class);
+        when(mockLogoutEnabledFlow.getValue()).thenReturn(true);
+        when(mLogoutInteractor.isLogoutEnabled()).thenReturn(mockLogoutEnabledFlow);
+
+        mRepository.setPossibleGlobalActions(List.of(GlobalActionType.LOGOUT));
+
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        globalActionsDialogLite.showOrHideDialog(false, true, null, Display.DEFAULT_DISPLAY);
+
+        // Check logout action string.
+        assertThat(globalActionsDialogLite.mItems).hasSize(1);
+        GlobalActionsDialogLite.Action action =
+                (GlobalActionsDialogLite.Action) globalActionsDialogLite.mItems.get(0);
+        assertThat(action).isInstanceOf(GlobalActionsDialogLite.SinglePressAction.class);
+        GlobalActionsDialogLite.SinglePressAction spa =
+                (GlobalActionsDialogLite.SinglePressAction) action;
+        assertThat(spa.getMessageResId()).isEqualTo(R.string.global_action_exit_guest);
+    }
+
+    @Test
+    public void testLogoutActionString_nonGuestUser() {
+        setMaxShownPowerItems(1);
+        // Set non-guest user.
+        UserInfo mockUser = mock(UserInfo.class);
+        when(mockUser.isGuest()).thenReturn(false);
+        when(mUserTracker.getUserInfo()).thenReturn(mockUser);
+
+        // Enable logout.
+        StateFlow<Boolean> mockLogoutEnabledFlow =
+                mock(StateFlow.class);
+        when(mockLogoutEnabledFlow.getValue()).thenReturn(true);
+        when(mLogoutInteractor.isLogoutEnabled()).thenReturn(mockLogoutEnabledFlow);
+
+        mRepository.setPossibleGlobalActions(List.of(GlobalActionType.LOGOUT));
+
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        globalActionsDialogLite.showOrHideDialog(false, true, null, Display.DEFAULT_DISPLAY);
+
+        // Check logout action string.
+        assertThat(globalActionsDialogLite.mItems).hasSize(1);
+        GlobalActionsDialogLite.Action action =
+                (GlobalActionsDialogLite.Action) globalActionsDialogLite.mItems.get(0);
+        assertThat(action).isInstanceOf(GlobalActionsDialogLite.SinglePressAction.class);
+        GlobalActionsDialogLite.SinglePressAction spa =
+                (GlobalActionsDialogLite.SinglePressAction) action;
+        assertThat(spa.getMessageResId()).isEqualTo(R.string.global_action_logout);
     }
 
     @Test
