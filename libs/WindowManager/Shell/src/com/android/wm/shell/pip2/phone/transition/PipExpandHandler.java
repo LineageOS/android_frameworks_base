@@ -523,7 +523,7 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
         mTransitionAnimator.start();
     }
 
-    private TaskLayerPropertyHandoverTarget getHandoverTarget(
+    private @Nullable TaskLayerPropertyHandoverTarget getHandoverTarget(
             TransitionInfo.Change pipChange, TransitionInfo.Change parentBeforePip) {
         final ActivityManager.RunningTaskInfo targetTaskInfo;
         if (pipChange.getTaskInfo() != null) {
@@ -549,7 +549,7 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
                 @NonNull Rect endBounds,
                 @Nullable Rect sourceRectHint,
                 @Surface.Rotation int rotation,
-                TaskLayerPropertyHandoverTarget desktopModePropertyHandoverTarget,
+                @Nullable TaskLayerPropertyHandoverTarget desktopModePropertyHandoverTarget,
                 Boolean isPipInDesktopMode);
     }
 
