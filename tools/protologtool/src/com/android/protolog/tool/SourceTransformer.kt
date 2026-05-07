@@ -18,6 +18,8 @@ package com.android.protolog.tool
 
 import com.android.internal.protolog.common.LogDataType
 import com.android.internal.protolog.common.LogLevel
+import com.github.javaparser.Position
+import com.github.javaparser.Range
 import com.github.javaparser.StaticJavaParser
 import com.github.javaparser.ast.CompilationUnit
 import com.github.javaparser.ast.NodeList
@@ -136,7 +138,16 @@ class SourceTransformer(
         level: LogLevel,
         messageString: String,
     ): Statement {
-        val hash = CodeUtils.hash(packagePath, messageString, level, group)
+        val callRange: Range =
+            call.range.orElseThrow {
+                IllegalStateException(
+                    "ProtoLog call in '$packagePath' lacks Range information for hashing."
+                )
+            }
+        val callStartPosition: Position = callRange.begin
+        val lineNumber = callStartPosition.line
+
+        val hash = CodeUtils.hash(packagePath, lineNumber, messageString, level, group)
 
         val newCall = call.clone()
         // Remove message string.
@@ -206,11 +217,12 @@ class SourceTransformer(
         val contentBeforeBrace = printedBlockStmt.substringBeforeLast('}')
 
         // Trim the trailing space only if the original statement spanned multiple lines.
-        val trimmedContent = if (newLines > 0) {
-            contentBeforeBrace.trimEnd()
-        } else {
-            contentBeforeBrace
-        }
+        val trimmedContent =
+            if (newLines > 0) {
+                contentBeforeBrace.trimEnd()
+            } else {
+                contentBeforeBrace
+            }
 
         val newStmt = trimmedContent + ("\n".repeat(newLines)) + '}'
         // pre-workaround code, see explanation below

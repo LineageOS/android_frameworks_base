@@ -43,7 +43,7 @@ class ViewerConfigJsonBuilder : ProtoLogTool.ProtologViewerConfigBuilder {
             writer.name("group")
             writer.value(log.logGroup.name)
             writer.name("at")
-            writer.value(log.position)
+            writer.value(log.filePath)
             writer.endObject()
         }
         writer.endObject()

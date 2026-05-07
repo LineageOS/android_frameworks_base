@@ -56,7 +56,7 @@ class ViewerConfigProtoBuilder : ProtoLogTool.ProtologViewerConfigBuilder {
                     .setMessage(log.messageString)
                     .setLevel(ProtoLogLevel.forNumber(log.logLevel.protoMessageId))
                     .setGroupId(log.logGroup.id)
-                    .setLocation("${log.position}:${log.lineNumber}")
+                    .setLocation("${log.filePath}:${log.lineNumber}")
             )
         }
 

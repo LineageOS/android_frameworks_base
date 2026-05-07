@@ -80,7 +80,7 @@ object ProtoLogTool {
         val messageString: String,
         val logLevel: LogLevel,
         val logGroup: LogGroup,
-        val position: String,
+        val filePath: String,
         val lineNumber: Int,
     )
 
@@ -394,7 +394,8 @@ object ProtoLogTool {
                     statements.putIfAbsent(
                         logCall,
                         CodeUtils.hash(
-                            logCall.position,
+                            logCall.filePath,
+                            logCall.lineNumber,
                             logCall.messageString,
                             logCall.logLevel,
                             logCall.logGroup,
