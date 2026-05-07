@@ -1,0 +1,3 @@
+# Bug component: 1745187
+
+include platform/frameworks/base:/services/core/java/com/android/server/clipboard/OWNERS

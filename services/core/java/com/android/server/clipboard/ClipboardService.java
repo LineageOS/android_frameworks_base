@@ -69,6 +69,8 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
 import android.graphics.drawable.Drawable;
 import android.hardware.display.DisplayManager;
+import android.hardware.input.InputManager;
+import android.hardware.input.KeyGestureEvent;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
@@ -113,6 +115,7 @@ import android.widget.Toast;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.policy.KeyInterceptionInfo;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.function.pooled.PooledLambda;
@@ -231,7 +234,7 @@ public class ClipboardService extends SystemService {
                 VirtualDeviceManager.class);
         mPm = getContext().getPackageManager();
         mPmInternal = LocalServices.getService(PackageManagerInternal.class);
-        mUm = (IUserManager) ServiceManager.getService(Context.USER_SERVICE);
+        mUm = IUserManager.Stub.asInterface(ServiceManager.getService(Context.USER_SERVICE));
         mAppOps = (AppOpsManager) getContext().getSystemService(Context.APP_OPS_SERVICE);
         mContentCaptureInternal = LocalServices.getService(ContentCaptureManagerInternal.class);
         mAutofillInternal = LocalServices.getService(AutofillManagerInternal.class);
@@ -270,6 +273,31 @@ public class ClipboardService extends SystemService {
         publishBinderService(Context.CLIPBOARD_SERVICE, new ClipboardImpl());
         LocalServices.addService(ClipboardManagerInternal.class, new ClipboardInternalImpl());
         registerVirtualDeviceListener();
+    }
+
+    @Override
+    public void onBootPhase(int phase) {
+        if (phase == PHASE_SYSTEM_SERVICES_READY) {
+            if (Flags.trustedPasteKeyEventsEnabled()) {
+                InputManager im = getContext().getSystemService(InputManager.class);
+                im.registerKeyGestureEventHandler(List.of(KeyGestureEvent.KEY_GESTURE_TYPE_PASTE),
+                        this::handleKeyGestureEvent);
+            }
+        }
+    }
+
+    private void handleKeyGestureEvent(@NonNull KeyGestureEvent event,
+            @Nullable IBinder focusedToken) {
+        if (focusedToken == null) {
+            return;
+        }
+        if (event.getKeyGestureType() == KeyGestureEvent.KEY_GESTURE_TYPE_PASTE
+                && event.getAction() == KeyGestureEvent.ACTION_GESTURE_COMPLETE) {
+            KeyInterceptionInfo info = mWm.getKeyInterceptionInfoFromToken(focusedToken);
+            if (info != null) {
+                notifyUserAuthorizedClipAccessInternal(info.windowOwnerUid);
+            }
+        }
     }
 
     private void registerVirtualDeviceListener() {
@@ -603,14 +631,7 @@ public class ClipboardService extends SystemService {
         @Override
         public void notifyUserAuthorizedClipAccess(int uid) {
             notifyUserAuthorizedClipAccess_enforcePermission();
-            long elapsedRealtime = SystemClock.elapsedRealtime();
-            synchronized (mLock) {
-                mUserAuthorizedClipAccesses.put(uid,
-                        elapsedRealtime + ACCESS_NOTIFICATION_SUPPRESSION_TIMEOUT_MILLIS);
-            }
-            mWorkerHandler.postDelayed(PooledLambda.obtainRunnable(
-                            ClipboardImpl::pruneUserAuthorizedClipAccesses, this),
-                    ACCESS_NOTIFICATION_SUPPRESSION_TIMEOUT_MILLIS + 1);
+            notifyUserAuthorizedClipAccessInternal(uid);
         }
 
         private int getDefaultClipboardAccessNotificationsSetting() {
@@ -619,16 +640,6 @@ public class ClipboardService extends SystemService {
                     ClipboardManager.DEVICE_CONFIG_DEFAULT_SHOW_ACCESS_NOTIFICATIONS) ? 1 : 0;
         }
 
-        private void pruneUserAuthorizedClipAccesses() {
-            long elapsedRealtime = SystemClock.elapsedRealtime();
-            synchronized (mLock) {
-                for (int i = mUserAuthorizedClipAccesses.size() - 1; i >= 0; i--) {
-                    if (mUserAuthorizedClipAccesses.valueAt(i) < elapsedRealtime) {
-                        mUserAuthorizedClipAccesses.removeAt(i);
-                    }
-                }
-            }
-        }
 
         private void checkAndSetPrimaryClip(
                 ClipData clip,
@@ -1042,6 +1053,33 @@ public class ClipboardService extends SystemService {
                 @NonNull PrimaryClipListener listener) {
             synchronized (mLock) {
                 mPrimaryClipListeners.remove(Objects.requireNonNull(listener));
+            }
+        }
+
+        @Override
+        public void notifyUserAuthorizedClipAccess(int uid) {
+            notifyUserAuthorizedClipAccessInternal(uid);
+        }
+    }
+
+    void notifyUserAuthorizedClipAccessInternal(int uid) {
+        long elapsedRealtime = SystemClock.elapsedRealtime();
+        synchronized (mLock) {
+            mUserAuthorizedClipAccesses.put(uid,
+                    elapsedRealtime + ACCESS_NOTIFICATION_SUPPRESSION_TIMEOUT_MILLIS);
+        }
+        mWorkerHandler.postDelayed(PooledLambda.obtainRunnable(
+                        ClipboardService::pruneUserAuthorizedClipAccesses, this),
+                ACCESS_NOTIFICATION_SUPPRESSION_TIMEOUT_MILLIS + 1);
+    }
+
+    private void pruneUserAuthorizedClipAccesses() {
+        long elapsedRealtime = SystemClock.elapsedRealtime();
+        synchronized (mLock) {
+            for (int i = mUserAuthorizedClipAccesses.size() - 1; i >= 0; i--) {
+                if (mUserAuthorizedClipAccesses.valueAt(i) < elapsedRealtime) {
+                    mUserAuthorizedClipAccesses.removeAt(i);
+                }
             }
         }
     }
@@ -1583,6 +1621,13 @@ public class ClipboardService extends SystemService {
             return imePkg.equals(packageName);
         }
         return false;
+    }
+
+    @VisibleForTesting
+    boolean shouldSuppressAccessNotificationForUid(int uid) {
+        synchronized (mLock) {
+            return shouldSuppressAccessNotificationForUidLocked(uid);
+        }
     }
 
     @GuardedBy("mLock")

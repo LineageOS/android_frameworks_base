@@ -921,8 +921,30 @@ final class KeyGestureController {
                     }
                 }
                 break;
+            case KeyEvent.KEYCODE_V:
+                if (down && (event.hasModifiers(KeyEvent.META_CTRL_ON)
+                        || event.hasModifiers(KeyEvent.META_CTRL_ON | KeyEvent.META_SHIFT_ON))) {
+                    handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_PASTE,
+                            KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
+                            focusedToken, 0, null);
+                }
+                break;
+            case KeyEvent.KEYCODE_PASTE:
+                if (down && !hasModifiers) {
+                    handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_PASTE,
+                            KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
+                            focusedToken, 0, null);
+                }
+                break;
             case KeyEvent.KEYCODE_INSERT:
-                if (enableContextualInputTrigger()) {
+                if (down && event.hasModifiers(KeyEvent.META_SHIFT_ON)) {
+                    handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_PASTE,
+                            KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
+                            focusedToken, 0, null);
+                } else if (enableContextualInputTrigger()) {
                     if (firstDown && !hasModifiers) {
                         handleKeyGesture(
                                 deviceId,

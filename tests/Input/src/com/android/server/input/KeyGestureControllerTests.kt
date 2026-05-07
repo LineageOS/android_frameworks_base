@@ -110,6 +110,7 @@ import org.mockito.kotlin.times
     com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_INPUT_TRIGGER,
     com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS,
     com.android.hardware.input.Flags.FLAG_ENABLE_CLOSE_WINDOW_META_W_BUGFIX,
+    com.android.server.clipboard.Flags.FLAG_TRUSTED_PASTE_KEY_EVENTS_ENABLED,
 )
 @DisabledOnRavenwood(reason = "Static mocking in bivalent tests is tricky", bug = 310268946)
 class KeyGestureControllerTests {
@@ -534,6 +535,118 @@ class KeyGestureControllerTests {
             )
         }
         assertEquals("No system keys should be sent to app", 0, sentToApp)
+    }
+
+    @Test
+    fun testInterceptKeyBeforeDispatching_ctrlV_notifiesClipboard() {
+        val events = mutableListOf<KeyGestureEvent>()
+        setupPasteGestureTesting(events)
+
+        sendKeys(
+            intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_V),
+            assertKeysFullyConsumed = false,
+        )
+
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_PASTE, events[0].keyGestureType)
+        assertEquals(KeyGestureEvent.ACTION_GESTURE_COMPLETE, events[0].action)
+        assertArrayEquals(intArrayOf(KeyEvent.KEYCODE_V), events[0].keycodes)
+        assertEquals(KeyEvent.META_CTRL_ON, events[0].modifierState and KeyEvent.META_CTRL_ON)
+    }
+
+    @Test
+    fun testInterceptKeyBeforeDispatching_ctrlShiftV_notifiesClipboard() {
+        val events = mutableListOf<KeyGestureEvent>()
+        setupPasteGestureTesting(events)
+
+        sendKeys(
+            intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_V),
+            assertKeysFullyConsumed = false,
+        )
+
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_PASTE, events[0].keyGestureType)
+        assertEquals(KeyGestureEvent.ACTION_GESTURE_COMPLETE, events[0].action)
+        assertArrayEquals(intArrayOf(KeyEvent.KEYCODE_V), events[0].keycodes)
+        assertEquals(
+            KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON,
+            events[0].modifierState and (KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON),
+        )
+    }
+
+    @Test
+    fun testInterceptKeyBeforeDispatching_keycodePaste_notifiesClipboard() {
+        val events = mutableListOf<KeyGestureEvent>()
+        setupPasteGestureTesting(events)
+
+        sendKeys(intArrayOf(KeyEvent.KEYCODE_PASTE), assertKeysFullyConsumed = false)
+
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_PASTE, events[0].keyGestureType)
+        assertEquals(KeyGestureEvent.ACTION_GESTURE_COMPLETE, events[0].action)
+        assertArrayEquals(intArrayOf(KeyEvent.KEYCODE_PASTE), events[0].keycodes)
+    }
+
+    @Test
+    fun testInterceptKeyBeforeDispatching_keycodePasteWithModifiers_doesNotNotifyClipboard() {
+        val events = mutableListOf<KeyGestureEvent>()
+        setupPasteGestureTesting(events)
+
+        sendKeys(
+            intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_PASTE),
+            assertKeysFullyConsumed = false,
+        )
+
+        assertEquals(0, events.size)
+    }
+
+    @Test
+    fun testInterceptKeyBeforeDispatching_vWithoutCtrl_doesNotNotifyClipboard() {
+        val events = mutableListOf<KeyGestureEvent>()
+        setupPasteGestureTesting(events)
+
+        sendKeys(intArrayOf(KeyEvent.KEYCODE_V), assertKeysFullyConsumed = false)
+
+        assertEquals(0, events.size)
+    }
+
+    @Test
+    fun testInterceptKeyBeforeDispatching_shiftInsert_notifiesClipboard() {
+        val events = mutableListOf<KeyGestureEvent>()
+        setupPasteGestureTesting(events)
+
+        sendKeys(
+            intArrayOf(KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_INSERT),
+            assertKeysFullyConsumed = false,
+        )
+
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_PASTE, events[0].keyGestureType)
+        assertEquals(KeyGestureEvent.ACTION_GESTURE_COMPLETE, events[0].action)
+        assertArrayEquals(intArrayOf(KeyEvent.KEYCODE_INSERT), events[0].keycodes)
+        assertEquals(KeyEvent.META_SHIFT_ON, events[0].modifierState and KeyEvent.META_SHIFT_ON)
+    }
+
+    @Test
+    fun testInterceptKeyBeforeDispatching_insertWithoutShift_doesNotNotifyClipboard() {
+        val events = mutableListOf<KeyGestureEvent>()
+        setupPasteGestureTesting(events)
+
+        sendKeys(intArrayOf(KeyEvent.KEYCODE_INSERT), assertKeysFullyConsumed = false)
+
+        assertEquals(0, events.size)
+    }
+
+    private fun setupPasteGestureTesting(events: MutableList<KeyGestureEvent>) {
+        setupKeyGestureController()
+        val listener = KeyGestureEventListener { event -> events.add(KeyGestureEvent(event)) }
+        keyGestureController.registerKeyGestureEventListener(listener, TEST_PID)
+        val handler = KeyGestureHandler { _, _ -> }
+        keyGestureController.registerKeyGestureHandler(
+            intArrayOf(KeyGestureEvent.KEY_GESTURE_TYPE_PASTE),
+            handler,
+            TEST_PID,
+        )
     }
 
     @Test

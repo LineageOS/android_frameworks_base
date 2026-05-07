@@ -43,4 +43,11 @@ public interface ClipboardManagerInternal {
      * @param listener The listener needs to be removed.
      */
     void removePrimaryClipListener(PrimaryClipListener listener);
+
+    /**
+     * Notifies that the user has authorized clipboard access for the given UID.
+     *
+     * @param uid The UID for which clipboard access is authorized.
+     */
+    void notifyUserAuthorizedClipAccess(int uid);
 }
