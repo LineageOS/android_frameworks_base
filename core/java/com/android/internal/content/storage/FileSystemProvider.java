@@ -738,7 +738,9 @@ public abstract class FileSystemProvider extends DocumentsProvider {
 
         // We'll be a running a BFS here.
         final Queue<File> pending = new ArrayDeque<>();
-        pending.offer(folder);
+        for (File child : FileUtils.listFilesOrEmpty(folder)) {
+            pending.offer(child);
+        }
 
         while (!pending.isEmpty() && result.getCount() < maxResults) {
             if (Thread.currentThread().isInterrupted()) {
