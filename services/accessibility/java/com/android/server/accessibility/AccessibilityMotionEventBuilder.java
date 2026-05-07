@@ -96,6 +96,13 @@ public final class AccessibilityMotionEventBuilder {
         return this;
     }
 
+    /** Sets the event time in nanoseconds. */
+    @NonNull
+    public AccessibilityMotionEventBuilder setEventTimeNanos(long eventTimeNanos) {
+        mEventTimeNanos = eventTimeNanos;
+        return this;
+    }
+
     /** Sets the device ID. */
     @NonNull
     public AccessibilityMotionEventBuilder setDeviceId(int deviceId) {

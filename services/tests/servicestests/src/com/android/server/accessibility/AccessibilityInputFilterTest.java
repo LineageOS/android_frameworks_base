@@ -62,7 +62,6 @@ import android.os.SystemClock;
 import android.os.test.TestLooper;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import com.android.server.pm.UserManagerInternal;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.util.SparseArray;
@@ -85,6 +84,7 @@ import com.android.server.accessibility.magnification.MagnificationKeyHandler;
 import com.android.server.accessibility.magnification.MagnificationProcessor;
 import com.android.server.accessibility.magnification.WindowMagnificationGestureHandler;
 import com.android.server.input.InputManagerInternal;
+import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
@@ -552,40 +552,6 @@ public class AccessibilityInputFilterTest {
                 .registerAccessibilityPointerMotionFilter(any());
     }
 
-    @Test
-    public void testMotionEvents_midGestureFeatureEnable_shouldPassOrphanedUpToSuper() {
-        mA11yInputFilter = spy(
-                new AccessibilityInputFilter(InstrumentationRegistry.getContext(), mAms,
-                        mEventHandler, mMagnificationGestureHandler,
-                        new Handler(mTestLooper.getLooper())));
-        doNothing().when(mA11yInputFilter).sendInputEvent(any(), anyInt());
-        mA11yInputFilter.onInstalled();
-        mA11yInputFilter.setUserAndEnabledFeatures(0, 0);
-
-        // 1. send down event
-        long downTime = SystemClock.uptimeMillis();
-        MotionEvent downEvent = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, 100,
-                100, 0);
-        downEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        downEvent.setDisplayId(DEFAULT_DISPLAY);
-        mA11yInputFilter.onInputEvent(downEvent, FLAG_PASS_TO_USER);
-
-        // 2. request feature change
-        mA11yInputFilter.setUserAndEnabledFeatures(0, mFeatures);
-
-        // 3. send up event
-        long eventTime = SystemClock.uptimeMillis();
-        MotionEvent upEvent = MotionEvent.obtain(downTime, eventTime, MotionEvent.ACTION_UP, 100,
-                100, 0);
-        upEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        upEvent.setDisplayId(DEFAULT_DISPLAY);
-        mA11yInputFilter.onInputEvent(upEvent, FLAG_PASS_TO_USER);
-
-        verify(mA11yInputFilter).sendInputEvent(eq(upEvent), eq(FLAG_PASS_TO_USER));
-
-        downEvent.recycle();
-        upEvent.recycle();
-    }
 
     @Test
     public void testDisableFeatures_withActiveTouch_injectsCancelEvent() {

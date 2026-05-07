@@ -99,6 +99,16 @@ flag {
 }
 
 flag {
+    name: "fix_stuck_pointers_on_reconfig"
+    namespace: "accessibility"
+    description: "Avoid dropping input events when device context clears mid-stream, preventing stuck pointers."
+    bug: "505149359"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_touch_explorer_state_lockup_on_cancel"
     namespace: "accessibility"
     description: "Fix a state machine lockup where gesture detection stops working after the device is folded or a cancel event is received."
