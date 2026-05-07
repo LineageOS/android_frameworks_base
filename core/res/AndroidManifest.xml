@@ -4051,11 +4051,11 @@
         APIs protected by this permission on users different to the calling user.
         <p>Protection level: internal|role
         <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
-        @FlaggedApi(android.app.contentrestriction.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
+        @FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
     -->
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_CONTENT_RESTRICTION_APPS"
         android:protectionLevel="internal|role"
-        android:featureFlag="android.app.contentrestriction.flags.content_restriction_api"/>
+        android:featureFlag="android.app.contentsafety.flags.content_restriction_api"/>
 
     <!-- Allows an application to manage debugging features policy.
         <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL} is required to call
