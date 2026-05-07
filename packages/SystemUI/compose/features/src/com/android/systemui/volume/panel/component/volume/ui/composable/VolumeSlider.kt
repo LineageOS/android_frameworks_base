@@ -29,15 +29,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon as MaterialIcon
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -51,7 +53,6 @@ import com.android.systemui.common.shared.colors.SystemUISliderColors
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
-import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import com.android.systemui.volume.dialog.sliders.ui.compose.SliderTrack
 import com.android.systemui.volume.haptics.ui.VolumeHapticsConfigsProvider
@@ -78,15 +79,7 @@ fun VolumeSlider(
     dimensions: VolumeSliderDimensions = VolumeSliderDimensions.Defaults,
     materialSliderColors: SliderColors = SystemUISliderColors.Defaults,
 ) {
-    Column(
-        modifier =
-            modifier
-                .borderOnFocus(
-                    color = MaterialTheme.colorScheme.secondary,
-                    cornerSize = CornerSize(SliderTrackRoundedCorner),
-                )
-                .animateContentSize()
-    ) {
+    Column(modifier = modifier.animateContentSize()) {
         if (showLabel) {
             Text(
                 text = state.label,
@@ -104,91 +97,100 @@ fun VolumeSlider(
                 // reserve the space for the slider to avoid excess resizing
                 Spacer(modifier = Modifier.weight(1f).height(dimensions.thumbHeight))
             } else {
-                Slider(
-                    value = state.value,
-                    valueRange = state.valueRange,
-                    onValueChanged = onValueChange,
-                    onValueChangeFinished = { onValueChangeFinished?.invoke() },
-                    colors = materialSliderColors,
-                    isEnabled = state.isEnabled,
-                    stepDistance = state.step,
-                    accessibilityParams =
-                        AccessibilityParams(
-                            contentDescription = state.a11yContentDescription,
-                            stateDescription = state.a11yStateDescription,
-                        ),
-                    track = { sliderState ->
-                        SliderTrack(
-                            sliderState = sliderState,
-                            colors = materialSliderColors,
-                            isEnabled = state.isEnabled,
-                            trackSize = dimensions.trackHeight,
-                            activeTrackEndIcon =
-                                state.icon?.let { icon ->
-                                    { iconsState ->
-                                        SliderIcon(
-                                            icon = {
-                                                Icon(
-                                                    icon = icon,
-                                                    tint = null,
-                                                    modifier =
-                                                        Modifier.size(dimensions.iconSize)
-                                                            .testTag(
-                                                                VolumeSlidersMotionTestKeys
-                                                                    .ACTIVE_ICON_TAG
-                                                            ),
-                                                )
-                                            },
-                                            isVisible = !iconsState.isInactiveTrackEndIconVisible,
-                                        )
-                                    }
-                                },
-                            inactiveTrackEndIcon =
-                                state.icon?.let { icon ->
-                                    { iconsState ->
-                                        SliderIcon(
-                                            icon = {
-                                                Icon(
-                                                    icon = icon,
-                                                    tint = null,
-                                                    modifier =
-                                                        Modifier.size(dimensions.iconSize)
-                                                            .testTag(
-                                                                VolumeSlidersMotionTestKeys
-                                                                    .INACTIVE_ICON_TAG
-                                                            ),
-                                                )
-                                            },
-                                            isVisible = iconsState.isInactiveTrackEndIconVisible,
-                                        )
-                                    }
-                                },
-                            trackCornerSize = SliderTrackRoundedCorner,
-                        )
-                    },
-                    thumb = { sliderState, interactionSource ->
-                        SliderDefaults.Thumb(
-                            sliderState = sliderState,
-                            interactionSource = interactionSource,
-                            enabled = state.isEnabled,
-                            colors = materialSliderColors,
-                            thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
-                        )
-                    },
-                    haptics =
-                        hapticsViewModelFactory?.let {
-                            Haptics.Enabled(
-                                hapticsViewModelFactory = it,
-                                hapticConfigs =
-                                    VolumeHapticsConfigsProvider.continuousConfigs(
-                                        state.hapticFilter
-                                    ),
-                                orientation = Orientation.Horizontal,
+                // TODO(b/507561771): The M3 focus ring config will be removed after the flag is
+                // enabled
+                CompositionLocalProvider(
+                    LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
+                ) {
+                    Slider(
+                        value = state.value,
+                        valueRange = state.valueRange,
+                        onValueChanged = onValueChange,
+                        onValueChangeFinished = { onValueChangeFinished?.invoke() },
+                        colors = materialSliderColors,
+                        isEnabled = state.isEnabled,
+                        stepDistance = state.step,
+                        accessibilityParams =
+                            AccessibilityParams(
+                                contentDescription = state.a11yContentDescription,
+                                stateDescription = state.a11yStateDescription,
+                            ),
+                        track = { sliderState ->
+                            SliderTrack(
+                                sliderState = sliderState,
+                                colors = materialSliderColors,
+                                isEnabled = state.isEnabled,
+                                trackSize = dimensions.trackHeight,
+                                activeTrackEndIcon =
+                                    state.icon?.let { icon ->
+                                        { iconsState ->
+                                            SliderIcon(
+                                                icon = {
+                                                    Icon(
+                                                        icon = icon,
+                                                        tint = null,
+                                                        modifier =
+                                                            Modifier.size(dimensions.iconSize)
+                                                                .testTag(
+                                                                    VolumeSlidersMotionTestKeys
+                                                                        .ACTIVE_ICON_TAG
+                                                                ),
+                                                    )
+                                                },
+                                                isVisible =
+                                                    !iconsState.isInactiveTrackEndIconVisible,
+                                            )
+                                        }
+                                    },
+                                inactiveTrackEndIcon =
+                                    state.icon?.let { icon ->
+                                        { iconsState ->
+                                            SliderIcon(
+                                                icon = {
+                                                    Icon(
+                                                        icon = icon,
+                                                        tint = null,
+                                                        modifier =
+                                                            Modifier.size(dimensions.iconSize)
+                                                                .testTag(
+                                                                    VolumeSlidersMotionTestKeys
+                                                                        .INACTIVE_ICON_TAG
+                                                                ),
+                                                    )
+                                                },
+                                                isVisible = iconsState.isInactiveTrackEndIconVisible,
+                                            )
+                                        }
+                                    },
+                                trackCornerSize = SliderTrackRoundedCorner,
                             )
-                        } ?: Haptics.Disabled,
-                    modifier =
-                        Modifier.weight(1f).height(dimensions.thumbHeight).sysuiResTag(state.label),
-                )
+                        },
+                        thumb = { sliderState, interactionSource ->
+                            SliderDefaults.Thumb(
+                                sliderState = sliderState,
+                                interactionSource = interactionSource,
+                                enabled = state.isEnabled,
+                                colors = materialSliderColors,
+                                thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
+                            )
+                        },
+                        haptics =
+                            hapticsViewModelFactory?.let {
+                                Haptics.Enabled(
+                                    hapticsViewModelFactory = it,
+                                    hapticConfigs =
+                                        VolumeHapticsConfigsProvider.continuousConfigs(
+                                            state.hapticFilter
+                                        ),
+                                    orientation = Orientation.Horizontal,
+                                )
+                            } ?: Haptics.Disabled,
+                        modifier =
+                            Modifier.weight(1f)
+                                .height(dimensions.thumbHeight)
+                                .sysuiResTag(state.label),
+                    )
+                }
             }
             button?.invoke(this)
         }
