@@ -25,6 +25,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
+import android.annotation.StringDef;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.app.Activity;
@@ -980,7 +981,53 @@ public final class ContactsContract {
          * <P>Type: INTEGER (0 for false, 1 for true)</P>
          */
         public static final String SEND_TO_VOICEMAIL = "send_to_voicemail";
+
+        /**
+         * The color associated with the contact.
+         * <P>Type: TEXT (one of the values defined in {@link ContactColor})</P>
+         * <P>There is no default color assigned to a contact, the value corresponding to this
+         * column will be null, until a particular color is written</P>
+         * @hide
+         */
+        String COLOR = "color";
     }
+
+    /**
+     * List of available colors to associate with a contact.
+     * @hide
+     */
+    @StringDef(prefix = "COLOR_", value = {
+        COLOR_NONE,
+        COLOR_WHITE,
+        COLOR_RED,
+        COLOR_BLUE,
+        COLOR_GREEN,
+        COLOR_CYAN,
+        COLOR_PINK,
+        COLOR_PURPLE,
+        COLOR_YELLOW
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface ContactColor {}
+
+    /** @hide */
+    public static final String COLOR_NONE = "none";
+    /** @hide */
+    public static final String COLOR_WHITE = "white";
+    /** @hide */
+    public static final String COLOR_RED = "red";
+    /** @hide */
+    public static final String COLOR_BLUE = "blue";
+    /** @hide */
+    public static final String COLOR_GREEN = "green";
+    /** @hide */
+    public static final String COLOR_CYAN = "cyan";
+    /** @hide */
+    public static final String COLOR_PINK = "pink";
+    /** @hide */
+    public static final String COLOR_PURPLE = "purple";
+    /** @hide */
+    public static final String COLOR_YELLOW = "yellow";
 
     /**
      * Columns of {@link ContactsContract.Contacts} that refer to intrinsic
