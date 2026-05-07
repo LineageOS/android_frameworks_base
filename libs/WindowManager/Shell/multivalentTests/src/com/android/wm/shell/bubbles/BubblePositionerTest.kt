@@ -23,17 +23,24 @@ import android.graphics.Insets
 import android.graphics.PointF
 import android.graphics.Rect
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.Flags.FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS
 import com.android.wm.shell.R
+import com.android.wm.shell.bubbles.BubblePositioner.LARGE_SCREEN_ASPECT_RATIO
+import com.android.wm.shell.bubbles.BubblePositioner.LARGE_SCREEN_LANDSCAPE_HEIGHT_RATIO
 import com.android.wm.shell.bubbles.BubblePositioner.MAX_HEIGHT
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -42,10 +49,15 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BubblePositionerTest {
 
+    @get:Rule val setFlagsRule = SetFlagsRule()
+
     private lateinit var positioner: BubblePositioner
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val resources: Resources
         get() = context.resources
+
+    private val expandedViewPadding: Int
+        get() = resources.getDimensionPixelSize(R.dimen.bubble_expanded_view_padding)
 
     private val defaultDeviceConfig =
         DeviceConfig(
@@ -209,53 +221,255 @@ class BubblePositionerTest {
     }
 
     @Test
-    fun testBubbleBarExpandedViewHeightAndWidth() {
+    @DisableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_portraitFoldable() {
+        val screenWidth = dpToPx(600f)
+        val screenHeight = dpToPx(800f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = false,
+                isLargeScreen = true,
+                insets = Insets.of(10, 20, 5, 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+
+        verifyBubbleBarExpandedWidthAndHeight_maxHeightDisabled(
+            deviceConfig,
+            screenWidth,
+            bubbleBarHeight,
+        )
+    }
+
+    @Test
+    @DisableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_landscapeFoldable() {
+        val screenWidth = dpToPx(800f)
+        val screenHeight = dpToPx(600f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = true,
+                isLargeScreen = true,
+                insets = Insets.of(10, 20, 5, 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+
+        verifyBubbleBarExpandedWidthAndHeight_maxHeightDisabled(
+            deviceConfig,
+            screenHeight,
+            bubbleBarHeight,
+        )
+    }
+
+    @Test
+    @DisableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_portraitLargeScreen() {
+        val screenWidth = dpToPx(1800f)
+        val screenHeight = dpToPx(2600f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = false,
+                isLargeScreen = true,
+                insets = Insets.of(10, 20, 5, 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+
+        verifyBubbleBarExpandedWidthAndHeight_maxHeightDisabled(
+            deviceConfig,
+            screenWidth,
+            bubbleBarHeight,
+        )
+    }
+
+    @Test
+    @DisableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_landscapeLargeScreen() {
+        val screenWidth = dpToPx(2600f)
+        val screenHeight = dpToPx(1800f)
+        val bubbleBarHeight = 100
+        val topInset = 20
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = true,
+                isLargeScreen = true,
+                insets = Insets.of(10, topInset, 5, 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+
+        verifyBubbleBarExpandedWidthAndHeight_maxHeightDisabled(
+            deviceConfig,
+            screenHeight,
+            bubbleBarHeight,
+        )
+    }
+
+    @Test
+    @DisableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_screenWidthTooSmall_handheld() {
+        val screenWidth = 300
+        val bubbleBarHeight = 100
         val deviceConfig =
             defaultDeviceConfig.copy(
                 // portrait orientation
                 isLandscape = false,
-                isLargeScreen = true,
+                isLargeScreen = false,
                 insets = Insets.of(10, 20, 5, 15),
-                windowBounds = Rect(0, 0, 1800, 2600),
+                windowBounds = Rect(0, 0, screenWidth, 2600),
             )
+        setupPositioner(deviceConfig, bubbleBarHeight)
 
-        positioner.setShowingInBubbleBar(true)
-        positioner.update(deviceConfig)
-        positioner.updateBubbleBarTopOnScreen(100)
-
-        val spaceBetweenTopInsetAndBubbleBarInLandscape = 1680
-        val expandedViewVerticalSpacing =
-            resources.getDimensionPixelSize(R.dimen.bubble_expanded_view_padding)
-        val expectedHeight =
-            spaceBetweenTopInsetAndBubbleBarInLandscape - 2 * expandedViewVerticalSpacing
-        val expectedWidth = resources.getDimensionPixelSize(R.dimen.bubble_bar_expanded_view_width)
-
+        val spaceBetweenTopInsetAndBubbleBarInLandscape = 180
+        val expectedHeight = spaceBetweenTopInsetAndBubbleBarInLandscape - 2 * expandedViewPadding
+        val expectedWidth = screenWidth - 15 /* horizontal insets */ - 2 * expandedViewPadding
         assertThat(positioner.getExpandedViewWidthForBubbleBar(false)).isEqualTo(expectedWidth)
         assertThat(positioner.getExpandedViewHeightForBubbleBar(false)).isEqualTo(expectedHeight)
     }
 
     @Test
-    fun testBubbleBarExpandedViewHeightAndWidth_screenWidthTooSmall() {
-        val screenWidth = 300
+    @EnableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_maxHeightEnabled_largeScreen() {
+        // Setup landscape width to be well above the threshold, and height large enough for regular
+        // scenario
+        val screenWidth = dpToPx(1600f)
+        val screenHeight = dpToPx(1000f)
+        val bubbleBarHeight = 100
         val deviceConfig =
             defaultDeviceConfig.copy(
-                // portrait orientation
+                isLandscape = true,
+                isLargeScreen = true,
+                insets = Insets.of(10, 20, 5, 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+        verifyBubbleBarExpandedView_maxHeightEnabled_largeScreenScenario(screenHeight)
+    }
+
+    @Test
+    @EnableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_maxHeightEnabled_largeTablet_minWidth_landscape() {
+        val screenWidth = dpToPx(1280f)
+        val screenHeight = dpToPx(800f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = true,
+                isLargeScreen = true,
+                insets = Insets.of(10, 20, 5, 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+        verifyBubbleBarExpandedView_maxHeightEnabled_minWidthScenario(screenHeight)
+    }
+
+    @Test
+    @EnableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_maxHeightEnabled_largeTablet_minWidth_portrait() {
+        val screenWidth = dpToPx(800f)
+        val screenHeight = dpToPx(1280f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
                 isLandscape = false,
                 isLargeScreen = true,
                 insets = Insets.of(10, 20, 5, 15),
-                windowBounds = Rect(0, 0, screenWidth, 2600),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
             )
-        positioner.setShowingInBubbleBar(true)
-        positioner.update(deviceConfig)
-        positioner.updateBubbleBarTopOnScreen(100)
+        setupPositioner(deviceConfig, bubbleBarHeight)
+        verifyBubbleBarExpandedView_maxHeightEnabled_minWidthScenario(screenWidth)
+    }
 
-        val spaceBetweenTopInsetAndBubbleBarInLandscape = 180
-        val expandedViewSpacing =
-            resources.getDimensionPixelSize(R.dimen.bubble_expanded_view_padding)
-        val expectedHeight = spaceBetweenTopInsetAndBubbleBarInLandscape - 2 * expandedViewSpacing
-        val expectedWidth = screenWidth - 15 /* horizontal insets */ - 2 * expandedViewSpacing
-        assertThat(positioner.getExpandedViewWidthForBubbleBar(false)).isEqualTo(expectedWidth)
-        assertThat(positioner.getExpandedViewHeightForBubbleBar(false)).isEqualTo(expectedHeight)
+    @Test
+    @EnableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_maxHeightEnabled_largeScreen_heightFallback() {
+        // Setup width above threshold, but height is very small (600px)
+        val screenWidth = dpToPx(1280f)
+        val screenHeight = dpToPx(600f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = true,
+                isLargeScreen = true,
+                // Large vertical insets to force height fallback
+                insets = Insets.of(10, dpToPx(100f), 5, dpToPx(150f)),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+        verifyBubbleBarExpandedView_maxHeightEnabled_heightFallbackScenario(
+            deviceConfig,
+            screenHeight,
+            bubbleBarHeight,
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_maxHeightEnabled_largeScreen_widthFallback() {
+        val screenWidth = dpToPx(1280f)
+        val screenHeight = dpToPx(1000f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = true,
+                isLargeScreen = true,
+                // Large horizontal insets to force width fallback
+                insets = Insets.of(dpToPx(450f), 20, dpToPx(450f), 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+        verifyBubbleBarExpandedView_maxHeightEnabled_widthFallbackScenario(
+            deviceConfig,
+            screenHeight,
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_maxHeightEnabled_underThreshold_landscape() {
+        // Setup landscape width to be just below the threshold
+        val screenWidth = dpToPx(860f)
+        val screenHeight = dpToPx(620f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = true,
+                isLargeScreen = true,
+                insets = Insets.of(10, 20, 5, 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+        verifyBubbleBarExpandedView_maxHeightEnabled_underThreshold(
+            deviceConfig,
+            screenHeight,
+            bubbleBarHeight,
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_SET_MAX_HEIGHT_FOR_BUBBLES_ON_LARGE_SCREENS)
+    fun testBubbleBarExpandedViewHeightAndWidth_maxHeightEnabled_underThreshold_portrait() {
+        // Setup portrait height to be just below the threshold
+        val screenWidth = dpToPx(760f)
+        val screenHeight = dpToPx(860f)
+        val bubbleBarHeight = 100
+        val deviceConfig =
+            defaultDeviceConfig.copy(
+                isLandscape = false,
+                isLargeScreen = true,
+                insets = Insets.of(10, 20, 5, 15),
+                windowBounds = Rect(0, 0, screenWidth, screenHeight),
+            )
+        setupPositioner(deviceConfig, bubbleBarHeight)
+        verifyBubbleBarExpandedView_maxHeightEnabled_underThreshold(
+            deviceConfig,
+            screenWidth,
+            bubbleBarHeight,
+        )
     }
 
     @Test
@@ -323,7 +537,6 @@ class BubblePositionerTest {
                 true, /* isDismissable */
             ) {}
 
-        // Ensure the height is the same as the desired value
         val minHeight =
             context.resources.getDimensionPixelSize(R.dimen.bubble_expanded_default_height)
         assertThat(positioner.getExpandedViewHeight(bubble)).isEqualTo(minHeight)
@@ -731,6 +944,104 @@ class BubblePositionerTest {
         assertThat(positioner.largestAvailableRectOffset).isEqualTo(300)
     }
 
+    private fun verifyBubbleBarExpandedWidthAndHeight_maxHeightDisabled(
+        deviceConfig: DeviceConfig,
+        landscapeScreenHeight: Int,
+        bubbleBarHeight: Int,
+    ) {
+        val expectedHeight =
+            landscapeScreenHeight -
+                bubbleBarHeight -
+                deviceConfig.insets.top -
+                2 * expandedViewPadding
+        val expectedWidth = resources.getDimensionPixelSize(R.dimen.bubble_bar_expanded_view_width)
+
+        assertExpandedViewDimensionsForBubbleBar(expectedHeight, expectedWidth)
+    }
+
+    private fun verifyBubbleBarExpandedView_maxHeightEnabled_largeScreenScenario(
+        landscapeScreenHeight: Int
+    ) {
+        val expectedHeight = (landscapeScreenHeight * LARGE_SCREEN_LANDSCAPE_HEIGHT_RATIO).toInt()
+        val expectedWidth = (expectedHeight * LARGE_SCREEN_ASPECT_RATIO).toInt()
+
+        assertExpandedViewDimensionsForBubbleBar(expectedHeight, expectedWidth)
+    }
+
+    private fun verifyBubbleBarExpandedView_maxHeightEnabled_minWidthScenario(
+        landscapeScreenHeight: Int
+    ) {
+        val expectedHeight = (landscapeScreenHeight * LARGE_SCREEN_LANDSCAPE_HEIGHT_RATIO).toInt()
+        val expectedWidth =
+            resources.getDimensionPixelSize(R.dimen.bubble_bar_expanded_view_min_width)
+
+        assertExpandedViewDimensionsForBubbleBar(expectedHeight, expectedWidth)
+    }
+
+    private fun verifyBubbleBarExpandedView_maxHeightEnabled_heightFallbackScenario(
+        deviceConfig: DeviceConfig,
+        landscapeScreenHeight: Int,
+        bubbleBarHeight: Int,
+    ) {
+        val expectedHeight =
+            landscapeScreenHeight -
+                bubbleBarHeight -
+                deviceConfig.insets.top -
+                2 * expandedViewPadding
+        // Expect min width in this scenario, since the bubble height was insufficient for the
+        // required padding (so the bubble would have been too narrow if we used the aspect ratio
+        // for the bubble).
+        val expectedWidth =
+            resources.getDimensionPixelSize(R.dimen.bubble_bar_expanded_view_min_width)
+
+        assertExpandedViewDimensionsForBubbleBar(expectedHeight, expectedWidth)
+    }
+
+    private fun verifyBubbleBarExpandedView_maxHeightEnabled_widthFallbackScenario(
+        deviceConfig: DeviceConfig,
+        screenHeight: Int,
+    ) {
+        val expectedHeight = (screenHeight * LARGE_SCREEN_LANDSCAPE_HEIGHT_RATIO).toInt()
+        val expectedWidth =
+            deviceConfig.windowBounds.width() -
+                deviceConfig.insets.left -
+                deviceConfig.insets.right -
+                2 * expandedViewPadding
+
+        assertExpandedViewDimensionsForBubbleBar(expectedHeight, expectedWidth)
+    }
+
+    private fun verifyBubbleBarExpandedView_maxHeightEnabled_underThreshold(
+        deviceConfig: DeviceConfig,
+        landscapeScreenHeight: Int,
+        bubbleBarHeight: Int,
+    ) {
+        val maxWidth = resources.getDimensionPixelSize(R.dimen.bubble_bar_expanded_view_width)
+
+        val expectedHeight =
+            landscapeScreenHeight -
+                bubbleBarHeight -
+                deviceConfig.insets.top -
+                2 * expandedViewPadding
+        val horizontalPadding =
+            deviceConfig.insets.left + deviceConfig.insets.right + 2 * expandedViewPadding
+        val expectedWidth =
+            Math.min(maxWidth, deviceConfig.windowBounds.width() - horizontalPadding)
+
+        assertExpandedViewDimensionsForBubbleBar(expectedHeight, expectedWidth)
+    }
+
+    private fun setupPositioner(deviceConfig: DeviceConfig, bubbleBarHeight: Int) {
+        positioner.isShowingInBubbleBar = true
+        positioner.update(deviceConfig)
+        positioner.updateBubbleBarTopOnScreen(bubbleBarHeight)
+    }
+
+    private fun assertExpandedViewDimensionsForBubbleBar(expectedHeight: Int, expectedWidth: Int) {
+        assertThat(positioner.getExpandedViewHeightForBubbleBar(false)).isEqualTo(expectedHeight)
+        assertThat(positioner.getExpandedViewWidthForBubbleBar(false)).isEqualTo(expectedWidth)
+    }
+
     private fun verifyGetBubbleBarExpandedViewBounds(onLeft: Boolean, isOverflow: Boolean) {
         positioner.isShowingInBubbleBar = true
         positioner.bubbleBarLocation =
@@ -752,9 +1063,6 @@ class BubblePositionerTest {
 
         val bubbleBarHeight = 100
         positioner.updateBubbleBarTopOnScreen(bubbleBarHeight)
-
-        val expandedViewPadding =
-            context.resources.getDimensionPixelSize(R.dimen.bubble_expanded_view_padding)
 
         val left: Int
         val right: Int
@@ -785,6 +1093,8 @@ class BubblePositionerTest {
             assertThat(bounds2).isEqualTo(expectedBounds)
         }
     }
+
+    private fun dpToPx(dp: Float): Int = (dp * resources.displayMetrics.density).toInt()
 
     private val defaultYPosition: Float
         /**

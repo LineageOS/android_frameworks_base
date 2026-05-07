@@ -64,6 +64,20 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
     /** The percent of screen width for the expanded view on a small tablet. **/
     private static final float EXPANDED_VIEW_SMALL_TABLET_WIDTH_PERCENT = 0.72f;
 
+    /**
+     * For bubble bar expanded view on screens over
+     * mExpandedViewBubbleBarLandscapeScreenWidthThreshold, maintain the same aspect ratio in both
+     * landscape and portrait mode.
+     */
+    @VisibleForTesting static final float LARGE_SCREEN_ASPECT_RATIO = 0.5625f;
+
+    /**
+     * For bubble bar expanded view on screens over
+     * mExpandedViewBubbleBarLandscapeScreenWidthThreshold, limit the height to a proportion of the
+     * device height in landscape.
+     */
+    @VisibleForTesting static final float LARGE_SCREEN_LANDSCAPE_HEIGHT_RATIO = 0.75f;
+
     private Context mContext;
     private DeviceConfig mDeviceConfig;
     private Rect mScreenRect;
@@ -90,6 +104,14 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
     private int mExpandedViewLargeScreenInsetClosestEdge;
     private int mExpandedViewLargeScreenInsetFurthestEdge;
     private int mExpandedViewBubbleBarWidth;
+    // For bubble bar expanded view on screens over
+    // mExpandedViewBubbleBarLandscapeScreenWidthThreshold, ensure the bubble is no narrower
+    // than the minimum width.
+    private int mLargeScreenBubbleBarMinWidth;
+
+    // The landscape width of a device for it to be considered large screen in the bubble bar
+    // expanded view.
+    private int mLargeScreenBubbleBarLandscapeScreenWidthThreshold;
 
     private int mOverflowWidth;
     private int mExpandedViewPadding;
@@ -191,6 +213,10 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
                 res.getDimensionPixelSize(R.dimen.bubble_bar_expanded_view_width),
                 mPositionRect.width() - 2 * mExpandedViewPadding
         );
+        mLargeScreenBubbleBarMinWidth = res.getDimensionPixelSize(
+                R.dimen.bubble_bar_expanded_view_min_width);
+        mLargeScreenBubbleBarLandscapeScreenWidthThreshold = res.getDimensionPixelSize(
+                R.dimen.bubble_bar_expanded_view_landscape_screen_width_threshold);
         mBarExpViewDropTargetWidth = res.getDimensionPixelSize(
                 com.android.wm.shell.shared.R.dimen.drop_target_expanded_view_width);
         mBarExpViewDropTargetHeight = res.getDimensionPixelSize(
@@ -977,10 +1003,29 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
     }
 
     /**
-     * How wide the expanded view should be when showing from the bubble bar.
+     * How wide the expanded view should be when showing from the bubble bar. Returns the same width
+     * regardless of portrait or landscape mode.
      */
     public int getExpandedViewWidthForBubbleBar(boolean isOverflow) {
-        return isOverflow ? mOverflowWidth : mExpandedViewBubbleBarWidth;
+        if (isOverflow) {
+            return mOverflowWidth;
+        }
+        if (Flags.setMaxHeightForBubblesOnLargeScreens()) {
+            int width;
+            if (getLandscapeScreenWidth() < mLargeScreenBubbleBarLandscapeScreenWidthThreshold) {
+                width = mExpandedViewBubbleBarWidth;
+            } else {
+                int potentialWidth = (int) (getBubbleBarExpandedViewHeight()
+                        * LARGE_SCREEN_ASPECT_RATIO);
+                // Fall back min width if the aspect ratio would result in a bubble that is too
+                // small.
+                width = Math.max(potentialWidth, mLargeScreenBubbleBarMinWidth);
+            }
+            // Check that there are enough space for insets left over.
+            int widthFillingScreen = mPositionRect.width() - 2 * mExpandedViewPadding;
+            return Math.min(width, widthFillingScreen);
+        }
+        return mExpandedViewBubbleBarWidth;
     }
 
     /**
@@ -995,7 +1040,8 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
     }
 
     /**
-     * Calculate the height of expanded view in landscape mode regardless current orientation.
+     * Calculate the height of expanded view in landscape mode regardless of current orientation.
+     *
      * Here is an explanation:
      * ------------------------ mScreenRect.top
      * |         top inset ↕  |
@@ -1010,22 +1056,57 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
      * ------------------------   | already includes bottom inset and spacing
      * |      bottom inset ↕  |   ↓
      * |----------------------| --- mScreenRect.bottom
+     *
+     * On large screen devices, the height is never more than 75% of the screen height in landscape
+     * orientation.
      */
     private int getBubbleBarExpandedViewHeight() {
         int heightOfBubbleBarContainer =
                 mScreenRect.height() - getExpandedViewBottomForBubbleBar();
-        int expandedViewHeight;
+        int requiredInsetHeight = heightOfBubbleBarContainer /* bubble container height */
+                + mInsets.top /* top inset */
+                + mExpandedViewPadding; /* spacing */
+        // Bubble bar on phones should fill the available screen size.
         if (Flags.enableBubbleBarOnPhones() && !mDeviceConfig.isLargeScreen()) {
-            // we're on a phone, use the max / height
-            expandedViewHeight = Math.max(mScreenRect.width(), mScreenRect.height());
-        } else {
-            // getting landscape height from screen rect
-            expandedViewHeight = Math.min(mScreenRect.width(), mScreenRect.height());
+            int expandedViewHeight = Math.max(mScreenRect.width(), mScreenRect.height());
+            expandedViewHeight -= requiredInsetHeight;
+            return expandedViewHeight;
         }
-        expandedViewHeight -= heightOfBubbleBarContainer; /* removing bubble container height */
-        expandedViewHeight -= mInsets.top; /* removing top inset */
-        expandedViewHeight -= mExpandedViewPadding; /* removing spacing */
+        // Calculate the max height for bubbles based on a threshold for the screen size; if the
+        // screen size is over the threshold then cap the bubble height to a proportion of the
+        // screen height.
+        if (Flags.setMaxHeightForBubblesOnLargeScreens()) {
+            if (getLandscapeScreenWidth() < mLargeScreenBubbleBarLandscapeScreenWidthThreshold) {
+                return getLandscapeScreenHeight() - requiredInsetHeight;
+            } else {
+                int potentialHeight = (int) (getLandscapeScreenHeight()
+                        * LARGE_SCREEN_LANDSCAPE_HEIGHT_RATIO);
+                // Fall back to filling the screen if there is not enough space for insets.
+                int maxBubbleHeight = getLandscapeScreenHeight() - requiredInsetHeight;
+                return Math.min(potentialHeight, maxBubbleHeight);
+            }
+        }
+        // Fall back to having the bubble expand to the maximum possible height.
+        int expandedViewHeight = getLandscapeScreenHeight();
+        // Leave space for insets & bubble bar.
+        expandedViewHeight -= requiredInsetHeight;
         return expandedViewHeight;
+    }
+
+    /**
+     * Returns the width of the screen in landscape orientation, regardless of the current
+     * orientation.
+     */
+    private int getLandscapeScreenWidth() {
+        return Math.max(mScreenRect.width(), mScreenRect.height());
+    }
+
+    /**
+     * Returns the height of the screen in landscape orientation, regardless of the current
+     * orientation.
+     */
+    private int getLandscapeScreenHeight() {
+        return Math.min(mScreenRect.width(), mScreenRect.height());
     }
 
     /** The bottom position of the expanded view when showing above the bubble bar. */
