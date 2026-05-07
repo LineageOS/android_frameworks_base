@@ -44,6 +44,8 @@ import static org.mockito.Mockito.when;
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.graphics.Insets;
 import android.graphics.Matrix;
 import android.graphics.PointF;
 import android.graphics.Rect;
@@ -55,7 +57,9 @@ import android.testing.DexmakerShareClassLoaderRule;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -123,6 +127,8 @@ public class TouchExplorerTest {
     private AccessibilityManagerService mMockAms;
     @Mock
     private AccessibilityTraceManager mMockTraceManager;
+    @Mock
+    private WindowManager mMockWindowManager;
     @Captor
     private ArgumentCaptor<AccessibilityGestureEvent> mGestureCaptor;
 
@@ -133,6 +139,20 @@ public class TouchExplorerTest {
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private class MockContext extends ContextWrapper {
+        MockContext(Context base) {
+            super(base);
+        }
+
+        @Override
+        public Object getSystemService(String name) {
+            if (Context.WINDOW_SERVICE.equals(name)) {
+                return mMockWindowManager;
+            }
+            return super.getSystemService(name);
+        }
+    }
 
     /**
      * {@link TouchExplorer#sendDownForAllNotInjectedPointers} injecting events with the same object
@@ -165,7 +185,14 @@ public class TouchExplorerTest {
             Looper.prepare();
         }
         when(mMockAms.getTraceManager()).thenReturn(mMockTraceManager);
-        mContext = InstrumentationRegistry.getContext();
+        mContext = new MockContext(InstrumentationRegistry.getContext());
+
+        final Rect defaultBounds = new Rect(0, 0, 1080, 2400);
+        final WindowInsets defaultInsets = new WindowInsets.Builder().build();
+        final WindowMetrics defaultMetrics = new WindowMetrics(defaultBounds, defaultInsets);
+        when(mMockWindowManager.getCurrentWindowMetrics()).thenReturn(defaultMetrics);
+        when(mMockWindowManager.getMaximumWindowMetrics()).thenReturn(defaultMetrics);
+
         mTouchSlop = ViewConfiguration.get(mContext).getScaledTouchSlop();
         mCaptor = new EventCaptor();
         mHandler = new TestHandler();
@@ -298,6 +325,39 @@ public class TouchExplorerTest {
 
         // Verify that the event stream is closed with a hover exit event.
         assertCapturedEvents(ACTION_HOVER_ENTER, ACTION_HOVER_EXIT);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_EDGE_SWIPE_TOUCH_EXPLORATION)
+    public void test3FingerSwipeFromBottom_withInsets_shouldDelegate() {
+        // Set up display metrics: height 1000px.
+        final int height = 1000;
+        mContext.getResources().getDisplayMetrics().heightPixels = height;
+
+        // Set up insets: bottom inset 100px. Usable bottom is 900.
+        final Rect physicalBounds = new Rect(0, 0, 500, height);
+        final WindowInsets windowInsets = new WindowInsets.Builder()
+                .setInsetsIgnoringVisibility(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout(), Insets.of(0, 0, 0, 100))
+                .build();
+        final WindowMetrics windowMetrics = new WindowMetrics(physicalBounds, windowInsets);
+        when(mMockWindowManager.getCurrentWindowMetrics()).thenReturn(windowMetrics);
+
+        // Calculate a touch point within the 30px threshold of the interactive bottom (900).
+        // e.g., y = 880.
+        final float touchY = 880f;
+
+        // Start 3-finger swipe.
+        send(downEvent(DEFAULT_X, touchY));
+        send(pointerDownEvent(DEFAULT_X + 30, touchY));
+        send(thirdPointerDownEvent(DEFAULT_X + 60, touchY));
+
+        // Move the fingers.
+        moveEachPointers(mLastEvent, p(0, -10), p(0, -10), p(0, -10));
+        send(mLastEvent);
+
+        // Verify state is DELEGATING.
+        assertState(STATE_DELEGATING);
     }
 
     /**
@@ -833,6 +893,14 @@ public class TouchExplorerTest {
         return manyPointerEvent(action, x, y);
     }
 
+    private MotionEvent pointerDownEvent(float x, float y) {
+        final int secondPointerId = 0x0100;
+        final int action = ACTION_POINTER_DOWN | secondPointerId;
+        final float[] xs = new float[] {mLastEvent.getX(0), x};
+        final float[] ys = new float[] {mLastEvent.getY(0), y};
+        return manyPointerEvent(action, xs, ys);
+    }
+
     private MotionEvent pointerUpEvent() {
         final int secondPointerId = 0x0100;
         final int action = ACTION_POINTER_UP | secondPointerId;
@@ -847,6 +915,14 @@ public class TouchExplorerTest {
         final float[] x = new float[] {DEFAULT_X, DEFAULT_X + 29, DEFAULT_X + 59};
         final float[] y = new float[] {DEFAULT_Y, DEFAULT_Y + 28, DEFAULT_Y + 58};
         return manyPointerEvent(action, x, y);
+    }
+
+    private MotionEvent thirdPointerDownEvent(float x, float y) {
+        final int thirdPointerId = 0x0200;
+        final int action = ACTION_POINTER_DOWN | thirdPointerId;
+        final float[] xs = new float[] {mLastEvent.getX(0), mLastEvent.getX(1), x};
+        final float[] ys = new float[] {mLastEvent.getY(0), mLastEvent.getY(1), y};
+        return manyPointerEvent(action, xs, ys);
     }
 
     private MotionEvent thirdPointerUpEvent() {
