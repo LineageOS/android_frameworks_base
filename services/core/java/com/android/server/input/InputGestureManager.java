@@ -21,6 +21,7 @@ import static android.hardware.input.InputGestureData.createKeyTrigger;
 import static com.android.hardware.input.Flags.enableContextualInputTrigger;
 import static com.android.hardware.input.Flags.enableColorInversionKeyGestures;
 import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints;
+import static com.android.hardware.input.Flags.enableNotesRoleBookmarksShortcut;
 import static com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints;
 import static com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut;
 import static com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut;
@@ -381,15 +382,18 @@ final class InputGestureManager {
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH,
                             /* allowCaptureByFocusedWindow= */ true));
         }
-        if (enableNoteTakingKeyboardShortcut() && mContext.getSystemService(
-                RoleManager.class).isRoleAvailable(RoleManager.ROLE_NOTES)) {
-            systemShortcuts.add(
-                    createKeyGesture(
-                            KeyEvent.KEYCODE_N,
-                            KeyEvent.META_META_ON | KeyEvent.META_CTRL_ON,
-                            KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES,
-                            /* allowCaptureByFocusedWindow = */true
-                    ));
+        if (!enableNotesRoleBookmarksShortcut()) {
+            if (enableNoteTakingKeyboardShortcut()
+                        && mContext.getSystemService(
+                                RoleManager.class).isRoleAvailable(RoleManager.ROLE_NOTES)) {
+                systemShortcuts.add(
+                        createKeyGesture(
+                                KeyEvent.KEYCODE_N,
+                                KeyEvent.META_META_ON | KeyEvent.META_CTRL_ON,
+                                KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES,
+                                /* allowCaptureByFocusedWindow = */true
+                        ));
+            }
         }
         if (enableContextualInputTrigger()) {
             systemShortcuts.add(

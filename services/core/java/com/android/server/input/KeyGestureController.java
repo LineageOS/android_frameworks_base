@@ -1091,11 +1091,10 @@ final class KeyGestureController {
             return true;
         }
         if (result.appLaunchData() != null) {
+            AppLaunchData appLaunchData = result.appLaunchData();
             handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
-                    KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION,
-                    KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                    focusedToken, /* flags = */
-                    0, result.appLaunchData());
+                    appLaunchData.getKeyGestureType(), KeyGestureEvent.ACTION_GESTURE_COMPLETE,
+                            displayId, focusedToken, /* flags = */ 0, appLaunchData);
             return true;
         }
 
@@ -1817,6 +1816,8 @@ final class KeyGestureController {
             } else if (appLaunchData instanceof AppLaunchData.ComponentData componentData) {
                 event.appLaunchPackageName = componentData.getPackageName();
                 event.appLaunchClassName = componentData.getClassName();
+            } else if (appLaunchData instanceof AppLaunchData.NotesLaunchData) {
+                // No additional fields to set in AidlKeyGestureEvent for NotesLaunchData.
             } else {
                 throw new IllegalArgumentException("AppLaunchData type is invalid!");
             }

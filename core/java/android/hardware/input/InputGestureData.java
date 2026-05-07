@@ -85,6 +85,9 @@ public final class InputGestureData {
 
     @Nullable
     private AppLaunchData getAppLaunchData() {
+        if (mInputGestureData.gestureType == KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES) {
+            return AppLaunchData.createLaunchDataForNotes();
+        }
         if (mInputGestureData.gestureType != KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION) {
             return null;
         }
@@ -116,7 +119,7 @@ public final class InputGestureData {
 
         /** Set input gesture system action as launching a target app */
         public Builder setAppLaunchData(@NonNull AppLaunchData appLaunchData) {
-            mKeyGestureType = KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION;
+            mKeyGestureType = appLaunchData.getKeyGestureType();
             mAppLaunchData = appLaunchData;
             return this;
         }
@@ -154,6 +157,9 @@ public final class InputGestureData {
                 } else if (mAppLaunchData instanceof AppLaunchData.ComponentData componentData) {
                     data.appLaunchPackageName = componentData.getPackageName();
                     data.appLaunchClassName = componentData.getClassName();
+                } else if (mAppLaunchData instanceof AppLaunchData.NotesLaunchData) {
+                    // Key gesture type has already been set earlier.
+                    // No additional fields to set in AidlInputGestureData for NotesLaunchData.
                 } else {
                     throw new IllegalArgumentException("AppLaunchData type is invalid!");
                 }

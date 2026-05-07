@@ -61,4 +61,8 @@
         class="com.test.BookmarkTest"
         androidprv:keycode="KEYCODE_J"
         shift="true" />
+    <bookmark
+        role="android.app.role.NOTES"
+        androidprv:keycode="KEYCODE_N"
+        androidprv:modifierState="META|CTRL" />
 </bookmarks>

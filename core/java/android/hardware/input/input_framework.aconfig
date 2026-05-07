@@ -234,3 +234,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_notes_role_bookmarks_shortcut"
+    namespace: "input"
+    description: "Enables using bookmarks for notes role shortcut"
+    bug: "502283250"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
