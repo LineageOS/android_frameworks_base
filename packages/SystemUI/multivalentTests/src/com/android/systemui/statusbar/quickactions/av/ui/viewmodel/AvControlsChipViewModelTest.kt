@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
 import android.content.packageManager
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -44,6 +45,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.kotlin.whenever
 
@@ -118,6 +120,11 @@ class AvControlsChipViewModelTest() : SysuiTestCase() {
         kosmos.runTest {
             whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
                 .thenReturn(PackageManager.PERMISSION_DENIED)
+            val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
+            whenever(
+                    kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())
+                )
+                .thenReturn(applicationInfo)
             fakeMediaProjectionRepository.mediaProjectionState.value =
                 MediaProjectionState.Projecting.EntireScreen("some.package")
             testScope.advanceUntilIdle()
@@ -133,6 +140,11 @@ class AvControlsChipViewModelTest() : SysuiTestCase() {
         kosmos.runTest {
             whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
                 .thenReturn(PackageManager.PERMISSION_DENIED)
+            val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
+            whenever(
+                    kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())
+                )
+                .thenReturn(applicationInfo)
             fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
             fakeMediaProjectionRepository.mediaProjectionState.value =
                 MediaProjectionState.Projecting.EntireScreen("some.package")
@@ -205,13 +217,13 @@ private fun QuickActionChipModel.PopupChip.verifyIsCameraAndMicrophoneChip() {
 
 private fun QuickActionChipModel.PopupChip.verifyIsScreenSharingOnlyChip() {
     verifyNumberOfIcons(1)
-    verifyHasIcon(com.android.systemui.res.R.drawable.ic_share_screen)
+    verifyHasIcon(AvControlsChipViewModel.SHARE_SCREEN_DRAWABLE)
     verifyHasNoContent()
 }
 
 private fun QuickActionChipModel.PopupChip.verifyIsCameraAndScreenSharingChip() {
     verifyNumberOfIcons(2)
     verifyHasIcon(AvControlsChipViewModel.CAMERA_DRAWABLE)
-    verifyHasIcon(com.android.systemui.res.R.drawable.ic_share_screen)
+    verifyHasIcon(AvControlsChipViewModel.SHARE_SCREEN_DRAWABLE)
     verifyHasNoContent()
 }

@@ -5086,6 +5086,14 @@
     <string name="privacy_chip_mic_in_use">Mic in use</string>
     <!-- Text to show in the privacy chip when both camera and mic are in use. [CHAR LIMIT=NONE] -->
     <string name="privacy_chip_camera_mic_in_use">Camera, mic in use</string>
+    <!-- Text to show in the privacy chip when screen sharing is in use. [CHAR LIMIT=NONE] -->
+    <string name="privacy_chip_screen_in_use">Sharing screen</string>
+    <!-- Text to show in the privacy chip when both camera and screen sharing are in use. [CHAR LIMIT=NONE] -->
+    <string name="privacy_chip_camera_screen_in_use">Camera in use, sharing screen</string>
+    <!-- Text to show in the privacy chip when both mic and screen sharing are in use. [CHAR LIMIT=NONE] -->
+    <string name="privacy_chip_mic_screen_in_use">Mic in use, sharing screen</string>
+    <!-- Text to show in the privacy chip when camera, mic, and screen sharing are in use. [CHAR LIMIT=NONE] -->
+    <string name="privacy_chip_camera_mic_screen_in_use">Camera, mic in use, sharing screen</string>
 
     <!-- Title for the face retouch quick setting button [CHAR LIMIT=NONE] -->
     <string name="av_camera_portrait_touch_up">Portrait touch-up</string>

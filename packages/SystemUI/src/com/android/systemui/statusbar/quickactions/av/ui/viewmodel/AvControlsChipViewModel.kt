@@ -44,6 +44,7 @@ constructor(
     companion object {
         val CAMERA_DRAWABLE: Int = R.drawable.av_controls_chip_camera
         val MICROPHONE_DRAWABLE: Int = R.drawable.av_controls_chip_mic
+        val SHARE_SCREEN_DRAWABLE: Int = R.drawable.ic_share_screen
     }
 
     override val chip: QuickActionChipModel by
@@ -114,7 +115,7 @@ constructor(
         }
 
         if (avControlsChipModel.isScreenSharing) {
-            iconList.add(R.drawable.ic_share_screen)
+            iconList.add(SHARE_SCREEN_DRAWABLE)
         }
 
         return iconList.map {
