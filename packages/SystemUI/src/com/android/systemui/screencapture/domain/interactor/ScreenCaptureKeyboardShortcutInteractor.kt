@@ -29,6 +29,7 @@ import com.android.systemui.screencapture.record.largescreen.domain.interactor.L
 import com.android.systemui.screencapture.record.largescreen.domain.interactor.ScreenshotInteractor
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureRegion as LargeScreenCaptureRegion
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureType as LargeScreenCaptureType
+import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.user.domain.interactor.HeadlessSystemUserMode
@@ -51,6 +52,7 @@ constructor(
     private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
     private val screenshotInteractor: ScreenshotInteractor,
     private val userSetupInteractor: UserSetupInteractor,
+    private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
 ) {
     fun attemptPartialRegionScreenshot() {
         backgroundScope.launch {
@@ -85,6 +87,11 @@ constructor(
 
         if (screenCaptureUiInteractor.isVisible(ScreenCaptureType.RECORD)) {
             Log.i(TAG, "Screen capture UI is already visible.")
+            return
+        }
+
+        if (screenRecordingServiceInteractor.status.value.isRecording) {
+            Log.i(TAG, "Screen recording is active.")
             return
         }
 

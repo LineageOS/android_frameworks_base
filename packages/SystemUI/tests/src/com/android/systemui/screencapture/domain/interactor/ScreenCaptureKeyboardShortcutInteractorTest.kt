@@ -35,6 +35,7 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiSta
 import com.android.systemui.screencapture.data.repository.fakeScreenCaptureDeviceStateRepository
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureRegion
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureType as LargeScreenCaptureType
+import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupRepository
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.domain.interactor.fakeHeadlessSystemUserMode
@@ -46,6 +47,7 @@ import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.isNull
+import org.mockito.kotlin.mock
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -94,6 +96,24 @@ class ScreenCaptureKeyboardShortcutInteractorTest : SysuiTestCase() {
             underTest.attemptPartialRegionScreenshot()
 
             assertThat(uiState).isInstanceOf(ScreenCaptureUiState.Visible::class.java)
+
+            // Nothing is logged.
+            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(0)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
+    fun attemptPartialRegionScreenshot_whenRecording_doesNotShowUi() =
+        kosmos.runTest {
+            kosmos.screenRecordingServiceInteractor.startRecording(mock())
+
+            val uiState by
+                collectLastValue(screenCaptureUiInteractor.uiState(ScreenCaptureType.RECORD))
+            assertThat(uiState).isInstanceOf(ScreenCaptureUiState.Invisible::class.java)
+
+            underTest.attemptPartialRegionScreenshot()
+
+            assertThat(uiState).isInstanceOf(ScreenCaptureUiState.Invisible::class.java)
 
             // Nothing is logged.
             assertThat(uiEventLoggerFake.numLogs()).isEqualTo(0)
