@@ -185,6 +185,7 @@ import android.service.notification.ZenModeDiff;
 import android.service.notification.ZenPolicy;
 import android.testing.TestWithLooperRule;
 import android.testing.TestableLooper;
+import android.testing.TestableResources;
 import android.util.ArrayMap;
 import android.util.IntArray;
 import android.util.StatsEvent;
@@ -291,7 +292,6 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     NotificationManager mNotificationManager;
     @Mock
     PackageManager mPackageManager;
-    private Resources mResources;
     private TestableLooper mTestableLooper;
     private final TestClock mTestClock = new TestClock();
     private ZenModeHelper mZenModeHelper;
@@ -319,14 +319,16 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     @Before
     public void setUp() throws PackageManager.NameNotFoundException {
         mTestableLooper = TestableLooper.get(this);
-        mContext.ensureTestableResources();
-        mResources = mock(Resources.class, withSettings()
-                .spiedInstance(mContext.getResources()));
+
         mPkg = mContext.getPackageName();
-        when(mResources.getIdentifier(ICON_RES_NAME, null, null)).thenReturn(ICON_RES_ID);
-        when(mResources.getResourceName(ICON_RES_ID)).thenReturn(ICON_RES_NAME);
-        when(mPackageManager.getResourcesForApplication(anyString())).thenReturn(
-                mResources);
+        mContext.ensureTestableResources();
+        mContext.getOrCreateTestableResources().addResourceNameOverride(ICON_RES_ID, ICON_RES_NAME);
+        mContext.getOrCreateTestableResources().addIdentifierOverride(ICON_RES_NAME, ICON_RES_ID);
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_supportsExtendedModesBehaviors,
+                true);
+        Resources res = mContext.getResources();
+        when(mPackageManager.getResourcesForApplication(anyString())).thenReturn(res);
 
         mContext.addMockSystemService(AppOpsManager.class, mAppOps);
         mContext.addMockSystemService(NotificationManager.class, mNotificationManager);
@@ -5646,6 +5648,39 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
     }
 
     @Test
+    public void removeAutomaticZenRule_ignoreDeviceEffects_ifConfigFalse() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_supportsExtendedModesBehaviors,
+                false);
+        mZenModeHelper = new ZenModeHelper(mContext, mTestableLooper.getLooper(), mTestClock,
+                mConditionProviders, mTestFlagResolver, mZenModeEventLogger);
+        mZenModeHelper.mPm = mPackageManager;
+        if (android.service.notification.Flags.listenerHintExemptPackages()) {
+            mZenModeHelper.setExemptPackages(new String[]{}, new String[]{});
+        } else {
+            mZenModeHelper.setPriorityOnlyDndExemptPackages(new String[]{});
+        }
+        mZenModeHelper.setDeviceEffectsApplier(mDeviceEffectsApplier);
+        reset(mDeviceEffectsApplier);
+
+        String ruleId = addRuleWithEffects(new ZenDeviceEffects.Builder()
+                .setShouldSuppressAmbientDisplay(true)
+                .setShouldDimWallpaper(true)
+                .build());
+        mZenModeHelper.setAutomaticZenRuleState(UserHandle.CURRENT, ruleId, CONDITION_TRUE,
+                ORIGIN_APP, CUSTOM_PKG_UID);
+        mTestableLooper.processAllMessages();
+        verify(mDeviceEffectsApplier, never()).apply(any(), eq(ORIGIN_APP));
+
+        // Now delete the (currently active!) rule. For example, assume this is done from settings.
+        mZenModeHelper.removeAutomaticZenRule(UserHandle.CURRENT, ruleId, ORIGIN_USER_IN_SYSTEMUI,
+                "remove", SYSTEM_UID);
+        mTestableLooper.processAllMessages();
+
+        verify(mDeviceEffectsApplier, never()).apply(eq(NO_EFFECTS), eq(ORIGIN_USER_IN_SYSTEMUI));
+    }
+
+    @Test
     public void removeAutomaticZenRule_propagatesOriginToEffectsApplier() {
         mZenModeHelper.setDeviceEffectsApplier(mDeviceEffectsApplier);
         reset(mDeviceEffectsApplier);
@@ -7043,8 +7078,10 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
         int resourceId = 999;
         String veryLongResourceName = "com.android.server.notification:drawable/"
                 + "omg_this_is_one_long_resource_name".repeat(100);
-        when(mResources.getResourceName(resourceId)).thenReturn(veryLongResourceName);
-        when(mResources.getIdentifier(veryLongResourceName, null, null)).thenReturn(resourceId);
+        mContext.getOrCreateTestableResources().addResourceNameOverride(
+                resourceId, veryLongResourceName);
+        mContext.getOrCreateTestableResources().addIdentifierOverride(
+                veryLongResourceName, resourceId);
 
         String ruleId = mZenModeHelper.addAutomaticZenRule(UserHandle.CURRENT,
                 mContext.getPackageName(),

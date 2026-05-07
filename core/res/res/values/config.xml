@@ -8161,4 +8161,9 @@
     <!-- Whether the device allows extending the ACTION_SHUTDOWN broadcast timeout.
          When true, system services can dynamically change the timeout via PowerManagerInternal. -->
     <bool name="config_allowExtendedShutdownBroadcastTimeout">false</bool>
+
+
+    <!-- Whether the device supports full attention management mode behaviors (vs only supporting
+         notification filtering) -->
+    <bool name="config_supportsExtendedModesBehaviors">true</bool>
 </resources>
