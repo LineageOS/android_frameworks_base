@@ -3006,7 +3006,13 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         invalidateOutline();
 
         mBackgroundNormal.setExpandAnimationSize(params.getWidth(), actualHeight);
-        mBackgroundNormal.setRadius(params.getTopCornerRadius(), params.getBottomCornerRadius());
+        float topRadius = params.getTopCornerRadius();
+        float bottomRadius = params.getBottomCornerRadius();
+        mBackgroundNormal.setRadius(topRadius, bottomRadius);
+
+        if (mAnimatedNotificationBackground != null) {
+            mAnimatedNotificationBackground.setRadii(topRadius, bottomRadius);
+        }
     }
 
     public void setExpandAnimationRunning(boolean expandAnimationRunning) {
@@ -3166,8 +3172,6 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         final boolean wasExpanded = isExpanded();
         mHasUserChangedExpansion = true;
         mUserExpanded = userExpanded;
-
-//        setUserSwipingToExpandRow(userExpanded);
 
         onExpansionChanged(/* userAction= */ true, wasExpanded);
         if (!wasExpanded && isExpanded()
@@ -4603,6 +4607,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                     /* bottom = */ getBottomRoundness(),
                     /* sourceType = */ FROM_PARENT,
                     /* animate = */ false);
+        }
+        if (mAnimatedNotificationBackground != null) {
+            mAnimatedNotificationBackground.setRadii(
+                    /* top= */ getTopCornerRadius(), /* bottom= */ getBottomCornerRadius());
         }
     }
 

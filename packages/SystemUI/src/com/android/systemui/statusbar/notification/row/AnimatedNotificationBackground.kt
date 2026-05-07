@@ -83,6 +83,9 @@ constructor(
     /** Set the actual height of the notification on the background. */
     open fun setActualHeight(height: Int) {}
 
+    /** Sets radii for the background panel's corners. */
+    open fun setRadii(top: Float, bottom: Float) {}
+
     data class AppearAnimationParams(
         /* total animation duration in milliseconds */
         val totalDurationMs: Long,
