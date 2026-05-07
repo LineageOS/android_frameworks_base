@@ -15,7 +15,7 @@
   limitations under the License.
   -->
 
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
     <style name="TextAppearance.SettingsLib.DisplayLarge"
         parent="@android:style/TextAppearance.DeviceDefault.Headline">
         <item name="android:fontFamily">variable-display-large</item>
@@ -478,5 +478,25 @@
         <item name="tickColorActive">@color/settingslib_expressive_color_slider_track_inactive</item>
         <item name="tickColorInactive">@color/settingslib_expressive_color_slider_track_active</item>
         <item name="haloColor">@color/settingslib_expressive_color_slider_halo</item>
+    </style>
+    <!-- ButtonPreference Style Overrides for API 36+ to enable Focus Rings -->
+    <style name="SettingsLibButtonStyle.Expressive.Filled" parent="Base.SettingsLibButtonStyle.Expressive.Filled">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+    </style>
+
+    <style name="SettingsLibButtonStyle.Expressive.Icon.Filled" parent="Base.SettingsLibButtonStyle.Expressive.Icon.Filled">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+    </style>
+
+    <style name="SettingsLibButtonStyle.Expressive.Tonal" parent="Base.SettingsLibButtonStyle.Expressive.Tonal">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+    </style>
+
+    <style name="SettingsLibButtonStyle.Expressive.Icon.Tonal" parent="Base.SettingsLibButtonStyle.Expressive.Icon.Tonal">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+    </style>
+
+    <style name="SettingsLibButtonStyle.Expressive.Outline" parent="Base.SettingsLibButtonStyle.Expressive.Outline">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
     </style>
 </resources>
