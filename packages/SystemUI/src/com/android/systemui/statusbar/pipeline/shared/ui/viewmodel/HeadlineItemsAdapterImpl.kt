@@ -54,14 +54,16 @@ constructor(
         combine(canShowHeadline, ongoingActivityChipsViewModel.chips, ::Pair).map {
             (canShowHeadline, chips) ->
             if (canShowHeadline) {
-                chips.active.map {
-                    HeadlineChipItemViewModel(
-                        key = HeadlineItemKey.HeadlineChipItemKey(it.key),
-                        startContents = it.startContents(),
-                        endContents = it.endContents(),
-                        clickBehavior = it.clickBehavior,
-                    )
-                }
+                chips.active
+                    .filter { !it.isHidden }
+                    .map {
+                        HeadlineChipItemViewModel(
+                            key = HeadlineItemKey.HeadlineChipItemKey(it.key),
+                            startContents = it.startContents(),
+                            endContents = it.endContents(),
+                            clickBehavior = it.clickBehavior,
+                        )
+                    }
             } else {
                 emptyList()
             }
