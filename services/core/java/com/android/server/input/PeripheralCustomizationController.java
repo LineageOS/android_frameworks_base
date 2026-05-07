@@ -190,20 +190,22 @@ final class PeripheralCustomizationController {
         }
     }
 
-    public void addPeripheralCustomization(PeripheralCustomizationData data) {
+    public void addPeripheralCustomization(@UserIdInt int userId,
+            PeripheralCustomizationData data) {
+        synchronized (mUserLock) {
+            if (userId != mCurrentUserId) {
+                // TODO(b/494449948): Persist customization once persistence is implemented.
+                return;
+            }
+        }
         AidlCustomizationTrigger trigger = data.getTrigger();
         List<InputDevice> devices = validateAndGetDevices(data.getVendorId(), data.getProductId());
         validateTrigger(data.getVendorId(), data.getProductId(), trigger);
 
-        int currentUserId;
-        synchronized (mUserLock) {
-            currentUserId = mCurrentUserId;
-        }
-
         int toKey = getKeyCodeForActionType(data.getSystemAction().getSystemActionType());
         if (toKey != KeyEvent.KEYCODE_UNKNOWN) {
             for (InputDevice device : devices) {
-                mInputDeviceRemapper.remapKey(currentUserId, device.getIdentifier(),
+                mInputDeviceRemapper.remapKey(userId, device.getIdentifier(),
                         trigger.mCode,
                         toKey);
             }
@@ -215,7 +217,13 @@ final class PeripheralCustomizationController {
 
     public void removePeripheralCustomization(@UserIdInt int userId, int vendorId, int productId,
             @NonNull AidlCustomizationTrigger trigger) {
-
+        synchronized (mUserLock) {
+            if (userId != mCurrentUserId) {
+                // TODO(b/494449948): Support background user customizations once
+                // persistence is implemented.
+                return;
+            }
+        }
         List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
         for (InputDevice device : devices) {
             // TODO(b/508638193): Remove the customization from mPeripheralCustomizations map.
@@ -225,6 +233,13 @@ final class PeripheralCustomizationController {
 
     public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
             int productId) {
+        synchronized (mUserLock) {
+            if (userId != mCurrentUserId) {
+                // TODO(b/494449948): Support background user customizations once
+                // persistence is implemented.
+                return;
+            }
+        }
         List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
 
         for (InputDevice device : devices) {

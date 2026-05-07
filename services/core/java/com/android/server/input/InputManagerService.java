@@ -3581,26 +3581,26 @@ public class InputManagerService extends IInputManager.Stub
     public void addPeripheralCustomization(@NonNull PeripheralCustomizationData customizationData) {
         super.addPeripheralCustomization_enforcePermission();
         Objects.requireNonNull(customizationData);
-        mPeripheralCustomizationController.addPeripheralCustomization(customizationData);
+        mPeripheralCustomizationController.addPeripheralCustomization(
+                UserHandle.getCallingUserId(), customizationData);
     }
 
     @Override
     @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
-    public void removePeripheralCustomization(@UserIdInt int userId, int vendorId, int productId,
+    public void removePeripheralCustomization(int vendorId, int productId,
             @NonNull AidlCustomizationTrigger trigger) {
         super.removePeripheralCustomization_enforcePermission();
         Objects.requireNonNull(trigger);
-        mPeripheralCustomizationController.removePeripheralCustomization(userId, vendorId,
-                productId, trigger);
+        mPeripheralCustomizationController.removePeripheralCustomization(
+                UserHandle.getCallingUserId(), vendorId, productId, trigger);
     }
 
     @Override
     @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
-    public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
-            int productId) {
+    public void removeAllPeripheralCustomizations(int vendorId, int productId) {
         super.removeAllPeripheralCustomizations_enforcePermission();
-        mPeripheralCustomizationController.removeAllPeripheralCustomizations(userId, vendorId,
-                productId);
+        mPeripheralCustomizationController.removeAllPeripheralCustomizations(
+                UserHandle.getCallingUserId(), vendorId, productId);
     }
 
     @Override
