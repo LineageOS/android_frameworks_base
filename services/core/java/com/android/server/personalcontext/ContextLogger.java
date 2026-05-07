@@ -54,8 +54,7 @@ public class ContextLogger implements
 
     /** Called when a workflow is started. */
     @Override
-    public synchronized void onRefinerWorkflowStarted(
-            long flowId, Collection<PublishedContextHint> hints) {
+    public void onRefinerWorkflowStarted(long flowId, Collection<PublishedContextHint> hints) {
         final Timeline flowTimeline = new Timeline();
 
         flowTimeline.addStringDetail(
@@ -69,7 +68,7 @@ public class ContextLogger implements
 
     /** Called when a set of hints is sent to a refiner. */
     @Override
-    public synchronized void onHintsSentToRefiner(
+    public void onHintsSentToRefiner(
             long flowId, Collection<PublishedContextHint> hints, Refiner refiner) {
         Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
         if (flowTimeline == null) return;
@@ -83,7 +82,7 @@ public class ContextLogger implements
 
     /** Called when a set of hints is received from a refiner. */
     @Override
-    public synchronized void onHintsReceivedFromRefiner(
+    public void onHintsReceivedFromRefiner(
             long flowId, Collection<PublishedContextHint> hints, Refiner refiner) {
         Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
         if (flowTimeline == null) return;
@@ -99,7 +98,7 @@ public class ContextLogger implements
 
     /** Called when a workflow stops. */
     @Override
-    public synchronized void onRefinerWorkflowFinished(long flowId) {
+    public void onRefinerWorkflowFinished(long flowId) {
         Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
         if (flowTimeline == null) return;
 
@@ -110,7 +109,7 @@ public class ContextLogger implements
 
     /** Called when a workflow has an unexpected error. */
     @Override
-    public synchronized void onRefinerWorkflowError(long flowId, Throwable t) {
+    public void onRefinerWorkflowError(long flowId, Throwable t) {
         Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
         if (flowTimeline == null) return;
 
@@ -120,7 +119,7 @@ public class ContextLogger implements
         flushRefinerWorkflowTimeline(flowId, flowTimeline);
     }
 
-    private synchronized void flushRefinerWorkflowTimeline(long flowId, Timeline timeline) {
+    private void flushRefinerWorkflowTimeline(long flowId, Timeline timeline) {
         mActiveRefinerTimelines.remove(flowId);
         mRecentRefinerTimelines.add(timeline);
         while (mRecentRefinerTimelines.size() > MAX_RECENT_TIMELINES_TO_KEEP) {
@@ -130,8 +129,7 @@ public class ContextLogger implements
 
     /** Called when a workflow is started. */
     @Override
-    public synchronized void onRendererWorkflowStarted(
-            long flowId, PublishedContextInsight insight) {
+    public void onRendererWorkflowStarted(long flowId, PublishedContextInsight insight) {
         final Timeline flowTimeline = new Timeline();
 
         flowTimeline.addStringDetail("Insight workflow %s started", flowId);
@@ -143,7 +141,7 @@ public class ContextLogger implements
 
     /** Called when an insight is sent to a renderer. */
     @Override
-    public synchronized void onInsightSentToRenderer(
+    public void onInsightSentToRenderer(
             long flowId, PublishedContextInsight insight, Renderer renderer) {
         Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
         if (flowTimeline == null) return;
@@ -154,7 +152,7 @@ public class ContextLogger implements
 
     /** Called when a workflow stops. */
     @Override
-    public synchronized void onRendererWorkflowFinished(long flowId) {
+    public void onRendererWorkflowFinished(long flowId) {
         Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
         if (flowTimeline == null) return;
 
@@ -165,7 +163,7 @@ public class ContextLogger implements
 
     /** Called when a workflow has an unexpected error. */
     @Override
-    public synchronized void onRendererWorkflowError(long flowId, Throwable t) {
+    public void onRendererWorkflowError(long flowId, Throwable t) {
         Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
         if (flowTimeline == null) return;
 
@@ -176,8 +174,8 @@ public class ContextLogger implements
     }
 
     @Override
-    public synchronized void onAccessChecked(
-            String packageName, UserHandle user, String description, int result) {
+    public void onAccessChecked(String packageName, UserHandle user, String description,
+            int result) {
         final Timeline accessTimeline = new Timeline();
 
         accessTimeline.addStringDetail("%s (Package: %s, User: %s) - %s",
