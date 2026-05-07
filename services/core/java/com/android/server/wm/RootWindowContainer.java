@@ -146,6 +146,7 @@ import com.android.server.LocalServices;
 import com.android.server.am.ActivityManagerService;
 import com.android.server.am.AppTimeTracker;
 import com.android.server.am.UserState;
+import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.policy.PermissionPolicyInternal;
 import com.android.server.policy.WindowManagerPolicy;
@@ -172,6 +173,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     private static final int SET_SCREEN_BRIGHTNESS_OVERRIDE = 1;
     private static final int SET_USER_ACTIVITY_TIMEOUT = 2;
     private static final int MSG_SEND_SLEEP_TRANSITION = 3;
+    private static final int MSG_TOP_FOCUSED_DISPLAY_CHANGED = 4;
     private static final int PINNED_TASK_ABORT_TIMEOUT = 1000;
 
     static final String TAG_TASKS = TAG + POSTFIX_TASKS;
@@ -483,6 +485,9 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             mWmService.mInputManager.setFocusedDisplay(topFocusedDisplayId);
             mWmService.mPolicy.setTopFocusedDisplay(topFocusedDisplayId);
             mWmService.mAccessibilityController.setFocusedDisplay(topFocusedDisplayId);
+            mHandler.removeMessages(MSG_TOP_FOCUSED_DISPLAY_CHANGED);
+            mHandler.obtainMessage(MSG_TOP_FOCUSED_DISPLAY_CHANGED, topFocusedDisplayId, 0)
+                    .sendToTarget();
             ProtoLog.d(WM_DEBUG_FOCUS_LIGHT, "New topFocusedDisplayId=%d", topFocusedDisplayId);
         }
         return changed;
@@ -1009,6 +1014,13 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 case MSG_SEND_SLEEP_TRANSITION:
                     synchronized (mService.mGlobalLock) {
                         sendSleepTransition();
+                    }
+                    break;
+                case MSG_TOP_FOCUSED_DISPLAY_CHANGED:
+                    VirtualDeviceManagerInternal vdm =
+                            mTaskSupervisor.getVirtualDeviceManagerInternal();
+                    if (vdm != null) {
+                        vdm.onTopFocusedDisplayChanged(msg.arg1);
                     }
                     break;
                 default:

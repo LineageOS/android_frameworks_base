@@ -1384,6 +1384,11 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                 mPersistentDeviceIdRemovedListeners.remove(persistentDeviceIdRemovedListener);
             }
         }
+
+        @Override
+        public void onTopFocusedDisplayChanged(int displayId) {
+            mComputerControlSessionProcessor.onTopFocusedDisplayChanged(displayId);
+        }
     }
 
     private static final class PendingTrampolineMap {

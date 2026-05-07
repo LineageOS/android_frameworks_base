@@ -130,6 +130,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -271,6 +272,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             new ComputerControlSession.LifecycleCallback() {
                 @Override
                 public void onActive() {
+                    mHasBecomeTopFocusedSinceLastActive.set(false);
                     handleStateTransition();
                     mPowerSync.setShouldTurnOffWhenInactive(false);
                     mStatsController.onSessionActive();
@@ -292,9 +294,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 // Shared configuration updates when transitioning between non-closed states.
                 private void handleStateTransition() {
                     updateMirrorInteractivity();
-                    synchronized (mInteractiveMirrors) {
-                        mIsAnyMirrorInteractiveInCurrentState = false;
-                    }
                 }
 
                 @Override
@@ -323,8 +322,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @GuardedBy("mInteractiveMirrors")
     @Nullable
     private InteractionHandle mInteractiveMirrorInteractionHandle = null;
-    @GuardedBy("mInteractiveMirrors")
-    private boolean mIsAnyMirrorInteractiveInCurrentState = false;
+
+    // Tracks if the current activity has become top focused since the last active state.
+    // Since we allow the virtual display to steal top-focused state only while blocked, we are
+    // using this as a proxy for user interaction with the session (through any of its mirrors).
+    // Any interaction by the user (touch, keys, IME) with a mirror is expected to
+    // result in the virtual display stealing top-focused state.
+    private final AtomicBoolean mHasBecomeTopFocusedSinceLastActive = new AtomicBoolean(false);
 
     private final Object mInputInteractionLock = new Object();
     @GuardedBy("mInputInteractionLock")
@@ -399,7 +403,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                     WindowManager.DISPLAY_IME_POLICY_FALLBACK_DISPLAY);
                             mWindowManagerInternal.setFallbackDisplayForImeOnDisplay(
                                     mVirtualDisplayId, firstMirror.getHostDisplayId());
-                            mIsAnyMirrorInteractiveInCurrentState = true;
                         } else {
                             // If all mirrors are non-interactive, disable top focus stealing for
                             // the virtual display by clearing the override.
@@ -1218,6 +1221,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
     }
 
+    /** Notifies that the top focused display ID has changed. */
+    public void onTopFocusedDisplayChanged(int displayId) {
+        if (displayId == mVirtualDisplayId) {
+            mHasBecomeTopFocusedSinceLastActive.set(true);
+        }
+    }
+
     @Override
     public void setPreviewIntent(@Nullable PendingIntent previewIntent) {
         if (mRequest.params().getTargetComputerControlVersion()
@@ -1238,13 +1248,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             return;
         }
 
-        synchronized (mInteractiveMirrors) {
-            if (state instanceof LifecycleState.Blocked
-                    && mIsAnyMirrorInteractiveInCurrentState) {
-                Slog.w(TAG, "Screenshot blocked: User has interacted with the session.");
-                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
-                return;
-            }
+        if (state instanceof LifecycleState.Blocked && mHasBecomeTopFocusedSinceLastActive.get()) {
+            Slog.w(TAG, "Screenshot blocked: User has interacted with the session.");
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return;
         }
 
         mPowerSync.ensureDisplayOn(null, (success) -> {

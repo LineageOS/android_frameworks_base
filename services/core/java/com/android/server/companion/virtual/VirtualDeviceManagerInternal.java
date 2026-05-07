@@ -285,4 +285,7 @@ public abstract class VirtualDeviceManagerInternal {
      */
     public abstract boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
             @NonNull String packageName, @UserIdInt int userId, @NonNull String channelId);
+
+    /** Notifies that the top focused display ID has changed. */
+    public abstract void onTopFocusedDisplayChanged(int displayId);
 }
