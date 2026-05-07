@@ -2800,6 +2800,22 @@ package android.app.people {
     field public static final int TYPE_USER_PACKAGE = 7; // 0x7
   }
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Expression implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public java.util.List<android.app.people.Operand> getOperands();
+    method public int getOperator();
+    method public boolean isReduce();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.Expression> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class Expression.Builder {
+    ctor public Expression.Builder(int);
+    method @NonNull public android.app.people.Expression build();
+    method @NonNull public android.app.people.Expression.Builder setOperands(@NonNull java.util.List<android.app.people.Operand>);
+    method @NonNull public android.app.people.Expression.Builder setReduce(boolean);
+  }
+
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Feature implements android.os.Parcelable {
     method @NonNull public static android.app.people.Feature booleanFeature(@NonNull java.util.List<Boolean>);
     method @NonNull public static android.app.people.Feature bytesFeature(@NonNull java.util.List<byte[]>);
@@ -2822,8 +2838,123 @@ package android.app.people {
     field public static final int KIND_STRING = 4; // 0x4
   }
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class FeatureSpec implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public android.app.people.Feature getDefaultValue();
+    method @NonNull public android.app.people.Expression getFormula();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.FeatureSpec> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class FeatureSpec.Builder {
+    ctor public FeatureSpec.Builder(@NonNull android.app.people.Expression);
+    method @NonNull public android.app.people.FeatureSpec build();
+    method @NonNull public android.app.people.FeatureSpec.Builder setDefaultValue(@Nullable android.app.people.Feature);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class HeuristicInferrer implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public java.util.List<android.app.people.Expression> getFilters();
+    method @NonNull public java.util.List<android.app.people.Expression> getScorers();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.HeuristicInferrer> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class HeuristicInferrer.Builder {
+    ctor public HeuristicInferrer.Builder();
+    method @NonNull public android.app.people.HeuristicInferrer.Builder addFilter(@NonNull android.app.people.Expression);
+    method @NonNull public android.app.people.HeuristicInferrer.Builder addScorer(@NonNull android.app.people.Expression);
+    method @NonNull public android.app.people.HeuristicInferrer build();
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Operand implements android.os.Parcelable {
+    method @NonNull public static android.app.people.Operand constant(@NonNull android.app.people.Feature);
+    method public int describeContents();
+    method @NonNull public static android.app.people.Operand expression(@NonNull android.app.people.Expression);
+    method @Nullable public android.app.people.Feature getConstant();
+    method @Nullable public android.app.people.Expression getExpression();
+    method @Nullable public String getKey();
+    method public int getType();
+    method @NonNull public static android.app.people.Operand key(@NonNull String);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.Operand> CREATOR;
+    field public static final int TYPE_CONSTANT = 2; // 0x2
+    field public static final int TYPE_EXPRESSION = 3; // 0x3
+    field public static final int TYPE_KEY = 1; // 0x1
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Operator {
+    field public static final int ABS = 4; // 0x4
+    field public static final int ABSENT = 2; // 0x2
+    field public static final int ALL_IN = 12; // 0xc
+    field public static final int AND = 33; // 0x21
+    field public static final int ANY_IN = 11; // 0xb
+    field public static final int CONCAT = 35; // 0x23
+    field public static final int COUNT = 9; // 0x9
+    field public static final int DIV = 20; // 0x14
+    field public static final int EQ = 13; // 0xd
+    field public static final int FIRST_N = 24; // 0x18
+    field public static final int GE = 18; // 0x12
+    field public static final int GT = 17; // 0x11
+    field public static final int IDENTITY = 0; // 0x0
+    field public static final int LAST_N = 25; // 0x19
+    field public static final int LE = 16; // 0x10
+    field public static final int LOG = 22; // 0x16
+    field public static final int LOGIT = 8; // 0x8
+    field public static final int LT = 15; // 0xf
+    field public static final int MAX = 32; // 0x20
+    field public static final int MEAN = 29; // 0x1d
+    field public static final int MEDIAN = 30; // 0x1e
+    field public static final int MIN = 31; // 0x1f
+    field public static final int NE = 14; // 0xe
+    field public static final int NOT = 3; // 0x3
+    field public static final int OR = 34; // 0x22
+    field public static final int POW = 21; // 0x15
+    field public static final int PRESENT = 1; // 0x1
+    field public static final int PRODUCT = 28; // 0x1c
+    field public static final int REGEX_MATCH = 23; // 0x17
+    field public static final int RELU = 6; // 0x6
+    field public static final int SGN = 5; // 0x5
+    field public static final int SIGMOID = 7; // 0x7
+    field public static final int SORT = 10; // 0xa
+    field public static final int SUB = 19; // 0x13
+    field public static final int SUM = 27; // 0x1b
+    field public static final int TAKE_IF = 26; // 0x1a
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class PeopleInferenceConfig implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public android.app.people.RankingSpec getRankingSpec();
+    method @NonNull public String getSessionId();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.PeopleInferenceConfig> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class PeopleInferenceConfig.Builder {
+    ctor public PeopleInferenceConfig.Builder(@NonNull String);
+    method @NonNull public android.app.people.PeopleInferenceConfig build();
+    method @NonNull public android.app.people.PeopleInferenceConfig.Builder setRankingSpec(@Nullable android.app.people.RankingSpec);
+  }
+
   @RestrictedForEnvironment(environments=android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIME, from=android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) public final class PeopleManager {
     method @RequiresPermission(android.Manifest.permission.READ_PEOPLE_DATA) public boolean isConversation(@NonNull String, @NonNull String);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class RankingSpec implements android.os.Parcelable {
+    ctor public RankingSpec(@NonNull String);
+    method public int describeContents();
+    method @NonNull public java.util.Map<String, android.app.people.FeatureSpec> getFeatures();
+    method @NonNull public java.util.List<android.app.people.HeuristicInferrer> getHeuristicInferrers();
+    method @Nullable public String getPredefinedSpecName();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.RankingSpec> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class RankingSpec.Builder {
+    ctor public RankingSpec.Builder();
+    method @NonNull public android.app.people.RankingSpec.Builder addHeuristicInferrer(@NonNull android.app.people.HeuristicInferrer);
+    method @NonNull public android.app.people.RankingSpec build();
+    method @NonNull public android.app.people.RankingSpec.Builder setFeatures(@NonNull java.util.Map<String, android.app.people.FeatureSpec>);
   }
 
 }
