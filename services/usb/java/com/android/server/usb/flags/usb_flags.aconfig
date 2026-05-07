@@ -71,3 +71,13 @@ flag {
     description: "This flag enables checking DevicePolicyManager for DisallowCamera policy"
     bug: "408983482"
 }
+
+flag {
+    name: "enable_usbauth_async_io"
+    namespace: "usb_desktop"
+    description: "UsbAuthService: Treat all IO as async and handle in dedicated IO channel"
+    bug: "500638055"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
