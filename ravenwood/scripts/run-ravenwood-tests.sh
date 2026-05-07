@@ -64,6 +64,11 @@ EOF
     return
 }
 
+if [[ "$1" == "--help" ]] ; then
+    show_help
+    exit 0
+fi
+
 disable_tf_rolling_log() {
     run export ROLLING_TF_SUBPROCESS_OUTPUT=0
 }
@@ -81,7 +86,7 @@ with_tools_tests=1
 no_experimental_api=0
 target_args=()
 
-while getopts "sx:f:dltbLa:rDRhXcTtwPF:Im:E" opt; do
+while getopts "sx:f:dltbLa:rDRhXcTtwPF:Im:ES" opt; do
 case "$opt" in
 # OPTIONS-START
     s) # Remove slow tests
@@ -128,6 +133,11 @@ case "$opt" in
 
         # When we're running all tests, we usually want to see skipped tests
         # in the result too, so clear this.
+        run export RAVENWOOD_HIDE_DISABLED_TESTS=0
+        ;;
+    S) # Run disabled tests too, but report failed disabled tests as "skip".
+        run export RAVENWOOD_RUN_DISABLED_TESTS=1
+        run export RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP=1
         run export RAVENWOOD_HIDE_DISABLED_TESTS=0
         ;;
     X) # Run only disabled tests

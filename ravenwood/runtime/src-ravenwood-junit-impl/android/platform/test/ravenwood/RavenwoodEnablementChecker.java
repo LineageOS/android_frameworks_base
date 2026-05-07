@@ -32,6 +32,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
 
+import org.junit.Assume;
 import org.junit.AssumptionViolatedException;
 import org.junit.runner.Description;
 import org.junit.runner.manipulation.Filter;
@@ -80,6 +81,28 @@ public abstract class RavenwoodEnablementChecker {
     public static class DisabledOnRavenwoodAssumptionException extends AssumptionViolatedException {
         public DisabledOnRavenwoodAssumptionException(String message) {
             super(message);
+        }
+    }
+
+    /**
+     * AssumptionViolatedException subclass specifically used for "disabled on ravenwood tests".
+     */
+    public static class FailureFromDisabledTestAssumptionException
+            extends AssumptionViolatedException {
+        private final Description mMethodDescription;
+
+        public FailureFromDisabledTestAssumptionException(
+                Description methodDesc, Throwable realFailure) {
+            super("Exception from disabled test " + methodDesc, realFailure);
+
+            Assume.assumeFalse("Real failure must not be AssumptionViolatedException, but is: "
+                    + realFailure, realFailure instanceof AssumptionViolatedException);
+
+            mMethodDescription = methodDesc;
+        }
+
+        public Description getMethodDescription() {
+            return mMethodDescription;
         }
     }
 
@@ -203,6 +226,14 @@ public abstract class RavenwoodEnablementChecker {
     }
 
     private static volatile RavenwoodEnablementCheckerImpl sInstance;
+    private static final RavenwoodEnablementCheckerImpl sStandardChecker =
+            new RavenwoodEnablementCheckerImpl(
+                    RunMode.Normal,
+                    getPolicyFiles(),
+                    null, // filter regex
+                    false, // skip large tests
+                    false // dump only
+            );
 
     /**
      * @return the singleton instance.
@@ -212,6 +243,15 @@ public abstract class RavenwoodEnablementChecker {
             setDefaultInstance();
         }
         return sInstance;
+    }
+
+    /**
+     * @return the "standard" checker, which is what we'd use by default with no
+     * environmental variable overrides, which uses {@link RunMode#Normal},
+     * disablement annotations, and the disablement policy file.
+     */
+    public static RavenwoodEnablementChecker getStandardChecker() {
+        return sStandardChecker;
     }
 
     /**
