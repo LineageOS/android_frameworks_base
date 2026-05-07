@@ -1101,11 +1101,11 @@ class PermissionService(private val service: AccessCheckingService) :
             return
         }
 
-        if (oldFlags.hasBits(PermissionFlags.SYSTEM_FIXED)) {
+        if (!isGranted && oldFlags.hasBits(PermissionFlags.SYSTEM_FIXED)) {
             if (reportError) {
                 Slog.e(
                     LOG_TAG,
-                    "$methodName: Cannot change system fixed permission $permissionName" +
+                    "$methodName: Cannot revoke system fixed permission $permissionName" +
                         " for package $packageName",
                 )
             }
