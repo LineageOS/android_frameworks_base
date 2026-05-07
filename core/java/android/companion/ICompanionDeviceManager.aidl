@@ -38,12 +38,15 @@ import android.os.PersistableBundle;
 import android.companion.DeviceId;
 
 
+import android.os.Bundle;
+
 /**
  * Interface for communication with the core companion device manager service.
  *
  * @hide
  */
 interface ICompanionDeviceManager {
+
     void associate(in AssociationRequest request, in IAssociationRequestCallback callback,
         in String callingPackage, int userId);
 
@@ -204,4 +207,8 @@ interface ICompanionDeviceManager {
 
     @EnforcePermission("MANAGE_COMPANION_DEVICES")
     boolean isDevicePresent(in int associationId);
+
+    byte[] encryptPayload(in byte[] payload, in DeviceId device);
+
+    Bundle decryptPayload(in byte[] payload);
 }
