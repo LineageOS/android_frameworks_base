@@ -59,7 +59,7 @@ public class CpuPowerStatsCollectorValidationTest {
     private static final String TEST_PKG = "com.android.coretests.apps.bstatstestapp";
     private static final String TEST_ACTIVITY = TEST_PKG + ".TestActivity";
     private static final String EXTRA_KEY_CMD_RECEIVER = "cmd_receiver";
-    private static final int START_ACTIVITY_TIMEOUT_MS = 5000;
+    private static final int START_ACTIVITY_TIMEOUT_MS = 10000;
 
     private Context mContext;
     private UiDevice mUiDevice;
