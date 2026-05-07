@@ -619,8 +619,13 @@ public class InputMethodService extends AbstractInputMethodService {
 
     IBinder mToken;
 
+    /**
+     * A binding to a client containing a fallback {@link InputConnection}. Refer to {@link
+     * #mStartedInputConnection} for the {@link InputConnection} which can be used to interact with
+     * a client editor.
+     */
+    @Nullable
     InputBinding mInputBinding;
-    InputConnection mInputConnection;
 
     /**
      * Whether input is started, i.e. {@link #mStartedInputConnection} and {@link #mInputEditorInfo}
@@ -819,9 +824,7 @@ public class InputMethodService extends AbstractInputMethodService {
         public void bindInput(InputBinding binding) {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "IMS.bindInput");
             mInputBinding = binding;
-            mInputConnection = binding.getConnection();
-            if (DEBUG) Log.v(TAG, "bindInput(): binding=" + binding
-                    + " ic=" + mInputConnection);
+            if (DEBUG) Log.v(TAG, "bindInput(): binding=" + mInputBinding);
             reportFullscreenMode();
             initialize();
             onBindInput();
@@ -837,12 +840,10 @@ public class InputMethodService extends AbstractInputMethodService {
         @MainThread
         @Override
         public void unbindInput() {
-            if (DEBUG) Log.v(TAG, "unbindInput(): binding=" + mInputBinding
-                    + " ic=" + mInputConnection);
+            if (DEBUG) Log.v(TAG, "unbindInput(): binding=" + mInputBinding);
             // Unbind input is per process per display.
             onUnbindInput();
             mInputBinding = null;
-            mInputConnection = null;
 
             if (mInkWindow != null) {
                 finishStylusHandwriting();
@@ -2135,7 +2136,13 @@ public class InputMethodService extends AbstractInputMethodService {
         if (ic != null) {
             return ic;
         }
-        return mInputConnection;
+
+        InputBinding ib = mInputBinding;
+        if (ib != null) {
+            return ib.getConnection();
+        }
+
+        return null;
     }
 
     /**
@@ -4601,7 +4608,6 @@ public class InputMethodService extends AbstractInputMethodService {
         p.println("  Configuration=" + getResources().getConfiguration());
         p.println("  mToken=" + mToken);
         p.println("  mInputBinding=" + mInputBinding);
-        p.println("  mInputConnection=" + mInputConnection);
         p.println("  mStartedInputConnection=" + mStartedInputConnection);
         p.println("  mInputStarted=" + mInputStarted
                 + " mInputViewStarted=" + mInputViewStarted
