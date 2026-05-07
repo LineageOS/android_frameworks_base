@@ -16,6 +16,8 @@
 
 package android.view.animation;
 
+import static android.view.flags.Flags.noMoreResync;
+
 import android.annotation.AnimRes;
 import android.annotation.InterpolatorRes;
 import android.annotation.TestApi;
@@ -26,9 +28,14 @@ import android.content.res.Resources.NotFoundException;
 import android.content.res.Resources.Theme;
 import android.content.res.XmlResourceParser;
 import android.os.SystemClock;
+import android.os.Trace;
 import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodReplace;
 import android.util.AttributeSet;
+import android.util.TimeUtils;
 import android.util.Xml;
 import android.view.InflateException;
 
@@ -36,6 +43,8 @@ import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Defines common utilities for working with animations.
@@ -63,6 +72,13 @@ public class AnimationUtils {
         @Override
         protected AnimationState initialValue() {
             return new AnimationState();
+        }
+    };
+
+    private static ThreadLocal<AnimationTime> sAnimationTime = new ThreadLocal<AnimationTime>() {
+        @Override
+        protected AnimationTime initialValue() {
+            return new AnimationTime();
         }
     };
 
@@ -95,10 +111,14 @@ public class AnimationUtils {
      */
     @TestApi
     @RavenwoodIgnore
-    public static void lockAnimationClock(long vsyncMillis) {
+    public static void lockAnimationClock(long vsyncNanos, long frameIntervalNanos) {
         AnimationState state = sAnimationState.get();
         state.animationClockLocked = true;
-        state.currentVsyncTimeMillis = vsyncMillis;
+        state.currentVsyncTimeMillis = vsyncNanos / TimeUtils.NANOS_PER_MS;
+
+        if (noMoreResync()) {
+            sAnimationTime.get().tick(vsyncNanos, frameIntervalNanos);
+        }
     }
 
     /**
@@ -111,6 +131,27 @@ public class AnimationUtils {
     @RavenwoodIgnore
     public static void unlockAnimationClock() {
         sAnimationState.get().animationClockLocked = false;
+
+        if (noMoreResync()) {
+            sAnimationTime.get().onCallbacksCompleted();
+        }
+
+    }
+
+    /**
+     * Gives direct access to the UI thread's animation time thread local. If using this API, be
+     * sure to follow the threading contract as highlighted in {@link AnimationTime AnimationTime's}
+     * methods.
+     *
+     * @hide
+     */
+    @RavenwoodReplace
+    public static AnimationTime getAnimationTime() {
+        return sAnimationTime.get();
+    }
+
+    private static AnimationTime getAnimationTime$ravenwood() {
+        return new AnimationTime();
     }
 
     /**
@@ -124,6 +165,10 @@ public class AnimationUtils {
      * @see android.os.SystemClock
      */
     public static long currentAnimationTimeMillis() {
+        if (noMoreResync()) {
+            return sAnimationTime.get().getCurrent();
+        }
+
         AnimationState state = sAnimationState.get();
         if (state.animationClockLocked) {
             // It's important that time never rewinds
@@ -424,5 +469,245 @@ public class AnimationUtils {
             }
         }
         return interpolator;
+    }
+
+    /**
+     * @hide
+     */
+    @RavenwoodKeepPartialClass(comment = "Keeping just enough for Choreographer to work")
+    public static class AnimationTime {
+        // Resync triggering threshold for a single frame, as a multiplier of the frame interval.
+        private static final int EXTRA_SEVERE_JANK_FRAMES = 6;
+        // Resync triggering threshold for recent frames, as a multiplier of the frame interval.
+        private static final long MAX_RECENT_JANK_FRAMES = 10;
+
+        // Accessed only from Choreographer thread, or while holding Choreographer's mLock.
+        private long mLastVsyncNanos;
+        private long mLastFrameIntervalNanos;
+        private long mVsyncTimeOfAnimationStart;
+        private long mAnimationTime;
+        private boolean mAnimating;
+        private boolean mInCallbacks;
+        private JankHistory mJankHistory = new JankHistory();
+
+        // Accessed from any thread.
+        private AtomicBoolean mVsyncScheduled = new AtomicBoolean(false);
+
+        @RavenwoodKeep
+        public AnimationTime() {
+        }
+
+        /**
+         * Ticks the animation time forward for the given VSYNC.
+         *
+         * This should only be called from the Choreographer thread, or while holding the
+         * Choreographer's mLock lock.
+         *
+         * @return the amount of resync applied in nanoseconds
+         */
+        @RavenwoodIgnore
+        public long tick(long vsyncNanos, long frameIntervalNanos) {
+            long resync = 0;
+            if (mAnimating) {
+                long actualInterval = vsyncNanos - mLastVsyncNanos;
+                long intervalDelta = Math.abs(actualInterval - mLastFrameIntervalNanos);
+                long jankThreshold = mLastFrameIntervalNanos / 2;
+                if (actualInterval > EXTRA_SEVERE_JANK_FRAMES * mLastFrameIntervalNanos) {
+                    // Extra severe jank. Might as well resync.
+                    mJankHistory.push(0, jankThreshold);
+                    mAnimationTime += actualInterval;
+                    resync = intervalDelta;
+                    if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                        Trace.instant(Trace.TRACE_TAG_VIEW, "Severe jank, resyncing "
+                                + (intervalDelta / TimeUtils.NANOS_PER_MS) + "ms");
+                    }
+                } else if (mJankHistory.push(
+                        Math.abs(actualInterval - mLastFrameIntervalNanos), jankThreshold)) {
+                    // Last frew frames were janky, resync.
+                    mAnimationTime += actualInterval;
+                    resync = intervalDelta;
+                    if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                        Trace.instant(Trace.TRACE_TAG_VIEW, "Too much recent jank, resyncing "
+                                + (intervalDelta / TimeUtils.NANOS_PER_MS) + "ms");
+                    }
+                } else if (intervalDelta > jankThreshold
+                        && mJankHistory.getTotalJankOverWindow()
+                        > MAX_RECENT_JANK_FRAMES * mLastFrameIntervalNanos) {
+                    // To much recent jank, resync.
+                    mJankHistory.resetMostRecent();
+                    mAnimationTime += actualInterval;
+                    resync = intervalDelta;
+                    if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                        Trace.instant(Trace.TRACE_TAG_VIEW, "Too much overall jank, resyncing "
+                                + (intervalDelta / TimeUtils.NANOS_PER_MS) + "ms");
+                    }
+                } else {
+                    mAnimationTime += mLastFrameIntervalNanos;
+                }
+            } else {
+                mAnimationTime = 0;
+                mVsyncTimeOfAnimationStart = vsyncNanos;
+            }
+
+            mLastVsyncNanos = vsyncNanos;
+            mLastFrameIntervalNanos = frameIntervalNanos;
+            mVsyncScheduled.set(false);
+            mInCallbacks = true;
+
+            if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                String thread = Thread.currentThread().getName();
+                long offset = vsyncNanos - mVsyncTimeOfAnimationStart - mAnimationTime;
+                Trace.traceCounter(Trace.TRACE_TAG_VIEW, thread + "#animTimeDelta",
+                        (int) (offset / TimeUtils.NANOS_PER_MS));
+                Trace.traceCounter(Trace.TRACE_TAG_VIEW, thread + "#totalJankWindow",
+                        (int) (mJankHistory.getTotalJankOverWindow() / TimeUtils.NANOS_PER_MS));
+            }
+            return resync;
+        }
+
+        /**
+         * Notifies that all VSYNC callbacks have been completed. Used for animation state
+         * bookkeeping.
+         *
+         * This should only be called from the Choreographer thread, or while holding the
+         * Choreographer's mLock lock.
+         */
+        @RavenwoodIgnore
+        public void onCallbacksCompleted() {
+            mInCallbacks = false;
+            if (mAnimating != mVsyncScheduled.get()) {
+                mAnimating = !mAnimating;
+                mJankHistory.clear();
+
+                if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                    Trace.traceCounter(Trace.TRACE_TAG_VIEW,
+                            Thread.currentThread().getName() + "#animating", mAnimating ? 1 : 0);
+                }
+            }
+        }
+
+        /**
+         * Notifies that a callback for the next VSYNC has been scheduled. Used for animation state
+         * bookkeeping.
+         *
+         * Can be called from any thread.
+         */
+        @RavenwoodIgnore
+        public void onVsyncScheduled() {
+            mVsyncScheduled.set(true);
+        }
+
+
+        /**
+         * {@link AnimationUtils#currentAnimationTimeMillis}.
+         *
+         * This should only be called from the Choreographer thread, or while holding the
+         * Choreographer's mLock lock.
+         */
+        public long getCurrent() {
+            return getCurrentNanos() / TimeUtils.NANOS_PER_MS;
+        }
+
+        /**
+         * {@link AnimationUtils#currentAnimationTimeMillis}, but in nanos.
+         *
+         * This should only be called from the Choreographer thread, or while holding the
+         * Choreographer's mLock lock.
+         */
+        public long getCurrentNanos() {
+            if (mLastVsyncNanos == 0) {
+                // We have never been initialized from Choreographer. Either we're being called from
+                // a non-ui thread, or this is during startup. Fallback to the uptime nanos.
+                Trace.instant(Trace.TRACE_TAG_VIEW,
+                        "AnimationUtils#currentAnimationTimeMillis using uptimeNanos");
+                return SystemClock.uptimeNanos();
+            }
+
+            long current = mVsyncTimeOfAnimationStart + mAnimationTime;
+            if (!mInCallbacks && !mAnimating) {
+                long aboutOneFrameAgo = SystemClock.uptimeNanos() - mLastFrameIntervalNanos;
+                if (current < aboutOneFrameAgo) {
+                    Trace.instant(Trace.TRACE_TAG_VIEW,
+                            "AnimationUtils#currentAnimationTimeMillis using aboutOneFrameAgo");
+                    current = aboutOneFrameAgo;
+                }
+            }
+
+            return current;
+        }
+
+        /**
+         * VSYNC timestamp of last animation time tick.
+         *
+         * This should only be called from the Choreographer thread, or while holding the
+         * Choreographer's mLock lock.
+         */
+        public long getLastVsyncNanos() {
+            return mLastVsyncNanos;
+        }
+
+        /**
+         * Gets the time in nanos since the last animation start, in the animation time domain.
+         *
+         * This should only be called from the Choreographer thread, or while holding the
+         * Choreographer's mLock lock.
+         */
+        public long elapsedSinceAnimationStart() {
+            return mAnimationTime;
+        }
+
+        /**
+         * @hide
+         */
+        @RavenwoodKeepWholeClass
+        public static class JankHistory {
+            private static final int SIZE = 16;
+
+            private final long[] mHistory = new long[SIZE];
+            private long mTotalJank = 0;
+            private int mLast = 0;
+
+            /**
+             * Clear the jank history.
+             */
+            public void clear() {
+                Arrays.fill(mHistory, 0);
+                mTotalJank = 0;
+            }
+
+            /**
+             * Push a new jank value onto the history.
+             */
+            public boolean push(long jank, long jankThreshold) {
+                mLast = (mLast + 1) % SIZE;
+                // This and past 2 frames were janky, do a resync.
+                if (jank > jankThreshold
+                        && mHistory[(mLast + SIZE - 1) % SIZE] > jankThreshold
+                        && mHistory[(mLast + SIZE - 2) % SIZE] > jankThreshold) {
+                    mTotalJank -= mHistory[mLast];
+                    mHistory[mLast] = 0;
+                    return true;
+                }
+
+                mTotalJank += jank - mHistory[mLast];
+                mHistory[mLast] = jank;
+                return false;
+            }
+
+            /**
+             * Reset the most recent jank to 0, call if after a previous push, the jank was "fixed".
+             */
+            public void resetMostRecent() {
+                mTotalJank -= mHistory[mLast];
+                mHistory[mLast] = 0;
+            }
+
+            /**
+             * Get the total jank accumulated over the last 16 frames.
+             */
+            public long getTotalJankOverWindow() {
+                return mTotalJank;
+            }
+        }
     }
 }
