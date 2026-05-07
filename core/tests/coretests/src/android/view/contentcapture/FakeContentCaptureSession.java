@@ -181,4 +181,22 @@ public class FakeContentCaptureSession extends ContentCaptureSession {
     protected void updateContentCaptureContext(@Nullable ContentCaptureContext context) {
         throw new UnsupportedOperationException("should not have been called");
     }
+
+    @Override
+    public void internalAddOnNodesCommitListener(@NonNull Runnable listener) {}
+
+    @Override
+    public void internalRemoveOnNodesCommitListener(@NonNull Runnable listener) {}
+
+    @Override
+    public void internalScheduleNodesCommit() {}
+
+    @Override
+    public void notifyNodeAppearedOrChanged(@NonNull AutofillId id,
+            @Nullable ContentCaptureNodeProperties properties) {}
+
+
+
+    @Override
+    public void notifyNodeDisappeared(@NonNull AutofillId id) {}
 }

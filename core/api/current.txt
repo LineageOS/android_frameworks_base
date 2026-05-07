@@ -59189,6 +59189,23 @@ package android.view.contentcapture {
     field public static final int DATA_SHARE_ERROR_UNKNOWN = 1; // 0x1
   }
 
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public class ContentCaptureNodeProperties {
+    ctor public ContentCaptureNodeProperties();
+    method public void clear();
+    method public void getBounds(@NonNull android.graphics.Rect);
+    method @Nullable public CharSequence getContentDescription();
+    method @Nullable public android.view.autofill.AutofillId getParentId();
+    method @Nullable public CharSequence getText();
+    method public boolean hasBounds();
+    method public boolean hasContentDescription();
+    method public boolean hasParentId();
+    method public boolean hasText();
+    method public void setBounds(int, int, int, int);
+    method public void setContentDescription(@Nullable CharSequence);
+    method public void setParentId(@Nullable android.view.autofill.AutofillId);
+    method public void setText(@Nullable CharSequence);
+  }
+
   public abstract class ContentCaptureSession implements AutoCloseable {
     method public void close();
     method @NonNull public final android.view.contentcapture.ContentCaptureSession createContentCaptureSession(@NonNull android.view.contentcapture.ContentCaptureContext);
@@ -59201,6 +59218,8 @@ package android.view.contentcapture {
     method @NonNull public final android.view.ViewStructure newViewStructure(@NonNull android.view.View);
     method @NonNull public final android.view.ViewStructure newVirtualViewStructure(@NonNull android.view.autofill.AutofillId, long);
     method @FlaggedApi("android.view.contentcapture.flags.content_interaction_api_enabled") public void notifyContentInteractionEvent(@NonNull android.view.autofill.AutofillId);
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") @UiThread public abstract void notifyNodeAppearedOrChanged(@NonNull android.view.autofill.AutofillId, @Nullable android.view.contentcapture.ContentCaptureNodeProperties);
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") @UiThread public abstract void notifyNodeDisappeared(@NonNull android.view.autofill.AutofillId);
     method public final void notifySessionPaused();
     method public final void notifySessionResumed();
     method public final void notifyViewAppeared(@NonNull android.view.ViewStructure);

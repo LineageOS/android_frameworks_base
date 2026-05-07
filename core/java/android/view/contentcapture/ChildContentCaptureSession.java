@@ -35,14 +35,14 @@ import java.util.ArrayList;
  * {@link MainContentCaptureSession}).
  */
 @Hide
-@VisibleForTesting
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class ChildContentCaptureSession extends ContentCaptureSession {
 
     @NonNull
     private final ContentCaptureSession mParent;
 
     @Hide
-    @VisibleForTesting
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PROTECTED)
     public ChildContentCaptureSession(@NonNull ContentCaptureSession parent,
             @NonNull ContentCaptureContext clientContext) {
         super(clientContext);
@@ -109,6 +109,16 @@ public final class ChildContentCaptureSession extends ContentCaptureSession {
     protected void internalNotifyContextUpdated(int sessionId,
             @Nullable ContentCaptureContext context) {
         getMainCaptureSession().internalNotifyContextUpdated(sessionId, context);
+    }
+
+    @Override
+    public void internalAddOnNodesCommitListener(@NonNull Runnable listener) {
+        getMainCaptureSession().internalAddOnNodesCommitListener(listener);
+    }
+
+    @Override
+    public void internalRemoveOnNodesCommitListener(@NonNull Runnable listener) {
+        getMainCaptureSession().internalRemoveOnNodesCommitListener(listener);
     }
 
     @Override
@@ -185,5 +195,22 @@ public final class ChildContentCaptureSession extends ContentCaptureSession {
     @ContentCaptureVersion
     public int getContentCaptureVersion() {
         return getMainCaptureSession().getContentCaptureVersion();
+    }
+
+    @Override
+    public void internalScheduleNodesCommit() {
+        getMainCaptureSession().internalScheduleNodesCommit();
+    }
+
+    @Override
+    public void notifyNodeAppearedOrChanged(@NonNull AutofillId id,
+            @Nullable ContentCaptureNodeProperties properties) {
+        getMainCaptureSession().notifyNodeAppearedOrChanged(id, properties);
+    }
+
+
+    @Override
+    public void notifyNodeDisappeared(@NonNull AutofillId id) {
+        getMainCaptureSession().notifyNodeDisappeared(id);
     }
 }

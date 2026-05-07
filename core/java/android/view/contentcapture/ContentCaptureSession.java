@@ -29,6 +29,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UiThread;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
@@ -305,6 +306,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         mClientContext = Objects.requireNonNull(initialContext);
     }
 
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @Hide
     @NonNull
     protected abstract ContentCaptureSession getMainCaptureSession();
@@ -478,9 +480,9 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      *
      * <p>Note; This function belongs to Content Capture Version 1.</p>
      *
-     * @see #getContentCaptureVersion()
-     *
      * @param id id of the node that has been removed.
+     *
+     * @see #getContentCaptureVersion()
      */
     public final void notifyViewDisappeared(@NonNull AutofillId id) {
         Objects.requireNonNull(id);
@@ -499,11 +501,11 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      *
      * <p>Note; This function belongs to Content Capture Version 1.</p>
      *
-     * @see #getContentCaptureVersion()
-     *
      * @param appearedNodes nodes that have appeared. Each element represents a view node that has
      * been added to the view structure. The order of the elements is important, which should be
      * preserved as the attached order of when the node is attached to the virtual view hierarchy.
+     *
+     * @see #getContentCaptureVersion()
      */
     public final void notifyViewsAppeared(@NonNull List<ViewStructure> appearedNodes) {
         Preconditions.checkCollectionElementsNotNull(appearedNodes, "appearedNodes");
@@ -535,14 +537,14 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      *
      * <p>Note; This function belongs to Content Capture Version 1.</p>
      *
-     * @see #getContentCaptureVersion()
-     *
      * @param hostId id of the non-virtual view hosting the virtual view hierarchy (it can be
      * obtained by calling {@link ViewStructure#getAutofillId()}).
      * @param virtualIds ids of the virtual children.
      *
      * @throws IllegalArgumentException if the {@code hostId} is an autofill id for a virtual view.
      * @throws IllegalArgumentException if {@code virtualIds} is empty
+     *
+     * @see #getContentCaptureVersion()
      */
     public final void notifyViewsDisappeared(@NonNull AutofillId hostId,
             @NonNull long[] virtualIds) {
@@ -570,6 +572,8 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      *
      * @param id of the node.
      * @param text new text.
+     *
+     * @see #getContentCaptureVersion()
      */
     public final void notifyViewTextChanged(@NonNull AutofillId id, @Nullable CharSequence text) {
         Objects.requireNonNull(id);
@@ -724,6 +728,13 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      *     <li>{@link #newVirtualViewStructure(AutofillId, long)}</li>
      * </ul>
      *
+     * <p> A list of functions that belong explicitly to Content Capture Version 2: </p>
+     *
+     * <ul>
+     *     <li>{@link #notifyNodeAppearedOrChanged(AutofillId, ContentCaptureNodeProperties)}</li>
+     *     <li>{@link #notifyNodeDisappeared(AutofillId)}</li>
+     * </ul>
+     *
      * <p> The returned version is decided by a System Intelligence Service that coordinates this
      * ContentCaptureSession. </p>
      *
@@ -743,6 +754,116 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     public boolean isContentCaptureVersion1() {
         return getContentCaptureVersion() == VERSION_1;
     }
+
+    /**
+     * Registers a listener to run just before the node tree is finalized and sent to a
+     * System Intelligence Service. It is a good time to finalize the Node properties like bounds or
+     * the current text. All event debouncing logic is disabled while the {@code listener} is
+     * executing. Any events that are reported during this time won't reschedule the upcoming frame
+     * commit.
+     *
+     * @param listener The callback to trigger
+     */
+    @Hide
+    public abstract void internalAddOnNodesCommitListener(@NonNull Runnable listener);
+
+    /**
+     * Removes a previously registered listener.
+     *
+     * @param listener to remove
+     */
+    @Hide
+    public abstract void internalRemoveOnNodesCommitListener(@NonNull Runnable listener);
+
+    /**
+     * Schedules a commit of the current frame of content capture events.
+     *
+     * <p>This method serves two different purposes:</p>
+     * <ul>
+     *     <li>1. After any Content Capture 2 event, it schedules a callback on Choreographer
+     *         to run in {@code CALLBACK_COMMIT} phase to finalize the Content Capture Frame.
+     *         Therefore, this function is called after every Content Capture 2 event.</li>
+     *     <li>2. Views can use this as a faux event. Instead of actually reporting an event that
+     *         would add extra work in UI thread during View tree updates, calling this function
+     *         directly signals to this {@link ContentCaptureSession} that a frame commit should
+     *         run. This commit will trigger all callback that were registered through
+     *         {@link #internalAddOnNodesCommitListener(Runnable)}.</li>
+     * </ul>
+     */
+    @Hide
+    public abstract void internalScheduleNodesCommit();
+
+    /**
+     * Creates a new node or updates an existing one according to the changes in properties.
+     *
+     * <p>This is the primary method to construct and report the UI hierarchy in Content Capture
+     * Version 2. It unifies the reporting of both standard {@link android.view.View Views} and
+     * virtual views (e.g., inside a Webview) into a single, cohesive API. Call this method when
+     * a node is attached, laid out, and ready to be drawn in the active UI hierarchy, or when
+     * its properties (like text or bounds) change.</p>
+     *
+     * <p>For standard views, the {@code id} can be obtained via {@link View#getAutofillId()}.
+     * For virtual views, the {@code id} must be created using
+     * {@link #newAutofillId(AutofillId, long)}.</p>
+     *
+     * <p>To minimize memory allocations, applications should reuse a single
+     * {@link ContentCaptureNodeProperties} instance, calling
+     * {@link ContentCaptureNodeProperties#clear()} before populating it for a new node.</p>
+     *
+     * <p>If the node already exists, only the properties explicitly set in the
+     * {@link ContentCaptureNodeProperties} payload will be updated. The parent-child relationship
+     * is modified based on the parent ID configuration:
+     * <ul>
+     *     <li><b>Setting parent ID to {@code null}:</b> Guarantees that this node is treated
+     *         as a root node with no parent.</li>
+     *     <li><b>Not setting parent ID at all:</b> Leaves the existing parent unchanged. If the
+     *         node is appearing for the first time, it defaults to a root node.</li>
+     * </ul>
+     * </p>
+     *
+     * <p>Note: This function belongs to Content Capture Version 2.</p>
+     *
+     * @param id         The {@link AutofillId} of the node.
+     * @param properties The {@link ContentCaptureNodeProperties} holding the attributes for this
+     *                   node.
+     *
+     * @see #getContentCaptureVersion()
+     * @see ContentCaptureNodeProperties
+     * @see #notifyNodeDisappeared(AutofillId)
+     */
+    @UiThread
+    @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
+    public abstract void notifyNodeAppearedOrChanged(@NonNull AutofillId id,
+            @Nullable ContentCaptureNodeProperties properties);
+
+    /**
+     * Removes a node from the active content capture hierarchy.
+     *
+     * <p>This is the primary method to report the removal of UI components in Content Capture
+     * Version 2. It applies to both standard {@link android.view.View Views} and virtual views,
+     * signaling that the node is no longer part of the visible hierarchy.</p>
+     *
+     * <p>When a node is deleted:
+     * <ul>
+     *     <li>Its internal resources (such as text and content description allocations) are
+     *         freed.</li>
+     *     <li>Its children are <b>orphaned</b> and promoted to root nodes (their parent pointer is
+     *         cleared). If you want to remove an entire subtree, you must recursively call this
+     *         method for all descendant nodes in the subtree. Re-adding this node will not
+     *         automatically relink previous children.</li>
+     * </ul>
+     * </p>
+     *
+     * <p>Note; This function belongs to Content Capture Version 2.</p>
+     *
+     * @param id The {@link AutofillId} of the node to delete.
+     *
+     * @see #getContentCaptureVersion()
+     * @see #notifyNodeAppearedOrChanged(AutofillId, ContentCaptureNodeProperties)
+     */
+    @UiThread
+    @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
+    public abstract void notifyNodeDisappeared(@NonNull AutofillId id);
 
     @Hide
     public abstract void notifyWindowBoundsChanged(int sessionId, @NonNull Rect bounds);
@@ -839,6 +960,8 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      * @param virtualId id of the virtual child, relative to the parent.
      *
      * @return a new {@link ViewStructure} that can be used for Content Capture purposes.
+     *
+     * @see #getContentCaptureVersion()
      */
     @NonNull
     public final ViewStructure newVirtualViewStructure(@NonNull AutofillId parentId,

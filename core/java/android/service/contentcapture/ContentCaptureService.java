@@ -65,6 +65,7 @@ import com.android.internal.os.IResultReceiver;
 import com.android.internal.util.FrameworkStatsLog;
 
 import java.io.FileDescriptor;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
@@ -260,12 +261,28 @@ public abstract class ContentCaptureService extends Service {
     private final IContentCaptureDirectManager mContentCaptureClientInterface =
             new IContentCaptureDirectManager.Stub() {
 
-        @Override
-        public void sendEvents(@SuppressWarnings("rawtypes") ParceledListSlice events, int reason,
-                ContentCaptureOptions options) {
-            mHandler.sendMessage(obtainMessage(ContentCaptureService::handleSendEvents,
-                    ContentCaptureService.this, Binder.getCallingUid(), events, reason, options));
-        }
+                @Override
+                public void sendEvents(@SuppressWarnings("rawtypes") ParceledListSlice events,
+                        int reason, ContentCaptureOptions options) {
+                    mHandler.sendMessage(obtainMessage(ContentCaptureService::handleSendEvents,
+                            ContentCaptureService.this, Binder.getCallingUid(), events, reason,
+                            options));
+                }
+
+                @Override
+                public void onContentCaptureFrameCommit(String contextName, int sessionId) {
+                    // TODO
+                }
+
+                @Override
+                public void sendSharedMemory(ParcelFileDescriptor fd, int size, int sessionId) {
+                    // TODO
+                    try {
+                        fd.close();
+                    } catch (IOException e) {
+                        Log.w(TAG, "Error closing ParcelFileDescriptor", e);
+                    }
+                }
     };
 
     /**

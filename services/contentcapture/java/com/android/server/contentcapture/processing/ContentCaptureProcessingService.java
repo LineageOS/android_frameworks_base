@@ -27,6 +27,7 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.RemoteException;
 import android.service.contentcapture.ActivityEvent;
@@ -35,6 +36,7 @@ import android.service.contentcapture.IContentCaptureServiceCallback;
 import android.service.contentcapture.IDataShareCallback;
 import android.service.contentcapture.SnapshotData;
 import android.service.personalcontext.hint.ContextHint;
+import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.view.contentcapture.ContentCaptureContext;
@@ -53,6 +55,7 @@ import com.android.server.contentcapture.ContentCaptureProcessingRuleSet;
 import com.android.server.contentcapture.processing.ephemeral_memory.EphemeralMemoryModule;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -88,6 +91,22 @@ public final class ContentCaptureProcessingService {
                     }
                     final int callingUid = Binder.getCallingUid();
                     mHandler.post(() -> processEvents(events, callingUid));
+                }
+
+                @RequiresNoPermission
+                @Override
+                public void sendSharedMemory(ParcelFileDescriptor fd, int size, int sessionId) {
+                    try {
+                        fd.close();
+                    } catch (IOException e) {
+                        Log.w(TAG, "Error closing ParcelFileDescriptor", e);
+                    }
+                }
+
+                @RequiresNoPermission
+                @Override
+                public void onContentCaptureFrameCommit(String contextName, int sessionId) {
+                    // No-op for processing service
                 }
             };
     private final ContentCaptureConfigurationFetcher mConfigurationFetcher;
