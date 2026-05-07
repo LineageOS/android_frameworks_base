@@ -101,6 +101,7 @@ import com.android.server.infra.AbstractMasterSystemService;
 import com.android.server.infra.FrameworkResourcesServiceNameResolver;
 import com.android.server.infra.SecureSettingsServiceNameResolver;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.File;
 import java.io.FileDescriptor;
@@ -200,6 +201,7 @@ public final class AutofillManagerService
 
     private final LocalService mLocalService = new LocalService();
     private final ActivityManagerInternal mAm;
+    private final ActivityTaskManagerInternal mTm;
     private final UserManagerInternal mUm;
 
     private final BroadcastReceiver mBroadcastReceiver = new BroadcastReceiver() {
@@ -280,6 +282,9 @@ public final class AutofillManagerService
     @GuardedBy("mFlagLock")
     private boolean mIsFillFieldsFromCurrentSessionOnly;
 
+    @GuardedBy("mLock")
+    private final SparseBooleanArray mRestrictedDisplayIds = new SparseBooleanArray();
+
     // Default flag values for Autofill PCC
 
     private static final String DEFAULT_PCC_FEATURE_PROVIDER_HINTS = "";
@@ -293,6 +298,7 @@ public final class AutofillManagerService
                 UserManager.DISALLOW_AUTOFILL, PACKAGE_UPDATE_POLICY_REFRESH_EAGER);
         mUi = new AutoFillUI(ActivityThread.currentActivityThread().getSystemUiContext());
         mAm = LocalServices.getService(ActivityManagerInternal.class);
+        mTm = LocalServices.getService(ActivityTaskManagerInternal.class);
         mUm = LocalServices.getService(UserManagerInternal.class);
 
         DeviceConfig.addOnPropertiesChangedListener(DeviceConfig.NAMESPACE_AUTOFILL,
@@ -1250,6 +1256,18 @@ public final class AutofillManagerService
         return compatPackages;
     }
 
+    @VisibleForTesting
+    boolean isDisplayRestrictedForAutofill(int displayId) {
+        synchronized (mLock) {
+            return mRestrictedDisplayIds.get(displayId, false);
+        }
+    }
+
+    @VisibleForTesting
+    AutofillManagerInternal getLocalService() {
+        return mLocalService;
+    }
+
     /**
      * Gets the maximum number of partitions / fill requests.
      */
@@ -1315,6 +1333,20 @@ public final class AutofillManagerService
                 }
             }
             return false;
+        }
+
+        @Override
+        public void onDisplayRestrictionChanged(int displayId, boolean isRestricted) {
+            synchronized (mLock) {
+                if (isRestricted) {
+                    mRestrictedDisplayIds.put(displayId, true);
+                    visitServicesLocked(service ->
+                            service.terminateSessionsOnDisplayLocked(displayId)
+                    );
+                } else {
+                    mRestrictedDisplayIds.delete(displayId);
+                }
+            }
         }
 
         private void injectDisableAppInfo(@NonNull AutofillOptions options, int userId,
@@ -1853,6 +1885,20 @@ public final class AutofillManagerService
                 getContext().getPackageManager().getPackageInfoAsUser(packageName, 0, userId);
             } catch (PackageManager.NameNotFoundException e) {
                 throw new IllegalArgumentException(packageName + " is not a valid package", e);
+            }
+
+            final int displayId = mTm.getDisplayId(activityToken);
+
+            // Disable autofill if the display is on an active computer control session.
+            // These sessions are actively auomated by agents, who should not be able to use
+            // autofill (to populate passwords, credict card information etc.)
+            if (isDisplayRestrictedForAutofill(displayId)) {
+                if (sDebug) {
+                    Slog.d(TAG, "Blocking Autofill session for Computer Control display: "
+                            + displayId);
+                }
+                send(receiver, AutofillManager.NO_SESSION);
+                return;
             }
 
             // TODO(b/113281366): add a callback method on AM to be notified when a task is finished
@@ -2474,6 +2520,13 @@ public final class AutofillManagerService
                     }
                     pw.println("Augmented Autofill State: ");
                     mAugmentedAutofillState.dump(prefix, pw);
+
+                    pw.print(prefix); pw.print("Restricted Display IDs: ");
+                    if (mRestrictedDisplayIds.size() == 0) {
+                        pw.println("none");
+                    } else {
+                        pw.println(mRestrictedDisplayIds);
+                    }
                 }
             } finally {
                 sDebug = realDebug;

@@ -2195,6 +2195,29 @@ final class AutofillManagerServiceImpl
         return mRemoteFieldClassificationService;
     }
 
+    @GuardedBy("mLock")
+    void terminateSessionsOnDisplayLocked(int displayId) {
+        if (sDebug) {
+            Slog.d(TAG, "terminateSessionsOnDisplayLocked() for display " + displayId);
+        }
+
+        final int sessionCount = mSessions.size();
+        for (int i = sessionCount - 1; i >= 0; i--) {
+            final Session session = mSessions.valueAt(i);
+            if (session == null) continue;
+
+            final int sessionDisplayId = mActivityTaskManagerInternal.getDisplayId(
+                    session.getActivityTokenLocked());
+
+            if (sessionDisplayId == displayId) {
+                if (sDebug) {
+                    Slog.d(TAG, "Terminating session " + session.id
+                            + " on display " + displayId + " due to display restriction.");
+                }
+                session.forceRemoveFromServiceLocked();
+            }
+        }
+    }
 
     public boolean isPccClassificationEnabled() {
         boolean result = isPccClassificationEnabledInternal();
