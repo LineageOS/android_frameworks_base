@@ -816,11 +816,18 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         }
 
         // Create a logical display for the new display device
-        LogicalDisplay display = createNewLogicalDisplayLocked(
-                device, mIdProducer.getId(/* isDefault= */ false));
+        createNewLogicalDisplayLocked(device, mIdProducer.getId(/* isDefault= */ false));
 
         applyLayoutLocked();
         updateLogicalDisplaysLocked();
+
+        // Re-query logical display, since it might have changed since createNewLogicalDisplayLocked
+        final LogicalDisplay display = getDisplayLocked(device);
+        if (display == null) {
+            Slog.e(TAG, "handleDisplayDeviceAddedLocked: logical display was not created "
+                    + "for device " + deviceInfo);
+            return;
+        }
         mModeRequestManager.mapAddedLogicalDisplay(device.getUniqueId(),
                 display.getDisplayInfoLocked());
     }
