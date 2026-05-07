@@ -16,9 +16,12 @@
 
 package android.surfaceflinger;
 
-import static android.server.wm.CtsWindowInfoUtils.waitForWindowOnTop;
 import static android.provider.Settings.Secure.IMMERSIVE_MODE_CONFIRMATIONS;
+import static android.server.wm.CtsWindowInfoUtils.waitForWindowOnTop;
 
+import static org.junit.Assume.assumeTrue;
+
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ContentResolver;
 import android.graphics.Bitmap;
@@ -27,14 +30,15 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.Choreographer;
 import android.view.SurfaceControl;
 import android.view.SurfaceHolder;
-import android.view.SurfaceView;
 
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.filters.LargeTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
+import androidx.test.uiautomator.UiDevice;
 
 import com.android.compatibility.common.util.SystemUtil;
 import com.android.helpers.SimpleperfHelper;
@@ -48,11 +52,11 @@ import org.junit.Test;
 import org.junit.rules.RuleChain;
 import org.junit.runner.RunWith;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongConsumer;
 
 @LargeTest
 @RunWith(AndroidJUnit4.class)
@@ -61,39 +65,25 @@ public class SurfaceFlingerPerfTest {
     private final ActivityScenarioRule<SurfaceFlingerTestActivity> mActivityRule =
             new ActivityScenarioRule<>(SurfaceFlingerTestActivity.class);
     private SurfaceFlingerTestActivity mActivity;
-    private static final int BUFFER_COUNT = 2;
+    private static final int BUFFER_COUNT = 5;
     private static final int MAX_BUFFERS = 10;
     private static final int MAX_POSITION = 10;
     private static final float MAX_SCALE = 2.0f;
+    private int mIterations = 7;
+    private int mProfilingDurationMs = 5000;
+    private double mCvThreshold = 0.01;
+    private static final String OUTPUT_DIR = "/data/local/tmp/SurfaceFlingerPerfTests";
+    private static final double ONE_MILLION = 1_000_000.0;
 
-    private static final String ARGUMENT_PROFILING_ITERATIONS = "profiling-iterations";
-    private static final String DEFAULT_PROFILING_ITERATIONS = "100";
-    private static int sProfilingIterations;
+
     private final SurfaceControl.Transaction mTransaction = new SurfaceControl.Transaction();
 
     @Rule
     public final RuleChain mAllRules = RuleChain
             .outerRule(mActivityRule);
 
-    private int mTransformHint;
     private SimpleperfHelper mSimpleperfHelper = new SimpleperfHelper();
     private static String sImmersiveModeConfirmationValue;
-    /** Start simpleperf sampling. */
-    public void startSimpleperf(String subcommand, String arguments) {
-        List<String> commandArgsList = new ArrayList<>();
-        commandArgsList.add(subcommand);
-        commandArgsList.add(arguments);
-        if (!mSimpleperfHelper.startCollecting(commandArgsList)) {
-            Log.e(TAG, "Simpleperf did not start successfully.");
-        }
-    }
-
-    /** Stop simpleperf sampling and dump the collected file into the given path. */
-    private void stopSimpleperf(Path path) {
-        if (!mSimpleperfHelper.stopCollecting(path.toString())) {
-            Log.e(TAG, "Failed to collect the simpleperf output.");
-        }
-    }
 
     @BeforeClass
     public static void suiteSetup() {
@@ -108,10 +98,6 @@ public class SurfaceFlingerPerfTest {
                     IMMERSIVE_MODE_CONFIRMATIONS,
                     "confirmed");
         });
-        final Bundle arguments = InstrumentationRegistry.getArguments();
-        sProfilingIterations = Integer.parseInt(
-                arguments.getString(ARGUMENT_PROFILING_ITERATIONS, DEFAULT_PROFILING_ITERATIONS));
-        Log.d(TAG, "suiteSetup: mProfilingIterations = " + sProfilingIterations);
         // disable transaction tracing
         InstrumentationRegistry.getInstrumentation()
                 .getUiAutomation()
@@ -129,10 +115,14 @@ public class SurfaceFlingerPerfTest {
         });
     }
 
-
     @Before
     public void setup() {
         mActivityRule.getScenario().onActivity(activity -> mActivity = activity);
+
+        Bundle args = InstrumentationRegistry.getArguments();
+        mIterations = Integer.parseInt(args.getString("iterations", "7"));
+        mProfilingDurationMs = Integer.parseInt(args.getString("profiling-duration-ms", "5000"));
+        mCvThreshold = Double.parseDouble(args.getString("cv-threshold", "0.01"));
         SurfaceControl.Transaction t = new SurfaceControl.Transaction();
         for (int i = 0; i < MAX_BUFFERS; i++) {
             SurfaceControl sc = createSurfaceControl();
@@ -159,18 +149,11 @@ public class SurfaceFlingerPerfTest {
         } catch (InterruptedException e) {
             Log.e(TAG, "Failed to wait for window", e);
         }
-        String args =
-                "-o /data/local/tmp/perf.data -g -e"
-                    + " instructions,cpu-cycles,raw-l3d-cache-refill,sched:sched_waking -p "
-                        + mSimpleperfHelper.getPID("surfaceflinger")
-                        + ","
-                        + mSimpleperfHelper.getPID("android.perftests.surfaceflinger");
-        startSimpleperf("record", args);
+        // Simpleperf will be started per test run in the helper method.
     }
 
     @After
     public void teardown() {
-        mSimpleperfHelper.stopCollecting("/sdcard/test_results/perf.data");
         mSurfaceControls.forEach(SurfaceControl::release);
         mBufferTrackers.forEach(BufferFlinger::freeBuffers);
     }
@@ -194,104 +177,174 @@ public class SurfaceFlingerPerfTest {
         return sc;
     }
 
+    private SimpleperfSession.Stats executeAndCalculateStats(
+            LongConsumer testLogic, int iterations, String testName)
+            throws Exception {
+        List<SimpleperfSession.RunData> runDataList = new ArrayList<>();
+        UiDevice uiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
+        String sfPid = mSimpleperfHelper.getPID("surfaceflinger");
+
+        AtomicBoolean stopFlag = new AtomicBoolean(false);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            final Choreographer.VsyncCallback[] callbackHolder = new Choreographer.VsyncCallback[1];
+            callbackHolder[0] = data -> {
+                if (stopFlag.get()) {
+                    return;
+                }
+                long vsyncId = data.getPreferredFrameTimeline().getVsyncId();
+                testLogic.accept(vsyncId);
+                Choreographer.getInstance().postVsyncCallback(callbackHolder[0]);
+            };
+            Choreographer.getInstance().postVsyncCallback(callbackHolder[0]);
+        });
+
+        for (int i = 0; i < iterations; i++) {
+            SimpleperfSession session = new SimpleperfSession(
+                    uiDevice, sfPid, i + 1, testName, OUTPUT_DIR);
+            try (SimpleperfSession s = session) {
+                Thread.sleep(mProfilingDurationMs);
+            }
+
+            Double instructionCount = session.getInstructionCounts();
+            if (instructionCount != null) {
+                runDataList.add(new SimpleperfSession.RunData(
+                        instructionCount / ONE_MILLION, i + 1));
+            }
+        }
+
+        stopFlag.set(true);
+        return SimpleperfSession.Stats.calculateStats(runDataList, testName);
+    }
+
+    private void runPerfTest(String testName, LongConsumer testLogic) throws Exception {
+        SimpleperfSession.Stats stats = executeAndCalculateStats(testLogic, mIterations, testName);
+
+        String resultMessage = String.format(java.util.Locale.US,
+                "%s - Result: %.2f MIPS +/- %.2f MIPS (CV: %.2f%%)",
+                testName, stats.mMean, stats.mStdDev, stats.mCv * 100);
+        Log.i(TAG, resultMessage);
+
+        Bundle status = new Bundle();
+        status.putString(Instrumentation.REPORT_KEY_STREAMRESULT, "\n" + resultMessage);
+        status.putDouble(testName + "_mips", stats.mMean);
+        status.putDouble(testName + "_variance", stats.mVariance);
+        status.putDouble(testName + "_stddev", stats.mStdDev);
+
+        InstrumentationRegistry.getInstrumentation().sendStatus(Activity.RESULT_OK, status);
+
+        assumeTrue("Variance too high for " + testName + " (" + (stats.mCv * 100) + "%)",
+                stats.mCv <= mCvThreshold);
+    }
+
+
     @Test
     public void singleBuffer() throws Exception {
-        for (int i = 0; i < sProfilingIterations; i++) {
+        runPerfTest("singleBuffer", (vsyncId) -> {
             mBufferTrackers.get(0).addBuffer(mTransaction, mSurfaceControls.get(0));
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.show(mSurfaceControls.get(0)).apply(true);
-        }
+        });
     }
 
     @Test
     public void multipleBuffers() throws Exception {
-        for (int j = 0; j < sProfilingIterations; j++) {
+        runPerfTest("multipleBuffers", (vsyncId) -> {
             for (int i = 0; i < MAX_BUFFERS; i++) {
                 mBufferTrackers.get(i).addBuffer(mTransaction, mSurfaceControls.get(i));
                 mTransaction.show(mSurfaceControls.get(i));
             }
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.apply(true);
-        }
+        });
     }
 
     @Test
     public void multipleOpaqueBuffers() throws Exception {
-        for (int j = 0; j < sProfilingIterations; j++) {
+        runPerfTest("multipleOpaqueBuffers", (vsyncId) -> {
             for (int i = 0; i < MAX_BUFFERS; i++) {
                 mBufferTrackers.get(i).addBuffer(mTransaction, mSurfaceControls.get(i));
-                mTransaction.show(mSurfaceControls.get(i)).setOpaque(mSurfaceControls.get(i), true);
+                mTransaction.show(mSurfaceControls.get(i))
+                        .setOpaque(mSurfaceControls.get(i), true);
             }
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.apply(true);
-        }
+        });
     }
 
     @Test
     public void geometryChanges() throws Exception {
-        int step = 0;
-        for (int i = 0; i < sProfilingIterations; i++) {
-            step = ++step % MAX_POSITION;
-            mTransaction.setPosition(mSurfaceControls.get(0), step, step);
-            float scale = ((step * MAX_SCALE) / MAX_POSITION) + 0.5f;
+        final int[] step = {0};
+        runPerfTest("geometryChanges", (vsyncId) -> {
+            step[0] = (step[0] + 1) % MAX_POSITION;
+            mTransaction.setPosition(mSurfaceControls.get(0), step[0], step[0]);
+            float scale = ((step[0] * MAX_SCALE) / MAX_POSITION) + 0.5f;
             mTransaction.setScale(mSurfaceControls.get(0), scale, scale);
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.show(mSurfaceControls.get(0)).apply(true);
-        }
+        });
     }
 
     @Test
     public void geometryWithBufferChanges() throws Exception {
-        int step = 0;
-        for (int i = 0; i < sProfilingIterations; i++) {
-            step = ++step % MAX_POSITION;
-            mTransaction.setPosition(mSurfaceControls.get(0), step, step);
-            float scale = ((step * MAX_SCALE) / MAX_POSITION) + 0.5f;
+        final int[] step = {0};
+        runPerfTest("geometryWithBufferChanges", (vsyncId) -> {
+            step[0] = (step[0] + 1) % MAX_POSITION;
+            mTransaction.setPosition(mSurfaceControls.get(0), step[0], step[0]);
+            float scale = ((step[0] * MAX_SCALE) / MAX_POSITION) + 0.5f;
             mTransaction.setScale(mSurfaceControls.get(0), scale, scale);
             mBufferTrackers.get(0).addBuffer(mTransaction, mSurfaceControls.get(0));
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.show(mSurfaceControls.get(0)).apply(true);
-        }
+        });
     }
 
     @Test
     public void addRemoveLayers() throws Exception {
-        for (int i = 0; i < sProfilingIterations; i++) {
+        runPerfTest("addRemoveLayers", (vsyncId) -> {
             SurfaceControl childSurfaceControl =  new SurfaceControl.Builder()
                     .setName("childLayer").setBLASTLayer().build();
             mBufferTrackers.get(0).addBuffer(mTransaction, childSurfaceControl);
             mTransaction.reparent(childSurfaceControl, mSurfaceControls.get(0));
             mTransaction.show(childSurfaceControl).show(mSurfaceControls.get(0));
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.apply(true);
             mTransaction.remove(childSurfaceControl).apply(true);
-        }
+        });
     }
 
     @Test
     public void displayScreenshot() throws Exception {
-        for (int i = 0; i < sProfilingIterations; i++) {
+        runPerfTest("displayScreenshot", (vsyncId) -> {
             Bitmap screenshot =
-                    InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+                    InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                            .takeScreenshot();
             screenshot.recycle();
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.apply(true);
-        }
+        });
     }
 
     @Test
     public void layerScreenshot() throws Exception {
-        for (int i = 0; i < sProfilingIterations; i++) {
+        runPerfTest("layerScreenshot", (vsyncId) -> {
             Bitmap screenshot =
-                    InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot(
-                            mActivity.getWindow());
+                    InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                            .takeScreenshot(mActivity.getWindow());
             screenshot.recycle();
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.apply(true);
-        }
+        });
     }
 
     @Test
     public void bufferQueue() throws Exception {
-        SurfaceView testSV = mActivity.mTestSurfaceView;
-        SurfaceHolder holder = testSV.getHolder();
-        holder.getSurface();
-        for (int i = 0; i < sProfilingIterations; i++) {
+        mActivity.mTestSurfaceView.getHolder().getSurface();
+        runPerfTest("bufferQueue", (vsyncId) -> {
+            SurfaceHolder holder = mActivity.mTestSurfaceView.getHolder();
             Canvas canvas = holder.lockCanvas();
             holder.unlockCanvasAndPost(canvas);
+            mTransaction.setFrameTimeline(vsyncId);
             mTransaction.apply(true);
-        }
+        });
     }
 }

@@ -28,7 +28,12 @@ adb shell am instrument -w -r -e class android.surfaceflinger.SurfaceFlingerPerf
 Test arguments
 - kill-bg
     * boolean: Kill background process before running test.
-- profiling-iterations
-    * int: Run the extra iterations with enabling method profiling.
+- iterations
+    * int: Number of iterations to run each test. Default is 7.
+- profiling-duration-ms
+    * int: Duration in milliseconds to run profiling for each iteration. Default is 5000.
+- cv-threshold
+    * double: Coefficient of Variation (CV) acceptance threshold. Default is 0.01 (1%).
+
 - profiling-sampling
     * int: The interval (0=trace each method, default is 10) of sample profiling in microseconds.
