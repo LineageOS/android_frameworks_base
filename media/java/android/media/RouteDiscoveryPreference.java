@@ -237,20 +237,16 @@ public final class RouteDiscoveryPreference implements Parcelable {
 
     @Override
     public String toString() {
-        StringBuilder result =
-                new StringBuilder()
-                        .append("RouteDiscoveryRequest{ ")
-                        .append("preferredFeatures={")
-                        .append(String.join(", ", mPreferredFeatures))
-                        .append("}")
-                        .append(", routingTypes={")
-                        .append(MediaRoute2Info.getSupportedRoutingTypesString(mRoutingTypes))
-                        .append("}")
-                        .append(", activeScan=")
-                        .append(mShouldPerformActiveScan)
-                        .append(" }");
-
-        return result.toString();
+        return "RouteDiscoveryRequest{ "
+                + "preferredFeatures={"
+                + String.join(", ", mPreferredFeatures)
+                + "}"
+                + ", routingTypes={"
+                + MediaRoute2Info.getSupportedRoutingTypesString(mRoutingTypes)
+                + "}"
+                + ", activeScan="
+                + mShouldPerformActiveScan
+                + " }";
     }
 
     @Override
