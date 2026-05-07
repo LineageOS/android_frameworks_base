@@ -28,8 +28,8 @@ data class AppModel(
     val uniqueId: String = "$uid-$packageName"
 }
 
-/** Represents a set of apps that are included as part of a notification rule filter. */
-data class IncludedAppsModel(val apps: List<AppModel>) {
+/** Represents a set of apps that are included or excluded as part of a notification rule filter. */
+data class AppsListModel(val apps: List<AppModel>) {
     init {
         require(apps.isNotEmpty()) { "Apps list cannot be empty" }
     }

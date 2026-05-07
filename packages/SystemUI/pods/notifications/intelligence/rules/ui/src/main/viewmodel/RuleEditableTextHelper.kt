@@ -20,7 +20,7 @@ import android.annotation.PluralsRes
 import android.content.res.Resources
 import com.android.systemui.log.core.Logger
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
-import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppsListModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.KeywordsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -44,6 +44,7 @@ internal fun buildEditableRuleText(
     locale: Locale,
     logger: Logger,
 ): RuleDisplayModel {
+    // TODO: b/509545059 - support excluded apps as well
     val appsText: TextModel.SingleFieldTextModel<AppModel>? =
         viewModel.rule.filter.includedApps?.let {
             createEditableIncludedAppsText(
@@ -109,7 +110,7 @@ internal fun buildEditableRuleText(
 
 /** Creates text representation for the included apps filter field. */
 private fun createEditableIncludedAppsText(
-    selectedIncludedApps: RuleValue<IncludedAppsModel>,
+    selectedIncludedApps: RuleValue<AppsListModel>,
     viewModel: NotificationRuleEditViewModel,
     onEnterEditField: (RulesScreenViewState.EditField) -> Unit,
     onAppsSaved: (List<AppModel>) -> Unit,
@@ -123,7 +124,7 @@ private fun createEditableIncludedAppsText(
     }
 
     val items =
-        if (selectedIncludedApps is RuleValue.Specified<IncludedAppsModel>) {
+        if (selectedIncludedApps is RuleValue.Specified<AppsListModel>) {
             selectedIncludedApps.value.apps
         } else {
             emptyList()

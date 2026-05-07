@@ -19,6 +19,8 @@ package com.android.systemui.notifications.intelligence.rules.domain.interactor
 import android.app.NotificationRule
 import android.content.pm.UserInfo
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -27,6 +29,8 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.notifications.intelligence.rules.data.repository.fakeNotificationRulesRepository
 import com.android.systemui.notifications.intelligence.rules.shared.DisableNotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.EnableNotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
 import com.android.systemui.testKosmosNew
@@ -45,7 +49,7 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
     private val Kosmos.underTest by Kosmos.Fixture { kosmos.notificationRulesInteractor }
 
     @Test
-    @EnableNotificationRulesUi
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun selectedUserId_updatesWithRepo() =
         kosmos.runTest {
             underTest.start()
@@ -216,7 +220,43 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableNotificationRulesUi
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun findRule_noRuleWithId() =
+        kosmos.runTest {
+            val rule =
+                RuleModel(id = 100, action = ActionModel.Block, filter = null, isSystemRule = false)
+            kosmos.fakeNotificationRulesRepository.rules.addAll(listOf(rule))
+
+            val result = underTest.findRule(101)
+            assertThat(result).isNull()
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
+    fun findRule_findsSystemAndNonSystemRules() =
+        kosmos.runTest {
+            val blockRule =
+                RuleModel(id = 100, action = ActionModel.Block, filter = null, isSystemRule = false)
+            val systemRule =
+                RuleModel(
+                    id = NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS,
+                    action = ActionModel.Highlight,
+                    filter = null,
+                    isSystemRule = true,
+                )
+
+            kosmos.fakeNotificationRulesRepository.rules.addAll(listOf(blockRule, systemRule))
+
+            val blockResult = underTest.findRule(100)
+            assertThat(blockResult).isEqualTo(blockRule)
+
+            val systemResult =
+                underTest.findRule(NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS)
+            assertThat(systemResult).isEqualTo(systemRule)
+        }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun start_currentUserBecomesUnlocked_notifiesRepository() =
         kosmos.runTest {
             underTest.start()
@@ -233,8 +273,8 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableNotificationRulesUi
-    fun start_currentUserBecomesUnlocked_flagOff_repositoryNotNotified() =
+    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME, NotificationRulesUi.FLAG_NAME)
+    fun start_currentUserBecomesUnlocked_flagsOff_repositoryNotNotified() =
         kosmos.runTest {
             underTest.start()
 
@@ -251,7 +291,7 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableNotificationRulesUi
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun start_userIsUnlockedBeforeStart_repositoryNotified() =
         kosmos.runTest {
             fakeUserRepository.setUserUnlocked(USER_HANDLE, true)
@@ -264,7 +304,7 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableNotificationRulesUi
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun start_userIsUnlockedOnSelection_repositoryNotified() =
         kosmos.runTest {
             underTest.start()
@@ -277,7 +317,7 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableNotificationRulesUi
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun start_userSwitch_newUserLocked_repositoryNotNotified() =
         kosmos.runTest {
             underTest.start()
@@ -300,7 +340,7 @@ class NotificationRulesInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableNotificationRulesUi
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     fun start_userSwitch_andNewUserUnlocked_repositoryNotified() =
         kosmos.runTest {
             underTest.start()

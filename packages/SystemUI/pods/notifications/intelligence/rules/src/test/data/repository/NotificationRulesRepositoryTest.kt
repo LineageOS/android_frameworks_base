@@ -42,10 +42,10 @@ import com.android.systemui.notifications.intelligence.rules.shared.NmContextual
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppsListModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftConditionsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftFilterModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
-import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.KeywordsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -78,7 +78,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
     @Before
     fun setUp() {
         kosmos.fakeContactsRepository.contacts = listOf(FAKE_CONTACT_1, FAKE_CONTACT_2)
-        kosmos.fakeInstalledAppsRepository.installedPersonalApps = listOf(FAKE_APP)
+        kosmos.fakeInstalledAppsRepository.installedPersonalApps = listOf(FAKE_APP, FAKE_APP_2)
         kosmos.fakeConversationPartnersRepository.conversationPartners =
             listOf(FAKE_CONVERSATION_PARTNER_1, FAKE_CONVERSATION_PARTNER_2)
 
@@ -578,6 +578,64 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
 
     @Test
     @EnableNotificationRulesUi
+    fun fetchInitialRules_excludedApps_hasOnlyFoundApps() =
+        kosmos.runTest {
+            val filter =
+                NotificationRule.Filter.Builder()
+                    .apply {
+                        addExcludedPackageUid(FAKE_APP_UID)
+                        addExcludedPackageUid(FAKE_APP_UID + 1)
+                    }
+                    .build()
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_HIGHLIGHT).build(),
+                    )
+                    .addFilter(filter)
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].filter).isNotNull()
+            assertThat(result[0].filter!!.excludedApps!!.apps).containsExactly(FAKE_APP)
+        }
+
+    @Test
+    @EnableNotificationRulesUi
+    fun fetchInitialRules_excludedApps_multipleAppsForSameUid() =
+        kosmos.runTest {
+            val app1 = AppModel(uid = FAKE_APP_UID, label = "app label", packageName = "app.name")
+            val app2 =
+                AppModel(uid = FAKE_APP_UID, label = "app label 2", packageName = "app.name.2")
+            fakeInstalledAppsRepository.installedPersonalApps = listOf(app1, app2)
+
+            val filter =
+                NotificationRule.Filter.Builder()
+                    .apply { addExcludedPackageUid(FAKE_APP_UID) }
+                    .build()
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_HIGHLIGHT).build(),
+                    )
+                    .addFilter(filter)
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            assertThat(result[0].filter).isNotNull()
+            assertThat(result[0].filter!!.excludedApps!!.apps).containsExactly(app1, app2)
+        }
+
+    @Test
+    @EnableNotificationRulesUi
     fun fetchInitialRules_noKeywords_isNull() =
         kosmos.runTest {
             // WHEN there's apps & contacts but no keywords
@@ -653,6 +711,35 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             assertThat(result).hasSize(1)
             // THEN included apps are null
             assertThat(result[0].filter!!.includedApps).isNull()
+        }
+
+    @Test
+    @EnableNotificationRulesUi
+    fun fetchInitialRules_noExcludedApps_isNull() =
+        kosmos.runTest {
+            // WHEN there's contacts and *included* apps but not *excluded* apps
+            val filter =
+                NotificationRule.Filter.Builder()
+                    .apply {
+                        addContact(CONTACT_1_URI)
+                        addIncludedPackageUid(FAKE_APP_UID)
+                    }
+                    .build()
+            val rule =
+                NotificationRule.Builder(
+                        300,
+                        NotificationRule.Action.Builder(PRIMARY_ACTION_BLOCK).build(),
+                    )
+                    .addFilter(filter)
+                    .build()
+            putRulesIntoNotificationManager(listOf(rule))
+
+            underTest.start()
+            val result = underTest.rules
+
+            assertThat(result).hasSize(1)
+            // THEN excluded apps are null
+            assertThat(result[0].filter!!.excludedApps).isNull()
         }
 
     @Test
@@ -986,7 +1073,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                                         )
                                     )
                                 ),
-                            includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
+                            includedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP))),
+                            excludedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP_2))),
                             keywords = KeywordsModel(listOf("dog")),
                         ),
                     conditions =
@@ -1021,6 +1109,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                                 )
                             )
                             .addIncludedPackageUid(FAKE_APP_UID)
+                            .addExcludedPackageUid(FAKE_APP_UID_2)
                             .addKeyword("dog")
                             .build()
                     )
@@ -1047,8 +1136,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                 .isEqualTo(
                     PeopleModel(listOf(FAKE_CONTACT_1, FAKE_CONTACT_2, FAKE_CONVERSATION_PARTNER_1))
                 )
-            assertThat(savedRule.filter!!.includedApps)
-                .isEqualTo(IncludedAppsModel(listOf(FAKE_APP)))
+            assertThat(savedRule.filter!!.includedApps).isEqualTo(AppsListModel(listOf(FAKE_APP)))
+            assertThat(savedRule.filter!!.excludedApps).isEqualTo(AppsListModel(listOf(FAKE_APP_2)))
             assertThat(savedRule.filter!!.keywords).isEqualTo(KeywordsModel(listOf("dog")))
             assertThat(savedRule.conditions).isNotNull()
             assertThat(savedRule.conditions!!.times)
@@ -1080,7 +1169,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                                 RuleValue.Specified(
                                     PeopleModel(listOf(FAKE_CONTACT_1, FAKE_CONTACT_2))
                                 ),
-                            includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
+                            includedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP))),
+                            excludedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP_2))),
                             keywords = KeywordsModel(listOf("dog")),
                         ),
                     conditions =
@@ -1108,6 +1198,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                             .addContact(CONTACT_1_URI)
                             .addContact(CONTACT_2_URI)
                             .addIncludedPackageUid(FAKE_APP_UID)
+                            .addExcludedPackageUid(FAKE_APP_UID_2)
                             .addKeyword("dog")
                             .build()
                     )
@@ -1133,8 +1224,8 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             assertThat(savedRule.filter).isNotNull()
             assertThat(savedRule.filter!!.people)
                 .isEqualTo(PeopleModel(listOf(FAKE_CONTACT_1, FAKE_CONTACT_2)))
-            assertThat(savedRule.filter!!.includedApps)
-                .isEqualTo(IncludedAppsModel(listOf(FAKE_APP)))
+            assertThat(savedRule.filter!!.includedApps).isEqualTo(AppsListModel(listOf(FAKE_APP)))
+            assertThat(savedRule.filter!!.excludedApps).isEqualTo(AppsListModel(listOf(FAKE_APP_2)))
             assertThat(savedRule.filter!!.keywords).isEqualTo(KeywordsModel(listOf("dog")))
             assertThat(savedRule.conditions).isNotNull()
             assertThat(savedRule.conditions!!.times)
@@ -1161,7 +1252,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                     filter =
                         DraftFilterModel(
                             people = null,
-                            includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
+                            includedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP))),
                             keywords = null,
                         ),
                 )
@@ -1190,8 +1281,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
             assertThat(savedRule.action)
                 .isEqualTo(ActionModel.Bundle(name = "Dynamic Bundle", emojiIcon = "\uD83D\uDCE6"))
             assertThat(savedRule.filter).isNotNull()
-            assertThat(savedRule.filter!!.includedApps)
-                .isEqualTo(IncludedAppsModel(listOf(FAKE_APP)))
+            assertThat(savedRule.filter!!.includedApps).isEqualTo(AppsListModel(listOf(FAKE_APP)))
         }
 
     // This should never happen, but if NotificationManager returns a different rule than
@@ -1242,8 +1332,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
 
             // THEN the returned rule values (with just apps) are used
             assertThat(savedRule.filter!!.people).isNull()
-            assertThat(savedRule.filter!!.includedApps)
-                .isEqualTo(IncludedAppsModel(listOf(FAKE_APP)))
+            assertThat(savedRule.filter!!.includedApps).isEqualTo(AppsListModel(listOf(FAKE_APP)))
         }
 
     // This should never happen, but if NotificationManager returns a different rule than
@@ -1298,8 +1387,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
 
             // THEN returned rule values (with just apps) are used
             assertThat(savedRule.filter!!.people).isNull()
-            assertThat(savedRule.filter!!.includedApps)
-                .isEqualTo(IncludedAppsModel(listOf(FAKE_APP)))
+            assertThat(savedRule.filter!!.includedApps).isEqualTo(AppsListModel(listOf(FAKE_APP)))
         }
 
     @Test
@@ -1477,7 +1565,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                     filter =
                         DraftFilterModel(
                             people = null,
-                            includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
+                            includedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP))),
                             keywords = null,
                         ),
                 )
@@ -1534,7 +1622,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                     action = ActionModel.Silence,
                     filter =
                         DraftFilterModel(
-                            includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP)))
+                            includedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP)))
                         ),
                 )
 
@@ -1564,7 +1652,7 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
                                 RuleValue.Specified(
                                     PeopleModel(listOf(FAKE_CONTACT_1, FAKE_CONTACT_2))
                                 ),
-                            includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
+                            includedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP))),
                         ),
                 )
 
@@ -1873,6 +1961,10 @@ class NotificationRulesRepositoryTest : SysuiTestCase() {
         private const val FAKE_APP_UID = 13
         private val FAKE_APP =
             AppModel(uid = FAKE_APP_UID, label = "app label", packageName = "app.name")
+
+        private const val FAKE_APP_UID_2 = 15
+        private val FAKE_APP_2 =
+            AppModel(uid = FAKE_APP_UID_2, label = "another app label", packageName = "app2.name")
 
         private const val FAKE_CONVERSATION_ID_1 = "5ab"
         private const val FAKE_CONVERSATION_ID_2 = "6cd"

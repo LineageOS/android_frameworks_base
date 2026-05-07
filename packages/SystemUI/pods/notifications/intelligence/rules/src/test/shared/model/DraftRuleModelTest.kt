@@ -50,6 +50,7 @@ class DraftRuleModelTest : SysuiTestCase() {
         assertThat(draftRule.action).isEqualTo(ActionModel.Block)
         assertThat(draftRule.filter.people).isNull()
         assertThat(draftRule.filter.includedApps).isNull()
+        assertThat(draftRule.filter.excludedApps).isNull()
         assertThat(draftRule.filter.keywords).isNull()
     }
 
@@ -59,7 +60,13 @@ class DraftRuleModelTest : SysuiTestCase() {
             RuleModel(
                 id = 1,
                 action = ActionModel.Block,
-                filter = FilterModel(people = null, includedApps = null, keywords = null),
+                filter =
+                    FilterModel(
+                        people = null,
+                        includedApps = null,
+                        excludedApps = null,
+                        keywords = null,
+                    ),
             )
 
         val draftRule = rule.toDraft()
@@ -69,20 +76,27 @@ class DraftRuleModelTest : SysuiTestCase() {
         assertThat(draftRule.action).isEqualTo(ActionModel.Block)
         assertThat(draftRule.filter.people).isNull()
         assertThat(draftRule.filter.includedApps).isNull()
+        assertThat(draftRule.filter.excludedApps).isNull()
         assertThat(draftRule.filter.keywords).isNull()
     }
 
     @Test
     fun toDraft_allFiltersFilledIn() {
         val contacts = PeopleModel(listOf(FAKE_CONTACT))
-        val includedApps = IncludedAppsModel(listOf(FAKE_APP))
+        val includedApps = AppsListModel(listOf(FAKE_APP))
+        val excludedApps = AppsListModel(listOf(FAKE_APP_2))
         val keywords = KeywordsModel(listOf("cat", "dog", "fish"))
         val rule =
             RuleModel(
                 id = 2,
                 action = ActionModel.Silence,
                 filter =
-                    FilterModel(people = contacts, includedApps = includedApps, keywords = keywords),
+                    FilterModel(
+                        people = contacts,
+                        includedApps = includedApps,
+                        excludedApps = excludedApps,
+                        keywords = keywords,
+                    ),
             )
 
         val draftRule = rule.toDraft()
@@ -90,6 +104,7 @@ class DraftRuleModelTest : SysuiTestCase() {
         assertThat(draftRule.action).isEqualTo(ActionModel.Silence)
         assertThat(draftRule.filter.people).isEqualTo(RuleValue.Specified(contacts))
         assertThat(draftRule.filter.includedApps).isEqualTo(RuleValue.Specified(includedApps))
+        assertThat(draftRule.filter.excludedApps).isEqualTo(RuleValue.Specified(excludedApps))
         assertThat(draftRule.filter.keywords).isEqualTo(keywords)
     }
 
@@ -266,6 +281,7 @@ class DraftRuleModelTest : SysuiTestCase() {
         assertThat(fullRule.action).isEqualTo(ActionModel.Silence)
         assertThat(fullRule.filter).isNotNull()
         assertThat(fullRule.filter!!.includedApps).isNull()
+        assertThat(fullRule.filter!!.excludedApps).isNull()
         assertThat(fullRule.filter!!.people).isEqualTo(PeopleModel(listOf(FAKE_CONTACT)))
         assertThat(fullRule.filter!!.keywords).isEqualTo(KeywordsModel(listOf("example")))
         assertThat(fullRule.isSystemRule).isFalse()
@@ -279,7 +295,7 @@ class DraftRuleModelTest : SysuiTestCase() {
                 action = ActionModel.Silence,
                 filter =
                     DraftFilterModel(
-                        includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
+                        includedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP))),
                         people = RuleValue.Ambiguous("siblings"),
                     ),
             )
@@ -295,7 +311,8 @@ class DraftRuleModelTest : SysuiTestCase() {
                 action = ActionModel.Silence,
                 filter =
                     DraftFilterModel(
-                        includedApps = RuleValue.Specified(IncludedAppsModel(listOf(FAKE_APP))),
+                        includedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP))),
+                        excludedApps = RuleValue.Specified(AppsListModel(listOf(FAKE_APP_2))),
                         people = null,
                         keywords = KeywordsModel(listOf("example")),
                     ),
@@ -306,7 +323,8 @@ class DraftRuleModelTest : SysuiTestCase() {
         assertThat(fullRule.id).isEqualTo(10)
         assertThat(fullRule.action).isEqualTo(ActionModel.Silence)
         assertThat(fullRule.filter).isNotNull()
-        assertThat(fullRule.filter!!.includedApps).isEqualTo(IncludedAppsModel(listOf(FAKE_APP)))
+        assertThat(fullRule.filter!!.includedApps).isEqualTo(AppsListModel(listOf(FAKE_APP)))
+        assertThat(fullRule.filter!!.excludedApps).isEqualTo(AppsListModel(listOf(FAKE_APP_2)))
         assertThat(fullRule.filter!!.people).isNull()
         assertThat(fullRule.filter!!.keywords).isEqualTo(KeywordsModel(listOf("example")))
         assertThat(fullRule.isSystemRule).isFalse()
@@ -376,5 +394,7 @@ class DraftRuleModelTest : SysuiTestCase() {
         private val FAKE_CONTACT =
             PersonModel.Contact(lookupUri = "key".toUri(), name = "name", photoUri = "uri".toUri())
         private val FAKE_APP = AppModel(uid = 13, label = "app label", packageName = "app.name")
+        private val FAKE_APP_2 =
+            AppModel(uid = 15, label = "app label 2", packageName = "app2.name")
     }
 }

@@ -31,11 +31,11 @@ import com.android.systemui.notifications.content.icon.mockAppIconProvider
 import com.android.systemui.notifications.intelligence.rules.data.repository.fakeNotificationRulesRepository
 import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.AppsListModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.ConditionsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftFilterModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.DraftRuleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.FilterModel
-import com.android.systemui.notifications.intelligence.rules.shared.model.IncludedAppsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.KeywordsModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PeopleModel
 import com.android.systemui.notifications.intelligence.rules.shared.model.PersonModel
@@ -172,7 +172,7 @@ class NotificationRulesScreenViewModelTest : SysuiTestCase() {
                 RuleModel(
                     id = ID,
                     action = ActionModel.Highlight,
-                    filter = FilterModel(includedApps = IncludedAppsModel(listOf(app))),
+                    filter = FilterModel(includedApps = AppsListModel(listOf(app))),
                 )
 
             val ruleDisplay =
@@ -299,8 +299,7 @@ class NotificationRulesScreenViewModelTest : SysuiTestCase() {
                     action = ActionModel.Highlight,
                     filter =
                         FilterModel(
-                            includedApps =
-                                IncludedAppsModel(listOf(app, APP_CHAT_CAT, APP_POST_CAT))
+                            includedApps = AppsListModel(listOf(app, APP_CHAT_CAT, APP_POST_CAT))
                         ),
                 )
 
@@ -472,8 +471,7 @@ class NotificationRulesScreenViewModelTest : SysuiTestCase() {
                     action = ActionModel.Bundle(name = "Demo Notifs", emojiIcon = "\uD83C\uDF81"),
                     filter =
                         FilterModel(
-                            includedApps =
-                                IncludedAppsModel(listOf(app, APP_CHAT_CAT, APP_POST_CAT)),
+                            includedApps = AppsListModel(listOf(app, APP_CHAT_CAT, APP_POST_CAT)),
                             people = PeopleModel(listOf(contact)),
                             keywords = KeywordsModel(listOf("cat", "dog", "pet", "animal")),
                         ),

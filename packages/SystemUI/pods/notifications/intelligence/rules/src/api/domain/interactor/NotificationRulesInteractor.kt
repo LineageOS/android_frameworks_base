@@ -36,6 +36,9 @@ interface NotificationRulesInteractor {
      */
     val bundleRules: List<RuleModel>
 
+    /** Returns the rule with the specified ID, or null if a rule with that ID does not exist. */
+    fun findRule(ruleId: Int): RuleModel?
+
     /** Creates a draft rule based on the freeform text inputted by the user. */
     suspend fun createDraftRuleFromFreeformText(
         action: ActionModel,

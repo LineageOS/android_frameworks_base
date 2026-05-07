@@ -34,7 +34,12 @@ data class DraftFilterModel(
      * The apps that this rule applies to. Null if included apps are not part of the rule filter.
      * [android.app.NotificationRule.Filter.getIncludedPackageUids].
      */
-    val includedApps: RuleValue<IncludedAppsModel>? = null,
+    val includedApps: RuleValue<AppsListModel>? = null,
+    /**
+     * The apps that this rule should *not* apply to. Null if excluded apps are not part of the rule
+     * filter. See [android.app.NotificationRule.Filter.getExcludedPackageUids].
+     */
+    val excludedApps: RuleValue<AppsListModel>? = null,
     /**
      * The keywords that the notification must contain in order for the rule to apply. Null if
      * keywords are not part of the rule filter. See
@@ -48,7 +53,9 @@ data class DraftFilterModel(
     /** True if any parts of the filter are still ambiguous. */
     val hasAmbiguousValues: Boolean
         get() {
-            return people is RuleValue.Ambiguous || includedApps is RuleValue.Ambiguous
+            return people is RuleValue.Ambiguous ||
+                includedApps is RuleValue.Ambiguous ||
+                excludedApps is RuleValue.Ambiguous
         }
 }
 
@@ -123,6 +130,7 @@ sealed interface DraftRuleModel {
             return DraftFilterModel(
                 people = this?.people.toDraft(),
                 includedApps = this?.includedApps.toDraft(),
+                excludedApps = this?.excludedApps.toDraft(),
                 keywords = this?.keywords,
             )
         }
@@ -173,10 +181,16 @@ sealed interface DraftRuleModel {
         }
 
         private fun DraftFilterModel.toFullFilter(): FilterModel? {
-            if (this.people != null || this.includedApps != null || this.keywords != null) {
+            if (
+                this.people != null ||
+                    this.includedApps != null ||
+                    this.excludedApps != null ||
+                    this.keywords != null
+            ) {
                 return FilterModel(
                     people = this.people.toFullValue(),
                     includedApps = this.includedApps.toFullValue(),
+                    excludedApps = this.excludedApps.toFullValue(),
                     keywords = this.keywords,
                 )
             }
