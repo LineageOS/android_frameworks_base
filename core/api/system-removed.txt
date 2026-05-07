@@ -12,10 +12,6 @@ package android.app {
     method @Deprecated @NonNull public java.util.concurrent.Executor getAsyncNotedExecutor();
   }
 
-  public class Notification implements android.os.Parcelable {
-    method public static Class<? extends android.app.Notification.Style> getNotificationStyleClass(String);
-  }
-
   @FlaggedApi("android.app.api_tvextender") public static final class Notification.TvExtender implements android.app.Notification.Extender {
     method @Deprecated public String getChannel();
   }
