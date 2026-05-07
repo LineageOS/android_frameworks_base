@@ -150,8 +150,8 @@ class EmbeddedWindowController {
      */
     void onWindowContainerRemoved(WindowContainer container) {
         for (int i = mWindows.size() - 1; i >= 0; i--) {
-            EmbeddedWindow ew = mWindows.valueAt(i);
-            if (ew.getAttachedToTask() == container) {
+            final EmbeddedWindow ew = mWindows.valueAt(i);
+            if (ew.getAttachedToWindowContainer() == container) {
                 ew.setAttachedToWindowContainer(null);
             }
         }
@@ -162,7 +162,7 @@ class EmbeddedWindowController {
      */
     void forAllEmbeddedWindows(Consumer<EmbeddedWindow> callback) {
         for (int i = mWindows.size() - 1; i >= 0; i--) {
-            EmbeddedWindow ew = mWindows.valueAt(i);
+            final EmbeddedWindow ew = mWindows.valueAt(i);
             callback.accept(ew);
         }
     }
@@ -331,7 +331,7 @@ class EmbeddedWindowController {
         private OnBackInvokedCallbackInfo mOnBackInvokedCallbackInfo;
 
         /** The associated window container for this host-less embedded window. */
-        private WindowContainerToken mAttachedToWindowContainer;
+        private WindowContainer mAttachedToWindowContainer;
 
         /**
          * @param session  calling session to check ownership of the window
@@ -446,8 +446,19 @@ class EmbeddedWindowController {
         /**
          * Sets the window container this embedded window is attached to.
          */
-        public void setAttachedToWindowContainer(WindowContainerToken token) {
-            mAttachedToWindowContainer = token;
+        public void setAttachedToWindowContainer(@Nullable WindowContainerToken token) {
+            mAttachedToWindowContainer = token != null
+                    ? WindowContainer.fromBinder(token.asBinder())
+                    : null;
+        }
+
+        /**
+         * Returns the window container this embedded window is attached to, if one exists, or null
+         * otherwise.
+         */
+        @Nullable
+        private WindowContainer getAttachedToWindowContainer() {
+            return mAttachedToWindowContainer;
         }
 
         /**
@@ -455,7 +466,7 @@ class EmbeddedWindowController {
          */
         @Nullable
         public Task getAttachedToTask() {
-            return Task.fromWindowContainerToken(mAttachedToWindowContainer);
+            return mAttachedToWindowContainer != null ? mAttachedToWindowContainer.asTask() : null;
         }
 
         @Override
