@@ -164,7 +164,7 @@ public class AccessibilityUserStateTest {
                 resources.getDimensionPixelSize(R.dimen.accessibility_focus_highlight_stroke_width);
         mFocusColorDefaultValue = resources.getColor(R.color.accessibility_focus_highlight_color);
 
-        mUserState = new AccessibilityUserState(USER_ID, mMockContext, mMockListener);
+        mUserState = new AccessibilityUserState(USER_ID, mMockContext, mMockListener, new Object());
     }
 
     @After
