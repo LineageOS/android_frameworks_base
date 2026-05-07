@@ -366,11 +366,6 @@ public class RemoteViews implements Parcelable, Filter {
     public ApplicationInfo mApplication;
 
     /**
-     * Id referencing the ApplicationInfo in ApplicationInfoCache that hosts the remote views.
-     */
-    private int mApplicationId = -1;
-
-    /**
      * The resource ID of the layout file. (Added to the parcel)
      */
     @UnsupportedAppUsage
@@ -1246,64 +1241,39 @@ public class RemoteViews implements Parcelable, Filter {
      * {@link ApplicationInfo} instance is used throughout the RemoteViews.
      */
     private static class ApplicationInfoCache {
-        private final List<ApplicationInfo> mCachedApplicationInfos;
+        private final Map<Pair<String, Integer>, ApplicationInfo> mPackageUserToApplicationInfo;
 
         ApplicationInfoCache() {
-            mCachedApplicationInfos = new ArrayList<>();
-        }
-
-        ApplicationInfoCache(Parcel parcel) {
-            mCachedApplicationInfos = parcel.createTypedArrayList(ApplicationInfo.CREATOR);
+            mPackageUserToApplicationInfo = new ArrayMap<>();
         }
 
         /**
-         * Adds the {@link ApplicationInfo} to the cache if it's not present. Returns an int Id
-         * which can be used to retrieve the {@link ApplicationInfo} from the cache.
+         * Adds the {@link ApplicationInfo} to the cache if it's not present. Returns either the
+         * provided {@code applicationInfo} or a previously added value with the same package name
+         * and uid.
          */
-        int getOrPut(@Nullable ApplicationInfo applicationInfo) {
-            if (applicationInfo == null) return -1;
-            int id = findId(applicationInfo);
-            if (id != -1) return id;
-            mCachedApplicationInfos.add(applicationInfo);
-            return mCachedApplicationInfos.size() - 1;
-        }
-
-        int findId(@NonNull ApplicationInfo applicationInfo) {
-            if (applicationInfo == null) return -1;
-            for (int i = 0; i < mCachedApplicationInfos.size(); i++) {
-                ApplicationInfo cachedApplicationInfo = mCachedApplicationInfos.get(i);
-                if (cachedApplicationInfo.packageName.equals(applicationInfo.packageName)
-                        && cachedApplicationInfo.uid == applicationInfo.uid) {
-                    return i;
-                }
-            }
-            return -1;
+        @Nullable
+        ApplicationInfo getOrPut(@Nullable ApplicationInfo applicationInfo) {
+            Pair<String, Integer> key = getPackageUserKey(applicationInfo);
+            if (key == null) return null;
+            return mPackageUserToApplicationInfo.computeIfAbsent(key, ignored -> applicationInfo);
         }
 
         /** Puts the {@link ApplicationInfo} in the cache, replacing any previously stored value. */
-        int updateAndGetId(@Nullable ApplicationInfo applicationInfo) {
-            if (applicationInfo == null) return -1;
-            int id = findId(applicationInfo);
-            if (id != -1) {
-                mCachedApplicationInfos.set(id, applicationInfo);
-                return id;
-            } else {
-                mCachedApplicationInfos.add(applicationInfo);
-                return mCachedApplicationInfos.size() - 1;
-            }
+        void put(@Nullable ApplicationInfo applicationInfo) {
+            Pair<String, Integer> key = getPackageUserKey(applicationInfo);
+            if (key == null) return;
+            mPackageUserToApplicationInfo.put(key, applicationInfo);
         }
 
         /**
          * Returns the currently stored {@link ApplicationInfo} from the cache matching
          * {@code  applicationInfo}, or null if there wasn't any.
          */
-        @Nullable ApplicationInfo get(int id) {
-            return (id < 0 || id >= mCachedApplicationInfos.size())
-                    ? null : mCachedApplicationInfos.get(id);
-        }
-
-        void writeToParcel(Parcel dest, int flags) {
-            dest.writeTypedList(mCachedApplicationInfos, flags);
+        @Nullable ApplicationInfo get(@Nullable ApplicationInfo applicationInfo) {
+            Pair<String, Integer> key = getPackageUserKey(applicationInfo);
+            if (key == null) return null;
+            return mPackageUserToApplicationInfo.get(key);
         }
     }
 
@@ -6435,7 +6405,7 @@ public class RemoteViews implements Parcelable, Filter {
     protected RemoteViews(ApplicationInfo application, @LayoutRes int layoutId) {
         mApplication = application;
         mLayoutId = layoutId;
-        mApplicationId = mApplicationInfoCache.updateAndGetId(application);
+        mApplicationInfoCache.put(application);
     }
 
     private boolean hasMultipleLayouts() {
@@ -6485,7 +6455,6 @@ public class RemoteViews implements Parcelable, Filter {
                     "Both RemoteViews must share the same package and user");
         }
         mApplication = portrait.mApplication;
-        mApplicationId = mApplicationInfoCache.updateAndGetId(mApplication);
         mLayoutId = portrait.mLayoutId;
         mViewId = portrait.mViewId;
         mLightBackgroundLayoutId = portrait.mLightBackgroundLayoutId;
@@ -6539,7 +6508,6 @@ public class RemoteViews implements Parcelable, Filter {
 
         RemoteViews smallestView = findSmallestRemoteView();
         mApplication = smallestView.mApplication;
-        mApplicationId = mApplicationInfoCache.updateAndGetId(mApplication);
         mLayoutId = smallestView.mLayoutId;
         mViewId = smallestView.mViewId;
         mLightBackgroundLayoutId = smallestView.mLightBackgroundLayoutId;
@@ -6625,7 +6593,6 @@ public class RemoteViews implements Parcelable, Filter {
             mIsRoot = false;
         }
         mApplication = src.mApplication;
-        mApplicationId = mApplicationInfoCache.updateAndGetId(mApplication);
         mLayoutId = src.mLayoutId;
         mLightBackgroundLayoutId = src.mLightBackgroundLayoutId;
         mApplyFlags = src.mApplyFlags;
@@ -6703,15 +6670,13 @@ public class RemoteViews implements Parcelable, Filter {
             mImageCache = new ImageCache(parcel);
             // Store the class cookies such that they are available when we clone this RemoteView.
             mClassCookies = parcel.copyClassCookies();
-            mApplicationInfoCache = new ApplicationInfoCache(parcel);
             mCollectionCache = new RemoteCollectionCache(parcel);
         } else {
             configureAsChild(rootData);
         }
 
         if (mode == MODE_NORMAL) {
-            mApplicationId = parcel.readInt();
-            mApplication = mApplicationInfoCache.get(mApplicationId);
+            mApplication = parcel.readTypedObject(ApplicationInfo.CREATOR);
             mIdealSize = parcel.readInt() == 0 ? null : SizeF.CREATOR.createFromParcel(parcel);
             mLayoutId = parcel.readInt();
             mViewId = parcel.readInt();
@@ -6733,7 +6698,6 @@ public class RemoteViews implements Parcelable, Filter {
             initializeSizedRemoteViews(remoteViews.iterator());
             RemoteViews smallestView = findSmallestRemoteView();
             mApplication = smallestView.mApplication;
-            mApplicationId = mApplicationInfoCache.updateAndGetId(mApplication);
             mLayoutId = smallestView.mLayoutId;
             mViewId = smallestView.mViewId;
             mLightBackgroundLayoutId = smallestView.mLightBackgroundLayoutId;
@@ -6743,7 +6707,6 @@ public class RemoteViews implements Parcelable, Filter {
             mPortrait =
                     new RemoteViews(parcel, getHierarchyRootData(), mLandscape.mApplication, depth);
             mApplication = mPortrait.mApplication;
-            mApplicationId = mApplicationInfoCache.updateAndGetId(mApplication);
             mLayoutId = mPortrait.mLayoutId;
             mViewId = mPortrait.mViewId;
             mLightBackgroundLayoutId = mPortrait.mLightBackgroundLayoutId;
@@ -6889,8 +6852,7 @@ public class RemoteViews implements Parcelable, Filter {
         // Before propagating down the tree, replace our application from the root application info
         // cache, to ensure the same instance is present throughout the hierarchy to allow for
         // squashing.
-        mApplicationId = mApplicationInfoCache.getOrPut(mApplication);
-        mApplication = mApplicationInfoCache.get(mApplicationId);
+        mApplication = mApplicationInfoCache.getOrPut(mApplication);
 
         HierarchyRootData rootData = getHierarchyRootData();
         if (hasSizedRemoteViews()) {
@@ -6917,8 +6879,7 @@ public class RemoteViews implements Parcelable, Filter {
         if (!mIsRoot) return;
         mImageCache = new ImageCache();
         mApplicationInfoCache = new ApplicationInfoCache();
-        mApplicationId = mApplicationInfoCache.getOrPut(mApplication);
-        mApplication = mApplicationInfoCache.get(mApplicationId);
+        mApplication = mApplicationInfoCache.getOrPut(mApplication);
         configureDescendantsAsChildren();
     }
 
@@ -9137,7 +9098,7 @@ public class RemoteViews implements Parcelable, Filter {
 
     /** @hide */
     public void updateAppInfo(@NonNull ApplicationInfo info) {
-        ApplicationInfo existing = mApplicationInfoCache.get(mApplicationInfoCache.findId(info));
+        ApplicationInfo existing = mApplicationInfoCache.get(info);
         if (existing != null && !existing.sourceDir.equals(info.sourceDir)) {
             // Overlay paths are generated against a particular version of an application.
             // The overlays paths of a newly upgraded application are incompatible with the
@@ -9147,7 +9108,7 @@ public class RemoteViews implements Parcelable, Filter {
 
         // If we can update to the new AppInfo, put it in the cache and propagate the change
         // throughout the hierarchy.
-        mApplicationInfoCache.updateAndGetId(info);
+        mApplicationInfoCache.put(info);
         configureDescendantsAsChildren();
     }
 
@@ -9542,10 +9503,9 @@ public class RemoteViews implements Parcelable, Filter {
             // is shared by all children.
             if (mIsRoot) {
                 mImageCache.writeImagesToParcel(dest, flags);
-                mApplicationInfoCache.writeToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
-            dest.writeInt(mApplicationId);
+            dest.writeTypedObject(mApplication, flags);
             if (mIsRoot || mIdealSize == null) {
                 dest.writeInt(0);
             } else {
@@ -9560,7 +9520,6 @@ public class RemoteViews implements Parcelable, Filter {
             dest.writeInt(MODE_HAS_SIZED_REMOTEVIEWS);
             if (mIsRoot) {
                 mImageCache.writeImagesToParcel(dest, flags);
-                mApplicationInfoCache.writeToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
             dest.writeInt(mSizedRemoteViews.size());
@@ -9573,7 +9532,6 @@ public class RemoteViews implements Parcelable, Filter {
             // is shared by all children.
             if (mIsRoot) {
                 mImageCache.writeImagesToParcel(dest, flags);
-                mApplicationInfoCache.writeToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
             mLandscape.writeToParcel(dest, flags);
@@ -10757,6 +10715,12 @@ public class RemoteViews implements Parcelable, Filter {
         return viewId;
     }
 
+    @Nullable
+    private static Pair<String, Integer> getPackageUserKey(@Nullable ApplicationInfo info) {
+        if (info == null || info.packageName ==  null) return null;
+        return Pair.create(info.packageName, info.uid);
+    }
+
     private HierarchyRootData getHierarchyRootData() {
         return new HierarchyRootData(mImageCache, mCollectionCache,
                 mApplicationInfoCache, mClassCookies);
@@ -11032,7 +10996,6 @@ public class RemoteViews implements Parcelable, Filter {
                 checkProtoResultNotNull(ref.mUid, "No uid");
                 rv.mApplication = context.getPackageManager().getApplicationInfoAsUser(
                         ref.mPackageName, /* flags= */ 0, UserHandle.getUserId(ref.mUid));
-                rv.mApplicationId = rv.mApplicationInfoCache.updateAndGetId(rv.mApplication);
                 appContext = rv.getContextForResourcesEnsuringCorrectCachedApkPaths(context);
                 appResources = appContext.getResources();
 
