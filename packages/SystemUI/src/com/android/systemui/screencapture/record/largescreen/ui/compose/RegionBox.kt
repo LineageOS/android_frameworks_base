@@ -25,12 +25,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -708,11 +709,20 @@ fun RegionBox(
 
                     val selectionBoxPlaceable =
                         subcompose("selectionBox") {
+                                val selectionBoxInteractionSource = remember {
+                                    MutableInteractionSource()
+                                }
                                 Box(
                                     modifier =
                                         Modifier.size(boxWidthDp, boxHeightDp)
                                             .focusRequester(focusRequester)
-                                            .focusTarget()
+                                            .focusable(
+                                                interactionSource = selectionBoxInteractionSource
+                                            )
+                                            .indication(
+                                                interactionSource = selectionBoxInteractionSource,
+                                                indication = ripple(),
+                                            )
                                             .border(
                                                 width = 2.dp,
                                                 color = MaterialTheme.colorScheme.primary,
@@ -934,14 +944,16 @@ private fun ResizeHandle(
     val stepSizePx = remember(density) { with(density) { stepSize.toPx() } }
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-
     Canvas(
         modifier =
             modifier
                 .size(handleSize)
                 .graphicsLayer { rotationZ = rotation }
                 .focusable(interactionSource = interactionSource)
+                .indication(
+                    interactionSource = interactionSource,
+                    indication = ripple(focusRingShape = CircleShape),
+                )
                 .onKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown) {
                         val offset =
@@ -963,41 +975,19 @@ private fun ResizeHandle(
     ) {
         val centerX = this.size.width / 2
         val centerY = this.size.height / 2
-
-        if (isFocused) {
-            // Draw a solid circle handle when focused.
-            val circleHandleRadius = 8.dp.toPx()
-            drawCircle(
-                color = handleColor,
-                radius = circleHandleRadius,
-                center = Offset(centerX, centerY),
-            )
-
-            // Draw the focus ring around the circle handle.
-            val focusRingRadius = 14.dp.toPx()
-            val focusRingStrokeWidth = 3.dp.toPx()
-            drawCircle(
-                color = focusColor,
-                radius = focusRingRadius,
-                center = Offset(centerX, centerY),
-                style = Stroke(width = focusRingStrokeWidth),
-            )
-        } else {
-            val strokeWidth = 6.dp.toPx()
-            val handleLength = 20.dp.toPx()
-            val path =
-                Path().apply {
-                    moveTo(centerX + handleLength, centerY)
-                    lineTo(centerX, centerY)
-                    lineTo(centerX, centerY + handleLength)
-                }
-
-            drawPath(
-                path = path,
-                color = handleColor,
-                style = Stroke(width = strokeWidth, join = StrokeJoin.Round, cap = StrokeCap.Round),
-            )
-        }
+        val strokeWidth = 6.dp.toPx()
+        val handleLength = 20.dp.toPx()
+        val path =
+            Path().apply {
+                moveTo(centerX + handleLength, centerY)
+                lineTo(centerX, centerY)
+                lineTo(centerX, centerY + handleLength)
+            }
+        drawPath(
+            path = path,
+            color = handleColor,
+            style = Stroke(width = strokeWidth, join = StrokeJoin.Round, cap = StrokeCap.Round),
+        )
     }
 }
 
