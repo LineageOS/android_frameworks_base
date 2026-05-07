@@ -484,11 +484,7 @@ public class ActivityClient {
 
     void setTaskDescription(IBinder token, ActivityManager.TaskDescription td) {
         try {
-            if (com.android.window.flags.Flags.oneWaySetTaskDescription()) {
-                getActivityClientController().setTaskDescriptionOneWay(token, td);
-            } else {
-                getActivityClientController().setTaskDescription(token, td);
-            }
+            getActivityClientController().setTaskDescription(token, td);
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
