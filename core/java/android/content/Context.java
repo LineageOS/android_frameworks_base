@@ -896,6 +896,8 @@ public abstract class Context {
     /** @hide */
     protected static final String CACHE_DIR = "cache";
 
+    /** @hide */
+    protected static final String CODE_CACHE_DIR = "code_cache";
 
     /**
      * Interface for a single unbind or rebind request within a batch update
@@ -2060,6 +2062,21 @@ public abstract class Context {
      */
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract File getCodeCacheDir();
+
+    /**
+     * Gets the {@link #getCodeCacheDir() code cache dir}, but without checking if the directory
+     * exists.
+     *
+     * @hide
+     */
+    @Nullable
+    public final File getCodeCacheDirNoCheck() {
+        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+            throw new UnsupportedOperationException("flag "
+                    + "improve_message_on_invalid_context_storage_access is disabled");
+        }
+        return new File(getDataDir(), CODE_CACHE_DIR);
+    }
 
     /**
      * Returns absolute path to application-specific directory on the primary
