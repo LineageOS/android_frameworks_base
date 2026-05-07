@@ -96,7 +96,7 @@ public class MirrorView extends FrameLayout {
     // MirrorView should only be used on secure and trusted displays.
     private static final int REQUIRED_DISPLAY_FLAGS = Display.FLAG_SECURE | Display.FLAG_TRUSTED;
 
-    private final HandlerThread mHandlerThread = new HandlerThread("mirrorHelper");
+    private final HandlerThread mHandlerThread = new HandlerThread("ComputerControl-MirrorView");
 
     private final MirrorSurface mMirrorSurface = new MirrorSurface(mContext);
 

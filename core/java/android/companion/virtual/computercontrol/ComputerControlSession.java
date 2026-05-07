@@ -379,7 +379,7 @@ public final class ComputerControlSession implements AutoCloseable {
             @NonNull InjectedA11yManager a11yManager,
             @NonNull Runnable onClosedRunnable,
             @NonNull DisplayManagerGlobal displayManagerGlobal) {
-        mHandlerThread = new HandlerThread("ComputerControlSession");
+        mHandlerThread = new HandlerThread("ComputerControl-ComputerControlSession");
         mHandlerThread.start();
         mHandler = new Handler(mHandlerThread.getLooper());
         mSession = Objects.requireNonNull(session);
