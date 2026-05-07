@@ -199,7 +199,6 @@ public interface PackageState {
      * and outputs of the compilation process are recorded and then signed. This signed record
      * is used by the compilation artifact verification process at boot.
      */
-    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.content.pm.Flags.FLAG_VERIFIED_DEXOPT)
     boolean shouldVerifyCompilationArtifacts();
 
