@@ -103,7 +103,6 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -338,9 +337,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
     @Override
     public void setUserRestrictionForUser(
-            @UserIdInt int userId,
-            @NonNull String restriction,
-            boolean enabled) {
+            @UserIdInt int userId, @NonNull String restriction, boolean enabled) {
         if (!Flags.enableSupervisionSettingsSessionUpdates()) {
             return;
         }
@@ -876,8 +873,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 && mDevicePolicyManager != null) {
             mServiceReady = true;
             registerListenersOnServiceReady();
-            executeOnServiceThread(
-                SupervisionManager::invalidateGetPoliciesCache);
+            executeOnServiceThread(SupervisionManager::invalidateGetPoliciesCache);
         } else {
             Slogf.e(
                     SupervisionLog.TAG,
@@ -905,12 +901,11 @@ public class SupervisionService extends ISupervisionManager.Stub {
         IntentFilter poIntentFilter = new IntentFilter();
         poIntentFilter.addAction(DevicePolicyManager.ACTION_PROFILE_OWNER_CHANGED);
         poIntentFilter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
-        mInjector.context
-                .registerReceiverForAllUsers(
-                        new ProfileOwnerBroadcastReceiver(),
-                        poIntentFilter,
-                        /* broadcastPermission= */ null,
-                        /* scheduler= */ null);
+        mInjector.context.registerReceiverForAllUsers(
+                new ProfileOwnerBroadcastReceiver(),
+                poIntentFilter,
+                /* broadcastPermission= */ null,
+                /* scheduler= */ null);
     }
 
     private Object getLockObject() {
@@ -1029,8 +1024,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 connection -> onAppServiceConnection(connection, action));
     }
 
-    private void onAppServiceConnection(AppServiceConnection connection,
-            SupervisionAppEvent action) {
+    private void onAppServiceConnection(
+            AppServiceConnection connection, SupervisionAppEvent action) {
         if (connection == null) {
             if (DEBUG) {
                 Slogf.i(SupervisionLog.TAG, "AppService connection is null.");
@@ -1038,8 +1033,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
             return;
         }
 
-        ISupervisionListener binder =
-                (ISupervisionListener) connection.getServiceBinder();
+        ISupervisionListener binder = (ISupervisionListener) connection.getServiceBinder();
         String target = connection.getPackageName();
         if (binder == null) {
             if (DEBUG) {
@@ -1050,10 +1044,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
             }
         } else {
             if (DEBUG) {
-                Slogf.i(
-                        SupervisionLog.TAG,
-                        "Connected to SupervisionAppService in %s",
-                        target);
+                Slogf.i(SupervisionLog.TAG, "Connected to SupervisionAppService in %s", target);
             }
             action.event.accept(binder);
         }
@@ -1161,9 +1152,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private void setUserRestrictionInternal(
-            @UserIdInt int userId,
-            @NonNull String restriction,
-            boolean enabled) {
+            @UserIdInt int userId, @NonNull String restriction, boolean enabled) {
         mDpmInternal.setUserRestrictionForUser(
                 SupervisionManager.SUPERVISION_SYSTEM_ENTITY, restriction, enabled, userId);
     }
@@ -1639,6 +1628,5 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
     private record SupervisionAppEvent(
             @NonNull RemoteExceptionIgnoringConsumer<ISupervisionListener> event,
-            @Nullable RemoteExceptionIgnoringConsumer<String> onEventComplete
-    ) {}
+            @Nullable RemoteExceptionIgnoringConsumer<String> onEventComplete) {}
 }
