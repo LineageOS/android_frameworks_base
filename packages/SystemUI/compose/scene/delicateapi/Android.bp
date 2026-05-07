@@ -29,6 +29,10 @@ java_library {
         "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
     ],
 
+    // As an annotation library referenced via `libs`, we don't need or want to
+    // expose the kotlin stdlib to downstream targets.
+    static_kotlin_stdlib: false,
+
     visibility: [
         "//frameworks/base/packages/SystemUI/compose/scene:__pkg__",
         "//frameworks/base/packages/SystemUI/compose/scene/tests:__pkg__",
