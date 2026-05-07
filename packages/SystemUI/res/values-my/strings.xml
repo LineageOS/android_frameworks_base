@@ -207,14 +207,11 @@
     <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"မျှဝေရန် မျက်နှာပြင်ရွေးပါ"</string>
     <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"အသံမျှဝေရန်"</string>
     <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"အက်ပ်ဝင်းဒိုးကို မျှဝေခြင်း"</string>
-    <!-- no translation found for screen_share_app_window_sharing_title_with_hint (1247855540622401923) -->
-    <skip />
+    <string name="screen_share_app_window_sharing_title_with_hint" msgid="1247855540622401923">"အက်ပ်ဝင်းဒိုးကို <xliff:g id="APP_NAME">%1$s</xliff:g> နှင့် မျှဝေပါ"</string>
     <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"တဘ်မျှဝေခြင်း"</string>
-    <!-- no translation found for screen_share_tab_sharing_title_with_hint (2360537125593420651) -->
-    <skip />
+    <string name="screen_share_tab_sharing_title_with_hint" msgid="2360537125593420651">"တဘ်ကို <xliff:g id="APP_NAME">%1$s</xliff:g> နှင့် မျှဝေပါ"</string>
     <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"စခရင်တစ်ခုလုံး မျှဝေပါ"</string>
-    <!-- no translation found for screen_share_entire_screen_sharing_title_with_hint (5299475821206029589) -->
-    <skip />
+    <string name="screen_share_entire_screen_sharing_title_with_hint" msgid="5299475821206029589">"စခရင်တစ်ခုလုံးကို <xliff:g id="APP_NAME">%1$s</xliff:g> နှင့် မျှဝေပါ"</string>
     <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"အက်ပ်ကို မျှဝေနေချိန်တွင် ယင်းအက်ပ်တွင် ပြထားသော (သို့) ဖွင့်ထားသော အရာအားလုံးကို <xliff:g id="APP_NAME">%1$s</xliff:g> က မြင်နိုင်သည်။ ထို့ကြောင့် သတိထားရမည့် အချက်အလက်နှင့်ပတ်သက်၍ သတိပြုပါ။"</string>
     <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"တဘ်ကို မျှဝေနေချိန်တွင် တဘ်အတွင်းရှိ အရာအားလုံးကို <xliff:g id="APP_NAME">%1$s</xliff:g> က မြင်နိုင်သည်။ ထို့ကြောင့် သတိထားရမည့် အချက်အလက်နှင့်ပတ်သက်၍ သတိပြုပါ။"</string>
     <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"သင့်စခရင်တစ်ခုလုံးကို မျှဝေနေချိန်တွင် စခရင်ပေါ်ရှိ အရာအားလုံးကို <xliff:g id="APP_NAME">%1$s</xliff:g> က မြင်နိုင်သည်။ ထို့ကြောင့် သတိထားရမည့် အချက်အလက်နှင့်ပတ်သက်၍ သတိပြုပါ။"</string>
@@ -412,6 +409,12 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"ကင်မရာကို သုံးနေသည်"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"မိုက်ခရိုဖုန်းကို သုံးနေသည်"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"ကင်မရာနှင့် မိုက်ခရိုဖုန်းကို သုံးနေသည်"</string>
+    <!-- no translation found for accessibility_camera_and_screen_sharing_in_use (3687871954619380131) -->
+    <skip />
+    <!-- no translation found for accessibility_microphone_and_screen_sharing_in_use (199347125954793363) -->
+    <skip />
+    <!-- no translation found for accessibility_camera_microphone_and_screen_sharing_in_use (8195583347121834595) -->
+    <skip />
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"မိုဘိုင်းဒေတာကို ခေတ္တရပ်ထားသည်"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"ဒေတာ ခေတ္တရပ်တန့်သည်"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"သင်သတ်မှတ်ထားသော ဒေတာကန့်သတ်ချက်သို့ ရောက်နေပါပြီ။ သင်သည် မိုဘိုင်းဒေတာကို အသုံးပြုနေခြင်း မရှိတော့ပါ။\n\nဆက်သုံးမည်ဆိုလျှင် ဒေတာသုံးစွဲခ ကျသင့်နိုင်ပါသည်။"</string>
@@ -494,8 +497,7 @@
     <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"မိုက်အသံကို အလိုအလျောက်ပြင်ဆင်ပါမည်"</string>
     <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"အထူးပြုလုပ်ချက်များ"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"အလင်းတောက်ပမှု"</string>
-    <!-- no translation found for brightness_dialog_title (4825333776724111824) -->
-    <skip />
+    <string name="brightness_dialog_title" msgid="4825333776724111824">"တောက်ပမှု ဒိုင်ယာလော့"</string>
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"အရောင်ပြောင်းပြန်ပြုလုပ်ရန်"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"အရောင်အမှန်ပြင်ရန်"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"ဖောင့်အရွယ်"</string>
@@ -848,8 +850,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"ပိတ်ရန်"</string>
     <string name="sound_settings" msgid="8874581353127418308">"အသံနှင့် တုန်ခါမှု"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"ဆက်တင်များ"</string>
-    <!-- no translation found for volume_settings (827026192222493520) -->
-    <skip />
+    <string name="volume_settings" msgid="827026192222493520">"အသံအတိုးအကျယ် ဆက်တင်များ"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"တိုက်ရိုက်စာတန်း"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"အသံကို ဘေးကင်းသည့်အဆင့်သို့ လျှော့ချလိုက်သည်"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"နားကြပ်အသံသည် အကြံပြုထားသည်ထက် အချိန်ကြာရှည်စွာ ကျယ်လောင်နေသည်"</string>
@@ -918,7 +919,8 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"အသံပိတ်ထားသည်"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"တုန်ခါရန်"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g> ဖွင့်မည့်နေရာ"</string>
-    <string name="media_output_title_without_playing" msgid="3825663683169305013">"အသံဖွင့်မည့်နေရာ"</string>
+    <!-- no translation found for media_output_title_without_playing (4106955540804904707) -->
+    <skip />
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"ဖုန်းဆက်နေသည်"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"စနစ် UI ဖမ်းစက်"</string>
     <string name="status_bar" msgid="4357390266055077437">"အခြေအနေပြနေရာ"</string>
@@ -990,10 +992,8 @@
     <string name="inline_done_button" msgid="6043094985588909584">"ပြီးပြီ"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"အသုံးပြုရန်"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"ပိတ်ရန်"</string>
-    <!-- no translation found for bridged_source_device (3547318634370157430) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_associated_device_settings (2178741293323882868) -->
-    <skip />
+    <string name="bridged_source_device" msgid="3547318634370157430">"ဖုန်း"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> ဆက်တင်များ"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"အသံပိတ်ရန်"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"မူလ"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"အလိုအလျောက်"</string>
@@ -1125,6 +1125,8 @@
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"လက်ရှိဝင်းဒိုး ပိတ်ရန်"</string>
     <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"ဒက်စ်တော့ကို ချောင်းကြည့်ရန်/ချောင်းမကြည့်ရန်"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"ဒက်စ်တော့များကြား ရွှေ့ရန်"</string>
+    <!-- no translation found for system_multiple_desktop_mode_move_window_between_desks (6010887016872041396) -->
+    <skip />
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"စာရိုက်ခြင်း"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"နောက်ဘာသာစကားသို့ ပြောင်းရန်"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"ယခင်ဘာသာစကားသို့ ပြောင်းရန်"</string>
@@ -1191,6 +1193,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"တည်းဖြတ်ရန်"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"အပြင်အဆင်"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"အကွက်ငယ်နေရာချရန် တို့ပါ"</string>
+    <!-- no translation found for tap_to_position_component (713673021513203550) -->
+    <skip />
     <string name="qs_edit_tiles" msgid="2105215324060865035">"အကွက်ငယ်များ တည်းဖြတ်ခြင်း"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"‘အမြန်ဆက်တင်များ အကွက်ငယ်’ ကို အရွယ်ပြင်ရန်"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"ဆက်တင်များ"</string>
