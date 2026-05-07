@@ -123,9 +123,10 @@ fun ShadeHighlightChip(
     isClickable: Boolean = true,
     onClick: () -> Unit = {},
     clickTargetModifier: Modifier = Modifier,
+    enableFocusIndication: Boolean = false,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
 
     // Note: Intentionally assigning here instead of using `by`, which would unwrap the value and
@@ -157,7 +158,11 @@ fun ShadeHighlightChip(
                         Modifier.clip(CircleShape)
                             .indication(
                                 interactionSource = interactionSource,
-                                indication = ripple(color = rippleColor),
+                                indication = ripple(
+                                    color = rippleColor,
+                                    enableFocusIndication = enableFocusIndication,
+                                    focusRingShape = CircleShape,
+                                ),
                             )
                             .drawBehind {
                                 val bgColor = animatedBackgroundColor.value

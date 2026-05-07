@@ -18,6 +18,8 @@ package com.android.systemui.statusbar.quickactions.ui.compose
 
 import android.graphics.Rect
 import android.graphics.RectF
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -104,13 +106,18 @@ private fun Launch(chip: QuickActionChipModel.LaunchChip, isDarkProvider: (Rect)
                 }
             }
 
+        val interactionSource = remember { MutableInteractionSource() }
+
         val chipHeight = DesktopStatusBar.Dimensions.chipHeight()
         ShadeHighlightChip(
             modifier =
                 Modifier.height(chipHeight)
                     .widthIn(min = chipHeight)
                     .contentDescription(chip.contentDescription)
-                    .sysuiResTag(chip.chipId.value),
+                    .sysuiResTag(chip.chipId.value)
+                    .focusable(interactionSource = interactionSource),
+            enableFocusIndication = true,
+            interactionSource = interactionSource,
             onClick = { chip.onClick(context) },
             clickTargetModifier = Modifier.fillMaxHeight(),
             backgroundColor = chipHighlightModel.backgroundColor,
