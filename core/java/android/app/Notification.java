@@ -9151,7 +9151,6 @@ public class Notification implements Parcelable
     /**
      * @removed
      */
-    @SystemApi
     public static Class<? extends Style> getNotificationStyleClass(String templateClass) {
         for (Class<? extends Style> innerClass : PLATFORM_STYLE_CLASSES) {
             if (templateClass.equals(innerClass.getName())) {
