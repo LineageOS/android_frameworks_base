@@ -847,6 +847,7 @@ public final class ImageDecoder implements AutoCloseable {
     private final boolean mAnimated;
     private final boolean mIsNinePatch;
     private final String  mMimeType;
+    private final ColorSpace mDefaultColorSpace;
 
     @Nullable
     private final Rect mPadding;
@@ -882,7 +883,7 @@ public final class ImageDecoder implements AutoCloseable {
     @SuppressWarnings("unused")
     private ImageDecoder(long nativePtr, int width, int height,
             boolean animated, boolean isNinePatch, String mimeType,
-            @Nullable Rect padding) {
+            ColorSpace defaultColorSpace, @Nullable Rect padding) {
         mNativePtr = nativePtr;
         mWidth = width;
         mHeight = height;
@@ -891,6 +892,7 @@ public final class ImageDecoder implements AutoCloseable {
         mAnimated = animated;
         mIsNinePatch = isNinePatch;
         mMimeType = mimeType;
+        mDefaultColorSpace = defaultColorSpace;
         mPadding = padding;
         mCloseGuard.open("close");
     }
@@ -2137,7 +2139,7 @@ public final class ImageDecoder implements AutoCloseable {
 
     @Nullable
     private ColorSpace getColorSpace() {
-        return nGetColorSpace(mNativePtr);
+        return mDefaultColorSpace;
     }
 
     /**
@@ -2357,5 +2359,4 @@ public final class ImageDecoder implements AutoCloseable {
                                                int sampleSize);
     private static native boolean nIsF16Supported();
     private static native void nClose(long nativePtr);
-    private static native ColorSpace nGetColorSpace(long nativePtr);
 }

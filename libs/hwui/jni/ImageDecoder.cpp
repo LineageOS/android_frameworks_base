@@ -156,9 +156,13 @@ static jobject native_create(JNIEnv* env, std::unique_ptr<SkStream> stream,
         return nullptr;
     }
 
+    SkColorType colorType = decoder->mCodec->computeOutputColorType(kN32_SkColorType);
+    sk_sp<SkColorSpace> colorSpace = decoder->mCodec->computeOutputColorSpace(colorType);
+    jobject jColorSpace = GraphicsJNI::getColorSpace(env, colorSpace.get(), colorType);
+
     return env->NewObject(gImageDecoder_class, gImageDecoder_constructorMethodID,
                           reinterpret_cast<jlong>(decoder), decoder->width(), decoder->height(),
-                          animated, isNinePatch, mimeType, jPadding);
+                          animated, isNinePatch, mimeType, jColorSpace, jPadding);
 }
 
 // Gets the 'handle' field from a FileDescriptor object. This field is only
@@ -540,13 +544,6 @@ static void ImageDecoder_nClose(JNIEnv* /*env*/, jobject /*clazz*/, jlong native
     delete reinterpret_cast<ImageDecoder*>(nativePtr);
 }
 
-static jobject ImageDecoder_nGetColorSpace(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
-    auto* codec = reinterpret_cast<ImageDecoder*>(nativePtr)->mCodec.get();
-    auto colorType = codec->computeOutputColorType(kN32_SkColorType);
-    sk_sp<SkColorSpace> colorSpace = codec->computeOutputColorSpace(colorType);
-    return GraphicsJNI::getColorSpace(env, colorSpace.get(), colorType);
-}
-
 static jboolean ImageDecoder_nIsF16Supported(JNIEnv* /*env*/, jobject /*clazz*/) {
      return uirenderer::HardwareBitmapUploader::hasFP16Support();
 }
@@ -562,13 +559,12 @@ static const JNINativeMethod gImageDecoderMethods[] = {
                                                                  (void*) ImageDecoder_nDecodeBitmap },
     { "nGetSampledSize","(JI)Landroid/util/Size;",               (void*) ImageDecoder_nGetSampledSize },
     { "nClose",         "(J)V",                                  (void*) ImageDecoder_nClose},
-    { "nGetColorSpace", "(J)Landroid/graphics/ColorSpace;",      (void*) ImageDecoder_nGetColorSpace },
     { "nIsF16Supported", "()Z",                                  (void*) ImageDecoder_nIsF16Supported },
 };
 
 int register_android_graphics_ImageDecoder(JNIEnv* env) {
     gImageDecoder_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/ImageDecoder"));
-    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZLjava/lang/String;Landroid/graphics/Rect;)V");
+    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZLjava/lang/String;Landroid/graphics/ColorSpace;Landroid/graphics/Rect;)V");
     gImageDecoder_postProcessMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "postProcessAndRelease", "(Landroid/graphics/Canvas;)I");
     gImageDecoder_isP010SupportedForHEVCMethodID =
             GetStaticMethodIDOrDie(env, gImageDecoder_class, "isP010SupportedForHEVC", "()Z");
