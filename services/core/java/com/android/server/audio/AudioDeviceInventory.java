@@ -1069,6 +1069,7 @@ public class AudioDeviceInventory {
                         }
                     }
                     break;
+                case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
                 case BluetoothProfile.LE_AUDIO_PERIPHERAL:
                     if (blePeripheralDevices()) {
                         if (switchToUnavailable) {
@@ -1080,7 +1081,7 @@ public class AudioDeviceInventory {
                         }
                         break;
                     }
-                   // intended fallthrough
+                    // intended fallthrough
                 default: throw new IllegalArgumentException("Invalid profile "
                                  + BluetoothProfile.getProfileName(btInfo.mProfile));
             }
@@ -2184,6 +2185,12 @@ public class AudioDeviceInventory {
             case BluetoothProfile.LE_AUDIO_BROADCAST:
                 disconnectLeAudioBroadcast();
                 break;
+            case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
+                if (blePeripheralDevices()) {
+                    disconnectLeAudioCentralBroadcast();
+                    break;
+                }
+                // intended fallthrough
             case BluetoothProfile.LE_AUDIO_PERIPHERAL:
                 if (blePeripheralDevices()) {
                     disconnectLeAudioCentral();
@@ -2200,11 +2207,11 @@ public class AudioDeviceInventory {
 
      /*package*/ void disconnectLeAudio(int device) {
         switch(device) {
-            case AudioSystem.DEVICE_OUT_BLE_BROADCAST,
-                 AudioSystem.DEVICE_OUT_BLE_HEADSET,
-                 AudioSystem.DEVICE_OUT_BLE_HEARING_AID,
-                 AudioSystem.DEVICE_IN_BLE_HEADSET,
-                 AudioSystem.DEVICE_IN_BLE_HEARING_AID -> {}
+            case AudioSystem.DEVICE_OUT_BLE_BROADCAST, AudioSystem.DEVICE_OUT_BLE_HEADSET,
+                    AudioSystem.DEVICE_OUT_BLE_HEARING_AID, AudioSystem.DEVICE_IN_BLE_HEADSET,
+                    AudioSystem.DEVICE_IN_BLE_HEARING_AID,
+                    AudioSystem.DEVICE_IN_BLE_CENTRAL_BROADCAST -> {
+            }
             default -> {
                 Log.e(TAG, "disconnectLeAudio: Can't disconnect not LE Audio device " + device);
                 return;
@@ -2277,6 +2284,26 @@ public class AudioDeviceInventory {
                 toRemove.stream().forEach(deviceInfo ->
                         makeLeAudioCentralDeviceUnavailable(deviceInfo.mDeviceAddress,
                                 deviceInfo.mDeviceType, deviceInfo.mDeviceCodecFormat, false));
+            }
+        }
+    }
+
+    /*package*/ void disconnectLeAudioCentralBroadcast() {
+        synchronized (mDevicesLock) {
+            final List<DeviceInfo> toRemove = new ArrayList<>();
+            mConnectedDevices.values().forEach(deviceInfo -> {
+                if (AudioSystem.isBluetoothLeCentralBroadcastDevice(deviceInfo.mDeviceType)) {
+                    toRemove.add(deviceInfo);
+                }
+            });
+            new MediaMetrics.Item(mMetricsId + "disconnectLeAudioCentralBroadcast")
+                    .set(MediaMetrics.Property.EVENT, "disconnectLeAudioCentralBroadcast")
+                    .record();
+            if (toRemove.size() > 0) {
+                for (DeviceInfo deviceInfo : toRemove) {
+                    makeLeAudioCentralDeviceUnavailable(deviceInfo.mDeviceAddress,
+                            deviceInfo.mDeviceType, deviceInfo.mDeviceCodecFormat, false);
+                }
             }
         }
     }
@@ -2540,6 +2567,15 @@ public class AudioDeviceInventory {
                         || getFirstConnectedDeviceOfTypes(
                                 AudioSystem.DEVICE_IN_ALL_BLE_SET) != null) {
                     return profile;
+                }
+                break;
+            case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
+                if (blePeripheralDevices()) {
+                    if (getFirstConnectedDeviceOfTypes(
+                                AudioSystem.DEVICE_IN_ALL_BLE_CENTRAL_BROADCAST_SET)
+                            != null) {
+                        return profile;
+                    }
                 }
                 break;
             default:

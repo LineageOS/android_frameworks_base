@@ -25,8 +25,8 @@ import static android.media.AudioManager.AUDIO_DEVICE_CATEGORY_RECEIVER;
 import static android.media.AudioManager.AUDIO_DEVICE_CATEGORY_SPEAKER;
 import static android.media.AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN;
 import static android.media.AudioManager.AUDIO_DEVICE_CATEGORY_WATCH;
-import static android.media.audio.Flags.blePeripheralDevices;
 import static android.media.audio.Flags.bleHearingAidDevice;
+import static android.media.audio.Flags.blePeripheralDevices;
 
 import static com.android.media.audio.Flags.bleHearingAidDeviceImpl;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
@@ -725,6 +725,8 @@ public class BtHelper {
                     mBluetoothProfileServiceListener, BluetoothProfile.LE_AUDIO_BROADCAST);
             if (blePeripheralDevices()) {
                 adapter.getProfileProxy(mDeviceBroker.getContext(),
+                        mBluetoothProfileServiceListener, BluetoothProfile.LE_AUDIO_BROADCAST_SINK);
+                adapter.getProfileProxy(mDeviceBroker.getContext(),
                         mBluetoothProfileServiceListener, BluetoothProfile.LE_AUDIO_PERIPHERAL);
             }
         }
@@ -875,7 +877,8 @@ public class BtHelper {
                 return new Pair<>(AudioSystem.bluetoothLeCodecToAudioFormat(
                         btLeCodecConfig.getCodecType()), changed);
             }
-            case BluetoothProfile.LE_AUDIO_BROADCAST: {
+            case BluetoothProfile.LE_AUDIO_BROADCAST:
+            case BluetoothProfile.LE_AUDIO_BROADCAST_SINK: {
                 // We assume LC3 for LE Audio broadcast codec as there is no API to get the codec
                 // config on LE Broadcast profile proxy.
                 boolean changed = mLeAudioBroadcastCodec != AudioSystem.AUDIO_FORMAT_LC3;
@@ -1035,6 +1038,9 @@ public class BtHelper {
                 mLeAudioCodecConfig = null;
                 break;
             case BluetoothProfile.LE_AUDIO_BROADCAST:
+            case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
+                // TODO: b/510784493 - handle LE_AUDIO_BROADCAST_SINK separately
+                // when BluetoothLeBroadcastSink is ready
                 mLeAudioBroadcastCodec = AudioSystem.AUDIO_FORMAT_DEFAULT;
                 break;
             case BluetoothProfile.A2DP_SINK:
@@ -1155,6 +1161,9 @@ public class BtHelper {
                 break;
             case BluetoothProfile.A2DP_SINK:
             case BluetoothProfile.LE_AUDIO_BROADCAST:
+            case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
+                // TODO: b/510784493 - handle LE_AUDIO_BROADCAST_SINK proxy when
+                // BluetoothLeBroadcastSink is ready
                 // nothing to do in BtHelper
                 return;
             case BluetoothProfile.HAP_CLIENT:
@@ -1288,6 +1297,11 @@ public class BtHelper {
                 return mLeAudio != null;
             case BluetoothProfile.A2DP_SINK:
             case BluetoothProfile.LE_AUDIO_BROADCAST:
+                return true;
+            case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
+                // TODO: b/510784493 - handle LE_AUDIO_BROADCAST_SINK proxy when
+                // BluetoothLeBroadcastSink is ready
+                return true;
             default:
                 if (blePeripheralDevices()
                         && profile == BluetoothProfile.LE_AUDIO_PERIPHERAL) {
@@ -1483,6 +1497,7 @@ public class BtHelper {
                         case BluetoothProfile.LE_AUDIO:
                         case BluetoothProfile.A2DP_SINK:
                         case BluetoothProfile.LE_AUDIO_BROADCAST:
+                        case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
                         case BluetoothProfile.LE_AUDIO_PERIPHERAL:
                         case BluetoothProfile.HAP_CLIENT:
                             AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
@@ -1505,6 +1520,7 @@ public class BtHelper {
                         case BluetoothProfile.LE_AUDIO:
                         case BluetoothProfile.A2DP_SINK:
                         case BluetoothProfile.LE_AUDIO_BROADCAST:
+                        case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
                         case BluetoothProfile.LE_AUDIO_PERIPHERAL:
                         case BluetoothProfile.HAP_CLIENT:
                             AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
@@ -1599,6 +1615,9 @@ public class BtHelper {
         } else if (AudioSystem.isBluetoothLeDevice(deviceType)) {
             return BluetoothProfile.LE_AUDIO;
         } else if (blePeripheralDevices()
+                && AudioSystem.isBluetoothLeCentralBroadcastDevice(deviceType)) {
+            return BluetoothProfile.LE_AUDIO_BROADCAST_SINK;
+        } else if (blePeripheralDevices()
                 && AudioSystem.isBluetoothLeCentralDevice(deviceType)) {
             return BluetoothProfile.LE_AUDIO_PERIPHERAL;
         }
@@ -1632,14 +1651,17 @@ public class BtHelper {
                 return AudioSystem.DEVICE_OUT_BLE_BROADCAST;
             case BluetoothProfile.HEADSET:
                 return btHeadsetDeviceToAudioDevice(device).getInternalType();
+            case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
+                if (blePeripheralDevices()) {
+                    return AudioSystem.DEVICE_IN_BLE_CENTRAL_BROADCAST;
+                }
+                // Fall through to default
             default:
                 if (blePeripheralDevices()
                         && profile == BluetoothProfile.LE_AUDIO_PERIPHERAL) {
                     if (isLeOutput) {
                         return AudioSystem.DEVICE_OUT_BLE_CENTRAL;
                     } else {
-                        //TODO b/423053144: how do we identify the DEVICE_IN_BLE_CENTRAL_BROADCAST?
-                        // different BT profile of Profile API?
                         return AudioSystem.DEVICE_IN_BLE_CENTRAL;
                     }
                 }
