@@ -80,7 +80,7 @@ policy_metadata {
           package_name: "android.app.admin"
         }
         int_value: 1
-        documentation: "The admin has disabled the time to be automatically obtained from the network. This is not\nenforced and the user can still enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the\n{@link #AUTO_TIME_DISABLED} instead."
+        documentation: "The admin has disabled the time to be automatically obtained from the network. This is not\nenforced and the user can still enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_DISABLED} instead."
       }
       values {
         field_name {
@@ -89,7 +89,7 @@ policy_metadata {
           package_name: "android.app.admin"
         }
         int_value: 2
-        documentation: "The admin has enabled the time to be automatically obtained from the network. This is not\nenforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the\n{@link #AUTO_TIME_ENABLED} instead."
+        documentation: "The admin has enabled the time to be automatically obtained from the network. This is not\nenforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ENABLED} instead."
       }
       values {
         field_name {
@@ -126,7 +126,7 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
-    field_name: "MANAGED_ESIM_OUTGOING_TRANSFER_POLICY"
+    field_name: "MANAGED_ESIM_OUTGOING_TRANSFER"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"
   }
@@ -138,7 +138,7 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 1
-      int_def_name: "android.app.admin.PolicyIdentifier.ManagedEsimOutgoingTransferPolicy"
+      int_def_name: "android.app.admin.PolicyIdentifier.ManagedEsimOutgoingTransfer"
       documentation: "@hide "
       values {
         field_name {
@@ -207,7 +207,7 @@ policy_metadata {
           package_name: "android.app.admin"
         }
         int_value: 1
-        documentation: "The admin has disabled automatic time zone detection. This is not enforced and the user can\nstill enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the\n{@link #AUTO_TIME_ZONE_DISABLED} instead."
+        documentation: "The admin has disabled automatic time zone detection. This is not enforced and the user can\nstill enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ZONE_DISABLED} instead."
       }
       values {
         field_name {
@@ -216,7 +216,7 @@ policy_metadata {
           package_name: "android.app.admin"
         }
         int_value: 2
-        documentation: "The admin has enabled the time zone to be automatically obtained from the network. This is\nnot enforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the\n{@link #AUTO_TIME_ZONE_ENABLED} instead."
+        documentation: "The admin has enabled the time zone to be automatically obtained from the network. This is\nnot enforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ZONE_ENABLED} instead."
       }
       values {
         field_name {
@@ -689,7 +689,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether the user is allowed to reboot the device into safe boot mode."
+  documentation: "Policy that controls whether the user is allowed to reboot the device into safe boot mode.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_SAFE_BOOT}. Using both simultaneously will cause undefined\nbehavior."
   type_specific_metadata {
     enum_metadata {
       default_value: 2
@@ -739,7 +739,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether the user is allowed to configure VPN. Disallowing VPN\nconfiguration prevents the user from adding, removing, or modifying VPN configurations,\nand also removes the VPNs that were previously configured by the user.\n\n<p>Note: This policy shares internal state with\n{@link android.os.UserManager#DISALLOW_CONFIG_VPN}. Using both simultaneously will cause\nundefined behavior."
+  documentation: "Policy that controls whether the user is allowed to configure VPN. Disallowing VPN\nconfiguration prevents the user from adding, removing, or modifying VPN configurations, and\nalso removes the VPNs that were previously configured by the user.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_CONFIG_VPN}. Using both simultaneously will cause undefined\nbehavior."
   type_specific_metadata {
     enum_metadata {
       default_value: 2
@@ -778,11 +778,12 @@ policy_metadata {
   required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
-  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
   flag: "android.app.admin.flags.policy_streamlining_user_configured_vpn"
+  allowed_roles: ROLE_DEVICE_CONTROLLER
 }
 policy_metadata {
   identifier {
@@ -829,6 +830,7 @@ policy_metadata {
       }
       package_metadata {
       }
+      max_list_length: 10000
     }
   }
   allowed_scopes: POLICY_SCOPE_USER

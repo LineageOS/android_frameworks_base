@@ -287,7 +287,7 @@ public final class PolicyIdentifier<T> {
                 MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED
             })
     @Retention(RetentionPolicy.SOURCE)
-    public @interface ManagedEsimOutgoingTransferPolicy {}
+    public @interface ManagedEsimOutgoingTransfer {}
 
     /**
      * Policy that controls whether outgoing transfer is allowed for managed embedded subscriptions.
@@ -308,7 +308,7 @@ public final class PolicyIdentifier<T> {
                                             fullUserProfileOwner = ALLOWED,
                                             profileOwnerOnUser0 = ALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = ManagedEsimOutgoingTransferPolicy.class,
+            intDef = ManagedEsimOutgoingTransfer.class,
             defaultValue = MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED,
             resolutionMechanism =
                     @EnumResolutionMechanism(
@@ -316,8 +316,8 @@ public final class PolicyIdentifier<T> {
                                 MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED,
                                 MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED
                             }))
-    public static final PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER_POLICY =
-            new PolicyIdentifier<>("MANAGED_ESIM_OUTGOING_TRANSFER_POLICY");
+    public static final PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER =
+            new PolicyIdentifier<>("MANAGED_ESIM_OUTGOING_TRANSFER");
 
     /**
      * Policy that sets a custom message to be shown on the lock screen. This message is displayed
@@ -960,12 +960,12 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Policy that controls whether the user is allowed to configure VPN. Disallowing VPN
-     * configuration prevents the user from adding, removing, or modifying VPN configurations,
-     * and also removes the VPNs that were previously configured by the user.
+     * configuration prevents the user from adding, removing, or modifying VPN configurations, and
+     * also removes the VPNs that were previously configured by the user.
      *
-     * <p>Note: This policy shares internal state with
-     * {@link android.os.UserManager#DISALLOW_CONFIG_VPN}. Using both simultaneously will cause
-     * undefined behavior.
+     * <p>Note: This policy shares internal state with {@link
+     * android.os.UserManager#DISALLOW_CONFIG_VPN}. Using both simultaneously will cause undefined
+     * behavior.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
     @NonNull

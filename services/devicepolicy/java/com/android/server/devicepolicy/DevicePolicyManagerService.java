@@ -23730,7 +23730,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
         Integer policy = mDevicePolicyEngine
                 .getGlobalPolicySetByAdmin(getPolicyDefinitionForIdentifier(
-                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER_POLICY), managingAdmin);
+                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER), managingAdmin);
 
         if (policy == null) {
             return true;
@@ -23740,16 +23740,16 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     /**
      * Retrieves the specific {@link EnforcingAdmin} that has set the
-     * {@code MANAGED_ESIM_OUTGOING_TRANSFER_POLICY} for the given subscription owner.
+     * {@code MANAGED_ESIM_OUTGOING_TRANSFER} for the given subscription owner.
      *
      * <p>This method iterates through all admins who have set the
-     * {@code MANAGED_ESIM_OUTGOING_TRANSFER_POLICY} globally and returns the one
+     * {@code MANAGED_ESIM_OUTGOING_TRANSFER} globally and returns the one
      * whose package name matches the provided {@code subscriptionOwner}.
      *
      * <p>This logic is heuristic. The framework does not record the user ID of the DPC package
      * that manages the subscription. Consequently, this method might return an
      * {@link EnforcingAdmin} for a different user if the same DPC package enforces
-     * {@code MANAGED_ESIM_OUTGOING_TRANSFER_POLICY} across multiple users.
+     * {@code MANAGED_ESIM_OUTGOING_TRANSFER} across multiple users.
      *
      * @param subscriptionOwner The package name of the entity owning the subscription,
      *        used to identify the relevant {@link EnforcingAdmin}.
@@ -23759,11 +23759,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     private @Nullable EnforcingAdmin getManagedEsimTransferPolicyEnforcer(
             String subscriptionOwner) {
-        Set<EnforcingAdmin> enforcingAdmins = mDevicePolicyEngine.getGlobalPoliciesSetByAdmins(
-                getPolicyDefinitionForIdentifier(
-                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER_POLICY
-                )
-        ).keySet();
+        Set<EnforcingAdmin> enforcingAdmins =
+                mDevicePolicyEngine
+                        .getGlobalPoliciesSetByAdmins(
+                                getPolicyDefinitionForIdentifier(
+                                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER))
+                        .keySet();
 
         for (EnforcingAdmin enforcingAdmin : enforcingAdmins) {
             if (enforcingAdmin.getPackageName().equals(subscriptionOwner)) {
@@ -23781,12 +23782,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private boolean resolveOutgoingTransferPolicyForUnknownSubscriptionOwner() {
-        Integer currentPolicy = mDevicePolicyEngine.getResolvedPolicy(
-                getPolicyDefinitionForIdentifier(
-                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER_POLICY
-                ),
-                USER_ALL
-        );
+        Integer currentPolicy =
+                mDevicePolicyEngine.getResolvedPolicy(
+                        getPolicyDefinitionForIdentifier(
+                                PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER),
+                        USER_ALL);
         if (currentPolicy == null) {
             return true;
         }
