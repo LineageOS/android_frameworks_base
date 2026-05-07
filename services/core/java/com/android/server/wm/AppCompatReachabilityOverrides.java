@@ -36,6 +36,8 @@ import android.annotation.NonNull;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 
+import com.android.window.flags.Flags;
+
 /**
  * Encapsulate overrides and configurations about app compat reachability.
  */
@@ -76,10 +78,15 @@ class AppCompatReachabilityOverrides {
      * an horizontal reachability event (double tap). The method takes the current state of the
      * device (e.g. device in book mode) into account.
      * </p>
+     *
      * @param parentConfiguration The parent {@link Configuration}.
      * @return The value to use for calculating the letterbox horizontal position.
      */
     float getHorizontalPositionMultiplier(@NonNull Configuration parentConfiguration) {
+        float inheritedH = getInheritedMultiplier(parentConfiguration, true /* isHorizontal */);
+        if (!Float.isNaN(inheritedH)) {
+            return inheritedH;
+        }
         // Don't check resolved configuration because it may not be updated yet during
         // configuration change.
         boolean bookModeEnabled = isFullScreenAndBookModeEnabled();
@@ -95,10 +102,15 @@ class AppCompatReachabilityOverrides {
      * a vertical reachability event (double tap). The method takes the current state of the
      * device (e.g. device posture) into account.
      * </p>
+     *
      * @param parentConfiguration The parent {@link Configuration}.
      * @return The value to use for calculating the letterbox horizontal position.
      */
     float getVerticalPositionMultiplier(@NonNull Configuration parentConfiguration) {
+        float inheritedV = getInheritedMultiplier(parentConfiguration, false /* isHorizontal */);
+        if (!Float.isNaN(inheritedV)) {
+            return inheritedV;
+        }
         // Don't check resolved configuration because it may not be updated yet during
         // configuration change.
         boolean tabletopMode = mAppCompatDeviceStateQuery
@@ -108,6 +120,36 @@ class AppCompatReachabilityOverrides {
                 // between apps or activities.
                 ? mAppCompatConfiguration.getVerticalMultiplierForReachability(tabletopMode)
                 : mAppCompatConfiguration.getLetterboxVerticalPositionMultiplier(tabletopMode);
+    }
+
+    /**
+     * Returns the position multiplier (0.0 to 1.0) inherited from the first opaque activity
+     * below this one, or {@link Float#NaN} if inheritance should not be applied.
+     */
+    private float getInheritedMultiplier(Configuration parentConfiguration, boolean isHorizontal) {
+        if (!Flags.transparentPolicyReachabilityPosition()) {
+            return Float.NaN;
+        }
+
+        final Task task = mActivityRecord.getTask();
+        if (task == null) {
+            return Float.NaN;
+        }
+
+        final ActivityRecord opaqueActivity = task.getActivity(
+                ActivityRecord::occludesParent /* callback */,
+                mActivityRecord /* boundary */,
+                false /* includeBoundary */,
+                true /* traverseTopToBottom */);
+
+        if (opaqueActivity == null || !opaqueActivity.areBoundsLetterboxed()) {
+            return Float.NaN;
+        }
+
+        final var overrides = opaqueActivity.mAppCompatController.getReachabilityOverrides();
+        return isHorizontal
+                ? overrides.getHorizontalPositionMultiplier(parentConfiguration)
+                : overrides.getVerticalPositionMultiplier(parentConfiguration);
     }
 
     boolean isHorizontalReachabilityEnabled() {
